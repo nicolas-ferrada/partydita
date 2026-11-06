@@ -128,6 +128,7 @@ npm run build   # the client's production build, in apps/client/dist
 ```
 
 - `npm run format` applies Prettier, and `npm run lint -- --fix` fixes what ESLint can.
+- `npm run check:size` builds the client, prints each built file's size, and fails if the entry is over its brotli budget (`tools/size/budget.ts`). It stays out of `npm test` because it builds.
 - A package with Svelte components or runes modules (`.svelte`, `.svelte.ts`) is type-checked by `svelte-check` (a `check:svelte` script) instead of `tsc` (a `typecheck` script).
 
 ## Design principles
