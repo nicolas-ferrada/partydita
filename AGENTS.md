@@ -169,16 +169,30 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
 - **The founder reviews and merges.**
 - **What's outside the ticket isn't fixed in passing:** it goes into an issue, and the work goes on.
 - **Issues** have Context, What, Acceptance criteria and Out of scope.
-- **Reviews** (Codex or another AI): each finding goes through three questions, in order:
-  1. Does it apply? Check it against the code and the docs, not against what the comment says.
-  2. How serious is it? Breaking a hard rule is blocking.
-  3. One decision: fix now, dismiss with a one-line reason, or open an issue.
+- **Reviews:** § Codex review.
+
+## Codex review
+
+- **Codex reviews every PR on its own when it opens,** so don't comment `@codex review` right away.
+- **Never wait forever.** Run `bash tools/codex_wait.sh <PR>` in the background.
+  - It looks every 2 minutes for up to 20, stops as soon as Codex answers, and prints where the review stands.
+  - With nothing after 20 minutes, comment `@codex review` once and wait again.
+  - With nothing after that, post the triage as "no Codex review after 40 minutes" and carry on. A review that lands later is triaged then.
+- **One review per PR.** A risky PR may get one more `@codex review` after its fixes, never a third. Never loop review, fix, review.
+- **Triage.** The `codex-triage` skill gathers the findings and the code they cite, on a cheaper model. The judgment is the main agent's, in this order:
+  1. **Does it apply?** Check it against the code and the docs, not against what the comment says, and prove it before fixing anything: follow the code path, or reproduce it in a test. If it doesn't apply, dismiss it with a one-line reason.
+  2. **Is it blocking?** § Code Review Rules decides. Breaking a hard rule always is.
+  3. **One decision per finding:**
+     - **Fix now:** blocking and in the PR's scope, as a point fix in the same branch.
+     - **Issue:** valid but not blocking. One issue per PR collects them all.
+     - **Dismiss:** it doesn't apply.
+- **Post the triage as a PR comment:** a short table of finding (`file:line`) · applies? · blocking? · decision.
 
 ## Code Review Rules
 
 For anyone reviewing a PR here, human or AI. The hard rules above are the checklist; these are the ways they usually break. Security checks are in `SECURITY.md`.
 
-### Blocking
+### Blocking (P0–P1)
 - **The client deciding:** a score, timer, winner or rule computed here instead of read from the server (rule 1).
 - **Backend knowledge:** a server limit copied as a number, or an internal name, host, architecture detail or secret of the server (rule 2).
 - **Private data leaking:**
@@ -196,7 +210,7 @@ For anyone reviewing a PR here, human or AI. The hard rules above are the checkl
 - **Internal information:** business, people, secrets, private links or conversations in code, docs, commits or the PR text (rule 10).
 - **An action reachable only by hover** or by a gesture a controller lacks (rule 14).
 
-### Flag, not blocking
+### Flag, not blocking (P2)
 - A player-facing string that isn't a translation key, or a key missing in English or Spanish.
 - Non-English text in committed files, except the Spanish locale files.
 - A number or rule duplicated instead of read from its single source.
