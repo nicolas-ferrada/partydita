@@ -19,12 +19,16 @@ export interface Load {
 export interface LoadOptions {
 	/** A selector for an element of the first screen. */
 	readonly firstScreen: string;
+	/** Selectors for an element that is there once the plaza has drawn its first frame, or failed. */
+	readonly plaza: { readonly drawn: string; readonly failed: string };
 	/** A browser installed on the machine, such as chrome, instead of Playwright's own Chromium. */
 	readonly channel?: string | undefined;
 }
 
 // Generous, for a cold start on a slow CI machine: the time itself is reported, not judged.
 const FIRST_SCREEN_TIMEOUT_MS = 15_000;
+// Longer still: headless Chromium draws the plaza on the CPU, with SwiftShader.
+const PLAZA_TIMEOUT_MS = 60_000;
 
 // What the page's globals hold for the violation recorder. The tools are typed without the DOM, and
 // these functions run in the page.
@@ -66,7 +70,7 @@ async function runLoad(
 	browser: Browser,
 	origin: string,
 	load: Load,
-	{ firstScreen }: LoadOptions,
+	{ firstScreen, plaza }: LoadOptions,
 ): Promise<LoadReport> {
 	const context = await browser.newContext(load.device);
 	try {
@@ -87,16 +91,23 @@ async function runLoad(
 
 		const start = performance.now();
 		await page.goto(new URL(load.path, origin).href, { waitUntil: 'commit' });
-		let firstScreenMs: number | null = null;
-		try {
-			await page
-				.locator(firstScreen)
-				.first()
-				.waitFor({ state: 'visible', timeout: FIRST_SCREEN_TIMEOUT_MS });
-			firstScreenMs = performance.now() - start;
-		} catch (error) {
-			if (!(error instanceof errors.TimeoutError)) throw error;
-		}
+		const since = async (
+			selector: string,
+			state: 'visible' | 'attached',
+			timeout: number,
+		): Promise<number | null> => {
+			try {
+				await page.locator(selector).first().waitFor({ state, timeout });
+				return performance.now() - start;
+			} catch (error) {
+				if (!(error instanceof errors.TimeoutError)) throw error;
+				return null;
+			}
+		};
+		const firstScreenMs = await since(firstScreen, 'visible', FIRST_SCREEN_TIMEOUT_MS);
+		// Settled one way or the other, so a plaza that failed doesn't wait for the timeout.
+		const settledMs = await since(`${plaza.drawn}, ${plaza.failed}`, 'attached', PLAZA_TIMEOUT_MS);
+		const plazaMs = (await page.locator(plaza.drawn).count()) > 0 ? settledMs : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
 		const events = await page.evaluate(
@@ -105,6 +116,7 @@ async function runLoad(
 		return {
 			name: load.name,
 			firstScreenMs,
+			plazaMs,
 			violations: [...events.map(describeViolation), ...cspMessages],
 			consoleErrors,
 			uncaught,

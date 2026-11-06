@@ -14,6 +14,8 @@ export interface LoadReport {
 	readonly name: string;
 	/** Milliseconds from the start of the navigation until the first screen was visible. */
 	readonly firstScreenMs: number | null;
+	/** Milliseconds from the start of the navigation until the plaza had drawn its first frame. */
+	readonly plazaMs: number | null;
 	/** The page's violation events and the console's CSP messages, one line each. */
 	readonly violations: readonly string[];
 	readonly consoleErrors: readonly string[];
@@ -43,9 +45,9 @@ export function describeMessage(text: string, url: string): string {
 	return url && !text.includes(url) ? `${text} at ${url}` : text;
 }
 
-/** Whether a load showed its first screen and reported nothing wrong. */
+/** Whether a load showed its first screen, drew the plaza and reported nothing wrong. */
 export function passed(report: LoadReport): boolean {
-	return report.firstScreenMs !== null && problems(report).length === 0;
+	return report.firstScreenMs !== null && report.plazaMs !== null && problems(report).length === 0;
 }
 
 function problems({ violations, consoleErrors, uncaught }: LoadReport): string[] {
@@ -57,16 +59,20 @@ function problems({ violations, consoleErrors, uncaught }: LoadReport): string[]
 }
 
 /**
- * A load's time to its first screen, then each problem it reported, with the further lines of a
- * problem, such as an exception's stack, indented below its first.
+ * A load's time to its first screen and to the plaza's first frame, then each problem it reported,
+ * with the further lines of a problem, such as an exception's stack, indented below its first.
  */
 export function formatLoad(report: LoadReport): string[] {
 	const screen =
 		report.firstScreenMs === null
 			? 'the first screen never showed'
 			: `first screen in ${Math.round(report.firstScreenMs)} ms`;
+	const plaza =
+		report.plazaMs === null
+			? 'the plaza never drew'
+			: `the plaza's first frame in ${Math.round(report.plazaMs)} ms`;
 	return [
-		`${report.name}: ${screen}`,
+		`${report.name}: ${screen}, ${plaza}`,
 		...problems(report).flatMap((problem) =>
 			problem.split('\n').map((line, i) => (i === 0 ? `  ${line}` : `    ${line.trim()}`)),
 		),
@@ -77,6 +83,6 @@ export function formatLoad(report: LoadReport): string[] {
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed the first screen and drew the plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }
