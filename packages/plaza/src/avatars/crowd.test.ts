@@ -123,6 +123,28 @@ describe('a goal set mid-blend', () => {
 		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
 		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
 	});
+
+	it('steps out of a seat within an obstacle the way it stepped in', () => {
+		// On a bench against the pillar's side, deeper into the clearance than one cell.
+		const seat = { x: 5, z: 3.95, facing: Math.PI, height: 0.3 };
+		expect(grid.isFree(seat.x, seat.z)).toBe(false);
+		expect(grid.isFree(seat.x, seat.z - 0.35)).toBe(false);
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		crowd.sit(0, seat);
+		film(crowd, 300, clock);
+		const avatar = crowd.avatars[0];
+		expect(avatar?.x).toBeCloseTo(seat.x, 1);
+		expect(avatar?.z).toBeCloseTo(seat.z, 1);
+		expect(avatar?.sit.value).toBeCloseTo(1, 2);
+		crowd.stand(0);
+		let arrived = false;
+		crowd.walkTo(0, 2, 2, () => (arrived = true));
+		const poses = film(crowd, 300, clock);
+		expect(arrived).toBe(true);
+		expect(poses.at(-1)?.x).toBeCloseTo(2, 1);
+		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
+	});
 });
 
 describe('walking', () => {

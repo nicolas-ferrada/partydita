@@ -336,8 +336,12 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				const goal = a.pending;
 				if (!goal) continue;
 				a.pending = null;
-				const path = grid.findPath({ x: a.x, z: a.z }, goal);
-				// A seat may stand closer to its table than walking keeps: the last step goes in.
+				// A seat may stand closer to its table than walking keeps: the last step goes in, and
+				// the first step from there goes out to the nearest free ground.
+				const here = { x: a.x, z: a.z };
+				const start = grid.isFree(a.x, a.z) ? here : grid.nearestFree(a.x, a.z);
+				const path = grid.findPath(start, goal);
+				if (path.length > 0 && start !== here) path.unshift(start);
 				if (path.length > 0 && a.seat && (goal.x !== a.seat.x || goal.z !== a.seat.z))
 					path.push(a.seat);
 				a.path = path;
