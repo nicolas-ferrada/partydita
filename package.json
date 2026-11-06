@@ -15,10 +15,19 @@
 		"dev": "npm run dev -w @partydita/client --",
 		"build": "npm run build -w @partydita/client --",
 		"typecheck": "npm run typecheck --workspaces --if-present",
-		"check:svelte": "npm run check:svelte --workspaces --if-present"
+		"check:svelte": "npm run check:svelte --workspaces --if-present",
+		"lint": "eslint .",
+		"format": "prettier --write .",
+		"format:check": "prettier --check ."
 	},
 	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"eslint": "^10.14.0",
+		"eslint-plugin-svelte": "^3.24.0",
+		"prettier": "^3.9.10",
+		"prettier-plugin-svelte": "^4.1.1",
 		"svelte-check": "^4.7.8",
-		"typescript": "~6.0.3"
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.72.1"
 	}
 }
