@@ -18,6 +18,7 @@
 		"typecheck": "npm run typecheck --workspaces --if-present && tsc -p tools",
 		"check:layers": "node tools/check-layers.ts",
 		"check:svelte": "npm run check:svelte --workspaces --if-present",
+		"check:size": "node tools/check-size.ts",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
