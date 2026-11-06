@@ -62,9 +62,10 @@
 		outline-offset: 3px;
 	}
 
-	/* Safari before 15.4 has no :focus-visible and skips this rule, so it keeps the ring on every
-	   focus. Elsewhere, a click or a tap shows no ring, and the keyboard and a controller do. */
-	button:focus:not(:focus-visible) {
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do. Browsers don't count a
+	   gamepad, so the page carries data-gamepad while one is in use. Safari before 15.4 has no
+	   :focus-visible and skips this rule, so it keeps the ring on every focus. */
+	:global(html:not([data-gamepad])) button:focus:not(:focus-visible) {
 		outline: none;
 	}
 </style>
