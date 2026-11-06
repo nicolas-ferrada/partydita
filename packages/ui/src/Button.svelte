@@ -7,15 +7,18 @@
 		onclick,
 		children,
 		quiet = false,
+		big = false,
 	}: {
 		onclick: () => void;
 		children: Snippet;
 		/** A lesser choice beside the main one: outlined in the text's color rather than filled. */
 		quiet?: boolean;
+		/** One of the few choices a screen is made of: taller, in larger text, and as wide as its place. */
+		big?: boolean;
 	} = $props();
 </script>
 
-<button type="button" class={{ quiet }} {onclick}>{@render children()}</button>
+<button type="button" class={{ quiet, big }} {onclick}>{@render children()}</button>
 
 <style>
 	button {
@@ -39,6 +42,13 @@
 		border-color: currentColor;
 		background: transparent;
 		color: inherit;
+	}
+
+	button.big {
+		width: 100%;
+		min-height: 64px;
+		padding: 8px 16px;
+		font-size: 1.25rem;
 	}
 
 	@media (hover: hover) {
