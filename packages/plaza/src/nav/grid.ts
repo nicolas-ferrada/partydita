@@ -1,0 +1,275 @@
+// The walkable ground as a grid of square cells, blocked wherever an obstacle stands, and the paths
+// across it: A* over the cells, then straightened wherever a straight line keeps to free cells.
+
+export interface Point {
+	readonly x: number;
+	readonly z: number;
+}
+
+/** The walkable rectangle, in metres. */
+export interface Bounds {
+	readonly x0: number;
+	readonly x1: number;
+	readonly z0: number;
+	readonly z1: number;
+}
+
+/** What an obstacle covers on the ground: a circle, or a rectangle by its half sizes. */
+export type Obstacle =
+	| { readonly kind: 'circle'; readonly x: number; readonly z: number; readonly r: number }
+	| {
+			readonly kind: 'rect';
+			readonly x: number;
+			readonly z: number;
+			readonly hx: number;
+			readonly hz: number;
+	  };
+
+export interface NavGrid {
+	readonly bounds: Bounds;
+	/** Whether (x, z) is within the bounds and on a free cell. */
+	isFree(x: number, z: number): boolean;
+	/** (x, z) itself when it's free, or else the middle of the free cell nearest to it. */
+	nearestFree(x: number, z: number): Point;
+	/**
+	 * Whether the straight line from `a` to `b` crosses only free cells. Passing exactly through a
+	 * corner counts as crossing both cells beside it, so a line never squeezes between two blocked
+	 * cells that only touch at a corner.
+	 */
+	lineFree(a: Point, b: Point): boolean;
+	/**
+	 * The waypoints from `from` to `to`, the last one being `to`: a straight line where one keeps to
+	 * free cells, else the corners of the shortest way around. Empty when no path gets there, or
+	 * when `to` isn't free.
+	 */
+	findPath(from: Point, to: Point): Point[];
+}
+
+const DIAGONAL = Math.SQRT2;
+
+/** Whether (x, z) is inside the obstacle grown by `clearance` on every side. */
+function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
+	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
+	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
+}
+
+/** A binary min-heap of cells, ordered by a score that the search keeps in `score`. */
+function createHeap(score: Float64Array) {
+	const items: number[] = [];
+	const less = (a: number, b: number): boolean =>
+		(score[items[a] ?? 0] ?? 0) < (score[items[b] ?? 0] ?? 0);
+	const swap = (a: number, b: number): void => {
+		const t = items[a] ?? 0;
+		items[a] = items[b] ?? 0;
+		items[b] = t;
+	};
+	return {
+		get size() {
+			return items.length;
+		},
+		push(cell: number): void {
+			items.push(cell);
+			for (let i = items.length - 1; i > 0;) {
+				const parent = (i - 1) >> 1;
+				if (!less(i, parent)) break;
+				swap(i, parent);
+				i = parent;
+			}
+		},
+		pop(): number {
+			const top = items[0] ?? -1;
+			const last = items.pop();
+			if (items.length > 0 && last !== undefined) {
+				items[0] = last;
+				for (let i = 0; ;) {
+					const l = i * 2 + 1;
+					const r = l + 1;
+					let m = i;
+					if (l < items.length && less(l, m)) m = l;
+					if (r < items.length && less(r, m)) m = r;
+					if (m === i) break;
+					swap(i, m);
+					i = m;
+				}
+			}
+			return top;
+		},
+	};
+}
+
+/**
+ * The grid over `bounds` in cells `cell` metres wide. A cell is blocked when its middle lies within
+ * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one.
+ */
+export function createNavGrid(
+	bounds: Bounds,
+	obstacles: readonly Obstacle[],
+	clearance: number,
+	cell: number,
+): NavGrid {
+	const columns = Math.ceil((bounds.x1 - bounds.x0) / cell);
+	const rows = Math.ceil((bounds.z1 - bounds.z0) / cell);
+	const blocked = new Uint8Array(columns * rows);
+	const centerX = (i: number): number => bounds.x0 + (i + 0.5) * cell;
+	const centerZ = (j: number): number => bounds.z0 + (j + 0.5) * cell;
+	for (let j = 0; j < rows; j++) {
+		for (let i = 0; i < columns; i++) {
+			const x = centerX(i);
+			const z = centerZ(j);
+			const outside = x > bounds.x1 || z > bounds.z1;
+			if (outside || obstacles.some((o) => covers(o, x, z, clearance)))
+				blocked[j * columns + i] = 1;
+		}
+	}
+
+	const column = (x: number): number =>
+		Math.min(columns - 1, Math.max(0, Math.floor((x - bounds.x0) / cell)));
+	const row = (z: number): number =>
+		Math.min(rows - 1, Math.max(0, Math.floor((z - bounds.z0) / cell)));
+	const isBlocked = (i: number, j: number): boolean =>
+		i < 0 || j < 0 || i >= columns || j >= rows || blocked[j * columns + i] === 1;
+	const inBounds = (x: number, z: number): boolean =>
+		x >= bounds.x0 && x <= bounds.x1 && z >= bounds.z0 && z <= bounds.z1;
+	const isFree = (x: number, z: number): boolean => inBounds(x, z) && !isBlocked(column(x), row(z));
+	const center = (c: number): Point => ({
+		x: centerX(c % columns),
+		z: centerZ(Math.floor(c / columns)),
+	});
+
+	const lineFree = (a: Point, b: Point): boolean => {
+		if (!isFree(a.x, a.z) || !isFree(b.x, b.z)) return false;
+		let i = column(a.x);
+		let j = row(a.z);
+		const ti = column(b.x);
+		const tj = row(b.z);
+		const dx = b.x - a.x;
+		const dz = b.z - a.z;
+		const si = Math.sign(dx);
+		const sj = Math.sign(dz);
+		// How far along the line, from 0 at a to 1 at b, it crosses the next column and row.
+		const stepX = si === 0 ? Infinity : cell / Math.abs(dx);
+		const stepZ = sj === 0 ? Infinity : cell / Math.abs(dz);
+		let nextX = si === 0 ? Infinity : (bounds.x0 + (i + (si > 0 ? 1 : 0)) * cell - a.x) / dx;
+		let nextZ = sj === 0 ? Infinity : (bounds.z0 + (j + (sj > 0 ? 1 : 0)) * cell - a.z) / dz;
+		const EPS = 1e-9;
+		for (let n = Math.abs(ti - i) + Math.abs(tj - j); n > 0 && (i !== ti || j !== tj); n--) {
+			if (nextX < nextZ - EPS) {
+				i += si;
+				nextX += stepX;
+			} else if (nextZ < nextX - EPS) {
+				j += sj;
+				nextZ += stepZ;
+			} else {
+				// Through a corner: both cells beside it count as crossed.
+				if (isBlocked(i + si, j) || isBlocked(i, j + sj)) return false;
+				i += si;
+				j += sj;
+				nextX += stepX;
+				nextZ += stepZ;
+				n--;
+			}
+			if (isBlocked(i, j)) return false;
+		}
+		return true;
+	};
+
+	const nearestFree = (x: number, z: number): Point => {
+		const cx = Math.min(bounds.x1, Math.max(bounds.x0, x));
+		const cz = Math.min(bounds.z1, Math.max(bounds.z0, z));
+		if (isFree(cx, cz)) return { x: cx, z: cz };
+		let best = -1;
+		let bestDistance = Infinity;
+		for (let c = 0; c < blocked.length; c++) {
+			if (blocked[c] === 1) continue;
+			const p = center(c);
+			const d = Math.hypot(p.x - x, p.z - z);
+			if (d < bestDistance) {
+				bestDistance = d;
+				best = c;
+			}
+		}
+		return best < 0 ? { x: cx, z: cz } : center(best);
+	};
+
+	// The search's working memory, kept with the grid rather than allocated for every search.
+	const cost = new Float64Array(blocked.length);
+	const score = new Float64Array(blocked.length);
+	const came = new Int32Array(blocked.length);
+	const closed = new Uint8Array(blocked.length);
+
+	/** The cells from the one after `s` to `t`, or null when `t` can't be reached. */
+	const search = (s: number, t: number): number[] | null => {
+		cost.fill(Infinity);
+		came.fill(-1);
+		closed.fill(0);
+		const ti = t % columns;
+		const tj = Math.floor(t / columns);
+		// The octile distance: exact on an open grid, so the first path found is a shortest one.
+		const guess = (c: number): number => {
+			const di = Math.abs((c % columns) - ti);
+			const dj = Math.abs(Math.floor(c / columns) - tj);
+			return Math.max(di, dj) + (DIAGONAL - 1) * Math.min(di, dj);
+		};
+		const open = createHeap(score);
+		cost[s] = 0;
+		score[s] = guess(s);
+		open.push(s);
+		while (open.size > 0) {
+			const c = open.pop();
+			if (c === t) break;
+			if (closed[c] === 1) continue;
+			closed[c] = 1;
+			const ci = c % columns;
+			const cj = Math.floor(c / columns);
+			for (let dj = -1; dj <= 1; dj++) {
+				for (let di = -1; di <= 1; di++) {
+					if (di === 0 && dj === 0) continue;
+					const ni = ci + di;
+					const nj = cj + dj;
+					if (isBlocked(ni, nj)) continue;
+					// No cutting a corner: a diagonal step needs both cells beside it free.
+					if (di !== 0 && dj !== 0 && (isBlocked(ci + di, cj) || isBlocked(ci, cj + dj))) continue;
+					const n = nj * columns + ni;
+					if (closed[n] === 1) continue;
+					const g = (cost[c] ?? Infinity) + (di !== 0 && dj !== 0 ? DIAGONAL : 1);
+					if (g < (cost[n] ?? Infinity)) {
+						cost[n] = g;
+						score[n] = g + guess(n);
+						came[n] = c;
+						open.push(n);
+					}
+				}
+			}
+		}
+		if (came[t] === -1 && s !== t) return null;
+		const cells: number[] = [];
+		for (let c = t; c !== s && c !== -1; c = came[c] ?? -1) cells.push(c);
+		return cells.reverse();
+	};
+
+	const findPath = (from: Point, to: Point): Point[] => {
+		if (!isFree(to.x, to.z)) return [];
+		if (lineFree(from, to)) return [to];
+		const cells = search(
+			row(from.z) * columns + column(from.x),
+			row(to.z) * columns + column(to.x),
+		);
+		if (!cells) return [];
+		const corners = cells.map(center);
+		corners[corners.length - 1] = to;
+		// Straightened: from each point, on to the furthest corner a straight line reaches.
+		const path: Point[] = [];
+		let at = from;
+		for (let k = 0; k < corners.length;) {
+			let far = k;
+			while (far + 1 < corners.length && lineFree(at, corners[far + 1] ?? at)) far++;
+			const next = corners[far] ?? to;
+			path.push(next);
+			at = next;
+			k = far + 1;
+		}
+		return path;
+	};
+
+	return { bounds, isFree, nearestFree, lineFree, findPath };
+}

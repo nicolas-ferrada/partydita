@@ -4,18 +4,21 @@
 	// screen with those controls in a bar over it.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import { LanguageSwitch, type I18n } from '@partydita/ui';
-	import { browserLoader, loadPlaza, type PlazaState } from './plaza';
+	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Readout from './Readout.svelte';
 
 	let {
 		platform,
 		i18n,
 		commit,
+		plazaLoader,
 		readout,
 	}: {
 		platform: Platform;
 		i18n: I18n;
 		commit: string;
+		/** Fetches the plaza and creates it, with the build's options. */
+		plazaLoader: PlazaLoader;
 		/** Shows how the plaza draws, for a manual test. */
 		readout: boolean;
 	} = $props();
@@ -38,7 +41,7 @@
 	const drawn = $derived(plaza.kind === 'drawn');
 
 	const attachPlaza = (host: HTMLElement) =>
-		loadPlaza(host, browserLoader, (state) => {
+		loadPlaza(host, plazaLoader, (state) => {
 			plaza = state;
 		});
 

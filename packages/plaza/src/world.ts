@@ -1,8 +1,8 @@
 // The plaza's world: the sky, the light, the ground, the houses, the tables, the stage and every
 // prop, built once and then merged into a few draw calls.
 import type * as THREE from 'three';
-import { P } from './kit/palette';
 import { placed } from './kit/shapes';
+import { PROPS, type Prop } from './layout';
 import { mergeStatic } from './merge';
 import { buildBench } from './props/bench';
 import { buildFountain } from './props/fountain';
@@ -34,23 +34,26 @@ export interface World {
 	readonly impostorLight: ImpostorLight;
 }
 
+/** A prop from the layout, built by its kind. */
+function buildProp(kit: SceneKit, prop: Prop): THREE.Group {
+	switch (prop.kind) {
+		case 'bench':
+			return buildBench(kit);
+		case 'lampPost':
+			return buildLampPost(kit);
+		case 'mast':
+			return buildMast(kit);
+		case 'pot':
+			return buildPot(kit, prop.plant, prop.color);
+		case 'tree':
+			return buildTree(kit, prop.size, prop.fruit);
+		case 'palm':
+			return buildPalm(kit, prop.size);
+	}
+}
+
 function buildProps(kit: SceneKit, root: THREE.Object3D): void {
-	placed(root, buildBench(kit), -8.4, 1.2);
-	placed(root, buildBench(kit), 4.7, 1.3);
-	placed(root, buildLampPost(kit), -7.3, -0.9);
-	placed(root, buildPot(kit, 'flowers', P.pink), -3.0, -5.6);
-	placed(root, buildPot(kit, 'flowers', P.yellow), 0.0, -5.6);
-	placed(root, buildPot(kit, 'cactus', P.pink), -8.7, -5.7);
-	placed(root, buildPot(kit, 'bush'), 2.95, -5.7);
-	placed(root, buildTree(kit, 1.15, P.orange), -9.7, 6.7);
-	placed(root, buildPalm(kit, 1.15), 7.2, 6.5);
-	placed(root, buildPalm(kit, 1.0), 9.7, -6.6);
-	placed(root, buildTree(kit, 1.0), 13.2, -3.6);
-	placed(root, buildTree(kit, 1.1, P.pink), 13.0, 3.4);
-	placed(root, buildTree(kit, 0.95), -12.6, 9.6);
-	placed(root, buildPalm(kit, 1.05), 4.6, 9.4);
-	placed(root, buildMast(kit), -7.7, 5.6);
-	placed(root, buildMast(kit), 9.5, 5.6);
+	for (const prop of PROPS) placed(root, buildProp(kit, prop), prop.at.x, prop.at.z);
 }
 
 export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object3D): World {

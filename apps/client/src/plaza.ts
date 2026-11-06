@@ -1,5 +1,5 @@
 // Loads the plaza once the first screen is up, and says how it's going: loading, drawn or failed.
-import type { Plaza } from '@partydita/plaza';
+import type { Plaza, PlazaOptions } from '@partydita/plaza';
 
 export type PlazaState =
 	| { readonly kind: 'loading' }
@@ -49,12 +49,13 @@ export function loadPlaza(
 	};
 }
 
-export const browserLoader: PlazaLoader = {
+/** The browser's loader, which creates the plaza with `options`. */
+export const browserLoader = (options: PlazaOptions): PlazaLoader => ({
 	// A frame, then a task: the browser paints in between.
 	afterPaint: () =>
 		new Promise((resolve) => {
 			requestAnimationFrame(() => setTimeout(resolve, 0));
 		}),
 	// A chunk of its own, so the plaza adds nothing to the entry but this loader.
-	create: async (host) => (await import('@partydita/plaza')).createPlaza(host),
-};
+	create: async (host) => (await import('@partydita/plaza')).createPlaza(host, options),
+});

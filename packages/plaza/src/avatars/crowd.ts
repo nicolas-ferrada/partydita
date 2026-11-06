@@ -1,0 +1,354 @@
+// Who is in the plaza and where each one is headed. An avatar's state is a set of goals (where to
+// walk, which way to face, how to hold its arms, whether to sit) and the blends that follow them on
+// every frame: setting a goal never moves anything at once.
+import { blendAt, stepAngle, stepBlend, type Blend, facing as facingToward } from '../blend';
+import type { NavGrid, Point } from '../nav/grid';
+import { between, type Random } from '../random';
+import { ARM, type Design } from './design';
+
+/** How quickly each blend follows its goal, per second: see stepBlend. */
+export const RATE = { facing: 12, arms: 14, lean: 10, sit: 9, height: 14, speed: 9 } as const;
+
+/** How far forward an avatar leans while it walks, in radians. */
+const WALK_LEAN = 0.07;
+/** Within this distance of its goal, in metres, an avatar has arrived. */
+const ARRIVED = 0.03;
+/** Near its goal, an avatar slows to this many times the distance left, per second. */
+const BRAKE = 4;
+/**
+ * Path searches per frame at most, so a crowd changing plans at once never stalls a frame: the
+ * longest search across the plaza takes about a quarter of a millisecond on a PC, and a slow phone
+ * may take ten times that.
+ */
+const SEARCHES_PER_FRAME = 2;
+/** Two standing avatars closer than this, in metres, ease apart. */
+const PERSONAL_SPACE = 0.71;
+/** A walker that has barely moved for this long gives up on its goal, in seconds. */
+const STUCK = 1.5;
+/** How long a walker idles between strolls, in seconds. */
+const IDLE = [1.5, 6.5] as const;
+/** How long between blinks, in seconds. */
+const BLINKS = [2.5, 6.5] as const;
+
+/** Where a seat is, which way it faces, and how high it holds whoever sits there. */
+export interface Seat {
+	readonly x: number;
+	readonly z: number;
+	readonly facing: number;
+	readonly height: number;
+}
+
+/** One avatar to put in the crowd: its design, where it stands and which way it faces. */
+export interface Member {
+	readonly design: Design;
+	readonly x: number;
+	readonly z: number;
+	readonly facing: number;
+	/** Whether it strolls about on its own, as the test build's walkers do. */
+	readonly wanders: boolean;
+	/** How fast it walks, in metres per second, and how fast its legs cycle at that pace. */
+	readonly gait: { readonly speed: number; readonly cadence: number };
+}
+
+/** An avatar's state, which only the crowd changes. */
+export interface Avatar {
+	readonly design: Design;
+	readonly wanders: boolean;
+	readonly cruise: number;
+	readonly cadence: number;
+	x: number;
+	z: number;
+	readonly height: Blend;
+	readonly facing: Blend;
+	readonly arms: readonly [Blend, Blend];
+	readonly lean: Blend;
+	/** 0 standing, 1 seated. */
+	readonly sit: Blend;
+	/** How fast it moves along its path, in metres per second. */
+	readonly speed: Blend;
+	/** Where the walk cycle is, in radians. */
+	stride: number;
+	/** The waypoints still ahead of it. */
+	path: Point[];
+	/** A goal waiting for its path. Until then, it goes on along the path it has. */
+	pending: Point | null;
+	seat: Seat | null;
+	onArrive: (() => void) | null;
+	/** Seconds until it strolls somewhere else, if it wanders. */
+	idle: number;
+	/** How long it has barely moved while walking, in seconds. */
+	stuck: number;
+	lastX: number;
+	lastZ: number;
+	/** When its last blink started, and when the next one will, on the plaza's clock. */
+	blinked: number;
+	nextBlink: number;
+	/** Its own offset in the idle sways, so a crowd doesn't breathe in step. */
+	readonly phase: number;
+}
+
+/** A read-only view of an avatar, for whatever follows or draws it. */
+export type AvatarView = Readonly<Omit<Avatar, 'path'>> & { readonly path: readonly Point[] };
+
+export interface CrowdOptions {
+	readonly members: readonly Member[];
+	readonly grid: NavGrid;
+	/** The ground's height at (x, z). */
+	readonly ground: (x: number, z: number) => number;
+	readonly random: Random;
+	/** Whether walkers stroll on their own: never when the player asked for less motion. */
+	readonly wander: boolean;
+}
+
+export interface Crowd {
+	readonly avatars: readonly AvatarView[];
+	/**
+	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, standing
+	 * up first if it sits. `onArrive` is called once it gets there, and never if it can't.
+	 */
+	walkTo(id: number, x: number, z: number, onArrive?: () => void): void;
+	/** Stops where it is, its stride settling rather than freezing. */
+	stop(id: number): void;
+	/** Turns to face `angle`, in radians, where 0 faces +z. Walking faces where it goes instead. */
+	face(id: number, angle: number): void;
+	/** Walks to `seat` and sits down there, facing the way it faces. */
+	sit(id: number, seat: Seat): void;
+	/** Stands up from its seat, where it is. */
+	stand(id: number): void;
+	/** Moves the crowd on by `dt` seconds, with the plaza's clock at `time`. */
+	step(dt: number, time: number): void;
+}
+
+export function createCrowd({ members, grid, ground, random, wander }: CrowdOptions): Crowd {
+	const avatars: Avatar[] = members.map((m) => {
+		const arms = m.design.arms ?? [ARM.down, ARM.down];
+		const nextBlink = between(random, ...BLINKS);
+		return {
+			design: m.design,
+			wanders: m.wanders,
+			cruise: m.gait.speed,
+			cadence: m.gait.cadence,
+			x: m.x,
+			z: m.z,
+			height: blendAt(ground(m.x, m.z)),
+			facing: blendAt(m.facing),
+			arms: [blendAt(arms[0]), blendAt(arms[1])],
+			lean: blendAt(0),
+			sit: blendAt(0),
+			speed: blendAt(0),
+			stride: 0,
+			path: [],
+			pending: null,
+			seat: null,
+			onArrive: null,
+			idle: between(random, 0, IDLE[1]),
+			stuck: 0,
+			lastX: m.x,
+			lastZ: m.z,
+			blinked: -1,
+			nextBlink,
+			phase: between(random, 0, Math.PI * 2),
+		};
+	});
+	const queue: Avatar[] = [];
+
+	const avatar = (id: number): Avatar => {
+		const a = avatars[id];
+		if (!a) throw new Error(`No avatar ${id} in the plaza`);
+		return a;
+	};
+
+	const isWalking = (a: Avatar): boolean => a.path.length > 0;
+	/** Whether it has reached its seat and sits, or is sitting down there. */
+	const isSeated = (a: Avatar): boolean => a.seat !== null && a.sit.goal === 1;
+
+	const request = (a: Avatar, goal: Point, onArrive: (() => void) | null): void => {
+		a.pending = goal;
+		a.onArrive = onArrive;
+		if (!queue.includes(a)) queue.push(a);
+	};
+
+	const standUp = (a: Avatar): void => {
+		a.seat = null;
+		a.sit.goal = 0;
+	};
+
+	const walkTo = (a: Avatar, x: number, z: number, onArrive: (() => void) | null): void => {
+		if (a.seat) standUp(a);
+		request(a, grid.nearestFree(x, z), onArrive);
+	};
+
+	const arrive = (a: Avatar): void => {
+		a.path = [];
+		if (a.seat) {
+			a.facing.goal = a.seat.facing;
+			a.sit.goal = 1;
+		}
+		const done = a.onArrive;
+		a.onArrive = null;
+		done?.();
+	};
+
+	/** Walks along the path, slowing down into the last waypoint. */
+	const walk = (a: Avatar, dt: number): void => {
+		const target = a.path[0];
+		if (!target) return;
+		const dx = target.x - a.x;
+		const dz = target.z - a.z;
+		const distance = Math.hypot(dx, dz);
+		const last = a.path.length === 1;
+		a.speed.goal = last ? Math.min(a.cruise, BRAKE * distance) : a.cruise;
+		stepBlend(a.speed, RATE.speed, dt);
+		const move = Math.min(distance, Math.max(0, a.speed.value) * dt);
+		// Faces where it goes, unless it's nearly there and the direction is mere rounding.
+		if (distance > 0.05) a.facing.goal = facingToward(0, 0, dx, dz);
+		// A corner is turned on the corner itself: only the segments between waypoints were checked
+		// free, and setting off for the next one from short of a corner can cut into an obstacle.
+		// Only the goal itself is reached within a margin.
+		const reached = last ? distance - move < ARRIVED : move >= distance;
+		if (move >= distance) {
+			a.x = target.x;
+			a.z = target.z;
+		} else if (distance > 1e-6) {
+			a.x += (dx / distance) * move;
+			a.z += (dz / distance) * move;
+		}
+		if (reached) {
+			a.path.shift();
+			if (a.path.length === 0) arrive(a);
+		}
+	};
+
+	const pickStroll = (a: Avatar): void => {
+		const { x0, x1, z0, z1 } = grid.bounds;
+		for (let tries = 0; tries < 20; tries++) {
+			// Mostly nearby, sometimes across the plaza.
+			const far = random() < 0.3;
+			const x = far ? between(random, x0, x1) : a.x + between(random, -4, 4);
+			const z = far ? between(random, z0, z1) : a.z + between(random, -3, 3);
+			if (grid.isFree(x, z)) {
+				request(a, { x, z }, null);
+				return;
+			}
+		}
+	};
+
+	const step = (a: Avatar, dt: number, time: number): void => {
+		const moved = Math.hypot(a.x - a.lastX, a.z - a.lastZ);
+		a.lastX = a.x;
+		a.lastZ = a.z;
+		if (isWalking(a)) {
+			walk(a, dt);
+			if (a.wanders && a.speed.value > a.cruise / 2 && moved < a.cruise * dt * 0.2) a.stuck += dt;
+			else a.stuck = 0;
+			if (a.stuck > STUCK) {
+				a.path = [];
+				a.stuck = 0;
+			}
+		} else {
+			a.speed.goal = 0;
+			stepBlend(a.speed, RATE.speed, dt);
+			if (a.wanders && wander && !a.pending) {
+				a.idle -= dt;
+				if (a.idle < 0) {
+					a.idle = between(random, ...IDLE);
+					pickStroll(a);
+				}
+			}
+		}
+		const gait = Math.min(1, Math.max(0, a.speed.value / a.cruise));
+		a.stride += dt * a.cadence * gait;
+		const walking = isWalking(a);
+		const rest = a.design.arms ?? [ARM.down, ARM.down];
+		a.arms[0].goal = walking ? ARM.down : rest[0];
+		a.arms[1].goal = walking ? ARM.down : rest[1];
+		a.lean.goal = walking ? WALK_LEAN : 0;
+		a.height.goal = a.seat && isSeated(a) ? a.seat.height : ground(a.x, a.z);
+		stepAngle(a.facing, RATE.facing, dt);
+		for (const arm of a.arms) stepBlend(arm, RATE.arms, dt);
+		stepBlend(a.lean, RATE.lean, dt);
+		stepBlend(a.sit, RATE.sit, dt);
+		stepBlend(a.height, RATE.height, dt);
+		if (time >= a.nextBlink) {
+			a.blinked = a.nextBlink;
+			a.nextBlink = time + between(random, ...BLINKS);
+		}
+	};
+
+	/** Eases apart any two that stand too close, unless one sits or stands still on purpose. */
+	const separate = (dt: number): void => {
+		const pull = Math.min(1, dt * 10) * 0.5;
+		const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
+		const yields = (a: Avatar): boolean => isWalking(a) || a.wanders;
+		for (let i = 0; i < avatars.length; i++) {
+			const a = avatars[i];
+			if (!a || !movable(a)) continue;
+			for (let j = i + 1; j < avatars.length; j++) {
+				const b = avatars[j];
+				if (!b || !movable(b)) continue;
+				const dx = b.x - a.x;
+				const dz = b.z - a.z;
+				const d = Math.hypot(dx, dz);
+				if (d >= PERSONAL_SPACE || d < 1e-6) continue;
+				const push = (PERSONAL_SPACE - d) * pull;
+				const ux = dx / d;
+				const uz = dz / d;
+				if (yields(a) && grid.isFree(a.x - ux * push, a.z - uz * push)) {
+					a.x -= ux * push;
+					a.z -= uz * push;
+				}
+				if (yields(b) && grid.isFree(b.x + ux * push, b.z + uz * push)) {
+					b.x += ux * push;
+					b.z += uz * push;
+				}
+			}
+		}
+	};
+
+	return {
+		avatars,
+		walkTo(id, x, z, onArrive) {
+			walkTo(avatar(id), x, z, onArrive ?? null);
+		},
+		stop(id) {
+			const a = avatar(id);
+			a.path = [];
+			a.pending = null;
+			a.onArrive = null;
+			// On its way to a seat, it no longer is.
+			if (!isSeated(a)) a.seat = null;
+		},
+		face(id, angle) {
+			avatar(id).facing.goal = angle;
+		},
+		sit(id, seat) {
+			const a = avatar(id);
+			walkTo(a, seat.x, seat.z, null);
+			a.seat = seat;
+		},
+		stand(id) {
+			standUp(avatar(id));
+		},
+		step(dt, time) {
+			for (let k = 0; k < SEARCHES_PER_FRAME; k++) {
+				const a = queue.shift();
+				if (!a) break;
+				const goal = a.pending;
+				if (!goal) continue;
+				a.pending = null;
+				const path = grid.findPath({ x: a.x, z: a.z }, goal);
+				// A seat may stand closer to its table than walking keeps: the last step goes in.
+				if (path.length > 0 && a.seat && (goal.x !== a.seat.x || goal.z !== a.seat.z))
+					path.push(a.seat);
+				a.path = path;
+				if (path.length === 0) {
+					// Nowhere to go: it stays standing where it is.
+					a.onArrive = null;
+					a.seat = null;
+				}
+			}
+			for (const a of avatars) step(a, dt, time);
+			separate(dt);
+		},
+	};
+}
