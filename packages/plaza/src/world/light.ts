@@ -1,0 +1,27 @@
+// The dusk light: a lilac sky light over a warm ground, a low warm sun with the plaza's one shadow,
+// and a pink haze in the distance.
+import * as THREE from 'three';
+
+/** The shadow map's side, in texels: one 1024² map is all the plaza draws shadows into. */
+const SHADOW_MAP = 1024;
+
+export function buildLight(scene: THREE.Scene, root: THREE.Object3D): void {
+	scene.fog = new THREE.Fog('#B4708C', 40, 95);
+	root.add(new THREE.HemisphereLight('#D9CCFF', '#EBC2A6', 1.45));
+	const sun = new THREE.DirectionalLight('#FFE1C2', 2.0);
+	sun.position.set(-10, 18, 12);
+	sun.target.position.set(0, 0, -1);
+	sun.castShadow = true;
+	sun.shadow.mapSize.set(SHADOW_MAP, SHADOW_MAP);
+	Object.assign(sun.shadow.camera, {
+		left: -17,
+		right: 17,
+		top: 16,
+		bottom: -16,
+		near: 1,
+		far: 70,
+	});
+	sun.shadow.bias = -0.0005;
+	sun.shadow.normalBias = 0.03;
+	root.add(sun, sun.target);
+}
