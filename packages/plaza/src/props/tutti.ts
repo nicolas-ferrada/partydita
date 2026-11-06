@@ -8,7 +8,7 @@ import { noLine } from '../kit/marks';
 import type { Materials } from '../kit/materials';
 import { INK, P } from '../kit/palette';
 import { add, box, cyl, placed, sph } from '../kit/shapes';
-import { TUTTI } from '../layout';
+import { TUTTI, TUTTI_HOURGLASS, TUTTI_TILE } from '../layout';
 import type { SceneKit } from '../sceneKit';
 
 /** Each tile's letter, as a path centred on the tile. */
@@ -147,7 +147,7 @@ export function buildTutti(kit: SceneKit, parent: THREE.Object3D): void {
 	n.rotation.y = 0.12;
 	parent.add(n);
 	const m = buildTile(materials, 'M');
-	m.position.set(TUTTI.x - 0.6, 0, TUTTI.z + 1.35);
+	m.position.set(TUTTI_TILE.x, 0, TUTTI_TILE.z);
 	m.rotation.set(-0.24, 0.18, 0);
 	m.scale.setScalar(1.25);
 	parent.add(m);
@@ -157,5 +157,5 @@ export function buildTutti(kit: SceneKit, parent: THREE.Object3D): void {
 	const melon = buildWatermelon(materials);
 	melon.position.set(TUTTI.x + 0.98, 0.495, TUTTI.z + 0.12);
 	parent.add(melon);
-	placed(parent, buildHourglass(kit), TUTTI.x + 2.05, TUTTI.z + 0.1, 0.3);
+	placed(parent, buildHourglass(kit), TUTTI_HOURGLASS.x, TUTTI_HOURGLASS.z, 0.3);
 }

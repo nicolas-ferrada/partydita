@@ -6,7 +6,7 @@ import { noLine } from '../kit/marks';
 import type { Materials } from '../kit/materials';
 import { BRIGHT, P } from '../kit/palette';
 import { add, sph } from '../kit/shapes';
-import { FOUNTAIN } from '../layout';
+import { FOUNTAIN, LAWN_CORNER, LAWN_HEIGHT, LAWNS } from '../layout';
 import type { SceneKit } from '../sceneKit';
 
 const FLAT = { rx: -Math.PI / 2, cast: false } as const;
@@ -72,8 +72,14 @@ const bricks: Draw = (g, w, h) => {
 	g.stroke();
 };
 
-/** A lawn from (x0, z0) to (x1, z1), with rounded corners of radius r, 8 cm above the paving. */
-function lawn(x0: number, z0: number, x1: number, z1: number, r = 0.9): THREE.ExtrudeGeometry {
+/** A lawn from (x0, z0) to (x1, z1), with rounded corners of radius r, raised above the paving. */
+function lawn(
+	x0: number,
+	z0: number,
+	x1: number,
+	z1: number,
+	r = LAWN_CORNER,
+): THREE.ExtrudeGeometry {
 	// The shape is drawn in (x, -z), then turned flat.
 	const [a, b, c, d] = [x0, -z1, x1, -z0];
 	const s = new THREE.Shape();
@@ -86,7 +92,11 @@ function lawn(x0: number, z0: number, x1: number, z1: number, r = 0.9): THREE.Ex
 	s.quadraticCurveTo(a, d, a, d - r);
 	s.lineTo(a, b + r);
 	s.quadraticCurveTo(a, b, a + r, b);
-	const g = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 10 });
+	const g = new THREE.ExtrudeGeometry(s, {
+		depth: LAWN_HEIGHT,
+		bevelEnabled: false,
+		curveSegments: 10,
+	});
 	g.rotateX(-Math.PI / 2);
 	return g;
 }
@@ -129,11 +139,7 @@ export function buildGround({ materials }: SceneKit, root: THREE.Object3D): void
 	decal(materials, root, 6.0, 3.0, canvasTexture(512, 256, mat), 6.05, -2.4);
 
 	const grass = materials.toon('#4DBB7F');
-	for (const [x0, z0, x1, z1] of [
-		[-17, 7.1, -3.6, 16],
-		[3.4, 7.1, 18, 16],
-		[11.0, -8.6, 18, 6.3],
-	] as const) {
+	for (const [x0, z0, x1, z1] of LAWNS) {
 		add(lawn(x0, z0, x1, z1), grass, 0, 0, 0, root, { cast: false });
 	}
 	for (const [x, z, color] of FLOWERS) {

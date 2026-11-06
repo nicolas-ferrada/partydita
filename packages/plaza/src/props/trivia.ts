@@ -6,7 +6,7 @@ import { glowQuad } from '../kit/glow';
 import { noLine, thinLine } from '../kit/marks';
 import { INK, P } from '../kit/palette';
 import { add, box, cyl, placed, sph, v3 } from '../kit/shapes';
-import { TRIVIA } from '../layout';
+import { TRIVIA, TRIVIA_SIGN } from '../layout';
 import type { SceneKit } from '../sceneKit';
 import { BULB, bulbRow } from './bulbs';
 
@@ -126,5 +126,5 @@ function buildQuestionSign(kit: SceneKit, h = 2.0): THREE.Group {
 
 export function buildTrivia(kit: SceneKit, parent: THREE.Object3D): void {
 	placed(parent, buildPodium(kit), TRIVIA.x, TRIVIA.z);
-	placed(parent, buildQuestionSign(kit), TRIVIA.x + 0.95, TRIVIA.z - 0.75, -0.25);
+	placed(parent, buildQuestionSign(kit), TRIVIA_SIGN.x, TRIVIA_SIGN.z, -0.25);
 }
