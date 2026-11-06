@@ -111,6 +111,21 @@ apps/client         assembles everything: picks the platform, loads the plaza an
 - Only `packages/plaza` imports Three.js.
 - Only `platform/<id>` imports a platform SDK (Discord, Capacitor, Electron).
 - `apps/client` is the only place that knows the concrete platforms and the list of games.
+- Each folder is an npm workspace named after it: `@partydita/client`, `@partydita/discord`, `@partydita/game-kit`…
+
+## Commands
+
+Node 24 (`.nvmrc`) and npm, from the repo root:
+
+```sh
+npm install     # once per clone, and whenever a package.json changes
+npm test        # every check, stopping at the first failure: types, svelte-check, lint, formatting, unit tests
+npm run dev     # the client with hot reload; add -- --host to open it from a phone on the same network
+npm run build   # the client's production build, in apps/client/dist
+```
+
+- `npm run format` applies Prettier, and `npm run lint -- --fix` fixes what ESLint can.
+- A package with Svelte components or runes modules (`.svelte`, `.svelte.ts`) is type-checked by `svelte-check` (a `check:svelte` script) instead of `tsc` (a `typecheck` script).
 
 ## Design principles
 
@@ -138,6 +153,23 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
 - **An abstraction needs two implementations today.** `Platform` has web and Discord from day one; a base for a single implementation is guesswork.
 - **Composition over inheritance.**
 - **Pure logic stays pure.** What needs neither DOM nor Three.js lives in pure functions with tests.
+
+## Svelte
+
+The UI is Svelte 5, and models often write Svelte 4 instead. So:
+
+- **Runes only, never Svelte 4 syntax:**
+  - `$props()`, not `export let`;
+  - `$derived` or `$effect`, not `$:`;
+  - `onclick`, not `on:click`;
+  - callback props, not `createEventDispatcher`;
+  - snippets and `{@render}`, not `<slot>`.
+
+  `svelte.config.js` compiles every component in runes mode, and `npm test` fails on any of them.
+- **Server snapshots go in `$state.raw`, never in deep `$state`.** A snapshot is only ever replaced whole by the next one, never edited, and deep `$state` would wrap every object inside it in a proxy for nothing.
+- **Run the Svelte autofixer on every new or changed component before opening a PR,** when it's available, until it reports no issues:
+  - with MCP, the `svelte-autofixer` tool of the Svelte MCP server (`.mcp.json`);
+  - without it, `npx -y @sveltejs/mcp svelte-autofixer <file>`.
 
 ## Verifying
 
