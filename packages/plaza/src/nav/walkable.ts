@@ -9,14 +9,12 @@ import {
 	LAWNS,
 	PROPS,
 	STAGE,
-	TRIVIA,
 	TRIVIA_SIGN,
-	TUTTI,
 	TUTTI_HOURGLASS,
 	TUTTI_TILE,
-	TWENTY_ONE,
 	type Prop,
 } from '../layout';
+import { TABLES } from '../tables';
 import { createNavGrid, type Bounds, type NavGrid, type Obstacle } from './grid';
 
 /** Where avatars may stand: the paving, short of the houses' doorsteps and the lawns' far side. */
@@ -57,18 +55,16 @@ const post = (IMPOSTOR_POST.deg * Math.PI) / 180;
 export const OBSTACLES: readonly Obstacle[] = [
 	// The fountain's basin.
 	circle(FOUNTAIN.x, FOUNTAIN.z, 1.75),
-	circle(IMPOSTOR.x, IMPOSTOR.z, 1.0),
+	...TABLES.map((table) => table.footprint),
+	// Beside them: the Impostor's lamp post, Tutti Frutti's hourglass and tile, and Trivia's sign.
 	circle(
 		IMPOSTOR.x + Math.cos(post) * IMPOSTOR_POST.r,
 		IMPOSTOR.z + Math.sin(post) * IMPOSTOR_POST.r,
 		0.15,
 	),
-	{ kind: 'rect', x: TUTTI.x, z: TUTTI.z, hx: 1.5, hz: 0.95 },
 	circle(TUTTI_HOURGLASS.x, TUTTI_HOURGLASS.z, 0.45),
 	circle(TUTTI_TILE.x, TUTTI_TILE.z, 0.35),
-	{ kind: 'rect', x: TRIVIA.x, z: TRIVIA.z, hx: 0.65, hz: 0.4 },
 	circle(TRIVIA_SIGN.x, TRIVIA_SIGN.z, 0.2),
-	{ kind: 'rect', x: TWENTY_ONE.x, z: TWENTY_ONE.z, hx: 1.35, hz: 0.85 },
 	// The stage, and its steps in front: the clearance takes in the rest of them.
 	{
 		kind: 'rect',

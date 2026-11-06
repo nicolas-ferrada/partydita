@@ -17,9 +17,21 @@ export const en = {
 	'plaza.loading': 'Loading the plaza…',
 	'plaza.failed': 'The plaza couldn’t start on this device.',
 
+	// The plaza's tables, each named after its game.
+	'table.impostor': 'Impostor',
+	'table.tutti': 'Tutti Frutti',
+	'table.trivia': 'Trivia',
+	'table.twentyOne': 'Twenty-one',
+	'table.sit': 'Sit at the {table} table',
+	'table.placeholder': 'The game will appear here.',
+	'table.back': 'Back to the plaza',
+	'table.hidePlaza': 'Hide plaza',
+	'table.showPlaza': 'Show plaza',
+
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} frames drawn',
+	'readout.refresh': '{hz} Hz screen',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

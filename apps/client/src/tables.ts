@@ -1,0 +1,10 @@
+// The plaza's tables as the screens name them, each after its game.
+import type { MessageKey } from '@partydita/core';
+import type { TableId } from '@partydita/plaza';
+
+export const TABLE_NAMES = {
+	impostor: 'table.impostor',
+	tutti: 'table.tutti',
+	trivia: 'table.trivia',
+	twentyOne: 'table.twentyOne',
+} as const satisfies Record<TableId, MessageKey>;

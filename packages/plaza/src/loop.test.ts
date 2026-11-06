@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createLoop, type FrameScheduler } from './loop';
+import { createPacer } from './pace';
 
 /** A scheduler that runs its frames when the test says so. */
 function manualScheduler() {
@@ -90,5 +91,42 @@ describe('createLoop', () => {
 		loop.start();
 		refresh(50);
 		expect(frames).toEqual([16, 50]);
+	});
+});
+
+describe('a loop with a pace', () => {
+	it('draws only on the refreshes its pace lets through, and tells it of every one', () => {
+		const { scheduler, refresh } = manualScheduler();
+		const told: number[] = [];
+		const frames: number[] = [];
+		const pace = { due: (now: number) => told.push(now) % 2 === 1, pause: () => {} };
+		const loop = createLoop((now) => frames.push(now), scheduler, pace);
+		loop.start();
+		for (const now of [10, 20, 30, 40]) refresh(now);
+		expect(told).toEqual([10, 20, 30, 40]);
+		expect(frames).toEqual([10, 30]);
+	});
+
+	it('draws nothing while hidden, capped at 30 fps, and goes on once shown', () => {
+		const { scheduler, refresh, waiting } = manualScheduler();
+		const frames: number[] = [];
+		const pacer = createPacer(30, () => true);
+		const loop = createLoop((now) => frames.push(now), scheduler, pacer);
+		let now = 0;
+		const refreshes = (count: number): void => {
+			for (let i = 0; i < count; i++) refresh((now += 1000 / 60));
+		};
+		loop.start();
+		refreshes(60);
+		const drawn = frames.length;
+		expect(drawn).toBe(30);
+		// Hiding the plaza stops its loop.
+		loop.stop();
+		refreshes(600);
+		expect(frames.length).toBe(drawn);
+		expect(waiting()).toBe(0);
+		loop.start();
+		refreshes(60);
+		expect(frames.length).toBe(drawn + 30);
 	});
 });

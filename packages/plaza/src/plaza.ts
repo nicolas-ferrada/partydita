@@ -1,19 +1,27 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the loop
 // that draws it, and freeing all of it again.
+import type { Device } from '@partydita/core';
 import * as THREE from 'three';
-import { buildAvatars } from './avatars/avatars';
+import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
+import { createDirector } from './camera/director';
 import { createClock } from './clock';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
 import { loadLateTextures } from './lateTextures';
+import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { createOutline } from './outline';
 import { overviewShot } from './overview';
+import { CAP_FPS, createPacer } from './pace';
+import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot } from './shot';
+import { TABLES, type TableId } from './tables';
+import { listenForTableTaps, pickBoxes } from './tableTaps';
+import { createTableVisit } from './tableVisit';
 import { thickFor } from './thickness';
 import { buildWorld } from './world';
 
@@ -28,6 +36,11 @@ export interface PlazaOptions {
 	readonly reducedMotion?: boolean;
 	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
 	readonly walkers?: number;
+	/**
+	 * The kind of device it runs on: a strip is capped at 30 fps on a phone and at 60 on a
+	 * computer. A phone when left out, the cheaper of the two.
+	 */
+	readonly device?: Device;
 }
 
 export interface PlazaStats {
@@ -35,14 +48,31 @@ export interface PlazaStats {
 	readonly framesDrawn: number;
 	/** Frames drawn in the last second. */
 	readonly fps: number;
+	/** The screen's refresh rate, in Hz, as measured from its recent refreshes. */
+	readonly refreshRate: number;
 }
 
 export interface Plaza {
 	stats(): PlazaStats;
-	/** Draws a frame on every screen refresh. The plaza starts drawing on its own. */
+	/** Draws a frame on every screen refresh, or as capped. The plaza starts drawing on its own. */
 	start(): void;
 	/** Draws nothing until it starts again, and then goes on from where it was. */
 	stop(): void;
+	/**
+	 * Walks the player to a free seat at `table` and sits there, while the camera moves to frame
+	 * the table for a strip, refit to the host's shape as it changes. Once the camera is there, the
+	 * plaza draws on every n-th screen refresh, near 30 fps on a phone and 60 on a computer.
+	 */
+	sitAt(table: TableId): void;
+	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
+	standUp(): void;
+	/**
+	 * Calls `listener` with the table the player stands next to, or null, now and whenever that
+	 * changes. Returns the function that stops it.
+	 */
+	watchNearTable(listener: (table: TableId | null) => void): () => void;
+	/** Calls `listener` with each table that a tap or a click on the canvas lands on. */
+	onTableTap(listener: (table: TableId) => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -98,6 +128,31 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
+		const director = createDirector(overviewShot);
+		const visit = createTableVisit(avatars.crowd, director, TABLES, overviewShot);
+		// Capped once the camera has arrived at a table: its move plays on every refresh.
+		const pacer = createPacer(
+			CAP_FPS[options.device ?? 'mobile'],
+			() => visit.table !== null && director.settled,
+		);
+		const nearTable = createListeners<TableId | null>();
+		const tableTaps = createListeners<TableId>();
+
+		let near: TableId | null = null;
+		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
+		let reframe = true;
+		// Registered after the world's and the avatars', so it sees where everyone is this frame.
+		kit.onFrame((dt) => {
+			const moving = !director.settled;
+			director.step(dt);
+			if (moving && director.settled) reframe = true;
+			const player = avatars.crowd.avatars[LOCAL_PLAYER];
+			const next = player ? tableNear(TABLES, player.x, player.z) : null;
+			if (next !== near) {
+				near = next;
+				nearTable.emit(near);
+			}
+		});
 
 		let width = 0;
 		let height = 0;
@@ -111,51 +166,94 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			height = h;
 			renderer.setPixelRatio(ratio);
 			renderer.setSize(w, h, false);
-			applyShot(camera, overviewShot(w / h), w / h);
-			avatars.frame(camera, h);
 			world.sky.resize(w, h);
 			kit.outline.scale.value = thickFor(h);
+			reframe = true;
 			return true;
+		};
+		/** Points the camera for this frame. */
+		const aim = (): void => {
+			const aspect = width / height;
+			applyShot(camera, director.shot(aspect), aspect);
+			if (reframe) {
+				avatars.frame(camera, height);
+				reframe = false;
+			}
 		};
 		const draw = (now: number): void => {
 			const { dt, time } = clock.tick(now);
 			for (const ticker of tickers) ticker(dt, time);
+			aim();
 			renderer.render(scene, camera);
 			meter.record(now);
 		};
 
 		resize();
+		aim();
 		// Compiled before the first frame, so the lights are set up before the first shadow pass:
 		// otherwise three.js compiles the shadow programs twice.
 		renderer.compile(scene, camera);
 		draw(performance.now());
 		await nextFrame();
 
-		const loop = createLoop(draw, browserScheduler);
+		// A host that a transition resizes is followed in the frame itself, rather than drawn at the
+		// old size and drawn again once the observer tells.
+		const loop = createLoop(
+			(now) => {
+				resize();
+				draw(now);
+			},
+			browserScheduler,
+			pacer,
+		);
+		// Set when the canvas was resized, and so cleared, while the loop was stopped.
+		let stale = false;
 		// A resized canvas is cleared, so it's drawn again at once rather than show a blank frame.
 		const observer = new ResizeObserver(() => {
-			if (resize() && loop.running) draw(performance.now());
+			if (!resize()) return;
+			if (loop.running) draw(performance.now());
+			else stale = true;
 		});
 		observer.observe(host);
+		const stopTaps = listenForTableTaps(canvas, camera, pickBoxes(TABLES), tableTaps.emit);
 		loop.start();
 		void loadLateTextures(world, () => !disposed);
 
 		return {
 			stats: () => {
 				const now = performance.now();
-				return { framesDrawn: meter.drawn, fps: meter.perSecond(now) };
+				return {
+					framesDrawn: meter.drawn,
+					fps: meter.perSecond(now),
+					refreshRate: pacer.refreshRate,
+				};
 			},
 			start: () => {
-				if (!disposed) loop.start();
+				if (disposed || loop.running) return;
+				if (stale) {
+					stale = false;
+					draw(performance.now());
+				}
+				loop.start();
 			},
 			stop: () => {
 				loop.stop();
 				clock.pause();
 			},
+			sitAt: (table) => visit.sitAt(table),
+			standUp: () => visit.standUp(),
+			watchNearTable: (listener) => {
+				listener(near);
+				return nearTable.add(listener);
+			},
+			onTableTap: (listener) => tableTaps.add(listener),
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();
 				observer.disconnect();
+				stopTaps();
+				nearTable.clear();
+				tableTaps.clear();
 				free();
 			},
 		};

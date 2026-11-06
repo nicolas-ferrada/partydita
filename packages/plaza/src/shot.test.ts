@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { applyShot, cameraPosition, fit, shotFrom, type Shot } from './shot';
+import { applyShot, cameraPosition, fit, mixShots, shotFrom, type Shot } from './shot';
 
 const tanHalf = (degrees: number): number => Math.tan((degrees * Math.PI) / 360);
 
@@ -54,6 +54,41 @@ describe('fit', () => {
 		expect(shot.az).toBe(ref.az);
 		expect(shot.el).toBe(ref.el);
 		expect(shot.target).toEqual(ref.target);
+	});
+});
+
+describe('mixShots', () => {
+	const close: Shot = {
+		az: 20,
+		el: 16,
+		dist: 8.4,
+		fov: 11.6,
+		target: { x: -6, y: 0.8, z: -3 },
+		shift: [0, -0.3],
+	};
+
+	it('is the first shot at 0 and the second at 1', () => {
+		expect(mixShots(ref, close, 0)).toEqual(ref);
+		const end = mixShots(ref, close, 1);
+		expect(end.az).toBeCloseTo(close.az);
+		expect(end.dist).toBeCloseTo(close.dist);
+		expect(end.target.x).toBeCloseTo(close.target.x);
+		expect(end.shift[1]).toBeCloseTo(close.shift[1]);
+	});
+
+	it('goes half way at a half', () => {
+		const half = mixShots(ref, close, 0.5);
+		expect(half.el).toBeCloseTo((ref.el + close.el) / 2);
+		expect(half.fov).toBeCloseTo((ref.fov + close.fov) / 2);
+		expect(half.target.z).toBeCloseTo((ref.target.z + close.target.z) / 2);
+	});
+
+	it('turns the short way around', () => {
+		const from = { ...close, az: 170 };
+		const to = { ...close, az: -170 };
+		expect(mixShots(from, to, 0.5).az).toBeCloseTo(180);
+		expect(mixShots(to, from, 0.5).az).toBeCloseTo(-180);
+		expect(mixShots({ ...close, az: 10 }, { ...close, az: 350 }, 0.5).az).toBeCloseTo(0);
 	});
 });
 
