@@ -7,9 +7,13 @@ const host = {} as HTMLElement;
 function fakePlaza(): Plaza & { disposed: number } {
 	return {
 		disposed: 0,
-		stats: () => ({ framesDrawn: 0, fps: 0 }),
+		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60 }),
 		start() {},
 		stop() {},
+		sitAt() {},
+		standUp() {},
+		watchNearTable: () => () => {},
+		onTableTap: () => () => {},
 		dispose() {
 			this.disposed++;
 		},
