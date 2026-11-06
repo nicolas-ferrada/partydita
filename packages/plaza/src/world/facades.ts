@@ -6,22 +6,23 @@ import { noLine } from '../kit/marks';
 import { HOUSE_DEPTH, type House } from './houses';
 
 /**
- * The atlas: 1250×1072 pixels, with each house's drawing as [x, y, w, h] in its pixels, in the
- * houses' order. Its other drawings are the houses at night, which the plaza doesn't show.
+ * The atlas: 1010×508 pixels, with each house's drawing as [x, y, w, h] in its pixels, in the
+ * houses' order, packed in two rows with at least 4 empty pixels between them, so a drawing's
+ * filtered edge doesn't pick up its neighbor.
  */
 const FACADE_ATLAS = {
-	w: 1250,
-	h: 1072,
+	w: 1010,
+	h: 508,
 	rects: [
 		[2, 2, 221, 254],
-		[252, 2, 196, 232],
-		[502, 2, 246, 264],
-		[752, 2, 206, 239],
-		[1002, 2, 241, 259],
+		[812, 274, 196, 232],
+		[230, 2, 246, 264],
+		[480, 2, 206, 239],
+		[698, 2, 241, 259],
 		[2, 270, 216, 234],
-		[252, 270, 184, 214],
-		[502, 270, 188, 224],
-		[752, 270, 186, 224],
+		[620, 270, 184, 214],
+		[422, 270, 188, 224],
+		[224, 270, 186, 224],
 	],
 } as const;
 
