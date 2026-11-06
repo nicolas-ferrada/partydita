@@ -38,7 +38,9 @@ When something flashy clashes with running on more devices, running wins. The fl
 - **While playing, the plaza shows in a strip on top:**
   - the table with the players, who point at whoever they voted for, show who is speaking and react;
   - the game takes the rest of the screen;
-  - on every platform the plaza can be hidden, and while hidden it uses no battery.
+  - while it shows, it is always gently alive, never frozen;
+  - on every platform the plaza can be hidden, and while hidden it uses no battery;
+  - if the device draws without its graphics card, the plaza switches to a lighter quality, and a one-time notice says how to turn hardware acceleration on.
 - **At the end of a round,** the strip grows to full screen for the result and shrinks back with the scoreboard. It can be skipped.
 - **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
 - **The rules are the same on every platform.**

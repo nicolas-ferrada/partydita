@@ -67,7 +67,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
     - it marks who is speaking on the call;
     - reactions show up.
   - **"Hide plaza"** is available on every platform. While the plaza is hidden, the 3D stops rendering and costs nothing during play.
-  - **While the strip is visible,** it renders only when something changes. On slow devices it hides itself, and the player can show it again.
+  - **While the strip is visible,** it never looks frozen (see the decision of the same day, below).
   - **At the end of a round, a 3D moment:**
     1. the strip grows to full screen, with the same scene and the camera moving in;
     2. it shows the result (for example, who the impostor was);
@@ -101,6 +101,17 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Minimalist** (pill characters, plain blocks): the cheapest, but it loses the warmth and the plaza's identity.
   - **Paper cut-out:** few triangles, but its cut-outs need transparency, which costs on phone GPUs.
   - **Low poly:** cheap and robust, but generic.
+
+## 2026-11-06 · The strip never looks frozen, and software rendering gets a notice [D]
+
+- **Decision:**
+  - **A visible strip always keeps a gentle idle animation** (breathing, blinking, small sways), rendered at a capped rate: 30 fps on phones and 60 on PC. "Hide plaza" still stops all 3D.
+  - **When the device draws without its graphics card,** the plaza drops to the low tier, and a one-time, dismissible notice explains how to turn hardware acceleration on wherever the player is.
+- **Why:**
+  - In the Discord test, a strip that redrew only when something changed looked frozen between changes.
+  - The cap keeps it cheap. Every device with a GPU held the strip at its screen's rate, and even software rendering ran it at 61 fps (`architecture.md` § 7.1).
+  - Software rendering was the one case under 30 fps (24 for the whole plaza), and it is often just a Discord setting.
+- **Replaces:** rendering a visible strip only when something changes.
 
 ## Open
 

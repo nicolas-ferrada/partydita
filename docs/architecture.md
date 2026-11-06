@@ -36,6 +36,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Lifecycle:** pause, return to the foreground and close.
 - **On-screen keyboard,** for the Steam Deck controller.
 - **Thermal state,** to lower the quality: Discord reports it on Android.
+- **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.
 - **Purchases,** later.
 
 **Implementations:** `web` and `discord` from day one, then `capacitor` and `electron`.
@@ -69,13 +70,18 @@ A game declares:
 ## 5. Quality and fallback
 
 - **Plaza quality levels** (high, medium and low), picked per device and adjusted live:
-  - dynamic resolution;
+  - dynamic resolution: phones start at 2× (never above), and 1× is only the last step, because the 3D looks blurry at 1× on a dense phone screen [M];
   - optional shadows and outlines;
   - fewer visible avatars.
-- **During a game** [P]:
-  - with the strip visible, the plaza renders only when something changes;
-  - with the plaza hidden, it renders nothing;
-  - on slow devices, the plaza starts hidden.
+- **During a game:**
+  - with the strip visible, a gentle idle animation keeps it alive, rendered at a capped rate: 30 fps on phones, 60 on PC [P]. It never looks frozen;
+  - a cap is the largest whole divisor of the screen's refresh rate that doesn't exceed the target: 72 fps on a 144 Hz screen, 60 on 120 Hz, 45 on 90 Hz, and 30 or 60 on 60 Hz. Frames then come at even intervals; skipping an uneven share of refreshes shows as stutter [I];
+  - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord];
+  - if even the low tier can't hold 30 fps, the plaza hides itself, and the player can show it again [P].
+- **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
+  - It's detected by the renderer's name (SwiftShader, Microsoft Basic Render Driver, llvmpipe…) and by asking for a context with `failIfMajorPerformanceCaveat`. Both checks are needed: locally, Chrome's SwiftShader was caught by its name only [M].
+  - The plaza drops to the low tier.
+  - The player gets a one-time, dismissible notice with the platform's hardware acceleration help (§ 3.1).
 - **3D portraits** are images rendered once, when the player changes their character, not live 3D [P]. Storing the chosen character needs a new field in the API [I].
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working.
 
@@ -96,4 +102,22 @@ There were three throwaway prototypes of the plaza: all web, pre-rendered in Flu
 - **Low-end Android tablet (Chrome):** 45 fps at full resolution, 70 fps at 1× resolution, and 33 fps at night with 60.
 - **Size to the first frame:** ~0.2 MB, Three.js included.
 
-None of the prototypes was tested inside Discord.
+### 7.1 Inside Discord (2026-11-06)
+
+A throwaway build ran as a Discord Activity. It had the cozy look on its technical diet, 36 avatars (30 walking and 6 at the table), and a fixed sequence of scenes. Some scenes were skipped on some devices, but the heaviest one, the whole plaza, was measured on all of them [M]:
+
+| Device | Whole plaza | Table | In-game strip | Reveal |
+|---|---|---|---|---|
+| Samsung Galaxy A24 (Mali-G57 MC2, 4 GB, 90 Hz), Discord Android, 2× resolution | 80 fps (1% low 45) | 85 | – | 62 |
+| Samsung Galaxy S25 Ultra (Adreno 830), Discord Android | 60 | – | 60 while moving | 60 |
+| PC, GeForce RTX 5070 Ti, Discord desktop, 144 Hz | 144 | 144 | 143 | 144 |
+| PC, Radeon RX 6700 XT, Discord desktop, 60 Hz | 60 | – | 60 while moving | 60 |
+| PC with Discord's hardware acceleration off (software rendering) | 24 | 24 | 61 | 27 |
+
+- **No frame took over 50 ms on any device with a GPU,** and no WebGL context was lost.
+- **The first frame came 1.2–3.5 s after launch.** About 290 KB downloaded before it: Three.js, the scene and Discord's SDK.
+- **The S25 Ultra stayed at 60 fps** although its screen goes to 120 Hz. The A24 passed 60 inside Discord, so Discord itself doesn't cap. The likely cause is the phone's adaptive refresh rate, which drops when nothing is touched [I].
+- **On the S25 Ultra (device pixel ratio 4.25), the 3D looked blurry at 1× and sharp at 2×.**
+- **Not tested:**
+  - Discord on iOS: the current Discord no longer installs on iOS 15, so an iPhone 7 plays in the browser, where § 7 applies;
+  - the software-rendering notice inside Discord.
