@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { OVERVIEW } from './overview';
 import { applyShot, cameraPosition } from './shot';
 import { TABLES, tableOf } from './tables';
-import { pickBoxes, pickTable } from './tableTaps';
+import { pickBoxes, pickTable, tableTarget } from './tableTaps';
 
 const boxes = pickBoxes(TABLES);
 
@@ -41,5 +41,29 @@ describe('pickTable', () => {
 		const raycaster = new Raycaster();
 		raycaster.setFromCamera(new Vector2(onCanvas.x, onCanvas.y), camera);
 		expect(pickTable(raycaster.ray, boxes)).toBe('impostor');
+	});
+});
+
+describe('tableTarget', () => {
+	/** A raycaster whose ray runs from the overview's camera to (x, y, z). */
+	const raycasterAt = (x: number, y: number, z: number): Raycaster => {
+		const raycaster = new Raycaster();
+		raycaster.ray.copy(rayAt(x, y, z));
+		return raycaster;
+	};
+
+	it('takes a tap on a table, with the table it lands on', () => {
+		const tapped: string[] = [];
+		const target = tableTarget(boxes, (table) => tapped.push(table));
+		const { at } = tableOf('trivia');
+		expect(target(raycasterAt(at.x, 0.45, at.z))).toBe(true);
+		expect(tapped).toEqual(['trivia']);
+	});
+
+	it('leaves a tap on the open ground to the ground', () => {
+		const tapped: string[] = [];
+		const target = tableTarget(boxes, (table) => tapped.push(table));
+		expect(target(raycasterAt(-1.6, 0, 3.5))).toBe(false);
+		expect(tapped).toEqual([]);
 	});
 });

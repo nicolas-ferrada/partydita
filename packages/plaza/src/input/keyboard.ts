@@ -17,7 +17,11 @@ function takesTyping(target: EventTarget | undefined): boolean {
 	return element.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName);
 }
 
-export function watchKeyboard(window: Window): Keyboard {
+/**
+ * Follows the walking keys held on `window`. While `walks` says the keys don't walk, as at a table,
+ * the keys pressed are left to the page, neither held nor taken.
+ */
+export function watchKeyboard(window: Window, walks: () => boolean = () => true): Keyboard {
 	const { document } = window;
 	const held = new Set<string>();
 	const letGo = (): void => held.clear();
@@ -25,7 +29,7 @@ export function watchKeyboard(window: Window): Keyboard {
 	const onDown = (event: KeyboardEvent): void => {
 		// Released keys go unreported while a Mac's Command key is down.
 		if (event.metaKey) letGo();
-		if (!isWalkingKey(event.code) || event.defaultPrevented) return;
+		if (!isWalkingKey(event.code) || event.defaultPrevented || !walks()) return;
 		// A shortcut, as Alt and an arrow going back a page, is the browser's.
 		if (event.ctrlKey || event.metaKey || event.altKey) return;
 		// The key goes to what has the focus, which may sit in another element's shadow.

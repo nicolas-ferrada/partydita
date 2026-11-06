@@ -107,6 +107,23 @@ describe('watchKeyboard', () => {
 		expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
 	});
 
+	it("leaves the keys to the page while they don't walk, and walks once they do again", () => {
+		const { window } = fakeWindow();
+		let walks = false;
+		const keyboard = watchKeyboard(window, () => walks);
+		const arrow = key('keydown', 'ArrowUp');
+		window.dispatchEvent(arrow);
+		expect(arrow.defaultPrevented).toBe(false);
+		expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+		walks = true;
+		window.dispatchEvent(key('keydown', 'ArrowUp'));
+		expect(keyboard.direction()).toEqual({ x: 0, y: 1 });
+		// A key let go while they don't walk is let go all the same.
+		walks = false;
+		window.dispatchEvent(key('keyup', 'ArrowUp'));
+		expect(keyboard.direction()).toEqual({ x: 0, y: 0 });
+	});
+
 	it('stops listening once disposed', () => {
 		const { window } = fakeWindow();
 		const keyboard = watchKeyboard(window);

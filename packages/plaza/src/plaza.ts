@@ -21,7 +21,7 @@ import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot, type Shot } from './shot';
 import { TABLES, type TableId } from './tables';
-import { listenForTableTaps, pickBoxes } from './tableTaps';
+import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
 import { thickFor } from './thickness';
 import { createWalking } from './walking';
@@ -76,7 +76,10 @@ export interface Plaza {
 	 * changes. Returns the function that stops it.
 	 */
 	watchNearTable(listener: (table: TableId | null) => void): () => void;
-	/** Calls `listener` with each table that a tap or a click on the canvas lands on. */
+	/**
+	 * Calls `listener` with each table that a tap or a click on the canvas lands on, in the plaza
+	 * view. At a table, taps do nothing.
+	 */
 	onTableTap(listener: (table: TableId) => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
@@ -148,13 +151,18 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect));
 		const director = createDirector(plazaView);
 		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView);
+		const nearTable = createListeners<TableId | null>();
+		const tableTaps = createListeners<TableId>();
 		const walking = createWalking({
 			window: options.window,
 			canvas,
 			camera,
 			crowd: avatars.crowd,
 			marker: buildMarker(kit, root),
-			targets: [],
+			// A tap on a table opens it, and never also walks to the ground behind it.
+			targets: [tableTarget(pickBoxes(TABLES), tableTaps.emit)],
+			// At a table, until the player goes back to the plaza.
+			walks: () => visit.table === null,
 		});
 		stopWalking = walking.dispose;
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
@@ -162,8 +170,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			CAP_FPS[options.device ?? 'mobile'],
 			() => visit.table !== null && director.settled,
 		);
-		const nearTable = createListeners<TableId | null>();
-		const tableTaps = createListeners<TableId>();
 
 		let near: TableId | null = null;
 		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
@@ -244,7 +250,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			else stale = true;
 		});
 		observer.observe(host);
-		const stopTaps = listenForTableTaps(canvas, camera, pickBoxes(TABLES), tableTaps.emit);
 		loop.start();
 		void loadLateTextures(world, () => !disposed);
 
@@ -280,7 +285,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				if (disposed) return;
 				loop.stop();
 				observer.disconnect();
-				stopTaps();
 				nearTable.clear();
 				tableTaps.clear();
 				free();

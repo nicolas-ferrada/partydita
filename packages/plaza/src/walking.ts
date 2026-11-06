@@ -1,5 +1,5 @@
 // The player's walking, from every input: steered while the keys or a stick point somewhere, and
-// otherwise off to wherever a tap lands on the ground.
+// otherwise off to wherever a tap lands on the ground, unless something on the plaza takes the tap.
 import * as THREE from 'three';
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd } from './avatars/crowd';
@@ -7,7 +7,7 @@ import { watchGamepads } from './input/gamepads';
 import { groundDirection } from './input/ground';
 import { watchKeyboard } from './input/keyboard';
 import { watchTaps } from './input/pointer';
-import { combine, isStill } from './input/screen';
+import { combine, isStill, STILL } from './input/screen';
 import type { Marker } from './marker';
 
 /**
@@ -26,6 +26,11 @@ export interface WalkingOptions {
 	readonly marker: Marker;
 	/** Tried in order on a tap, before the ground: the first that takes the tap has it. */
 	readonly targets: readonly TapTarget[];
+	/**
+	 * Whether the player walks now. While not, as when seated at a table, neither the keys, the
+	 * stick nor a tap moves the player or stands them up, and the keys are left to the page.
+	 */
+	readonly walks: () => boolean;
 }
 
 export interface Walking {
@@ -36,8 +41,8 @@ export interface Walking {
 }
 
 export function createWalking(options: WalkingOptions): Walking {
-	const { window, canvas, camera, crowd, marker, targets } = options;
-	const keyboard = watchKeyboard(window);
+	const { window, canvas, camera, crowd, marker, targets, walks } = options;
+	const keyboard = watchKeyboard(window, walks);
 	const gamepads = watchGamepads(window);
 	const raycaster = new THREE.Raycaster();
 	const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -57,13 +62,15 @@ export function createWalking(options: WalkingOptions): Walking {
 	};
 
 	const onTap = (x: number, y: number): void => {
-		// While the keys or a stick steer the player, they have it: a tap waits for them to let go.
-		if (steering) return;
+		if (!walks()) return;
 		const rect = canvas.getBoundingClientRect();
 		if (!(rect.width > 0 && rect.height > 0)) return;
 		tapped.set(((x - rect.left) / rect.width) * 2 - 1, -((y - rect.top) / rect.height) * 2 + 1);
 		raycaster.setFromCamera(tapped, camera);
 		if (targets.some((target) => target(raycaster))) return;
+		// While the keys or a stick steer the player, they have it: a walk to the ground waits for
+		// them to let go.
+		if (steering) return;
 		// Above the horizon, a tap meets only the sky.
 		if (!raycaster.ray.intersectPlane(ground, hit)) return;
 		const goal = crowd.walkTo(LOCAL_PLAYER, hit.x, hit.z);
@@ -74,7 +81,7 @@ export function createWalking(options: WalkingOptions): Walking {
 
 	return {
 		update() {
-			const way = combine(keyboard.direction(), gamepads.stick());
+			const way = walks() ? combine(keyboard.direction(), gamepads.stick()) : STILL;
 			if (isStill(way)) {
 				if (steering) crowd.steer(LOCAL_PLAYER, 0, 0);
 				steering = false;
