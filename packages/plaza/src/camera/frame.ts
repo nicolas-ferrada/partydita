@@ -1,0 +1,150 @@
+// Where the plaza view's camera looks: from the overview's angle, framed for the screen's shape,
+// moved off the overview only as far as keeps the player in view, and kept over the plaza.
+import { MathUtils } from 'three';
+import { BOUNDS } from '../nav/walkable';
+import { OVERVIEW, OVERVIEW_ASPECT } from '../overview';
+import { fit, type Shot } from '../shot';
+
+/** A spot on the ground. */
+export interface Spot {
+	readonly x: number;
+	readonly z: number;
+}
+
+/**
+ * The widest the vertical field of view opens on a narrow screen, in degrees, where the overview
+ * would step back instead: on a phone in portrait it then shows more sky and ground than plaza.
+ * This camera keeps the overview's distance, so it frames the plaza around the player.
+ */
+export const MAX_FOV = 55;
+
+/**
+ * How far from the middle of the screen the player may stand before the camera moves, as a share
+ * of the way to its edge: across it, and up or down.
+ */
+export const SLACK = { across: 0.35, upDown: 0.5 } as const;
+
+/**
+ * How far from the middle of the screen the player stands at most, as a share of the way to its
+ * edge, even where keeping the view over the plaza would take them further: they stay whole on
+ * screen, with room for the camera to catch up as they walk.
+ */
+export const KEEP = { across: 0.65, upDown: 0.8 } as const;
+
+/** How far past the walkable ground the camera shows at most, beside it and before it, in metres. */
+export const MARGIN = 1.5;
+
+const tanHalf = (degrees: number): number => Math.tan(MathUtils.degToRad(degrees) / 2);
+
+/** How far `value` may go between `low` and `high`, or their middle when there is no room. */
+const within = (value: number, low: number, high: number): number =>
+	low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value));
+
+// The camera's own axes on the ground: across the screen to the right, and toward the camera. The
+// plaza view keeps the overview's angle, so they never change.
+const AZ = MathUtils.degToRad(OVERVIEW.az);
+const ACROSS = { x: Math.sin(AZ), z: -Math.cos(AZ) };
+const TOWARD = { x: Math.cos(AZ), z: Math.sin(AZ) };
+const ORIGIN = OVERVIEW.target;
+
+/** Where a spot lies from the overview's target, along the camera's axes. */
+function toAxes(p: Spot): { across: number; toward: number } {
+	const dx = p.x - ORIGIN.x;
+	const dz = p.z - ORIGIN.z;
+	return { across: dx * ACROSS.x + dz * ACROSS.z, toward: dx * TOWARD.x + dz * TOWARD.z };
+}
+
+/** The spot that lies `across` and `toward` from the overview's target, along the camera's axes. */
+function fromAxes(across: number, toward: number): Spot {
+	return {
+		x: ORIGIN.x + across * ACROSS.x + toward * TOWARD.x,
+		z: ORIGIN.z + across * ACROSS.z + toward * TOWARD.z,
+	};
+}
+
+// What the camera may show: the walkable ground and a margin. The camera looks at it a little from
+// the side, so its edges run aslant of the camera's axes, and each is measured where it's crossed.
+const LEFT = BOUNDS.x0 - MARGIN;
+const RIGHT = BOUNDS.x1 + MARGIN;
+const FRONT = BOUNDS.z1 + MARGIN;
+
+/** How far toward the camera the plaza's front edge, plus the margin, lies `across` the screen. */
+function frontAt(across: number): number {
+	const dz = FRONT - ORIGIN.z;
+	const dx = (across - dz * ACROSS.z) / ACROSS.x;
+	return dx * TOWARD.x + dz * TOWARD.z;
+}
+
+/** How far across the screen the side at `x` lies, `toward` the camera. */
+function sideAt(x: number, toward: number): number {
+	const dx = x - ORIGIN.x;
+	const dz = (toward - dx * TOWARD.x) / TOWARD.z;
+	return dx * ACROSS.x + dz * ACROSS.z;
+}
+
+/**
+ * The plaza view's framing on a screen of `aspect`, width over height: the overview's on a screen
+ * as wide as its own or wider, and opened up to MAX_FOV, from as far away, on a narrower one. Its
+ * top edge stays where the overview's is, so it shows no more sky: the extra height opens downward,
+ * onto the plaza's floor, and what it looks at sits higher on the screen.
+ */
+export function followFraming(aspect: number): Shot {
+	const { fov } = fit(OVERVIEW, OVERVIEW_ASPECT, aspect, MAX_FOV);
+	const up = 1 - tanHalf(OVERVIEW.fov) / tanHalf(fov);
+	return { ...OVERVIEW, fov, shift: [0, up] };
+}
+
+/**
+ * How far from the spot below the shot's target, toward the camera, the middle of the screen's row
+ * at `row` (-1 its bottom, 1 its top) meets the ground: negative past the target, and -Infinity at
+ * or above the horizon.
+ */
+export function reachToward(shot: Shot, row: number): number {
+	const el = MathUtils.degToRad(shot.el);
+	const down = el - Math.atan((row - shot.shift[1]) * tanHalf(shot.fov));
+	if (!(down > 0)) return -Infinity;
+	const height = shot.target.y + Math.sin(el) * shot.dist;
+	return Math.cos(el) * shot.dist - height / Math.tan(down);
+}
+
+/**
+ * How far the shot sees across, to each side, on the ground `toward` metres nearer the camera than
+ * the spot below its target: less the nearer, as the view narrows toward the camera.
+ */
+export function halfWidth(shot: Shot, aspect: number, toward = 0): number {
+	const el = MathUtils.degToRad(shot.el);
+	const depth = shot.dist + shot.target.y * Math.sin(el) - toward * Math.cos(el);
+	return tanHalf(shot.fov) * aspect * depth;
+}
+
+/**
+ * Where the plaza view looks for the player at `player`, on a screen of `aspect`. It rests on the
+ * overview, and moves only as far as keeps the player within the slack around the middle of the
+ * screen. It's kept over the plaza: the screen's bottom edge and its sides, at the depth it looks
+ * at, go no further than MARGIN past the walkable ground, and a screen wider than that shows it
+ * whole. But the player comes first: they always stand within KEEP of the middle.
+ */
+export function followShot(player: Spot, aspect: number): Shot {
+	const framing = followFraming(aspect);
+	const p = toAxes(player);
+	/** Where it may look, toward the camera, to keep the player within `share` of the middle. */
+	const upDown = (share: number) =>
+		[p.toward - reachToward(framing, -share), p.toward - reachToward(framing, share)] as const;
+	const rest = within(0, ...upDown(SLACK.upDown));
+	// The front edge is taken where the player stands across: the camera looks near there.
+	const overPlaza = Math.min(rest, frontAt(p.across) - reachToward(framing, -1));
+	const toward = within(overPlaza, ...upDown(KEEP.upDown));
+
+	// The screen sees less across nearer the camera, and the player may stand nearer than it looks.
+	const there = halfWidth(framing, aspect, p.toward - toward);
+	const across = (share: number) => [p.across - share * there, p.across + share * there] as const;
+	const half = halfWidth(framing, aspect);
+	const restAcross = within(0, ...across(SLACK.across));
+	const overPlazaAcross = within(
+		restAcross,
+		sideAt(LEFT, toward) + half,
+		sideAt(RIGHT, toward) - half,
+	);
+	const sideways = within(overPlazaAcross, ...across(KEEP.across));
+	return { ...framing, target: { ...fromAxes(sideways, toward), y: framing.target.y } };
+}

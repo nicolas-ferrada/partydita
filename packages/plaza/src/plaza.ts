@@ -1,9 +1,10 @@
-// One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the loop
-// that draws it, and freeing all of it again.
+// One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
+// player's walking, the loop that draws it, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
-import { createDirector } from './camera/director';
+import { createDirector, type View } from './camera/director';
+import { createFollowCamera } from './camera/follow';
 import { createClock } from './clock';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
@@ -12,26 +13,30 @@ import { createSharedTextures } from './kit/sharedTextures';
 import { loadLateTextures } from './lateTextures';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
+import { buildMarker } from './marker';
 import { createOutline } from './outline';
-import { overviewShot } from './overview';
 import { CAP_FPS, createPacer } from './pace';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
-import { applyShot } from './shot';
+import { applyShot, type Shot } from './shot';
 import { TABLES, type TableId } from './tables';
-import { listenForTableTaps, pickBoxes } from './tableTaps';
+import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
 import { thickFor } from './thickness';
+import { createWalking } from './walking';
 import { buildWorld } from './world';
 
 /** Phones look blurry at 1× and gain nothing visible past 2×, which costs four times the pixels. */
 const MAX_PIXEL_RATIO = 2;
 
 export interface PlazaOptions {
+	/** The page's window, whose keys, gamepads and focus walk the player. */
+	readonly window: Window;
 	/**
-	 * Keeps still what moves only for show, keeps walkers from strolling and makes the avatars'
-	 * idle sways smaller. Read from the browser's preference when left out.
+	 * Keeps still what moves only for show, keeps walkers from strolling, makes the avatars' idle
+	 * sways smaller and keeps the ring that marks a tap from growing. Walking and the camera work the
+	 * same. Read from the browser's preference when left out.
 	 */
 	readonly reducedMotion?: boolean;
 	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
@@ -71,7 +76,10 @@ export interface Plaza {
 	 * changes. Returns the function that stops it.
 	 */
 	watchNearTable(listener: (table: TableId | null) => void): () => void;
-	/** Calls `listener` with each table that a tap or a click on the canvas lands on. */
+	/**
+	 * Calls `listener` with each table that a tap or a click on the canvas lands on, in the plaza
+	 * view. At a table, taps do nothing.
+	 */
 	onTableTap(listener: (table: TableId) => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
@@ -84,10 +92,11 @@ const nextFrame = (): Promise<void> =>
 
 /**
  * Creates the plaza in `host`, which its canvas fills and follows when resized, and draws the
- * whole plaza's overview. It resolves once the first frame is drawn, and rejects, leaving nothing
- * behind, if the plaza can't start, such as on a device without WebGL2.
+ * plaza view, which follows the player as they walk. It resolves once the first frame is drawn,
+ * and rejects, leaving nothing behind, if the plaza can't start, such as on a device without
+ * WebGL2.
  */
-export async function createPlaza(host: HTMLElement, options: PlazaOptions = {}): Promise<Plaza> {
+export async function createPlaza(host: HTMLElement, options: PlazaOptions): Promise<Plaza> {
 	const reducedMotion =
 		options.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const renderer = new THREE.WebGLRenderer({
@@ -96,9 +105,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 	});
 	const canvas = renderer.domElement;
 	const scene = new THREE.Scene();
+	let stopWalking: (() => void) | undefined;
 	let disposed = false;
 	const free = (): void => {
 		disposed = true;
+		stopWalking?.();
 		disposeScene(scene);
 		renderer.dispose();
 		renderer.forceContextLoss();
@@ -110,6 +121,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		canvas.style.display = 'block';
 		canvas.style.width = '100%';
 		canvas.style.height = '100%';
+		// A quick second tap walks again, rather than zoom the page.
+		canvas.style.touchAction = 'manipulation';
 		host.append(canvas);
 
 		const root = new THREE.Group();
@@ -125,29 +138,49 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		};
 		const world = buildWorld(kit, scene, root);
 		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
+		const player = avatars.crowd.avatars[LOCAL_PLAYER];
+		if (!player) throw new Error('The plaza has no player');
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
-		const director = createDirector(overviewShot);
-		const visit = createTableVisit(avatars.crowd, director, TABLES, overviewShot);
+		const follow = createFollowCamera();
+		// The plaza view: where the follow camera looks on this frame, framed for the canvas's shape
+		// now. The director moves from it and back to it while it goes on following the player, so
+		// a move starts and ends wherever that is.
+		let plazaShot: Shot | undefined;
+		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect));
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView);
+		const nearTable = createListeners<TableId | null>();
+		const tableTaps = createListeners<TableId>();
+		const walking = createWalking({
+			window: options.window,
+			canvas,
+			camera,
+			crowd: avatars.crowd,
+			marker: buildMarker(kit, root),
+			// A tap on a table opens it, and never also walks to the ground behind it.
+			targets: [tableTarget(pickBoxes(TABLES), tableTaps.emit)],
+			// At a table, until the player goes back to the plaza.
+			walks: () => visit.table === null,
+		});
+		stopWalking = walking.dispose;
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
 			() => visit.table !== null && director.settled,
 		);
-		const nearTable = createListeners<TableId | null>();
-		const tableTaps = createListeners<TableId>();
 
 		let near: TableId | null = null;
 		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
 		let reframe = true;
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
+			plazaShot = follow.update(dt, player, width / height);
 			const moving = !director.settled;
 			director.step(dt);
 			if (moving && director.settled) reframe = true;
-			const player = avatars.crowd.avatars[LOCAL_PLAYER];
-			const next = player ? tableNear(TABLES, player.x, player.z) : null;
+			const next = tableNear(TABLES, player.x, player.z);
 			if (next !== near) {
 				near = next;
 				nearTable.emit(near);
@@ -168,6 +201,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			renderer.setSize(w, h, false);
 			world.sky.resize(w, h);
 			kit.outline.scale.value = thickFor(h);
+			plazaShot = undefined;
 			reframe = true;
 			return true;
 		};
@@ -182,6 +216,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		};
 		const draw = (now: number): void => {
 			const { dt, time } = clock.tick(now);
+			walking.update();
 			for (const ticker of tickers) ticker(dt, time);
 			aim();
 			renderer.render(scene, camera);
@@ -215,7 +250,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			else stale = true;
 		});
 		observer.observe(host);
-		const stopTaps = listenForTableTaps(canvas, camera, pickBoxes(TABLES), tableTaps.emit);
 		loop.start();
 		void loadLateTextures(world, () => !disposed);
 
@@ -251,7 +285,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 				if (disposed) return;
 				loop.stop();
 				observer.disconnect();
-				stopTaps();
 				nearTable.clear();
 				tableTaps.clear();
 				free();

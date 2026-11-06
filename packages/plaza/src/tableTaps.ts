@@ -1,7 +1,8 @@
-// Taps on the tables: the ray from the camera through a tap or a click on the canvas, and the
-// table it meets first.
+// Taps on the tables: the table that the ray from the camera through a tap or a click meets first,
+// which takes the tap before the ground does.
 import * as THREE from 'three';
 import type { Table, TableId } from './tables';
+import type { TapTarget } from './walking';
 
 /** How high a table's pick box reaches, in metres: over its top, what stands on it and its seats. */
 const PICK_HEIGHT = 1.3;
@@ -43,29 +44,13 @@ export function pickTable(ray: THREE.Ray, boxes: readonly PickBox[]): TableId | 
 }
 
 /**
- * Calls `onTap` with the table under each tap or click on `canvas`, as `camera` sees it then.
- * Returns the function that stops listening.
+ * The tables as a target for taps: a tap whose ray meets one calls `onTap` with it, and walks
+ * nowhere.
  */
-export function listenForTableTaps(
-	canvas: HTMLCanvasElement,
-	camera: THREE.Camera,
-	boxes: readonly PickBox[],
-	onTap: (table: TableId) => void,
-): () => void {
-	const raycaster = new THREE.Raycaster();
-	const pointer = new THREE.Vector2();
-	// A click comes from a mouse and from a tap alike, and never from a drag.
-	const onClick = (event: MouseEvent): void => {
-		const rect = canvas.getBoundingClientRect();
-		if (rect.width === 0 || rect.height === 0) return;
-		pointer.set(
-			((event.clientX - rect.left) / rect.width) * 2 - 1,
-			1 - ((event.clientY - rect.top) / rect.height) * 2,
-		);
-		raycaster.setFromCamera(pointer, camera);
+export function tableTarget(boxes: readonly PickBox[], onTap: (table: TableId) => void): TapTarget {
+	return (raycaster) => {
 		const table = pickTable(raycaster.ray, boxes);
 		if (table) onTap(table);
+		return table !== null;
 	};
-	canvas.addEventListener('click', onClick);
-	return () => canvas.removeEventListener('click', onClick);
 }

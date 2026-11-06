@@ -69,11 +69,12 @@ A game declares:
 
 The 3D plaza, behind one function and the handle it returns:
 
-- **`createPlaza(host, options)`** creates the plaza in a host element. Its canvas fills the host and follows it when resized, and it shows the whole plaza's overview, refit to the host's shape.
+- **`createPlaza(host, options)`** creates the plaza in a host element. Its canvas fills the host and follows it when resized, and it shows the plaza view, which follows the player.
   - It settles once the first frame is drawn.
   - If the plaza can't start, as on a device without WebGL2, it rejects and leaves nothing behind.
   - Its options:
-    - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling and makes the avatars' idle sways smaller. It follows the browser's preference when left out.
+    - `window` is the page's window, whose keys, gamepads and focus walk the player. The client passes its own.
+    - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling, makes the avatars' idle sways smaller and keeps the ring that marks a tap from growing. Walking and the camera work the same. It follows the browser's preference when left out.
     - `walkers`, none when left out, fills the plaza with that many local walkers, so the test build can check the 30-avatar budget (§ 6) by hand. The client reads it from a build setting, `VITE_PLAZA_TEST_WALKERS`.
     - `device`, phone or computer, sets the strip's frame cap (§ 5). The client passes the platform's device when it reports one, and otherwise a phone when the primary pointer is coarse. Left out, it's a phone, the cheaper cap.
 - **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
@@ -82,15 +83,25 @@ The 3D plaza, behind one function and the handle it returns:
   - `sitAt(table)` walks the player to the table's best framed free seat and sits there, while the camera moves to the table's strip shot.
   - `standUp()` stands the player up where they are, while the camera moves back to the plaza view.
   - `watchNearTable(listener)` tells which table the player stands next to, if any, now and on every change.
-  - `onTableTap(listener)` tells each table that a tap or a click on the canvas lands on.
+  - `onTableTap(listener)` tells each table that a tap or a click on the canvas lands on, in the plaza view. A tap on a table never also walks the player to the ground behind it.
 
   The plaza only reports. The client decides what a tap or the table near means, and when to sit.
-- **The camera** moves from one view to the next on a critically damped blend, and never cuts. Each view is a shot refit to the host's shape as it changes: the plaza view, and each table's strip, framed for a 1440×260 strip. The strip itself is the client's layout: the client shrinks the host, and the plaza follows it, drawing each new size in the same frame.
+- **The camera** moves from one view to the next on a critically damped blend, and never cuts. Each view is a shot refit to the host's shape as it changes: the plaza view, which follows the player (below), and each table's strip, framed for a 1440×260 strip. A move to a table starts, and a move back ends, wherever the plaza view looks then. The strip itself is the client's layout: the client shrinks the host, and the plaza follows it, drawing each new size in the same frame.
 - **The avatars:** the local player's, and the walkers. Until the server syncs the players (T3), the plaza shows only the local player.
   - Each part of an avatar (its body, arms, feet, eyes, mouth, each accessory) is one instanced draw, plus its ink hull, however many avatars wear it. A mood picks its mouth and lids per instance.
-  - An avatar's state is a set of goals (where to walk, which way to face, its arms, its lean, whether it sits), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
-  - They walk the plaza's walkable grid, around its obstacles, along A* paths.
-  - The parts come in two sets, rounder ones for close framings and lighter ones for the overview, picked by how big the closest avatar looks whenever the framing changes.
+  - An avatar's state is a set of goals (where to walk or which way it's steered, which way to face, its arms, its lean, whether it sits), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
+  - They walk the plaza's walkable grid, around its obstacles, along A* paths, or the way they're steered, sliding along whatever is in the way and never into a blocked cell.
+  - The parts come in two sets, rounder ones for close framings and lighter ones for far ones, picked by how big the closest avatar looks whenever the framing changes, as on a resize, and not as the camera follows.
+- **Walking:** the plaza reads its input itself, through the web's pointer, keyboard and gamepad events on the window it's given, so it asks nothing of the platform. No way of walking needs hover (`AGENTS.md`, rule 14).
+  - A tap or a click on the ground walks the player there along a path, and a ring marks the spot. A drag or a long press isn't a tap. A tap is offered first to whatever on the plaza takes taps, the tables, and lands on the ground if none does.
+  - The arrow keys, W, A, S and D, and a controller's left stick steer the player that way on screen. The stick is read in the standard mapping, past a dead zone, on the plaza's own frames and only while a gamepad is connected. Steering eases in and out, turns the avatar without a snap, and drops a tapped walk; a tap waits until the keys and the stick are let go.
+  - The keys don't walk while a field, a list or editable text has the focus, and every key is let go when the window loses the focus or the page hides, so the avatar never walks on by itself.
+  - Walking takes the focus off whatever control has it, so the action button then acts on the plaza: next to a table, it sits there.
+  - While the player sits at a table, nothing walks them or stands them up: the keys are left to the page, the stick isn't read, and a tap on the strip does nothing. Back in the plaza, walking goes on.
+- **The plaza view's camera** keeps the overview's angle: the whole plaza seen from high above its front edge.
+  - On a screen as wide as 16:10 or wider, it frames as the overview does. On a narrower one, it opens its field of view, up to a limit, from the same distance, and keeps its top edge where the overview's is: the extra height shows the plaza's floor rather than sky, and the player stays big enough to see on a phone in portrait.
+  - It rests on the overview and moves only as far as keeps the player within a slack around the middle of the screen. It keeps its view within a margin of the walkable ground, unless the player would otherwise near the screen's edge: the player always comes first.
+  - It eases after where it should look on a critically damped blend, so it never jumps or overshoots. A screen of a new shape is framed at once.
 - **`stats()`:** the frames drawn since it was created, and in the last second, and the screen's refresh rate as measured.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 

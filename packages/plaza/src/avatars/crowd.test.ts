@@ -233,6 +233,119 @@ describe('walking', () => {
 	});
 });
 
+describe('steering', () => {
+	/** The largest change in a pose's look from one frame to the next stays small. */
+	function expectNoSnap(poses: readonly Pose[]): void {
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.feet[0])).toBeLessThan(0.03);
+		expect(largestStep(poses, (p) => p.feet[1])).toBeLessThan(0.03);
+		expect(largestStep(poses, (p) => p.hop)).toBeLessThan(0.02);
+		expect(largestStep(poses, (p) => p.lean)).toBeLessThan(0.02);
+		expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
+		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
+	}
+
+	it('speeds up, turns back and slows to a stop, all without a jump', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		crowd.steer(0, 1, 0);
+		const poses = film(crowd, 60, clock);
+		const turned = poses.at(-1)?.x ?? 0;
+		crowd.steer(0, -1, 0);
+		film(crowd, 90, clock, poses);
+		crowd.steer(0, 0, 0);
+		film(crowd, 90, clock, poses);
+		expectNoSnap(poses);
+		// It sets off and stops gently.
+		const step = (i: number): number => Math.abs((poses.at(i)?.x ?? 0) - (poses.at(i - 1)?.x ?? 0));
+		expect(step(1)).toBeLessThan(WALKER.speed * DT * 0.3);
+		expect(step(-1)).toBeLessThan(1e-3);
+		// It went right at its pace, came back past where it started, and faces the way it last went.
+		expect(turned).toBeGreaterThan(2 + WALKER.speed * 0.6);
+		expect(poses.at(-1)?.x).toBeLessThan(2);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) + Math.PI / 2)).toBeCloseTo(0, 2);
+		expect(crowd.avatars[0]?.steer).toBeNull();
+	});
+
+	it('walks at the share of its pace a half-tilted stick asks for', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		crowd.steer(0, 0, 0.5);
+		film(crowd, 120, { time: 0 });
+		expect(crowd.avatars[0]?.drift[1].value).toBeCloseTo(WALKER.speed / 2, 2);
+		expect(crowd.avatars[0]?.drift[0].value).toBeCloseTo(0, 6);
+	});
+
+	it('drops the path it was walking, bending its course without a jump, and never arrives', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		let arrived = false;
+		crowd.walkTo(0, 8, 2, () => (arrived = true));
+		const poses = film(crowd, 40, clock);
+		crowd.steer(0, 0, 1);
+		film(crowd, 120, clock, poses);
+		expectNoSnap(poses);
+		expect(arrived).toBe(false);
+		expect(crowd.avatars[0]?.path).toHaveLength(0);
+		expect(poses.at(-1)?.z).toBeGreaterThan(3);
+	});
+
+	it('walks a tapped path once let go, from where it slowed to', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		crowd.steer(0, 0, 1);
+		const poses = film(crowd, 60, clock);
+		crowd.steer(0, 0, 0);
+		let arrived = 0;
+		crowd.walkTo(0, 2, 8.5, () => arrived++);
+		film(crowd, 60 * 8, clock, poses);
+		expectNoSnap(poses);
+		expect(arrived).toBe(1);
+		expect(poses.at(-1)?.z).toBeCloseTo(8.5, 1);
+	});
+
+	it('stops at an obstacle pushed head-on, and never passes through it', () => {
+		const crowd = crowdOf([member(2, 5)]);
+		crowd.steer(0, 1, 0);
+		const poses = film(crowd, 300, { time: 0 });
+		for (const p of poses) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+		expectNoSnap(poses);
+		expect(poses.at(-1)?.x).toBeLessThan(PILLAR.x - PILLAR.hx);
+		expect(poses.at(-1)?.z).toBeCloseTo(5, 1);
+		// Against it, its stride settles rather than walking on the spot.
+		expect(crowd.avatars[0]?.speed.value).toBeLessThan(0.05);
+	});
+
+	it('slides along an obstacle walked into at an angle, and on past it', () => {
+		const crowd = crowdOf([member(2, 4.6)]);
+		const clock = { time: 0 };
+		crowd.steer(0, Math.cos(0.4), Math.sin(0.4));
+		const poses = film(crowd, 60 * 8, clock);
+		for (const p of poses) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+		expectNoSnap(poses);
+		const end = poses.at(-1);
+		expect(end?.x).toBeGreaterThan(PILLAR.x + PILLAR.hx);
+		expect(end?.z).toBeGreaterThan(PILLAR.z + PILLAR.hz);
+	});
+
+	it('stands up from a seat by its table and walks out', () => {
+		const crowd = crowdOf([member(2, 5)]);
+		const clock = { time: 0 };
+		// Closer to the pillar than walking keeps, as a seat by a table is.
+		const seat = { x: 3.7, z: 5, facing: Math.PI / 2, height: 0.45 };
+		expect(grid.isFree(seat.x, seat.z)).toBe(false);
+		crowd.sit(0, seat);
+		const poses = film(crowd, 240, clock);
+		expect(crowd.avatars[0]?.sit.value).toBeCloseTo(1, 2);
+		crowd.steer(0, -1, 0);
+		film(crowd, 120, clock, poses);
+		expectNoSnap(poses);
+		const avatar = crowd.avatars[0];
+		expect(avatar?.sit.value).toBeLessThan(0.01);
+		expect(avatar && grid.isFree(avatar.x, avatar.z)).toBe(true);
+		expect(avatar?.x).toBeLessThan(3);
+	});
+});
+
 describe('walkers', () => {
 	const walkers = (): Member[] => [member(2, 2, PLAYER, true), member(8, 8, PLAYER, true)];
 
