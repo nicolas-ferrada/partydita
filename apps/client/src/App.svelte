@@ -14,6 +14,7 @@
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import type { Menu } from './menu';
+	import { stillWhileMenuOpen } from './menuWalking';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
@@ -101,6 +102,7 @@
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
+		const stopHolding = stillWhileMenuOpen(menu, created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -123,6 +125,7 @@
 		return () => {
 			stopWatching();
 			stopCapping();
+			stopHolding();
 			disconnect?.();
 			showAgain = undefined;
 		};
