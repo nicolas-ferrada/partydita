@@ -1,0 +1,23 @@
+// The web platform, created from what the browser offers.
+import { preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+
+export function createWebPlatform(): Platform {
+	return {
+		id: 'web',
+		name: 'platform.web',
+		// A browser has no account to report a locale for: the app reads the browser's languages
+		// on every platform anyway.
+		locale: undefined,
+		// A browser doesn't say whether it runs on a phone.
+		device: undefined,
+		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
+		identity: UNAVAILABLE,
+		invite: UNAVAILABLE,
+		storage: preferenceStorage(() => window.localStorage),
+		// A page has nothing to wait for before it runs, and nothing needs pause and return yet.
+		lifecycle: UNAVAILABLE,
+		keyboard: UNAVAILABLE,
+		thermal: UNAVAILABLE,
+		purchases: UNAVAILABLE,
+	};
+}
