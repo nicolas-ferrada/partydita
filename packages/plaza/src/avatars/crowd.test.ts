@@ -1,0 +1,224 @@
+import { describe, expect, it } from 'vitest';
+import { wrapAngle } from '../blend';
+import { createNavGrid, type Obstacle } from '../nav/grid';
+import { createRandom } from '../random';
+import { createCrowd, type Crowd, type Member } from './crowd';
+import { ARM, PLAYER, type Design } from './design';
+import { poseAt, restPose, type Pose } from './pose';
+
+const DT = 1 / 60;
+const BOX = { x0: 0, x1: 10, z0: 0, z1: 10 };
+const PILLAR: Obstacle = { kind: 'rect', x: 5, z: 5, hx: 1, hz: 1 };
+const grid = createNavGrid(BOX, [PILLAR], 0.4, 0.35);
+const flat = (): number => 0;
+const WALKER = { speed: 1.15, cadence: 9 };
+
+const member = (x: number, z: number, design: Design = PLAYER, wanders = false): Member => ({
+	design,
+	x,
+	z,
+	facing: 0,
+	wanders,
+	gait: WALKER,
+});
+
+function crowdOf(members: readonly Member[], wander = true, seed = 1): Crowd {
+	return createCrowd({ members, grid, ground: flat, random: createRandom(seed), wander });
+}
+
+/** Steps the crowd frame by frame, keeping avatar 0's pose after each frame. */
+function film(crowd: Crowd, frames: number, clock: { time: number }, poses: Pose[] = []): Pose[] {
+	for (let i = 0; i < frames; i++) {
+		clock.time += DT;
+		crowd.step(DT, clock.time);
+		const avatar = crowd.avatars[0];
+		if (!avatar) throw new Error('no avatar');
+		const pose = restPose();
+		poseAt(avatar, clock.time, 1, pose);
+		poses.push(pose);
+	}
+	return poses;
+}
+
+/** The largest frame-to-frame change of a pose's channel. */
+function largestStep(poses: readonly Pose[], read: (p: Pose) => number, angle = false): number {
+	let largest = 0;
+	for (let i = 1; i < poses.length; i++) {
+		const a = poses[i - 1];
+		const b = poses[i];
+		if (!a || !b) continue;
+		const d = read(b) - read(a);
+		largest = Math.max(largest, Math.abs(angle ? wrapAngle(d) : d));
+	}
+	return largest;
+}
+
+/** The furthest an avatar moves on the ground in one frame. */
+function largestMove(poses: readonly Pose[]): number {
+	let largest = 0;
+	for (let i = 1; i < poses.length; i++) {
+		const a = poses[i - 1];
+		const b = poses[i];
+		if (a && b) largest = Math.max(largest, Math.hypot(b.x - a.x, b.z - a.z));
+	}
+	return largest;
+}
+
+describe('a goal set mid-blend', () => {
+	it('turns on from where the avatar faces, never snapping to the new facing', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		crowd.face(0, Math.PI);
+		const poses = film(crowd, 8, clock);
+		crowd.face(0, -Math.PI / 2);
+		film(crowd, 90, clock, poses);
+		// A half turn from rest moves at most RATE / e of the way per second: about 0.23 rad a frame.
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) + Math.PI / 2)).toBeCloseTo(0, 2);
+	});
+
+	it('lowers a raised arm to walk and raises it again when stopped mid-way, with no jump', () => {
+		const waving: Design = { ...PLAYER, arms: [ARM.up, ARM.down] };
+		const crowd = crowdOf([member(1, 8, waving)]);
+		const clock = { time: 0 };
+		crowd.walkTo(0, 8, 8);
+		const poses = film(crowd, 12, clock);
+		crowd.stop(0);
+		film(crowd, 90, clock, poses);
+		const lowest = Math.min(...poses.map((p) => p.arms[0]));
+		expect(lowest).toBeLessThan(ARM.up - 0.5);
+		expect(poses.at(-1)?.arms[0]).toBeCloseTo(ARM.up, 2);
+		expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.arms[1])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.feet[0])).toBeLessThan(0.03);
+		expect(largestStep(poses, (p) => p.hop)).toBeLessThan(0.02);
+		expect(largestStep(poses, (p) => p.lean)).toBeLessThan(0.02);
+		expect(largestStep(poses, (p) => p.breath)).toBeLessThan(0.1);
+	});
+
+	it('sits down, stands up half way down, and walks off, with no jump', () => {
+		const crowd = crowdOf([member(2, 8)]);
+		const clock = { time: 0 };
+		const seat = { x: 3, z: 8, facing: Math.PI, height: 0.45 };
+		crowd.sit(0, seat);
+		const poses = film(crowd, 200, clock);
+		const avatar = crowd.avatars[0];
+		expect(avatar?.sit.value).toBeCloseTo(1, 2);
+		expect(poses.at(-1)?.y).toBeCloseTo(0.45, 2);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - Math.PI)).toBeCloseTo(0, 2);
+		crowd.stand(0);
+		film(crowd, 6, clock, poses);
+		expect(avatar?.sit.value).toBeGreaterThan(0.3);
+		expect(avatar?.sit.value).toBeLessThan(0.95);
+		// Back down, half way up.
+		crowd.sit(0, seat);
+		film(crowd, 6, clock, poses);
+		crowd.walkTo(0, 8, 8);
+		film(crowd, 240, clock, poses);
+		expect(avatar?.sit.value).toBeCloseTo(0, 2);
+		expect(largestStep(poses, (p) => p.y)).toBeLessThan(0.05);
+		expect(largestStep(poses, (p) => p.feet[0])).toBeLessThan(0.03);
+		expect(largestStep(poses, (p) => p.feet[1])).toBeLessThan(0.03);
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
+	});
+});
+
+describe('walking', () => {
+	it('walks around an obstacle to its goal, arrives once, and never stands in a blocked cell', () => {
+		const crowd = crowdOf([member(2, 5)]);
+		const clock = { time: 0 };
+		let arrivals = 0;
+		crowd.walkTo(0, 8, 5, () => arrivals++);
+		const poses = film(crowd, 60 * 12, clock);
+		for (const p of poses) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+		const end = poses.at(-1);
+		expect(end?.x).toBeCloseTo(8, 1);
+		expect(end?.z).toBeCloseTo(5, 1);
+		expect(arrivals).toBe(1);
+		// It starts and stops gently: its first and last steps are short.
+		const step = (i: number): number => {
+			const a = poses.at(i - 1);
+			const b = poses.at(i);
+			return a && b ? Math.hypot(b.x - a.x, b.z - a.z) : 0;
+		};
+		expect(step(1)).toBeLessThan(WALKER.speed * DT * 0.3);
+		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
+	});
+
+	it('goes nowhere, and never calls back, when its goal is out of reach', () => {
+		const walled = createNavGrid(
+			BOX,
+			[
+				{ kind: 'rect', x: 8, z: 6.5, hx: 2.1, hz: 0.4 },
+				{ kind: 'rect', x: 6.5, z: 8.5, hx: 0.4, hz: 2.1 },
+			],
+			0,
+			0.5,
+		);
+		const crowd = createCrowd({
+			members: [member(2, 2)],
+			grid: walled,
+			ground: flat,
+			random: createRandom(1),
+			wander: true,
+		});
+		let arrived = false;
+		crowd.walkTo(0, 8.5, 8.5, () => (arrived = true));
+		const clock = { time: 0 };
+		const poses = film(crowd, 120, clock);
+		expect(arrived).toBe(false);
+		expect(poses.at(-1)?.x).toBe(2);
+		expect(poses.at(-1)?.z).toBe(2);
+	});
+
+	it('eases apart two avatars standing on one another, keeping off the obstacle', () => {
+		const crowd = crowdOf([member(3, 3, PLAYER, true), member(3.1, 3, PLAYER, true)], false);
+		const clock = { time: 0 };
+		film(crowd, 120, clock);
+		const [a, b] = crowd.avatars;
+		expect(Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.z ?? 0) - (b?.z ?? 0))).toBeGreaterThan(0.6);
+		for (const avatar of crowd.avatars) expect(grid.isFree(avatar.x, avatar.z)).toBe(true);
+	});
+});
+
+describe('walkers', () => {
+	const walkers = (): Member[] => [member(2, 2, PLAYER, true), member(8, 8, PLAYER, true)];
+
+	it('stroll about on their own', () => {
+		const crowd = crowdOf(walkers());
+		film(crowd, 60 * 20, { time: 0 });
+		const [a] = crowd.avatars;
+		expect(Math.hypot((a?.x ?? 0) - 2, (a?.z ?? 0) - 2)).toBeGreaterThan(0.5);
+	});
+
+	it('stand still when the player asked for less motion', () => {
+		const crowd = crowdOf(walkers(), false);
+		film(crowd, 60 * 20, { time: 0 });
+		const [a, b] = crowd.avatars;
+		expect(a?.x).toBe(2);
+		expect(a?.z).toBe(2);
+		expect(b?.x).toBe(8);
+		expect(b?.z).toBe(8);
+	});
+
+	it('stroll the same way for the same seed', () => {
+		const one = crowdOf(walkers(), true, 9);
+		const two = crowdOf(walkers(), true, 9);
+		film(one, 600, { time: 0 });
+		film(two, 600, { time: 0 });
+		expect(one.avatars.map((a) => [a.x, a.z])).toEqual(two.avatars.map((a) => [a.x, a.z]));
+	});
+});
+
+describe('blinking', () => {
+	it('blinks every few seconds', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const poses = film(crowd, 60 * 20, { time: 0 });
+		let blinks = 0;
+		for (let i = 1; i < poses.length; i++)
+			if ((poses[i]?.eyes ?? 1) < 0.5 && (poses[i - 1]?.eyes ?? 1) >= 0.5) blinks++;
+		expect(blinks).toBeGreaterThanOrEqual(3);
+		expect(blinks).toBeLessThanOrEqual(8);
+	});
+});

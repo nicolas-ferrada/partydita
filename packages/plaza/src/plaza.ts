@@ -1,6 +1,7 @@
-// One plaza in a host element: its renderer and canvas, its world and camera, the loop that draws
-// it, and freeing all of it again.
+// One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the loop
+// that draws it, and freeing all of it again.
 import * as THREE from 'three';
+import { buildAvatars } from './avatars/avatars';
 import { createClock } from './clock';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
@@ -20,8 +21,13 @@ import { buildWorld } from './world';
 const MAX_PIXEL_RATIO = 2;
 
 export interface PlazaOptions {
-	/** Keeps still what moves only for show. Read from the browser's preference when left out. */
+	/**
+	 * Keeps still what moves only for show, keeps walkers from strolling and makes the avatars'
+	 * idle sways smaller. Read from the browser's preference when left out.
+	 */
 	readonly reducedMotion?: boolean;
+	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
+	readonly walkers?: number;
 }
 
 export interface PlazaStats {
@@ -88,6 +94,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			reducedMotion,
 		};
 		const world = buildWorld(kit, scene, root);
+		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
@@ -105,6 +112,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			renderer.setPixelRatio(ratio);
 			renderer.setSize(w, h, false);
 			applyShot(camera, overviewShot(w / h), w / h);
+			avatars.frame(camera, h);
 			world.sky.resize(w, h);
 			kit.outline.scale.value = thickFor(h);
 			return true;
