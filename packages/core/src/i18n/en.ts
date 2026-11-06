@@ -18,6 +18,19 @@ export const en = {
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
 	'plaza.pickTable': 'Pick a table to play',
+	// Why the 3D plaza doesn't show, where the player can bring it back.
+	'plaza.off': 'The 3D plaza is turned off.',
+	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
+	'plaza.show': 'Show the 3D plaza',
+
+	// The graphics setting, and its choices.
+	'graphics.title': 'Graphics',
+	'graphics.auto': 'Automatic',
+	'graphics.high': 'High',
+	'graphics.medium': 'Medium',
+	'graphics.low': 'Low',
+	'graphics.off': 'Off: the 2D plaza',
+	'graphics.close': 'Close',
 
 	// The plaza's tables, each named after its game.
 	'table.impostor': 'Impostor',
