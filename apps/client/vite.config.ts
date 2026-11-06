@@ -23,5 +23,8 @@ export default defineConfig(({ command }) => ({
 		// Safari 15 (an iPhone 7 on iOS 15) is the oldest browser the app runs on. It mishandles some
 		// class fields, and naming it makes the build lower them, along with anything newer than ES2020.
 		target: ['es2020', 'safari15'],
+		// `npm run check:size` weighs the files, brotli, against the budgets in tools/size/budget.ts.
+		// Vite's own warning judges raw sizes against a number of its own, so it's turned off.
+		chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
 	},
 }));

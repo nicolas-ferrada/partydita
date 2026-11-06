@@ -1,19 +1,49 @@
-// Which built files a page loads before the app is interactive, read from Vite's build manifest.
+// Which built files a page loads before the app is interactive, and which a lazy chunk loads after
+// it, read from Vite's build manifest.
 
 /** A chunk of Vite's build manifest, which keys each chunk by its source path. */
 export interface ManifestChunk {
 	/** The built file, from the build's output folder. */
 	readonly file: string;
 	readonly isEntry?: boolean;
+	/** Loaded through `import()`, as a chunk of its own. */
+	readonly isDynamicEntry?: boolean;
 	/** Chunks loaded along with this one, by their manifest keys. */
 	readonly imports?: readonly string[];
 	/** Chunks loaded later, through `import()`: never followed into the entry. */
 	readonly dynamicImports?: readonly string[];
 	/** The stylesheets this chunk brings, as built files. */
 	readonly css?: readonly string[];
+	/** The other files this chunk's code refers to, such as images, as built files. */
+	readonly assets?: readonly string[];
 }
 
 export type Manifest = Readonly<Record<string, ManifestChunk>>;
+
+interface Reached {
+	/** The chunks' files and their stylesheets. */
+	readonly files: string[];
+	readonly assets: string[];
+}
+
+/** What loading the chunk `key` brings: it and its static imports, transitively. */
+function reach(manifest: Manifest, key: string): Reached {
+	const files = new Set<string>();
+	const assets = new Set<string>();
+	const visited = new Set<string>();
+	const visit = (current: string): void => {
+		if (visited.has(current)) return;
+		visited.add(current);
+		const chunk = manifest[current];
+		if (!chunk) throw new Error(`The build manifest has no chunk ${current}`);
+		files.add(chunk.file);
+		for (const css of chunk.css ?? []) files.add(css);
+		for (const asset of chunk.assets ?? []) assets.add(asset);
+		for (const imported of chunk.imports ?? []) visit(imported);
+	};
+	visit(key);
+	return { files: [...files], assets: [...assets] };
+}
 
 /**
  * The built files that the page `html` (its manifest key, which is also its path in the output)
@@ -23,17 +53,18 @@ export type Manifest = Readonly<Record<string, ManifestChunk>>;
  */
 export function entryFiles(manifest: Manifest, html: string): string[] {
 	if (!manifest[html]?.isEntry) throw new Error(`${html} is not an entry of the build manifest`);
-	const files = new Set([html]);
-	const visited = new Set<string>();
-	const visit = (key: string): void => {
-		if (visited.has(key)) return;
-		visited.add(key);
-		const chunk = manifest[key];
-		if (!chunk) throw new Error(`The build manifest has no chunk ${key}`);
-		files.add(chunk.file);
-		for (const css of chunk.css ?? []) files.add(css);
-		for (const imported of chunk.imports ?? []) visit(imported);
-	};
-	visit(html);
-	return [...files];
+	return [...new Set([html, ...reach(manifest, html).files])];
+}
+
+/**
+ * The built files that importing the lazy chunk `key` adds to those `loaded` already: its code,
+ * its static imports, transitively, their stylesheets, and the assets their code refers to.
+ */
+export function lazyFiles(manifest: Manifest, key: string, loaded: readonly string[]): string[] {
+	if (!manifest[key]?.isDynamicEntry) {
+		throw new Error(`${key} is not a lazy chunk of the build manifest`);
+	}
+	const { files, assets } = reach(manifest, key);
+	const skipped = new Set(loaded);
+	return [...files, ...assets].filter((file) => !skipped.has(file));
 }
