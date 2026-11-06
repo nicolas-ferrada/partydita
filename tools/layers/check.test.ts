@@ -142,17 +142,90 @@ describe('platform SDKs', () => {
 	});
 });
 
+const GAME_IMPORTS =
+	'a game imports only @partydita/game-kit, @partydita/protocol, svelte and its own files, and its tests (*.test.ts) also vitest';
+
 describe('games', () => {
-	it('fail importing anything but game-kit, protocol and their own files', () => {
+	it('fail importing anything but game-kit, protocol, Svelte and their own files', () => {
 		expect(problems('games/impostor/src/index.ts', '@partydita/core')).toEqual([
-			"games/impostor/src/index.ts:1: '@partydita/core' breaks a layer rule: a game imports only @partydita/game-kit, @partydita/protocol and its own files",
+			`games/impostor/src/index.ts:1: '@partydita/core' breaks a layer rule: ${GAME_IMPORTS}`,
 		]);
+	});
+
+	it('fail importing another workspace package, or Three.js', () => {
+		expect(broken('games/impostor/src/index.ts', '@partydita/ui')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/index.ts', '@partydita/plaza')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/index.ts', 'three')).toEqual(['three', 'game-imports']);
 	});
 
 	it('fail importing an npm module or a path outside every package', () => {
 		expect(broken('games/impostor/src/index.ts', 'canvas-confetti')).toEqual(['game-imports']);
 		expect(broken('games/impostor/src/index.ts', '../../../tools/x.ts')).toEqual(['game-imports']);
 		expect(broken('games/impostor/src/index.ts', '/src/x.ts')).toEqual(['game-imports']);
+	});
+
+	it("don't take other packages of names like Svelte's or Vitest's", () => {
+		expect(broken('games/impostor/src/index.ts', 'svelte-confetti')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/index.ts', '@sveltejs/kit')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/x.test.ts', 'vitest-canvas-mock')).toEqual(['game-imports']);
+	});
+
+	it('fail importing vitest outside a test file', () => {
+		expect(problems('games/impostor/src/index.ts', 'vitest')).toEqual([
+			`games/impostor/src/index.ts:1: 'vitest' breaks a layer rule: ${GAME_IMPORTS}`,
+		]);
+		expect(broken('games/impostor/src/test-helpers.ts', 'vitest')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/x.test.js', 'vitest')).toEqual(['game-imports']);
+	});
+
+	it('fail in a test file importing anything else', () => {
+		expect(broken('games/impostor/src/x.test.ts', '@partydita/core')).toEqual(['game-imports']);
+		expect(broken('games/impostor/src/x.test.ts', 'three')).toEqual(['three', 'game-imports']);
+		expect(broken('games/quiz/src/x.test.ts', '@partydita/impostor')).toEqual([
+			'layer-order',
+			'game-imports',
+			'client-and-games',
+		]);
+	});
+
+	it('pass importing svelte', () => {
+		expect(problems('games/impostor/src/index.ts', 'svelte')).toEqual([]);
+	});
+
+	it('pass importing the subpaths of svelte, from a script or a component', () => {
+		expect(
+			problems(
+				'games/impostor/src/index.ts',
+				'svelte/transition',
+				'svelte/animate',
+				'svelte/easing',
+			),
+		).toEqual([]);
+		const component = [
+			'<script lang="ts">',
+			"\timport { fade } from 'svelte/transition';",
+			'</script>',
+		].join('\n');
+		expect(
+			checkWorkspace(packages, [{ path: 'games/impostor/src/Board.svelte', source: component }]),
+		).toEqual([]);
+	});
+
+	it('pass importing vitest in a test file', () => {
+		expect(problems('games/impostor/src/score.test.ts', 'vitest')).toEqual([]);
+		expect(problems('games/impostor/src/Board.svelte.test.ts', 'vitest')).toEqual([]);
+	});
+
+	it('pass importing game-kit, protocol, svelte and their own files in a test file', () => {
+		expect(
+			problems(
+				'games/impostor/src/score.test.ts',
+				'@partydita/game-kit',
+				'@partydita/protocol',
+				'svelte',
+				'./score.ts',
+			),
+		).toEqual([]);
 	});
 
 	it('pass importing game-kit, protocol and their own files', () => {

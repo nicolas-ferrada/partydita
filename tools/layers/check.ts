@@ -44,7 +44,7 @@ export function checkImports(
 		return findImports(path, source).flatMap(({ specifier, line }) => {
 			const to = resolveImport(path, specifier, packages);
 			if (to.kind === 'package' && to.dir === from.dir) return [];
-			return RULE_IDS.filter((rule) => RULES[rule].breaks(from.dir, to)).map((rule) => ({
+			return RULE_IDS.filter((rule) => RULES[rule].breaks(from.dir, to, path)).map((rule) => ({
 				file: path,
 				line,
 				specifier,

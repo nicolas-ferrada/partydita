@@ -20,16 +20,26 @@ const THREE = 'three';
 /** The platform SDKs, which only a platform imports. */
 const PLATFORM_SDKS = ['@discord/embedded-app-sdk', '@capacitor/*', 'electron'];
 
-/** What a game imports besides its own files. */
-const GAME_IMPORTS = ['@partydita/game-kit', '@partydita/protocol'];
+/**
+ * What a game imports besides its own files. A name takes its subpaths too, as in
+ * svelte/transition.
+ */
+const GAME_IMPORTS = ['@partydita/game-kit', '@partydita/protocol', 'svelte'];
+
+/** What a game's tests import besides. */
+const GAME_TEST_IMPORTS = ['vitest'];
+const TEST_FILE = /\.test\.ts$/;
 
 export type RuleId = 'layer-order' | 'three' | 'platform-sdk' | 'game-imports' | 'client-and-games';
 
 interface Rule {
 	/** The rule, as an error states it. */
 	readonly text: string;
-	/** Whether an import from a package's folder breaks the rule. Imports within a package never do. */
-	readonly breaks: (from: string, to: Target) => boolean;
+	/**
+	 * Whether an import in a file, from a package's folder, breaks the rule. Imports within a
+	 * package never do.
+	 */
+	readonly breaks: (from: string, to: Target, file: string) => boolean;
 }
 
 export const RULES: Readonly<Record<RuleId, Rule>> = {
@@ -54,10 +64,12 @@ export const RULES: Readonly<Record<RuleId, Rule>> = {
 			PLATFORM_SDKS.some((sdk) => matches(to.name, sdk)),
 	},
 	'game-imports': {
-		text: `a game imports only ${GAME_IMPORTS.join(', ')} and its own files`,
-		breaks: (from, to) =>
-			matches(from, GAMES) &&
-			(to.kind === 'outside' || !GAME_IMPORTS.some((allowed) => matches(to.name, allowed))),
+		text: `a game imports only ${GAME_IMPORTS.join(', ')} and its own files, and its tests (*.test.ts) also ${GAME_TEST_IMPORTS.join(', ')}`,
+		breaks: (from, to, file) => {
+			if (!matches(from, GAMES)) return false;
+			const allowed = TEST_FILE.test(file) ? [...GAME_IMPORTS, ...GAME_TEST_IMPORTS] : GAME_IMPORTS;
+			return to.kind === 'outside' || !allowed.some((name) => matches(to.name, name));
+		},
 	},
 	'client-and-games': {
 		text: `nothing imports ${CLIENT}, and only ${CLIENT} imports a game`,
