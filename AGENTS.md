@@ -130,6 +130,7 @@ npm run build   # the client's production build, in apps/client/dist
 
 - `npm run format` applies Prettier, and `npm run lint -- --fix` fixes what ESLint can.
 - `npm run check:size` builds the client, prints each built file's size, and fails if the entry is over its brotli budget (`tools/size/budget.ts`). It stays out of `npm test` because it builds.
+- `npm run check:csp` builds the client, serves it under Discord's CSP (`tools/csp/policy.ts`, which `npm run dev` sends too) and opens it in headless Chromium, as a desktop browser and as Discord on a phone. It fails on any CSP violation, console error or uncaught exception, or if the first screen doesn't show. It stays out of `npm test` because it builds, and it needs Playwright's Chromium once per machine (`npx playwright-core install --only-shell chromium`), or an installed Chrome with `-- --channel=chrome`.
 - A package with Svelte components or runes modules (`.svelte`, `.svelte.ts`) is type-checked by `svelte-check` (a `check:svelte` script) instead of `tsc` (a `typecheck` script).
 
 ## Design principles
