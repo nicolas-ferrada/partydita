@@ -47,6 +47,8 @@ export const en = {
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} frames drawn',
 	'readout.refresh': '{hz} Hz screen',
+	// The quality tier, by its name in the graphics setting, and the pixel ratio.
+	'readout.quality': '{tier}, {ratio}×',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

@@ -44,6 +44,7 @@ export const es: Messages = {
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',
 	'readout.refresh': 'pantalla de {hz} Hz',
+	'readout.quality': '{tier}, {ratio}×',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
