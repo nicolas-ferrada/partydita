@@ -39,7 +39,9 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
 - **On-screen keyboard,** for the Steam Deck controller.
-- **Thermal state,** to lower the quality: Discord reports it on Android.
+- **Thermal state,** to lower the quality (§ 5): nominal, fair, serious or critical, as a store that tells it now and on every change. It is unknown until the platform reports one, and whenever it reports one the app doesn't know.
+  - Discord's mobile app reports it, on Android and iOS, with its SDK's `THERMAL_STATE_UPDATE` event. The event needs no authorization, so the platform subscribes once the SDK is ready, before sign-in. If subscribing fails, the state stays unknown.
+  - A browser has no thermal state: on the web it is unavailable.
 - **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.
 - **Purchases,** later.
 
@@ -149,6 +151,10 @@ The 3D plaza, behind one function and the handle it returns:
   - The device remembers it (`Platform.storage`, key `graphics`), and any other value found there counts as Automatic.
   - A gear in the screen's bar opens it: radio buttons that a finger, a mouse, the keyboard (Tab, the arrows, Space, Escape) and a controller (the d-pad, A, B) all pick from.
   - The test build's readout shows the tier and the pixel ratio.
+- **A device that runs hot** (`Platform.thermal`, § 3.1) [P]:
+  - While the thermal state is serious or critical, the client caps the plaza at the low tier (`Plaza.capTier`). It drops there at once, from any tier, and the governor keeps to the low tier's resolutions. A fixed High or Medium holds the low tier too while the cap lasts.
+  - At nominal or fair, or with the state unknown, the cap lifts, and the plaza climbs back only as the governor's rule allows: at 45 fps or more for 15 s per rung.
+  - The client follows the state for as long as it drives a 3D plaza, hidden for being too slow included, and stops once the plaza is let go: disposed of, turned off or replaced by the 2D plaza.
 - **During a game:**
   - with the strip visible, a gentle idle animation keeps it alive, rendered at a capped rate: 30 fps on phones, 60 on PC [P]. It never looks frozen;
   - a cap is the screen's refresh rate divided by the whole number that brings it closest to the target, with ties going to the higher rate:

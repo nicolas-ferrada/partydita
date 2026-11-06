@@ -1,3 +1,4 @@
+import type { Platform, ThermalState } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createDiscordPlatform, type DiscordOptions } from './platform';
 
@@ -7,19 +8,41 @@ const QUERY = new URLSearchParams({
 	platform: 'mobile',
 });
 
-/** An SDK whose ready() settles as `ready` does, recording the client id it's created with. */
-function fakeSdk(ready: () => Promise<void>) {
+type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
+
+/**
+ * An SDK whose ready() settles as `ready` does, and whose subscribe() as `subscribe` does,
+ * recording the client id it's created with and the events subscribed to. `sendThermal` sends a
+ * thermal state to its subscribers, as Discord does.
+ */
+function fakeSdk(
+	ready: () => Promise<void>,
+	subscribe: () => Promise<unknown> = () => Promise.resolve(),
+) {
 	const created: string[] = [];
+	const subscribed: string[] = [];
+	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
 			constructor(clientId: string) {
 				created.push(clientId);
 			}
 			ready = ready;
+			subscribe = (event: 'THERMAL_STATE_UPDATE', listener: ThermalListener) => {
+				subscribed.push(event);
+				listeners.push(listener);
+				return subscribe();
+			};
 		},
 	}));
-	return { created, loadSdk };
+	const sendThermal = (value: unknown) => {
+		for (const listener of listeners) listener({ thermal_state: value });
+	};
+	return { created, subscribed, sendThermal, loadSdk };
 }
+
+/** Lets pending work run. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /** Whether a promise has settled, without waiting for it longer than pending work takes. */
 async function state(promise: Promise<void>): Promise<'pending' | 'ready' | 'error'> {
@@ -28,7 +51,7 @@ async function state(promise: Promise<void>): Promise<'pending' | 'ready' | 'err
 		() => 'ready' as const,
 		() => 'error' as const,
 	);
-	await new Promise((resolve) => setTimeout(resolve, 0));
+	await settle();
 	return Promise.race([settled, Promise.resolve(pending)]).then((value) =>
 		value === pending ? 'pending' : value,
 	);
@@ -76,6 +99,7 @@ describe('createDiscordPlatform', () => {
 					throw new Error('frame_id query param is not defined');
 				}
 				ready = () => Promise.resolve();
+				subscribe = () => Promise.resolve();
 			},
 		});
 		await expect(readyOf({ clientId: '123', query: QUERY, loadSdk })).rejects.toThrow('frame_id');
@@ -113,5 +137,82 @@ describe('createDiscordPlatform', () => {
 		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
 		expect(platform.locale).toBeUndefined();
 		expect(platform.identity.available).toBe(false);
+	});
+});
+
+describe('the Discord platform’s thermal state', () => {
+	/** The states that `platform` calls a subscriber with, as they come. */
+	function statesOf(platform: Platform): (ThermalState | undefined)[] {
+		if (!platform.thermal.available)
+			throw new Error('the Discord thermal state should be available');
+		const states: (ThermalState | undefined)[] = [];
+		platform.thermal.subscribe((state) => states.push(state));
+		return states;
+	}
+
+	it('is unknown until Discord sends one', async () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const states = statesOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
+		await settle();
+		expect(states).toEqual([undefined]);
+	});
+
+	it('subscribes to Discord’s event once the SDK is ready, and not before', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await settle();
+		expect(sdk.subscribed).toEqual([]);
+		becomeReady();
+		await settle();
+		expect(sdk.subscribed).toEqual(['THERMAL_STATE_UPDATE']);
+	});
+
+	it('reports each state Discord sends, an unknown one included', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const states = statesOf(
+			createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }),
+		);
+		await settle();
+		for (const value of [2, 3, -1, 0, 7, 1]) sdk.sendThermal(value);
+		expect(states).toEqual([
+			undefined,
+			'serious',
+			'critical',
+			undefined,
+			'nominal',
+			undefined,
+			'fair',
+		]);
+	});
+
+	// Vitest fails the whole run on an unhandled rejection, which a failed subscription would be.
+	it('stays unknown, and ready, when the subscription fails', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			() => Promise.reject(new Error('not supported')),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const states = statesOf(platform);
+		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
+		expect(await state(ready)).toBe('ready');
+		await settle();
+		expect(sdk.subscribed).toEqual(['THERMAL_STATE_UPDATE']);
+		expect(states).toEqual([undefined]);
+	});
+
+	it('is ready while the subscription never answers', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			() => new Promise(() => {}),
+		);
+		expect(await state(readyOf({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }))).toBe(
+			'ready',
+		);
 	});
 });
