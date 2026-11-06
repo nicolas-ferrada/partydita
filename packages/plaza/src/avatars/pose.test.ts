@@ -19,6 +19,8 @@ function standing(speed = 0): AvatarView {
 		lean: blendAt(0),
 		sit: blendAt(0),
 		speed: blendAt(speed),
+		steer: null,
+		drift: [blendAt(0), blendAt(0)],
 		stride: 0.7,
 		path: [],
 		pending: null,

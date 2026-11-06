@@ -27,6 +27,8 @@ export type Obstacle =
 
 export interface NavGrid {
 	readonly bounds: Bounds;
+	/** How wide each cell is, in metres. */
+	readonly cell: number;
 	/** Whether (x, z) is within the bounds and on a free cell. */
 	isFree(x: number, z: number): boolean;
 	/** (x, z) itself when it's free, or else the middle of the free cell nearest to it. */
@@ -271,5 +273,5 @@ export function createNavGrid(
 		return path;
 	};
 
-	return { bounds, isFree, nearestFree, lineFree, findPath };
+	return { bounds, cell, isFree, nearestFree, lineFree, findPath };
 }

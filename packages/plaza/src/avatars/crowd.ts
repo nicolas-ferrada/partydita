@@ -1,13 +1,25 @@
 // Who is in the plaza and where each one is headed. An avatar's state is a set of goals (where to
-// walk, which way to face, how to hold its arms, whether to sit) and the blends that follow them on
-// every frame: setting a goal never moves anything at once.
+// walk or which way it's steered, which way to face, how to hold its arms, whether to sit) and the
+// blends that follow them on every frame: setting a goal never moves anything at once.
 import { blendAt, stepAngle, stepBlend, type Blend, facing as facingToward } from '../blend';
 import type { NavGrid, Point } from '../nav/grid';
 import { between, type Random } from '../random';
 import { ARM, type Design } from './design';
+import { slide } from './slide';
 
 /** How quickly each blend follows its goal, per second: see stepBlend. */
-export const RATE = { facing: 12, arms: 14, lean: 10, sit: 9, height: 14, speed: 9 } as const;
+export const RATE = {
+	facing: 12,
+	arms: 14,
+	lean: 10,
+	sit: 9,
+	height: 14,
+	speed: 9,
+	steer: 12,
+} as const;
+
+/** A steered avatar let go comes to rest below this speed, in metres per second. */
+const AT_REST = 0.01;
 
 /** How far forward an avatar leans while it walks, in radians. */
 const WALK_LEAN = 0.07;
@@ -64,8 +76,15 @@ export interface Avatar {
 	readonly lean: Blend;
 	/** 0 standing, 1 seated. */
 	readonly sit: Blend;
-	/** How fast it moves along its path, in metres per second. */
+	/** How fast it moves, in metres per second, which its stride keeps up with. */
 	readonly speed: Blend;
+	/**
+	 * Which way it's steered, as a direction on the ground whose length, up to 1, is the share of
+	 * its pace: (0, 0) once let go, while it slows to a stop, and null when it isn't steered.
+	 */
+	steer: Point | null;
+	/** Its velocity on the ground while it's steered, along x and z, in metres per second. */
+	readonly drift: readonly [Blend, Blend];
 	/** Where the walk cycle is, in radians. */
 	stride: number;
 	/** The waypoints still ahead of it. */
@@ -104,9 +123,16 @@ export interface Crowd {
 	readonly avatars: readonly AvatarView[];
 	/**
 	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, standing
-	 * up first if it sits. `onArrive` is called once it gets there, and never if it can't.
+	 * up first if it sits, and returns that point. `onArrive` is called once it gets there, and
+	 * never if it can't.
 	 */
-	walkTo(id: number, x: number, z: number, onArrive?: () => void): void;
+	walkTo(id: number, x: number, z: number, onArrive?: () => void): Point;
+	/**
+	 * Steers avatar `id` along (x, z), a direction on the ground whose length, up to 1, is the share
+	 * of its pace: it speeds up and turns that way, and slides along whatever it walks into. It drops
+	 * the path it had, standing up first if it sits. (0, 0) lets it go, and it slows to a stop.
+	 */
+	steer(id: number, x: number, z: number): void;
 	/** Stops where it is, its stride settling rather than freezing. */
 	stop(id: number): void;
 	/** Turns to face `angle`, in radians, where 0 faces +z. Walking faces where it goes instead. */
@@ -136,6 +162,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			lean: blendAt(0),
 			sit: blendAt(0),
 			speed: blendAt(0),
+			steer: null,
+			drift: [blendAt(0), blendAt(0)],
 			stride: 0,
 			path: [],
 			pending: null,
@@ -159,6 +187,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	};
 
 	const isWalking = (a: Avatar): boolean => a.path.length > 0;
+	/** Whether it's steered somewhere now, rather than let go or not steered at all. */
+	const isSteered = (a: Avatar): boolean =>
+		a.steer !== null && (a.steer.x !== 0 || a.steer.z !== 0);
 	/** Whether it has reached its seat and sits, or is sitting down there. */
 	const isSeated = (a: Avatar): boolean => a.seat !== null && a.sit.goal === 1;
 
@@ -173,9 +204,55 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.sit.goal = 0;
 	};
 
-	const walkTo = (a: Avatar, x: number, z: number, onArrive: (() => void) | null): void => {
+	const walkTo = (a: Avatar, x: number, z: number, onArrive: (() => void) | null): Point => {
 		if (a.seat) standUp(a);
-		request(a, grid.nearestFree(x, z), onArrive);
+		const goal = grid.nearestFree(x, z);
+		request(a, goal, onArrive);
+		return goal;
+	};
+
+	/** Ends its steering at once, as when it stops or takes a path. */
+	const endSteering = (a: Avatar): void => {
+		a.steer = null;
+		for (const d of a.drift) {
+			d.value = d.goal = d.velocity = 0;
+		}
+	};
+
+	/**
+	 * Starts steering it, from the way and the speed it was already walking at, so that taking the
+	 * keys mid-walk bends its course rather than stopping it.
+	 */
+	const startSteering = (a: Avatar): void => {
+		const next = a.path[0];
+		const dx = next ? next.x - a.x : 0;
+		const dz = next ? next.z - a.z : 0;
+		const distance = Math.hypot(dx, dz);
+		const k = distance > 1e-6 ? Math.max(0, a.speed.value) / distance : 0;
+		a.drift[0].value = dx * k;
+		a.drift[1].value = dz * k;
+	};
+
+	/**
+	 * Walks the way it's steered, its velocity easing toward the way and pace it's steered at, and
+	 * sliding along whatever is in the way. Once let go and slowed down, it's no longer steered.
+	 */
+	const steerOn = (a: Avatar, steer: Point, dt: number): void => {
+		const [vx, vz] = a.drift;
+		vx.goal = steer.x * a.cruise;
+		vz.goal = steer.z * a.cruise;
+		stepBlend(vx, RATE.steer, dt);
+		stepBlend(vz, RATE.steer, dt);
+		const to = slide(grid, a, vx.value * dt, vz.value * dt);
+		const moved = Math.hypot(to.x - a.x, to.z - a.z);
+		a.x = to.x;
+		a.z = to.z;
+		// The stride keeps to the ground covered: against a wall, it doesn't walk on the spot.
+		a.speed.goal = dt > 0 ? moved / dt : 0;
+		stepBlend(a.speed, RATE.speed, dt);
+		// Turns to where it's steered, not where it slides, so it answers the player at once.
+		if (isSteered(a)) a.facing.goal = facingToward(0, 0, steer.x, steer.z);
+		else if (Math.hypot(vx.value, vz.value) < AT_REST) endSteering(a);
 	};
 
 	const arrive = (a: Avatar): void => {
@@ -237,7 +314,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		const moved = Math.hypot(a.x - a.lastX, a.z - a.lastZ);
 		a.lastX = a.x;
 		a.lastZ = a.z;
-		if (isWalking(a)) {
+		if (a.steer) {
+			steerOn(a, a.steer, dt);
+		} else if (isWalking(a)) {
 			walk(a, dt);
 			if (a.wanders && a.speed.value > a.cruise / 2 && moved < a.cruise * dt * 0.2) a.stuck += dt;
 			else a.stuck = 0;
@@ -258,7 +337,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 		const gait = Math.min(1, Math.max(0, a.speed.value / a.cruise));
 		a.stride += dt * a.cadence * gait;
-		const walking = isWalking(a);
+		const walking = isWalking(a) || isSteered(a);
 		const rest = a.design.arms ?? [ARM.down, ARM.down];
 		a.arms[0].goal = walking ? ARM.down : rest[0];
 		a.arms[1].goal = walking ? ARM.down : rest[1];
@@ -279,7 +358,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	const separate = (dt: number): void => {
 		const pull = Math.min(1, dt * 10) * 0.5;
 		const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
-		const yields = (a: Avatar): boolean => isWalking(a) || a.wanders;
+		const yields = (a: Avatar): boolean => isWalking(a) || a.steer !== null || a.wanders;
 		for (let i = 0; i < avatars.length; i++) {
 			const a = avatars[i];
 			if (!a || !movable(a)) continue;
@@ -308,10 +387,27 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	return {
 		avatars,
 		walkTo(id, x, z, onArrive) {
-			walkTo(avatar(id), x, z, onArrive ?? null);
+			return walkTo(avatar(id), x, z, onArrive ?? null);
+		},
+		steer(id, x, z) {
+			const a = avatar(id);
+			const length = Math.hypot(x, z);
+			if (!(length > 0)) {
+				// Let go: it slows to a stop, if it was steered at all.
+				if (a.steer) a.steer = { x: 0, z: 0 };
+				return;
+			}
+			if (!a.steer) startSteering(a);
+			a.path = [];
+			a.pending = null;
+			a.onArrive = null;
+			if (a.seat) standUp(a);
+			const k = length > 1 ? 1 / length : 1;
+			a.steer = { x: x * k, z: z * k };
 		},
 		stop(id) {
 			const a = avatar(id);
+			endSteering(a);
 			a.path = [];
 			a.pending = null;
 			a.onArrive = null;
@@ -345,7 +441,10 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				if (path.length > 0 && a.seat && (goal.x !== a.seat.x || goal.z !== a.seat.z))
 					path.push(a.seat);
 				a.path = path;
-				if (path.length === 0) {
+				if (path.length > 0) {
+					// Let go and still slowing down, it walks on along the path from where it got to.
+					endSteering(a);
+				} else {
 					// Nowhere to go: it stays standing where it is.
 					a.onArrive = null;
 					a.seat = null;
