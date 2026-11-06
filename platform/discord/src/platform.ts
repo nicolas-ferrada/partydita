@@ -1,9 +1,14 @@
 // The Discord platform, created for a page that Discord opened as an Activity.
 import { preferenceStorage, UNAVAILABLE, type Device, type Platform } from '@partydita/core';
+import { createThermalReports } from './thermal';
 
 /** The part of the SDK this platform uses, so that tests can stand in for it. */
 interface Sdk {
 	ready(): Promise<void>;
+	subscribe(
+		event: 'THERMAL_STATE_UPDATE',
+		listener: (event: { readonly thermal_state: unknown }) => unknown,
+	): Promise<unknown>;
 }
 
 /** The SDK's options this platform sets. */
@@ -34,7 +39,8 @@ export function createDiscordPlatform({
 	query,
 	loadSdk = importSdk,
 }: DiscordOptions): Platform {
-	const ready = start(clientId, loadSdk);
+	const { thermal, report } = createThermalReports();
+	const ready = start(clientId, loadSdk, report);
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
 	return {
@@ -49,17 +55,37 @@ export function createDiscordPlatform({
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },
 		keyboard: UNAVAILABLE,
-		thermal: UNAVAILABLE,
+		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
+		thermal: { available: true, subscribe: thermal.subscribe },
 		purchases: UNAVAILABLE,
 	};
 }
 
-async function start(clientId: string | undefined, loadSdk: LoadSdk): Promise<void> {
+async function start(
+	clientId: string | undefined,
+	loadSdk: LoadSdk,
+	reportThermal: (value: unknown) => void,
+): Promise<void> {
 	if (!clientId) throw new Error('The build has no Discord client id');
 	const { DiscordSDK } = await loadSdk();
 	// By default the SDK forwards every console message to the Discord client. Logs stay on the
 	// device instead, so nothing the app ever logs can leave it that way.
-	await new DiscordSDK(clientId, { disableConsoleLogOverride: true }).ready();
+	const sdk = new DiscordSDK(clientId, { disableConsoleLogOverride: true });
+	await sdk.ready();
+	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
+	void followThermal(sdk, reportThermal);
+}
+
+/**
+ * Reports each thermal state Discord sends. The event needs no authorization, so it starts before
+ * sign-in. If subscribing fails, the state stays unknown.
+ */
+async function followThermal(sdk: Sdk, report: (value: unknown) => void): Promise<void> {
+	try {
+		await sdk.subscribe('THERMAL_STATE_UPDATE', (event) => report(event.thermal_state));
+	} catch {
+		// Nothing to do: an unknown state lowers nothing, and the reason holds nothing to act on.
+	}
 }
 
 /** The kind of device Discord reports in the query it opens the Activity with. */
