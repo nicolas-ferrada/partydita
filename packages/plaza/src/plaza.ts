@@ -112,7 +112,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		const draw = (now: number): void => {
 			const { dt, time } = clock.tick(now);
 			for (const ticker of tickers) ticker(dt, time);
-			world.sky.tick(time);
 			renderer.render(scene, camera);
 			meter.record(now);
 		};

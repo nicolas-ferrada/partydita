@@ -79,10 +79,12 @@ export function buildFountain(kit: SceneKit, parent: THREE.Object3D): void {
 	const flat = { rx: -Math.PI / 2, cast: false } as const;
 	add(new THREE.CircleGeometry(1.48, 48), water, 0, 0.3, 0, g, flat);
 	add(new THREE.CircleGeometry(1.48, 48), rippleMaterial, 0, 0.305, 0, g, flat);
-	onFrame((dt) => {
-		ripple.offset.x += dt * 0.02;
-		ripple.offset.y += dt * 0.013;
-	});
+	if (!reducedMotion) {
+		onFrame((dt) => {
+			ripple.offset.x += dt * 0.02;
+			ripple.offset.y += dt * 0.013;
+		});
+	}
 	add(cyl(0.13, 0.15, 0.95, 16), stone, 0, 0.75, 0, g);
 	add(
 		lathe(

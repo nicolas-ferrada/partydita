@@ -54,7 +54,7 @@ function buildProps(kit: SceneKit, root: THREE.Object3D): void {
 }
 
 export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object3D): World {
-	const sky = buildSky();
+	const sky = buildSky(kit);
 	scene.add(sky.mesh);
 	buildLight(scene, root);
 	buildGround(kit, root);

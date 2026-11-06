@@ -23,9 +23,9 @@ export function bulbRow(
 	parent.add(g);
 }
 
-/** Bulbs lit two in three, the lit ones moving along the row. */
+/** Bulbs lit two in three, the lit ones moving along the row; with less motion, all lit and still. */
 export function chasingBulbs(
-	{ retess, onFrame }: SceneKit,
+	{ retess, onFrame, reducedMotion }: SceneKit,
 	parent: THREE.Object3D,
 	points: readonly THREE.Vector3[],
 	r: number,
@@ -51,6 +51,7 @@ export function chasingBulbs(
 	paint(null);
 	const material = noLine(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
 	dynamic(add(merged, material, 0, 0, 0, parent, { cast: false, receive: false }));
+	if (reducedMotion) return;
 	let last = -1;
 	onFrame((_dt, time) => {
 		const phase = Math.floor(time * 4);
