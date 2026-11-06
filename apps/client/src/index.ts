@@ -11,4 +11,4 @@ const platform = pickPlatform(
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
 
-mount(App, { target: document.body, props: { platform, i18n } });
+mount(App, { target: document.body, props: { platform, i18n, commit: __BUILD_COMMIT__ } });

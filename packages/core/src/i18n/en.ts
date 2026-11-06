@@ -22,4 +22,7 @@ export const en = {
 		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',
 	'help.hardwareAcceleration.discord':
 		'In Discord, open User Settings, go to Advanced and turn on Hardware Acceleration. Discord restarts to apply it.',
+
+	// The commit the build was made from, so that a tester can name what they ran.
+	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;

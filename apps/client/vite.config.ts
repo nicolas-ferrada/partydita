@@ -1,5 +1,6 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vite';
+import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 
 // New each time the dev server starts, so no page can know it ahead.
@@ -8,6 +9,8 @@ const styleNonce = crypto.randomUUID();
 export default defineConfig(({ command }) => ({
 	// The Svelte config is shared by every package with components, so it lives at the repo root.
 	plugins: [svelte({ configFile: '../../svelte.config.js' })],
+	// Read once, when Vite starts. The dev server keeps it until it restarts.
+	define: { __BUILD_COMMIT__: JSON.stringify(buildCommit()) },
 	// Vite's dev client puts this nonce on the <style> elements it injects. The build links its
 	// stylesheets instead, so it carries no nonce.
 	...(command === 'serve' ? { html: { cspNonce: styleNonce } } : {}),
