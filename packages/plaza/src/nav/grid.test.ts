@@ -1,0 +1,162 @@
+import { describe, expect, it } from 'vitest';
+import { createRandom } from '../random';
+import { createNavGrid, type Bounds, type NavGrid, type Obstacle, type Point } from './grid';
+
+const BOX: Bounds = { x0: 0, x1: 10, z0: 0, z1: 10 };
+const CELL = 0.5;
+
+/** Every point along the path from `from`, a centimetre apart. */
+function samples(from: Point, path: readonly Point[]): Point[] {
+	const out: Point[] = [];
+	let a = from;
+	for (const b of path) {
+		const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.01));
+		for (let k = 0; k <= n; k++)
+			out.push({ x: a.x + ((b.x - a.x) * k) / n, z: a.z + ((b.z - a.z) * k) / n });
+		a = b;
+	}
+	return out;
+}
+
+const length = (from: Point, path: readonly Point[]): number => {
+	let total = 0;
+	let a = from;
+	for (const b of path) {
+		total += Math.hypot(b.x - a.x, b.z - a.z);
+		a = b;
+	}
+	return total;
+};
+
+function expectWalkable(grid: NavGrid, from: Point, path: readonly Point[]): void {
+	for (const p of samples(from, path)) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+}
+
+describe('createNavGrid', () => {
+	it('blocks the cells an obstacle covers, grown by the clearance, and nothing else', () => {
+		const grid = createNavGrid(BOX, [{ kind: 'circle', x: 5, z: 5, r: 1 }], 0.5, CELL);
+		expect(grid.isFree(5, 5)).toBe(false);
+		expect(grid.isFree(6.2, 5.2)).toBe(false);
+		expect(grid.isFree(7.3, 5.2)).toBe(true);
+		expect(grid.isFree(1, 1)).toBe(true);
+	});
+
+	it('takes nothing outside its bounds as free', () => {
+		const grid = createNavGrid(BOX, [], 0, CELL);
+		expect(grid.isFree(-0.1, 5)).toBe(false);
+		expect(grid.isFree(5, 10.1)).toBe(false);
+		expect(grid.isFree(9.9, 9.9)).toBe(true);
+	});
+});
+
+describe('findPath', () => {
+	const wall: Obstacle = { kind: 'rect', x: 5, z: 4, hx: 0.5, hz: 4 };
+
+	it('goes straight when nothing is in the way', () => {
+		const grid = createNavGrid(BOX, [wall], 0, CELL);
+		expect(grid.findPath({ x: 1, z: 9 }, { x: 9, z: 9 })).toEqual([{ x: 9, z: 9 }]);
+	});
+
+	it('goes around an obstacle, ends where it was asked to, and never crosses a blocked cell', () => {
+		const grid = createNavGrid(BOX, [wall], 0.3, CELL);
+		const from = { x: 2, z: 2 };
+		const to = { x: 8, z: 2 };
+		const path = grid.findPath(from, to);
+		expect(path.length).toBeGreaterThan(1);
+		expect(path.at(-1)).toEqual(to);
+		expectWalkable(grid, from, path);
+		// Around the wall's free end, and not much further than the shortest way: over its grown
+		// top corners, at (4.2, 8.3) and (5.8, 8.3).
+		expect(length(from, path)).toBeLessThan(1.15 * (2 * Math.hypot(2.2, 6.3) + 1.6));
+	});
+
+	it('never crosses a blocked cell, between random points among many obstacles', () => {
+		const random = createRandom(42);
+		const obstacles: Obstacle[] = Array.from({ length: 12 }, () =>
+			random() < 0.5
+				? { kind: 'circle', x: random() * 10, z: random() * 10, r: 0.3 + random() * 0.8 }
+				: {
+						kind: 'rect',
+						x: random() * 10,
+						z: random() * 10,
+						hx: 0.2 + random(),
+						hz: 0.2 + random(),
+					},
+		);
+		const grid = createNavGrid(BOX, obstacles, 0.3, CELL);
+		const free = (): Point => grid.nearestFree(random() * 10, random() * 10);
+		let found = 0;
+		for (let i = 0; i < 200; i++) {
+			const from = free();
+			const to = free();
+			const path = grid.findPath(from, to);
+			if (path.length === 0) continue;
+			found++;
+			expect(path.at(-1)).toEqual(to);
+			expectWalkable(grid, from, path);
+		}
+		expect(found).toBeGreaterThan(150);
+	});
+
+	it('refuses to cut between two blocked cells that only touch at a corner', () => {
+		// Two cells blocked diagonally: (4, 4) and (5, 5) in cell units of 1.
+		const grid = createNavGrid(
+			BOX,
+			[
+				{ kind: 'rect', x: 4.5, z: 4.5, hx: 0.4, hz: 0.4 },
+				{ kind: 'rect', x: 5.5, z: 5.5, hx: 0.4, hz: 0.4 },
+			],
+			0,
+			1,
+		);
+		// A straight line through the corner they share isn't free.
+		expect(grid.lineFree({ x: 4.5, z: 5.5 }, { x: 5.5, z: 4.5 })).toBe(false);
+		expect(grid.lineFree({ x: 3.5, z: 6.5 }, { x: 6.5, z: 3.5 })).toBe(false);
+		// The path goes around one of them instead.
+		const from = { x: 4.5, z: 5.5 };
+		const path = grid.findPath(from, { x: 5.5, z: 4.5 });
+		expect(path.length).toBeGreaterThan(1);
+		expectWalkable(grid, from, path);
+		for (const p of samples(from, path)) {
+			const nearCorner = Math.abs(p.x - 5) < 0.05 && Math.abs(p.z - 5) < 0.05;
+			expect(nearCorner).toBe(false);
+		}
+	});
+
+	it('gives no path to a goal no path reaches', () => {
+		// A closed box of walls around (8, 8).
+		const walls: Obstacle[] = [
+			{ kind: 'rect', x: 8, z: 6.5, hx: 2.1, hz: 0.4 },
+			{ kind: 'rect', x: 6.5, z: 8.5, hx: 0.4, hz: 2.1 },
+		];
+		const grid = createNavGrid(BOX, walls, 0, CELL);
+		expect(grid.isFree(8.5, 8.5)).toBe(true);
+		expect(grid.findPath({ x: 2, z: 2 }, { x: 8.5, z: 8.5 })).toEqual([]);
+	});
+
+	it('gives no path to a blocked goal', () => {
+		const grid = createNavGrid(BOX, [wall], 0, CELL);
+		expect(grid.findPath({ x: 2, z: 2 }, { x: 5, z: 2 })).toEqual([]);
+	});
+});
+
+describe('nearestFree', () => {
+	const grid = createNavGrid(BOX, [{ kind: 'circle', x: 5, z: 5, r: 1.2 }], 0.3, CELL);
+
+	it('keeps a free point as it is', () => {
+		expect(grid.nearestFree(2, 3)).toEqual({ x: 2, z: 3 });
+	});
+
+	it('moves a blocked point to the nearest free cell, just outside the obstacle', () => {
+		const p = grid.nearestFree(5.9, 5);
+		expect(grid.isFree(p.x, p.z)).toBe(true);
+		expect(p.x).toBeGreaterThan(5);
+		expect(Math.hypot(p.x - 5, p.z - 5)).toBeLessThan(1.2 + 0.3 + CELL * Math.SQRT2);
+	});
+
+	it('brings a point outside the bounds back in', () => {
+		const p = grid.nearestFree(-3, 12);
+		expect(grid.isFree(p.x, p.z)).toBe(true);
+		expect(p).toEqual({ x: 0, z: 10 });
+	});
+});
