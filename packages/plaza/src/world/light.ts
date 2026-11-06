@@ -5,7 +5,8 @@ import * as THREE from 'three';
 /** The shadow map's side, in texels: one 1024² map is all the plaza draws shadows into. */
 const SHADOW_MAP = 1024;
 
-export function buildLight(scene: THREE.Scene, root: THREE.Object3D): void {
+/** Lights the plaza, and returns the sun, whose shadow the quality turns off and on. */
+export function buildLight(scene: THREE.Scene, root: THREE.Object3D): THREE.DirectionalLight {
 	scene.fog = new THREE.Fog('#B4708C', 40, 95);
 	root.add(new THREE.HemisphereLight('#D9CCFF', '#EBC2A6', 1.45));
 	const sun = new THREE.DirectionalLight('#FFE1C2', 2.0);
@@ -24,4 +25,5 @@ export function buildLight(scene: THREE.Scene, root: THREE.Object3D): void {
 	sun.shadow.bias = -0.0005;
 	sun.shadow.normalBias = 0.03;
 	root.add(sun, sun.target);
+	return sun;
 }

@@ -17,7 +17,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 			gone = true;
 			for (const listener of [...lost]) listener();
 		},
-		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60 }),
+		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60, tier: 'high', pixelRatio: 2 }),
 		start() {},
 		stop() {},
 		sitAt() {},
@@ -33,6 +33,9 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 			lost.add(entry);
 			return () => void lost.delete(entry);
 		},
+		setQuality() {},
+		capTier() {},
+		onTooSlow: () => () => {},
 		dispose() {
 			this.disposed++;
 		},

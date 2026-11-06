@@ -28,6 +28,8 @@ import { buildSkyline } from './world/skyline';
 /** The built world, and the textures it fills in after the first frame. */
 export interface World {
 	readonly sky: Sky;
+	/** The low sun, which casts the plaza's one shadow. */
+	readonly sun: THREE.DirectionalLight;
 	/** The houses' facades, from the facade atlas. */
 	readonly facades: THREE.Texture;
 	readonly logo: SignLogo;
@@ -59,7 +61,7 @@ function buildProps(kit: SceneKit, root: THREE.Object3D): void {
 export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object3D): World {
 	const sky = buildSky(kit);
 	scene.add(sky.mesh);
-	buildLight(scene, root);
+	const sun = buildLight(scene, root);
 	buildGround(kit, root);
 	buildSkyline(root);
 	const houses = buildHouses(kit, root);
@@ -73,5 +75,5 @@ export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object
 	mergeStatic(root, kit);
 	// After the merge: the facades are one mesh already.
 	const facades = buildFacades(houses, root);
-	return { sky, facades, logo, impostorLight };
+	return { sky, sun, facades, logo, impostorLight };
 }
