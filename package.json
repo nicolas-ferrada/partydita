@@ -1,0 +1,36 @@
+{
+	"name": "partydita",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"workspaces": [
+		"apps/*",
+		"platform/*",
+		"packages/*",
+		"games/*"
+	],
+	"scripts": {
+		"dev": "npm run dev -w @partydita/client --",
+		"build": "npm run build -w @partydita/client --",
+		"test": "npm run typecheck && npm run check:svelte && npm run lint && npm run format:check && npm run test:unit",
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"check:svelte": "npm run check:svelte --workspaces --if-present",
+		"lint": "eslint .",
+		"format": "prettier --write .",
+		"format:check": "prettier --check .",
+		"test:unit": "vitest run"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"eslint": "^10.14.0",
+		"eslint-plugin-svelte": "^3.24.0",
+		"prettier": "^3.9.10",
+		"prettier-plugin-svelte": "^4.1.1",
+		"svelte-check": "^4.7.8",
+		"typescript": "~6.0.3",
+		"typescript-eslint": "^8.72.1",
+		"vitest": "^5.1.0"
+	}
+}

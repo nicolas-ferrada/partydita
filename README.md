@@ -10,4 +10,4 @@ The app of **Partydita**: short games to play with friends, on Discord, in the b
 - **The plan, threshold by threshold:** [`docs/plan.md`](docs/plan.md)
 - **Rules for anyone working in the repo, AI agents included:** [`AGENTS.md`](AGENTS.md)
 
-There is no code yet: the repo starts with its rules.
+To run it, with Node 24: `npm install`, then `npm run dev`. The other commands are in [`AGENTS.md`](AGENTS.md#commands).

@@ -1,0 +1,3 @@
+# Docs are written by hand, and their tables stay compact.
+*.md
+package-lock.json
