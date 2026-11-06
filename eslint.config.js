@@ -8,8 +8,8 @@ import svelteConfig from './svelte.config.js';
 const noTopLevelAwait = 'No top-level await: Safari can fail to load a module that others share.';
 
 export default defineConfig(
-	// The agents' worktrees hold whole copies of the repo.
-	globalIgnores(['**/dist/', '**/coverage/', '.claude/']),
+	// The agents' worktrees hold whole copies of the repo, and .wrangler/ holds Wrangler's bundles.
+	globalIgnores(['**/dist/', '**/coverage/', '.claude/', '.wrangler/']),
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,

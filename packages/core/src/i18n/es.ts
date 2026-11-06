@@ -23,4 +23,6 @@ export const es: Messages = {
 		'Activa la aceleración por hardware en la configuración de tu navegador (puede llamarse “Usar aceleración de gráficos cuando esté disponible”) y reinícialo.',
 	'help.hardwareAcceleration.discord':
 		'En Discord, abre los Ajustes de usuario, entra en Avanzado y activa la Aceleración por hardware. Discord se reinicia para aplicarla.',
+
+	'build.label': 'Compilación {commit}',
 };

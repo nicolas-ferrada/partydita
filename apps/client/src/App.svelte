@@ -1,9 +1,10 @@
 <script lang="ts">
-	// The first screen: the app's name, where it runs and the language switch.
+	// The first screen: the app's name, where it runs, the language switch, and the build's commit,
+	// so that a test names what it ran.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import { LanguageSwitch, type I18n } from '@partydita/ui';
 
-	let { platform, i18n }: { platform: Platform; i18n: I18n } = $props();
+	let { platform, i18n, commit }: { platform: Platform; i18n: I18n; commit: string } = $props();
 
 	const DEVICES = {
 		desktop: 'device.desktop',
@@ -39,6 +40,7 @@
 		</p>
 	{/if}
 	<LanguageSwitch {i18n} />
+	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
 <style>
@@ -80,5 +82,11 @@
 
 	p {
 		margin: 0;
+	}
+
+	/* Small print: it's for whoever reports a test, not for play. */
+	.build {
+		font-size: 0.75rem;
+		opacity: 0.7;
 	}
 </style>

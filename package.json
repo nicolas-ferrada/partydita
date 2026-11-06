@@ -20,6 +20,7 @@
 		"check:svelte": "npm run check:svelte --workspaces --if-present",
 		"check:size": "node tools/check-size.ts",
 		"check:csp": "node tools/check-csp.ts",
+		"deploy:test": "npm run build -- --mode test && wrangler deploy",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
@@ -36,6 +37,7 @@
 		"svelte-check": "^4.7.8",
 		"typescript": "~6.0.3",
 		"typescript-eslint": "^8.72.1",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.0",
+		"wrangler": "4.153.0"
 	}
 }
