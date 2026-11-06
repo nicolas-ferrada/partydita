@@ -1,0 +1,17 @@
+{
+	"name": "@partydita/client",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
+	},
+	"dependencies": {
+		"svelte": "^5.57.3"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"vite": "^8.3.6"
+	}
+}

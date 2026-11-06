@@ -12,9 +12,13 @@
 		"games/*"
 	],
 	"scripts": {
-		"typecheck": "npm run typecheck --workspaces --if-present"
+		"dev": "npm run dev -w @partydita/client --",
+		"build": "npm run build -w @partydita/client --",
+		"typecheck": "npm run typecheck --workspaces --if-present",
+		"check:svelte": "npm run check:svelte --workspaces --if-present"
 	},
 	"devDependencies": {
+		"svelte-check": "^4.7.8",
 		"typescript": "~6.0.3"
 	}
 }
