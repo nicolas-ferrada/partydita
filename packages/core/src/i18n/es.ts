@@ -19,8 +19,19 @@ export const es: Messages = {
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.failed': 'La plaza no pudo iniciar en este dispositivo.',
 
+	'table.impostor': 'Impostor',
+	'table.tutti': 'Tutti Frutti',
+	'table.trivia': 'Trivia',
+	'table.twentyOne': 'Veintiuno',
+	'table.sit': 'Sentarse a la mesa de {table}',
+	'table.placeholder': 'Aquí aparecerá el juego.',
+	'table.back': 'Volver a la plaza',
+	'table.hidePlaza': 'Ocultar plaza',
+	'table.showPlaza': 'Mostrar plaza',
+
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',
+	'readout.refresh': 'pantalla de {hz} Hz',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
