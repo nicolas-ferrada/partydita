@@ -87,8 +87,22 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
   - **On the stage:** left for later, with stream mode and the audience.
 
+## 2026-11-06 · The plaza's look: cozy [D]
+
+- **Decision:** the plaza and its characters keep the cozy look of the first mockup:
+  - round, pastel characters with an ink outline and one accessory each;
+  - a Latin American plaza with painted facades, papel picado and warm dusk light.
+- **It must fit the budgets without changing the look:** half-resolution facade textures, a single shadow, shared materials and lighter geometry where the outline hides it. An optimized version is compared side by side with the original before building.
+- **Why:**
+  - It is the look most recognizable as Partydita.
+  - Its costs come from assets that can be slimmed, not from the style itself.
+- **Rejected styles** (each mocked up as a plaza, a character lineup and the in-game strip, with its rendering cost measured):
+  - **Wild party** (saturated pop, a different silhouette per character): the most expensive to render, since unique bodies can't share one mesh.
+  - **Minimalist** (pill characters, plain blocks): the cheapest, but it loses the warmth and the plaza's identity.
+  - **Paper cut-out:** few triangles, but its cut-outs need transparency, which costs on phone GPUs.
+  - **Low poly:** cheap and robust, but generic.
+
 ## Open
 
 - **The UI framework:** none, Preact, Solid, Svelte or Lit. Decided in T0, by the size budget and how well an agent handles it.
-- **The look of the plaza and the characters:** a spike with several styles, from cozy to minimalist, before building.
 - **The final license,** when the repo opens.
