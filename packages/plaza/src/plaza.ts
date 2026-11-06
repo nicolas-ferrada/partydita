@@ -21,7 +21,7 @@ import { CAP_FPS, createPacer } from './pace';
 import type { QualitySetting } from './quality/ladder';
 import { createQuality } from './quality/quality';
 import { createTierSwitch } from './quality/tierSwitch';
-import { FIRST_TIER, TIERS, type Tier } from './quality/tiers';
+import { firstTier, TIERS, type Tier } from './quality/tiers';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
@@ -47,8 +47,8 @@ export interface PlazaOptions {
 	readonly walkers?: number;
 	/**
 	 * The kind of device it runs on: a strip is capped at 30 fps on a phone and at 60 on a
-	 * computer, and the quality starts on the device's first tier. A phone when left out, the
-	 * cheaper of the two.
+	 * computer, and the quality starts on the device's first tier, unless it draws on the CPU. A
+	 * phone when left out, the cheaper of the two.
 	 */
 	readonly device?: Device;
 	/**
@@ -76,7 +76,8 @@ export interface Plaza {
 	/**
 	 * Whether the device draws the plaza without its graphics card, on the CPU, as Discord does
 	 * with hardware acceleration off: its renderer is one known to draw on the CPU, or the browser
-	 * refuses a context without a major performance caveat.
+	 * refuses a context without a major performance caveat. On automatic, it then starts on the low
+	 * tier.
 	 */
 	readonly software: boolean;
 	stats(): PlazaStats;
@@ -204,7 +205,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
 		const quality = createQuality({
-			first: FIRST_TIER[options.device ?? 'mobile'],
+			first: firstTier(options.device ?? 'mobile', software),
 			setting: options.quality ?? 'auto',
 			screenRatio: window.devicePixelRatio || 1,
 		});
