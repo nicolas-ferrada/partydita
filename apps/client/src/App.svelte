@@ -201,7 +201,9 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, and hidden it rises out of sight, its canvas kept. */
+	   to the strip, over the table's panel, and hidden it rises out of sight, its canvas kept. While
+	   its WebGL context is lost, the canvas is clear, and the plaza's ink shows through it rather
+	   than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
@@ -209,6 +211,7 @@
 		right: 0;
 		left: 0;
 		height: 100%;
+		background: rgb(29 20 64);
 		transition:
 			height var(--move),
 			transform var(--move),
