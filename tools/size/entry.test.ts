@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { entryFiles, type Manifest } from './entry.ts';
+import { entryFiles, lazyFiles, type Manifest } from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
-// game and the plaza with import().
+// game and the plaza with import(). The plaza shares a chunk with the entry and refers to an image.
 const manifest: Manifest = {
 	'index.html': {
 		file: 'assets/index-a1.js',
@@ -19,15 +19,20 @@ const manifest: Manifest = {
 	'_theme-d4.js': { file: 'assets/theme-d4.js' },
 	'games/quiz/src/index.ts': {
 		file: 'assets/quiz-f6.js',
+		isDynamicEntry: true,
 		imports: ['index.html', '_vendor-b2.js', '_cards-g7.js'],
 		css: ['assets/quiz-h8.css'],
 	},
 	'_cards-g7.js': { file: 'assets/cards-g7.js' },
 	'packages/plaza/src/index.ts': {
 		file: 'assets/plaza-i9.js',
-		imports: ['index.html'],
+		isDynamicEntry: true,
+		imports: ['index.html', '_vendor-b2.js', '_three-j1.js'],
 		dynamicImports: ['games/quiz/src/index.ts'],
+		assets: ['assets/facades-k2.webp'],
 	},
+	'_three-j1.js': { file: 'assets/three-j1.js', assets: ['assets/logo-l3.svg'] },
+	'packages/plaza/src/assets/facades.webp': { file: 'assets/facades-k2.webp' },
 };
 
 describe('entryFiles', () => {
@@ -49,6 +54,8 @@ describe('entryFiles', () => {
 			'assets/quiz-h8.css',
 			'assets/cards-g7.js',
 			'assets/plaza-i9.js',
+			'assets/three-j1.js',
+			'assets/facades-k2.webp',
 		]) {
 			expect(entry).not.toContain(lazy);
 		}
@@ -83,6 +90,48 @@ describe('entryFiles', () => {
 		};
 		expect(() => entryFiles(broken, 'index.html')).toThrow(
 			'The build manifest has no chunk _gone.js',
+		);
+	});
+});
+
+describe('lazyFiles', () => {
+	const entry = entryFiles(manifest, 'index.html');
+
+	it('takes the lazy chunk, its static imports, transitively, and the assets their code refers to', () => {
+		expect(lazyFiles(manifest, 'packages/plaza/src/index.ts', entry)).toEqual([
+			'assets/plaza-i9.js',
+			'assets/three-j1.js',
+			'assets/facades-k2.webp',
+			'assets/logo-l3.svg',
+		]);
+	});
+
+	it('leaves out what is loaded already, and the chunks it loads later in turn', () => {
+		const plaza = lazyFiles(manifest, 'packages/plaza/src/index.ts', entry);
+		for (const loaded of [
+			'index.html',
+			'assets/index-a1.js',
+			'assets/vendor-b2.js',
+			'assets/quiz-f6.js',
+		]) {
+			expect(plaza).not.toContain(loaded);
+		}
+	});
+
+	it('takes the CSS of a lazy chunk', () => {
+		expect(lazyFiles(manifest, 'games/quiz/src/index.ts', entry)).toEqual([
+			'assets/quiz-f6.js',
+			'assets/quiz-h8.css',
+			'assets/cards-g7.js',
+		]);
+	});
+
+	it('fails on a key that is no lazy chunk', () => {
+		expect(() => lazyFiles(manifest, 'index.html', entry)).toThrow(
+			'index.html is not a lazy chunk of the build manifest',
+		);
+		expect(() => lazyFiles(manifest, 'packages/gone/src/index.ts', entry)).toThrow(
+			'packages/gone/src/index.ts is not a lazy chunk of the build manifest',
 		);
 	});
 });

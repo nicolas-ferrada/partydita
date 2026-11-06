@@ -5,3 +5,6 @@ export const KB = 1000;
 
 /** The entry: every file the browser loads before the app is interactive, without the plaza. */
 export const ENTRY_BUDGET = 250 * KB;
+
+/** The plaza: its code and its assets, all loaded after the first screen. */
+export const PLAZA_BUDGET = 1500 * KB;

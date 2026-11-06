@@ -1,0 +1,81 @@
+// The dusk sky: a gradient from warm orange to deep purple, with twinkling stars and a crescent moon,
+// drawn as a quad over the whole screen behind everything.
+import * as THREE from 'three';
+
+const vertexShader = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+const fragmentShader = /* glsl */ `
+uniform vec3 top;
+uniform vec3 mid;
+uniform vec3 bot;
+uniform float stars;
+uniform vec2 res;
+uniform float time;
+uniform vec2 moon;
+uniform float b0;
+uniform float b1;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+void main() {
+  vec3 c = mix(bot, mid, smoothstep(b0, b1, vUv.y));
+  c = mix(c, top, smoothstep(b1, 1.04, vUv.y));
+  vec2 a = vec2(res.x / res.y, 1.0);
+  vec2 sp = vUv * a * 70.0;
+  vec2 cell = floor(sp);
+  float h = hash(cell);
+  vec2 off = vec2(hash(cell + 1.7), hash(cell + 3.1)) - 0.5;
+  float s = step(0.94, h) * smoothstep(0.16, 0.0, length(fract(sp) - 0.5 - off * 0.6));
+  c += s * stars * vec3(1.0, 0.96, 0.86) * smoothstep(0.55, 0.9, vUv.y) * (0.65 + 0.35 * sin(time * 2.0 + h * 50.0));
+  vec2 p = (vUv - moon) * a;
+  float d1 = length(p) - 0.042;
+  float d2 = length(p - vec2(0.017, 0.009)) - 0.037;
+  float m = smoothstep(0.002, -0.002, d1) * smoothstep(-0.002, 0.002, d2);
+  c += vec3(1.0, 0.92, 0.7) * smoothstep(0.13, 0.0, length(p)) * 0.12 * stars;
+  c = mix(c, vec3(1.0, 0.95, 0.77), m * smoothstep(0.2, 0.6, stars));
+  gl_FragColor = vec4(c, 1.0);
+  #include <colorspace_fragment>
+}`;
+
+export interface Sky {
+	readonly mesh: THREE.Mesh;
+	/** Sizes the stars for a canvas of w×h CSS pixels, so they stay round. */
+	resize(w: number, h: number): void;
+	/** Twinkles the stars at the plaza's clock, in seconds. */
+	tick(time: number): void;
+}
+
+export function buildSky(): Sky {
+	const uniforms = {
+		top: { value: new THREE.Color('#2A1A5C') },
+		mid: { value: new THREE.Color('#7A4290') },
+		bot: { value: new THREE.Color('#FFB27A') },
+		stars: { value: 0.35 },
+		res: { value: new THREE.Vector2(1, 1) },
+		time: { value: 0 },
+		moon: { value: new THREE.Vector2(0.12, 0.95) },
+		b0: { value: 0.8 },
+		b1: { value: 0.97 },
+	};
+	const material = new THREE.ShaderMaterial({
+		uniforms,
+		vertexShader,
+		fragmentShader,
+		depthTest: false,
+		depthWrite: false,
+	});
+	const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+	mesh.frustumCulled = false;
+	mesh.renderOrder = -100;
+	return {
+		mesh,
+		resize: (w, h) => uniforms.res.value.set(w, h),
+		tick: (time) => {
+			uniforms.time.value = time;
+		},
+	};
+}

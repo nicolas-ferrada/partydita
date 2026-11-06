@@ -16,6 +16,12 @@ export const es: Messages = {
 	'status.ready': 'Conectado a {platform}',
 	'status.error': 'No se pudo conectar con {platform}',
 
+	'plaza.loading': 'Cargando la plaza…',
+	'plaza.failed': 'La plaza no pudo iniciar en este dispositivo.',
+
+	'readout.fps': '{fps} fps',
+	'readout.frames': '{frames} cuadros dibujados',
+
 	'language.label': 'Idioma',
 	'language.name': 'Español',
 

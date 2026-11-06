@@ -1,5 +1,6 @@
 // The CSP check: fails if the client's build, served under Discord's CSP, reports a violation, a
-// console error or an uncaught exception in headless Chromium, or doesn't show its first screen.
+// console error or an uncaught exception in headless Chromium, or doesn't show its first screen and
+// draw the plaza's first frame.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -12,6 +13,8 @@ import { readBuild } from './size/build.ts';
 
 // An element of the app's first screen: a load has rendered once it's visible.
 const FIRST_SCREEN = 'h1';
+// The plaza's host says how the plaza is going: drawn once it has drawn its first frame, or failed.
+const PLAZA = { drawn: '[data-plaza="drawn"]', failed: '[data-plaza="failed"]' };
 
 // Discord opens an Activity with query parameters of its own. The names are Discord's, the values
 // made up: the app must start whatever they are.
@@ -80,7 +83,11 @@ async function checkDeployed(url: string, channel: string | undefined): Promise<
 
 /** Opens the page once per load, and prints what each one reported and the verdict. */
 async function judgeLoads(origin: string, channel: string | undefined): Promise<boolean> {
-	const reports = await runLoads(origin, LOADS, { firstScreen: FIRST_SCREEN, channel });
+	const reports = await runLoads(origin, LOADS, {
+		firstScreen: FIRST_SCREEN,
+		plaza: PLAZA,
+		channel,
+	});
 	for (const report of reports) for (const line of formatLoad(report)) console.log(line);
 	const ok = reports.every(passed);
 	if (ok) console.log(`\n${formatVerdict(reports)}`);

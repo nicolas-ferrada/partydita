@@ -12,6 +12,7 @@ import {
 const clean: LoadReport = {
 	name: 'Desktop browser',
 	firstScreenMs: 84.4,
+	plazaMs: 912.6,
 	violations: [],
 	consoleErrors: [],
 	uncaught: [],
@@ -104,6 +105,10 @@ describe('passed', () => {
 		expect(passed({ ...clean, firstScreenMs: null })).toBe(false);
 	});
 
+	it('fails a load whose plaza never drew', () => {
+		expect(passed({ ...clean, plazaMs: null })).toBe(false);
+	});
+
 	it('fails a load with a CSP violation, a console error or an uncaught exception', () => {
 		expect(passed({ ...clean, violations: [inlineScript] })).toBe(false);
 		expect(passed({ ...clean, consoleErrors: ['Failed to load resource: 404'] })).toBe(false);
@@ -112,8 +117,10 @@ describe('passed', () => {
 });
 
 describe('formatLoad', () => {
-	it('gives the time to the first screen, in whole milliseconds', () => {
-		expect(formatLoad(clean)).toEqual(['Desktop browser: first screen in 84 ms']);
+	it("gives the times to the first screen and to the plaza's first frame, in whole milliseconds", () => {
+		expect(formatLoad(clean)).toEqual([
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms",
+		]);
 	});
 
 	it('lists each problem under the load, naming its kind', () => {
@@ -121,12 +128,13 @@ describe('formatLoad', () => {
 			formatLoad({
 				...clean,
 				firstScreenMs: null,
+				plazaMs: null,
 				violations: [inlineScript],
 				consoleErrors: ['Failed to load resource: 404'],
 				uncaught: ['TypeError: x is undefined'],
 			}),
 		).toEqual([
-			'Desktop browser: the first screen never showed',
+			'Desktop browser: the first screen never showed, the plaza never drew',
 			`  CSP violation: ${inlineScript}`,
 			'  console error: Failed to load resource: 404',
 			'  uncaught exception: TypeError: x is undefined',
@@ -136,7 +144,7 @@ describe('formatLoad', () => {
 	it("indents a problem's further lines, such as a stack, below its first", () => {
 		const stack = 'Error: on purpose\n    at http://127.0.0.1:5000/assets/index.js:1:200';
 		expect(formatLoad({ ...clean, uncaught: [stack] })).toEqual([
-			'Desktop browser: first screen in 84 ms',
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms",
 			'  uncaught exception: Error: on purpose',
 			'    at http://127.0.0.1:5000/assets/index.js:1:200',
 		]);
@@ -146,7 +154,7 @@ describe('formatLoad', () => {
 describe('formatVerdict', () => {
 	it('says every load passed', () => {
 		expect(formatVerdict([clean, { ...clean, name: 'Phone in Discord' }])).toBe(
-			"All 2 loads showed the first screen under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+			"All 2 loads showed the first screen and drew the plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 

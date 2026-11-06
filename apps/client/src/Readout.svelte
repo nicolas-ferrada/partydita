@@ -1,0 +1,47 @@
+<script lang="ts">
+	// The test build's readout of the plaza, for a manual test: frames per second and frames drawn.
+	import type { Plaza } from '@partydita/plaza';
+	import type { I18n } from '@partydita/ui';
+	import { createSubscriber } from 'svelte/reactivity';
+
+	let { plaza, i18n }: { plaza: Plaza; i18n: I18n } = $props();
+
+	// Twice a second is enough to read, and costs nothing next to a frame.
+	const REFRESH_MS = 500;
+
+	// Ticks while the readout shows, so the stats are read again on every tick.
+	const tick = createSubscriber((update) => {
+		const timer = setInterval(update, REFRESH_MS);
+		return () => clearInterval(timer);
+	});
+
+	const stats = $derived.by(() => {
+		tick();
+		return plaza.stats();
+	});
+</script>
+
+<p class="readout">
+	<span>{i18n.t('readout.fps', { fps: stats.fps })}</span>
+	<span>{i18n.t('readout.frames', { frames: stats.framesDrawn })}</span>
+</p>
+
+<style>
+	.readout {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		padding: 6px 10px;
+		border-radius: 8px;
+		background: rgb(29 20 64 / 75%);
+		color: #fff;
+		font:
+			0.75rem/1.4 ui-monospace,
+			'SF Mono',
+			Menlo,
+			Consolas,
+			monospace;
+		font-variant-numeric: tabular-nums;
+		pointer-events: none;
+	}
+</style>
