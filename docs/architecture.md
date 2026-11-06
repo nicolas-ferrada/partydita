@@ -65,10 +65,22 @@ A game declares:
 - **Changes:** an API change is agreed with the server before it lands here.
 - **Validation:** everything that arrives from the server is validated before it is used.
 
+### 3.4 The plaza (`packages/plaza`)
+
+The 3D plaza, behind one function and the handle it returns:
+
+- **`createPlaza(host, options)`** creates the plaza in a host element. Its canvas fills the host and follows it when resized, and it shows the whole plaza's overview, refit to the host's shape.
+  - It settles once the first frame is drawn.
+  - If the plaza can't start, as on a device without WebGL2, it rejects and leaves nothing behind.
+  - Its one option, `reducedMotion`, keeps still what moves only for show. It follows the browser's preference when left out.
+- **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
+- **`stats()`:** the frames drawn since it was created, and in the last second.
+- **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
+
 ## 4. Loading
 
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
-2. **The plaza:** its code, models and textures download after the first frame.
+2. **The plaza:** its code downloads once the first screen is painted, and its textures (the facades, the logo and the Impostor's baked light) after the plaza's own first frame. Until then, the first screen says it's loading. The client marks the plaza's host with how it's going (`data-plaza`: loading, drawn or failed), which the CSP check waits for.
 3. **Each game:** loads when its table opens.
 
 ## 5. Quality and fallback
