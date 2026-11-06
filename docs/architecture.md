@@ -72,8 +72,15 @@ The 3D plaza, behind one function and the handle it returns:
 - **`createPlaza(host, options)`** creates the plaza in a host element. Its canvas fills the host and follows it when resized, and it shows the whole plaza's overview, refit to the host's shape.
   - It settles once the first frame is drawn.
   - If the plaza can't start, as on a device without WebGL2, it rejects and leaves nothing behind.
-  - Its one option, `reducedMotion`, keeps still what moves only for show. It follows the browser's preference when left out.
+  - Its options:
+    - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling and makes the avatars' idle sways smaller. It follows the browser's preference when left out.
+    - `walkers`, none when left out, fills the plaza with that many local walkers, so the test build can check the 30-avatar budget (§ 6) by hand. The client reads it from a build setting, `VITE_PLAZA_TEST_WALKERS`.
 - **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
+- **The avatars:** the local player's, and the walkers. Until the server syncs the players (T3), the plaza shows only the local player.
+  - Each part of an avatar (its body, arms, feet, eyes, mouth, each accessory) is one instanced draw, plus its ink hull, however many avatars wear it. A mood picks its mouth and lids per instance.
+  - An avatar's state is a set of goals (where to walk, which way to face, its arms, its lean, whether it sits), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
+  - They walk the plaza's walkable grid, around its obstacles, along A* paths.
+  - The parts come in two sets, rounder ones for close framings and lighter ones for the overview, picked by how big the closest avatar looks whenever the framing changes.
 - **`stats()`:** the frames drawn since it was created, and in the last second.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 
