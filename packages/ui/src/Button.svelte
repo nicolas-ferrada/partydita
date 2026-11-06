@@ -1,0 +1,69 @@
+<script lang="ts">
+	// A button for what a screen offers: a finger-sized pill, filled for the main choice and
+	// outlined for a lesser one, ringed when the keyboard or a gamepad reaches it.
+	import type { Snippet } from 'svelte';
+
+	let {
+		onclick,
+		children,
+		quiet = false,
+	}: {
+		onclick: () => void;
+		children: Snippet;
+		/** A lesser choice beside the main one: outlined in the text's color rather than filled. */
+		quiet?: boolean;
+	} = $props();
+</script>
+
+<button type="button" class={{ quiet }} {onclick}>{@render children()}</button>
+
+<style>
+	button {
+		/* A finger-sized target. */
+		min-height: 44px;
+		padding: 0 20px;
+		border: 2px solid #5b3cc4;
+		border-radius: 999px;
+		background: #5b3cc4;
+		color: #fff;
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+		/* No double-tap zoom, so a tap acts at once. */
+		touch-action: manipulation;
+		/* The press itself answers a tap, so the browser's square flash isn't needed. */
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	button.quiet {
+		border-color: currentColor;
+		background: transparent;
+		color: inherit;
+	}
+
+	@media (hover: hover) {
+		button:hover {
+			background: #6a4bd6;
+		}
+
+		button.quiet:hover {
+			background: rgb(127 127 127 / 20%);
+		}
+	}
+
+	button:active {
+		transform: scale(0.97);
+	}
+
+	button:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 3px;
+	}
+
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do. Browsers don't count a
+	   gamepad, so the page carries data-gamepad while one is in use. Safari before 15.4 has no
+	   :focus-visible and skips this rule, so it keeps the ring on every focus. */
+	:global(html:not([data-gamepad])) button:focus:not(:focus-visible) {
+		outline: none;
+	}
+</style>
