@@ -59,7 +59,8 @@ If a doc and the code disagree, stop and flag it before changing either.
    - When it is unavoidable, it lives in `platform/<id>/` behind the `Platform` interface, and nothing outside `platform/` asks which platform it runs on.
    - A new capability enters the interface with its implementation on every platform, or with an explicit "unavailable".
 6. **A game is a module.**
-   - It lives in `games/<id>/`, meets the `GameModule` contract and depends only on `packages/game-kit` and `packages/protocol`.
+   - It lives in `games/<id>/` and meets the `GameModule` contract.
+   - It imports only `@partydita/game-kit`, `@partydita/protocol`, its own files, `svelte` and `svelte/*`, and its tests (`*.test.ts`) also `vitest`.
    - No game imports another game or the app's assembly.
    - Adding a game doesn't touch the core. If it has to, an extension point is missing.
 7. **The size and smoothness budgets hold** (`docs/architecture.md` § Budgets). A PR that breaks them isn't merged.
@@ -110,6 +111,7 @@ apps/client         assembles everything: picks the platform, loads the plaza an
   6. `apps/client`
 - Nothing imports `apps/client`, and no package imports a game.
 - Only `packages/plaza` imports Three.js.
+- A game imports only `@partydita/game-kit`, `@partydita/protocol`, its own files, `svelte` and `svelte/*`. Its tests (`*.test.ts`) also import `vitest`.
 - Only `platform/<id>` imports a platform SDK (Discord, Capacitor, Electron).
 - `apps/client` is the only place that knows the concrete platforms and the list of games.
 - Each folder is an npm workspace named after it: `@partydita/client`, `@partydita/discord`, `@partydita/game-kit`…
@@ -248,7 +250,7 @@ For anyone reviewing a PR here, human or AI. The hard rules above are the checkl
 - **A layer import pointing up or sideways** (rules 4 and 6):
   - Three.js outside `packages/plaza`;
   - a platform SDK outside `platform/<id>`;
-  - a game importing anything but `packages/game-kit` and `packages/protocol`;
+  - a game importing anything rule 6 doesn't allow;
   - anything importing `apps/client`, or a package or another game importing a game (`apps/client` is the one place that loads games).
 - **A platform check outside `platform/`,** such as `if (isDiscord)` or a user-agent sniff (rule 5).
 - **Discord compatibility** (rule 8): inline scripts, `eval` or `new Function`, a runtime CDN, a service worker, `SharedArrayBuffer`, or a loosened CSP.
