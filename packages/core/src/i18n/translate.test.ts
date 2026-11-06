@@ -1,23 +1,25 @@
 import { describe, expect, it } from 'vitest';
+import { es } from './es';
 import { localeName, translator } from './translate';
 
+// The Spanish expectations are read from the Spanish dictionary, so Spanish text stays in it alone.
 describe('translator', () => {
 	it('gives each locale’s text for a key', () => {
 		expect(translator('en')('language.label')).toBe('Language');
-		expect(translator('es')('language.label')).toBe('Idioma');
+		expect(translator('es')('language.label')).toBe(es['language.label']);
 	});
 
 	it('fills in the parameters', () => {
 		expect(translator('en')('home.runningIn', { platform: 'Discord' })).toBe('Running in Discord');
-		expect(translator('es')('home.runningInOn', { platform: 'Discord', device: 'celular' })).toBe(
-			'Funcionando en Discord (celular)',
+		expect(translator('es')('home.runningInOn', { platform: 'Discord', device: 'X' })).toBe(
+			es['home.runningInOn'].replace('{platform}', 'Discord').replace('{device}', 'X'),
 		);
 	});
 
 	it('writes a number parameter the locale’s way', () => {
 		expect(translator('en')('home.runningIn', { platform: 12345.5 })).toBe('Running in 12,345.5');
 		expect(translator('es')('home.runningIn', { platform: 12345.5 })).toBe(
-			'Funcionando en 12.345,5',
+			es['home.runningIn'].replace('{platform}', '12.345,5'),
 		);
 	});
 
@@ -33,7 +35,7 @@ describe('translator', () => {
 
 describe('localeName', () => {
 	it('names each locale in its own language', () => {
-		expect(localeName('es')).toBe('Español');
+		expect(localeName('es')).toBe(es['language.name']);
 		expect(localeName('en')).toBe('English');
 	});
 });
