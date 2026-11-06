@@ -30,6 +30,7 @@ function fakePlaza() {
 		setQuality: () => {},
 		capTier: () => {},
 		onTooSlow: () => () => {},
+		setWalking: () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {

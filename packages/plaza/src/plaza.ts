@@ -114,6 +114,11 @@ export interface Plaza {
 	 * again.
 	 */
 	onTooSlow(listener: () => void): () => void;
+	/**
+	 * Whether the player may walk: off while something covers the plaza, such as a menu, so that
+	 * neither the keys, the stick nor a tap moves them behind it. At a table they don't walk anyway.
+	 */
+	setWalking(on: boolean): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -215,6 +220,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
+		let walkingOn = true;
 		const walking = createWalking({
 			window: options.window,
 			canvas,
@@ -223,8 +229,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			marker: buildMarker(kit, root),
 			// A tap on a table opens it, and never also walks to the ground behind it.
 			targets: [tableTarget(pickBoxes(TABLES), tableTaps.emit)],
-			// At a table, until the player goes back to the plaza.
-			walks: () => visit.table === null,
+			// Unless the client covers the plaza, and never at a table.
+			walks: () => walkingOn && visit.table === null,
 		});
 		stopWalking = walking.dispose;
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
@@ -392,6 +398,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				applyTier();
 			},
 			onTooSlow: (listener) => tooSlow.add(listener),
+			setWalking: (on) => {
+				walkingOn = on;
+			},
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();
