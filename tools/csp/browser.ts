@@ -18,10 +18,10 @@ export interface Load {
 	/** The plaza it must show: the 3D one, or the 2D one where WebGL2 is off. */
 	readonly plaza: PlazaKind;
 	/**
-	 * Whether it must show the notice on drawing without the graphics card, as it does where it
-	 * draws the 3D plaza on the CPU. Where it doesn't, the notice mustn't show.
+	 * Whether it draws the 3D plaza on the CPU: the plaza must then start on the low tier and show
+	 * the notice on drawing without the graphics card. Where it doesn't, the notice mustn't show.
 	 */
-	readonly notice: boolean;
+	readonly software: boolean;
 	/** The browser's command-line flags, such as one that turns WebGL2 off. */
 	readonly browserArgs?: readonly string[];
 }
@@ -36,6 +36,8 @@ export interface LoadOptions {
 	readonly plaza: Readonly<Record<PlazaKind, string>>;
 	/** A selector for the notice on drawing without the graphics card. */
 	readonly notice: string;
+	/** A selector for the 3D plaza's element whose data-tier names the tier it draws at. */
+	readonly tier: string;
 	/**
 	 * The 3D plaza's files, its code and assets, as paths from the origin: a load of the 2D plaza
 	 * must request none of them. Left out where they aren't known.
@@ -49,8 +51,10 @@ export interface LoadOptions {
 const FIRST_SCREEN_TIMEOUT_MS = 15_000;
 // Longer still: headless Chromium draws the plaza on the CPU, with SwiftShader.
 const PLAZA_TIMEOUT_MS = 60_000;
-// The notice shows as the plaza draws, so this only covers a busy machine.
+// The notice shows as the plaza draws, and the plaza's canvas says its tier before that, so these
+// only cover a busy machine.
 const NOTICE_TIMEOUT_MS = 5_000;
+const TIER_TIMEOUT_MS = 1_000;
 
 // What the page's globals hold for the violation recorder. The tools are typed without the DOM, and
 // these functions run in the page.
@@ -99,7 +103,7 @@ async function runLoad(
 	browser: Browser,
 	origin: string,
 	load: Load,
-	{ firstScreen, plaza, notice, plazaFiles }: LoadOptions,
+	{ firstScreen, plaza, notice, tier, plazaFiles }: LoadOptions,
 ): Promise<LoadReport> {
 	const context = await browser.newContext(load.device);
 	try {
@@ -140,14 +144,30 @@ async function runLoad(
 				return null;
 			}
 		};
+		/** The attribute of the first element that matches, or null where there's none. */
+		const attribute = async (selector: string, name: string): Promise<string | null> => {
+			try {
+				return await page
+					.locator(selector)
+					.first()
+					.getAttribute(name, { timeout: TIER_TIMEOUT_MS });
+			} catch (error) {
+				if (!(error instanceof errors.TimeoutError)) throw error;
+				return null;
+			}
+		};
 		const firstScreenMs = await since(firstScreen, 'visible', FIRST_SCREEN_TIMEOUT_MS);
 		// Settled one way or the other, so a load that shows the other plaza doesn't wait for the
 		// timeout.
 		const settledMs = await since(`${plaza['3d']}, ${plaza['2d']}`, 'attached', PLAZA_TIMEOUT_MS);
 		const plazaMs = (await page.locator(plaza[load.plaza]).count()) > 0 ? settledMs : null;
+		// Read at once, while it's still the tier of the first frame: the governor doesn't judge the
+		// first seconds after a load.
+		const firstTier =
+			load.plaza === '3d' && plazaMs !== null ? await attribute(tier, 'data-tier') : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
-		const noticeShown = load.notice
+		const noticeShown = load.software
 			? (await since(notice, 'visible', NOTICE_TIMEOUT_MS)) !== null
 			: await page.locator(notice).first().isVisible();
 		const events = await page.evaluate(
@@ -160,7 +180,8 @@ async function runLoad(
 			plazaMs,
 			plazaFiles:
 				load.plaza === '2d' && plazaFiles ? plazaFiles.filter((file) => requested.has(file)) : null,
-			notice: load.notice,
+			software: load.software,
+			firstTier,
 			noticeShown,
 			violations: [...events.map(describeViolation), ...cspMessages],
 			consoleErrors,

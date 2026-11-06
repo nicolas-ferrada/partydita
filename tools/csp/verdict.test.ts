@@ -15,18 +15,20 @@ const clean: LoadReport = {
 	firstScreenMs: 84.4,
 	plazaMs: 912.6,
 	plazaFiles: null,
-	notice: false,
+	software: false,
+	firstTier: null,
 	noticeShown: false,
 	violations: [],
 	consoleErrors: [],
 	uncaught: [],
 };
 
-// A load that draws the 3D plaza on the CPU, and showed the notice on it.
+// A load that draws the 3D plaza on the CPU: it started on the low tier and showed the notice.
 const software: LoadReport = {
 	...clean,
 	name: 'Phone in Discord',
-	notice: true,
+	software: true,
+	firstTier: 'low',
 	noticeShown: true,
 };
 
@@ -145,7 +147,7 @@ describe('passed', () => {
 		expect(passed({ ...flat, plazaFiles: ['assets/plaza.js'] })).toBe(false);
 	});
 
-	it('passes a load that draws on the CPU and showed the software rendering notice', () => {
+	it('passes a load that draws on the CPU, started on the low tier and showed the notice', () => {
 		expect(passed(software)).toBe(true);
 	});
 
@@ -155,6 +157,11 @@ describe('passed', () => {
 
 	it('fails a load that showed the notice where it mustn’t', () => {
 		expect(passed({ ...flat, noticeShown: true })).toBe(false);
+	});
+
+	it('fails a load that draws on the CPU and started on another tier, or didn’t say', () => {
+		expect(passed({ ...software, firstTier: 'high' })).toBe(false);
+		expect(passed({ ...software, firstTier: null })).toBe(false);
 	});
 });
 
@@ -196,13 +203,24 @@ describe('formatLoad', () => {
 		]);
 	});
 
-	it('says the software rendering notice showed where it must, and names it where it went wrong', () => {
+	it('says the tier the plaza started on, and the notice where it showed as it must', () => {
 		expect(formatLoad(software)).toEqual([
-			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms, the software rendering notice shown",
+			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms on the low tier, the software rendering notice shown",
 		]);
-		expect(formatLoad({ ...software, noticeShown: false })).toEqual([
-			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms",
+		expect(formatLoad({ ...clean, firstTier: 'high' })).toEqual([
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms on the high tier",
+		]);
+	});
+
+	it('names what went wrong with the tier and the notice', () => {
+		expect(formatLoad({ ...software, firstTier: 'high', noticeShown: false })).toEqual([
+			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms on the high tier",
+			'  the plaza started on the high tier, not the low one',
 			'  the software rendering notice never showed',
+		]);
+		expect(formatLoad({ ...software, firstTier: null })).toEqual([
+			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms, the software rendering notice shown",
+			"  the plaza didn't say which tier it started on",
 		]);
 		expect(formatLoad({ ...clean, noticeShown: true })).toEqual([
 			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms",
@@ -223,7 +241,7 @@ describe('formatLoad', () => {
 describe('formatVerdict', () => {
 	it('says every load passed', () => {
 		expect(formatVerdict([clean, software])).toBe(
-			"All 2 loads showed the first screen, their plaza and, where it draws on the CPU, the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+			"All 2 loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 
