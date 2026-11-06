@@ -174,6 +174,40 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
   2. How serious is it? Breaking a hard rule is blocking.
   3. One decision: fix now, dismiss with a one-line reason, or open an issue.
 
+## Code Review Rules
+
+For anyone reviewing a PR here, human or AI. The hard rules above are the checklist; these are the ways they usually break. Security checks are in `SECURITY.md`.
+
+### Blocking
+- **The client deciding:** a score, timer, winner or rule computed here instead of read from the server (rule 1).
+- **Backend knowledge:** a server limit copied as a number, or an internal name, host, architecture detail or secret of the server (rule 2).
+- **Private data leaking:**
+  - a player's private view rendered where others can see it, or shown in stream mode;
+  - player data in a log, error report, metric or URL (rule 3).
+- **A layer import pointing up or sideways** (rules 4 and 6):
+  - Three.js outside `packages/plaza`;
+  - a platform SDK outside `platform/<id>`;
+  - a game importing anything but `packages/game-kit` and `packages/protocol`;
+  - anything importing `apps/client` or a game.
+- **A platform check outside `platform/`,** such as `if (isDiscord)` or a user-agent sniff (rule 5).
+- **Discord compatibility** (rule 8): inline scripts, `eval` or `new Function`, a runtime CDN, a service worker, `SharedArrayBuffer`, or a loosened CSP.
+- **Weight:** the plaza or a game imported eagerly into the entry, or a dependency with no justification line (rules 7 and 13).
+- **No 3D fallback:** a game or screen that stops working without WebGL2 or with the plaza hidden (rule 9).
+- **Internal information:** business, people, secrets, private links or conversations in code, docs, commits or the PR text (rule 10).
+- **An action reachable only by hover** or by a gesture a controller lacks (rule 14).
+
+### Flag, not blocking
+- A player-facing string that isn't a translation key, or a key missing in English or Spanish.
+- Non-English text in committed files, except the Spanish locale files.
+- A number or rule duplicated instead of read from its single source.
+- An abstraction with a single implementation, or a refactor outside the ticket.
+- Pure logic without a test.
+
+### Don't flag
+- Formatting and naming the linter already covers.
+- Spanish text inside the Spanish locale files.
+- Server behavior: it isn't reviewed here.
+
 ## Code comments
 
 They explain the why, not the what: they justify a non-obvious decision, write down an assumption, or warn about something that looks like a bug but isn't. They don't repeat the code, and they don't cite chats, issues, PRs or doc sections: docs cite the code, not the other way around.
