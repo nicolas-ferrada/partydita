@@ -27,7 +27,10 @@ When something flashy clashes with running on more devices, running wins. The fl
 - **Later:**
   - the players' houses, which others can visit;
   - public plazas to meet more people (a separate decision).
-- **Style:** under study, with several styles in mockups (`decisions.md`). The first mockup was toon with ink outlines and round shapes. Whatever the style, it has to read well on a phone screen.
+- **Style: cozy.**
+  - Round, pastel characters with an ink outline and one accessory each.
+  - A Latin American plaza with painted facades, papel picado and warm dusk light.
+  - It has to read well on a phone screen.
 
 ## The games
 
