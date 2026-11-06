@@ -166,7 +166,12 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
   - The PR title and the commits follow Conventional Commits (`type(scope): subject`).
   - One commit is one logical change.
   - Files are added by path, never with `git add -A`.
-- **The founder reviews and merges.**
+- **Merging:** the agent merges its own PR once it's ready:
+  - Codex's review is triaged and its fixes are pushed;
+  - the checks are green;
+  - nothing waits on a decision of the founder's.
+
+  Always with a merge commit, never squash. The founder can review any PR.
 - **What's outside the ticket isn't fixed in passing:** it goes into an issue, and the work goes on.
 - **Issues** have Context, What, Acceptance criteria and Out of scope.
 - **Reviews:** § Codex review.
