@@ -3,14 +3,10 @@
 import { resolve } from 'node:path';
 import { ENTRY_BUDGET, PLAZA_BUDGET } from './size/budget.ts';
 import { readBuild } from './size/build.ts';
+import { PAGE, PLAZA } from './size/client.ts';
 import { entryFiles, lazyFiles } from './size/entry.ts';
 import { measure } from './size/measure.ts';
 import { formatTable, formatVerdict, judge, overBudget } from './size/report.ts';
-
-// The client's page: the browser loads it, its entry module and that module's imports up front.
-const PAGE = 'index.html';
-// The plaza's module, as the manifest keys it: from the client's folder, where Vite's root is.
-const PLAZA = '../../packages/plaza/src/index.ts';
 
 console.log('Building the client...');
 const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));

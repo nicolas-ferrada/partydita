@@ -9,13 +9,27 @@ export interface ViolationEvent {
 	readonly lineNumber: number;
 }
 
+/** The plaza a load must show: the 3D one, drawn, or the 2D one, where WebGL2 is off. */
+export type PlazaKind = '3d' | '2d';
+
 /** What one load of the page reported. */
 export interface LoadReport {
 	readonly name: string;
+	/** The plaza the load must show. */
+	readonly plaza: PlazaKind;
 	/** Milliseconds from the start of the navigation until the first screen was visible. */
 	readonly firstScreenMs: number | null;
-	/** Milliseconds from the start of the navigation until the plaza had drawn its first frame. */
+	/**
+	 * Milliseconds from the start of the navigation until the load's plaza showed: the 3D plaza's
+	 * first frame, or the 2D plaza.
+	 */
 	readonly plazaMs: number | null;
+	/**
+	 * For a load of the 2D plaza, the 3D plaza's files it requested, which must be none. Null where
+	 * they aren't checked: for a load of the 3D plaza, or where they aren't known, as for a deployed
+	 * build.
+	 */
+	readonly plazaFiles: readonly string[] | null;
 	/** The page's violation events and the console's CSP messages, one line each. */
 	readonly violations: readonly string[];
 	readonly consoleErrors: readonly string[];
@@ -45,34 +59,42 @@ export function describeMessage(text: string, url: string): string {
 	return url && !text.includes(url) ? `${text} at ${url}` : text;
 }
 
-/** Whether a load showed its first screen, drew the plaza and reported nothing wrong. */
+/** Whether a load showed its first screen and its plaza, and reported nothing wrong. */
 export function passed(report: LoadReport): boolean {
 	return report.firstScreenMs !== null && report.plazaMs !== null && problems(report).length === 0;
 }
 
-function problems({ violations, consoleErrors, uncaught }: LoadReport): string[] {
+function problems({ violations, consoleErrors, uncaught, plazaFiles }: LoadReport): string[] {
 	return [
 		...violations.map((line) => `CSP violation: ${line}`),
 		...consoleErrors.map((line) => `console error: ${line}`),
 		...uncaught.map((line) => `uncaught exception: ${line}`),
+		...(plazaFiles ?? []).map((file) => `the 3D plaza's file requested: ${file}`),
 	];
 }
 
+/** How long the load took to show its plaza, and for the 2D one, whether the 3D one's files were checked. */
+function describePlaza({ plaza, plazaMs, plazaFiles }: LoadReport): string {
+	const ms = plazaMs === null ? null : Math.round(plazaMs);
+	if (plaza === '3d') {
+		return ms === null ? 'the plaza never drew' : `the plaza's first frame in ${ms} ms`;
+	}
+	const shown = ms === null ? 'the 2D plaza never showed' : `the 2D plaza in ${ms} ms`;
+	if (plazaFiles === null) return `${shown}, the 3D plaza's files unknown and unchecked`;
+	return plazaFiles.length === 0 ? `${shown}, none of the 3D plaza's files requested` : shown;
+}
+
 /**
- * A load's time to its first screen and to the plaza's first frame, then each problem it reported,
- * with the further lines of a problem, such as an exception's stack, indented below its first.
+ * A load's time to its first screen and to its plaza, then each problem it reported, with the
+ * further lines of a problem, such as an exception's stack, indented below its first.
  */
 export function formatLoad(report: LoadReport): string[] {
 	const screen =
 		report.firstScreenMs === null
 			? 'the first screen never showed'
 			: `first screen in ${Math.round(report.firstScreenMs)} ms`;
-	const plaza =
-		report.plazaMs === null
-			? 'the plaza never drew'
-			: `the plaza's first frame in ${Math.round(report.plazaMs)} ms`;
 	return [
-		`${report.name}: ${screen}, ${plaza}`,
+		`${report.name}: ${screen}, ${describePlaza(report)}`,
 		...problems(report).flatMap((problem) =>
 			problem.split('\n').map((line, i) => (i === 0 ? `  ${line}` : `    ${line.trim()}`)),
 		),
@@ -83,6 +105,6 @@ export function formatLoad(report: LoadReport): string[] {
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen and drew the plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }
