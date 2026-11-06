@@ -8,6 +8,7 @@ function fakePlaza() {
 	let near: (table: TableId | null) => void = () => {};
 	let tap: (table: TableId) => void = () => {};
 	const plaza: Plaza = {
+		software: false,
 		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60, tier: 'high', pixelRatio: 2 }),
 		start: () => void calls.push('start'),
 		stop: () => void calls.push('stop'),

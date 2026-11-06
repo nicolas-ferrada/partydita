@@ -17,6 +17,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 			gone = true;
 			for (const listener of [...lost]) listener();
 		},
+		software: false,
 		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60, tier: 'high', pixelRatio: 2 }),
 		start() {},
 		stop() {},

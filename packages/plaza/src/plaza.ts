@@ -26,6 +26,7 @@ import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot, type Shot } from './shot';
+import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
 import { TABLES, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
@@ -72,6 +73,12 @@ export interface PlazaStats {
 }
 
 export interface Plaza {
+	/**
+	 * Whether the device draws the plaza without its graphics card, on the CPU, as Discord does
+	 * with hardware acceleration off: its renderer is one known to draw on the CPU, or the browser
+	 * refuses a context without a major performance caveat.
+	 */
+	readonly software: boolean;
 	stats(): PlazaStats;
 	/** Draws a frame on every screen refresh, or as capped. The plaza starts drawing on its own. */
 	start(): void;
@@ -138,6 +145,8 @@ const nextFrame = (): Promise<void> =>
 export async function createPlaza(host: HTMLElement, options: PlazaOptions): Promise<Plaza> {
 	const reducedMotion =
 		options.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	// Before the plaza's own context, so that the probe's is gone by then.
+	const caveat = hasPerformanceCaveat(options.window.document);
 	const renderer = new THREE.WebGLRenderer({
 		antialias: true,
 		powerPreference: 'high-performance',
@@ -169,6 +178,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		canvas.remove();
 	};
 	try {
+		const software = caveat || isSoftwareRenderer(rendererName(renderer.getContext()));
 		renderer.shadowMap.enabled = true;
 		renderer.shadowMap.type = THREE.PCFShadowMap;
 		canvas.style.display = 'block';
@@ -355,6 +365,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		});
 
 		return {
+			software,
 			stats: () => {
 				const now = performance.now();
 				return {
