@@ -17,6 +17,7 @@ Rules, timers, scores and secrets live on **the server**, which is authoritative
 - `docs/product.md`: what it is and how it should feel;
 - `docs/architecture.md`: how it is built;
 - `docs/decisions.md`: what was decided and why.
+- `docs/plan.md`: the thresholds and where the work stands.
 
 ## Source precedence
 
