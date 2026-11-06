@@ -59,6 +59,11 @@ export const en = {
 	'help.hardwareAcceleration.discord':
 		'In Discord, open User Settings, go to Advanced and turn on Hardware Acceleration. Discord restarts to apply it.',
 
+	// The notice where the device draws the plaza without its graphics card, over the platform's
+	// help on hardware acceleration.
+	'softwareNotice.title': 'The plaza may run slowly without hardware acceleration',
+	'softwareNotice.dismiss': 'Got it',
+
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;
