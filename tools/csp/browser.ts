@@ -17,6 +17,11 @@ export interface Load {
 	readonly device: BrowserContextOptions;
 	/** The plaza it must show: the 3D one, or the 2D one where WebGL2 is off. */
 	readonly plaza: PlazaKind;
+	/**
+	 * Whether it must show the notice on drawing without the graphics card, as it does where it
+	 * draws the 3D plaza on the CPU. Where it doesn't, the notice mustn't show.
+	 */
+	readonly notice: boolean;
 	/** The browser's command-line flags, such as one that turns WebGL2 off. */
 	readonly browserArgs?: readonly string[];
 }
@@ -29,6 +34,8 @@ export interface LoadOptions {
 	 * the 2D plaza shows.
 	 */
 	readonly plaza: Readonly<Record<PlazaKind, string>>;
+	/** A selector for the notice on drawing without the graphics card. */
+	readonly notice: string;
 	/**
 	 * The 3D plaza's files, its code and assets, as paths from the origin: a load of the 2D plaza
 	 * must request none of them. Left out where they aren't known.
@@ -42,6 +49,8 @@ export interface LoadOptions {
 const FIRST_SCREEN_TIMEOUT_MS = 15_000;
 // Longer still: headless Chromium draws the plaza on the CPU, with SwiftShader.
 const PLAZA_TIMEOUT_MS = 60_000;
+// The notice shows as the plaza draws, so this only covers a busy machine.
+const NOTICE_TIMEOUT_MS = 5_000;
 
 // What the page's globals hold for the violation recorder. The tools are typed without the DOM, and
 // these functions run in the page.
@@ -90,7 +99,7 @@ async function runLoad(
 	browser: Browser,
 	origin: string,
 	load: Load,
-	{ firstScreen, plaza, plazaFiles }: LoadOptions,
+	{ firstScreen, plaza, notice, plazaFiles }: LoadOptions,
 ): Promise<LoadReport> {
 	const context = await browser.newContext(load.device);
 	try {
@@ -138,6 +147,9 @@ async function runLoad(
 		const plazaMs = (await page.locator(plaza[load.plaza]).count()) > 0 ? settledMs : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
+		const noticeShown = load.notice
+			? (await since(notice, 'visible', NOTICE_TIMEOUT_MS)) !== null
+			: await page.locator(notice).first().isVisible();
 		const events = await page.evaluate(
 			() => (globalThis as unknown as PageGlobals).cspViolations ?? [],
 		);
@@ -148,6 +160,8 @@ async function runLoad(
 			plazaMs,
 			plazaFiles:
 				load.plaza === '2d' && plazaFiles ? plazaFiles.filter((file) => requested.has(file)) : null,
+			notice: load.notice,
+			noticeShown,
 			violations: [...events.map(describeViolation), ...cspMessages],
 			consoleErrors,
 			uncaught,

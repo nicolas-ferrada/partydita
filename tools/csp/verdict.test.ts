@@ -15,9 +15,19 @@ const clean: LoadReport = {
 	firstScreenMs: 84.4,
 	plazaMs: 912.6,
 	plazaFiles: null,
+	notice: false,
+	noticeShown: false,
 	violations: [],
 	consoleErrors: [],
 	uncaught: [],
+};
+
+// A load that draws the 3D plaza on the CPU, and showed the notice on it.
+const software: LoadReport = {
+	...clean,
+	name: 'Phone in Discord',
+	notice: true,
+	noticeShown: true,
 };
 
 // A load of the 2D plaza that requested none of the 3D plaza's files.
@@ -134,6 +144,18 @@ describe('passed', () => {
 	it("fails a load of the 2D plaza that requested a file of the 3D plaza's", () => {
 		expect(passed({ ...flat, plazaFiles: ['assets/plaza.js'] })).toBe(false);
 	});
+
+	it('passes a load that draws on the CPU and showed the software rendering notice', () => {
+		expect(passed(software)).toBe(true);
+	});
+
+	it('fails a load that draws on the CPU and never showed the notice', () => {
+		expect(passed({ ...software, noticeShown: false })).toBe(false);
+	});
+
+	it('fails a load that showed the notice where it mustn’t', () => {
+		expect(passed({ ...flat, noticeShown: true })).toBe(false);
+	});
 });
 
 describe('formatLoad', () => {
@@ -174,6 +196,20 @@ describe('formatLoad', () => {
 		]);
 	});
 
+	it('says the software rendering notice showed where it must, and names it where it went wrong', () => {
+		expect(formatLoad(software)).toEqual([
+			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms, the software rendering notice shown",
+		]);
+		expect(formatLoad({ ...software, noticeShown: false })).toEqual([
+			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms",
+			'  the software rendering notice never showed',
+		]);
+		expect(formatLoad({ ...clean, noticeShown: true })).toEqual([
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms",
+			"  the software rendering notice showed, though the plaza doesn't draw on the CPU",
+		]);
+	});
+
 	it("indents a problem's further lines, such as a stack, below its first", () => {
 		const stack = 'Error: on purpose\n    at http://127.0.0.1:5000/assets/index.js:1:200';
 		expect(formatLoad({ ...clean, uncaught: [stack] })).toEqual([
@@ -186,8 +222,8 @@ describe('formatLoad', () => {
 
 describe('formatVerdict', () => {
 	it('says every load passed', () => {
-		expect(formatVerdict([clean, { ...clean, name: 'Phone in Discord' }])).toBe(
-			"All 2 loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+		expect(formatVerdict([clean, software])).toBe(
+			"All 2 loads showed the first screen, their plaza and, where it draws on the CPU, the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 

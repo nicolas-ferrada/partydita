@@ -30,6 +30,13 @@ export interface LoadReport {
 	 * build.
 	 */
 	readonly plazaFiles: readonly string[] | null;
+	/**
+	 * Whether the load must show the notice on drawing without the graphics card: it draws the 3D
+	 * plaza on the CPU. Where it doesn't, the notice mustn't show.
+	 */
+	readonly notice: boolean;
+	/** Whether that notice showed. */
+	readonly noticeShown: boolean;
 	/** The page's violation events and the console's CSP messages, one line each. */
 	readonly violations: readonly string[];
 	readonly consoleErrors: readonly string[];
@@ -59,17 +66,25 @@ export function describeMessage(text: string, url: string): string {
 	return url && !text.includes(url) ? `${text} at ${url}` : text;
 }
 
-/** Whether a load showed its first screen and its plaza, and reported nothing wrong. */
+/**
+ * Whether a load showed its first screen and its plaza, and the notice on drawing without the
+ * graphics card where it must, and reported nothing wrong.
+ */
 export function passed(report: LoadReport): boolean {
 	return report.firstScreenMs !== null && report.plazaMs !== null && problems(report).length === 0;
 }
 
-function problems({ violations, consoleErrors, uncaught, plazaFiles }: LoadReport): string[] {
+function problems(report: LoadReport): string[] {
+	const { violations, consoleErrors, uncaught, plazaFiles, notice, noticeShown } = report;
 	return [
 		...violations.map((line) => `CSP violation: ${line}`),
 		...consoleErrors.map((line) => `console error: ${line}`),
 		...uncaught.map((line) => `uncaught exception: ${line}`),
 		...(plazaFiles ?? []).map((file) => `the 3D plaza's file requested: ${file}`),
+		...(notice && !noticeShown ? ['the software rendering notice never showed'] : []),
+		...(!notice && noticeShown
+			? ["the software rendering notice showed, though the plaza doesn't draw on the CPU"]
+			: []),
 	];
 }
 
@@ -85,16 +100,18 @@ function describePlaza({ plaza, plazaMs, plazaFiles }: LoadReport): string {
 }
 
 /**
- * A load's time to its first screen and to its plaza, then each problem it reported, with the
- * further lines of a problem, such as an exception's stack, indented below its first.
+ * A load's time to its first screen and to its plaza, and the notice on drawing without the
+ * graphics card where it showed as it must, then each problem it reported, with the further lines
+ * of a problem, such as an exception's stack, indented below its first.
  */
 export function formatLoad(report: LoadReport): string[] {
 	const screen =
 		report.firstScreenMs === null
 			? 'the first screen never showed'
 			: `first screen in ${Math.round(report.firstScreenMs)} ms`;
+	const notice = report.notice && report.noticeShown ? ', the software rendering notice shown' : '';
 	return [
-		`${report.name}: ${screen}, ${describePlaza(report)}`,
+		`${report.name}: ${screen}, ${describePlaza(report)}${notice}`,
 		...problems(report).flatMap((problem) =>
 			problem.split('\n').map((line, i) => (i === 0 ? `  ${line}` : `    ${line.trim()}`)),
 		),
@@ -105,6 +122,6 @@ export function formatLoad(report: LoadReport): string[] {
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed the first screen, their plaza and, where it draws on the CPU, the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }
