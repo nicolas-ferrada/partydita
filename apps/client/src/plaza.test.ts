@@ -14,6 +14,7 @@ function fakePlaza(): Plaza & { disposed: number } {
 		standUp() {},
 		watchNearTable: () => () => {},
 		onTableTap: () => () => {},
+		onLost: () => () => {},
 		dispose() {
 			this.disposed++;
 		},
