@@ -113,7 +113,37 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - Software rendering was the one case under 30 fps (24 for the whole plaza), and it is often just a Discord setting.
 - **Replaces:** rendering a visible strip only when something changes.
 
+## 2026-11-06 · Svelte 5 for the UI [D]
+
+- **Decision:** the UI is written in Svelte 5, with runes. The plaza stays vanilla Three.js behind its own interface, and the client's logic (the state model, timers, intents) is plain TypeScript, so the framework only draws.
+- **Why** (a comparison of seven options against this repo's constraints):
+  - **Light and fast:** about 9–15 KB brotli at the entry, and in the fast group of the standard benchmark.
+  - **Official tooling for agents:** an MCP server with an autofixer that targets its main risk, models writing Svelte 4 syntax. Its compiler and `svelte-check` make mistakes loud, not silent.
+  - **Fit for party games:** built-in enter and exit transitions, and `unmount` can wait for them, which fits the `mount`/`unmount` game contract. It reads close to HTML, so it is easier to review.
+  - **Health:** the largest active contributor base of the small frameworks, with core developers paid by a company.
+- **Conditions from day one:**
+  - the build targets Safari 15;
+  - server snapshots go in `$state.raw`, never in deep `$state`;
+  - the agent rules forbid Svelte 4 syntax;
+  - `svelte-check` runs on every PR.
+- **Alternatives:**
+  - **Preact with signals** (the runner-up): lighter (7–8 KB) and the oldest Safari support, with JSX that agents know from React. But one person makes most of its commits, and agents drift into React hooks, which run slower there.
+  - **React 19:** the most known by agents and people, but about 57 KB at the entry (over a quarter of the budget left after Discord's SDK) and a slower first paint.
+  - **Vue 3:** heavier, with a deep-reactivity trap for server snapshots, and its fast mode still a release candidate.
+  - **Solid:** the smallest and fastest, but in the middle of a breaking 2.0, with silent reactivity mistakes and one main maintainer.
+  - **Lit:** the shadow DOM complicates focus, controller navigation and accessibility, and its templates aren't type-checked.
+  - **No framework:** every game would hand-roll lists, transitions and cleanup, and it has the highest risk of injection bugs.
+- **What would change it:** many complex accessible widgets (favoring React with React Aria), Svelte announcing another syntax change on the scale of version 5, or a device test where Preact starts visibly faster on a low-end phone.
+
+## 2026-11-06 · The rewrite goes by thresholds [D]
+
+- **Decision:** the rewrite reaches the production client's features in eleven thresholds (`plan.md`), starting with one complete game and adding the rest a few at a time.
+  - The agent works through each threshold's tickets on its own.
+  - It stops at the end for the founder's manual test, in a browser and inside Discord.
+  - The next threshold starts only when the test passes.
+- **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
+- **Production** keeps the current client until Threshold 10, the switch.
+
 ## Open
 
-- **The UI framework:** none, Preact, Solid, Svelte or Lit. Decided in T0, by the size budget and how well an agent handles it.
 - **The final license,** when the repo opens.

@@ -1,0 +1,25 @@
+# Plan
+
+The rewrite reaches the production client's features in eleven thresholds. Each one is a GitHub milestone with its tickets and a threshold issue.
+- The agent works through the tickets on its own.
+- At the end, it stops and fills in the threshold issue with where to test and what to check.
+- The founder tests by hand, in a browser and inside Discord.
+- The next threshold starts only when that test passes (`AGENTS.md` § Workflow).
+
+Production keeps the current client until Threshold 10.
+
+| # | Threshold | What works at the end | The founder's test |
+|---|---|---|---|
+| 0 | **Skeleton** | The repo builds an empty app in Svelte 5, in Spanish and English, through `Platform` on the web and in Discord. Every PR check runs: types, lint, tests, layers, size budget and Discord's CSP. A test build is deployed. | Open it in a browser and in Discord (PC and phone), and switch the language. |
+| 1 | **The plaza** | The cozy plaza on its technical diet, with: quality tiers; the 2D fallback; hide plaza; frame caps; the software-rendering notice; animations that never snap; walking by touch, mouse, keyboard and controller. | Discord on PC and on a low-end Android phone. |
+| 2 | **Entry and account** | Consent; guest, Discord and Google sign-in; sessions; name and avatar; the account screen (sign out everywhere, unlink, delete); error reports; the new-version notice. | Sign in each way. |
+| 3 | **The room in the plaza** | Create and join a room by code, the Activity's room, the lobby with everyone in the plaza, the host, reconnection, spectators and invites. | Three people, on PC, phone and browser. |
+| 4 | **First game: Impostor** | Impostor end to end, with: the strip and its cues; the end-of-round moment; the scoreboard; the 3D portrait. | A full match with friends. |
+| 5 | **Typing games** | Hidden word and Tutti Frutti, with the phone keyboard and accents. | A match of each. |
+| 6 | **Answer and vote games** | Quiz, Rate and Dilemma. | A match of each. |
+| 7 | **Doubt and 21** | The last two games. | A match of each. |
+| 8 | **The night** | Shuffle, the night's awards, and profiles with ranks. | A night with Shuffle and awards. |
+| 9 | **Audience and stream** | The audience that votes, and stream mode for OBS. | With an audience, and with OBS. |
+| 10 | **Parity and switch** | The full checklist against the production client, accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
+
+Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).

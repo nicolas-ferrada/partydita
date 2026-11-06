@@ -8,7 +8,7 @@
 - **Three.js for the plaza,** with the WebGL2 renderer [M]:
   - WebGL2 is on ~99% of phones;
   - WebGPU can't be a requirement, because ~27% of Android devices lack it.
-- **UI in HTML and CSS.** That way the app gets the system keyboard, accents and the browser's accessibility, which matter in typing games. The UI framework is still to be decided (`decisions.md`).
+- **UI in HTML and CSS, written in Svelte 5** (`decisions.md`). That way the app gets the system keyboard, accents and the browser's accessibility, which matter in typing games. Svelte only draws: the client's state model, timers and intents are plain TypeScript.
 - **Packaging** [P]:
   - Capacitor for Android and iOS;
   - Electron for Steam (Windows and, later, Linux and Steam Deck).
