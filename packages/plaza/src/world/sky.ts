@@ -1,6 +1,7 @@
 // The dusk sky: a gradient from warm orange to deep purple, with twinkling stars and a crescent moon,
 // drawn as a quad over the whole screen behind everything.
 import * as THREE from 'three';
+import type { SceneKit } from '../sceneKit';
 
 const vertexShader = /* glsl */ `
 varying vec2 vUv;
@@ -45,11 +46,10 @@ export interface Sky {
 	readonly mesh: THREE.Mesh;
 	/** Sizes the stars for a canvas of w×h CSS pixels, so they stay round. */
 	resize(w: number, h: number): void;
-	/** Twinkles the stars at the plaza's clock, in seconds. */
-	tick(time: number): void;
 }
 
-export function buildSky(): Sky {
+/** The sky, its stars twinkling at the plaza's clock, or still with less motion. */
+export function buildSky({ onFrame, reducedMotion }: SceneKit): Sky {
 	const uniforms = {
 		top: { value: new THREE.Color('#2A1A5C') },
 		mid: { value: new THREE.Color('#7A4290') },
@@ -71,11 +71,13 @@ export function buildSky(): Sky {
 	const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
 	mesh.frustumCulled = false;
 	mesh.renderOrder = -100;
+	if (!reducedMotion) {
+		onFrame((_dt, time) => {
+			uniforms.time.value = time;
+		});
+	}
 	return {
 		mesh,
 		resize: (w, h) => uniforms.res.value.set(w, h),
-		tick: (time) => {
-			uniforms.time.value = time;
-		},
 	};
 }
