@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Ray, Raycaster, Vector2, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { overviewShot } from './overview';
+import { OVERVIEW } from './overview';
 import { applyShot, cameraPosition } from './shot';
 import { TABLES, tableOf } from './tables';
 import { pickBoxes, pickTable } from './tableTaps';
@@ -9,7 +9,7 @@ const boxes = pickBoxes(TABLES);
 
 /** The ray from the overview's camera to (x, y, z). */
 function rayAt(x: number, y: number, z: number): Ray {
-	const from = cameraPosition(overviewShot(1.6));
+	const from = cameraPosition(OVERVIEW);
 	const origin = new Vector3(from.x, from.y, from.z);
 	return new Ray(origin, new Vector3(x, y, z).sub(origin).normalize());
 }
@@ -34,7 +34,7 @@ describe('pickTable', () => {
 
 	it("picks through the camera's shifted projection, as a tap on the canvas does", () => {
 		const camera = new PerspectiveCamera();
-		const shot = { ...overviewShot(1.6), shift: [0.2, -0.1] as const };
+		const shot = { ...OVERVIEW, shift: [0.2, -0.1] as const };
 		applyShot(camera, shot, 1.6);
 		const impostor = new Vector3(tableOf('impostor').at.x, 0.45, tableOf('impostor').at.z);
 		const onCanvas = impostor.clone().project(camera);

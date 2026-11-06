@@ -3,7 +3,8 @@
 import type { Device } from '@partydita/core';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
-import { createDirector } from './camera/director';
+import { createDirector, type View } from './camera/director';
+import { createFollowCamera } from './camera/follow';
 import { createClock } from './clock';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
@@ -13,12 +14,11 @@ import { loadLateTextures } from './lateTextures';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { createOutline } from './outline';
-import { overviewShot } from './overview';
 import { CAP_FPS, createPacer } from './pace';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
-import { applyShot } from './shot';
+import { applyShot, type Shot } from './shot';
 import { TABLES, type TableId } from './tables';
 import { listenForTableTaps, pickBoxes } from './tableTaps';
 import { createTableVisit } from './tableVisit';
@@ -84,8 +84,8 @@ const nextFrame = (): Promise<void> =>
 
 /**
  * Creates the plaza in `host`, which its canvas fills and follows when resized, and draws the
- * whole plaza's overview. It resolves once the first frame is drawn, and rejects, leaving nothing
- * behind, if the plaza can't start, such as on a device without WebGL2.
+ * plaza view, which follows the player. It resolves once the first frame is drawn, and rejects,
+ * leaving nothing behind, if the plaza can't start, such as on a device without WebGL2.
  */
 export async function createPlaza(host: HTMLElement, options: PlazaOptions = {}): Promise<Plaza> {
 	const reducedMotion =
@@ -125,11 +125,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		};
 		const world = buildWorld(kit, scene, root);
 		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
+		const player = avatars.crowd.avatars[LOCAL_PLAYER];
+		if (!player) throw new Error('The plaza has no player');
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
-		const director = createDirector(overviewShot);
-		const visit = createTableVisit(avatars.crowd, director, TABLES, overviewShot);
+		const follow = createFollowCamera();
+		// The plaza view: where the follow camera looks on this frame, framed for the canvas's shape
+		// now. The director moves from it and back to it while it goes on following the player, so
+		// a move starts and ends wherever that is.
+		let plazaShot: Shot | undefined;
+		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect));
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView);
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
@@ -143,11 +151,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 		let reframe = true;
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
+			plazaShot = follow.update(dt, player, width / height);
 			const moving = !director.settled;
 			director.step(dt);
 			if (moving && director.settled) reframe = true;
-			const player = avatars.crowd.avatars[LOCAL_PLAYER];
-			const next = player ? tableNear(TABLES, player.x, player.z) : null;
+			const next = tableNear(TABLES, player.x, player.z);
 			if (next !== near) {
 				near = next;
 				nearTable.emit(near);
@@ -168,6 +176,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions = {})
 			renderer.setSize(w, h, false);
 			world.sky.resize(w, h);
 			kit.outline.scale.value = thickFor(h);
+			plazaShot = undefined;
 			reframe = true;
 			return true;
 		};
