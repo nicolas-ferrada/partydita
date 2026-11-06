@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { wrapAngle } from '../blend';
 import { createNavGrid, type Obstacle } from '../nav/grid';
+import { createPlazaGrid } from '../nav/walkable';
 import { createRandom } from '../random';
 import { createCrowd, type Crowd, type Member } from './crowd';
 import { ARM, PLAYER, type Design } from './design';
@@ -144,6 +145,34 @@ describe('walking', () => {
 		};
 		expect(step(1)).toBeLessThan(WALKER.speed * DT * 0.3);
 		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT + 1e-9);
+	});
+
+	it('turns each corner of a path on the corner itself, so it never cuts into a blocked cell', () => {
+		// A route across the plaza that bends tightly around its props, at the player's pace, on a
+		// 60 Hz and a 144 Hz screen.
+		const plaza = createPlazaGrid();
+		for (const [speed, dt] of [
+			[2.6, 1 / 60],
+			[1.15, 1 / 144],
+			[1.9, 1 / 144],
+		] as const) {
+			const crowd = createCrowd({
+				members: [{ ...member(5.667, 1.412), gait: { speed, cadence: 13 } }],
+				grid: plaza,
+				ground: flat,
+				random: createRandom(1),
+				wander: false,
+			});
+			crowd.walkTo(0, -9.685, -0.603);
+			let time = 0;
+			for (let frame = 0; frame < 20 / dt; frame++) {
+				time += dt;
+				crowd.step(dt, time);
+				const a = crowd.avatars[0];
+				expect(a && plaza.isFree(a.x, a.z), `${speed} m/s, frame ${frame}`).toBe(true);
+			}
+			expect(crowd.avatars[0]?.x).toBeCloseTo(-9.685, 1);
+		}
 	});
 
 	it('goes nowhere, and never calls back, when its goal is out of reach', () => {

@@ -200,13 +200,20 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.speed.goal = last ? Math.min(a.cruise, BRAKE * distance) : a.cruise;
 		stepBlend(a.speed, RATE.speed, dt);
 		const move = Math.min(distance, Math.max(0, a.speed.value) * dt);
-		if (distance > 1e-6) {
+		// Faces where it goes, unless it's nearly there and the direction is mere rounding.
+		if (distance > 0.05) a.facing.goal = facingToward(0, 0, dx, dz);
+		// A corner is turned on the corner itself: only the segments between waypoints were checked
+		// free, and setting off for the next one from short of a corner can cut into an obstacle.
+		// Only the goal itself is reached within a margin.
+		const reached = last ? distance - move < ARRIVED : move >= distance;
+		if (move >= distance) {
+			a.x = target.x;
+			a.z = target.z;
+		} else if (distance > 1e-6) {
 			a.x += (dx / distance) * move;
 			a.z += (dz / distance) * move;
 		}
-		// Faces where it goes, unless it's nearly there and the direction is mere rounding.
-		if (distance > 0.05) a.facing.goal = facingToward(0, 0, dx, dz);
-		if (distance - move < ARRIVED) {
+		if (reached) {
 			a.path.shift();
 			if (a.path.length === 0) arrive(a);
 		}
