@@ -217,6 +217,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (quality.rung.tier === tier) return;
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
+			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
+			canvas.dataset.tier = tier;
 		};
 		applyTier();
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
