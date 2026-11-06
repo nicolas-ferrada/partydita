@@ -14,6 +14,13 @@ export const en = {
 	'status.ready': 'Connected to {platform}',
 	'status.error': 'Couldn’t connect to {platform}',
 
+	'plaza.loading': 'Loading the plaza…',
+	'plaza.failed': 'The plaza couldn’t start on this device.',
+
+	// The test build's readout of how the plaza draws.
+	'readout.fps': '{fps} fps',
+	'readout.frames': '{frames} frames drawn',
+
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
 	'language.name': 'English',

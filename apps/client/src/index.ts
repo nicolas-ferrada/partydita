@@ -16,4 +16,12 @@ const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
 // own for A with no control focused, so B does nothing and neither does A then.
 createGamepadNavigation({ window });
 
-mount(App, { target: document.body, props: { platform, i18n, commit: __BUILD_COMMIT__ } });
+mount(App, {
+	target: document.body,
+	props: {
+		platform,
+		i18n,
+		commit: __BUILD_COMMIT__,
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+	},
+});
