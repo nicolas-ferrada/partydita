@@ -1,0 +1,20 @@
+{
+	"name": "partydita",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=24"
+	},
+	"workspaces": [
+		"apps/*",
+		"platform/*",
+		"packages/*",
+		"games/*"
+	],
+	"scripts": {
+		"typecheck": "npm run typecheck --workspaces --if-present"
+	},
+	"devDependencies": {
+		"typescript": "~6.0.3"
+	}
+}

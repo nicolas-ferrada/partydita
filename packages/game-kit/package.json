@@ -1,0 +1,9 @@
+{
+	"name": "@partydita/game-kit",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"typecheck": "tsc"
+	}
+}
