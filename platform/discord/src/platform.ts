@@ -6,7 +6,12 @@ interface Sdk {
 	ready(): Promise<void>;
 }
 
-type LoadSdk = () => Promise<{ DiscordSDK: new (clientId: string) => Sdk }>;
+/** The SDK's options this platform sets. */
+interface SdkOptions {
+	readonly disableConsoleLogOverride: boolean;
+}
+
+type LoadSdk = () => Promise<{ DiscordSDK: new (clientId: string, options?: SdkOptions) => Sdk }>;
 
 export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
@@ -52,7 +57,9 @@ export function createDiscordPlatform({
 async function start(clientId: string | undefined, loadSdk: LoadSdk): Promise<void> {
 	if (!clientId) throw new Error('The build has no Discord client id');
 	const { DiscordSDK } = await loadSdk();
-	await new DiscordSDK(clientId).ready();
+	// By default the SDK forwards every console message to the Discord client. Logs stay on the
+	// device instead, so nothing the app ever logs can leave it that way.
+	await new DiscordSDK(clientId, { disableConsoleLogOverride: true }).ready();
 }
 
 /** The kind of device Discord reports in the query it opens the Activity with. */
