@@ -1,5 +1,6 @@
 // Runs the page loads in headless Chromium through Playwright, collecting what each one reports.
 import { chromium, errors, type Browser, type BrowserContextOptions } from 'playwright-core';
+import { recordFirstTier, type TierGlobals } from './firstTier.ts';
 import {
 	classifyConsole,
 	describeMessage,
@@ -51,10 +52,8 @@ export interface LoadOptions {
 const FIRST_SCREEN_TIMEOUT_MS = 15_000;
 // Longer still: headless Chromium draws the plaza on the CPU, with SwiftShader.
 const PLAZA_TIMEOUT_MS = 60_000;
-// The notice shows as the plaza draws, and the plaza's canvas says its tier before that, so these
-// only cover a busy machine.
+// The notice shows as the plaza draws, so this only covers a busy machine.
 const NOTICE_TIMEOUT_MS = 5_000;
-const TIER_TIMEOUT_MS = 1_000;
 
 // What the page's globals hold for the violation recorder. The tools are typed without the DOM, and
 // these functions run in the page.
@@ -110,6 +109,9 @@ async function runLoad(
 		// Init scripts reach the page through the browser's debugging protocol, so the CSP doesn't
 		// block them, and this one listens before any of the page's own code runs.
 		await context.addInitScript(recordViolations);
+		// Kept in the page as it happens: right after its first frame, the plaza can hold the page
+		// for longer than a read from here would wait, on a slow machine drawing on the CPU.
+		await context.addInitScript(recordFirstTier, tier);
 		const page = await context.newPage();
 		const cspMessages: string[] = [];
 		const consoleErrors: string[] = [];
@@ -144,27 +146,11 @@ async function runLoad(
 				return null;
 			}
 		};
-		/** The attribute of the first element that matches, or null where there's none. */
-		const attribute = async (selector: string, name: string): Promise<string | null> => {
-			try {
-				return await page
-					.locator(selector)
-					.first()
-					.getAttribute(name, { timeout: TIER_TIMEOUT_MS });
-			} catch (error) {
-				if (!(error instanceof errors.TimeoutError)) throw error;
-				return null;
-			}
-		};
 		const firstScreenMs = await since(firstScreen, 'visible', FIRST_SCREEN_TIMEOUT_MS);
 		// Settled one way or the other, so a load that shows the other plaza doesn't wait for the
 		// timeout.
 		const settledMs = await since(`${plaza['3d']}, ${plaza['2d']}`, 'attached', PLAZA_TIMEOUT_MS);
 		const plazaMs = (await page.locator(plaza[load.plaza]).count()) > 0 ? settledMs : null;
-		// Read at once, while it's still the tier of the first frame: the governor doesn't judge the
-		// first seconds after a load.
-		const firstTier =
-			load.plaza === '3d' && plazaMs !== null ? await attribute(tier, 'data-tier') : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
 		const noticeShown = load.software
@@ -173,6 +159,10 @@ async function runLoad(
 		const events = await page.evaluate(
 			() => (globalThis as unknown as PageGlobals).cspViolations ?? [],
 		);
+		const firstTier =
+			load.plaza === '3d'
+				? await page.evaluate(() => (globalThis as unknown as TierGlobals).firstTier ?? null)
+				: null;
 		return {
 			name: load.name,
 			plaza: load.plaza,
