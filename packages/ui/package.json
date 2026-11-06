@@ -4,6 +4,9 @@
 	"type": "module",
 	"exports": "./src/index.ts",
 	"scripts": {
-		"typecheck": "tsc"
+		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
+	},
+	"dependencies": {
+		"svelte": "^5.57.3"
 	}
 }

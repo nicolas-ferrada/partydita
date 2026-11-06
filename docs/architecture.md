@@ -30,10 +30,14 @@ The layers and their dependency rules are in `AGENTS.md` § Layers, and an autom
 
 It is what each platform offers. Any capability can come back as "unavailable", and nobody asks which platform the app runs on: they ask whether the capability exists.
 
+- **Its name,** as a translation key, for the screens that say where the app runs.
+- **What it reports,** when it knows it:
+  - the player's preferred locale. Discord gives it only once the player authorizes the app, at sign-in;
+  - the kind of device, phone or computer. Discord names it when it opens the Activity.
 - **Identity:** the login and the session token for the server.
 - **Invite and share.**
 - **Local storage** on the device, for preferences only.
-- **Lifecycle:** pause, return to the foreground and close.
+- **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
 - **On-screen keyboard,** for the Steam Deck controller.
 - **Thermal state,** to lower the quality: Discord reports it on Android.
 - **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.

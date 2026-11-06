@@ -1,2 +1,16 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface.
 export { clamp } from './clamp';
+export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
+export {
+	DEFAULT_LOCALE,
+	LOCALES,
+	matchLocale,
+	pickLocale,
+	type Locale,
+	type LocaleSources,
+} from './i18n/locale';
+export type { MessageKey, Messages } from './i18n/messages';
+export { saveLocale, savedLocale } from './i18n/preference';
+export { localeName, translator, type Translate, type TranslateArgs } from './i18n/translate';
+export type { Device, Lifecycle, Platform, PreferenceStorage } from './platform';
+export { preferenceStorage, type KeyValueStore } from './storage';

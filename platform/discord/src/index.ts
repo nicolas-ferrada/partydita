@@ -1,2 +1,3 @@
 // The Discord platform: the Platform interface on top of Discord's Embedded App SDK.
-export {};
+export { isDiscordActivity } from './detect';
+export { createDiscordPlatform, type DiscordOptions } from './platform';
