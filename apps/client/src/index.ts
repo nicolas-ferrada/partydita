@@ -4,6 +4,8 @@ import { createGamepadNavigation, createI18n } from '@partydita/ui';
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { pickPlatform } from './platform';
+import { browserLoader } from './plaza';
+import { walkerCount } from './walkers';
 
 const platform = pickPlatform(
 	new URLSearchParams(window.location.search),
@@ -22,6 +24,7 @@ mount(App, {
 		platform,
 		i18n,
 		commit: __BUILD_COMMIT__,
+		plazaLoader: browserLoader({ walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS) }),
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
 	},
 });
