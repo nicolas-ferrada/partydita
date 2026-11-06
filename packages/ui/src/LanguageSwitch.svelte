@@ -46,6 +46,13 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* On a phone, the bar it sits in needs the room: the buttons stay finger-sized. */
+	@media (max-width: 480px) {
+		button {
+			padding: 0 12px;
+		}
+	}
+
 	button[aria-pressed='true'] {
 		background: #5b3cc4;
 		color: #fff;

@@ -430,6 +430,15 @@
 		font-size: 0.875rem;
 	}
 
+	/* A phone's bar has room for its controls and little else: the texts beside them go in small
+	   print, on two lines where one won't do, so the bar stays about as tall as its controls. */
+	@media (max-width: 480px) {
+		main.over .about {
+			font-size: 0.75rem;
+			line-height: 1.25;
+		}
+	}
+
 	main.over .language {
 		grid-column: 2;
 		grid-row: 1 / span 2;
