@@ -41,7 +41,7 @@ The local checkout is usually not the PR's branch, since each PR lives in its ow
 gh api -H "Accept: application/vnd.github.raw" "repos/{owner}/{repo}/contents/{path}?ref={headSha}"
 ```
 
-- Quote a few lines around the cited one.
+- Quote a few lines around the cited one. When the comment's `line` differs from its `original_line`, give both: the code moved.
 - If the finding argues with a rule or a decision, quote that too, read at the PR head when the PR changes it. The sources are:
   - `AGENTS.md` (§ Hard rules, § Code Review Rules);
   - `SECURITY.md`;
