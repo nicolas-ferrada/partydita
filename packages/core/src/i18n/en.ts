@@ -15,7 +15,6 @@ export const en = {
 	'status.error': 'Couldn’t connect to {platform}',
 
 	'plaza.loading': 'Loading the plaza…',
-	'plaza.failed': 'The plaza couldn’t start on this device.',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
 	'plaza.pickTable': 'Pick a table to play',
