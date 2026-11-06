@@ -18,6 +18,8 @@ export const es: Messages = {
 
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.failed': 'La plaza no pudo iniciar en este dispositivo.',
+	'plaza.unavailable': 'La plaza en 3D no está disponible en este dispositivo.',
+	'plaza.pickTable': 'Elige una mesa para jugar',
 
 	'table.impostor': 'Impostor',
 	'table.tutti': 'Tutti Frutti',
