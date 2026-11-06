@@ -52,6 +52,12 @@ describe('findImports in a script', () => {
 			{ specifier: 'b', line: 1 },
 		]);
 	});
+
+	it('finds the CommonJS imports of .cjs and .cts files', () => {
+		const cjs = "const a = require('a');\nconst name = 'b';\nrequire(name);";
+		expect(findImports('x.cjs', cjs)).toEqual([{ specifier: 'a', line: 1 }]);
+		expect(findImports('x.cts', "import c = require('c');")).toEqual([{ specifier: 'c', line: 1 }]);
+	});
 });
 
 describe('findImports in a Svelte component', () => {

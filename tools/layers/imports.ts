@@ -19,7 +19,7 @@ const SVELTE_BLOCKS = new RegExp(
 // An import() of a fixed string in a component's markup, such as {#await import('./Board.svelte')}.
 const MARKUP_IMPORT = /\bimport\s*\(\s*(?:'([^'\n]*)'|"([^"\n]*)"|`([^`$\n]*)`)/g;
 
-/** The static imports, re-exports and import() calls of fixed strings in a file. */
+/** The static imports and re-exports in a file, and its import() and require() of fixed strings. */
 export function findImports(path: string, source: string): Import[] {
 	if (!path.endsWith('.svelte')) return findInScript(source, scriptKind(path));
 	const { scripts, markup } = splitSvelte(source);
@@ -48,17 +48,31 @@ function findInScript(code: string, kind: ts.ScriptKind): Import[] {
 	return imports;
 }
 
-/** The module a node imports, if it is an import, a re-export or an import of a fixed string. */
+/** The module a node imports, if it is an import, a re-export, or an import() or require() of a fixed string. */
 function importedBy(node: ts.Node): string | undefined {
 	let specifier: ts.Node | undefined;
 	if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
 		specifier = node.moduleSpecifier;
-	} else if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+	} else if (ts.isCallExpression(node) && (isImportCall(node) || isRequireCall(node))) {
 		specifier = node.arguments[0];
+	} else if (
+		ts.isImportEqualsDeclaration(node) &&
+		ts.isExternalModuleReference(node.moduleReference)
+	) {
+		specifier = node.moduleReference.expression;
 	} else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
 		specifier = node.argument.literal;
 	}
 	return specifier && ts.isStringLiteralLike(specifier) ? specifier.text : undefined;
+}
+
+function isImportCall(call: ts.CallExpression): boolean {
+	return call.expression.kind === ts.SyntaxKind.ImportKeyword;
+}
+
+// The .cjs and .cts files that the check reads load their modules this way.
+function isRequireCall(call: ts.CallExpression): boolean {
+	return ts.isIdentifier(call.expression) && call.expression.text === 'require';
 }
 
 function findInMarkup(markup: string): Import[] {
