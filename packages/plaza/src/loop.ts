@@ -1,4 +1,5 @@
-// The plaza's loop: a frame on every screen refresh while it runs, and nothing at all while stopped.
+// The plaza's loop: a frame on every screen refresh its pace lets through while it runs, and
+// nothing at all while stopped.
 
 export interface Loop {
 	start(): void;
@@ -17,12 +18,29 @@ export const browserScheduler: FrameScheduler = {
 	cancel: (id) => cancelAnimationFrame(id),
 };
 
-/** Calls `frame` with the frame's time on every refresh between start() and stop(). */
-export function createLoop(frame: (now: number) => void, scheduler: FrameScheduler): Loop {
+/** Which of the screen's refreshes the loop draws on. */
+export interface Pace {
+	/** Told of every refresh while the loop runs, at `now`: whether to draw on it. */
+	due(now: number): boolean;
+	/** The loop stopped, so the next refresh comes after a gap that says nothing of the screen. */
+	pause(): void;
+}
+
+const EVERY_REFRESH: Pace = { due: () => true, pause: () => {} };
+
+/**
+ * Calls `frame` with the frame's time on every refresh between start() and stop() that `pace`
+ * lets through: every one, unless it says otherwise.
+ */
+export function createLoop(
+	frame: (now: number) => void,
+	scheduler: FrameScheduler,
+	pace: Pace = EVERY_REFRESH,
+): Loop {
 	let pending: number | undefined;
 	const next = (now: number): void => {
 		pending = scheduler.request(next);
-		frame(now);
+		if (pace.due(now)) frame(now);
 	};
 	return {
 		start() {
@@ -32,6 +50,7 @@ export function createLoop(frame: (now: number) => void, scheduler: FrameSchedul
 			if (pending === undefined) return;
 			scheduler.cancel(pending);
 			pending = undefined;
+			pace.pause();
 		},
 		get running() {
 			return pending !== undefined;
