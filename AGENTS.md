@@ -71,7 +71,7 @@ If a doc and the code disagree, stop and flag it before changing either.
 9. **If 3D can't, the app goes on.** Without WebGL2, low on memory or on a hot device, the plaza lowers its quality or falls back to a 2D view, and the games can always be played.
 10. **Nothing internal goes to GitHub.** This repo will be made public with all its history, issues, PRs and comments, and history can't be cleaned without rewriting it. Write everything as if it were public today. Never write:
     - **the business:** revenue, costs, contracts, commercial plans, or numbers from private dashboards (usage, sales, traffic);
-    - **people's data:** names beyond a public credit, emails other than GitHub's noreply, phone numbers, addresses, or the identity of testers. Say *the founder*, *a player*, *a tester*;
+    - **people's data:** names beyond a public credit, personal emails (GitHub's noreply and the project's public contact addresses, as published on partydita.com, are fine), phone numbers, addresses, or the identity of testers. Say *the founder*, *a player*, *a tester*;
     - **secrets:** keys, tokens, passwords, or store and Discord credentials. The apps' public ids may be written;
     - **legal matters**, or remarks against real people, studios or games. A neutral design reference is fine;
     - **unannounced projects, or links to private repos,** including the server's. Say *the server*;
@@ -202,7 +202,7 @@ For anyone reviewing a PR here, human or AI. The hard rules above are the checkl
   - Three.js outside `packages/plaza`;
   - a platform SDK outside `platform/<id>`;
   - a game importing anything but `packages/game-kit` and `packages/protocol`;
-  - anything importing `apps/client` or a game.
+  - anything importing `apps/client`, or a package or another game importing a game (`apps/client` is the one place that loads games).
 - **A platform check outside `platform/`,** such as `if (isDiscord)` or a user-agent sniff (rule 5).
 - **Discord compatibility** (rule 8): inline scripts, `eval` or `new Function`, a runtime CDN, a service worker, `SharedArrayBuffer`, or a loosened CSP.
 - **Weight:** the plaza or a game imported eagerly into the entry, or a dependency with no justification line (rules 7 and 13).
