@@ -1,0 +1,94 @@
+# Decisions
+
+What was decided, why, and against which alternatives. The founder's decisions are marked **[D]**. Reverting a decision is a PR that waits for the founder.
+
+## 2026-11-05 · One web client, one codebase [D]
+
+- **Decision:** the client is rebuilt in TypeScript, from scratch, in this repo. The plaza is in Three.js and the games in HTML and CSS.
+- **Why:**
+  - Most matches are played inside Discord, which opens the game as a web page.
+  - It was the only option that gave real 3D on every platform with a single codebase.
+  - In the prototypes it was the smoothest on an old iPhone and the lightest (`architecture.md` § 7).
+- **Alternatives:**
+  - **Keep the previous Flutter client, with a pre-rendered 3D plaza:** smooth and cheap, but it weighs ~4 MB and its camera can't rotate.
+  - **Unity, Godot or Cocos:** heavy for Discord, with an unreliable phone keyboard on the web, and no published Discord games made with Unity or Godot.
+  - **Flutter's own 3D:** still in preview.
+  - **A Flutter and Three.js hybrid:** two engines on one page, and it didn't start on iOS 15.
+
+## 2026-11-05 · Three.js with WebGL2 [D]
+
+- **Decision:** the plaza uses Three.js's WebGL2 renderer.
+- **Why:** WebGL2 is on almost every device. WebGPU is missing on a large share of Android devices, and Three.js's WebGPU renderer is still experimental.
+
+## 2026-11-05 · Only the app; the server lives elsewhere [D]
+
+- **Decision:** this repo holds only the app. The server lives elsewhere.
+- **Why:** the server already works, and what it keeps must stay private.
+- **Alternative:** moving the app and the server together.
+
+## 2026-11-05 · The games stay 2D [D]
+
+- **Decision:** the games are 2D and launched from the 3D plaza.
+- **Why:** taking the games to 3D would be very expensive, and their text panels gain nothing from being 3D.
+- **How they look from the plaza:** decided on 2026-11-06 (below).
+
+## 2026-11-05 · Private repo, written as public [D]
+
+- **Decision:** the repo starts private and opens at a milestone, once the plaza is playable, after an audit.
+- **From the first commit, "nothing internal goes to GitHub" applies** (`AGENTS.md`, rule 10).
+- **License proposed for when it opens:** the code visible for non-commercial use, with the art, the name and the brand reserved.
+
+## 2026-11-05 · No AI attribution [D]
+
+Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turns it off.
+
+## 2026-11-06 · Everything in English [D]
+
+- **Decision:** everything committed or visible on GitHub is in English: code, comments, docs, commits, branches, PRs, issues and reviews. Nothing is kept translated.
+  - **The one exception** is the player-facing UI, which ships in English and Spanish. Its Spanish text lives only in the Spanish locale files.
+  - **Agents still reply to people in the person's language;** that is conversation, not committed text.
+- **Why:** the repo will be public, and English makes it readable to anyone who joins or contributes, wherever they are.
+- **Alternative:** code in English and docs in Spanish, as in the first draft of these rules.
+
+## 2026-11-06 · The app knows the server only through its API [D]
+
+- **Decision:** the app is deliberately ignorant of the backend. It knows the API it consumes (endpoints, messages and error codes, in `packages/protocol`) and nothing else. No secret, architecture, hosting, internal name, limit or anti-abuse threshold of the server goes into this repo (`AGENTS.md`, rule 2).
+- **Why:**
+  - The repo will be public, and what protects the server must not be readable here.
+  - An app that knows only the contract can't break when the server changes inside.
+- **Alternative:** documenting the server here so that the app's authors understand it, which would make it public.
+
+## 2026-11-06 · How the games look from the plaza [D]
+
+- **Decision:**
+  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes.
+  - **The strip informs instead of decorating:**
+    - each avatar points at whoever they voted for;
+    - it marks who is speaking on the call;
+    - reactions show up.
+  - **"Hide plaza"** is available on every platform. While the plaza is hidden, the 3D stops rendering and costs nothing during play.
+  - **While the strip is visible,** it renders only when something changes. On slow devices it hides itself, and the player can show it again.
+  - **At the end of a round, a 3D moment:**
+    1. the strip grows to full screen, with the same scene and the camera moving in;
+    2. it shows the result (for example, who the impostor was);
+    3. it shrinks back with the scoreboard.
+
+    The moment fits inside the pause the server already sets between phases, and it can be skipped.
+  - **Each player picks their portrait:** their Discord photo, their 3D character or a 2D preset. The 3D portrait is an image rendered once, not live 3D.
+- **Why:**
+  - The 3D shows on PC without taking space from the game.
+  - One layout serves every screen.
+  - Phones can play without paying for 3D.
+  - The end-of-round moment brings the spectacle where it matters, and it loads nothing new.
+- **Rejected alternatives** (mockups of eight options, then a second round with the favorites):
+  - **Full-screen 2D:** the plaza disappears during play. It stays only as the fallback when 3D fails.
+  - **A large 3D table with the game in a side panel,** or the same on PC only: the 3D takes most of the PC screen and is more decoration than information.
+  - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts.
+  - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
+  - **On the stage:** left for later, with stream mode and the audience.
+
+## Open
+
+- **The UI framework:** none, Preact, Solid, Svelte or Lit. Decided in T0, by the size budget and how well an agent handles it.
+- **The look of the plaza and the characters:** a spike with several styles, from cozy to minimalist, before building.
+- **The final license,** when the repo opens.

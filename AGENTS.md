@@ -1,0 +1,179 @@
+# Partydita · agent guide
+
+The source of truth for any AI agent working in this repo. If anything conflicts with this file, this file wins.
+
+**Motto: works everywhere.** Partydita has to run on as many platforms and devices as possible, including a cheap phone inside Discord. When in doubt between something flashier and something that runs on more devices, the second one wins.
+
+## What it is
+
+The app of **Partydita**, a pack of short games to play with friends. It is a single TypeScript codebase that runs as a Discord Activity, in the browser and, packaged, as an Android app, an iOS app and a desktop app for Steam. It has two parts:
+
+- **The plaza:** a 3D space (Three.js) where players gather and from which the games are launched.
+- **The games:** 2D modules (HTML and CSS), one per game.
+
+Rules, timers, scores and secrets live on **the server**, which is authoritative and lives elsewhere. The app knows it only through its API, defined in `packages/protocol`.
+
+**Before changing anything, read:**
+- `docs/product.md`: what it is and how it should feel;
+- `docs/architecture.md`: how it is built;
+- `docs/decisions.md`: what was decided and why.
+
+## Source precedence
+
+1. **`AGENTS.md`**: the workflow and the discipline.
+2. **`docs/decisions.md`**: what was decided, why, and against which alternatives.
+3. **`docs/product.md`**: what it is and how it should feel.
+4. **`docs/architecture.md`**: how it is built.
+5. **The code**: what it actually does.
+
+If a doc and the code disagree, stop and flag it before changing either.
+
+## Languages
+
+- **Everything committed or visible on GitHub is in English:**
+  - code, identifiers and comments;
+  - docs;
+  - commits and branch names;
+  - PRs, issues, reviews and their comments.
+
+  Nothing is kept translated into another language.
+- **The one exception is the player-facing UI.** It ships in English and Spanish (neutral Latin American), always and from day one.
+  - Every text a player sees comes from a translation key; there is never a loose string in the code.
+  - The Spanish text lives only in the Spanish locale files.
+- **Agents reply to people in the person's language.** That is conversation, not committed text.
+
+## Hard rules
+
+1. **The server decides.** The app shows the state and sends intents. It never decides rules, timers, scores or outcomes, and it never holds a secret that isn't the player's own.
+2. **The app knows the server only through its API.** The app is deliberately ignorant of the backend: it knows the endpoints, messages and error codes it consumes (`packages/protocol`), and nothing else.
+   - Nothing about the backend goes into this repo: not its secrets, architecture, hosting, storage, internal names or deployment, and not its limits or anti-abuse thresholds.
+   - When the app needs a server behavior, such as a limit or a timeout, it learns it from the API's responses and error codes, never from a copied number.
+   - Docs say *the server* and describe only the contract.
+3. **Private stays with its owner.**
+   - A player's private view is drawn only on their own screen.
+   - In stream mode, that view is hidden.
+   - No log, error or metric carries player data.
+4. **Layers only depend downward** (§ Layers). An automated check enforces it on every PR.
+5. **Platform-specific code is avoided.**
+   - When it is unavoidable, it lives in `platform/<id>/` behind the `Platform` interface, and nothing outside `platform/` asks which platform it runs on.
+   - A new capability enters the interface with its implementation on every platform, or with an explicit "unavailable".
+6. **A game is a module.**
+   - It lives in `games/<id>/`, meets the `GameModule` contract and depends only on `packages/game-kit` and `packages/protocol`.
+   - No game imports another game or the app's assembly.
+   - Adding a game doesn't touch the core. If it has to, an extension point is missing.
+7. **The size and smoothness budgets hold** (`docs/architecture.md` § Budgets). A PR that breaks them isn't merged.
+   - Size is checked on every PR.
+   - Smoothness is measured on the reference devices.
+8. **The web build must be Discord-compatible.**
+   - No inline scripts, no runtime CDNs and no service worker.
+   - No `SharedArrayBuffer` and no multithreaded WebAssembly.
+   - The dev server and the tests use Discord's CSP.
+9. **If 3D can't, the app goes on.** Without WebGL2, low on memory or on a hot device, the plaza lowers its quality or falls back to a 2D view, and the games can always be played.
+10. **Nothing internal goes to GitHub.** This repo will be made public with all its history, issues, PRs and comments, and history can't be cleaned without rewriting it. Write everything as if it were public today. Never write:
+    - **the business:** revenue, costs, contracts, commercial plans, or numbers from private dashboards (usage, sales, traffic);
+    - **people's data:** names beyond a public credit, emails other than GitHub's noreply, phone numbers, addresses, or the identity of testers. Say *the founder*, *a player*, *a tester*;
+    - **secrets:** keys, tokens, passwords, or store and Discord credentials. The apps' public ids may be written;
+    - **legal matters**, or remarks against real people, studios or games. A neutral design reference is fine;
+    - **unannounced projects, or links to private repos,** including the server's. Say *the server*;
+    - **conversations:** chats, links to AI sessions, or paths on someone's machine.
+
+    All of that goes to the founder's private notes. If something internal was already pushed, tell the founder: rewriting history is their call.
+11. **No AI attribution.** Commits and PRs carry no AI `Co-Authored-By` and no "Generated with" line. `.claude/settings.json` turns it off for everyone.
+12. **No secrets in the repo.**
+    - gitleaks scans every commit (`.githooks/pre-commit`; enable it once per clone with `git config core.hooksPath .githooks`).
+    - Public values go in versioned config files.
+    - Secrets live only in the environment or in CI.
+13. **Every new dependency is justified** with one line in the PR: what it solves, how much it adds to the load, whether it is maintained and whether its license is compatible. None is better.
+14. **Everything works with touch, mouse, keyboard and controller.** No action depends on hover or on a gesture a controller lacks (Steam Deck).
+
+## Layers
+
+```
+apps/client         assembles everything: picks the platform, loads the plaza and registers the games
+  ├─ platform/<id>  web, discord, capacitor (Android, iOS), electron (Steam)
+  ├─ games/<id>     one game per folder, in HTML and CSS
+  └─ packages/
+       plaza        the 3D scene (Three.js)
+       game-kit     the GameModule contract and the pieces games share
+       ui           shared components, theme and styles
+       core         session, connection, i18n and the Platform interface; no DOM or Three.js
+       protocol     the server's API as the app consumes it: types and validation; no dependencies
+```
+
+- Each package imports only the ones **below** it in this order:
+  1. `protocol`
+  2. `core`
+  3. `ui`
+  4. `game-kit` and `plaza`
+  5. `games/<id>` and `platform/<id>`
+  6. `apps/client`
+- Nothing imports `apps/client`, and no package imports a game.
+- Only `packages/plaza` imports Three.js.
+- Only `platform/<id>` imports a platform SDK (Discord, Capacitor, Electron).
+- `apps/client` is the only place that knows the concrete platforms and the list of games.
+
+## Design principles
+
+SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo they mean:
+
+- **S, one responsibility per file.** If the one-line summary at the top of a file needs an "and", split it.
+- **O, open to the new without new code.**
+  - A new game is a module, and a new accessory or table is data.
+  - Systems read data instead of asking for names.
+- **L, a substitute keeps the original's promises.**
+  - The web and Discord platforms meet the same `Platform`.
+  - A test bot does everything a player promises.
+- **I, small interfaces.**
+  - A module exposes only what its users need.
+  - A system never reaches into another's internals: it asks through its interface.
+- **D, dependencies are injected, not looked up.**
+  - A module receives what it needs (the platform, the connection, the translations) from whoever assembles it.
+  - There are no global singletons, except the few that `apps/client` creates on purpose.
+- **KISS: the simplest thing that can be played.**
+  - A plain function before a pattern, and data before a class hierarchy.
+  - Minimal patch: no drive-by refactors, and no abstractions or layers the change doesn't need.
+- **DRY: one source of truth for each rule and each number.**
+  - A size, a duration or a limit lives in one place, and everything else reads it from there.
+  - DRY is about knowledge, not similar-looking code: extract at the third copy, not the second.
+- **An abstraction needs two implementations today.** `Platform` has web and Discord from day one; a base for a single implementation is guesswork.
+- **Composition over inheritance.**
+- **Pure logic stays pure.** What needs neither DOM nor Three.js lives in pure functions with tests.
+
+## Verifying
+
+- **"It works" means only what was tested where it runs.** Anything that depends on Discord, a device or a store and wasn't tested there is reported as "not tested on X", even with green tests.
+- **The checks on every PR** are defined with the repo skeleton (T0):
+  - types and lint;
+  - unit tests;
+  - the layer check;
+  - the size budget;
+  - a headless browser under Discord's CSP.
+- **Reference devices:**
+  - an old iPhone (iOS 15, Safari);
+  - a low-end Android tablet (4 GB of RAM);
+  - a PC without a dedicated GPU;
+  - and Discord on desktop, Android and iPhone.
+
+## Workflow
+
+- **Branches:** one per ticket (`type/short-subject`), in its own worktree. Nothing goes straight to `main`.
+- **One ticket per PR.** The PR says:
+  - what changes and why;
+  - how it was tested;
+  - what wasn't tested;
+  - and carries `Closes #N`.
+- **Commits:**
+  - The PR title and the commits follow Conventional Commits (`type(scope): subject`).
+  - One commit is one logical change.
+  - Files are added by path, never with `git add -A`.
+- **The founder reviews and merges.**
+- **What's outside the ticket isn't fixed in passing:** it goes into an issue, and the work goes on.
+- **Issues** have Context, What, Acceptance criteria and Out of scope.
+- **Reviews** (Codex or another AI): each finding goes through three questions, in order:
+  1. Does it apply? Check it against the code and the docs, not against what the comment says.
+  2. How serious is it? Breaking a hard rule is blocking.
+  3. One decision: fix now, dismiss with a one-line reason, or open an issue.
+
+## Code comments
+
+They explain the why, not the what: they justify a non-obvious decision, write down an assumption, or warn about something that looks like a bug but isn't. They don't repeat the code, and they don't cite chats, issues, PRs or doc sections: docs cite the code, not the other way around.

@@ -1,0 +1,42 @@
+# Product
+
+## What it is
+
+**Partydita** is a pack of short, phase-based games for groups of friends. It is played as a Discord Activity, in the browser and in apps, with cross-play: friends on different platforms play in the same room. Voice is Discord's, when there is any, and no game depends on it.
+
+## Motto: works everywhere
+
+It is the heart of the product. Partydita has to run on:
+
+- **Platforms:**
+  - Discord on desktop, in the browser, on Android and on iPhone;
+  - the browser;
+  - the Android and iOS apps;
+  - Steam, starting with Windows and then Steam Deck.
+- **Devices:**
+  - low-end phones and tablets;
+  - old iPhones, with iOS 15 or newer;
+  - PCs without a dedicated GPU.
+
+When something flashy clashes with running on more devices, running wins. The flashy parts are added through quality levels, never as a requirement.
+
+## The plaza
+
+- **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
+- **It has tables and a stage.** The tables launch the games, and the stage is for live events.
+- **Later:**
+  - the players' houses, which others can visit;
+  - public plazas to meet more people (a separate decision).
+- **Style:** under study, with several styles in mockups (`decisions.md`). The first mockup was toon with ink outlines and round shapes. Whatever the style, it has to read well on a phone screen.
+
+## The games
+
+- **They are 2D** and launched from the plaza.
+- **While playing, the plaza shows in a strip on top:**
+  - the table with the players, who point at whoever they voted for, show who is speaking and react;
+  - the game takes the rest of the screen;
+  - on every platform the plaza can be hidden, and while hidden it uses no battery.
+- **At the end of a round,** the strip grows to full screen for the result and shrinks back with the scoreboard. It can be skipped.
+- **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
+- **The rules are the same on every platform.**
+- **The UI is in English and Spanish.**
