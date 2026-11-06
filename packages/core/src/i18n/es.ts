@@ -1,0 +1,26 @@
+// The Spanish texts (neutral Latin American), with the same keys and parameters as the English ones.
+import type { Messages } from './messages';
+
+export const es: Messages = {
+	'app.name': 'Partydita',
+
+	'home.runningIn': 'Funcionando en {platform}',
+	'home.runningInOn': 'Funcionando en {platform} ({device})',
+
+	'platform.web': 'el navegador',
+	'platform.discord': 'Discord',
+	'device.desktop': 'escritorio',
+	'device.mobile': 'celular',
+
+	'status.loading': 'Conectando con {platform}…',
+	'status.ready': 'Conectado a {platform}',
+	'status.error': 'No se pudo conectar con {platform}',
+
+	'language.label': 'Idioma',
+	'language.name': 'Español',
+
+	'help.hardwareAcceleration.web':
+		'Activa la aceleración por hardware en la configuración de tu navegador (puede llamarse “Usar aceleración de gráficos cuando esté disponible”) y reinícialo.',
+	'help.hardwareAcceleration.discord':
+		'En Discord, abre los Ajustes de usuario, entra en Avanzado y activa la Aceleración por hardware. Discord se reinicia para aplicarla.',
+};

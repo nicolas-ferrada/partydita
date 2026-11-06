@@ -1,0 +1,25 @@
+// The English texts. Their keys are every key the app has, and a {name} in a text is a parameter.
+export const en = {
+	'app.name': 'Partydita',
+
+	'home.runningIn': 'Running in {platform}',
+	'home.runningInOn': 'Running in {platform} ({device})',
+
+	'platform.web': 'the browser',
+	'platform.discord': 'Discord',
+	'device.desktop': 'desktop',
+	'device.mobile': 'mobile',
+
+	'status.loading': 'Connecting to {platform}…',
+	'status.ready': 'Connected to {platform}',
+	'status.error': 'Couldn’t connect to {platform}',
+
+	'language.label': 'Language',
+	// Each language names itself, so a player finds theirs whatever the current one is.
+	'language.name': 'English',
+
+	'help.hardwareAcceleration.web':
+		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',
+	'help.hardwareAcceleration.discord':
+		'In Discord, open User Settings, go to Advanced and turn on Hardware Acceleration. Discord restarts to apply it.',
+} as const satisfies Record<string, string>;
