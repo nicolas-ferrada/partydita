@@ -75,13 +75,23 @@ The 3D plaza, behind one function and the handle it returns:
   - Its options:
     - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling and makes the avatars' idle sways smaller. It follows the browser's preference when left out.
     - `walkers`, none when left out, fills the plaza with that many local walkers, so the test build can check the 30-avatar budget (§ 6) by hand. The client reads it from a build setting, `VITE_PLAZA_TEST_WALKERS`.
+    - `device`, phone or computer, sets the strip's frame cap (§ 5). The client passes the platform's device when it reports one, and otherwise a phone when the primary pointer is coarse. Left out, it's a phone, the cheaper cap.
 - **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
+  - At a table, once the camera has arrived, it draws on every n-th refresh only (§ 5). The idle animation goes on, at the capped rate.
+- **The tables** (`TableId`: Impostor, Tutti Frutti, Trivia and Twenty-one):
+  - `sitAt(table)` walks the player to the table's best framed free seat and sits there, while the camera moves to the table's strip shot.
+  - `standUp()` stands the player up where they are, while the camera moves back to the plaza view.
+  - `watchNearTable(listener)` tells which table the player stands next to, if any, now and on every change.
+  - `onTableTap(listener)` tells each table that a tap or a click on the canvas lands on.
+
+  The plaza only reports. The client decides what a tap or the table near means, and when to sit.
+- **The camera** moves from one view to the next on a critically damped blend, and never cuts. Each view is a shot refit to the host's shape as it changes: the plaza view, and each table's strip, framed for a 1440×260 strip. The strip itself is the client's layout: the client shrinks the host, and the plaza follows it, drawing each new size in the same frame.
 - **The avatars:** the local player's, and the walkers. Until the server syncs the players (T3), the plaza shows only the local player.
   - Each part of an avatar (its body, arms, feet, eyes, mouth, each accessory) is one instanced draw, plus its ink hull, however many avatars wear it. A mood picks its mouth and lids per instance.
   - An avatar's state is a set of goals (where to walk, which way to face, its arms, its lean, whether it sits), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
   - They walk the plaza's walkable grid, around its obstacles, along A* paths.
   - The parts come in two sets, rounder ones for close framings and lighter ones for the overview, picked by how big the closest avatar looks whenever the framing changes.
-- **`stats()`:** the frames drawn since it was created, and in the last second.
+- **`stats()`:** the frames drawn since it was created, and in the last second, and the screen's refresh rate as measured.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 
 ## 4. Loading
@@ -103,6 +113,7 @@ The 3D plaza, behind one function and the handle it returns:
     - on PC (target 60), 60 fps on 60 and 120 Hz, 72 on 144 Hz, and 55 on 165 Hz.
 
     Rendering every n-th refresh keeps frames at even intervals, while skipping an uneven share of refreshes shows as stutter [I];
+  - the refresh rate is the median of the recent intervals between refreshes. A measured rate wobbles around the screen's, so two rates within 1 fps of being equally close count as a tie: otherwise a 144 Hz screen would flip between 72 and 48 fps;
   - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord];
   - if even the low tier can't hold 30 fps, the plaza hides itself, and the player can show it again [P].
 - **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
