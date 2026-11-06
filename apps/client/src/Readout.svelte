@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The test build's readout of the plaza, for a manual test: frames per second and frames drawn.
+	// The test build's readout of the plaza, for a manual test: frames per second, frames drawn and
+	// the screen's refresh rate, which a capped strip divides.
 	import type { Plaza } from '@partydita/plaza';
 	import type { I18n } from '@partydita/ui';
 	import { createSubscriber } from 'svelte/reactivity';
@@ -24,6 +25,7 @@
 <p class="readout">
 	<span>{i18n.t('readout.fps', { fps: stats.fps })}</span>
 	<span>{i18n.t('readout.frames', { frames: stats.framesDrawn })}</span>
+	<span>{i18n.t('readout.refresh', { hz: Math.round(stats.refreshRate) })}</span>
 </p>
 
 <style>
