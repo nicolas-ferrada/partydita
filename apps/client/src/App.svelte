@@ -19,6 +19,7 @@
 	import Readout from './Readout.svelte';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
+	import { capWhileHot } from './thermal';
 	import type { View, Views } from './views';
 
 	let {
@@ -93,11 +94,13 @@
 	});
 
 	/**
-	 * Drives a plaza that drew: the views move it, and when it's too slow, it hides as the views
-	 * allow. Returns the function that lets it go.
+	 * Drives a plaza that drew: the views move it, it holds its low tier while the device runs hot,
+	 * and when it's too slow, it hides as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		let disconnect: (() => void) | undefined = views.connect(created);
+		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
+		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -119,6 +122,7 @@
 		});
 		return () => {
 			stopWatching();
+			stopCapping();
 			disconnect?.();
 			showAgain = undefined;
 		};
