@@ -7,7 +7,7 @@ import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
 import { PLAYER } from './design';
 
-function build(walkers: number, reducedMotion: boolean) {
+function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group()) {
 	const tickers: Ticker[] = [];
 	const kit = {
 		materials: createMaterials(),
@@ -15,7 +15,7 @@ function build(walkers: number, reducedMotion: boolean) {
 		onFrame: (ticker: Ticker) => tickers.push(ticker),
 		reducedMotion,
 	};
-	const avatars = buildAvatars(kit, new THREE.Group(), walkers);
+	const avatars = buildAvatars(kit, parent, walkers);
 	let time = 0;
 	const run = (seconds: number): void => {
 		for (let t = 0; t < seconds; t += 1 / 30) {
@@ -66,5 +66,24 @@ describe('buildAvatars', () => {
 		camera.fov = 30;
 		avatars.frame(camera, 270);
 		expect(avatars.detail).toBe('near');
+	});
+
+	it('always draws the local player, however few avatars it may draw', () => {
+		const parent = new THREE.Group();
+		const { avatars } = build(30, false, parent);
+		const body = (): number => {
+			let count = 0;
+			parent.traverse((o) => {
+				if (count === 0 && o instanceof THREE.InstancedMesh) count = o.count;
+			});
+			return count;
+		};
+		expect(body()).toBe(31);
+		avatars.drawAtMost(12);
+		expect(body()).toBe(12);
+		avatars.drawAtMost(0);
+		expect(body()).toBe(1);
+		avatars.drawAtMost(Number.POSITIVE_INFINITY);
+		expect(body()).toBe(31);
 	});
 });

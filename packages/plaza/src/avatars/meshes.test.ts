@@ -79,4 +79,30 @@ describe('createAvatarMeshes', () => {
 		expect(hull?.geometry).toBe(body?.geometry);
 		expect(body?.geometry.hasAttribute('iCol0')).toBe(true);
 	});
+
+	it('draws the first avatars only, each part and its hull, and all of them again', () => {
+		const designs = crowd(30);
+		const meshes = createAvatarMeshes(kit(), designs, 'far');
+		const poses = designs.map((_, i) => ({ ...restPose(), x: i * 0.3 }));
+		meshes.update(poses);
+		const all = instanced(meshes.group).map((m) => m.count);
+		const [body, hull] = instanced(meshes.group);
+		const before = Array.from(body?.instanceMatrix.array ?? []);
+
+		meshes.drawFirst(12);
+		expect(body?.count).toBe(12);
+		expect(hull?.count).toBe(12);
+		// Two hands and two feet each, and a bow only for the first twelve who wear one.
+		const counts = instanced(meshes.group).map((m) => m.count);
+		expect(counts).toContain(24);
+		const bows = designs.slice(0, 12).filter((d) => d.accessory === 'bow').length;
+		expect(counts).toContain(bows);
+		// Nobody moves: the ones drawn are where they were.
+		expect(Array.from(body?.instanceMatrix.array ?? [])).toEqual(before);
+
+		meshes.drawFirst(1);
+		expect(body?.count).toBe(1);
+		meshes.drawFirst(Number.POSITIVE_INFINITY);
+		expect(instanced(meshes.group).map((m) => m.count)).toEqual(all);
+	});
 });

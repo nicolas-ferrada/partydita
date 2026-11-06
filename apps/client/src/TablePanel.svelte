@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A table's panel, where its game will go: the table's name, a note that the game will appear
-	// there, the way back to the plaza and, while the plaza draws, the switch that hides it.
+	// there, the way back to the plaza and, while the plaza draws, the switch that hides it, with a
+	// note when the plaza hid itself for being too slow.
 	import { Button, type I18n } from '@partydita/ui';
 
 	let {
@@ -8,6 +9,7 @@
 		i18n,
 		canHide,
 		plazaHidden,
+		tooSlow = false,
 		onBack,
 		onTogglePlaza,
 	}: {
@@ -16,6 +18,8 @@
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
+		/** Whether the plaza hid itself, too slow on this device, and hasn't been shown since. */
+		tooSlow?: boolean;
 		onBack: () => void;
 		onTogglePlaza: () => void;
 	} = $props();
@@ -26,6 +30,9 @@
 <section class="panel" aria-labelledby="{id}-name">
 	<h2 id="{id}-name">{name}</h2>
 	<p>{i18n.t('table.placeholder')}</p>
+	{#if canHide && plazaHidden && tooSlow}
+		<p role="status">{i18n.t('plaza.tooSlow')}</p>
+	{/if}
 	<div class="actions">
 		<Button onclick={onBack}>{i18n.t('table.back')}</Button>
 		{#if canHide}

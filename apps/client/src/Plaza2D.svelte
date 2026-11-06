@@ -1,6 +1,17 @@
+<script lang="ts" module>
+	// The 2D plaza, where the 3D one doesn't show: in its dusk colors and under its papel picado, the
+	// plaza's name, a note on why it's flat with the way back to 3D where there is one, and its tables
+	// as big buttons that sit at them.
+
+	/**
+	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was
+	 * too slow and hid itself.
+	 */
+	export type Flat = 'unavailable' | 'off' | 'tooSlow';
+</script>
+
 <script lang="ts">
-	// The 2D plaza, where the 3D one can't draw: in its dusk colors and under its papel picado, the
-	// plaza's name, a note on why it's flat, and its tables as big buttons that sit at them.
+	import type { MessageKey } from '@partydita/core';
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
 	import { TABLE_NAMES, TABLES } from './tables';
@@ -8,13 +19,24 @@
 	let {
 		i18n,
 		bar,
+		why,
 		onSit,
+		onShow,
 	}: {
 		i18n: I18n;
 		/** How much of its top, in pixels, the screen's bar covers: it's left as sky. */
 		bar: number;
+		why: Flat;
 		onSit: (table: TableId) => void;
+		/** Brings the 3D plaza back, where it can come back. */
+		onShow?: (() => void) | undefined;
 	} = $props();
+
+	const NOTES = {
+		unavailable: 'plaza.unavailable',
+		off: 'plaza.off',
+		tooSlow: 'plaza.tooSlow',
+	} as const satisfies Record<Flat, MessageKey>;
 
 	const id = $props.id();
 
@@ -31,7 +53,10 @@
 	<div class="square">
 		<!-- The stage's sign: the page's own heading already names it to screen readers. -->
 		<p class="sign" aria-hidden="true">{i18n.t('app.name')}</p>
-		<p class="note">{i18n.t('plaza.unavailable')}</p>
+		<p class="note">{i18n.t(NOTES[why])}</p>
+		{#if onShow}
+			<Button quiet onclick={onShow}>{i18n.t('plaza.show')}</Button>
+		{/if}
 		<h2 id="{id}-tables">{i18n.t('plaza.pickTable')}</h2>
 		<ul class="tables">
 			{#each TABLES as table (table)}

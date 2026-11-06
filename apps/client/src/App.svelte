@@ -2,18 +2,24 @@
 	// The first screen: the app's name, where it runs, the language switch and the build's commit,
 	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, the
-	// 2D one fills the screen instead, and a table's panel all of it.
+	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, is
+	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
+	// panel all of it. The bar's gear opens the graphics menu.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
-	import type { TableId } from '@partydita/plaza';
+	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
+	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import { qualityOf } from './graphics';
+	import GraphicsMenu from './GraphicsMenu.svelte';
+	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import type { Menu } from './menu';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
-	import Plaza2D from './Plaza2D.svelte';
+	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
-	import type { Views } from './views';
+	import type { View, Views } from './views';
 
 	let {
 		platform,
@@ -22,6 +28,8 @@
 		plazaLoader,
 		readout,
 		views,
+		graphics,
+		menu,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -32,6 +40,10 @@
 		readout: boolean;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
+		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
+		graphics: GraphicsSetting;
+		/** Whether the graphics menu is open. */
+		menu: Menu;
 	} = $props();
 
 	const DEVICES = {
@@ -50,7 +62,20 @@
 
 	let plaza = $state.raw<PlazaState>({ kind: 'loading' });
 	const drawn = $derived(plaza.kind === 'drawn');
-	const flat = $derived(plaza.kind === '2d');
+	// The 3D plaza that drew hid itself in the plaza view, too slow on this device, and the 2D one
+	// shows until the player brings it back.
+	let tooSlow = $state(false);
+	// The same, at a table, where it hid as the player would hide it: the view it hid in, which
+	// showing the plaza again or leaving the table ends.
+	let hiddenTooSlow = $state.raw<View>();
+	let showAgain: (() => void) | undefined;
+	// Whether the 3D plaza shows: it drew, and it hasn't hidden itself.
+	const shown = $derived(drawn && !tooSlow);
+	const flat = $derived(plaza.kind === '2d' || tooSlow);
+	const threeD = $derived(graphics.current !== 'off');
+	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
+	const menuState = $derived(fromStore(menu));
+	const menuOpen = $derived(menuState.current);
 	// The bar's height, which the 2D plaza leaves as sky.
 	let barHeight = $state(0);
 
@@ -59,6 +84,7 @@
 	const near = $derived(viewState.current.near);
 	const atTable = $derived(view.kind === 'table');
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
+	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
 	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank.
 	let lastTable: TableId | null = null;
 	const panelTable = $derived.by(() => {
@@ -66,20 +92,70 @@
 		return lastTable;
 	});
 
-	const attachPlaza = (host: HTMLElement) => {
-		let disconnect: (() => void) | undefined;
-		const close = loadPlaza(host, plazaLoader, (state) => {
-			// A plaza that drew may fall back to the 2D one, and is let go first.
+	/**
+	 * Drives a plaza that drew: the views move it, and when it's too slow, it hides as the views
+	 * allow. Returns the function that lets it go.
+	 */
+	const drive = (created: Plaza): (() => void) => {
+		let disconnect: (() => void) | undefined = views.connect(created);
+		const stopWatching = created.onTooSlow(() => {
+			if (views.state.view.kind === 'table') {
+				views.setPlazaHidden(true);
+				hiddenTooSlow = views.state.view;
+				return;
+			}
+			// Let go by the views while it's hidden, so that a table opened from the 2D plaza
+			// doesn't wake it.
 			disconnect?.();
 			disconnect = undefined;
-			plaza = state;
-			if (state.kind === 'drawn') disconnect = views.connect(state.plaza);
+			created.stop();
+			tooSlow = true;
+			showAgain = () => {
+				showAgain = undefined;
+				tooSlow = false;
+				disconnect = views.connect(created);
+				created.start();
+			};
 		});
 		return () => {
+			stopWatching();
 			disconnect?.();
+			showAgain = undefined;
+		};
+	};
+
+	const attachPlaza = (host: HTMLElement) => {
+		// Only turning the plaza off or on runs this again: another quality goes to the plaza
+		// that's there (below).
+		const on = threeD;
+		const quality = untrack(() => qualityOf(graphics.current));
+		tooSlow = false;
+		// Off, the 3D plaza isn't loaded: turning it off frees it, and on loads it again.
+		if (!on || quality === undefined) {
+			plaza = { kind: '2d' };
+			return;
+		}
+		plaza = { kind: 'loading' };
+		let release: (() => void) | undefined;
+		const close = loadPlaza(host, plazaLoader, quality, (state) => {
+			// A plaza that drew may fall back to the 2D one, and is let go first.
+			release?.();
+			release = undefined;
+			tooSlow = false;
+			plaza = state;
+			if (state.kind === 'drawn') release = drive(state.plaza);
+		});
+		return () => {
+			release?.();
 			close();
 		};
 	};
+
+	// A new pick goes to the plaza that's drawn. Off unloads it instead, above.
+	$effect(() => {
+		const quality = qualityOf(graphics.current);
+		if (plaza.kind === 'drawn' && quality !== undefined) plaza.plaza.setQuality(quality);
+	});
 
 	$effect(() => {
 		document.documentElement.lang = i18n.locale;
@@ -95,14 +171,14 @@
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
-	class={{ plaza: true, strip: atTable, stowed: plazaHidden }}
+	class={{ plaza: true, strip: atTable, stowed: plazaHidden || tooSlow }}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
 
 <main
 	class={{ over: drawn || flat, away: atTable }}
-	inert={atTable}
+	inert={atTable || menuOpen}
 	bind:clientHeight={barHeight}
 	{@attach giveUpFocus(atTable)}
 >
@@ -127,17 +203,44 @@
 	<div class="language">
 		<LanguageSwitch {i18n} />
 	</div>
+	<div class="settings">
+		<button
+			type="button"
+			class="gear"
+			aria-label={i18n.t('graphics.title')}
+			aria-haspopup="dialog"
+			aria-expanded={menuOpen}
+			onclick={() => menu.setOpen(true)}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				{#each [0, 45, 90, 135, 180, 225, 270, 315] as angle (angle)}
+					<rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate({angle} 12 12)" />
+				{/each}
+				<circle cx="12" cy="12" r="6" />
+			</svg>
+		</button>
+	</div>
 	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
 {#if flat}
-	<div class="flat" inert={atTable} {@attach giveUpFocus(atTable)}>
-		<Plaza2D {i18n} bar={barHeight} onSit={views.sit} />
+	<div class="flat" inert={atTable || menuOpen} {@attach giveUpFocus(atTable)}>
+		<Plaza2D
+			{i18n}
+			bar={barHeight}
+			{why}
+			onSit={views.sit}
+			onShow={why === 'off'
+				? () => graphics.set('auto')
+				: why === 'tooSlow'
+					? () => showAgain?.()
+					: undefined}
+		/>
 	</div>
 {/if}
 
-{#if drawn && !atTable && near}
-	<div class="sit">
+{#if shown && !atTable && near}
+	<div class="sit" inert={menuOpen}>
 		<Button onclick={() => views.sit(near)}>
 			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
 		</Button>
@@ -146,21 +249,26 @@
 
 <!-- Under the strip, or the whole screen when there's no strip to show. -->
 <div
-	class={{ table: true, open: atTable, full: !drawn || plazaHidden }}
-	inert={!atTable}
+	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
+	inert={!atTable || menuOpen}
 	{@attach giveUpFocus(!atTable)}
 >
 	{#if panelTable}
 		<TablePanel
 			name={i18n.t(TABLE_NAMES[panelTable])}
 			{i18n}
-			canHide={drawn}
+			canHide={shown}
 			{plazaHidden}
+			tooSlow={tooSlowAtTable}
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 		/>
 	{/if}
 </div>
+
+{#if menuOpen}
+	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+{/if}
 
 {#if readout && plaza.kind === 'drawn'}
 	<div class="readout">
@@ -278,7 +386,7 @@
 		z-index: 2;
 		inset: 0 0 auto;
 		display: grid;
-		grid-template-columns: 1fr auto;
+		grid-template-columns: 1fr auto auto;
 		align-items: center;
 		gap: 0 12px;
 		min-height: 0;
@@ -318,6 +426,57 @@
 	main.over .language {
 		grid-column: 2;
 		grid-row: 1 / span 2;
+	}
+
+	main.over .settings {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+	}
+
+	/* The graphics menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
+	   has little room. */
+	.gear {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 2px solid currentColor;
+		border-radius: 50%;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+		/* No double-tap zoom, so a tap opens it at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.gear svg {
+		width: 24px;
+		height: 24px;
+		fill: currentColor;
+	}
+
+	.gear circle {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 3.5;
+	}
+
+	@media (hover: hover) {
+		.gear:hover {
+			background: rgb(127 127 127 / 20%);
+		}
+	}
+
+	.gear:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 3px;
+	}
+
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
+	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	main.over .build {

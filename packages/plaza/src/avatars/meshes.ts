@@ -20,6 +20,11 @@ export interface AvatarMeshes {
 	update(poses: readonly Pose[]): void;
 	/** Draws the other set of parts: every instance stays where it is, so nothing moves. */
 	setDetail(detail: Detail): void;
+	/**
+	 * Draws the first `count` avatars only, in the designs' order, each part and its ink line. The
+	 * others are still placed on every update, so they show where they are once drawn again.
+	 */
+	drawFirst(count: number): void;
 }
 
 interface Part {
@@ -211,6 +216,15 @@ export function createAvatarMeshes(
 				mesh.geometry = geometryFor(spec, next, attributes.get(spec) ?? new Map());
 				if (hull) hull.geometry = mesh.geometry;
 				old.dispose();
+			}
+		},
+		drawFirst(count) {
+			for (const { spec, mesh, hull, wearers } of parts) {
+				// The wearers come in the designs' order, so the first avatars' instances come first.
+				let drawn = 0;
+				while (drawn < wearers.length && (wearers[drawn] ?? count) < count) drawn++;
+				mesh.count = drawn * spec.perAvatar;
+				if (hull) hull.count = mesh.count;
 			}
 		},
 	};

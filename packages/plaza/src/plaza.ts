@@ -1,6 +1,6 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
-// player's walking, the loop that draws it, the watch on its WebGL context, and freeing all of it
-// again.
+// player's walking, the loop that draws it and the quality it draws at, the watch on its WebGL
+// context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
@@ -18,6 +18,10 @@ import { browserScheduler, createLoop } from './loop';
 import { buildMarker } from './marker';
 import { createOutline } from './outline';
 import { CAP_FPS, createPacer } from './pace';
+import type { QualitySetting } from './quality/ladder';
+import { createQuality } from './quality/quality';
+import { createTierSwitch } from './quality/tierSwitch';
+import { FIRST_TIER, TIERS, type Tier } from './quality/tiers';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
@@ -28,9 +32,6 @@ import { createTableVisit } from './tableVisit';
 import { thickFor } from './thickness';
 import { createWalking } from './walking';
 import { buildWorld } from './world';
-
-/** Phones look blurry at 1× and gain nothing visible past 2×, which costs four times the pixels. */
-const MAX_PIXEL_RATIO = 2;
 
 export interface PlazaOptions {
 	/** The page's window, whose keys, gamepads and focus walk the player. */
@@ -45,9 +46,16 @@ export interface PlazaOptions {
 	readonly walkers?: number;
 	/**
 	 * The kind of device it runs on: a strip is capped at 30 fps on a phone and at 60 on a
-	 * computer. A phone when left out, the cheaper of the two.
+	 * computer, and the quality starts on the device's first tier. A phone when left out, the
+	 * cheaper of the two.
 	 */
 	readonly device?: Device;
+	/**
+	 * How well it draws: automatic, where the governor picks the tier and the resolution from how
+	 * the plaza keeps up, or a tier held fixed, whose resolution it still steps. Automatic when left
+	 * out.
+	 */
+	readonly quality?: QualitySetting;
 }
 
 export interface PlazaStats {
@@ -57,6 +65,10 @@ export interface PlazaStats {
 	readonly fps: number;
 	/** The screen's refresh rate, in Hz, as measured from its recent refreshes. */
 	readonly refreshRate: number;
+	/** The quality tier it draws at. */
+	readonly tier: Tier;
+	/** The pixel ratio it draws at: the canvas's pixels per CSS pixel. */
+	readonly pixelRatio: number;
 }
 
 export interface Plaza {
@@ -89,6 +101,19 @@ export interface Plaza {
 	 * and is to be disposed of. A context restored in time draws the plaza again as it was.
 	 */
 	onLost(listener: () => void): () => void;
+	/** Draws at `quality` from now on: see PlazaOptions. A fixed tier starts at its sharpest. */
+	setQuality(quality: QualitySetting): void;
+	/**
+	 * Draws no better than `tier` until it's called again, or with null, no longer capped: for a
+	 * device that runs hot. Below the cap, it goes there at once.
+	 */
+	capTier(tier: Tier | null): void;
+	/**
+	 * Calls `listener` once if even the low tier at 1× can't hold 30 fps in the plaza view, for the
+	 * client to hide the plaza and say so. It keeps drawing until it's stopped, and it never says so
+	 * again.
+	 */
+	onTooSlow(listener: () => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -162,6 +187,21 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
+		const quality = createQuality({
+			first: FIRST_TIER[options.device ?? 'mobile'],
+			setting: options.quality ?? 'auto',
+			screenRatio: window.devicePixelRatio || 1,
+		});
+		const tiers = createTierSwitch({ scene, sun: world.sun, avatars });
+		const tooSlow = createListeners<void>();
+		let tier: Tier | undefined;
+		/** Puts the quality's tier on the scene, if it changed. Its resolution goes with a resize. */
+		const applyTier = (): void => {
+			if (quality.rung.tier === tier) return;
+			tier = quality.rung.tier;
+			tiers.apply(TIERS[tier]);
+		};
+		applyTier();
 		const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 400);
 		const clock = createClock();
 		const meter = createFrameMeter();
@@ -211,11 +251,16 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 
 		let width = 0;
 		let height = 0;
-		/** Follows the host's size and the screen's density; says whether anything changed. */
+		/**
+		 * Follows the host's size, the screen's density and the quality's resolution; says whether
+		 * anything changed.
+		 */
 		const resize = (): boolean => {
 			const w = Math.max(1, Math.round(host.clientWidth));
 			const h = Math.max(1, Math.round(host.clientHeight));
-			const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+			quality.fit(window.devicePixelRatio || 1);
+			applyTier();
+			const ratio = quality.rung.pixelRatio;
 			if (w === width && h === height && ratio === renderer.getPixelRatio()) return false;
 			width = w;
 			height = h;
@@ -225,6 +270,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			kit.outline.scale.value = thickFor(h);
 			plazaShot = undefined;
 			reframe = true;
+			// A new size draws at another pace for a moment, which says nothing of the device.
+			quality.settle();
 			return true;
 		};
 		/** Points the camera for this frame. */
@@ -244,6 +291,20 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			renderer.render(scene, camera);
 			meter.record(now);
 		};
+		/**
+		 * Tells the quality of a frame drawn by the loop. Only the plaza view, at full rate and with
+		 * the camera at rest, says how the device keeps up: a strip is capped, and a view on its way
+		 * draws what it passes.
+		 */
+		const judge = (now: number): void => {
+			if (visit.table !== null || !director.settled) {
+				quality.settle();
+				return;
+			}
+			const verdict = quality.frame(now);
+			if (verdict === 'step') applyTier();
+			else if (verdict === 'tooSlow') tooSlow.emit();
+		};
 
 		resize();
 		aim();
@@ -259,6 +320,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			(now) => {
 				resize();
 				draw(now);
+				judge(now);
 			},
 			browserScheduler,
 			pacer,
@@ -272,8 +334,18 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			else stale = true;
 		});
 		observer.observe(host);
+		// A hidden page draws nothing, and the frames that follow it say nothing of the device.
+		const page = options.window.document;
+		const onVisibility = (): void => quality.settle();
+		page.addEventListener('visibilitychange', onVisibility);
 		loop.start();
-		void loadLateTextures(world, () => !disposed);
+		void loadLateTextures(world, () => !disposed).then(() => {
+			if (disposed) return;
+			// While uploading them may stall a frame or two anyway, the programs of the other tiers
+			// are compiled, in the background where the browser can.
+			tiers.warm(() => void renderer.compileAsync(scene, camera).catch(() => {}));
+			quality.settle();
+		});
 
 		return {
 			stats: () => {
@@ -282,6 +354,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					framesDrawn: meter.drawn,
 					fps: meter.perSecond(now),
 					refreshRate: pacer.refreshRate,
+					tier: quality.rung.tier,
+					pixelRatio: renderer.getPixelRatio(),
 				};
 			},
 			start: () => {
@@ -295,6 +369,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			stop: () => {
 				loop.stop();
 				clock.pause();
+				quality.settle();
 			},
 			sitAt: (table) => visit.sitAt(table),
 			standUp: () => visit.standUp(),
@@ -308,12 +383,23 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				listener();
 				return () => {};
 			},
+			setQuality: (setting) => {
+				quality.set(setting);
+				applyTier();
+			},
+			capTier: (cap) => {
+				quality.cap(cap);
+				applyTier();
+			},
+			onTooSlow: (listener) => tooSlow.add(listener),
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();
 				observer.disconnect();
+				page.removeEventListener('visibilitychange', onVisibility);
 				nearTable.clear();
 				tableTaps.clear();
+				tooSlow.clear();
 				free();
 			},
 		};

@@ -17,7 +17,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 			gone = true;
 			for (const listener of [...lost]) listener();
 		},
-		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60 }),
+		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60, tier: 'high', pixelRatio: 2 }),
 		start() {},
 		stop() {},
 		sitAt() {},
@@ -33,6 +33,9 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 			lost.add(entry);
 			return () => void lost.delete(entry);
 		},
+		setQuality() {},
+		capTier() {},
+		onTooSlow: () => () => {},
 		dispose() {
 			this.disposed++;
 		},
@@ -71,19 +74,31 @@ describe('loadPlaza', () => {
 		const paint = later<void>();
 		const canDraw = vi.fn(() => true);
 		const create = vi.fn(() => Promise.resolve(fakePlaza()));
-		loadPlaza(host, { afterPaint: () => paint.promise, canDraw, create }, () => {});
+		loadPlaza(host, { afterPaint: () => paint.promise, canDraw, create }, 'auto', () => {});
 		await flush();
 		expect(canDraw).not.toHaveBeenCalled();
 		expect(create).not.toHaveBeenCalled();
 		paint.resolve();
 		await flush();
-		expect(create).toHaveBeenCalledWith(host);
+		expect(create).toHaveBeenCalledWith(host, 'auto');
+	});
+
+	it('creates the plaza at the quality asked', async () => {
+		const create = vi.fn(() => Promise.resolve(fakePlaza()));
+		loadPlaza(
+			host,
+			{ afterPaint: () => Promise.resolve(), canDraw: () => true, create },
+			'low',
+			() => {},
+		);
+		await flush();
+		expect(create).toHaveBeenCalledWith(host, 'low');
 	});
 
 	it('reports the plaza once it has drawn', async () => {
 		const plaza = fakePlaza();
 		const states: PlazaState[] = [];
-		loadPlaza(host, loaderOf(plaza), (state) => states.push(state));
+		loadPlaza(host, loaderOf(plaza), 'auto', (state) => states.push(state));
 		await flush();
 		expect(states).toEqual([{ kind: 'drawn', plaza }]);
 	});
@@ -94,6 +109,7 @@ describe('loadPlaza', () => {
 		loadPlaza(
 			host,
 			{ afterPaint: () => Promise.resolve(), canDraw: () => false, create },
+			'auto',
 			(state) => states.push(state),
 		);
 		await flush();
@@ -109,7 +125,7 @@ describe('loadPlaza', () => {
 			canDraw: () => true,
 			create: () => Promise.reject(new Error('the scene failed to build')),
 		};
-		loadPlaza(host, loader, (state) => states.push(state));
+		loadPlaza(host, loader, 'auto', (state) => states.push(state));
 		await flush();
 		expect(states).toEqual([{ kind: '2d' }]);
 	});
@@ -118,7 +134,7 @@ describe('loadPlaza', () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const plaza = fakePlaza();
 		const seen: string[] = [];
-		loadPlaza(host, loaderOf(plaza), (state) =>
+		loadPlaza(host, loaderOf(plaza), 'auto', (state) =>
 			seen.push(`${state.kind} with ${plaza.disposed} disposed`),
 		);
 		await flush();
@@ -133,7 +149,7 @@ describe('loadPlaza', () => {
 		const plaza = fakePlaza();
 		plaza.lose();
 		const states: PlazaState[] = [];
-		loadPlaza(host, loaderOf(plaza), (state) => states.push(state));
+		loadPlaza(host, loaderOf(plaza), 'auto', (state) => states.push(state));
 		await flush();
 		expect(states).toEqual([{ kind: 'drawn', plaza }, { kind: '2d' }]);
 		expect(plaza.disposed).toBe(1);
@@ -142,7 +158,7 @@ describe('loadPlaza', () => {
 	it('disposes of the plaza when stopped, and stops watching its context', async () => {
 		const plaza = fakePlaza();
 		const states: PlazaState[] = [];
-		const stop = loadPlaza(host, loaderOf(plaza), (state) => states.push(state));
+		const stop = loadPlaza(host, loaderOf(plaza), 'auto', (state) => states.push(state));
 		await flush();
 		stop();
 		stop();
@@ -155,7 +171,7 @@ describe('loadPlaza', () => {
 		const plaza = fakePlaza();
 		const created = later<Plaza>();
 		const states: PlazaState[] = [];
-		const stop = loadPlaza(host, loaderOf(created.promise), (state) => states.push(state));
+		const stop = loadPlaza(host, loaderOf(created.promise), 'auto', (state) => states.push(state));
 		await flush();
 		stop();
 		created.resolve(plaza);
@@ -169,8 +185,11 @@ describe('loadPlaza', () => {
 		const canDraw = vi.fn(() => true);
 		const create = vi.fn(() => Promise.resolve(fakePlaza()));
 		const states: PlazaState[] = [];
-		const stop = loadPlaza(host, { afterPaint: () => paint.promise, canDraw, create }, (state) =>
-			states.push(state),
+		const stop = loadPlaza(
+			host,
+			{ afterPaint: () => paint.promise, canDraw, create },
+			'auto',
+			(state) => states.push(state),
 		);
 		stop();
 		paint.resolve();
@@ -183,7 +202,7 @@ describe('loadPlaza', () => {
 	it('reports nothing for a failure after it was stopped', async () => {
 		const created = later<Plaza>();
 		const states: PlazaState[] = [];
-		const stop = loadPlaza(host, loaderOf(created.promise), (state) => states.push(state));
+		const stop = loadPlaza(host, loaderOf(created.promise), 'auto', (state) => states.push(state));
 		await flush();
 		stop();
 		created.reject(new Error('context lost'));

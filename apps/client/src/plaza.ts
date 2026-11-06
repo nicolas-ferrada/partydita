@@ -1,6 +1,6 @@
 // Loads the plaza once the first screen is up, and says how it's going: loading, drawn, or the 2D
 // plaza where the 3D one can't draw.
-import type { Plaza, PlazaOptions } from '@partydita/plaza';
+import type { Plaza, PlazaOptions, QualitySetting } from '@partydita/plaza';
 import { hasWebGL2 } from './webgl2';
 
 export type PlazaState =
@@ -14,19 +14,20 @@ export interface PlazaLoader {
 	readonly afterPaint: () => Promise<void>;
 	/** Whether the device can draw the 3D plaza. Where it can't, its code is never fetched. */
 	readonly canDraw: () => boolean;
-	/** Fetches the plaza's code and creates it in `host`, settling once it has drawn. */
-	readonly create: (host: HTMLElement) => Promise<Plaza>;
+	/** Fetches the plaza's code and creates it in `host` at `quality`, settling once it has drawn. */
+	readonly create: (host: HTMLElement, quality: QualitySetting) => Promise<Plaza>;
 }
 
 /**
- * Loads the plaza into `host`, reporting each state after the first, which is loading. Whatever
- * keeps the 3D plaza from drawing ends in the 2D one: no WebGL2, a failure to load or create it,
- * or its WebGL context lost for good, after which it's disposed of. The returned function stops
- * it, and disposes of the plaza whenever it's there.
+ * Loads the plaza into `host` at `quality`, reporting each state after the first, which is
+ * loading. Whatever keeps the 3D plaza from drawing ends in the 2D one: no WebGL2, a failure to
+ * load or create it, or its WebGL context lost for good, after which it's disposed of. The returned
+ * function stops it, and disposes of the plaza whenever it's there.
  */
 export function loadPlaza(
 	host: HTMLElement,
 	loader: PlazaLoader,
+	quality: QualitySetting,
 	onState: (state: PlazaState) => void,
 ): () => void {
 	let closed = false;
@@ -49,7 +50,7 @@ export function loadPlaza(
 		.afterPaint()
 		.then(() => {
 			if (closed) return undefined;
-			if (loader.canDraw()) return loader.create(host);
+			if (loader.canDraw()) return loader.create(host, quality);
 			fallBack();
 			return undefined;
 		})
@@ -94,5 +95,6 @@ export const browserLoader = (options: PlazaOptions): PlazaLoader => ({
 	// Asked after the first paint, which creating a context could hold up.
 	canDraw: () => hasWebGL2(document),
 	// A chunk of its own, so the plaza adds nothing to the entry but this loader.
-	create: async (host) => (await import('@partydita/plaza')).createPlaza(host, options),
+	create: async (host, quality) =>
+		(await import('@partydita/plaza')).createPlaza(host, { ...options, quality }),
 });

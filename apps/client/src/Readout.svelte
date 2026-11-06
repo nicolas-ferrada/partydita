@@ -1,9 +1,11 @@
 <script lang="ts">
-	// The test build's readout of the plaza, for a manual test: frames per second, frames drawn and
-	// the screen's refresh rate, which a capped strip divides.
+	// The test build's readout of the plaza, for a manual test: frames per second, frames drawn, the
+	// screen's refresh rate, which a capped strip divides, and the quality tier and pixel ratio that
+	// the governor steps.
 	import type { Plaza } from '@partydita/plaza';
 	import type { I18n } from '@partydita/ui';
 	import { createSubscriber } from 'svelte/reactivity';
+	import { GRAPHICS_NAMES } from './graphics';
 
 	let { plaza, i18n }: { plaza: Plaza; i18n: I18n } = $props();
 
@@ -26,6 +28,12 @@
 	<span>{i18n.t('readout.fps', { fps: stats.fps })}</span>
 	<span>{i18n.t('readout.frames', { frames: stats.framesDrawn })}</span>
 	<span>{i18n.t('readout.refresh', { hz: Math.round(stats.refreshRate) })}</span>
+	<span>
+		{i18n.t('readout.quality', {
+			tier: i18n.t(GRAPHICS_NAMES[stats.tier]),
+			ratio: stats.pixelRatio,
+		})}
+	</span>
 </p>
 
 <style>

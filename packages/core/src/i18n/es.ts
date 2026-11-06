@@ -19,6 +19,17 @@ export const es: Messages = {
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.unavailable': 'La plaza en 3D no está disponible en este dispositivo.',
 	'plaza.pickTable': 'Elige una mesa para jugar',
+	'plaza.off': 'La plaza en 3D está apagada.',
+	'plaza.tooSlow': 'La plaza en 3D iba muy lenta en este dispositivo, así que se ocultó.',
+	'plaza.show': 'Mostrar la plaza en 3D',
+
+	'graphics.title': 'Gráficos',
+	'graphics.auto': 'Automático',
+	'graphics.high': 'Alto',
+	'graphics.medium': 'Medio',
+	'graphics.low': 'Bajo',
+	'graphics.off': 'Apagado: plaza en 2D',
+	'graphics.close': 'Cerrar',
 
 	'table.impostor': 'Impostor',
 	'table.tutti': 'Tutti Frutti',
@@ -33,6 +44,7 @@ export const es: Messages = {
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',
 	'readout.refresh': 'pantalla de {hz} Hz',
+	'readout.quality': '{tier}, {ratio}×',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',

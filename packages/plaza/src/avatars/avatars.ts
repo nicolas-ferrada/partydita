@@ -44,6 +44,8 @@ export interface Avatars {
 	 * `height` CSS pixels tall. Called when the framing changes, never in between.
 	 */
 	frame(camera: THREE.PerspectiveCamera, height: number): void;
+	/** Draws `count` avatars at most, in the crowd's order: the local player's always. */
+	drawAtMost(count: number): void;
 }
 
 /** A free spot for a walker, apart from those `taken`, or failing that any free one. */
@@ -118,6 +120,9 @@ export function buildAvatars(
 				closest = Math.min(closest, d);
 			}
 			meshes.setDetail(detailFor(closest, camera.fov, height));
+		},
+		drawAtMost(count) {
+			meshes.drawFirst(Math.max(LOCAL_PLAYER + 1, count));
 		},
 	};
 }

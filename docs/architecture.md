@@ -76,7 +76,8 @@ The 3D plaza, behind one function and the handle it returns:
     - `window` is the page's window, whose keys, gamepads and focus walk the player. The client passes its own.
     - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling, makes the avatars' idle sways smaller and keeps the ring that marks a tap from growing. Walking and the camera work the same. It follows the browser's preference when left out.
     - `walkers`, none when left out, fills the plaza with that many local walkers, so the test build can check the 30-avatar budget (§ 6) by hand. The client reads it from a build setting, `VITE_PLAZA_TEST_WALKERS`.
-    - `device`, phone or computer, sets the strip's frame cap (§ 5). The client passes the platform's device when it reports one, and otherwise a phone when the primary pointer is coarse. Left out, it's a phone, the cheaper cap.
+    - `device`, phone or computer, sets the strip's frame cap and the first quality tier (§ 5). The client passes the platform's device when it reports one, and otherwise a phone when the primary pointer is coarse. Left out, it's a phone, the cheaper cap.
+    - `quality` is the player's graphics setting (§ 5): `'auto'`, where the governor picks the tier and the resolution, or a tier held fixed (`'high'`, `'medium'` or `'low'`). Automatic when left out.
 - **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
   - At a table, once the camera has arrived, it draws on every n-th refresh only (§ 5). The idle animation goes on, at the capped rate.
 - **The tables** (`TableId`: Impostor, Tutti Frutti, Trivia and Twenty-one):
@@ -105,7 +106,11 @@ The 3D plaza, behind one function and the handle it returns:
 - **A lost WebGL context:** the plaza lets the browser restore it, and draws nothing while it's lost.
   - Restored, three.js builds its GPU state again, and the plaza goes on as it was, textures and all [M: headless Chromium, with `WEBGL_lose_context`].
   - Not restored within a short grace period (`RESTORE_GRACE_MS`), it's lost for good: `onLost(listener)` tells it, once, or at once when it already is, and the plaza can't draw again. The grace period runs only while the page shows, because a phone may drop a hidden page's context and restore it only once the page shows again.
-- **`stats()`:** the frames drawn since it was created, and in the last second, and the screen's refresh rate as measured.
+- **The quality** (§ 5):
+  - `setQuality(setting)` draws at another setting from now on. A fixed tier starts at its sharpest; automatic goes on from where it is.
+  - `capTier(tier | null)` holds the plaza at or below a tier, moving there at once, until it's called with null: for a device running hot. After that, the governor climbs back only with headroom.
+  - `onTooSlow(listener)` tells, once, that even the low tier at 1× can't hold 30 fps in the plaza view. The plaza goes on drawing until it's stopped: hiding it is the client's. Shown again, it never says so again.
+- **`stats()`:** the frames drawn since it was created, and in the last second, the screen's refresh rate as measured, and the tier and the pixel ratio it draws at.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 
 ## 4. Loading
@@ -117,10 +122,33 @@ The 3D plaza, behind one function and the handle it returns:
 
 ## 5. Quality and fallback
 
-- **Plaza quality levels** (high, medium and low), picked per device and adjusted live:
-  - dynamic resolution: phones start at 2× (never above), and 1× is only the last step, because the 3D looks blurry at 1× on a dense phone screen [M];
-  - optional shadows and outlines;
-  - fewer visible avatars.
+- **Plaza quality tiers,** picked per device and adjusted live. Their values live in one place, `packages/plaza/src/quality/tiers.ts`:
+
+  | Tier | Pixel ratio, from its sharpest down | The sun's shadow | The ink outline | Most avatars drawn |
+  |---|---|---|---|---|
+  | High | 2×, 1.75×, 1.5× | yes | yes | all |
+  | Medium | 1.5×, 1.25× | no | yes | 24 |
+  | Low | 1.25×, 1× | no | no | 12 |
+
+  - No tier draws sharper than the screen, so phones never draw above 2×, and on a screen at 1× only the tiers step. 1× is only the very last step, because the 3D looks blurry at 1× on a dense phone screen [M].
+  - The shadow goes first and the ink outline last: the outline is the cozy look's, and the low tier is the last one before no 3D at all. In headless Chromium's software renderer, at 1280×720 and 1×, with 31 avatars: everything on drew 11 fps, without the outline 14, the medium tier 14, the low tier with the outline 17, and the low tier 19 to 20 [M].
+  - The local player is always drawn. Past the most, the first avatars in the crowd's order are: which ones, once the server syncs the players, is for T3.
+  - Phones and computers both start on the high tier, at its sharpest: a low-end phone, the A24, held 80 fps at 2× with 36 avatars inside Discord (§ 7.1), so the governor steps down only the devices that need it.
+  - A switch changes things in place, so nothing is rebuilt and nothing moves: the drawing buffer's size, drawn again in the same frame; the sun's `castShadow`; the ink hulls' `visible`; and how many instances are drawn. Once the late textures are in, the plaza compiles the other tiers' programs ahead, with `compileAsync`, so that a switch never stalls a frame compiling them [M: a 67 ms frame at the first switch without it, and none with it, on a desktop GPU]. A stall would still play as a slower frame: the plaza's clock caps a frame's step.
+- **The governor** (`packages/plaza/src/quality/governor.ts`) moves along the ladder: the tiers in order, each from its sharpest resolution down to its least sharp.
+  - It counts only the frames drawn at full rate in the plaza view: not at a table, where the strip is smaller and capped, not while the camera moves, and not in the 2 s after a load, the late textures, a resize, a view change, a pause, the page showing again or a step of its own.
+  - It judges each 2 s window by its mean frame rate. An interval between two frames counts as 500 ms at most, so a stall weighs as one slow frame.
+  - Under 27 fps, it steps one rung down: 90% of § 6's 30 fps, so that a screen at 30 Hz that drops a frame now and then still holds.
+  - At 45 fps or more for 15 s straight, it steps one rung up. A rung it climbed back to and then had to leave is never climbed to again in that plaza, so it never flips between two rungs.
+  - The target is the same on every device. A higher one on computers was left out: a power-saving mode, such as Safari's Low Power Mode, holds a fast machine at 30 fps, and frame times alone can't tell that from a slow GPU.
+  - Under 27 fps on the last rung, the low tier at 1×, the plaza says it's too slow, once. In the plaza view, the client stops it and shows the 2D plaza, with a note that the 3D one was too slow and "Show the 3D plaza". At a table, it hides the strip as "Hide plaza" does, with the same note. Shown again, it goes on from the low tier at 1× and never hides itself again.
+  - In headless Chromium's software renderer, it steps from the high tier to the low one at 1× in about 8 s at 1280×720, and the plaza hides itself at about 12 s; on a phone's screen at 3×, it steps through each resolution and tier and holds at the low tier at 1.25× [M].
+- **The graphics setting:** Automatic (the governor, and the default), High, Medium, Low and Off.
+  - A fixed tier holds that tier, and the governor still steps its resolution within it. Only Low, whose last rung is the ladder's, can hide itself.
+  - Off shows the 2D plaza and disposes of the 3D one, which then draws nothing, and turning it back on loads it again. With Off saved, a load never fetches the 3D plaza's code.
+  - The device remembers it (`Platform.storage`, key `graphics`), and any other value found there counts as Automatic.
+  - A gear in the screen's bar opens it: radio buttons that a finger, a mouse, the keyboard (Tab, the arrows, Space, Escape) and a controller (the d-pad, A, B) all pick from.
+  - The test build's readout shows the tier and the pixel ratio.
 - **During a game:**
   - with the strip visible, a gentle idle animation keeps it alive, rendered at a capped rate: 30 fps on phones, 60 on PC [P]. It never looks frozen;
   - a cap is the screen's refresh rate divided by the whole number that brings it closest to the target, with ties going to the higher rate:
@@ -129,8 +157,7 @@ The 3D plaza, behind one function and the handle it returns:
 
     Rendering every n-th refresh keeps frames at even intervals, while skipping an uneven share of refreshes shows as stutter [I];
   - the refresh rate is the median of the recent intervals between refreshes. A measured rate wobbles around the screen's, so two rates within 1 fps of being equally close count as a tie: otherwise a 144 Hz screen would flip between 72 and 48 fps;
-  - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord];
-  - if even the low tier can't hold 30 fps, the plaza hides itself, and the player can show it again [P].
+  - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord].
 - **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
   - It's detected by the renderer's name (SwiftShader, Microsoft Basic Render Driver, llvmpipe…) and by asking for a context with `failIfMajorPerformanceCaveat`. Both checks are needed: locally, Chrome's SwiftShader was caught by its name only [M].
   - The plaza drops to the low tier.
@@ -138,7 +165,7 @@ The 3D plaza, behind one function and the handle it returns:
 - **3D portraits** are images rendered once, when the player changes their character, not live 3D [P]. Storing the chosen character needs a new field in the API [I].
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
   - The client shows the 2D plaza when the device has no WebGL2, when the 3D plaza's code fails to load or `createPlaza` rejects, and when its context is lost for good (§ 3.4). A plaza that drew is let go and disposed of.
-  - The 2D plaza is HTML and CSS in the plaza's dusk colors, under its papel picado: the plaza's name, a note that the 3D plaza isn't available on the device, and the tables as big buttons.
+  - The 2D plaza is HTML and CSS in the plaza's dusk colors, under its papel picado: the plaza's name, a note on why it's flat, and the tables as big buttons. The note says the 3D plaza isn't available on the device, or that it's turned off or was too slow, and then "Show the 3D plaza" brings it back.
   - A table opens the same table view as in 3D, with no strip: its panel fills the screen, and there's no plaza to hide. Back returns to the 2D plaza. Every step works by touch, mouse, keyboard and controller.
 
 ## 6. Budgets [P]
