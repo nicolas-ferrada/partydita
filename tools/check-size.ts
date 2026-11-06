@@ -24,3 +24,4 @@ if (report.over > 0) {
 } else {
 	console.log(`\n${formatVerdict(report)}`);
 }
+debugger;
