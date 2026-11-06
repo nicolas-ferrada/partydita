@@ -111,6 +111,7 @@ apps/client         assembles everything: picks the platform, loads the plaza an
   6. `apps/client`
 - Nothing imports `apps/client`, and no package imports a game.
 - Only `packages/plaza` imports Three.js.
+- `packages/protocol` imports only its own files. Its tests (`*.test.ts`) also import `vitest`.
 - A game imports only `@partydita/game-kit`, `@partydita/protocol`, its own files, `svelte` and `svelte/*`. Its tests (`*.test.ts`) also import `vitest`.
 - Only `platform/<id>` imports a platform SDK (Discord, Capacitor, Electron).
 - `apps/client` is the only place that knows the concrete platforms and the list of games.
