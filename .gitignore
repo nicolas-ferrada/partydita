@@ -2,10 +2,14 @@ node_modules/
 dist/
 build/
 coverage/
+# Wrangler's local state and bundles.
+.wrangler/
 *.log
 .env
 .env.*
 !.env.example
+# The test build's settings, which are public.
+!apps/client/.env.test
 .DS_Store
 Thumbs.db
 # Local agent state: worktrees and per-user settings never leave the machine.
