@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isDiscordActivity } from './platform';
+import { isDiscordActivity } from './detect';
 
 const query = (params: Record<string, string>) => new URLSearchParams(params);
 
