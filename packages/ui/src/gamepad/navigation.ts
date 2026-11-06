@@ -34,7 +34,7 @@ export function createGamepadNavigation({
 }: GamepadNavigationOptions): GamepadNavigation {
 	const { document } = window;
 	const root = document.documentElement;
-	const track = createPressTracker();
+	let track = createPressTracker();
 	let frame: number | undefined;
 	let disposed = false;
 
@@ -74,6 +74,9 @@ export function createGamepadNavigation({
 		if (!run && frame !== undefined) {
 			window.cancelAnimationFrame(frame);
 			frame = undefined;
+			// A button held when it stops may be let go and pressed again before it goes on, and that
+			// press must count.
+			track = createPressTracker();
 		}
 	}
 

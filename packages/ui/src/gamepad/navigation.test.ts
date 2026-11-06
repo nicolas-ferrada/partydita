@@ -160,6 +160,21 @@ describe('createGamepadNavigation', () => {
 		expect(page.frames.size).toBe(1);
 	});
 
+	it('counts a press held across a pause, since it may have been let go and pressed again', () => {
+		const page = fakePage();
+		const onAction = vi.fn();
+		start(page, { onAction });
+		const pad = connect(page);
+		pad.buttons[A]!.pressed = true;
+		page.runFrame(0);
+		page.document.visibilityState = 'hidden';
+		page.dispatch('visibilitychange');
+		page.document.visibilityState = 'visible';
+		page.dispatch('visibilitychange');
+		page.runFrame(500);
+		expect(onAction).toHaveBeenCalledTimes(2);
+	});
+
 	it('starts with a gamepad that was connected before it', () => {
 		const page = fakePage();
 		page.pads[0] = fakePad();
