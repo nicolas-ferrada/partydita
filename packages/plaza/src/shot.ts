@@ -64,6 +64,28 @@ export function fit(ref: Shot, refAspect: number, aspect: number, maxFov: number
 	return { ...ref, fov, dist };
 }
 
+/**
+ * The shot `k` of the way from `a` to `b`, 0 being `a` and 1 being `b`. It goes around the short
+ * way, and the camera stays aimed at a target moving between theirs.
+ */
+export function mixShots(a: Shot, b: Shot, k: number): Shot {
+	const mix = (from: number, to: number): number => from + (to - from) * k;
+	const turn = b.az - a.az;
+	const shortTurn = turn - 360 * Math.floor((turn + 180) / 360);
+	return {
+		az: a.az + shortTurn * k,
+		el: mix(a.el, b.el),
+		dist: mix(a.dist, b.dist),
+		fov: mix(a.fov, b.fov),
+		target: {
+			x: mix(a.target.x, b.target.x),
+			y: mix(a.target.y, b.target.y),
+			z: mix(a.target.z, b.target.z),
+		},
+		shift: [mix(a.shift[0], b.shift[0]), mix(a.shift[1], b.shift[1])],
+	};
+}
+
 /** Points the camera for a shot on a screen of `aspect`. */
 export function applyShot(camera: PerspectiveCamera, shot: Shot, aspect: number): void {
 	const { x, y, z } = cameraPosition(shot);
