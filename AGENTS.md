@@ -120,7 +120,7 @@ Node 24 (`.nvmrc`) and npm, from the repo root:
 
 ```sh
 npm install     # once per clone, and whenever a package.json changes
-npm test        # every check, stopping at the first failure: types, svelte-check, lint, formatting, unit tests
+npm test        # every check, stopping at the first failure: layers, types, svelte-check, lint, formatting, unit tests
 npm run dev     # the client with hot reload; add -- --host to open it from a phone on the same network
 npm run build   # the client's production build, in apps/client/dist
 ```
