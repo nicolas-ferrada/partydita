@@ -145,9 +145,11 @@
 		filter: drop-shadow(0 4px 0 #1d1440);
 	}
 
+	/* Lines of even length where the browser can, rather than one word left alone on the last. */
 	.note {
 		max-width: 32ch;
 		opacity: 0.85;
+		text-wrap: balance;
 	}
 
 	h2 {
