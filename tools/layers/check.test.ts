@@ -45,9 +45,7 @@ describe('the layer order', () => {
 	});
 
 	it('fails a relative path that lands in a layer above', () => {
-		expect(broken('packages/protocol/src/index.ts', '../../core/src/clamp.ts')).toEqual([
-			'layer-order',
-		]);
+		expect(broken('packages/core/src/index.ts', '../../ui/src/button.ts')).toEqual(['layer-order']);
 	});
 
 	it('passes imports from every layer below', () => {
@@ -139,6 +137,82 @@ describe('platform SDKs', () => {
 		expect(problems('packages/core/src/x.ts', '@capacitor-community/x', 'electron-store')).toEqual(
 			[],
 		);
+	});
+});
+
+const PROTOCOL_IMPORTS =
+	'packages/protocol imports only its own files, and its tests (*.test.ts) also vitest';
+
+describe('protocol', () => {
+	it('fails importing an npm module', () => {
+		expect(problems('packages/protocol/src/index.ts', 'zod')).toEqual([
+			`packages/protocol/src/index.ts:1: 'zod' breaks a layer rule: ${PROTOCOL_IMPORTS}`,
+		]);
+		expect(broken('packages/protocol/src/messages.ts', 'svelte/store')).toEqual([
+			'protocol-imports',
+		]);
+		expect(broken('packages/protocol/src/messages.ts', 'node:util')).toEqual(['protocol-imports']);
+		expect(broken('packages/protocol/src/messages.ts', 'three')).toEqual([
+			'three',
+			'protocol-imports',
+		]);
+	});
+
+	it('fails importing a workspace package, by name or by path', () => {
+		expect(problems('packages/protocol/src/index.ts', '@partydita/core')).toEqual([
+			`packages/protocol/src/index.ts:1: '@partydita/core' breaks a layer rule: ${LAYER_ORDER}`,
+			`packages/protocol/src/index.ts:1: '@partydita/core' breaks a layer rule: ${PROTOCOL_IMPORTS}`,
+		]);
+		expect(broken('packages/protocol/src/index.ts', '../../core/src/clamp.ts')).toEqual([
+			'layer-order',
+			'protocol-imports',
+		]);
+	});
+
+	it('fails importing a path outside every package', () => {
+		expect(broken('packages/protocol/src/index.ts', '../../../tools/x.ts')).toEqual([
+			'protocol-imports',
+		]);
+		expect(broken('packages/protocol/src/index.ts', '/src/x.ts')).toEqual(['protocol-imports']);
+	});
+
+	it('fails importing vitest outside a test file', () => {
+		expect(problems('packages/protocol/src/index.ts', 'vitest')).toEqual([
+			`packages/protocol/src/index.ts:1: 'vitest' breaks a layer rule: ${PROTOCOL_IMPORTS}`,
+		]);
+		expect(broken('packages/protocol/src/test-helpers.ts', 'vitest')).toEqual(['protocol-imports']);
+	});
+
+	it('fails in a test file importing anything but vitest and its own files', () => {
+		expect(broken('packages/protocol/src/x.test.ts', 'zod')).toEqual(['protocol-imports']);
+		expect(broken('packages/protocol/src/x.test.ts', 'vitest-canvas-mock')).toEqual([
+			'protocol-imports',
+		]);
+		expect(broken('packages/protocol/src/x.test.ts', '@partydita/core')).toEqual([
+			'layer-order',
+			'protocol-imports',
+		]);
+	});
+
+	it('passes importing vitest and its own files in a test file', () => {
+		expect(problems('packages/protocol/src/messages.test.ts', 'vitest', './messages.ts')).toEqual(
+			[],
+		);
+	});
+
+	it('passes importing its own files, by path or by name', () => {
+		expect(
+			problems(
+				'packages/protocol/src/index.ts',
+				'./messages.ts',
+				'../src/errors/codes.ts',
+				'@partydita/protocol/src/x.ts',
+			),
+		).toEqual([]);
+	});
+
+	it("doesn't hold the other packages to it", () => {
+		expect(problems('packages/core/src/x.ts', 'zod', '@partydita/protocol')).toEqual([]);
 	});
 });
 

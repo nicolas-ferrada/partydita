@@ -15,6 +15,7 @@ const CLIENT = 'apps/client';
 const GAMES = 'games/*';
 const PLATFORMS = 'platform/*';
 const PLAZA = 'packages/plaza';
+const PROTOCOL = 'packages/protocol';
 const THREE = 'three';
 
 /** The platform SDKs, which only a platform imports. */
@@ -26,11 +27,17 @@ const PLATFORM_SDKS = ['@discord/embedded-app-sdk', '@capacitor/*', 'electron'];
  */
 const GAME_IMPORTS = ['@partydita/game-kit', '@partydita/protocol', 'svelte'];
 
-/** What a game's tests import besides. */
-const GAME_TEST_IMPORTS = ['vitest'];
+/** What the tests of a game or of protocol import besides. */
+const TEST_IMPORTS = ['vitest'];
 const TEST_FILE = /\.test\.ts$/;
 
-export type RuleId = 'layer-order' | 'three' | 'platform-sdk' | 'game-imports' | 'client-and-games';
+export type RuleId =
+	| 'layer-order'
+	| 'three'
+	| 'platform-sdk'
+	| 'protocol-imports'
+	| 'game-imports'
+	| 'client-and-games';
 
 interface Rule {
 	/** The rule, as an error states it. */
@@ -63,11 +70,19 @@ export const RULES: Readonly<Record<RuleId, Rule>> = {
 			to.kind === 'module' &&
 			PLATFORM_SDKS.some((sdk) => matches(to.name, sdk)),
 	},
+	'protocol-imports': {
+		text: `${PROTOCOL} imports only its own files, and its tests (*.test.ts) also ${TEST_IMPORTS.join(', ')}`,
+		breaks: (from, to, file) => {
+			if (from !== PROTOCOL) return false;
+			const allowed = TEST_FILE.test(file) ? TEST_IMPORTS : [];
+			return to.kind === 'outside' || !allowed.some((name) => matches(to.name, name));
+		},
+	},
 	'game-imports': {
-		text: `a game imports only ${GAME_IMPORTS.join(', ')} and its own files, and its tests (*.test.ts) also ${GAME_TEST_IMPORTS.join(', ')}`,
+		text: `a game imports only ${GAME_IMPORTS.join(', ')} and its own files, and its tests (*.test.ts) also ${TEST_IMPORTS.join(', ')}`,
 		breaks: (from, to, file) => {
 			if (!matches(from, GAMES)) return false;
-			const allowed = TEST_FILE.test(file) ? [...GAME_IMPORTS, ...GAME_TEST_IMPORTS] : GAME_IMPORTS;
+			const allowed = TEST_FILE.test(file) ? [...GAME_IMPORTS, ...TEST_IMPORTS] : GAME_IMPORTS;
 			return to.kind === 'outside' || !allowed.some((name) => matches(to.name, name));
 		},
 	},
