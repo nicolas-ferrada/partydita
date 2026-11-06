@@ -18,7 +18,8 @@
 		"check:svelte": "npm run check:svelte --workspaces --if-present",
 		"lint": "eslint .",
 		"format": "prettier --write .",
-		"format:check": "prettier --check ."
+		"format:check": "prettier --check .",
+		"test:unit": "vitest run"
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
@@ -28,6 +29,7 @@
 		"prettier-plugin-svelte": "^4.1.1",
 		"svelte-check": "^4.7.8",
 		"typescript": "~6.0.3",
-		"typescript-eslint": "^8.72.1"
+		"typescript-eslint": "^8.72.1",
+		"vitest": "^5.1.0"
 	}
 }
