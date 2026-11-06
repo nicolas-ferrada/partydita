@@ -45,3 +45,5 @@ When something flashy clashes with running on more devices, running wins. The fl
 - **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
 - **The rules are the same on every platform.**
 - **The UI is in English and Spanish.**
+  - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.
+  - The player can switch it at any time, and the device remembers the pick.
