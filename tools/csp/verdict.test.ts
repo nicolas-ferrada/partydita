@@ -11,11 +11,22 @@ import {
 
 const clean: LoadReport = {
 	name: 'Desktop browser',
+	plaza: '3d',
 	firstScreenMs: 84.4,
 	plazaMs: 912.6,
+	plazaFiles: null,
 	violations: [],
 	consoleErrors: [],
 	uncaught: [],
+};
+
+// A load of the 2D plaza that requested none of the 3D plaza's files.
+const flat: LoadReport = {
+	...clean,
+	name: 'Phone without WebGL2',
+	plaza: '2d',
+	plazaMs: 120.2,
+	plazaFiles: [],
 };
 
 const inlineScript = 'script-src-elem blocked inline at http://127.0.0.1:5000/:9';
@@ -114,6 +125,15 @@ describe('passed', () => {
 		expect(passed({ ...clean, consoleErrors: ['Failed to load resource: 404'] })).toBe(false);
 		expect(passed({ ...clean, uncaught: ['TypeError: x is undefined'] })).toBe(false);
 	});
+
+	it("passes a load of the 2D plaza that requested none of the 3D plaza's files", () => {
+		expect(passed(flat)).toBe(true);
+		expect(passed({ ...flat, plazaFiles: null })).toBe(true);
+	});
+
+	it("fails a load of the 2D plaza that requested a file of the 3D plaza's", () => {
+		expect(passed({ ...flat, plazaFiles: ['assets/plaza.js'] })).toBe(false);
+	});
 });
 
 describe('formatLoad', () => {
@@ -141,6 +161,19 @@ describe('formatLoad', () => {
 		]);
 	});
 
+	it("gives the time to the 2D plaza, and whether the 3D plaza's files were checked", () => {
+		expect(formatLoad(flat)).toEqual([
+			"Phone without WebGL2: first screen in 84 ms, the 2D plaza in 120 ms, none of the 3D plaza's files requested",
+		]);
+		expect(formatLoad({ ...flat, plazaFiles: null })).toEqual([
+			"Phone without WebGL2: first screen in 84 ms, the 2D plaza in 120 ms, the 3D plaza's files unknown and unchecked",
+		]);
+		expect(formatLoad({ ...flat, plazaMs: null, plazaFiles: ['assets/plaza.js'] })).toEqual([
+			'Phone without WebGL2: first screen in 84 ms, the 2D plaza never showed',
+			"  the 3D plaza's file requested: assets/plaza.js",
+		]);
+	});
+
 	it("indents a problem's further lines, such as a stack, below its first", () => {
 		const stack = 'Error: on purpose\n    at http://127.0.0.1:5000/assets/index.js:1:200';
 		expect(formatLoad({ ...clean, uncaught: [stack] })).toEqual([
@@ -154,7 +187,7 @@ describe('formatLoad', () => {
 describe('formatVerdict', () => {
 	it('says every load passed', () => {
 		expect(formatVerdict([clean, { ...clean, name: 'Phone in Discord' }])).toBe(
-			"All 2 loads showed the first screen and drew the plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+			"All 2 loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 

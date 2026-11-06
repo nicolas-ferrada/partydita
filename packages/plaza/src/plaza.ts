@@ -1,11 +1,13 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
-// player's walking, the loop that draws it, and freeing all of it again.
+// player's walking, the loop that draws it, the watch on its WebGL context, and freeing all of it
+// again.
 import type { Device } from '@partydita/core';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { createClock } from './clock';
+import { watchContextLoss } from './contextLoss';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
@@ -81,6 +83,12 @@ export interface Plaza {
 	 * view. At a table, taps do nothing.
 	 */
 	onTableTap(listener: (table: TableId) => void): () => void;
+	/**
+	 * Calls `listener` once the WebGL context is lost for good: lost, and not restored within a
+	 * grace period while the page shows. At once if it is already. The plaza can't draw again then,
+	 * and is to be disposed of. A context restored in time draws the plaza again as it was.
+	 */
+	onLost(listener: () => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -106,10 +114,24 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const canvas = renderer.domElement;
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
+	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
+	// state again. Lost for good, the plaza only says so.
+	const lost = createListeners<void>();
+	let lostForGood = false;
+	const stopWatching = watchContextLoss(
+		{ canvas, document: options.window.document, timers: options.window },
+		() => {
+			lostForGood = true;
+			lost.emit();
+		},
+	);
 	let disposed = false;
 	const free = (): void => {
 		disposed = true;
 		stopWalking?.();
+		// Before the context is let go below, which the watch would take for a loss.
+		stopWatching();
+		lost.clear();
 		disposeScene(scene);
 		renderer.dispose();
 		renderer.forceContextLoss();
@@ -281,6 +303,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				return nearTable.add(listener);
 			},
 			onTableTap: (listener) => tableTaps.add(listener),
+			onLost: (listener) => {
+				if (!lostForGood) return lost.add(listener);
+				listener();
+				return () => {};
+			},
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();

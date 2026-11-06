@@ -1,4 +1,4 @@
-// The plaza's tables as the screens name them, each after its game.
+// The plaza's tables as the screens name and list them, each after its game.
 import type { MessageKey } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 
@@ -8,3 +8,6 @@ export const TABLE_NAMES = {
 	trivia: 'table.trivia',
 	twentyOne: 'table.twentyOne',
 } as const satisfies Record<TableId, MessageKey>;
+
+/** Every table, in the order the screens list them. */
+export const TABLES = Object.keys(TABLE_NAMES) as readonly TableId[];

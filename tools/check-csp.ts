@@ -1,6 +1,7 @@
 // The CSP check: fails if the client's build, served under Discord's CSP, reports a violation, a
 // console error or an uncaught exception in headless Chromium, or doesn't show its first screen and
-// draw the plaza's first frame.
+// its plaza: the 3D plaza's first frame, or with WebGL2 off, the 2D plaza, with none of the 3D one's
+// files requested.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -10,11 +11,14 @@ import { serve } from './csp/serve.ts';
 import { servedPolicyProblem } from './csp/served.ts';
 import { formatLoad, formatVerdict, passed } from './csp/verdict.ts';
 import { readBuild } from './size/build.ts';
+import { PAGE, PLAZA } from './size/client.ts';
+import { entryFiles, lazyFiles } from './size/entry.ts';
 
 // An element of the app's first screen: a load has rendered once it's visible.
 const FIRST_SCREEN = 'h1';
-// The plaza's host says how the plaza is going: drawn once it has drawn its first frame, or failed.
-const PLAZA = { drawn: '[data-plaza="drawn"]', failed: '[data-plaza="failed"]' };
+// The plaza's host says how the plaza is going: drawn once the 3D plaza has drawn its first frame,
+// or 2d once the 2D plaza shows.
+const PLAZA_SHOWN = { '3d': '[data-plaza="drawn"]', '2d': '[data-plaza="2d"]' };
 
 // Discord opens an Activity with query parameters of its own. The names are Discord's, the values
 // made up: the app must start whatever they are.
@@ -24,21 +28,34 @@ const DISCORD_MOBILE = new URLSearchParams({
 	platform: 'mobile',
 });
 
+const PHONE = {
+	viewport: { width: 390, height: 844 },
+	deviceScaleFactor: 3,
+	isMobile: true,
+	hasTouch: true,
+};
+
 const LOADS: readonly Load[] = [
 	{
 		name: 'Desktop browser (1280x720)',
 		path: '/',
 		device: { viewport: { width: 1280, height: 720 } },
+		plaza: '3d',
 	},
 	{
 		name: "Phone in Discord (390x844, DPR 3, touch, Discord's query)",
 		path: `/?${DISCORD_MOBILE}`,
-		device: {
-			viewport: { width: 390, height: 844 },
-			deviceScaleFactor: 3,
-			isMobile: true,
-			hasTouch: true,
-		},
+		device: PHONE,
+		plaza: '3d',
+	},
+	// WebGL2 alone is turned off, as on a device with only the first WebGL: the 3D plaza needs the
+	// second.
+	{
+		name: "Phone in Discord without WebGL2 (390x844, DPR 3, touch, Discord's query)",
+		path: `/?${DISCORD_MOBILE}`,
+		device: PHONE,
+		plaza: '2d',
+		browserArgs: ['--disable-webgl2'],
 	},
 ];
 
@@ -54,11 +71,12 @@ async function main(): Promise<boolean> {
 /** Builds the client and serves it on a local port, under Discord's CSP. */
 async function checkBuild(channel: string | undefined): Promise<boolean> {
 	console.log('Building the client...');
-	const { files } = readBuild(resolve(import.meta.dirname, '..'));
+	const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
+	const plazaFiles = lazyFiles(manifest, PLAZA, entryFiles(manifest, PAGE));
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
 		console.log(`Serving it under Discord's CSP: ${DISCORD_CSP_HEADER}\n`);
-		return await judgeLoads(server.url, channel);
+		return await judgeLoads(server.url, channel, plazaFiles);
 	} finally {
 		await server.close();
 	}
@@ -78,14 +96,23 @@ async function checkDeployed(url: string, channel: string | undefined): Promise<
 		return false;
 	}
 	console.log(`It's served under Discord's CSP: ${DISCORD_CSP_HEADER}\n`);
-	return judgeLoads(origin, channel);
+	// A deployed build doesn't serve its manifest, so which files are the 3D plaza's isn't known.
+	return judgeLoads(origin, channel, undefined);
 }
 
-/** Opens the page once per load, and prints what each one reported and the verdict. */
-async function judgeLoads(origin: string, channel: string | undefined): Promise<boolean> {
+/**
+ * Opens the page once per load, and prints what each one reported and the verdict. `plazaFiles`
+ * are the 3D plaza's, where they're known.
+ */
+async function judgeLoads(
+	origin: string,
+	channel: string | undefined,
+	plazaFiles: readonly string[] | undefined,
+): Promise<boolean> {
 	const reports = await runLoads(origin, LOADS, {
 		firstScreen: FIRST_SCREEN,
-		plaza: PLAZA,
+		plaza: PLAZA_SHOWN,
+		plazaFiles,
 		channel,
 	});
 	for (const report of reports) for (const line of formatLoad(report)) console.log(line);

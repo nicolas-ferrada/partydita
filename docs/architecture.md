@@ -102,13 +102,17 @@ The 3D plaza, behind one function and the handle it returns:
   - On a screen as wide as 16:10 or wider, it frames as the overview does. On a narrower one, it opens its field of view, up to a limit, from the same distance, and keeps its top edge where the overview's is: the extra height shows the plaza's floor rather than sky, and the player stays big enough to see on a phone in portrait.
   - It rests on the overview and moves only as far as keeps the player within a slack around the middle of the screen. It keeps its view within a margin of the walkable ground, unless the player would otherwise near the screen's edge: the player always comes first.
   - It eases after where it should look on a critically damped blend, so it never jumps or overshoots. A screen of a new shape is framed at once.
+- **A lost WebGL context:** the plaza lets the browser restore it, and draws nothing while it's lost.
+  - Restored, three.js builds its GPU state again, and the plaza goes on as it was, textures and all [M: headless Chromium, with `WEBGL_lose_context`].
+  - Not restored within a short grace period (`RESTORE_GRACE_MS`), it's lost for good: `onLost(listener)` tells it, once, or at once when it already is, and the plaza can't draw again. The grace period runs only while the page shows, because a phone may drop a hidden page's context and restore it only once the page shows again.
 - **`stats()`:** the frames drawn since it was created, and in the last second, and the screen's refresh rate as measured.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 
 ## 4. Loading
 
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
-2. **The plaza:** its code downloads once the first screen is painted, and its textures (the facades, the logo and the Impostor's baked light) after the plaza's own first frame. Until then, the first screen says it's loading. The client marks the plaza's host with how it's going (`data-plaza`: loading, drawn or failed), which the CSP check waits for.
+2. **The plaza:** its code downloads once the first screen is painted, and its textures (the facades, the logo and the Impostor's baked light) after the plaza's own first frame. Until then, the first screen says it's loading. The client marks the plaza's host with how it's going (`data-plaza`: loading, drawn, or 2d once the 2D plaza shows), which the CSP check waits for.
+   - Before fetching the code, the client asks a canvas of its own for a WebGL2 context, and lets it go at once. It asks after the first paint, which creating a context could hold up. Without WebGL2, the code is never fetched, and the 2D plaza shows (§ 5).
 3. **Each game:** loads when its table opens.
 
 ## 5. Quality and fallback
@@ -132,7 +136,10 @@ The 3D plaza, behind one function and the handle it returns:
   - The plaza drops to the low tier.
   - The player gets a one-time, dismissible notice with the platform's hardware acceleration help (§ 3.1).
 - **3D portraits** are images rendered once, when the player changes their character, not live 3D [P]. Storing the chosen character needs a new field in the API [I].
-- **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working.
+- **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
+  - The client shows the 2D plaza when the device has no WebGL2, when the 3D plaza's code fails to load or `createPlaza` rejects, and when its context is lost for good (§ 3.4). A plaza that drew is let go and disposed of.
+  - The 2D plaza is HTML and CSS in the plaza's dusk colors, under its papel picado: the plaza's name, a note that the 3D plaza isn't available on the device, and the tables as big buttons.
+  - A table opens the same table view as in 3D, with no strip: its panel fills the screen, and there's no plaza to hide. Back returns to the 2D plaza. Every step works by touch, mouse, keyboard and controller.
 
 ## 6. Budgets [P]
 

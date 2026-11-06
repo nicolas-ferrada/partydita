@@ -26,6 +26,7 @@ function fakePlaza() {
 				tap = () => {};
 			};
 		},
+		onLost: () => () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {

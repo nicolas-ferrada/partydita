@@ -2,12 +2,14 @@
 	// The first screen: the app's name, where it runs, the language switch and the build's commit,
 	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, or hides, and the table's panel takes the rest.
+	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, the
+	// 2D one fills the screen instead, and a table's panel all of it.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import type { TableId } from '@partydita/plaza';
 	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
+	import Plaza2D from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
@@ -48,6 +50,9 @@
 
 	let plaza = $state.raw<PlazaState>({ kind: 'loading' });
 	const drawn = $derived(plaza.kind === 'drawn');
+	const flat = $derived(plaza.kind === '2d');
+	// The bar's height, which the 2D plaza leaves as sky.
+	let barHeight = $state(0);
 
 	const viewState = $derived(fromStore(views));
 	const view = $derived(viewState.current.view);
@@ -64,6 +69,9 @@
 	const attachPlaza = (host: HTMLElement) => {
 		let disconnect: (() => void) | undefined;
 		const close = loadPlaza(host, plazaLoader, (state) => {
+			// A plaza that drew may fall back to the 2D one, and is let go first.
+			disconnect?.();
+			disconnect = undefined;
 			plaza = state;
 			if (state.kind === 'drawn') disconnect = views.connect(state.plaza);
 		});
@@ -85,14 +93,19 @@
 	};
 </script>
 
-<!-- data-plaza says how the plaza is going: loading, drawn or failed. -->
+<!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
 	class={{ plaza: true, strip: atTable, stowed: plazaHidden }}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
 
-<main class={{ over: drawn, away: atTable }} inert={atTable} {@attach giveUpFocus(atTable)}>
+<main
+	class={{ over: drawn || flat, away: atTable }}
+	inert={atTable}
+	bind:clientHeight={barHeight}
+	{@attach giveUpFocus(atTable)}
+>
 	<h1>{i18n.t('app.name')}</h1>
 	<div class="about">
 		<p>{runningIn}</p>
@@ -107,10 +120,8 @@
 				{/await}
 			</p>
 		{/if}
-		{#if plaza.kind !== 'drawn'}
-			<p role="status">
-				{i18n.t(plaza.kind === 'loading' ? 'plaza.loading' : 'plaza.failed')}
-			</p>
+		{#if plaza.kind === 'loading'}
+			<p role="status">{i18n.t('plaza.loading')}</p>
 		{/if}
 	</div>
 	<div class="language">
@@ -118,6 +129,12 @@
 	</div>
 	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
+
+{#if flat}
+	<div class="flat" inert={atTable} {@attach giveUpFocus(atTable)}>
+		<Plaza2D {i18n} bar={barHeight} onSit={views.sit} />
+	</div>
+{/if}
 
 {#if drawn && !atTable && near}
 	<div class="sit">
@@ -184,7 +201,9 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, and hidden it rises out of sight, its canvas kept. */
+	   to the strip, over the table's panel, and hidden it rises out of sight, its canvas kept. While
+	   its WebGL context is lost, the canvas is clear, and the plaza's ink shows through it rather
+	   than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
@@ -192,6 +211,7 @@
 		right: 0;
 		left: 0;
 		height: 100%;
+		background: rgb(29 20 64);
 		transition:
 			height var(--move),
 			transform var(--move),
@@ -302,6 +322,14 @@
 
 	main.over .build {
 		grid-column: 1;
+	}
+
+	/* The 2D plaza fills the screen under the bar, as the 3D one does, and scrolls where it doesn't
+	   fit. A table's panel covers it. */
+	.flat {
+		position: fixed;
+		inset: 0;
+		overflow-y: auto;
 	}
 
 	/* Near a table, the way to sit at it for a finger, a mouse or a focus. Over the test build's
