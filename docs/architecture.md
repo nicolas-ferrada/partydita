@@ -113,6 +113,11 @@ The 3D plaza, behind one function and the handle it returns:
   - `setQuality(setting)` draws at another setting from now on. A fixed tier starts at its sharpest; automatic goes on from where it is.
   - `capTier(tier | null)` holds the plaza at or below a tier, moving there at once, until it's called with null: for a device running hot. After that, the governor climbs back only with headroom.
   - `onTooSlow(listener)` tells, once, that even the low tier at 1× can't hold 30 fps in the plaza view. The plaza goes on drawing until it's stopped: hiding it is the client's. Shown again, it never says so again.
+- **`software`:** whether the device draws the plaza without its graphics card, on the CPU (§ 5). The plaza tells it two ways:
+  - before it creates its own context, it asks a canvas of its own for a WebGL2 context with `failIfMajorPerformanceCaveat`, and lets it go at once: a browser that refuses it draws on the CPU;
+  - then it matches its renderer's name, the graphics card's own where the browser tells it, against the renderers known to draw on the CPU (SwiftShader, Microsoft Basic Render Driver, llvmpipe, softpipe, Software Rasterizer, Mesa OffScreen, GDI Generic, Apple Software Renderer).
+
+  The plaza only reports it, and logs nothing about the renderer.
 - **`stats()`:** the frames drawn since it was created, and in the last second, the screen's refresh rate as measured, and the tier and the pixel ratio it draws at.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 
@@ -165,10 +170,15 @@ The 3D plaza, behind one function and the handle it returns:
     Rendering every n-th refresh keeps frames at even intervals, while skipping an uneven share of refreshes shows as stutter [I];
   - the refresh rate is the median of the recent intervals between refreshes. A measured rate wobbles around the screen's, so two rates within 1 fps of being equally close count as a tie: otherwise a 144 Hz screen would flip between 72 and 48 fps;
   - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord].
-- **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
-  - It's detected by the renderer's name (SwiftShader, Microsoft Basic Render Driver, llvmpipe…) and by asking for a context with `failIfMajorPerformanceCaveat`. Both checks are needed: locally, Chrome's SwiftShader was caught by its name only [M].
-  - The plaza drops to the low tier.
-  - The player gets a one-time, dismissible notice with the platform's hardware acceleration help (§ 3.1).
+- **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off):
+  - It's detected by the renderer's name (SwiftShader, Microsoft Basic Render Driver, llvmpipe…) and by asking for a context with `failIfMajorPerformanceCaveat`, and the plaza reports it (`software`, § 3.4). Both checks are needed: Chrome's SwiftShader is caught by its name only [M: locally, and in headless Chromium].
+  - The plaza drops to the low tier [P].
+  - The player gets a one-time, dismissible notice with the platform's hardware acceleration help (§ 3.1), so it names Discord's steps in Discord and the browser's in a browser [M: headless Chromium]:
+    - It shows over the plaza view, under the screen's bar, once the plaza has drawn. At a table it hides, since it would cover the strip, and it shows again back in the plaza until it's dismissed.
+    - It never takes the focus, and screen readers read it as a status.
+    - Only its button dismisses it, by touch, mouse, Enter, Space or a controller's A. Escape and B go back elsewhere, and a notice shown once mustn't go for good on a key pressed for something else.
+    - Dismissed, it's remembered on the device through the platform's storage, and never shows again there. Where the device can't store it, it's dismissed until the page loads again.
+  - The CSP check draws the 3D plaza with SwiftShader, whatever the machine has, and fails without the notice.
 - **3D portraits** are images rendered once, when the player changes their character, not live 3D [P]. Storing the chosen character needs a new field in the API [I].
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
   - The client shows the 2D plaza when the device has no WebGL2, when the 3D plaza's code fails to load or `createPlaza` rejects, and when its context is lost for good (§ 3.4). A plaza that drew is let go and disposed of.
