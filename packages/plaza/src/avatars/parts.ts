@@ -134,6 +134,11 @@ interface AccessorySpec {
 	readonly geometry: (detail: Detail) => THREE.BufferGeometry;
 	readonly colors: (accent: string) => readonly [string, string, string];
 	readonly doubleSided?: boolean;
+	/**
+	 * A brim that shades the face casts a shadow. Smaller accessories don't: the shadow map can't
+	 * show theirs, and each caster is one more draw.
+	 */
+	readonly brim?: boolean;
 }
 
 /** Each accessory, in its avatar's body frame, and how its colors follow from its accent. */
@@ -167,6 +172,7 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 				piece(sphere(0.03, 8, 6), 0, 0.82, 0, { slot: 2 }),
 			]),
 		colors: (c) => [c, shade(c, 0.12), shade(c, 0.2)],
+		brim: true,
 	},
 	tophat: {
 		geometry: (detail) =>
@@ -181,6 +187,7 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 				new THREE.Matrix4().makeRotationZ(0.14),
 			),
 		colors: (c) => [c, shade(c, 0.1), c],
+		brim: true,
 	},
 	straw: {
 		geometry: (detail) =>
@@ -196,6 +203,7 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 				),
 			]),
 		colors: (c) => [c, tint(c, 0.08), c],
+		brim: true,
 	},
 	headphones: {
 		geometry: () =>
@@ -347,7 +355,8 @@ export const PARTS: readonly PartSpec[] = [
 		perAvatar: 2,
 		look: 'toon',
 		outline: true,
-		castShadow: true,
+		// Under the body, whose shadow covers theirs.
+		castShadow: false,
 		wornBy: all,
 		colors: bodyColors,
 		geometry: (detail) =>
@@ -475,7 +484,7 @@ export const PARTS: readonly PartSpec[] = [
 		perAvatar: 1,
 		look: ACCESSORY[accessory].doubleSided ? 'toonDoubleSided' : 'toon',
 		outline: true,
-		castShadow: false,
+		castShadow: ACCESSORY[accessory].brim === true,
 		wornBy: (d) => d.accessory === accessory,
 		colors: (d) => ACCESSORY[accessory].colors(d.accent),
 		geometry: (detail) => ACCESSORY[accessory].geometry(detail),
