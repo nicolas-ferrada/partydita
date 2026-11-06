@@ -39,7 +39,9 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
 - **On-screen keyboard,** for the Steam Deck controller.
-- **Thermal state,** to lower the quality: Discord reports it on Android.
+- **Thermal state,** to lower the quality (§ 5): nominal, fair, serious or critical, as a store that tells it now and on every change. It is unknown until the platform reports one, and whenever it reports one the app doesn't know.
+  - Discord's mobile app reports it, on Android and iOS, with its SDK's `THERMAL_STATE_UPDATE` event. The event needs no authorization, so the platform subscribes once the SDK is ready, before sign-in. If subscribing fails, the state stays unknown.
+  - A browser has no thermal state: on the web it is unavailable.
 - **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.
 - **Purchases,** later.
 
