@@ -156,12 +156,16 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
 
 ## Workflow
 
+- **Thresholds.** The work is grouped into thresholds, each a GitHub milestone with its tickets and one threshold issue (`.github/ISSUE_TEMPLATE/threshold.md`).
+  - The agent works through a threshold's tickets on its own, merging each PR when it's ready.
+  - It then **stops** and fills in the threshold issue: where to test and the manual-test checklist.
+  - The founder tests by hand. The next threshold starts only once that issue says it passed; each bug found gets its own issue and is fixed first.
 - **Branches:** one per ticket (`type/short-subject`), in its own worktree. Nothing goes straight to `main`.
-- **One ticket per PR.** The PR says:
+- **One ticket per PR.** The PR follows `.github/pull_request_template.md`, which mirrors the task issue:
   - what changes and why;
-  - how it was tested;
-  - what wasn't tested;
-  - and carries `Closes #N`.
+  - the acceptance criteria, each one ticked or explained;
+  - how it was tested, and what wasn't;
+  - and `Closes #N`.
 - **Commits:**
   - The PR title and the commits follow Conventional Commits (`type(scope): subject`).
   - One commit is one logical change.
@@ -173,7 +177,12 @@ SOLID where it pays, KISS everywhere else, and DRY for knowledge. In this repo t
 
   Always with a merge commit, never squash. The founder can review any PR.
 - **What's outside the ticket isn't fixed in passing:** it goes into an issue, and the work goes on.
-- **Issues** have Context, What, Acceptance criteria and Out of scope.
+- **Issues** use the templates in `.github/ISSUE_TEMPLATE/`:
+  - **task:** context, what, acceptance criteria, how to verify, out of scope;
+  - **bug:** what happened, where, steps, and its acceptance criteria;
+  - **threshold:** the manual-test stop.
+
+  Acceptance criteria are checkable statements, each true or false when the work is done.
 - **Reviews:** § Codex review.
 
 ## Codex review
