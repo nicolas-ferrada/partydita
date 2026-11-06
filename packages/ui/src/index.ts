@@ -1,8 +1,9 @@
-// What every screen shares: its look, the state it reads, and the gamepad driving its controls.
+// What every screen shares: its look, the state it reads, and the gamepad and keys driving it.
 export {
 	createGamepadNavigation,
 	type GamepadNavigation,
 	type GamepadNavigationOptions,
 } from './gamepad/navigation';
 export { createI18n, type I18n } from './i18n.svelte';
+export { createKeyActions, type KeyActions, type KeyActionsOptions } from './keys';
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
