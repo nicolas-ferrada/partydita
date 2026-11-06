@@ -1,6 +1,7 @@
 // The Platform interface: what each platform offers the app, each capability present or unavailable.
 import type { Capability, Unavailable } from './capability';
 import type { MessageKey } from './i18n/messages';
+import type { Thermal } from './thermal';
 
 /** The kind of device, as a platform that knows it reports it. */
 export type Device = 'desktop' | 'mobile';
@@ -45,6 +46,6 @@ export interface Platform {
 	/** An on-screen keyboard, for a controller with no keys. */
 	readonly keyboard: Unavailable;
 	/** The device's thermal state, to lower the quality when it runs hot. */
-	readonly thermal: Unavailable;
+	readonly thermal: Capability<Thermal>;
 	readonly purchases: Unavailable;
 }
