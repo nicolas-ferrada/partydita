@@ -75,7 +75,11 @@ A game declares:
   - fewer visible avatars.
 - **During a game:**
   - with the strip visible, a gentle idle animation keeps it alive, rendered at a capped rate: 30 fps on phones, 60 on PC [P]. It never looks frozen;
-  - a cap is the largest whole divisor of the screen's refresh rate that doesn't exceed the target: 72 fps on a 144 Hz screen, 60 on 120 Hz, 45 on 90 Hz, and 30 or 60 on 60 Hz. Frames then come at even intervals; skipping an uneven share of refreshes shows as stutter [I];
+  - a cap is the screen's refresh rate divided by the whole number that brings it closest to the target, with ties going to the higher rate:
+    - on phones (target 30), 30 fps on 60, 90 and 120 Hz screens;
+    - on PC (target 60), 60 fps on 60 and 120 Hz, 72 on 144 Hz, and 55 on 165 Hz.
+
+    Rendering every n-th refresh keeps frames at even intervals, while skipping an uneven share of refreshes shows as stutter [I];
   - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord];
   - if even the low tier can't hold 30 fps, the plaza hides itself, and the player can show it again [P].
 - **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
