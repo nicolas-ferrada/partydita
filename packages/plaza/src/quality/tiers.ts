@@ -1,0 +1,58 @@
+// The plaza's quality tiers, the one place their values live: how sharp each draws, and which of
+// the shadows, the ink outlines and the avatars it keeps.
+import type { Device } from '@partydita/core';
+
+export type Tier = 'high' | 'medium' | 'low';
+
+/** The tiers, best first: the order the governor steps down through. */
+export const TIER_ORDER: readonly Tier[] = ['high', 'medium', 'low'];
+
+export interface TierSettings {
+	/**
+	 * The pixel ratios it draws at, never above the screen's own: from the sharpest, where it
+	 * starts, down to the least sharp, before the next tier takes over.
+	 */
+	readonly pixelRatio: { readonly most: number; readonly least: number };
+	/** The sun's shadow. */
+	readonly shadows: boolean;
+	/** The ink outline around everything, the plaza's and the avatars'. */
+	readonly outlines: boolean;
+	/** The most avatars drawn, the local player's always among them. */
+	readonly avatars: number;
+}
+
+// Phones look blurry at 1× and gain nothing visible past 2×, which costs four times the pixels, so
+// no tier draws above 2× and only the last step of the low tier draws at 1×. The shadows go first
+// and the ink outline last: the outline is the cozy look's, and a plaza without it still beats no
+// plaza at all.
+export const TIERS: Readonly<Record<Tier, TierSettings>> = {
+	high: {
+		pixelRatio: { most: 2, least: 1.5 },
+		shadows: true,
+		outlines: true,
+		avatars: Number.POSITIVE_INFINITY,
+	},
+	medium: {
+		pixelRatio: { most: 1.5, least: 1.25 },
+		shadows: false,
+		outlines: true,
+		avatars: 24,
+	},
+	low: {
+		pixelRatio: { most: 1.25, least: 1 },
+		shadows: false,
+		outlines: false,
+		avatars: 12,
+	},
+};
+
+/** The lower of two tiers. */
+export const lowerTier = (a: Tier, b: Tier): Tier =>
+	TIER_ORDER.indexOf(a) >= TIER_ORDER.indexOf(b) ? a : b;
+
+/** How far one step of the resolution goes, in pixel ratio. */
+export const PIXEL_RATIO_STEP = 0.25;
+
+// A low-end phone, the A24, held 80 fps at 2× with 36 avatars inside Discord, so phones start on
+// the high tier too, and the governor steps a slower one down.
+export const FIRST_TIER: Readonly<Record<Device, Tier>> = { desktop: 'high', mobile: 'high' };
