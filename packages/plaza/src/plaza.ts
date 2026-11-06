@@ -116,7 +116,8 @@ export interface Plaza {
 	onTooSlow(listener: () => void): () => void;
 	/**
 	 * Whether the player may walk: off while something covers the plaza, such as a menu, so that
-	 * neither the keys, the stick nor a tap moves them behind it. At a table they don't walk anyway.
+	 * neither the keys, the stick nor a tap moves them behind it, and a walk a tap set off stops
+	 * where it is. At a table they don't walk anyway.
 	 */
 	setWalking(on: boolean): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
@@ -400,6 +401,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			onTooSlow: (listener) => tooSlow.add(listener),
 			setWalking: (on) => {
 				walkingOn = on;
+				// A walk a tap set off stops too: nothing walks the player behind what covers the
+				// plaza. At a table, the walk is to its seat, which goes on.
+				if (!on && visit.table === null) avatars.crowd.stop(LOCAL_PLAYER);
 			},
 			dispose: () => {
 				if (disposed) return;

@@ -101,7 +101,7 @@ The 3D plaza, behind one function and the handle it returns:
   - The keys don't walk while a field, a list or editable text has the focus, and every key is let go when the window loses the focus or the page hides, so the avatar never walks on by itself.
   - Walking takes the focus off whatever control has it, so the action button then acts on the plaza: next to a table, it sits there.
   - While the player sits at a table, nothing walks them or stands them up: the keys are left to the page, the stick isn't read, and a tap on the strip does nothing. Back in the plaza, walking goes on.
-  - `setWalking(on)` turns walking off the same way while something covers the plaza, as the graphics menu does, and on again once it's gone.
+  - `setWalking(on)` turns walking off the same way while something covers the plaza, as the graphics menu does, and on again once it's gone. A walk a tap set off stops where it is.
 - **The plaza view's camera** keeps the overview's angle: the whole plaza seen from high above its front edge.
   - On a screen as wide as 16:10 or wider, it frames as the overview does. On a narrower one, it opens its field of view, up to a limit, from the same distance, and keeps its top edge where the overview's is: the extra height shows the plaza's floor rather than sky, and the player stays big enough to see on a phone in portrait.
   - It rests on the overview and moves only as far as keeps the player within a slack around the middle of the screen. It keeps its view within a margin of the walkable ground, unless the player would otherwise near the screen's edge: the player always comes first.
