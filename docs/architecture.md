@@ -70,11 +70,12 @@ A game declares:
 ## 5. Quality and fallback
 
 - **Plaza quality levels** (high, medium and low), picked per device and adjusted live:
-  - dynamic resolution;
+  - dynamic resolution: phones start at 2× (never above), and 1× is only the last step, because the 3D looks blurry at 1× on a dense phone screen [M];
   - optional shadows and outlines;
   - fewer visible avatars.
 - **During a game:**
   - with the strip visible, a gentle idle animation keeps it alive, rendered at a capped rate: 30 fps on phones, 60 on PC [P]. It never looks frozen;
+  - a cap is the largest whole divisor of the screen's refresh rate that doesn't exceed the target: 72 fps on a 144 Hz screen, 60 on 120 Hz, 45 on 90 Hz, and 30 or 60 on 60 Hz. Frames then come at even intervals; skipping an uneven share of refreshes shows as stutter [I];
   - with the plaza hidden, it renders nothing [M: 0 WebGL frames in Discord];
   - if even the low tier can't hold 30 fps, the plaza hides itself, and the player can show it again [P].
 - **Software rendering** (the device draws without its graphics card, as Discord does with hardware acceleration off) [P]:
@@ -115,7 +116,8 @@ A throwaway build ran as a Discord Activity. It had the cozy look on its technic
 
 - **No frame took over 50 ms on any device with a GPU,** and no WebGL context was lost.
 - **The first frame came 1.2–3.5 s after launch.** About 290 KB downloaded before it: Three.js, the scene and Discord's SDK.
-- **The S25 Ultra stayed at 60 fps** although its screen goes to 120 Hz.
+- **The S25 Ultra stayed at 60 fps** although its screen goes to 120 Hz. The A24 passed 60 inside Discord, so Discord itself doesn't cap. The likely cause is the phone's adaptive refresh rate, which drops when nothing is touched [I].
+- **On the S25 Ultra (device pixel ratio 4.25), the 3D looked blurry at 1× and sharp at 2×.**
 - **Not tested:**
   - Discord on iOS: the current Discord no longer installs on iOS 15, so an iPhone 7 plays in the browser, where § 7 applies;
   - the software-rendering notice inside Discord.
