@@ -12,6 +12,9 @@ export interface ViolationEvent {
 /** The plaza a load must show: the 3D one, drawn, or the 2D one, where WebGL2 is off. */
 export type PlazaKind = '3d' | '2d';
 
+/** The tier a plaza that draws on the CPU starts on. */
+const LOW_TIER = 'low';
+
 /** What one load of the page reported. */
 export interface LoadReport {
 	readonly name: string;
@@ -30,6 +33,16 @@ export interface LoadReport {
 	 * build.
 	 */
 	readonly plazaFiles: readonly string[] | null;
+	/**
+	 * Whether the load draws the 3D plaza on the CPU: the plaza must then start on the low tier and
+	 * show the notice on drawing without the graphics card. Where it doesn't, the notice mustn't
+	 * show.
+	 */
+	readonly software: boolean;
+	/** The tier the 3D plaza drew its first frame at, or null where it never drew or didn't say. */
+	readonly firstTier: string | null;
+	/** Whether the notice on drawing without the graphics card showed. */
+	readonly noticeShown: boolean;
 	/** The page's violation events and the console's CSP messages, one line each. */
 	readonly violations: readonly string[];
 	readonly consoleErrors: readonly string[];
@@ -59,25 +72,43 @@ export function describeMessage(text: string, url: string): string {
 	return url && !text.includes(url) ? `${text} at ${url}` : text;
 }
 
-/** Whether a load showed its first screen and its plaza, and reported nothing wrong. */
+/**
+ * Whether a load showed its first screen and its plaza, and where it draws on the CPU, the low tier
+ * and the notice on drawing without the graphics card, and reported nothing wrong.
+ */
 export function passed(report: LoadReport): boolean {
 	return report.firstScreenMs !== null && report.plazaMs !== null && problems(report).length === 0;
 }
 
-function problems({ violations, consoleErrors, uncaught, plazaFiles }: LoadReport): string[] {
+function problems(report: LoadReport): string[] {
+	const { violations, consoleErrors, uncaught, plazaFiles, software, firstTier, noticeShown } =
+		report;
 	return [
 		...violations.map((line) => `CSP violation: ${line}`),
 		...consoleErrors.map((line) => `console error: ${line}`),
 		...uncaught.map((line) => `uncaught exception: ${line}`),
 		...(plazaFiles ?? []).map((file) => `the 3D plaza's file requested: ${file}`),
+		...(software && firstTier !== LOW_TIER
+			? [
+					firstTier === null
+						? "the plaza didn't say which tier it started on"
+						: `the plaza started on the ${firstTier} tier, not the ${LOW_TIER} one`,
+				]
+			: []),
+		...(software && !noticeShown ? ['the software rendering notice never showed'] : []),
+		...(!software && noticeShown
+			? ["the software rendering notice showed, though the plaza doesn't draw on the CPU"]
+			: []),
 	];
 }
 
 /** How long the load took to show its plaza, and for the 2D one, whether the 3D one's files were checked. */
-function describePlaza({ plaza, plazaMs, plazaFiles }: LoadReport): string {
+function describePlaza({ plaza, plazaMs, plazaFiles, firstTier }: LoadReport): string {
 	const ms = plazaMs === null ? null : Math.round(plazaMs);
 	if (plaza === '3d') {
-		return ms === null ? 'the plaza never drew' : `the plaza's first frame in ${ms} ms`;
+		if (ms === null) return 'the plaza never drew';
+		const tier = firstTier === null ? '' : ` on the ${firstTier} tier`;
+		return `the plaza's first frame in ${ms} ms${tier}`;
 	}
 	const shown = ms === null ? 'the 2D plaza never showed' : `the 2D plaza in ${ms} ms`;
 	if (plazaFiles === null) return `${shown}, the 3D plaza's files unknown and unchecked`;
@@ -85,16 +116,19 @@ function describePlaza({ plaza, plazaMs, plazaFiles }: LoadReport): string {
 }
 
 /**
- * A load's time to its first screen and to its plaza, then each problem it reported, with the
- * further lines of a problem, such as an exception's stack, indented below its first.
+ * A load's time to its first screen and to its plaza, with the tier the 3D plaza started on, and
+ * the notice on drawing without the graphics card where it showed as it must, then each problem it reported, with the further lines
+ * of a problem, such as an exception's stack, indented below its first.
  */
 export function formatLoad(report: LoadReport): string[] {
 	const screen =
 		report.firstScreenMs === null
 			? 'the first screen never showed'
 			: `first screen in ${Math.round(report.firstScreenMs)} ms`;
+	const notice =
+		report.software && report.noticeShown ? ', the software rendering notice shown' : '';
 	return [
-		`${report.name}: ${screen}, ${describePlaza(report)}`,
+		`${report.name}: ${screen}, ${describePlaza(report)}${notice}`,
 		...problems(report).flatMap((problem) =>
 			problem.split('\n').map((line, i) => (i === 0 ? `  ${line}` : `    ${line.trim()}`)),
 		),
@@ -105,6 +139,6 @@ export function formatLoad(report: LoadReport): string[] {
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }

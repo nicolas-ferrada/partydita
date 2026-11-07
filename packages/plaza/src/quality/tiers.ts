@@ -56,3 +56,11 @@ export const PIXEL_RATIO_STEP = 0.25;
 // A low-end phone, the A24, held 80 fps at 2× with 36 avatars inside Discord, so phones start on
 // the high tier too, and the governor steps a slower one down.
 export const FIRST_TIER: Readonly<Record<Device, Tier>> = { desktop: 'high', mobile: 'high' };
+
+// A device that draws on the CPU, as Discord does with hardware acceleration off, held the whole
+// plaza at 24 fps, so it starts on the low tier rather than step down to it through slow frames.
+const SOFTWARE_FIRST_TIER: Tier = 'low';
+
+/** The tier the governor starts on: the kind of device's, or the low one where it draws on the CPU. */
+export const firstTier = (device: Device, software: boolean): Tier =>
+	software ? SOFTWARE_FIRST_TIER : FIRST_TIER[device];

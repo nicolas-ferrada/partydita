@@ -4,7 +4,8 @@
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
 	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the graphics menu.
+	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
+	// graphics card, a notice under the bar says how to turn hardware acceleration on, once.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -18,6 +19,8 @@
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
+	import SoftwareNotice from './SoftwareNotice.svelte';
+	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import { capWhileHot } from './thermal';
@@ -78,7 +81,7 @@
 	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
-	// The bar's height, which the 2D plaza leaves as sky.
+	// The bar's height, which the 2D plaza leaves as sky and the notice shows under.
 	let barHeight = $state(0);
 
 	const viewState = $derived(fromStore(views));
@@ -87,6 +90,25 @@
 	const atTable = $derived(view.kind === 'table');
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
+	// Dismissed in this session: the device may not remember it.
+	let softwareDismissed = $state(false);
+	// While a 3D plaza that drew on the CPU is there, until it's dismissed on this device: over it,
+	// or over the 2D plaza it hid itself behind for being too slow, which the notice explains. Not
+	// at a table, where it would cover the strip or the panel.
+	const softwareNotice = $derived(
+		plaza.kind === 'drawn' &&
+			plaza.plaza.software &&
+			!atTable &&
+			!softwareDismissed &&
+			!noticeDismissed(platform.storage),
+	);
+	// The notice's height, which the 2D plaza leaves clear under the bar while it shows.
+	let noticeHeight = $state(0);
+	const dismissSoftware = () => {
+		softwareDismissed = true;
+		dismissNotice(platform.storage);
+	};
+
 	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank.
 	let lastTable: TableId | null = null;
 	const panelTable = $derived.by(() => {
@@ -230,11 +252,25 @@
 	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
+<!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put. -->
+<div
+	class="notices"
+	role="status"
+	style:top="{barHeight}px"
+	inert={menuOpen}
+	bind:clientHeight={noticeHeight}
+>
+	{#if softwareNotice}
+		<SoftwareNotice {i18n} help={platform.hardwareAccelerationHelp} onDismiss={dismissSoftware} />
+	{/if}
+</div>
+
 {#if flat}
 	<div class="flat" inert={atTable || menuOpen} {@attach giveUpFocus(atTable)}>
+		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
-			bar={barHeight}
+			bar={barHeight + noticeHeight}
 			{why}
 			onSit={views.sit}
 			onShow={why === 'off'
@@ -505,6 +541,22 @@
 		position: fixed;
 		inset: 0;
 		overflow-y: auto;
+	}
+
+	/* Under the bar, over the plaza, 3D or 2D, and as tall as what it holds: none at all when empty.
+	   Fixed, it holds its notice's margin, so its height is all that it covers. Taps on its sides
+	   go through to the plaza. */
+	.notices {
+		position: fixed;
+		z-index: 3;
+		right: 0;
+		left: 0;
+		padding: 0 12px;
+		pointer-events: none;
+	}
+
+	.notices > :global(*) {
+		pointer-events: auto;
 	}
 
 	/* Near a table, the way to sit at it for a finger, a mouse or a focus. Over the test build's

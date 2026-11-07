@@ -1,6 +1,7 @@
 // The CSP check: fails if the client's build, served under Discord's CSP, reports a violation, a
 // console error or an uncaught exception in headless Chromium, or doesn't show its first screen and
-// its plaza: the 3D plaza's first frame, or with WebGL2 off, the 2D plaza, with none of the 3D one's
+// its plaza: the 3D plaza's first frame, drawn on the CPU, on the low tier and with the notice on
+// drawing without the graphics card, or with WebGL2 off, the 2D plaza, with none of the 3D one's
 // files requested.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
 import { resolve } from 'node:path';
@@ -19,6 +20,15 @@ const FIRST_SCREEN = 'h1';
 // The plaza's host says how the plaza is going: drawn once the 3D plaza has drawn its first frame,
 // or 2d once the 2D plaza shows.
 const PLAZA_SHOWN = { '3d': '[data-plaza="drawn"]', '2d': '[data-plaza="2d"]' };
+// The notice on drawing without the graphics card.
+const SOFTWARE_NOTICE = '[data-notice="software"]';
+// The 3D plaza's canvas, which says the tier it draws at.
+const PLAZA_TIER = '[data-plaza] canvas[data-tier]';
+
+// The 3D plaza drawn on the CPU with SwiftShader, as without a graphics card, so that it starts on
+// the low tier and shows the notice whatever the machine has: an installed Chrome would draw on
+// its graphics card otherwise. Chrome takes SwiftShader for WebGL only when told it's safe to.
+const ON_THE_CPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 // Discord opens an Activity with query parameters of its own. The names are Discord's, the values
 // made up: the app must start whatever they are.
@@ -41,12 +51,16 @@ const LOADS: readonly Load[] = [
 		path: '/',
 		device: { viewport: { width: 1280, height: 720 } },
 		plaza: '3d',
+		software: true,
+		browserArgs: ON_THE_CPU,
 	},
 	{
 		name: "Phone in Discord (390x844, DPR 3, touch, Discord's query)",
 		path: `/?${DISCORD_MOBILE}`,
 		device: PHONE,
 		plaza: '3d',
+		software: true,
+		browserArgs: ON_THE_CPU,
 	},
 	// WebGL2 alone is turned off, as on a device with only the first WebGL: the 3D plaza needs the
 	// second.
@@ -55,6 +69,7 @@ const LOADS: readonly Load[] = [
 		path: `/?${DISCORD_MOBILE}`,
 		device: PHONE,
 		plaza: '2d',
+		software: false,
 		browserArgs: ['--disable-webgl2'],
 	},
 ];
@@ -112,6 +127,8 @@ async function judgeLoads(
 	const reports = await runLoads(origin, LOADS, {
 		firstScreen: FIRST_SCREEN,
 		plaza: PLAZA_SHOWN,
+		notice: SOFTWARE_NOTICE,
+		tier: PLAZA_TIER,
 		plazaFiles,
 		channel,
 	});

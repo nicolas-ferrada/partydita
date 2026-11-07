@@ -54,5 +54,8 @@ export const es: Messages = {
 	'help.hardwareAcceleration.discord':
 		'En Discord, abre los Ajustes de usuario, entra en Avanzado y activa la Aceleración por hardware. Discord se reinicia para aplicarla.',
 
+	'softwareNotice.title': 'La plaza puede ir lenta sin aceleración por hardware',
+	'softwareNotice.dismiss': 'Entendido',
+
 	'build.label': 'Compilación {commit}',
 };

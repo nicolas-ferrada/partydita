@@ -1,5 +1,6 @@
 // Runs the page loads in headless Chromium through Playwright, collecting what each one reports.
 import { chromium, errors, type Browser, type BrowserContextOptions } from 'playwright-core';
+import { recordFirstTier, type TierGlobals } from './firstTier.ts';
 import {
 	classifyConsole,
 	describeMessage,
@@ -17,6 +18,11 @@ export interface Load {
 	readonly device: BrowserContextOptions;
 	/** The plaza it must show: the 3D one, or the 2D one where WebGL2 is off. */
 	readonly plaza: PlazaKind;
+	/**
+	 * Whether it draws the 3D plaza on the CPU: the plaza must then start on the low tier and show
+	 * the notice on drawing without the graphics card. Where it doesn't, the notice mustn't show.
+	 */
+	readonly software: boolean;
 	/** The browser's command-line flags, such as one that turns WebGL2 off. */
 	readonly browserArgs?: readonly string[];
 }
@@ -29,6 +35,10 @@ export interface LoadOptions {
 	 * the 2D plaza shows.
 	 */
 	readonly plaza: Readonly<Record<PlazaKind, string>>;
+	/** A selector for the notice on drawing without the graphics card. */
+	readonly notice: string;
+	/** A selector for the 3D plaza's element whose data-tier names the tier it draws at. */
+	readonly tier: string;
 	/**
 	 * The 3D plaza's files, its code and assets, as paths from the origin: a load of the 2D plaza
 	 * must request none of them. Left out where they aren't known.
@@ -42,6 +52,8 @@ export interface LoadOptions {
 const FIRST_SCREEN_TIMEOUT_MS = 15_000;
 // Longer still: headless Chromium draws the plaza on the CPU, with SwiftShader.
 const PLAZA_TIMEOUT_MS = 60_000;
+// The notice shows as the plaza draws, so this only covers a busy machine.
+const NOTICE_TIMEOUT_MS = 5_000;
 
 // What the page's globals hold for the violation recorder. The tools are typed without the DOM, and
 // these functions run in the page.
@@ -90,13 +102,16 @@ async function runLoad(
 	browser: Browser,
 	origin: string,
 	load: Load,
-	{ firstScreen, plaza, plazaFiles }: LoadOptions,
+	{ firstScreen, plaza, notice, tier, plazaFiles }: LoadOptions,
 ): Promise<LoadReport> {
 	const context = await browser.newContext(load.device);
 	try {
 		// Init scripts reach the page through the browser's debugging protocol, so the CSP doesn't
 		// block them, and this one listens before any of the page's own code runs.
 		await context.addInitScript(recordViolations);
+		// Kept in the page as it happens: right after its first frame, the plaza can hold the page
+		// for longer than a read from here would wait, on a slow machine drawing on the CPU.
+		await context.addInitScript(recordFirstTier, tier);
 		const page = await context.newPage();
 		const cspMessages: string[] = [];
 		const consoleErrors: string[] = [];
@@ -138,9 +153,16 @@ async function runLoad(
 		const plazaMs = (await page.locator(plaza[load.plaza]).count()) > 0 ? settledMs : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
+		const noticeShown = load.software
+			? (await since(notice, 'visible', NOTICE_TIMEOUT_MS)) !== null
+			: await page.locator(notice).first().isVisible();
 		const events = await page.evaluate(
 			() => (globalThis as unknown as PageGlobals).cspViolations ?? [],
 		);
+		const firstTier =
+			load.plaza === '3d'
+				? await page.evaluate(() => (globalThis as unknown as TierGlobals).firstTier ?? null)
+				: null;
 		return {
 			name: load.name,
 			plaza: load.plaza,
@@ -148,6 +170,9 @@ async function runLoad(
 			plazaMs,
 			plazaFiles:
 				load.plaza === '2d' && plazaFiles ? plazaFiles.filter((file) => requested.has(file)) : null,
+			software: load.software,
+			firstTier,
+			noticeShown,
 			violations: [...events.map(describeViolation), ...cspMessages],
 			consoleErrors,
 			uncaught,
