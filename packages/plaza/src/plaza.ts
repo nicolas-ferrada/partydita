@@ -21,7 +21,7 @@ import { CAP_FPS, createPacer } from './pace';
 import type { QualitySetting } from './quality/ladder';
 import { createQuality } from './quality/quality';
 import { createTierSwitch } from './quality/tierSwitch';
-import { firstTier, TIERS, type Tier } from './quality/tiers';
+import { firstTier, TIERS, warmsOtherTiers, type Tier } from './quality/tiers';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
@@ -363,7 +363,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (disposed) return;
 			// While uploading them may stall a frame or two anyway, the programs of the other tiers
 			// are compiled, in the background where the browser can.
-			tiers.warm(() => void renderer.compileAsync(scene, camera).catch(() => {}));
+			if (warmsOtherTiers(software))
+				tiers.warm(() => void renderer.compileAsync(scene, camera).catch(() => {}));
 			quality.settle();
 		});
 
