@@ -64,3 +64,10 @@ const SOFTWARE_FIRST_TIER: Tier = 'low';
 /** The tier the governor starts on: the kind of device's, or the low one where it draws on the CPU. */
 export const firstTier = (device: Device, software: boolean): Tier =>
 	software ? SOFTWARE_FIRST_TIER : FIRST_TIER[device];
+
+/**
+ * Whether the plaza compiles the other tiers' programs ahead of a switch. Not where it draws on the
+ * CPU: compiling there runs on the CPU too and stalls the page, and a plaza that starts on the low
+ * tier there rarely climbs. A tier it reaches anyway is compiled when it's reached.
+ */
+export const warmsOtherTiers = (software: boolean): boolean => !software;
