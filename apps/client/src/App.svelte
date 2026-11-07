@@ -14,6 +14,7 @@
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import type { Menu } from './menu';
+	import { stillWhileMenuOpen } from './menuWalking';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
@@ -101,6 +102,7 @@
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
+		const stopHolding = stillWhileMenuOpen(menu, created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -123,6 +125,7 @@
 		return () => {
 			stopWatching();
 			stopCapping();
+			stopHolding();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -425,6 +428,15 @@
 		grid-column: 1;
 		gap: 0;
 		font-size: 0.875rem;
+	}
+
+	/* A phone's bar has room for its controls and little else: the texts beside them go in small
+	   print, on two lines where one won't do, so the bar stays about as tall as its controls. */
+	@media (max-width: 480px) {
+		main.over .about {
+			font-size: 0.75rem;
+			line-height: 1.25;
+		}
 	}
 
 	main.over .language {

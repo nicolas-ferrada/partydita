@@ -36,6 +36,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setQuality() {},
 		capTier() {},
 		onTooSlow: () => () => {},
+		setWalking() {},
 		dispose() {
 			this.disposed++;
 		},
