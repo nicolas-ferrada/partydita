@@ -1,5 +1,10 @@
 import { createApiClient, createSession, type Fetch } from '@partydita/core';
-import { acceptPendingSignIn, CONSENT_VERSION, type PublicUser } from '@partydita/protocol';
+import {
+	acceptConsent,
+	acceptPendingSignIn,
+	CONSENT_VERSION,
+	type PublicUser,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { acceptTerms } from './acceptance';
 
@@ -27,13 +32,30 @@ const TOKEN = `${base64url('{"alg":"HS256"}')}.${base64url(
 	}),
 )}.c2ln`;
 
-/** A session with no player yet, whose server answers every call with `status` and `body`. */
-function setup(status: number | undefined, body?: unknown) {
+/**
+ * A session with no player yet, or the one a device keeps in `saved`, whose server answers every
+ * call with `status` and `body`.
+ */
+function setup(status: number | undefined, body?: unknown, saved?: string) {
 	const fetch: Fetch = async () => {
 		if (status === undefined) throw new TypeError('Failed to fetch');
 		return { status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
 	};
-	return createSession({ api: createApiClient(fetch), identity: { available: false } });
+	let kept = saved;
+	return createSession({
+		api: createApiClient(fetch),
+		identity:
+			saved === undefined
+				? { available: false }
+				: {
+						available: true,
+						savedSession: () => kept,
+						saveSession: () => true,
+						forgetSession: () => {
+							kept = undefined;
+						},
+					},
+	});
 }
 
 describe('acceptTerms', () => {
@@ -54,6 +76,19 @@ describe('acceptTerms', () => {
 			await expect(acceptTerms(session, acceptPendingSignIn('pending'))).resolves.toEqual({ kind });
 			expect(session.state).toBeNull();
 		}
+	});
+
+	it('forgets a signed-in session whose account no longer exists, and says so', async () => {
+		const session = setup(401, { error: 'session_revoked' }, TOKEN);
+		expect(session.state).not.toBeNull();
+		await expect(acceptTerms(session, acceptConsent())).resolves.toEqual({ kind: 'signedOut' });
+		expect(session.state).toBeNull();
+	});
+
+	it('says a signed-in session’s terms are out of date', async () => {
+		const session = setup(409, { error: 'consent_outdated' }, TOKEN);
+		await expect(acceptTerms(session, acceptConsent())).resolves.toEqual({ kind: 'outdated' });
+		expect(session.state).not.toBeNull();
 	});
 
 	it('shows any other failure as every call does', async () => {

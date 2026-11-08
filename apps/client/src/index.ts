@@ -1,7 +1,8 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
-// the player's session and the platform's own sign-in or a provider's that came back, the graphics
-// setting, the views, the menus, the maintenance screen's store and the controls that drive them,
-// and mounts the first screen. Error reports start before it all.
+// the player's session and the platform's own sign-in or a provider's that came back, asking for
+// the terms a signed-in session lacks, the graphics setting, the views, the menus, the maintenance
+// screen's store and the controls that drive them, and mounts the first screen. Error reports start
+// before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
@@ -16,6 +17,7 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
+import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
 import { fetchVersionFile } from './version/file';
 import { hearOutdated } from './version/outdated';
@@ -87,6 +89,24 @@ const webSignIn =
 void webSignIn?.start();
 // One that came back to the account screen opens it again once the player is in.
 if (webSignIn) reopenAccount({ webSignIn, session, open: () => account.setOpen(true) });
+// Once the start is over, a signed-in session that still doesn't carry the current terms gets
+// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
+// the account screen, only the note under the bar says so: the player came for their account.
+// Where the platform signs the player in by itself, only once it has, and a session whose account
+// no longer exists signs in again.
+const consent = createSessionConsent({
+	session,
+	signInAgain: signIn ? () => void signIn.retry() : undefined,
+});
+consent.subscribe((state) => {
+	if (state.kind === 'terms') views.back();
+});
+void Promise.all([session.start().catch(() => {}), signIn?.start(), webSignIn?.start()]).then(
+	() => {
+		if (signIn !== undefined && signIn.state.kind !== 'in') return;
+		consent.check(webSignIn?.destination.open === 'account' ? 'remind' : 'ask');
+	},
+);
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
@@ -104,7 +124,8 @@ const action = (): void => {
 		!account.open &&
 		!showsEntry(platform.identity, session.state) &&
 		signIn?.state.kind !== 'terms' &&
-		webSignIn?.state.kind !== 'terms'
+		webSignIn?.state.kind !== 'terms' &&
+		consent.state.kind !== 'terms'
 	)
 		views.action();
 };
@@ -136,6 +157,7 @@ mount(App, {
 		maintenance,
 		version,
 		session,
+		consent,
 		signIn,
 		webSignIn,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),

@@ -14,8 +14,10 @@
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
 	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
 	// player opens the account screen, which covers everything under the maintenance screen, as the
-	// graphics menu does, and shows why a sign-in that came back to it failed. While the server is in
-	// maintenance, its screen covers everything.
+	// graphics menu does, and shows why a sign-in that came back to it failed. A signed-in session
+	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
+	// "Not now" a note under the bar shows them again. While the server is in maintenance, its
+	// screen covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -36,12 +38,14 @@
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
+	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
+	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
@@ -61,6 +65,7 @@
 		maintenance,
 		version,
 		session,
+		consent,
 		signIn,
 		webSignIn,
 		openPage,
@@ -86,6 +91,8 @@
 		version: VersionWatch;
 		/** The signed-in player, or none, and their sign-in. */
 		session: Session;
+		/** Asking a signed-in session that doesn't carry the current terms to accept them. */
+		consent: SessionConsent;
 		/** Where the platform signs the player in by itself, that sign-in. */
 		signIn: ActivitySignIn | undefined;
 		/** Where a provider's sign-in takes the whole page there and back, that sign-in. */
@@ -125,6 +132,7 @@
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
 	const accountState = $derived(fromStore(account));
+	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
 	const sessionState = $derived(fromStore(session));
@@ -143,9 +151,15 @@
 	);
 	// The account screen, for a player who's in.
 	const accountOpen = $derived(accountState.current && player !== undefined);
-	// The sign-in waiting for the terms, which "Before you play" answers.
+	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
-		signing?.kind === 'terms' ? signIn : back?.kind === 'terms' ? webSignIn : undefined,
+		signing?.kind === 'terms'
+			? signIn
+			: back?.kind === 'terms'
+				? webSignIn
+				: consentState.current.kind === 'terms'
+					? consent
+					: undefined,
 	);
 	const terms = $derived(asker !== undefined);
 	// Not while a provider's sign-in that came back is still on its way in.
@@ -191,6 +205,10 @@
 	const versionState = $derived(fromStore(version));
 	// Not at a table, where a game will be played.
 	const versionNotice = $derived(versionState.current && !atTable);
+	// After "Not now", for the player in the bar, but not at a table, as the version's.
+	const termsNotice = $derived(
+		consentState.current.kind === 'notNow' && player !== undefined && !atTable,
+	);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	const dismissSoftware = () => {
@@ -376,6 +394,9 @@
 	{/if}
 	{#if softwareNotice}
 		<SoftwareNotice {i18n} help={platform.hardwareAccelerationHelp} onDismiss={dismissSoftware} />
+	{/if}
+	{#if termsNotice}
+		<TermsNotice {i18n} onReview={consent.review} />
 	{/if}
 </div>
 

@@ -44,7 +44,8 @@
 		busy = false;
 		if (accepted.kind === 'maintenance') onMaintenance(accept);
 		else if (accepted.kind === 'note' || accepted.kind === 'outdated') failure = accepted;
-		// Accepted, or the sign-in ran out and starts again: the caller moves on from here.
+		// Accepted, the sign-in ran out and starts again, or the account no longer exists and the
+		// session is forgotten: the caller moves on from here.
 	};
 
 	const notNow = () => {
