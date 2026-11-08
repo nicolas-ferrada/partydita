@@ -1,14 +1,12 @@
 <script lang="ts">
-	// The podium: the winners as the server names them, everyone's totals as it counted them, and
-	// why the game ended when it ended early. The host finishes it, and the room goes back to the
-	// table's lobby; everyone else waits for it.
-	import { Button } from '@partydita/game-kit';
+	// The podium: the winners as the server names them, the scoreboard with everyone's totals as it
+	// counted them and its winners marked, and why the game ended when it ended early. The host
+	// finishes it, and the room goes back to the table's lobby; everyone else waits for it.
+	import { Button, Scoreboard } from '@partydita/game-kit';
 	import { impostorFinish, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import Seat from '../parts/Seat.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
-	import { standingsOf } from '../standings';
 
 	let {
 		view,
@@ -25,7 +23,6 @@
 		note: Snippet;
 	} = $props();
 
-	const standings = $derived(standingsOf(view.scores, view.players));
 	const winner = $derived(view.winners.length === 1 ? view.winners[0] : undefined);
 </script>
 
@@ -34,22 +31,20 @@
 	{#if view.winners.length > 0}
 		<p class="headline" role="status">
 			{winner === undefined
-				? play.t('podium.tie')
+				? play.t('podium.tie', { names: view.winners.map((id) => play.nameOf(id)).join(', ') })
 				: play.t('podium.winner', { name: play.nameOf(winner) })}
 		</p>
 	{/if}
 	{#if view.endReason === 'not_enough_players'}
 		<p class="aside">{play.t('podium.notEnough')}</p>
 	{/if}
-	<ol class="standings">
-		{#each standings as row (row.id)}
-			<li class={{ top: view.winners.includes(row.id) }}>
-				<span class="place">{row.place}</span>
-				<Seat id={row.id} {play} />
-				<span class="points">{play.t('podium.points', { points: row.total })}</span>
-			</li>
-		{/each}
-	</ol>
+	<Scoreboard
+		t={play.kit}
+		totals={view.scores}
+		seats={play.seats}
+		you={play.you}
+		winners={view.winners}
+	/>
 	{#if screen.hosting}
 		<div class="go">
 			<Button
@@ -92,43 +87,6 @@
 
 	.aside {
 		opacity: 0.85;
-	}
-
-	.standings {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-		min-height: 44px;
-		padding: 4px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 7%);
-	}
-
-	li.top {
-		outline: 2px solid #ffd166;
-		outline-offset: -2px;
-	}
-
-	.place {
-		flex: none;
-		width: 1.5em;
-		font-weight: 800;
-		text-align: center;
-	}
-
-	.points {
-		flex: none;
-		margin-inline-start: auto;
-		font-weight: 700;
 	}
 
 	.go {

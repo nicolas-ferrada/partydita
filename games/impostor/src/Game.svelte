@@ -3,7 +3,7 @@
 	// own private one alone, under a bar with the round, its category and the phase's countdown. The
 	// host's controls show only to the host, and the server says no to anyone else. While the room
 	// opens again, the screen says so and nothing goes out; one who watches is told they'll play the
-	// next round.
+	// next round. Under a phase that doesn't show the scores itself, a button opens them in place.
 	import type { GameContext, Timers } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -13,6 +13,7 @@
 	import Bar from './parts/Bar.svelte';
 	import Confirm from './parts/Confirm.svelte';
 	import Note from './parts/Note.svelte';
+	import Scores from './parts/Scores.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -45,10 +46,14 @@
 
 	const play: Play = {
 		t: given.t,
+		kit: given.kit,
 		clock: given.clock,
 		timers,
 		get you() {
 			return screen.you;
+		},
+		get seats() {
+			return room.current.seats;
 		},
 		seatOf: (id) => screen.seats.get(id),
 		nameOf: (id) =>
@@ -110,6 +115,10 @@
 		<RoundResult view={game.view} {screen} {play} sending={waiting('next')} {note} />
 	{:else}
 		<Podium view={game.view} {screen} {play} sending={waiting('finish')} {note} />
+	{/if}
+
+	{#if game !== null && game.phase !== 'round_result' && game.phase !== 'game_over'}
+		<Scores view={game.view} {play} />
 	{/if}
 
 	{#if screen.hosting && game !== null && game.phase !== 'game_over'}

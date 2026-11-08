@@ -1,10 +1,11 @@
-// What every part of the game's screen uses, handed down from the game's root: its texts, the
-// server's clock, who's who, and the way to ask the room for something.
+// What every part of the game's screen uses, handed down from the game's root: its texts and
+// game-kit's, the server's clock, who's who, and the way to ask the room for something.
 import type {
 	ActionOutcome,
 	ActOptions,
 	GameSeat,
 	GameTranslate,
+	KitTranslate,
 	ServerClock,
 	Timers,
 } from '@partydita/game-kit';
@@ -14,11 +15,15 @@ import type { en } from './texts/en';
 
 export interface Play {
 	readonly t: GameTranslate<typeof en>;
+	/** game-kit's texts, for its pieces, such as the scoreboard. */
+	readonly kit: KitTranslate;
 	/** The server's clock, which every countdown and the clue's draft run on. */
 	readonly clock: ServerClock;
 	readonly timers: Timers;
 	/** The player's own id. */
 	readonly you: string;
+	/** Who plays, in the room's order. */
+	readonly seats: readonly GameSeat[];
 	/** The seat of one who plays, by id, or undefined for one who left or the audience's seat. */
 	seatOf(id: string): GameSeat | undefined;
 	/** Who `id` is, by name: one who left and the audience's seat included. */

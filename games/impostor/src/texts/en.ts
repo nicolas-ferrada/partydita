@@ -95,9 +95,7 @@ export const en = {
 	'round.impostorLeft': 'The impostor left the game.',
 	'round.notEnough': 'Too few players are left.',
 	'round.guess': '{name} picked “{guess}”.',
-	'round.points': 'Points this round',
 	'round.noPoints': 'Nobody scored this round.',
-	'round.plus': '+{points}',
 	'round.next': 'Next round',
 	'round.toPodium': 'To the podium',
 	'round.waitNext': 'The next round starts soon.',
@@ -106,9 +104,8 @@ export const en = {
 	// The podium.
 	'podium.title': 'Game over',
 	'podium.winner': '{name} wins!',
-	'podium.tie': 'A tie at the top!',
+	'podium.tie': 'A tie at the top: {names}!',
 	'podium.notEnough': 'The game ended early: too few players were left.',
-	'podium.points': '{points} points',
 	'podium.finish': 'Finish',
 	'podium.wait': 'Back to the table soon, to play again.',
 
