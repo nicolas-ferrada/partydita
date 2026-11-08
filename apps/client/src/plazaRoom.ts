@@ -9,7 +9,7 @@
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
-import { flatSit, flatStand } from './flatSeat';
+import { flatSit, flatSitIn, flatStand } from './flatSeat';
 import { gameSeat } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
 import { isMember, membersOf } from './roomMembers';
@@ -180,6 +180,21 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		}
 	};
 
+	/**
+	 * Sits the player in their seat at a game's table where the 2D plaza has them, as the 3D plaza
+	 * would, and says whether it did.
+	 */
+	const keepGameSeat = (): boolean => {
+		if (!flat?.table || !room) return false;
+		const own = gameSeat(room.view, games, room.you);
+		if (own?.table !== flat.table) return false;
+		const seat = seatOf(mine);
+		if (seat && sameSeat(seat, own)) return true;
+		const sit = flatSitIn(own);
+		if (sit) place(sit);
+		return sit !== undefined;
+	};
+
 	/** Seats the bots playing a game in their seats at its table, where nothing else would. */
 	const seatBots = (): void => {
 		if (!room) return;
@@ -205,6 +220,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		seatBots();
 		tell();
 		draw();
+		keepGameSeat();
 		keepSeats();
 	};
 
@@ -314,6 +330,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 				if (stand) place(stand);
 				return;
 			}
+			if (keepGameSeat()) return;
 			// The seat the room has the player in, if it's at this table, as a plaza that lost its
 			// context there leaves them.
 			const sit = flatSit(table, held(), seat ?? seatOf(told));

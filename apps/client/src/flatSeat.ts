@@ -32,3 +32,12 @@ export function flatStand(seat: SeatRef): Extract<Walk, { kind: 'standing' }> | 
 	const at = seatPlaces(seat.table)[seat.seat];
 	return at && { kind: 'standing', at };
 }
+
+/**
+ * Sitting in `seat`, at its place, whoever else sits there, as in the seat a game gives the player.
+ * None past the table's seats, or at a table the plaza doesn't have.
+ */
+export function flatSitIn(seat: SeatRef): Extract<Walk, { kind: 'sitting' }> | undefined {
+	const at = seatPlaces(seat.table)[seat.seat];
+	return at && { kind: 'sitting', at, seat };
+}

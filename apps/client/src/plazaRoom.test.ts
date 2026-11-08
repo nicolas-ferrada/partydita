@@ -1060,3 +1060,25 @@ describe('createPlazaRoom: a seat taken twice, by a player in the 2D plaza', () 
 		expect(beto.room.sent).toEqual([flatSitWalk(twentyOne(0)), flatSitWalk(twentyOne(1))]);
 	});
 });
+
+describe('createPlazaRoom: the 2D plaza at a game’s table', () => {
+	it('sits the player in their seat at the game’s table, whoever is drawn there', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		// The game seats Beto, second in the room, in seat 1, where Ana's walk still has her.
+		room.receive(welcome({ game: IMPOSTOR, walks: { ana: timed(flatSitWalk(impostor(1)), 0) } }));
+		plazaRoom.setFlat('impostor');
+		expect(room.sent).toEqual([flatSitWalk(impostor(1))]);
+	});
+
+	it('moves the player to their seat as a game starts at the table they sit at', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		room.game(IMPOSTOR);
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(1))]);
+	});
+});
