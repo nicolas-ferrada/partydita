@@ -24,6 +24,7 @@ const ROOM: RoomSnapshot = {
 		step: 0,
 		hostId: 'ana',
 		players: [player('ana', 'Ana'), player('beto', 'Beto'), player('cata', 'Cata')],
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,

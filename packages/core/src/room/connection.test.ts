@@ -194,6 +194,7 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 			{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 },
 			{ id: SOL, name: 'Sol', role: 'player', platform: 'discord', avatar: null, level: 3 },
 		],
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,

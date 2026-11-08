@@ -143,6 +143,7 @@ export {
 	type LastResult,
 	type PlayerRole,
 	type RoomAudience,
+	type RoomBots,
 	type RoomPlayer,
 	type RoomView,
 	type SelectedGame,

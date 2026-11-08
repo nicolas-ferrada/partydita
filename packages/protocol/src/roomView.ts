@@ -1,5 +1,6 @@
 // The room's public view, the same for everyone in it: who's there, the host, the code, the game
 // picked and the one running. The view is the truth: a screen draws from it, never from events.
+import { CONTENT_LOCALES, type ContentLocale } from './locales';
 import {
 	arrayOf,
 	nullable,
@@ -68,6 +69,16 @@ export interface LastResult {
 	readonly names?: Readonly<Record<string, string>>;
 }
 
+/** The room's bots, which the host seats in the lobby to play alone or fill the table. */
+export interface RoomBots {
+	/** How many bots the room may have. */
+	readonly max: number;
+	/** How many bots would sit at the selected game with who is here now. Starting counts them. */
+	readonly seats: number;
+	/** The ids of the games bots don't play: there they watch. */
+	readonly humansOnly: readonly string[];
+}
+
 /** The part of the audience the room shows to everyone. */
 export interface RoomAudience {
 	/** How many people are in the audience now. */
@@ -90,6 +101,11 @@ export interface RoomView {
 	/** Null only in an empty room. */
 	readonly hostId: string | null;
 	/**
+	 * The language of the games' words, questions and categories. A change applies from the next
+	 * game on.
+	 */
+	readonly contentLocale: ContentLocale;
+	/**
 	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
 	 * in the same seat, the earlier one keeps it.
 	 */
@@ -99,6 +115,8 @@ export interface RoomView {
 	readonly game: GameState | null;
 	readonly lastResult: LastResult | null;
 	readonly audience: RoomAudience;
+	/** Only in the lobby. */
+	readonly bots?: RoomBots;
 }
 
 const roomPlayer: Reader<RoomPlayer> = object((player) => ({
@@ -123,6 +141,12 @@ const gameState: Reader<GameState> = object((game) => ({
 	view: game.required('view', present),
 }));
 
+const roomBots: Reader<RoomBots> = object((bots) => ({
+	max: bots.required('max', number),
+	seats: bots.required('seats', number),
+	humansOnly: bots.required('humansOnly', arrayOf(string)),
+}));
+
 const lastResult: Reader<LastResult> = object((result) => ({
 	gameId: result.required('gameId', string),
 	scores: result.required('scores', recordOf(number)),
@@ -136,6 +160,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	seq: view.required('seq', number),
 	step: view.required('step', number),
 	hostId: view.required('hostId', nullable(string)),
+	contentLocale: view.required('contentLocale', oneOf(CONTENT_LOCALES)),
 	players: view.required('players', arrayOf(roomPlayer)),
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),
@@ -144,4 +169,5 @@ export const roomView: Reader<RoomView> = object((view) => ({
 		'audience',
 		object((audience) => ({ count: audience.required('count', number) })),
 	),
+	...view.optional('bots', roomBots),
 }));

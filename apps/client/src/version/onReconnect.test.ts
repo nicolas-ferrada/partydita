@@ -17,6 +17,7 @@ const SNAPSHOT: RoomSnapshot = {
 		step: 0,
 		hostId: LUNA,
 		players: [{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 }],
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,
