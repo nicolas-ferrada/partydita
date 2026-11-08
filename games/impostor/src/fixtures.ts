@@ -230,5 +230,6 @@ export function contextOf(
 		t,
 		kit,
 		strip: { ...fixed({ shown: false, atTable: [] }), point() {}, turn() {}, react() {} },
+		claimBack: () => () => {},
 	};
 }

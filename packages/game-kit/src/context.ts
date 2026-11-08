@@ -1,7 +1,7 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
-// the server's clock, its texts and game-kit's, and the plaza's strip over it. All of it is
-// injected: a game looks nothing up, and never sees the connection, the platform or the plaza
-// itself.
+// the server's clock, its texts and game-kit's, the plaza's strip over it, and Back while a layer
+// of its own shows. All of it is injected: a game looks nothing up, and never sees the connection,
+// the platform, the app's menus, the gamepad or the plaza itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
@@ -121,4 +121,11 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	/** The texts of game-kit's own pieces, such as the scoreboard, for the game to hand to them. */
 	readonly kit: KitTranslate;
 	readonly strip: GameStrip;
+	/**
+	 * Lets a layer of the game's own, such as a question over its screen, take Back (Escape, a
+	 * controller's B) while it shows: Back calls `onBack`, the last layer's that claimed it, rather
+	 * than take the player back to the plaza. Returns the function that gives it up, which the layer
+	 * calls as it closes. The app's own menus over the game still take Back first.
+	 */
+	claimBack(onBack: () => void): () => void;
 }

@@ -1,5 +1,6 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
-// game-kit's, the server's clock, who's who, and the way to ask the room for something.
+// game-kit's, the server's clock, who's who, the way to ask the room for something, and Back for a
+// question.
 import type {
 	ActionOutcome,
 	ActOptions,
@@ -35,4 +36,6 @@ export interface Play {
 	send(kind: AskKind, action: Action<string>): void;
 	/** Sends an action whose outcome the screen doesn't follow, as a clue's draft. */
 	act(action: Action<string>, options: ActOptions): Promise<ActionOutcome>;
+	/** Takes Back while a layer of the screen's own shows, such as a question. */
+	claimBack(onBack: () => void): () => void;
 }

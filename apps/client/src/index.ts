@@ -262,13 +262,16 @@ function plazaCovered(): boolean {
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
 // who's in the room away. With the graphics menu, the account screen, the dialog that asks to
 // confirm leaving the room or a member's menu open, B and Escape close it, or cancel the
-// confirmation the account screen shows, and A and Enter only press what has the focus. Over the
-// maintenance screen, B and Escape do nothing, and A and Enter try again. Over the entry and
-// "Before you play", A and Enter only press what has the focus.
+// confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
+// table, a layer of the game's own that claimed Back, such as a question, takes B and Escape before
+// the table does. Over the maintenance screen, B and Escape do nothing, and A and Enter try again.
+// Over the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (menu.back() || account.back() || leaving.back() || members.back()) return;
-	if (views.state.view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
+	const { view } = views.state;
+	if (view.kind === 'table' && host.back(view.table)) return;
+	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
 	else views.back();
 };
 const action = (): void => {

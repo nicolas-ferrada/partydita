@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A host's control that cuts something short for everyone, asked first in place: its button
 	// gives way to the question, with "Cancel", which takes the focus so that a press meant for
-	// something else never acts, and the control's own button. Escape cancels too.
+	// something else never acts, and the control's own button. Back (Escape, a controller's B)
+	// cancels too, rather than take the player away from the table with the question still open.
 	import { Button } from '@partydita/game-kit';
 	import { tick } from 'svelte';
 
@@ -12,6 +13,7 @@
 		cancel,
 		danger = false,
 		disabled = false,
+		claimBack,
 		onconfirm,
 	}: {
 		/** The control, as its button says it. */
@@ -24,6 +26,8 @@
 		/** It can't be undone and ends something big, such as the game: in red. */
 		danger?: boolean;
 		disabled?: boolean;
+		/** Takes Back while the question shows. Returns the function that gives it up. */
+		claimBack: (onBack: () => void) => () => void;
 		onconfirm: () => void;
 	} = $props();
 
@@ -39,28 +43,22 @@
 		if (open || focused) area?.querySelector('button')?.focus();
 	};
 
-	const onkey = (event: KeyboardEvent): void => {
-		if (event.key !== 'Escape' || !asking) return;
-		// Taken here, so that the screen doesn't go back too.
-		event.preventDefault();
-		void ask(false);
-	};
-
-	/** Holds its element, and takes Escape while the question shows. */
 	const hold = (node: HTMLElement): (() => void) => {
 		area = node;
-		node.addEventListener('keydown', onkey);
 		return () => {
-			node.removeEventListener('keydown', onkey);
 			area = undefined;
 		};
 	};
+
+	// The app hands Escape and B alike to the question while it shows, wherever the focus is, so
+	// the question listens to no key of its own.
+	const takeBack = (): (() => void) => claimBack(() => void ask(false));
 </script>
 
 <div class="confirm" {@attach hold}>
 	{#if asking}
 		<p id="{id}-question">{question}</p>
-		<div class="buttons">
+		<div class="buttons" {@attach takeBack}>
 			<Button quiet onclick={() => ask(false)}>{cancel}</Button>
 			<Button
 				{danger}

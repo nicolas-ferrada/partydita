@@ -67,6 +67,7 @@
 			confirm={play.t('clues.skip')}
 			cancel={play.t('ask.cancel')}
 			disabled={!screen.live}
+			claimBack={play.claimBack}
 			onconfirm={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
 		/>
 	{/if}

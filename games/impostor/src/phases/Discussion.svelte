@@ -105,6 +105,7 @@
 			confirm={play.t('discussion.startVote')}
 			cancel={play.t('ask.cancel')}
 			disabled={!screen.live}
+			claimBack={play.claimBack}
 			onconfirm={() => play.send('startVote', impostorStartVote(view.round))}
 		/>
 	{/if}

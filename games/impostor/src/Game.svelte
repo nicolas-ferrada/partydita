@@ -69,6 +69,7 @@
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},
 		act: (action, options) => given.act(action, options),
+		claimBack: (onBack) => given.claimBack(onBack),
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
@@ -136,6 +137,7 @@
 				cancel={play.t('ask.cancel')}
 				danger
 				disabled={!screen.live || waiting('end')}
+				claimBack={play.claimBack}
 				onconfirm={() => play.send('end', endGame())}
 			/>
 		</section>
