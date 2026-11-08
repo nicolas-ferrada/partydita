@@ -1,0 +1,675 @@
+import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
+import type { SeatRef, Walk } from '@partydita/plaza';
+import {
+	WALK_INTERVAL_MS,
+	type RoomPlayer,
+	type RoomRef,
+	type ServerMessage,
+	type TimedWalk,
+	type Walk as RoomWalk,
+	type Welcome,
+} from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { createPlazaRoom, type RoomPlaza } from './plazaRoom';
+import type { Roster } from './roster';
+import type { RoomsState } from './rooms';
+
+const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
+/** The server's clock as each `welcome` comes. */
+const SERVER_TIME = Date.UTC(2026, 10, 8, 12);
+const SEAT: SeatRef = { table: 'impostor', seat: 0 };
+const OTHER_SEAT: SeatRef = { table: 'impostor', seat: 1 };
+
+const STANDING: Walk = { kind: 'standing', at: { x: 0, z: 9 } };
+const sitting = (seat: SeatRef): Walk => ({ kind: 'sitting', at: { x: 1, z: 2 }, seat });
+
+/** Timers that run only when the test moves the time on, each at the time it's due. */
+function fakeClock() {
+	let now = 1_000;
+	let last = 0;
+	const due = new Map<number, { readonly at: number; readonly run: () => void }>();
+	const timers: Timers = {
+		setTimeout(run, ms) {
+			due.set(++last, { at: now + ms, run });
+			return last;
+		},
+		clearTimeout(id) {
+			due.delete(id);
+		},
+	};
+	const next = (until: number) =>
+		[...due].filter(([, timer]) => timer.at <= until).sort(([, a], [, b]) => a.at - b.at)[0];
+	return {
+		timers,
+		now: () => now,
+		advance(ms: number) {
+			const until = now + ms;
+			for (let found = next(until); found; found = next(until)) {
+				const [id, timer] = found;
+				due.delete(id);
+				now = Math.max(now, timer.at);
+				timer.run();
+			}
+			now = until;
+		},
+	};
+}
+
+const player = (id: string): RoomPlayer => ({
+	id,
+	name: id[0]!.toUpperCase() + id.slice(1),
+	role: 'player',
+	platform: 'web',
+	avatar: null,
+	level: 1,
+});
+
+interface WelcomeOptions {
+	readonly you?: string;
+	readonly players?: readonly string[];
+	readonly online?: readonly string[];
+	readonly walks?: Record<string, TimedWalk>;
+	readonly audience?: true;
+}
+
+function welcome({
+	you = 'beto',
+	players = ['ana', 'beto', 'cata'],
+	online = players,
+	walks,
+	audience,
+}: WelcomeOptions = {}): Welcome {
+	return {
+		t: 'welcome',
+		you,
+		seq: 1,
+		serverTime: SERVER_TIME,
+		view: {
+			id: 'room-1',
+			code: ROOM.code,
+			seq: 1,
+			step: 0,
+			hostId: players[0] ?? null,
+			players: players.map(player),
+			selectedGame: null,
+			game: null,
+			lastResult: null,
+			audience: { count: 0 },
+		},
+		private: null,
+		online,
+		...(walks === undefined ? {} : { walks }),
+		...(audience === undefined ? {} : { audience: { points: 0 } }),
+	};
+}
+
+/**
+ * A room connection that the test drives. As the real one does, it tells its new state before the
+ * message that brought it, and takes the player's walks only while they're in.
+ */
+function fakeConnection() {
+	let state: RoomConnectionState = { phase: 'connecting' };
+	let room: RoomSnapshot | undefined;
+	const runs = new Set<(state: RoomConnectionState) => void>();
+	const listeners = new Set<(message: ServerMessage) => void>();
+	const sent: RoomWalk[] = [];
+	let relay: ((walk: RoomWalk) => void) | undefined;
+	const set = (next: RoomConnectionState): void => {
+		state = next;
+		for (const run of [...runs]) run(state);
+	};
+	const connection: RoomConnection = {
+		subscribe(run) {
+			runs.add(run);
+			run(state);
+			return () => void runs.delete(run);
+		},
+		get state() {
+			return state;
+		},
+		walks: new Map(),
+		onMessage(listener) {
+			listeners.add(listener);
+			return () => void listeners.delete(listener);
+		},
+		send: () => false,
+		// Following the room acts on nothing: an action never settles here.
+		act: () => new Promise(() => {}),
+		clock: { now: () => null },
+		walk(walk) {
+			if (state.phase !== 'in') return false;
+			sent.push(walk);
+			relay?.(walk);
+			return true;
+		},
+		checkNow() {},
+		retry() {},
+		leave() {},
+	};
+	const receive = (message: ServerMessage): void => {
+		if (message.t === 'welcome') {
+			const { you, seq, view, online } = message;
+			room = { you, seq, view, private: null, online };
+			if (message.audience) room = { ...room, audience: message.audience };
+			set({ phase: 'in', room });
+		} else if (room && message.t === 'state') {
+			room = { ...room, seq: message.seq, view: message.view };
+			set({ phase: 'in', room });
+		} else if (room && message.t === 'presence') {
+			room = { ...room, online: message.online };
+			set({ phase: 'in', room });
+		}
+		for (const listener of [...listeners]) listener(message);
+	};
+	return {
+		connection,
+		sent,
+		receive,
+		/** A `state` with the room's members, the player's id still theirs. */
+		members(players: readonly string[]) {
+			if (!room) throw new Error('Not in the room');
+			const view = { ...room.view, seq: room.seq + 1, players: players.map(player) };
+			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
+		},
+		/** Another member's walk, as the room passes it on. */
+		walk(id: string, walk: RoomWalk) {
+			receive({ t: 'walk', id, ...walk });
+		},
+		/** The socket dropped, and the room opens again. */
+		drop() {
+			if (room) set({ phase: 'reconnecting', room });
+		},
+		/** The stay is over. */
+		end() {
+			room = undefined;
+			set({ phase: 'out', exit: { why: 'gone' } });
+		},
+		/** Passes each walk the player sends to `to`. */
+		relayTo(to: (walk: RoomWalk) => void) {
+			relay = to;
+		},
+		listening: () => runs.size + listeners.size,
+	};
+}
+
+/** The rooms' state, which the test sets. */
+function fakeRooms() {
+	let state: RoomsState = { kind: 'none' };
+	const runs = new Set<(state: RoomsState) => void>();
+	return {
+		subscribe(run: (state: RoomsState) => void) {
+			runs.add(run);
+			run(state);
+			return () => void runs.delete(run);
+		},
+		set(next: RoomsState) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+type Call =
+	| readonly ['set', string, string, boolean]
+	| readonly ['move', string, Walk, number | undefined]
+	| readonly ['remove', string]
+	| readonly ['changeSeat'];
+
+/** A plaza that records what it's told, with the player's walk `start` until the test reports. */
+function fakePlaza(start: Walk = STANDING) {
+	const calls: Call[] = [];
+	let walk = start;
+	const listeners = new Set<(walk: Walk) => void>();
+	const plaza: RoomPlaza = {
+		onWalk(listener) {
+			listener(walk);
+			listeners.add(listener);
+			return () => void listeners.delete(listener);
+		},
+		setMember: (id, { name, away }) => void calls.push(['set', id, name, away]),
+		moveMember: (id, moved, since) => void calls.push(['move', id, moved, since]),
+		removeMember: (id) => void calls.push(['remove', id]),
+		changeSeat: () => void calls.push(['changeSeat']),
+	};
+	return {
+		plaza,
+		calls,
+		/** The player's walk changes, as the plaza tells it. */
+		report(next: Walk) {
+			walk = next;
+			for (const listener of [...listeners]) listener(next);
+		},
+		listening: () => listeners.size,
+		/** What it was told since the last time this was asked. */
+		take(): Call[] {
+			return calls.splice(0);
+		},
+	};
+}
+
+function setup() {
+	const clock = fakeClock();
+	const rooms = fakeRooms();
+	const plazaRoom = createPlazaRoom({ rooms, timers: clock.timers, now: clock.now });
+	const rosters: Roster[] = [];
+	plazaRoom.subscribe((roster) => rosters.push(roster));
+	/** The player gets into a room: its connection, still opening. */
+	const enter = () => {
+		const room = fakeConnection();
+		rooms.set({ kind: 'room', room: ROOM, way: 'code', connection: room.connection });
+		return room;
+	};
+	return { clock, rooms, plazaRoom, rosters, enter };
+}
+
+const walking = (to: number): RoomWalk => ({ pos: [0, 0], to: [to, 0] });
+const timed = (walk: RoomWalk, msAgo: number): TimedWalk => ({ ...walk, at: SERVER_TIME - msAgo });
+
+describe('createPlazaRoom: the room’s members', () => {
+	it('draws the others in the room’s order, each placed by their walk in the same task', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ online: ['ana', 'beto'], walks: { ana: timed(walking(5), 2_000) } }));
+		// Cata, away, has no walk yet: the plaza puts her at the entrance, dimmed.
+		expect(plaza.take()).toEqual([
+			['set', 'ana', 'Ana', false],
+			['set', 'cata', 'Cata', true],
+			['move', 'ana', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 5, z: 0 } }, 2],
+		]);
+	});
+
+	it('never draws the player as a member, nor moves them by a walk with their id', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ walks: { beto: timed(walking(5), 0) } }));
+		room.walk('beto', walking(3));
+		expect(plaza.calls.some((call) => call[1] === 'beto')).toBe(false);
+	});
+
+	it('moves a member by each walk that comes, as it comes', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		room.walk('ana', { pos: [1, 2], dir: 90 });
+		room.walk('cata', { pos: [3, 4] });
+		expect(plaza.take()).toEqual([
+			['move', 'ana', { kind: 'steered', at: { x: 1, z: 2 }, heading: 90 }, 0],
+			['move', 'cata', { kind: 'standing', at: { x: 3, z: 4 } }, 0],
+		]);
+	});
+
+	it('dims a member who goes away, and brightens them once they’re back', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		room.receive({ t: 'presence', online: ['beto', 'cata'] });
+		room.receive({ t: 'presence', online: ['ana', 'beto', 'cata'] });
+		expect(plaza.take()).toEqual([
+			['set', 'ana', 'Ana', true],
+			['set', 'ana', 'Ana', false],
+		]);
+	});
+
+	it('takes out a member who left, adds one who came, and tells nobody else again', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		room.receive({ t: 'presence', online: ['ana', 'beto', 'cata', 'dani'] });
+		room.members(['ana', 'beto', 'dani']);
+		expect(plaza.take()).toEqual([
+			['remove', 'cata'],
+			['set', 'dani', 'Dani', false],
+		]);
+	});
+
+	it('forgets the walk of a member who left, so they come back at the entrance', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		room.walk('cata', walking(4));
+		room.members(['ana', 'beto']);
+		plaza.take();
+		room.members(['ana', 'beto', 'cata']);
+		expect(plaza.take()).toEqual([['set', 'cata', 'Cata', false]]);
+	});
+
+	it('places a member whose walk came before they were in the room’s view', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		room.receive({ t: 'presence', online: ['ana', 'beto', 'cata', 'dani'] });
+		room.walk('dani', walking(2));
+		expect(plaza.take()).toEqual([]);
+		room.members(['ana', 'beto', 'cata', 'dani']);
+		expect(plaza.take()).toEqual([
+			['set', 'dani', 'Dani', false],
+			['move', 'dani', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 2, z: 0 } }, 0],
+		]);
+	});
+});
+
+describe('createPlazaRoom: a plaza drawn, replaced or let go', () => {
+	it('places the members in a plaza drawn after the room, where their walks have taken them', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome({ walks: { ana: timed(walking(5), 1_000) } }));
+		clock.advance(3_000);
+		room.walk('cata', walking(7));
+		clock.advance(500);
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		expect(plaza.take()).toEqual([
+			['set', 'ana', 'Ana', false],
+			['move', 'ana', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 5, z: 0 } }, 4.5],
+			['set', 'cata', 'Cata', false],
+			['move', 'cata', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 7, z: 0 } }, 0.5],
+		]);
+	});
+
+	it('draws the room in a plaza that replaces another, and leaves the one before alone', () => {
+		const { plazaRoom, enter } = setup();
+		const before = fakePlaza();
+		plazaRoom.attach(before.plaza);
+		const room = enter();
+		room.receive(welcome());
+		before.take();
+		const after = fakePlaza();
+		plazaRoom.attach(after.plaza);
+		room.walk('ana', walking(3));
+		expect(before.listening()).toBe(0);
+		expect(before.take()).toEqual([]);
+		expect(after.take()).toEqual([
+			['set', 'ana', 'Ana', false],
+			['set', 'cata', 'Cata', false],
+			['move', 'ana', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 3, z: 0 } }, 0],
+		]);
+	});
+
+	it('tells a plaza let go nothing more, and sends none of its walks', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const plaza = fakePlaza();
+		const release = plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		release();
+		clock.advance(WALK_INTERVAL_MS);
+		const sent = room.sent.length;
+		room.walk('ana', walking(3));
+		room.members(['ana', 'beto']);
+		room.receive(welcome());
+		clock.advance(60_000);
+		expect(plaza.take()).toEqual([]);
+		expect(plaza.listening()).toBe(0);
+		expect(room.sent).toHaveLength(sent);
+	});
+
+	it('lets a plaza go only once, without letting go of the one that replaced it', () => {
+		const { plazaRoom, enter } = setup();
+		const before = fakePlaza();
+		const release = plazaRoom.attach(before.plaza);
+		const after = fakePlaza();
+		plazaRoom.attach(after.plaza);
+		release();
+		const room = enter();
+		room.receive(welcome());
+		expect(after.take()).toHaveLength(2);
+		expect(after.listening()).toBe(1);
+	});
+});
+
+describe('createPlazaRoom: the room changing or ending', () => {
+	it('takes every member out when the stay ends, and draws the next room’s', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const first = enter();
+		first.receive(welcome());
+		plaza.take();
+		first.end();
+		expect(plaza.take()).toEqual([
+			['remove', 'ana'],
+			['remove', 'cata'],
+		]);
+		const second = enter();
+		second.receive(welcome({ players: ['beto', 'eli'] }));
+		expect(plaza.take()).toEqual([['set', 'eli', 'Eli', false]]);
+		expect(first.listening()).toBe(0);
+	});
+
+	it('takes every member out when the player leaves the room', () => {
+		const { plazaRoom, enter, rooms } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome());
+		plaza.take();
+		rooms.set({ kind: 'none' });
+		expect(plaza.take()).toEqual([
+			['remove', 'ana'],
+			['remove', 'cata'],
+		]);
+		room.walk('ana', walking(1));
+		expect(plaza.take()).toEqual([]);
+		expect(room.listening()).toBe(0);
+	});
+
+	it('keeps the members while the room opens again, and one missing from its new welcome', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ walks: { ana: timed(walking(5), 0) } }));
+		plaza.take();
+		room.drop();
+		expect(plaza.take()).toEqual([]);
+		room.receive(welcome({ walks: { cata: timed(walking(6), 0) } }));
+		expect(plaza.take()).toEqual([
+			['move', 'cata', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 6, z: 0 } }, 0],
+		]);
+		// Drawn again, Ana is still where her last walk took her.
+		const again = fakePlaza();
+		plazaRoom.attach(again.plaza);
+		expect(again.take()).toContainEqual([
+			'move',
+			'ana',
+			{ kind: 'walking', at: { x: 0, z: 0 }, to: { x: 5, z: 0 } },
+			0,
+		]);
+	});
+});
+
+describe('createPlazaRoom: the player’s walks', () => {
+	it('sends where the player is once the room welcomes them, and only once', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		plazaRoom.attach(fakePlaza().plaza);
+		expect(room.sent).toEqual([]);
+		room.receive(welcome());
+		clock.advance(60_000);
+		expect(room.sent).toEqual([{ pos: [0, 9] }]);
+	});
+
+	it('sends where the player is at once in a plaza drawn in the room', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.attach(fakePlaza().plaza);
+		expect(room.sent).toEqual([{ pos: [0, 9] }]);
+	});
+
+	it('sends each change at the room’s pace, the latest always, and nothing while still', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.report({ kind: 'walking', at: { x: 0, z: 9 }, to: { x: 4, z: 4 } });
+		clock.advance(100);
+		plaza.report({ kind: 'steered', at: { x: 0, z: 8 }, heading: 270 });
+		clock.advance(100);
+		plaza.report({ kind: 'standing', at: { x: 0, z: 7 } });
+		clock.advance(60_000);
+		expect(room.sent).toEqual([{ pos: [0, 9] }, { pos: [0, 7] }]);
+	});
+
+	it('sends where the player is again after each welcome', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.attach(fakePlaza().plaza);
+		clock.advance(60_000);
+		room.drop();
+		room.receive(welcome());
+		clock.advance(60_000);
+		expect(room.sent).toEqual([{ pos: [0, 9] }, { pos: [0, 9] }]);
+	});
+
+	it('sends the next room where the player is once it welcomes them', () => {
+		const { plazaRoom, enter, rooms, clock } = setup();
+		plazaRoom.attach(fakePlaza().plaza);
+		enter().receive(welcome());
+		rooms.set({ kind: 'none' });
+		clock.advance(60_000);
+		const next = enter();
+		next.receive(welcome());
+		expect(next.sent).toEqual([{ pos: [0, 9] }]);
+	});
+
+	it('sends no walk from the audience, whose walks the room ignores', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ you: 'zoe', audience: true }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.report({ kind: 'standing', at: { x: 3, z: 3 } });
+		expect(room.sent).toEqual([]);
+		expect(plaza.take()).toEqual([
+			['set', 'ana', 'Ana', false],
+			['set', 'beto', 'Beto', false],
+			['set', 'cata', 'Cata', false],
+		]);
+	});
+});
+
+describe('createPlazaRoom: a seat taken twice', () => {
+	it('moves the player when a member earlier in the room sits in their seat, once', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.report(sitting(SEAT));
+		plaza.take();
+		room.walk('ana', { pos: [1, 1], sit: { table: SEAT.table, seat: SEAT.seat } });
+		room.receive({ t: 'presence', online: ['ana', 'beto'] });
+		expect(plaza.take().filter(([kind]) => kind === 'changeSeat')).toHaveLength(1);
+		// The plaza tells the new seat, which nobody earlier holds.
+		plaza.report(sitting(OTHER_SEAT));
+		room.walk('cata', { pos: [1, 1], sit: { table: SEAT.table, seat: SEAT.seat } });
+		expect(plaza.take().filter(([kind]) => kind === 'changeSeat')).toEqual([]);
+	});
+
+	it('moves the player who sits where a member earlier already sits', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(
+			welcome({ walks: { ana: timed({ pos: [1, 1], sit: { table: 'impostor', seat: 0 } }, 0) } }),
+		);
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.take();
+		plaza.report(sitting(SEAT));
+		expect(plaza.take()).toEqual([['changeSeat']]);
+	});
+
+	it('keeps the seat when the member who sits there too came later', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ you: 'ana' }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.report(sitting(SEAT));
+		room.walk('beto', { pos: [1, 1], sit: { table: SEAT.table, seat: SEAT.seat } });
+		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+
+	it('is settled the same way on both screens', () => {
+		// Ana and Beto sit in the same seat at once, each on their own screen.
+		const ana = setup();
+		const beto = setup();
+		const anaRoom = ana.enter();
+		const betoRoom = beto.enter();
+		anaRoom.relayTo((walk) => betoRoom.walk('ana', walk));
+		betoRoom.relayTo((walk) => anaRoom.walk('beto', walk));
+		anaRoom.receive(welcome({ you: 'ana', players: ['ana', 'beto'] }));
+		betoRoom.receive(welcome({ you: 'beto', players: ['ana', 'beto'] }));
+		const anaPlaza = fakePlaza();
+		const betoPlaza = fakePlaza();
+		ana.plazaRoom.attach(anaPlaza.plaza);
+		beto.plazaRoom.attach(betoPlaza.plaza);
+		ana.clock.advance(WALK_INTERVAL_MS);
+		beto.clock.advance(WALK_INTERVAL_MS);
+		anaPlaza.report(sitting(SEAT));
+		betoPlaza.report(sitting(SEAT));
+		// Ana came first and keeps it; Beto's plaza moves him to another seat, and tells it.
+		expect(anaPlaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+		expect(betoPlaza.calls.filter(([kind]) => kind === 'changeSeat')).toHaveLength(1);
+		betoPlaza.report(sitting(OTHER_SEAT));
+		beto.clock.advance(WALK_INTERVAL_MS);
+		expect(anaPlaza.calls.at(-1)).toEqual(['move', 'beto', sitting(OTHER_SEAT), 0]);
+		expect(ana.plazaRoom.roster.map(({ table }) => table)).toEqual(['impostor', 'impostor']);
+		expect(anaPlaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+});
+
+describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
+	it('lists each member and the table they sit at, told only when that changes', () => {
+		const { enter, rosters } = setup();
+		const room = enter();
+		room.receive(welcome({ online: ['ana', 'beto'] }));
+		room.walk('ana', walking(1));
+		room.walk('ana', walking(2));
+		room.walk('ana', { pos: [1, 1], sit: { table: 'trivia', seat: 2 } });
+		room.walk('ana', { pos: [1, 1], sit: { table: 'trivia', seat: 2 } });
+		expect(rosters).toEqual([
+			[],
+			[
+				{ id: 'ana', name: 'Ana', away: false, you: false, table: null },
+				{ id: 'beto', name: 'Beto', away: false, you: true, table: null },
+				{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+			],
+			[
+				{ id: 'ana', name: 'Ana', away: false, you: false, table: 'trivia' },
+				{ id: 'beto', name: 'Beto', away: false, you: true, table: null },
+				{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+			],
+		]);
+	});
+
+	it('lists nobody once the stay is over', () => {
+		const { enter, plazaRoom } = setup();
+		const room = enter();
+		room.receive(welcome());
+		room.end();
+		expect(plazaRoom.roster).toEqual([]);
+	});
+});

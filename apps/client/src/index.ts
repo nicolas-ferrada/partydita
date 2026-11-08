@@ -1,8 +1,8 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, the graphics setting, the
-// views, the menus, the maintenance screen's store and the controls that drive them, and mounts the
-// first screen. Error reports start before it all.
+// the terms a signed-in session lacks, the player's way into a room and the plaza following it, the
+// graphics setting, the views, the menus, the maintenance screen's store and the controls that
+// drive them, and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -18,6 +18,7 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
+import { createPlazaRoom } from './plazaRoom';
 import { createReadyToPlay } from './readyToPlay';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { addressedRoom, createRooms } from './rooms';
@@ -142,6 +143,9 @@ const rooms = createRooms({
 		}),
 	onMaintenance: (step) => maintenance.report(step),
 });
+// The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
+// room. The 2D plaza lists them instead.
+const plazaRoom = createPlazaRoom({ rooms, timers: window, now: () => performance.now() });
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving.
 rooms.subscribe((state) => {
@@ -219,6 +223,7 @@ mount(App, {
 		webSignIn,
 		signInWith,
 		rooms,
+		plazaRoom,
 		leaving,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
