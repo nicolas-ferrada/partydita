@@ -25,6 +25,7 @@ import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
+import { lobbyLauncher } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
 import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -198,6 +199,12 @@ const plazaRoom = createPlazaRoom({
 	now: () => performance.now(),
 	games: GAMES,
 });
+// A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
+// as any uncaught error, and the room goes on.
+const reportGame = (error: unknown): void =>
+	queueMicrotask(() => {
+		throw error;
+	});
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
 // starts, the player sits at its table, in their seat there. The end-of-round moment it asks for
@@ -208,14 +215,12 @@ const host = createGameHost({
 	locale: () => i18n.locale,
 	timers: window,
 	onEnd: () => version.check(),
-	// Thrown apart, so that the error reports catch it as any uncaught error, and the room goes on.
-	report: (error) =>
-		queueMicrotask(() => {
-			throw error;
-		}),
+	report: reportGame,
 	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 	sound,
 });
+// A game's lobby, where it's launched from, in the language on screen.
+const launchLobby = lobbyLauncher({ locale: () => i18n.locale, report: reportGame });
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, and no member's menu.
@@ -351,6 +356,8 @@ mount(App, {
 		reconnecting,
 		leaving,
 		inRoom: { unfolded, members, invite, profile, lastRoom },
+		games: GAMES,
+		launchLobby,
 		host,
 		portraits,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),

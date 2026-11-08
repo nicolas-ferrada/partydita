@@ -1,0 +1,72 @@
+// What a game's lobby gets from the app wherever the game is launched from: the room's lobby as far
+// as the lobby needs it, the room's actions, its texts and game-kit's. All of it is injected: a
+// lobby looks nothing up, and never knows where it shows, a table in the plaza or anywhere else.
+import type { ActionOutcome } from '@partydita/core';
+import type { Action, ContentLocale } from '@partydita/protocol';
+import type { Readable } from './context';
+import type { GameTexts, GameTranslate, KitTranslate } from './texts';
+
+/** One of the room's members, as a lobby lists them. */
+export interface LobbyMember {
+	readonly id: string;
+	/** Their name in this room. */
+	readonly name: string;
+	/** Their avatar key, or null for the initial. */
+	readonly avatar: string | null;
+	/** They host the room: the game, its options and its start are theirs to pick. */
+	readonly host: boolean;
+	/** Not connected now. A bot never is. */
+	readonly away: boolean;
+	/** A spectator, who watches the game running until it lets them in. */
+	readonly watching: boolean;
+	/** The player themselves. */
+	readonly you: boolean;
+	readonly bot: boolean;
+}
+
+/** The room's bots, as it tells them in the lobby. */
+export interface LobbyBots {
+	/** The room has fewer bots than it may: the host may add one more. */
+	readonly more: boolean;
+	/** Bots don't play this game: they'd watch it. */
+	readonly watch: boolean;
+}
+
+/** The game the room picked, by its id, and its options, in the game's own shape, for its reader. */
+export interface LobbySelection {
+	readonly id: string;
+	readonly options: unknown;
+}
+
+/** The room's lobby as a game's lobby draws it: a snapshot, replaced whole by the next one. */
+export interface LobbySnapshot {
+	/** The game the room picked for its next game, this one or another, or null. */
+	readonly selected: LobbySelection | null;
+	/** The language of the games' words, which the host picks. */
+	readonly contentLocale: ContentLocale;
+	/** Who's in the room, in its order, bots included. Who hosts it is one of them. */
+	readonly members: readonly LobbyMember[];
+	/** The room's bots, or null while the room tells none. */
+	readonly bots: LobbyBots | null;
+}
+
+export interface LobbyContext<English extends GameTexts = GameTexts> {
+	/** The room's lobby, now and on every change. */
+	readonly room: Readable<LobbySnapshot>;
+	/**
+	 * Sends one of the room's actions, such as picking the game with its options, the language of
+	 * its words, a bot or the start, and settles with how it went, never with a rejection. The room
+	 * decides: a refused one changed nothing.
+	 */
+	act(action: Action<string>): Promise<ActionOutcome>;
+	/** The game's own texts, in the language on screen. */
+	readonly t: GameTranslate<English>;
+	/** The texts of game-kit's own pieces, such as the lobby's, for the game to hand to them. */
+	readonly kit: KitTranslate;
+}
+
+/** A game's lobby mounted in the app. */
+export interface MountedLobby {
+	/** Takes the lobby away at once, as the place it shows in goes or the game starts. */
+	unmount(): void;
+}

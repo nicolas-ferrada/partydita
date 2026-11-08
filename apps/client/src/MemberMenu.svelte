@@ -9,10 +9,9 @@
 	// outside, Escape and B close it, but not while an action is on its way.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason } from '@partydita/protocol';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, MemberFace, type I18n } from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import MemberFace from './MemberFace.svelte';
 	import { busyIn, choicesFor, createMemberMenu, type Choice, type HostAction } from './memberMenu';
 	import { membersOf, tagsOf, type Member } from './roomMembers';
 
@@ -131,7 +130,7 @@
 		{#if shown}
 			{@const tags = tagsOf(shown)}
 			<div class="who">
-				<MemberFace {i18n} member={shown} size={48} />
+				<MemberFace member={shown} size={48} label={i18n.t('avatar.label', { name: shown.name })} />
 				<div>
 					<h2 id="{id}-name">{shown.name}</h2>
 					{#if tags.length > 0}

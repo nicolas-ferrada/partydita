@@ -2,7 +2,10 @@
 	"name": "@partydita/impostor",
 	"private": true,
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./name": "./src/name/index.ts"
+	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},

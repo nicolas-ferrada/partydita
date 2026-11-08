@@ -45,8 +45,10 @@
 	import { hasEntry, showsEntry } from './entry';
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
+	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
+	import { gameAt, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -69,7 +71,7 @@
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
-	import { runningGame } from './runningGame';
+	import { runningGame, sayGame } from './runningGame';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -110,6 +112,8 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		games,
+		launchLobby,
 		host,
 		portraits,
 		openPage,
@@ -168,6 +172,10 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** The games this app has: their names, and the plaza's tables they're launched from. */
+		games: GameRegistry;
+		/** Launches a game's lobby where it's launched from, for a stay in a room. */
+		launchLobby: LobbyLauncher;
 		/** The game running in the room, mounted under the strip while it's one this app has. */
 		host: GameHost;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
@@ -262,7 +270,9 @@
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
 	const game = $derived(
-		stayState && 'room' in stayState.current ? runningGame(stayState.current.room) : undefined,
+		stayState && 'room' in stayState.current
+			? runningGame(stayState.current.room, games)
+			: undefined,
 	);
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
@@ -589,6 +599,7 @@
 				{i18n}
 				room={roomsNow.room}
 				connection={roomsNow.connection}
+				{games}
 				unfolded={inRoom.unfolded}
 				invite={inRoom.invite}
 				profile={inRoom.profile}
@@ -657,7 +668,7 @@
 			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
 			members={rosterState.current}
-			game={game?.name}
+			game={game && sayGame(i18n, game.name)}
 			onSit={views.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')
@@ -701,8 +712,10 @@
 	{#if panelTable && !gameShown}
 		<TablePanel
 			table={panelTable}
+			game={gameAt(games, panelTable)}
 			{i18n}
 			connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+			launch={launchLobby}
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}

@@ -1,10 +1,18 @@
-import { translator, type RoomSnapshot } from '@partydita/core';
+import { translator, type Locale, type RoomSnapshot } from '@partydita/core';
 import type { GameState, RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { gameName, runningGame } from './runningGame';
+import type { GameRegistry } from './gameHost/registry';
+import { runningGame, sayGame } from './runningGame';
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
+
+/** A game this app has, by the name it ships: the other language's is marked, not translated. */
+const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
+
+const GAMES: GameRegistry = {
+	quiz: { name: QUIZ, load: () => new Promise(() => {}), table: 'trivia', available: true },
+};
 
 function player(id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer {
 	return { id, name: id, role, platform: 'web', avatar: null, character: null, level: 1 };
@@ -35,59 +43,49 @@ function snapshot(roomView: RoomView): RoomSnapshot {
 	return { you: LUNA, seq: roomView.seq, view: roomView, private: null, online: [SOL, LUNA] };
 }
 
-describe('a game’s name', () => {
-	it('comes from the id the room gives it', () => {
-		expect(gameName('shuffle')).toBe('game.shuffle');
-		expect(gameName('impostor')).toBe('game.impostor');
-		expect(gameName('tutti_frutti')).toBe('game.tuttiFrutti');
-		expect(gameName('rate')).toBe('game.rate');
-		expect(gameName('dilemma')).toBe('game.dilemma');
-		expect(gameName('hidden_word')).toBe('game.hiddenWord');
-		expect(gameName('quiz')).toBe('game.quiz');
-		expect(gameName('twenty_one')).toBe('game.twentyOne');
-		expect(gameName('awards')).toBe('game.awards');
-	});
-
-	it('is "a game" for one this app doesn’t know, nor an Object’s own key', () => {
-		expect(gameName('limbo')).toBe('game.unknown');
-		expect(gameName('constructor')).toBe('game.unknown');
-		expect(gameName('')).toBe('game.unknown');
-	});
-
-	it('reads in both languages', () => {
-		const names = (locale: 'en' | 'es') =>
-			['dilemma', 'hidden_word', 'limbo'].map((id) => translator(locale)(gameName(id)));
-		expect(names('en')).toEqual(['Tough Call', 'Hidden Word', 'a game']);
-		expect(names('es')).toEqual(['¿Qué prefieres?', 'Palabra secreta', 'un juego']);
-	});
-});
-
 describe('the game running', () => {
 	it('is none in the lobby, or in no room', () => {
-		expect(runningGame(snapshot(view([player(SOL), player(LUNA)], null)))).toBeUndefined();
-		expect(runningGame(undefined)).toBeUndefined();
+		expect(runningGame(snapshot(view([player(SOL), player(LUNA)], null)), GAMES)).toBeUndefined();
+		expect(runningGame(undefined, GAMES)).toBeUndefined();
 	});
 
-	it('is named, with the player playing it', () => {
+	it('is named by the name its game ships, with the player playing it', () => {
 		const room = snapshot(view([player(SOL), player(LUNA)], game('quiz')));
-		expect(runningGame(room)).toEqual({ name: 'game.quiz', watching: false });
+		expect(runningGame(room, GAMES)).toEqual({ name: QUIZ, watching: false });
 	});
 
 	it('tells a spectator they watch it, until the room seats them, and goes when it ends', () => {
 		// Luna came in during the game: the room made her a spectator.
-		const during = snapshot(view([player(SOL), player(LUNA, 'spectator')], game('rate'), 4));
-		expect(runningGame(during)).toEqual({ name: 'game.rate', watching: true });
+		const during = snapshot(view([player(SOL), player(LUNA, 'spectator')], game('quiz'), 4));
+		expect(runningGame(during, GAMES)).toEqual({ name: QUIZ, watching: true });
 
 		// The next round seats her.
-		const seated = snapshot(view([player(SOL), player(LUNA)], game('rate'), 5));
-		expect(runningGame(seated)).toEqual({ name: 'game.rate', watching: false });
+		const seated = snapshot(view([player(SOL), player(LUNA)], game('quiz'), 5));
+		expect(runningGame(seated, GAMES)).toEqual({ name: QUIZ, watching: false });
 
 		// Back in the lobby.
-		expect(runningGame(snapshot(view([player(SOL), player(LUNA)], null, 6)))).toBeUndefined();
+		const back = snapshot(view([player(SOL), player(LUNA)], null, 6));
+		expect(runningGame(back, GAMES)).toBeUndefined();
 	});
 
-	it('names one this app doesn’t know as "a game"', () => {
-		const room = snapshot(view([player(SOL), player(LUNA)], game('limbo')));
-		expect(runningGame(room)?.name).toBe('game.unknown');
+	it('names no game this app doesn’t have, known to the API or not', () => {
+		for (const id of ['rate', 'limbo', 'constructor']) {
+			const room = snapshot(view([player(SOL), player(LUNA)], game(id)));
+			expect(runningGame(room, GAMES)?.name, id).toBeNull();
+		}
+	});
+});
+
+describe('a game’s name, as a sentence says it', () => {
+	const i18n = (locale: Locale) => ({ locale, t: translator(locale) });
+
+	it('is the one its game ships, in the language on screen', () => {
+		expect(sayGame(i18n('en'), QUIZ)).toBe('Trivia night');
+		expect(sayGame(i18n('es'), QUIZ)).toBe('[es] Trivia night');
+	});
+
+	it('is "a game" for one this app doesn’t have', () => {
+		expect(sayGame(i18n('en'), null)).toBe('a game');
+		expect(sayGame(i18n('es'), null)).toBe('un juego');
 	});
 });

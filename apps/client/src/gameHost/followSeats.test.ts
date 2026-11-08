@@ -8,7 +8,14 @@ import { seatAtGames } from './followSeats';
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'c4'.repeat(32), code: 'KMRT' };
-const GAMES: GameRegistry = { impostor: { load: () => new Promise(() => {}), table: 'impostor' } };
+const GAMES: GameRegistry = {
+	impostor: {
+		name: { en: 'A game', es: '[es] A game' },
+		load: () => new Promise(() => {}),
+		table: 'impostor',
+		available: true,
+	},
+};
 const IMPOSTOR: GameState = { id: 'impostor', phase: 'role_reveal', deadline: null, view: {} };
 
 const member = (id: string, role: PlayerRole = 'player'): RoomPlayer => ({

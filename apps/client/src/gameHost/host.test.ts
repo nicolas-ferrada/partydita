@@ -6,7 +6,7 @@ import {
 	type RoomSnapshot,
 	type Timers,
 } from '@partydita/core';
-import type { GameContext, GameModule, StripMoment } from '@partydita/game-kit';
+import type { GameContext, GameModule, GameName, StripMoment } from '@partydita/game-kit';
 import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
@@ -15,6 +15,9 @@ import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from '.
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
+
+/** The game's name, which the host doesn't show. */
+const NAME: GameName = { en: 'A game', es: '[es] A game' };
 
 const IMPOSTOR: GameState = {
 	id: 'impostor',
@@ -180,6 +183,7 @@ function fakeGame() {
 			en: { greeting: 'Hello, {name}', points: '{points} points' },
 			es: { greeting: '[es] Hello, {name}', points: '[es] {points} points' },
 		},
+		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
 			mounts.push({ target: target as unknown as FakeElement, context });
 			return {
@@ -248,6 +252,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		impostor: {
 			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
 			table: 'impostor',
+			name: NAME,
+			available: true,
 		},
 	};
 	const rooms = fakeRooms();
@@ -720,6 +726,8 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				table: 'impostor',
+				name: NAME,
+				available: true,
 				load: () =>
 					Promise.resolve({
 						...game.module,
@@ -742,6 +750,8 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				table: 'impostor',
+				name: NAME,
+				available: true,
 				load: () =>
 					Promise.resolve({
 						...game.module,
