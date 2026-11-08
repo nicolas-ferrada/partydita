@@ -103,10 +103,11 @@ export const en = {
 	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
 	'account.badCharacter': 'That character can’t be picked. Try another one.',
 	// The avatars a player picks from, besides the presets: the one that follows the accounts they
-	// link, their initial, and each linked account's photo.
+	// link, their initial, their 3D character's portrait, and each linked account's photo.
 	'account.avatar': 'Avatar',
 	'account.avatarDefault': 'Automatic',
 	'account.avatarInitial': 'Initial',
+	'account.avatarCharacter': 'My character',
 	'account.avatarPhoto': '{provider} photo',
 	// The 3D character the plaza draws the player as: its body's color, its accessory, or none, and
 	// the accessory's color, with a preview of it.

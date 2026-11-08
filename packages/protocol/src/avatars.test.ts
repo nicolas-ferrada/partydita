@@ -16,6 +16,34 @@ describe('readAvatarKey', () => {
 		expect(readAvatarKey('u:1k9xq3zf')).toEqual({ kind: 'photo', version: '1k9xq3zf' });
 	});
 
+	it('draws a 3D character’s portrait by its character’s key', () => {
+		expect(readAvatarKey('c:pink.bow.white')).toEqual({
+			kind: 'character',
+			key: 'pink.bow.white',
+			character: { body: 'pink', accessory: 'bow', accent: 'white' },
+		});
+		expect(readAvatarKey('c:teal.none.dark')).toEqual({
+			kind: 'character',
+			key: 'teal.none.dark',
+			character: { body: 'teal', accessory: 'none', accent: 'dark' },
+		});
+	});
+
+	it('draws the initial for a character it doesn’t know, or one off the shape', () => {
+		const unknown = [
+			'c:',
+			'c:pink',
+			'c:pink.bow',
+			'c:pink.bow.gold',
+			'c:purple.bow.white',
+			'c:pink.bow.white.extra',
+			'C:pink.bow.white',
+			'c:Pink.bow.white',
+			'pink.bow.white',
+		];
+		for (const key of unknown) expect(readAvatarKey(key)).toEqual({ kind: 'initial' });
+	});
+
 	it('draws the initial for a preset it doesn’t know, or a key off the shape', () => {
 		const unknown = [
 			'p:dragon',

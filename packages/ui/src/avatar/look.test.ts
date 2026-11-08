@@ -45,8 +45,18 @@ describe('avatarLook', () => {
 		});
 	});
 
+	it('draws a character’s portrait by its key, with the initial for until it’s there or if it fails', () => {
+		expect(avatarLook(ID, 'luna', 'c:pink.bow.white')).toEqual({
+			kind: 'portrait',
+			key: 'pink.bow.white',
+			character: { body: 'pink', accessory: 'bow', accent: 'white' },
+			initial: 'L',
+			color: initialColor(ID),
+		});
+	});
+
 	it('draws the initial for a preset it doesn’t know, or a key off the shape', () => {
-		for (const key of ['p:dragon', 'x:paw', 'u:', 'P:paw', 'u:ABC', '']) {
+		for (const key of ['p:dragon', 'x:paw', 'u:', 'P:paw', 'u:ABC', '', 'c:pink.mask.white']) {
 			expect(avatarLook(ID, 'luna', key)).toEqual({
 				kind: 'initial',
 				initial: 'L',

@@ -1,10 +1,11 @@
 <script lang="ts">
 	// A player's avatar, drawn from the key the server sends: their initial on their own color, a
-	// preset's icon on its color, or their photo, with the initial in its place while it loads and if
-	// it fails. Its words come from whoever draws it, so that a game, which has only its own texts,
-	// draws the same avatar as the app.
+	// preset's icon on its color, or their photo or their 3D character's portrait, with the initial
+	// in its place until it's there and if it fails. Its words come from whoever draws it, so that a
+	// game, which has only its own texts, draws the same avatar as the app.
 	import { PRESET_ICONS } from './icons';
 	import { avatarLook, INK } from './look';
+	import { providedPortraits } from './portraits';
 
 	let {
 		id,
@@ -28,12 +29,26 @@
 	} = $props();
 
 	const look = $derived(avatarLook(id, nickname, avatar));
-	// The photos that loaded and that failed, by their address, so that a new photo starts hidden
-	// behind the initial. Each is read off the image that loaded or failed, which is the photo it was
-	// given then, whatever the photo is now.
+	// The portrait's image, by its character's key, once the app has rendered it.
+	let portrait = $state.raw<{ readonly key: string; readonly src: string | null }>();
+	$effect(() => {
+		if (look.kind !== 'portrait') return;
+		const { key, character } = look;
+		return providedPortraits()?.watch(key, character, (src) => (portrait = { key, src }));
+	});
+	const src = $derived(
+		look.kind === 'photo'
+			? look.src
+			: look.kind === 'portrait' && portrait?.key === look.key
+				? portrait.src
+				: null,
+	);
+	// The photos and portraits that loaded and that failed, by their address, so that a new one
+	// starts hidden behind the initial. Each is read off the image that loaded or failed, which is the
+	// one it was given then, whatever it is now.
 	let loaded = $state<string | null>(null);
 	let failed = $state<string | null>(null);
-	const photo = $derived(look.kind === 'photo' && look.src !== failed ? look.src : null);
+	const photo = $derived(src !== null && src !== failed ? src : null);
 	const photoShown = $derived(photo !== null && photo === loaded);
 </script>
 

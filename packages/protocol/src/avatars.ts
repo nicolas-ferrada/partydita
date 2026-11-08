@@ -1,4 +1,5 @@
 // Avatars: the choices a player picks from, and the keys every view carries to draw one.
+import { readCharacterKey, type Character, type CharacterKey } from './characters';
 import type { Provider } from './providers';
 
 /** The presets, in the picker's order. The app draws each as an icon on its own color. */
@@ -31,26 +32,39 @@ export type AvatarPreset = (typeof AVATAR_PRESETS)[number];
 export type AvatarChoice = null | 'initial' | AvatarPreset | `photo:${Provider}` | 'character';
 
 /**
- * The shape of an avatar key, as `PublicUser.avatar` and every view carry it: `p:<preset>` or
- * `u:<version>`. The server also sends `c:<character key>` for a 3D character's portrait, which
- * draws the initial until the app draws portraits.
+ * The shape of a preset's or a photo's avatar key, as `PublicUser.avatar` and every view carry it:
+ * `p:<preset>` or `u:<version>`. A 3D character's portrait is `c:` and its character's key instead.
  */
 export const AVATAR_KEY = /^(p|u):[a-z0-9]{1,32}$/;
+
+/** What starts the avatar key of a 3D character's portrait, before its character's key. */
+const PORTRAIT = 'c:';
 
 /** What an avatar key draws. */
 export type AvatarDrawing =
 	| { readonly kind: 'initial' }
 	| { readonly kind: 'preset'; readonly preset: AvatarPreset }
 	/** A photo the server serves (`avatarPhotoPath`). Show the initial while it loads or if it fails. */
-	| { readonly kind: 'photo'; readonly version: string };
+	| { readonly kind: 'photo'; readonly version: string }
+	/**
+	 * A 3D character's portrait, which the app draws itself: the same for every key that names the
+	 * character, whoever wears it.
+	 */
+	| { readonly kind: 'character'; readonly key: CharacterKey; readonly character: Character };
 
 const INITIAL: AvatarDrawing = Object.freeze({ kind: 'initial' });
 
 /**
- * What a key draws. Null draws the nickname's initial, and so does a key off the shape or a preset
- * this app doesn't know, which a newer server may send.
+ * What a key draws. Null draws the nickname's initial, and so does a key off the shape, or a preset
+ * or a character's name this app doesn't know, which a newer server may send.
  */
 export function readAvatarKey(key: string | null): AvatarDrawing {
+	if (key?.startsWith(PORTRAIT)) {
+		const character = readCharacterKey(key.slice(PORTRAIT.length));
+		if (character === null) return INITIAL;
+		const { body, accessory, accent } = character;
+		return { kind: 'character', key: `${body}.${accessory}.${accent}`, character };
+	}
 	if (key === null || !AVATAR_KEY.test(key)) return INITIAL;
 	const value = key.slice(2);
 	if (key.startsWith('u:')) return { kind: 'photo', version: value };
