@@ -683,6 +683,7 @@
 			{i18n}
 			{session}
 			entry={hasEntry(platform.identity)}
+			threeD={plaza.kind !== '2d'}
 			{signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
 				? back

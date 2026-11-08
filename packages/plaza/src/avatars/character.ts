@@ -13,6 +13,9 @@ import { P } from '../kit/palette';
 import { createRandom, pick, seedFrom, type Random } from '../random';
 import { MOODS_PICKED, type Accessory, type Design } from './design';
 
+/** The ink every avatar is outlined in, for a drawing of one without the plaza. */
+export { INK } from '../kit/palette';
+
 /** Each body's color. */
 export const BODY_COLORS: Readonly<Record<CharacterBody, string>> = {
 	pink: P.pink,

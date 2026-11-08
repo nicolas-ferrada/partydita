@@ -97,7 +97,7 @@ export const en = {
 	'account.save': 'Save',
 	'account.saving': 'Saving…',
 	'account.saved': 'Saved.',
-	// Why the server refused a nickname or an avatar, where the player changed it.
+	// Why the server refused a nickname, an avatar or a character, where the player changed it.
 	'account.badNickname': 'Write a nickname.',
 	'account.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
@@ -108,6 +108,13 @@ export const en = {
 	'account.avatarDefault': 'Automatic',
 	'account.avatarInitial': 'Initial',
 	'account.avatarPhoto': '{provider} photo',
+	// The 3D character the plaza draws the player as: its body's color, its accessory, or none, and
+	// the accessory's color, with a preview of it.
+	'account.character': 'Your character',
+	'account.characterBody': 'Body color',
+	'account.characterAccessory': 'Accessory',
+	'account.characterAccent': 'Accessory color',
+	'account.characterPreview': 'Your character, as the plaza shows it',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',
@@ -467,6 +474,31 @@ export const en = {
 	'avatar.bolt': 'Lightning bolt',
 	'avatar.heart': 'Heart',
 	'avatar.masks': 'Theater masks',
+
+	// A character's colors and accessories, by name.
+	'character.color.pink': 'Pink',
+	'character.color.orange': 'Orange',
+	'character.color.yellow': 'Yellow',
+	'character.color.mint': 'Mint',
+	'character.color.sky': 'Sky blue',
+	'character.color.lilac': 'Lilac',
+	'character.color.coral': 'Coral',
+	'character.color.blue': 'Blue',
+	'character.color.lime': 'Lime',
+	'character.color.teal': 'Teal',
+	'character.color.white': 'White',
+	'character.color.dark': 'Dark',
+	'character.accessory.none': 'None',
+	'character.accessory.beanie': 'Beanie',
+	'character.accessory.cap': 'Cap',
+	'character.accessory.tophat': 'Top hat',
+	'character.accessory.straw': 'Straw hat',
+	'character.accessory.headphones': 'Headphones',
+	'character.accessory.scarf': 'Scarf',
+	'character.accessory.bow': 'Bow',
+	'character.accessory.flower': 'Flower',
+	'character.accessory.glasses': 'Glasses',
+	'character.accessory.crown': 'Crown',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

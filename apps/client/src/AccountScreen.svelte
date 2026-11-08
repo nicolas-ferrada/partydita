@@ -1,12 +1,12 @@
 <script lang="ts">
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
-	// the server says when it opens, with their avatar, nickname and level, then their nickname,
-	// their avatar and the accounts they sign in with, each changed in place, and last the ways out:
-	// logging out, here or everywhere, and deleting the account. A change shows in the bar at once,
-	// through the session it stores. While it loads it says so, and a failure says why, with "Try
-	// again", or shows as the maintenance screen. Close, a tap outside, Escape and B close it, but
-	// while unlinking an account or a way out asks to confirm, Escape and B cancel that instead, and
-	// while a way out asks, the rest of the screen waits.
+	// the server says when it opens, with their avatar, nickname and level, then their nickname, their
+	// 3D character, their avatar and the accounts they sign in with, each changed in place, and last
+	// the ways out: logging out, here or everywhere, and deleting the account. A change shows in the
+	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
+	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close
+	// it, but while unlinking an account or a way out asks to confirm, Escape and B cancel that
+	// instead, and while a way out asks, the rest of the screen waits.
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
@@ -15,6 +15,7 @@
 	import { loadMe, type Loaded } from './account';
 	import { avatarOptions } from './avatarChoices';
 	import AvatarPicker from './AvatarPicker.svelte';
+	import CharacterPicker from './CharacterPicker.svelte';
 	import LeaveAccount from './LeaveAccount.svelte';
 	import type { Ending } from './leaveAccount';
 	import LeaveConfirm from './LeaveConfirm.svelte';
@@ -27,6 +28,7 @@
 		i18n,
 		session,
 		entry,
+		threeD,
 		signInWith,
 		signInFailure,
 		pickUpAgain,
@@ -42,6 +44,8 @@
 		session: Pick<Session, 'send' | 'replaceWith' | 'logOut'>;
 		/** Whether the platform has an entry, where a player with no session signs in. */
 		entry: boolean;
+		/** Whether the character's preview may draw in 3D: not where the plaza is off or fell back to 2D. */
+		threeD: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, nothing to link. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
@@ -137,6 +141,14 @@
 			{i18n}
 			{session}
 			current={me.user.name}
+			onSaved={(user) => saved(user)}
+			{onMaintenance}
+		/>
+		<CharacterPicker
+			{i18n}
+			{session}
+			user={me.user}
+			{threeD}
 			onSaved={(user) => saved(user)}
 			{onMaintenance}
 		/>
