@@ -247,7 +247,7 @@ describe('createMembers', () => {
 		members.move('ana', {
 			kind: 'sitting',
 			at: EAST,
-			seat: { table: 'impostor', seat: 31 },
+			seat: { table: 'impostor', seat: 99 },
 		});
 		run(1);
 		expect(avatarOf('ana').seat).toBeNull();
