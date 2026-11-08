@@ -4,25 +4,34 @@
 // the room's changes and its reconnections, and is taken away, once its exit has played, when the
 // game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
 // strip shows, and the end-of-round moment it asks for plays over its screen while the player
-// looks at it, until the phase moves on. Its sounds play through the page's, until it ends. A game
-// this app doesn't have is only said to be missing, and the room goes on.
+// looks at it, until the phase moves on. Its sounds play through the page's, until it ends, and it
+// keeps what it needs on the device. Whether it started while the player was in the room, the room's
+// news says, and the game is told. A game this app doesn't have is only said to be missing, and the
+// room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
-import type {
-	GameContext,
-	GameModule,
-	GameSnapshot,
-	GameSound,
-	GameStrip,
-	MountedGame,
-	Readable,
-	StripMoment,
-	StripState,
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameModule,
+	type GameSnapshot,
+	type GameSound,
+	type GameStrip,
+	type MountedGame,
+	type Readable,
+	type StripMoment,
+	type StripState,
 } from '@partydita/game-kit';
 import type { Plaza, StripCues, TableId } from '@partydita/plaza';
-import type { RoomView } from '@partydita/protocol';
+import {
+	readRoomEvent,
+	type RoomEvent,
+	type RoomView,
+	type ServerMessage,
+} from '@partydita/protocol';
 import { followStay } from '../followStay';
 import { isMember } from '../roomMembers';
 import type { Rooms } from '../rooms';
+import type { GameMemories } from './memory';
 import { createMomentPlayer, type MomentShown } from './moment';
 import { gameEntry, type GameEntry, type GameRegistry } from './registry';
 import { atTable } from './seating';
@@ -116,6 +125,8 @@ export interface GameHostOptions {
 	readonly reducedMotion?: () => boolean;
 	/** The page's sound, which a game plays its effects through. Silence when left out. */
 	readonly sound?: GameSound;
+	/** What each game keeps on the device. Nothing is kept when left out. */
+	readonly memory?: GameMemories;
 }
 
 /** A game this app has, while it runs. */
@@ -131,6 +142,8 @@ interface Hosted {
 	/** The cues the game asks of the strip, kept for a strip that shows later. */
 	cues: StripCues;
 	view: RoomView;
+	/** The room said it started while the player was in it. */
+	started: boolean;
 	status: 'loading' | 'failed' | 'playing';
 	module?: GameModule;
 	mounted?: Mounted;
@@ -146,6 +159,17 @@ const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
 const NO_CUES: StripCues = { pointing: {}, turn: null };
 const SILENCE: GameSound = { load() {}, play() {} };
+
+/** The game a room's event says started, or undefined for any other event. */
+function startedGame(event: RoomEvent): string | undefined {
+	try {
+		const read = readRoomEvent(event);
+		return read?.type === 'game_started' ? read.data.gameId : undefined;
+	} catch {
+		// Off the API's shape: the view still holds, and the game simply has no line as it starts.
+		return undefined;
+	}
+}
 
 const sameState = (a: HostState, b: HostState): boolean =>
 	a.kind === b.kind && ('table' in a ? a.table : null) === ('table' in b ? b.table : null);
@@ -174,6 +198,7 @@ export function createGameHost({
 	report,
 	reducedMotion = () => false,
 	sound = SILENCE,
+	memory = () => FORGETFUL,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	let current: Hosted | undefined;
@@ -187,6 +212,9 @@ export function createGameHost({
 	let gameShown = false;
 	// The room's step the moment that plays was asked in: it ends as the phase moves on.
 	let momentStep: number | undefined;
+	// The stay whose news is heard, and a game the room said started before its view came.
+	let listening: { readonly connection: RoomConnection; readonly stop: () => void } | undefined;
+	let heardStart: string | undefined;
 
 	const tell = (): void => {
 		const last = [...leaving].at(-1);
@@ -281,6 +309,7 @@ export function createGameHost({
 					if (index >= 0) hosted.claims.splice(index, 1);
 				};
 			},
+			memory: memory(hosted.id),
 			sound: {
 				load: (urls) => sound.load(urls),
 				// A game that ended plays nothing more, its exit included.
@@ -331,7 +360,45 @@ export function createGameHost({
 		onEnd?.();
 	};
 
+	/**
+	 * The room's news, as it comes after the room took it in: a game that started tells the game
+	 * running it, or the game its view brings next. A fresh `welcome` starts over, as one coming
+	 * into a room where a game runs.
+	 */
+	const hear = (connection: RoomConnection, message: ServerMessage): void => {
+		if (message.t === 'welcome') heardStart = undefined;
+		if (message.t !== 'fx') return;
+		for (const event of message.events) {
+			const id = startedGame(event);
+			if (id === undefined) continue;
+			const hosted = current;
+			if (hosted?.connection === connection && hosted.id === id) {
+				if (!hosted.started) {
+					hosted.started = true;
+					hosted.room.set({ ...hosted.room.state, started: true });
+				}
+			} else {
+				heardStart = id;
+			}
+		}
+	};
+
+	/** Hears the news of the stay's room, and of no other. */
+	const listen = (connection: RoomConnection | undefined): void => {
+		if (listening?.connection === connection) return;
+		listening?.stop();
+		listening = undefined;
+		heardStart = undefined;
+		if (connection) {
+			listening = {
+				connection,
+				stop: connection.onMessage((message) => hear(connection, message)),
+			};
+		}
+	};
+
 	const see = (now: RoomConnectionState | undefined, connection: RoomConnection | undefined) => {
+		listen(connection);
 		const room = now && 'room' in now && isMember(now.room) ? now.room : undefined;
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;
@@ -347,21 +414,24 @@ export function createGameHost({
 			// Before the game sees the phase that follows, and may ask for a moment of its own.
 			if (snapshot.step !== momentStep) moments.end();
 			current.view = room.view;
-			current.room.set(snapshot);
+			current.room.set({ ...snapshot, started: current.started });
 			current.strip.set(stripOf(room.view));
 			return;
 		}
 		end();
+		const started = heardStart === id;
+		heardStart = undefined;
 		const hosted: Hosted = {
 			id,
 			table: entry.table,
 			entry,
 			connection,
-			room: createStore(snapshot),
+			room: createStore({ ...snapshot, started }),
 			strip: createStore(stripOf(room.view), sameStrip),
 			claims: [],
 			cues: NO_CUES,
 			view: room.view,
+			started,
 			status: 'loading',
 		};
 		current = hosted;

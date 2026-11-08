@@ -1,11 +1,18 @@
 // A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
 // lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
-// the room's actions, its texts and game-kit's, until the place lets it go. The room's lobby is the
-// room's view and who's online, as the stay keeps them. A module that failed to load, or a lobby to
-// mount, says so, and loads or mounts again on "Try again".
+// the room's actions, its texts and game-kit's, what the game keeps on the device, and Back while a
+// layer of its own shows, until the place lets it go. The room's lobby is the room's view and who's online, as the stay keeps them. A
+// module that failed to load, or a lobby to mount, says so, and loads or mounts again on "Try again".
 import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
-import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
+import {
+	FORGETFUL,
+	type GameModule,
+	type LobbyContext,
+	type LobbySnapshot,
+	type MountedLobby,
+} from '@partydita/game-kit';
 import { membersOf } from '../roomMembers';
+import type { GameMemories } from './memory';
 import type { ListedGame } from './registry';
 import { createStore, type Store } from './store';
 import { gameTranslator, kitTranslator } from './texts';
@@ -48,17 +55,54 @@ export type LobbyLauncher = (
 	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
 ) => LaunchedLobby;
 
+/** Back for the layers of a game's lobby, such as its rules over it: the last one's takes it. */
+export interface LobbyBack {
+	/** Takes Back for `onBack` while a layer shows. Returns the function that gives it up. */
+	claim(onBack: () => void): () => void;
+	/** Back (Escape, B) at the lobby's table: the last layer's, if any, and whether one took it. */
+	back(): boolean;
+}
+
+export function lobbyBack(): LobbyBack {
+	const claims: { readonly onBack: () => void }[] = [];
+	return {
+		claim(onBack) {
+			// Its own entry, so that claiming with the same function twice gives up only one of them.
+			const claim = { onBack };
+			claims.push(claim);
+			return () => {
+				const index = claims.indexOf(claim);
+				if (index >= 0) claims.splice(index, 1);
+			};
+		},
+		back() {
+			const claim = claims.at(-1);
+			claim?.onBack();
+			return claim !== undefined;
+		},
+	};
+}
+
 export interface LobbyLauncherOptions {
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
 	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
 	readonly report: (error: unknown) => void;
+	/** What each game keeps on the device. Nothing is kept when left out. */
+	readonly memory?: GameMemories;
+	/** Back for the lobbies' own layers. None takes it when left out. */
+	readonly back?: LobbyBack;
 }
 
 const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
 	'room' in now ? now.room : undefined;
 
-export function lobbyLauncher({ locale, report }: LobbyLauncherOptions): LobbyLauncher {
+export function lobbyLauncher({
+	locale,
+	report,
+	memory = () => FORGETFUL,
+	back = lobbyBack(),
+}: LobbyLauncherOptions): LobbyLauncher {
 	return (game, connection) => {
 		const state = createStore<LobbyShown>('loading');
 		let module: GameModule | undefined;
@@ -76,6 +120,8 @@ export function lobbyLauncher({ locale, report }: LobbyLauncherOptions): LobbyLa
 				act: (action) => connection.act(action),
 				t: gameTranslator(module.texts, locale),
 				kit: kitTranslator(locale),
+				memory: memory(game.id),
+				claimBack: (onBack) => back.claim(onBack),
 			};
 			try {
 				mounted = module.mountLobby(target, context);

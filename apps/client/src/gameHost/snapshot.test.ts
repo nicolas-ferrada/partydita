@@ -54,7 +54,13 @@ describe('gameSnapshot', () => {
 			host: 'ana',
 			watching: false,
 			live: true,
+			started: false,
 		});
+	});
+
+	it('says the game started while the player was in the room, where the host heard it', () => {
+		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
+		expect(gameSnapshot(room, true, true)?.started).toBe(true);
 	});
 
 	it('says the player only watches, and an away member is away', () => {

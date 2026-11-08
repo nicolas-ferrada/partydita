@@ -1,9 +1,10 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
 // the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
-// its own shows, and the page's sound. All of it is injected: a game looks nothing up, and never
+// its own shows, the page's sound, and what it keeps on the device. All of it is injected: a game looks nothing up, and never
 // sees the connection, the platform, the app's menus, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
+import type { GameMemory } from './memory';
 import type { GameSound } from './sound';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
@@ -48,6 +49,12 @@ export interface GameSnapshot {
 	readonly host: string | null;
 	/** The player only watches the game, until it lets them in. */
 	readonly watching: boolean;
+	/**
+	 * The game started while the player was in the room, as the room said it did, rather than ran as
+	 * they came in: its line as it starts is theirs to see. It turns true as the room says so, which
+	 * can come a moment after the game's first snapshot.
+	 */
+	readonly started: boolean;
 	/**
 	 * Whether the room is live. While it opens again, the snapshot is the room as it last was, and
 	 * an action fails as offline. Coming back, a game sends again what the server may have lost
@@ -144,7 +151,7 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	readonly clock: ServerClock;
 	/** The game's own texts, in the language on screen. */
 	readonly t: GameTranslate<English>;
-	/** The texts of game-kit's own pieces, such as the scoreboard, for the game to hand to them. */
+	/** The texts of game-kit's own pieces, such as the header, for the game to hand to them. */
 	readonly kit: KitTranslate;
 	readonly strip: GameStrip;
 	/**
@@ -159,4 +166,6 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * news comes: never ahead of it.
 	 */
 	readonly sound: GameSound;
+	/** What the game keeps on this device, apart from every other game, such as the tips seen. */
+	readonly memory: GameMemory;
 }

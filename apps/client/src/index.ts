@@ -25,7 +25,8 @@ import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
-import { lobbyLauncher } from './gameHost/lobby';
+import { gameMemories } from './gameHost/memory';
+import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
 import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -212,7 +213,9 @@ const reportGame = (error: unknown): void =>
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
 // starts, the player sits at its table, in their seat there. The end-of-round moment it asks for
-// shows as a card, with the strip left as it is, while the player asks for less motion.
+// shows as a card, with the strip left as it is, while the player asks for less motion. What each
+// game keeps on the device, the same while it runs and in its lobby.
+const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
 	registry: GAMES,
@@ -222,9 +225,16 @@ const host = createGameHost({
 	report: reportGame,
 	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 	sound,
+	memory,
 });
-// A game's lobby, where it's launched from, in the language on screen.
-const launchLobby = lobbyLauncher({ locale: () => i18n.locale, report: reportGame });
+// A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
+const lobbyLayers = lobbyBack();
+const launchLobby = lobbyLauncher({
+	locale: () => i18n.locale,
+	report: reportGame,
+	memory,
+	back: lobbyLayers,
+});
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, and no member's menu.
@@ -295,13 +305,13 @@ function plazaCovered(): boolean {
 // the confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
-// before the table does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
+// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again. Over the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (menu.back() || soundMenu.back() || account.back() || leaving.back() || members.back()) return;
 	const { view } = views.state;
-	if (view.kind === 'table' && host.back(view.table)) return;
+	if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
 	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
 	else views.back();
 };
