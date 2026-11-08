@@ -44,13 +44,9 @@
 
 	const draft = untrack(() =>
 		createClueDraft({
-			send: (at, words) => {
-				void play
-					.act(impostorDraftClue(at.round, at.turn, words), { atStep: at.step })
-					.then((outcome) => {
-						tooLong = !outcome.ok && outcome.why === 'refused' && outcome.code === 'clue_too_long';
-					});
-			},
+			send: (at, words) =>
+				play.act(impostorDraftClue(at.round, at.turn, words), { atStep: at.step }),
+			heard: (long) => (tooLong = long),
 			clock: play.clock,
 			timers: play.timers,
 		}),

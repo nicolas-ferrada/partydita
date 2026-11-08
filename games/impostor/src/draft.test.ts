@@ -1,4 +1,4 @@
-import type { Timers } from '@partydita/game-kit';
+import type { ActionOutcome, Timers } from '@partydita/game-kit';
 import { IMPOSTOR_CLUE_DRAFT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { createClueDraft, type DraftTurn } from './draft';
@@ -37,11 +37,23 @@ function fakeTime(start = 1_000_000) {
 function setUp() {
 	const time = fakeTime();
 	const sent: { round: number; turn: number; step: number; text: string }[] = [];
+	// The room's answer to each draft, by the order they went out, and what the draft said of them.
+	const answers: ((outcome: ActionOutcome) => void)[] = [];
+	const heard: boolean[] = [];
 	const draft = createClueDraft({
-		send: ({ round, turn, step }, text) => sent.push({ round, turn, step, text }),
+		send: ({ round, turn, step }, text) => {
+			sent.push({ round, turn, step, text });
+			return new Promise((resolve) => answers.push(resolve));
+		},
+		heard: (tooLong) => heard.push(tooLong),
 		clock: time.clock,
 		timers: time.timers,
 	});
+	/** The room answers the draft that went out `which`-th, from 0. */
+	const answer = async (which: number, outcome: ActionOutcome) => {
+		answers[which]?.(outcome);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	};
 	/** The player's turn 3 of round 2, live, with a minute to go. */
 	const turn = (change: Partial<DraftTurn> = {}): DraftTurn => ({
 		round: 2,
@@ -52,7 +64,7 @@ function setUp() {
 		deadline: time.now() + 60_000,
 		...change,
 	});
-	return { time, sent, draft, turn };
+	return { time, sent, draft, turn, answer, heard };
 }
 
 describe('createClueDraft', () => {
@@ -178,5 +190,37 @@ describe('createClueDraft', () => {
 		draft.see(turn({ live: false }));
 		draft.see(turn());
 		expect(sent).toEqual([]);
+	});
+
+	it('says whether the latest draft was too long, never what an older one’s answer says', async () => {
+		const { time, draft, turn, answer, heard } = setUp();
+		draft.see(turn());
+		draft.type('a clue far too long');
+		time.advance(pauseMs);
+		draft.type('red');
+		time.advance(pauseMs);
+		await answer(1, { ok: true, answer: { t: 'ack', cid: 'c2' } });
+		expect(heard).toEqual([false]);
+		await answer(0, { ok: false, why: 'refused', code: 'clue_too_long' });
+		expect(heard).toEqual([false]);
+	});
+
+	it('says a draft was too long when the latest one was', async () => {
+		const { time, draft, turn, answer, heard } = setUp();
+		draft.see(turn());
+		draft.type('a clue far too long');
+		time.advance(pauseMs);
+		await answer(0, { ok: false, why: 'refused', code: 'clue_too_long' });
+		expect(heard).toEqual([true]);
+	});
+
+	it('says nothing of a draft from a turn that’s over', async () => {
+		const { time, draft, turn, answer, heard } = setUp();
+		draft.see(turn());
+		draft.type('a clue far too long');
+		time.advance(pauseMs);
+		draft.see(turn({ turn: 7, step: 12 }));
+		await answer(0, { ok: false, why: 'refused', code: 'clue_too_long' });
+		expect(heard).toEqual([]);
 	});
 });

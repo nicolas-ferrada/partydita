@@ -2,8 +2,9 @@
 // (`IMPOSTOR_CLUE_DRAFT`), so that when the turn's time runs out the server takes the last one as the
 // clue. It goes once the player stops typing for a moment, and on every change in the turn's last
 // stretch. While the room opens again nothing goes, and back on the same turn it goes again, since
-// the server may have lost it with the socket.
-import type { ServerClock, Timers } from '@partydita/game-kit';
+// the server may have lost it with the socket. Only the latest draft's answer says whether it was too
+// long, since an older one can answer after it.
+import type { ActionOutcome, ServerClock, Timers } from '@partydita/game-kit';
 import { IMPOSTOR_CLUE_DRAFT } from '@partydita/protocol';
 import { msLeft } from './countdown';
 
@@ -32,17 +33,22 @@ export interface ClueDraft {
 }
 
 export interface ClueDraftOptions {
-	/** Sends the draft for `turn`. */
-	readonly send: (turn: DraftTurn, text: string) => void;
+	/** Sends the draft for `turn`, and settles with how it went. */
+	readonly send: (turn: DraftTurn, text: string) => Promise<ActionOutcome>;
+	/** Whether the room found the latest draft too long even for one, as its answer comes. */
+	readonly heard?: (tooLong: boolean) => void;
 	readonly clock: ServerClock;
 	readonly timers: Timers;
 }
 
-export function createClueDraft({ send, clock, timers }: ClueDraftOptions): ClueDraft {
+export function createClueDraft({ send, heard, clock, timers }: ClueDraftOptions): ClueDraft {
 	let turn: DraftTurn | undefined;
 	let text = '';
 	// What went out last this turn, if anything did.
 	let sent: string | undefined;
+	// Each draft that goes out has a number, and the latest one this turn says how it went.
+	let count = 0;
+	let latest: number | undefined;
 	let stopped = false;
 	let timer: number | undefined;
 
@@ -55,7 +61,12 @@ export function createClueDraft({ send, clock, timers }: ClueDraftOptions): Clue
 		cancel();
 		if (!turn?.mine || !turn.live || stopped) return;
 		sent = text;
-		send(turn, text);
+		const id = ++count;
+		latest = id;
+		void send(turn, text).then((outcome) => {
+			if (id !== latest) return;
+			heard?.(!outcome.ok && outcome.why === 'refused' && outcome.code === 'clue_too_long');
+		});
 	};
 
 	return {
@@ -66,6 +77,7 @@ export function createClueDraft({ send, clock, timers }: ClueDraftOptions): Clue
 				cancel();
 				text = '';
 				sent = undefined;
+				latest = undefined;
 				stopped = false;
 			}
 			turn = next;

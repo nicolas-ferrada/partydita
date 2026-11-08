@@ -1,22 +1,31 @@
 import type { ActionOutcome, ActOptions } from '@partydita/game-kit';
-import { impostorAckRole, impostorCastVote, type Action } from '@partydita/protocol';
+import {
+	impostorAckRole,
+	impostorCastVote,
+	impostorMarkSuspect,
+	type Action,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { createAsks } from './asks';
+import { createAsks, type AskKind } from './asks';
 
-/** The room's answers, which the test gives one at a time. */
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** The room's answers, which the test gives to each action asked, in any order. */
 function fakeRoom() {
 	const asked: { action: Action<string>; options: ActOptions | undefined }[] = [];
-	const answers: ((outcome: ActionOutcome) => void)[] = [];
+	const answers: (((outcome: ActionOutcome) => void) | undefined)[] = [];
 	const act = (action: Action<string>, options?: ActOptions): Promise<ActionOutcome> => {
 		asked.push({ action, options });
 		return new Promise((resolve) => answers.push(resolve));
 	};
-	const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 	return {
 		act,
 		asked,
-		async answer(outcome: ActionOutcome) {
-			answers.shift()?.(outcome);
+		/** Answers the action asked `which`-th, from 0: the first one still waiting by default. */
+		async answer(outcome: ActionOutcome, which = answers.findIndex(Boolean)) {
+			const resolve = answers[which];
+			answers[which] = undefined;
+			resolve?.(outcome);
 			await settled();
 		},
 	};
@@ -24,6 +33,18 @@ function fakeRoom() {
 
 const DONE: ActionOutcome = { ok: true, answer: { t: 'ack', cid: 'c1' } };
 const refused = (code: string): ActionOutcome => ({ ok: false, why: 'refused', code });
+
+/** No answer, with a retry that records it was pressed and goes through. */
+function unanswered(name: string, retried: string[]): ActionOutcome {
+	return {
+		ok: false,
+		why: 'timed_out',
+		retry: () => {
+			retried.push(name);
+			return Promise.resolve(DONE);
+		},
+	};
+}
 
 describe('createAsks', () => {
 	it('sends each action with its round and the step the player acted on', () => {
@@ -60,7 +81,12 @@ describe('createAsks', () => {
 		const asks = createAsks(room.act);
 		void asks.send('vote', impostorCastVote(2, 'p-beto'), 7);
 		await room.answer(refused('self_vote'));
-		expect(asks.state.note).toEqual({ kind: 'refused', text: 'refused.selfVote', step: 7 });
+		expect(asks.state.note).toEqual({
+			kind: 'refused',
+			ask: 'vote',
+			text: 'refused.selfVote',
+			step: 7,
+		});
 		void asks.send('vote', impostorCastVote(2, 'p-dani'), 7);
 		expect(asks.state.note).toBeUndefined();
 	});
@@ -79,7 +105,7 @@ describe('createAsks', () => {
 				return outcome;
 			},
 		});
-		expect(asks.state.note).toEqual({ kind: 'unanswered', step: 7 });
+		expect(asks.state.note).toEqual({ kind: 'unanswered', ask: 'ack', step: 7 });
 		asks.retry();
 		expect(asks.state.waiting).toEqual(['ack']);
 		await again[0];
@@ -98,5 +124,110 @@ describe('createAsks', () => {
 		stop();
 		await room.answer(DONE);
 		expect(seen).toEqual([0, 1]);
+	});
+});
+
+describe('createAsks: an action a newer one of its kind replaced', () => {
+	it('offers no retry for a vote the player changed, which then got no answer', async () => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		const retried: string[] = [];
+		void asks.send('vote', impostorCastVote(2, 'p-ana'), 7);
+		void asks.send('vote', impostorCastVote(2, 'p-dani'), 7);
+		await room.answer(unanswered('ana', retried), 0);
+		expect(asks.state).toEqual({ waiting: ['vote'], note: undefined });
+		asks.retry();
+		expect(retried).toEqual([]);
+		expect(room.asked).toHaveLength(2);
+		await room.answer(DONE, 1);
+		expect(asks.state).toEqual({ waiting: [], note: undefined });
+	});
+
+	it('shows the newer vote’s own outcome, whatever the older one says after it', async () => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		const retried: string[] = [];
+		void asks.send('vote', impostorCastVote(2, 'p-ana'), 7);
+		void asks.send('vote', impostorCastVote(2, 'p-beto'), 7);
+		await room.answer(refused('self_vote'), 1);
+		const said = { kind: 'refused', ask: 'vote', text: 'refused.selfVote', step: 7 };
+		expect(asks.state).toEqual({ waiting: ['vote'], note: said });
+		await room.answer(unanswered('ana', retried), 0);
+		expect(asks.state).toEqual({ waiting: [], note: said });
+		asks.retry();
+		expect(retried).toEqual([]);
+	});
+
+	it('says nothing of an older vote that went through after the newer one failed', async () => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		const retried: string[] = [];
+		void asks.send('vote', impostorCastVote(2, 'p-ana'), 7);
+		void asks.send('vote', impostorCastVote(2, 'p-dani'), 7);
+		await room.answer(unanswered('dani', retried), 1);
+		await room.answer(DONE, 0);
+		expect(asks.state).toEqual({
+			waiting: [],
+			note: { kind: 'unanswered', ask: 'vote', step: 7 },
+		});
+		asks.retry();
+		expect(retried).toEqual(['dani']);
+	});
+
+	it('takes the one that settled off what’s waiting, and retries the newer one', async () => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		const retried: string[] = [];
+		void asks.send('vote', impostorCastVote(2, 'p-ana'), 7);
+		void asks.send('vote', impostorCastVote(2, 'p-dani'), 7);
+		await room.answer(DONE, 0);
+		expect(asks.state.waiting).toEqual(['vote']);
+		await room.answer(unanswered('dani', retried), 1);
+		expect(asks.state).toEqual({
+			waiting: [],
+			note: { kind: 'unanswered', ask: 'vote', step: 7 },
+		});
+		asks.retry();
+		expect(retried).toEqual(['dani']);
+		expect(asks.state.waiting).toEqual(['vote']);
+	});
+
+	it.each<AskKind>([
+		'ack',
+		'clue',
+		'mark',
+		'ready',
+		'vote',
+		'guess',
+		'skip',
+		'startVote',
+		'next',
+		'finish',
+		'end',
+	])('holds for every kind of action: %s', async (kind) => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		const retried: string[] = [];
+		for (let i = 0; i < 3; i++) void asks.send(kind, impostorAckRole(2), 7);
+		await room.answer(unanswered('oldest', retried), 0);
+		await room.answer(refused('wrong_phase'), 1);
+		expect(asks.state).toEqual({ waiting: [kind], note: undefined });
+		asks.retry();
+		expect(retried).toEqual([]);
+	});
+
+	it('keeps what was said of one kind when another kind’s action goes through', async () => {
+		const room = fakeRoom();
+		const asks = createAsks(room.act);
+		void asks.send('vote', impostorCastVote(2, 'p-beto'), 7);
+		void asks.send('mark', impostorMarkSuspect(2, 'p-dani'), 7);
+		await room.answer(refused('self_vote'), 0);
+		await room.answer(DONE, 1);
+		expect(asks.state.note).toEqual({
+			kind: 'refused',
+			ask: 'vote',
+			text: 'refused.selfVote',
+			step: 7,
+		});
 	});
 });
