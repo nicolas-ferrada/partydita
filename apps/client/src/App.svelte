@@ -16,8 +16,11 @@
 	// player opens the account screen, which covers everything under the maintenance screen, as the
 	// graphics menu does, and shows why a sign-in that came back to it failed. A signed-in session
 	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
-	// "Not now" a note under the bar shows them again. While the server is in maintenance, its
-	// screen covers everything.
+	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
+	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
+	// with "Leave", which asks first in a dialog that covers everything as the graphics menu does. At
+	// a table it waits for the player to stand up. While the server is in maintenance, its screen
+	// covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -32,12 +35,16 @@
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import JoinRoom from './JoinRoom.svelte';
+	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { Menu } from './menu';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
+	import RoomPanel from './RoomPanel.svelte';
+	import type { Rooms } from './rooms';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -68,6 +75,8 @@
 		consent,
 		signIn,
 		webSignIn,
+		rooms,
+		leaving,
 		openPage,
 	}: {
 		platform: Platform;
@@ -97,6 +106,10 @@
 		signIn: ActivitySignIn | undefined;
 		/** Where a provider's sign-in takes the whole page there and back, that sign-in. */
 		webSignIn: WebSignIn | undefined;
+		/** The player's way into a room, and their stay there. */
+		rooms: Rooms;
+		/** Whether the dialog that asks to confirm leaving the room is open. */
+		leaving: Menu;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
@@ -174,9 +187,15 @@
 				? ({ kind: 'signingIn' } as const)
 				: undefined,
 	);
-	// Whether the graphics menu, the account screen or the maintenance screen covers the screen:
-	// what's under it is inert, and the player stands still.
-	const covered = $derived(menuOpen || accountOpen || down);
+	const roomsState = $derived(fromStore(rooms));
+	const roomsNow = $derived(roomsState.current);
+	const leavingState = $derived(fromStore(leaving));
+	// Only from a room.
+	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
+	// Whether the graphics menu, the account screen, the dialog that asks to confirm leaving the room
+	// or the maintenance screen covers the screen: what's under it is inert, and the player stands
+	// still.
+	const covered = $derived(menuOpen || accountOpen || leavingOpen || down);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -211,6 +230,11 @@
 	);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
+	// The room's panel, once the player may play, but not at a table, where it would cover the strip
+	// or the table's panel, nor under the entry or "Before you play".
+	const roomPanel = $derived(roomsNow.kind !== 'waiting' && !atTable && !asking);
+	// Its height, which the 2D plaza leaves clear under the notices.
+	let roomsHeight = $state(0);
 	const dismissSoftware = () => {
 		softwareDismissed = true;
 		dismissNotice(platform.storage);
@@ -400,6 +424,35 @@
 	{/if}
 </div>
 
+<!-- Under the bar and its notices, and as tall as what it holds: none at all when empty. Taps on its
+     sides go through to the plaza. -->
+<div
+	class="rooms"
+	style:top="{barHeight + noticeHeight}px"
+	{@attach inertWhile(covered)}
+	bind:clientHeight={roomsHeight}
+>
+	{#if roomPanel}
+		{#if roomsNow.kind === 'room'}
+			<RoomPanel
+				{i18n}
+				room={roomsNow.room}
+				connection={roomsNow.connection}
+				onLeave={() => leaving.setOpen(true)}
+			/>
+		{:else if roomsNow.kind !== 'waiting'}
+			<JoinRoom
+				{i18n}
+				standing={roomsNow}
+				activity={rooms.activity}
+				onCreate={() => void rooms.create()}
+				onJoin={rooms.join}
+				onActivity={() => void rooms.joinActivity()}
+			/>
+		{/if}
+	{/if}
+</div>
+
 {#if entry}
 	<div {@attach inertWhile(covered)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
@@ -438,7 +491,7 @@
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
-			bar={barHeight + noticeHeight}
+			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
 			onSit={views.sit}
 			onShow={why === 'off'
@@ -480,6 +533,17 @@
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+{/if}
+
+{#if leavingOpen && !down}
+	<LeaveRoom
+		{i18n}
+		onStay={() => leaving.setOpen(false)}
+		onLeave={() => {
+			leaving.setOpen(false);
+			rooms.leave();
+		}}
+	/>
 {/if}
 
 <!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
@@ -820,6 +884,20 @@
 	}
 
 	.notices > :global(*) {
+		pointer-events: auto;
+	}
+
+	/* The same, for the room's panel under them. */
+	.rooms {
+		position: fixed;
+		z-index: 3;
+		right: 0;
+		left: 0;
+		padding: 0 12px;
+		pointer-events: none;
+	}
+
+	.rooms > :global(*) {
 		pointer-events: auto;
 	}
 

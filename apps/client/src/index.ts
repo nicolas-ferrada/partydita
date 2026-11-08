@@ -1,11 +1,11 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the graphics setting, the views, the menus, the maintenance
-// screen's store and the controls that drive them, and mounts the first screen. Error reports start
-// before it all.
+// the terms a signed-in session lacks, the player's way into a room, the graphics setting, the
+// views, the menus, the maintenance screen's store and the controls that drive them, and mounts the
+// first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
-import { createApiClient, createSession } from '@partydita/core';
+import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
@@ -18,6 +18,10 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
+import { createReadyToPlay } from './readyToPlay';
+import { roomInAddress, showRoomInAddress } from './roomAddress';
+import { addressedRoom, createRooms } from './rooms';
+import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
 import { testMemberNames } from './testMembers';
@@ -33,6 +37,9 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
+// The room the page was opened with, read before a provider's sign-in that came back with it takes
+// its parameters out of the address.
+const linked = roomInAddress(window.location.search);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
 // For as long as the page lives. The room's reconnecting and a game's end will call its check().
@@ -57,6 +64,8 @@ const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered);
 const menu = createMenu();
 const account = createMenu();
+// The dialog that asks to confirm leaving the room.
+const leaving = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
 // Forgotten on the account screen, it closes it: the account no longer exists there.
@@ -111,6 +120,35 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
+// Once the player may play, the room the page was opened with, else the Activity's room, where the
+// app runs in one. Otherwise the player creates or joins one from the panel over the plaza.
+const openSocket = pageSockets(window);
+const rooms = createRooms({
+	session,
+	ready: createReadyToPlay({ session, signIn, webSignIn }),
+	activityRoom: platform.activityRoom,
+	// A room created now holds its content in the player's language.
+	locale: () => i18n.locale,
+	linked,
+	connect: (room) =>
+		createRoomConnection({
+			room,
+			session,
+			platform: platform.roomPlatform,
+			openSocket,
+			timers: window,
+			now: () => performance.now(),
+			random: () => Math.random(),
+		}),
+	onMaintenance: (step) => maintenance.report(step),
+});
+// The address carries the room the player is in, or waits to get into, so that a reload comes back
+// to it, and only that one. Out of a room, there's nothing to confirm leaving.
+rooms.subscribe((state) => {
+	showRoomInAddress(window, addressedRoom(state));
+	if (state.kind !== 'room') leaving.setOpen(false);
+});
+
 // Whether something covers the plaza, the entry until the player has entered included: no table
 // opens then, whatever asks for it. A declaration, so that the views above can take it: they call
 // it only when a table is asked for, once all it reads exists.
@@ -119,6 +157,7 @@ function plazaCovered(): boolean {
 		maintenance.state.shown ||
 		menu.open ||
 		account.open ||
+		leaving.open ||
 		showsEntry(platform.identity, session.state) ||
 		signIn?.state.kind === 'terms' ||
 		webSignIn?.state.kind === 'terms' ||
@@ -127,14 +166,14 @@ function plazaCovered(): boolean {
 }
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
-// stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
-// account screen open, B and Escape close it, or cancel the confirmation the account screen shows,
-// and A and Enter only press what has the focus. Over the maintenance screen, B and Escape do
-// nothing, and A and Enter try again. Over the entry and "Before you play", A and Enter only press
-// what has the focus.
+// stands next to, and B and Escape go back from a table to the plaza. With the graphics menu, the
+// account screen or the dialog that asks to confirm leaving the room open, B and Escape close it,
+// or cancel the confirmation the account screen shows, and A and Enter only press what has the
+// focus. Over the maintenance screen, B and Escape do nothing, and A and Enter try again. Over the
+// entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
-	if (!menu.back() && !account.back()) views.back();
+	if (!menu.back() && !account.back() && !leaving.back()) views.back();
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
@@ -172,6 +211,8 @@ mount(App, {
 		consent,
 		signIn,
 		webSignIn,
+		rooms,
+		leaving,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });
