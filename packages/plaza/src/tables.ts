@@ -4,7 +4,7 @@ import type { Seat } from './avatars/crowd';
 import { facing } from './blend';
 import { IMPOSTOR, TRIVIA, TUTTI, TWENTY_ONE, type Spot } from './layout';
 import type { Obstacle } from './nav/grid';
-import { cameraPosition, type Point, type Shot } from './shot';
+import type { Point, Shot } from './shot';
 
 export type TableId = 'impostor' | 'tutti' | 'trivia' | 'twentyOne';
 
@@ -122,25 +122,4 @@ export function tableOf(id: TableId): Table {
 	const table = TABLES.find((t) => t.id === id);
 	if (!table) throw new Error(`No table ${id} in the plaza`);
 	return table;
-}
-
-/**
- * The places of `table`'s seats as the strip's shot of it shows them, from its left to its right:
- * how far across the camera's view each one is, for how far ahead of it.
- */
-export function seatsFromLeft(table: Table): number[] {
-	const camera = cameraPosition(table.strip);
-	const az = table.strip.az * DEG;
-	// On the ground, the camera looks back along its azimuth, and its right is a quarter turn off.
-	const ahead = { x: -Math.cos(az), z: -Math.sin(az) };
-	const right = { x: Math.sin(az), z: -Math.cos(az) };
-	const across = ({ x, z }: Seat): number => {
-		const dx = x - camera.x;
-		const dz = z - camera.z;
-		return (dx * right.x + dz * right.z) / (dx * ahead.x + dz * ahead.z);
-	};
-	return table.seats
-		.map((seat, place) => ({ place, across: across(seat) }))
-		.sort((a, b) => a.across - b.across)
-		.map(({ place }) => place);
 }

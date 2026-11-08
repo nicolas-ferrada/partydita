@@ -1,15 +1,14 @@
-import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from './avatars/avatars';
 import { BODY_RADIUS } from './avatars/body';
 import { createCrowd } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
-import { applyShot, cameraPosition } from './shot';
+import { cameraPosition } from './shot';
 import { createNavGrid } from './nav/grid';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
-import { seatsFromLeft, TABLES, tableOf } from './tables';
+import { TABLES, tableOf } from './tables';
 
 const DT = 1 / 30;
 
@@ -103,28 +102,5 @@ describe('TABLES', () => {
 				expect(back, `seat ${i}`).toBe(true);
 			}
 		});
-	});
-});
-
-describe('seatsFromLeft', () => {
-	it.each(TABLES)('lists the seats of $id as its strip shows them, from left to right', (table) => {
-		const camera = new PerspectiveCamera();
-		applyShot(camera, table.strip, 1440 / 260);
-		// Where each seat's sitter shows across the strip, from -1 at its left to 1 at its right.
-		const across = table.seats.map(
-			(seat) => new Vector3(seat.x, seat.height + 0.6, seat.z).project(camera).x,
-		);
-		const order = seatsFromLeft(table);
-		expect([...order].sort((a, b) => a - b)).toEqual(table.seats.map((_, place) => place));
-		const shown = order.map((place) => across[place] ?? Number.NaN);
-		expect(shown).toEqual([...shown].sort((a, b) => a - b));
-	});
-
-	it('puts the best framed seat, listed first, in the middle', () => {
-		for (const table of TABLES) {
-			const order = seatsFromLeft(table);
-			const middle = order.indexOf(0);
-			expect(Math.abs(middle - (order.length - 1) / 2), table.id).toBeLessThanOrEqual(0.5);
-		}
 	});
 });
