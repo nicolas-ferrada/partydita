@@ -14,6 +14,7 @@ import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
+import { checkStayOnForeground } from './foreground';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
@@ -168,6 +169,8 @@ rooms.subscribe((state) => {
 });
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
+// Back in the foreground, the stay checks its socket, which the page may have slept through.
+checkStayOnForeground(document, rooms);
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room,
