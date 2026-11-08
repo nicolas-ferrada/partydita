@@ -81,6 +81,17 @@ export {
 	type WebSignInProvider,
 } from './providers';
 export { noContent, type ApiRequest, type SessionUse } from './request';
+export {
+	GAME_END_REASONS,
+	LEAVE_REASONS,
+	readRoomEvent,
+	type GameEndReason,
+	type KnownRoomEvent,
+	type LeaveReason,
+	type RoomEvent,
+	type RoomEventData,
+	type RoomEventType,
+} from './roomEvents';
 export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
 export {
 	ACTION_TIMEOUT_MS,
@@ -90,6 +101,16 @@ export {
 	OVERDUE_NUDGE,
 	RECONNECT_BACKOFF,
 } from './roomTiming';
+export {
+	PLAYER_ROLES,
+	type GameState,
+	type LastResult,
+	type PlayerRole,
+	type RoomAudience,
+	type RoomPlayer,
+	type RoomView,
+	type SelectedGame,
+} from './roomView';
 export {
 	ACTIVITY_ROOM_ERROR_CODES,
 	CREATE_ROOM_ERROR_CODES,
@@ -148,6 +169,15 @@ export {
 	type SocketErrorCode,
 } from './socketCodes';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
+export {
+	buildWalk,
+	STEERED_WALK_INTERVAL_MS,
+	WALK_INTERVAL_MS,
+	type Place,
+	type TableSeat,
+	type TimedWalk,
+	type Walk,
+} from './walk';
 export {
 	HANDOFF_ERROR_CODES,
 	parseOAuthRedirect,
