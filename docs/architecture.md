@@ -72,7 +72,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
     - The 3D character the plaza draws the player as (`CharacterPicker.svelte`, `characterChoices.ts`): the body's color, the accessory or none, and the accessory's color, each a group of radio buttons, the colors named in words beside their group, and the accessory's color waiting while there's no accessory to show it. It starts from the character the profile has, or, until the player chooses one, from the one their id gives them, which every screen draws them in meanwhile (§ 3.4).
       - Picks go nowhere until "Save", so the arrow keys pick within a group, as radios do, Tab goes from one group to the next, and a controller's d-pad reaches every choice and A picks it. "Save" sends the character's key (`characterKey`, never one off the lists), and nothing when the profile has it already. The session the server answers is kept, so the player's own plaza draws it at once, and the room the player is in is told (§ 3.6). A refusal says why under it.
       - Beside it, a preview of the character as the plaza draws it (`CharacterPreview.svelte`, § 3.4), which follows each pick at once. It fetches the plaza's code only as it shows, the plaza's own chunk, which the entry never carries. Until it has drawn, and wherever it can't (the 3D plaza turned off or fallen back to 2D, no WebGL2, its code failing to load, or its canvas losing its context), the character is drawn flat, in HTML and SVG, from the plaza's own colors for each name (`CharacterFlat.svelte`) [M: headless Chromium, with WebGL2 and without].
-    - The avatar, as one group of radio buttons: the automatic one (the account's Discord photo, else its Steam photo, else the initial, never the Google photo), the initial, the twelve presets, and each linked account's photo the server lists, with the current choice marked. A pick is saved at once, so the arrow keys only move the focus, and Space, a click, a tap or A picks. The server names the current choice by what it draws, so the automatic one shows as marked only right after it's picked.
+    - The avatar, as one group of radio buttons: the automatic one (the account's Discord photo, else its Steam photo, else the initial, never the Google photo), the initial, "My character" once the profile has a 3D character, the portrait of the character it has then (§ 3.10), the twelve presets, and each linked account's photo the server lists, with the current choice marked. A pick is saved at once, so the arrow keys only move the focus, and Space, a click, a tap or A picks. The server names the current choice by what it draws, so the automatic one shows as marked only right after it's picked.
     - The linked accounts. Where the platform can send the page to a provider and back, an account links the providers it lacks, by the web sign-in with `intent: 'link'`, and unlinks one while another stays, after a confirmation that warns, for Discord, that its Activity would create a new account next time. The confirmation shows in place, with its focus on "Cancel"; "Cancel", Escape and B cancel it, and only it (`Menu.claimBack`), but not while its call is on its way, and the focus goes back to the button that asked. A guest signs in instead, which keeps everything. Each comes back to the screen (`open: 'account'`), which then opens again and shows why it failed, if it did, with the entry's "Try again" where picking up the session may still work. It says so once: closing the screen clears it (`dismiss`). Inside the Activity, they're only listed.
     - The ways out, last (`apps/client/src/leaveAccount.ts`), by who the player is and what the platform's identity offers, never by which platform it is:
       - "Log out" forgets the session on this device, with no call, and drops a renewal still on its way. "Switch account" does the same, for the entry to sign in with another account. Only an account's, and only where the platform has an entry: inside the Activity, the account is Discord's.
@@ -118,7 +118,7 @@ The context (`GameContext`) gives the game everything it uses, injected, and the
 - **`t`,** its own texts, and **`kit`,** game-kit's, which the game hands to game-kit's pieces (`KitTranslate`), in the language on screen too. game-kit's texts are the app's, in its dictionaries in `core` (`scoreboard.*`), as `ui`'s are: game-kit is part of the app, a game's own texts are the game's alone, and one dictionary keeps one check that every language has every text. The host gives them over game-kit's keys alone.
 - **The strip** (`strip`), as narrow as a game needs it: whether it shows, and who it shows at the game's table, from its left to its right (`atTable`), so that the game can line its own players up under them. The cues a game asks of the plaza [P], who each player points at, whose turn it is, reactions, and the end-of-round moment requested by name from the catalog of moments (reveal someone, celebrate, tie), extend it with their own ticket. A game never imports the plaza or Three.js, and says everything in 2D too, so that without the strip nothing is lost.
 
-**What a game shares of the app's look:** the app's `Button` and `Avatar`, which game-kit hands on, since a game imports nothing of `ui` (`AGENTS.md`, rule 6). The avatar takes its words from whoever draws it, a game's own texts included, and without them it's a look beside a name. No platform capability yet: one a game needs comes through its context. How many players a game takes is the server's to say, and its refusal to start says so. The audience and stream mode come with their threshold (`plan.md`, Threshold 9).
+**What a game shares of the app's look:** the app's `Button` and `Avatar`, which game-kit hands on, since a game imports nothing of `ui` (`AGENTS.md`, rule 6). The avatar takes its words from whoever draws it, a game's own texts included, and without them it's a look beside a name. It draws a 3D character's portrait in a game as on every screen (§ 3.10), with nothing for the game to do. No platform capability yet: one a game needs comes through its context. How many players a game takes is the server's to say, and its refusal to start says so. The audience and stream mode come with their threshold (`plan.md`, Threshold 9).
 
 **The scoreboard** (`Scoreboard.svelte`), which game-kit gives every game to draw where it shows the scores:
 
@@ -238,6 +238,12 @@ The 3D plaza, behind one function and the handle it returns:
 - **`stats()`:** the frames drawn since it was created, and in the last second, the screen's refresh rate as measured, and the tier and the pixel ratio it draws at. The canvas also carries the tier as `data-tier`, for the CSP check and a tester looking at the page.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
 - **A character's preview** (`createCharacterPreview(host)`): one avatar alone, in the plaza's parts, dusk light and ink, on a small canvas of its own that fills its host, turned a little to show what it wears. It draws a frame only when `show(id, character)` changes it or its host's size changes, and nothing in between. It throws, leaving nothing behind, where the device can't draw WebGL2, says once if its context is lost (`onLost`), and `dispose()` frees its canvas and its GPU resources.
+- **Characters' portraits** (`createPortraitRenderer()`): a character's head and shoulders, in the plaza's parts, dusk light and ink, on the plaza's dusk sky (`PORTRAIT_DUSK`), the same whoever wears it, happy and looking ahead, as a square PNG of 192 px: sharp at 64 CSS px, the biggest an avatar shows, on a screen of 3 pixels to each. One renderer draws every portrait in turn, on a small canvas of its own that's never shown, so that a page holds one WebGL context for them all however many players it shows. `render(character)` settles with the picture:
+  - the programs a portrait needs first compile in the background where the browser can (`compileAsync`);
+  - the picture is copied into a buffer on the GPU, and read only once a fence says the GPU has done it, asked every few milliseconds. Read at once, as a canvas's `toBlob` does, it held the main thread until the GPU had done all it had queued, the plaza's frames included: 6–12 ms a portrait on an integrated GPU, and up to 93 ms where a program compiled at its first draw [M: headless Chromium];
+  - it's encoded from a 2D canvas kept in memory, so that encoding it reads nothing back from the GPU.
+
+  It throws, leaving nothing behind, where the device can't draw WebGL2, rejects once its context is lost, which it says once (`onLost`), and `dispose()` frees its canvas and its GPU resources.
 - **The seats' places,** apart from the plaza (`@partydita/plaza/seats`): `seatPlaces(table)` gives where a table's seats are, in their order, the best framed first, from the plaza's own layout, for a client with no 3D plaza to seat its player (§ 3.7). It's a module of its own that brings neither Three.js nor the rest of the plaza, so the entry can load it, and its test fails if Three.js comes into it.
 
 ### 3.5 The room connection (in `core`)
@@ -387,6 +393,18 @@ The Impostor is a game module (§ 3.2): the server runs it, and its screen shows
 - **Touch, mouse, keyboard and controller:** every control is a button or the field, nothing hangs on hover, and the d-pad reaches each one, A presses it [M: headless Chromium, with a controller simulated].
 - **Its weight:** a chunk of its own, about 13 KB brotli and 2.5 KB of style, the scoreboard included, loaded as a game starts [M: `npm run check:size`].
 
+### 3.10 Avatars and portraits (`packages/ui/src/avatar/`, `apps/client/src/portraits.ts`)
+
+Every avatar (`Avatar`, in `ui`) is drawn from the key the server sends: the initial, a preset, a photo, or with a `c:` key, its 3D character's portrait (`readAvatarKey`, a character this app doesn't know drawing the initial). The same key draws the same portrait on every screen: the bar, the room's panel, the account screen, the avatar picker and a game.
+
+- **One portrait per character key, for the page:** rendered the first time an avatar asks for it, and kept as an image, by its object URL, for as long as the page lives. Every avatar showing that key shows that image, whoever wears it. Until it's there, and if its image fails, the avatar shows the initial, as for a photo.
+- **The seam with `ui`:** `ui` renders nothing, so it holds neither the plaza nor Three.js (`AGENTS.md`, rule 7 and § Layers). It says what an avatar asks of the portraits (`Portraits.watch(key, character, show)`), and the client provides them once, as it starts (`providePortraits`), where every avatar finds them. A slot, rather than an avatar's props or a Svelte context, because a game draws the same `Avatar` in a Svelte tree of its own, which the app's context doesn't reach and which knows nothing of portraits, and because the portraits are one cache for the whole page anyway, which the client creates on purpose. With none provided, an avatar draws the initial.
+- **How** (`createPortraits`): in 3D, by the plaza's renderer (§ 3.4), once the 3D plaza has drawn on the graphics card, so its chunk is already there; and flat where 3D can't: without WebGL2, with the plaza off or fallen back to 2D, where it draws on the CPU, on which compiling the renderer's programs would stall the page as the plaza's do (§ 5), and once the renderer fails to start or loses its context, for the rest of the page. One portrait that fails in 3D alone is drawn flat.
+  - The flat portrait is the account screen's flat drawing of the character (`CharacterFlat.svelte`), framed as the 3D one, on the same sky, as an SVG image (`flatPortrait.ts`).
+  - A portrait stays as it was first rendered, flat or in 3D, even once the plaza draws in 3D.
+- **When:** never before the plaza shows, 3D or 2D, so never on the first screen's way: the client tells the portraits how to render as the plaza's state changes (`setMode`), and until then they wait. Then one at a time, in the order asked, each after the next paint, in the next moment the browser says is idle (`requestIdleCallback`), or right after the paint where it can't say, as Safari. Each took at most a few milliseconds of the main thread, and no frame came late for them (§ 7.4).
+- **Choosing it:** the avatar picker offers "My character" once the profile has a character (§ 3.1), and the room the player is in is told, as for any avatar (`room.set_avatar`, § 3.6).
+
 ## 4. Loading
 
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
@@ -398,6 +416,7 @@ The Impostor is a game module (§ 3.2): the server runs it, and its screen shows
    - A build without the reporter's settings (`apps/client/.env.example`) catches nothing, fetches nothing and sends nothing.
 4. **Each game:** loads when a game it plays starts, as a chunk of its own (§ 3.2).
 5. **A character's preview:** the account screen's preview fetches the plaza's code as it shows, the same chunk the plaza loads, which is already there wherever the 3D plaza drew (§ 3.1).
+6. **Characters' portraits:** nothing of their own. Once the plaza shows, they render in 3D with the plaza's chunk, already there, or flat (§ 3.10).
 
 ### 4.1 A newer build
 
@@ -463,7 +482,7 @@ An open page keeps its code after a new build is deployed, so it checks for one 
     - Only its button dismisses it, by touch, mouse, Enter, Space or a controller's A. Escape and B go back elsewhere, and a notice shown once mustn't go for good on a key pressed for something else.
     - Dismissed, it's remembered on the device through the platform's storage, and never shows again there. Where the device can't store it, it's dismissed until the page loads again.
   - The CSP check draws the 3D plaza with SwiftShader, whatever the machine has, and fails unless its first frame is on the low tier and the notice shows.
-- **3D portraits** are images rendered once, when the player changes their character, not live 3D [P]. The chosen character is kept in the player's profile, as the API's `character`.
+- **3D portraits** are images, rendered once per character on each page, not live 3D, and drawn flat where the 3D plaza can't draw on the graphics card (§ 3.10). The chosen character is kept in the player's profile, as the API's `character`.
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
   - The client shows the 2D plaza when the device has no WebGL2, when the 3D plaza's code fails to load or `createPlaza` rejects, and when its context is lost for good (§ 3.4). A plaza that drew is let go and disposed of.
   - The 2D plaza is HTML and CSS in the plaza's dusk colors, under its papel picado: the plaza's name, a note on why it's flat, and the tables as big buttons. The note says the 3D plaza isn't available on the device, or that it's turned off or was too slow, and then "Show the 3D plaza" brings it back.
@@ -540,3 +559,23 @@ A full room of 12, the player and 11 others, fed to the client as the room's own
 - **The room's messages** took 0.1–0.4 ms of the main thread a second.
 - **On the CPU,** one run of the full room had stalls that weren't explained, one of them partly while a message was handled; a third run had none, and its slowest message took 8 ms.
 - **Not tested:** the reference devices, Discord on any device, and a real room of 12 (the real rooms tried had 3 members).
+
+### 7.4 Portraits (2026-11-08)
+
+The test build, served under Discord's CSP, in headless Chromium on the PC of § 7.2, with the server's API and the room's socket faked in the page: a player whose avatar is their character's portrait, in the bar from the start, then a room of 12 whose 11 others each wear a character of their own, whose portraits render as the room's panel shows them. On the PC's dedicated GPU (a GeForce RTX 5070 Ti), on its integrated one as in § 7.2, without WebGL2, and on the CPU with SwiftShader. The main thread's tasks come from Chromium's trace, and the frames from the page's own [M]:
+
+| Setup | Portraits | Each portrait's work on the main thread | Frames over 25 ms while the room's 11 rendered |
+|---|---|---|---|
+| Dedicated GPU, 1280×720 | 3D | 0.2–1.1 ms | 0 of 47 |
+| Dedicated GPU, a phone's screen (390×844 at 3×) | 3D | 0.4–1.1 ms | 0 of 47 |
+| Integrated GPU, 1920×1080 | 3D | 0.3–2.3 ms | 0 of 57 |
+| Integrated GPU, a phone's screen | 3D | 0.3–1.2 ms | 0 of 58 |
+| No WebGL2, a phone's screen (the 2D plaza) | flat | 0.8–2.3 ms | 0 of 37 |
+| SwiftShader, the CPU, a phone's screen | flat | 1.1–4.4 ms | as many as with presets instead |
+
+- **On the GPU,** the plaza held 60 fps while they rendered, every frame 16.7 ms after the last, as in the 2.5 s before the room.
+- **The first screen:** the bar's portrait started 18–155 ms after the 3D plaza's first frame, never before it, and without WebGL2, after the first screen's first frame, as the 2D plaza showed.
+- **On the CPU,** the room's 11 others, drawn in the plaza, took it from 60 fps to about 20–30 whether they wore portraits or presets: the flat portraits changed nothing that could be told apart.
+- **No console error, warning or uncaught exception,** under Discord's CSP.
+- **Choosing "My character"** on the account screen sent the room `room.set_avatar` with the portrait's key, and the bar and the room's panel showed the portrait.
+- **Not tested:** the reference devices; Discord on any device, including whether its own CSP takes the portraits' `blob:` images, as the app's copy of it does; Safari, which has no `requestIdleCallback`; and a real room.

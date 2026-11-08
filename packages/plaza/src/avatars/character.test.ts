@@ -12,6 +12,7 @@ import {
 	BODY_COLORS,
 	characterFor,
 	designFor,
+	portraitDesign,
 	sameCharacter,
 } from './character';
 import { ACCESSORIES, PLAYER } from './design';
@@ -115,6 +116,16 @@ describe('designFor', () => {
 		for (const id of IDS) {
 			const { mood, look } = designFor(id);
 			expect(designFor(id, chosen)).toMatchObject({ mood, look, accessory: null });
+		}
+	});
+});
+
+describe('portraitDesign', () => {
+	it('dresses the character as anyone who wears it, happy and looking ahead', () => {
+		const chosen: Character = { body: 'teal', accessory: 'crown', accent: 'dark' };
+		for (const id of IDS) {
+			const { color, accessory, accent } = designFor(id, chosen);
+			expect(portraitDesign(chosen)).toEqual({ color, accessory, accent, mood: 'happy', look: 0 });
 		}
 	});
 });

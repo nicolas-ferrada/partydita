@@ -77,8 +77,38 @@ describe('avatarOptions', () => {
 		]);
 	});
 
+	it('offers the character’s portrait after the initial once the account has a character', () => {
+		const account = me([DISCORD]);
+		const options = avatarOptions({
+			...account,
+			user: { ...account.user, character: 'pink.bow.white' },
+		});
+		expect(options[2]).toEqual({
+			kind: 'character',
+			choice: 'character',
+			id: 'character',
+			key: 'c:pink.bow.white',
+		});
+		expect(options.slice(3).map((option) => option.kind)).toEqual([
+			...AVATAR_PRESETS.map(() => 'preset'),
+			'photo',
+		]);
+	});
+
+	it('offers no portrait without a character, or for one it can’t read', () => {
+		for (const character of [null, 'pink.jetpack.white']) {
+			const account = me();
+			const options = avatarOptions({ ...account, user: { ...account.user, character } });
+			expect(options.some((option) => option.kind === 'character')).toBe(false);
+		}
+	});
+
 	it('gives every option its own id', () => {
-		const ids = avatarOptions(me([DISCORD, GOOGLE, STEAM])).map((option) => option.id);
+		const account = me([DISCORD, GOOGLE, STEAM]);
+		const ids = avatarOptions({
+			...account,
+			user: { ...account.user, character: 'pink.bow.white' },
+		}).map((option) => option.id);
 		expect(new Set(ids).size).toBe(ids.length);
 	});
 });
