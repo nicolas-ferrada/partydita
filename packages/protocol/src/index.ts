@@ -48,8 +48,13 @@ export {
 } from './consent';
 export {
 	ERROR_REPORT_ERROR_CODES,
-	errorReportsDsn,
+	errorReportAuth,
+	errorReportEnvelope,
+	errorReportUrl,
 	type ErrorReportErrorCode,
+	type ErrorReportEvent,
+	type ErrorReportException,
+	type ErrorReportFrame,
 } from './errorReports';
 export {
 	GENERIC_ERROR_CODES,

@@ -50,6 +50,9 @@ export const en = {
 	// The quality tier, by its name in the graphics setting, and the pixel ratio.
 	'readout.quality': '{tier}, {ratio}×',
 
+	// Whose avatar it is, for screen readers and for a photo that can't show.
+	'avatar.label': '{name}’s avatar',
+
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
 	'language.name': 'English',

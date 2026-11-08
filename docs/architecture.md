@@ -135,7 +135,11 @@ The 3D plaza, behind one function and the handle it returns:
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
 2. **The plaza:** its code downloads once the first screen is painted, and its textures (the facades, the logo and the Impostor's baked light) after the plaza's own first frame. Until then, the first screen says it's loading. The client marks the plaza's host with how it's going (`data-plaza`: loading, drawn, or 2d once the 2D plaza shows), which the CSP check waits for.
    - Before fetching the code, the client asks a canvas of its own for a WebGL2 context, and lets it go at once. It asks after the first paint, which creating a context could hold up. Without WebGL2, the code is never fetched, and the 2D plaza shows (§ 5).
-3. **Each game:** loads when its table opens.
+3. **The error reporter:** the entry's first module catches the page's uncaught errors and unhandled rejections, and keeps the first few. Once the first screen is painted, the reporter's code downloads and sends them, and each one after, through the server's relay on the page's own origin.
+   - A report carries the error's type, message and stack, the release (`partydita@<commit>`), the environment, the platform's id, the screen's size, whether there's a connection, and the user agent. No player, page address, query, cookie, breadcrumb or trace: addresses lose their query, and the page's and a socket's keep only their origin.
+   - A page sends a few at most, each error once, never retries one, and sends none while the relay says to wait.
+   - A build without the reporter's settings (`apps/client/.env.example`) catches nothing, fetches nothing and sends nothing.
+4. **Each game:** loads when its table opens.
 
 ## 5. Quality and fallback
 

@@ -1,5 +1,8 @@
 // The client's entry: picks the platform, starts the translations, the player's session, the
-// graphics setting, the views and the controls that drive them, and mounts the first screen.
+// graphics setting, the views and the controls that drive them, and mounts the first screen. Error
+// reports start before it all.
+// First, so that it runs before the other modules and catches their errors too.
+import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
@@ -15,6 +18,7 @@ const platform = pickPlatform(
 	new URLSearchParams(window.location.search),
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
+errorReports.setPlatform(platform.id);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
 const session = createSession({
