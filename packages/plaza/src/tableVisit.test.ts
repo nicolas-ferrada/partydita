@@ -218,6 +218,67 @@ describe('createTableVisit', () => {
 		expect(player?.seat).toBe(tableOf('impostor').seats[0]);
 	});
 
+	it('frames the table for the strip’s shape, from the sit on', () => {
+		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		const tall = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		tall.visit.setShape('tall');
+		wide.visit.sitAt('impostor');
+		tall.visit.sitAt('impostor');
+		expect(tall.director.view).not.toBe(wide.director.view);
+		wide.run(10);
+		tall.run(10);
+		expect(tall.director.settled).toBe(true);
+		// The tall strip's view frames the seats from further back, and from higher.
+		const [w, t] = [wide.director.shot(0.64), tall.director.shot(0.64)];
+		expect(t.el).toBeGreaterThan(w.el);
+		expect(t.dist).toBeLessThan(w.dist);
+	});
+
+	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('impostor');
+		run(10);
+		const wide = director.view;
+		visit.setShape('tall');
+		const tall = director.view;
+		expect(tall).not.toBe(wide);
+		expect(director.settled).toBe(false);
+		run(3);
+		expect(director.settled).toBe(true);
+		// The same shape again moves nothing.
+		visit.setShape('tall');
+		expect(director.settled).toBe(true);
+		visit.setShape('wide');
+		expect(director.view).toBe(wide);
+		run(3);
+		visit.setShape('tall');
+		expect(director.view).toBe(tall);
+	});
+
+	it('stays in close as the strip changes shape, and comes back to the new one', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('impostor');
+		run(10);
+		const wide = director.view;
+		const close: View = () => ({ ...plazaView(1), dist: 4 });
+		visit.closeUp(close, 5);
+		visit.setShape('tall');
+		expect(director.view).toBe(close);
+		run(3);
+		visit.closeUp(null, 1);
+		expect(director.view).not.toBe(wide);
+		expect(director.view).not.toBe(close);
+		visit.setShape('wide');
+		expect(director.view).toBe(wide);
+	});
+
+	it('moves no camera as the strip changes shape away from a table', () => {
+		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.setShape('tall');
+		expect(director.view).toBe(plazaView);
+		expect(director.settled).toBe(true);
+	});
+
 	it('moves no camera in close away from a table', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		visit.closeUp(() => plazaView(1), 1);

@@ -12,7 +12,7 @@ import { NAME_HEIGHT } from './avatars/body';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
-import { seatsFromLeft } from './camera/strip';
+import { seatsFromLeft, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
@@ -113,14 +113,21 @@ export interface Plaza {
 	stop(): void;
 	/**
 	 * Walks the player to a free seat at `table` and sits there, while the camera moves to frame
-	 * the table for a strip, refit to the host's shape as it changes. Once the camera is there, the
-	 * plaza draws on every n-th screen refresh, near 30 fps on a phone and 60 on a computer. Given
-	 * `seat`, its place among the table's seats, the player sits there even if a member does, or
-	 * past the table's seats, stands by it; at the table already, they move there, the camera
-	 * staying.
+	 * the table for a strip of the shape `setStripShape` says, refit to the host's shape as it
+	 * changes. Once the camera is there, the plaza draws on every n-th screen refresh, near 30 fps
+	 * on a phone and 60 on a computer. Given `seat`, its place among the table's seats, the player
+	 * sits there even if a member does, or past the table's seats, stands by it; at the table
+	 * already, they move there, the camera staying.
 	 */
 	sitAt(table: TableId, seat?: number): void;
-	/** The places of `table`'s seats, as its strip shows them from left to right. */
+	/**
+	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen, or
+	 * tall, along a side. At a table, the camera moves from one to the other on the same blend as
+	 * every move, unless it's in close for the end-of-round moment, which then comes back to the new
+	 * one. Wide until it's told.
+	 */
+	setStripShape(shape: StripShape): void;
+	/** The places of `table`'s seats, as its strip shows them from left to right, in either shape. */
 	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
 	standUp(): void;
@@ -566,6 +573,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				quality.settle();
 			},
 			sitAt: (table, seat) => visit.sitAt(table, seat),
+			setStripShape: (shape) => visit.setShape(shape),
 			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
 			standUp: () => visit.standUp(),
 			changeSeat: () => visit.changeSeat(),

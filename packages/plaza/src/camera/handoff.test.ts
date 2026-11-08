@@ -1,3 +1,4 @@
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from '../avatars/avatars';
 import { createCrowd } from '../avatars/crowd';
@@ -5,13 +6,20 @@ import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { OVERVIEW } from '../overview';
 import { createRandom } from '../random';
-import { cameraPosition, type Shot } from '../shot';
+import { applyShot, cameraPosition, type Shot } from '../shot';
 import { TABLES, tableOf } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
+import { stripView, tallView } from './strip';
 
 const DT = 1 / 60;
+
+/** The plaza's host, in CSS pixels. */
+interface Size {
+	readonly w: number;
+	readonly h: number;
+}
 
 /** How long the client's layout takes to shrink the host to the strip or grow it back, in seconds. */
 const LAYOUT_TIME = 0.7;
@@ -34,9 +42,10 @@ function layoutEase(t: number): number {
 // director moves from to a table's strip and back, while the host shrinks to the strip and grows
 // back.
 describe('the plaza view handed to the director', () => {
-	for (const [name, width, height] of [
-		['a phone in portrait', 390, 844],
-		['a wide PC screen', 1440, 900],
+	for (const [name, width, height, shape] of [
+		['a phone in portrait', 390, 844, 'wide'],
+		['a wide PC screen', 1440, 900, 'wide'],
+		['a wide PC screen with the strip on its side', 1440, 900, 'tall'],
 	] as const) {
 		it(`moves to a table and back without a jump on ${name}, from where the follow camera looks`, () => {
 			const crowd = createCrowd({
@@ -56,6 +65,7 @@ describe('the plaza view handed to the director', () => {
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
 			const visit = createTableVisit(crowd, director, TABLES, plazaView);
+			visit.setShape(shape);
 			let time = 0;
 			const shots: Shot[] = [];
 			const run = (seconds: number, aspectAt: (t: number) => number = () => aspect): void => {
@@ -68,11 +78,17 @@ describe('the plaza view handed to the director', () => {
 					shots.push(director.shot(aspect));
 				}
 			};
-			/** The host's shape as the layout takes it from `from` to `to` pixels tall. */
+			// The strip along the top, 30% of the height, or along the side, 40% of the width.
+			const strip: Size =
+				shape === 'wide' ? { w: width, h: height * 0.3 } : { w: width * 0.4, h: height };
+			const full: Size = { w: width, h: height };
+			/** The host's shape as the layout takes it from `from` to `to`. */
 			const resizing =
-				(from: number, to: number) =>
-				(t: number): number =>
-					width / (from + (to - from) * layoutEase(Math.min(1, t / LAYOUT_TIME)));
+				(from: Size, to: Size) =>
+				(t: number): number => {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					return (from.w + (to.w - from.w) * k) / (from.h + (to.h - from.h) * k);
+				};
 
 			// Off to the front of Twenty-one's table, where the camera no longer looks as the overview.
 			const table = tableOf('twentyOne').at;
@@ -83,10 +99,10 @@ describe('the plaza view handed to the director', () => {
 
 			const before = shots.length;
 			visit.sitAt('twentyOne');
-			run(2.5, resizing(height, height * 0.3));
+			run(2.5, resizing(full, strip));
 			expect(director.settled).toBe(true);
 			visit.standUp();
-			run(2.5, resizing(height * 0.3, height));
+			run(2.5, resizing(strip, full));
 			expect(director.settled).toBe(true);
 
 			// Never a jump. Each move sets off from where the camera looked: a step of centimetres, where
@@ -111,4 +127,108 @@ describe('the plaza view handed to the director', () => {
 			expect(last).toEqual(plazaShot);
 		});
 	}
+});
+
+// A window resized across the client's rule at a table: the strip goes from the top to the side,
+// its host turning from wide to tall on the layout's move, while the camera moves from the wide
+// strip's view to the tall one's, and back.
+describe('the strip changing shape at a table', () => {
+	it.each([
+		['a 16:9 window', 1280, 720],
+		['a 16:10 window', 1440, 900],
+	] as const)('moves between the two strips without a jump on %s', (_, width, height) => {
+		const crowd = createCrowd({
+			members: [
+				{ design: PLAYER, ...PLAYER_START, wanders: false, gait: { speed: 2.6, cadence: 13 } },
+			],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const plazaView: View = () => OVERVIEW;
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView);
+		const table = tableOf('impostor');
+		const top: Size = { w: width, h: height * 0.3 };
+		const side: Size = { w: width * 0.4, h: height };
+		let host = top;
+		let time = 0;
+		const frames: { shot: Shot; aspect: number; host: Size }[] = [];
+		const run = (seconds: number, at: (t: number) => Size = () => host): void => {
+			for (let t = 0; t < seconds; t += DT) {
+				host = at(t);
+				time += DT;
+				crowd.step(DT, time);
+				director.step(DT);
+				const aspect = host.w / host.h;
+				frames.push({ shot: director.shot(aspect), aspect, host });
+			}
+		};
+		const resizing =
+			(from: Size, to: Size) =>
+			(t: number): Size => {
+				const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+				return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+			};
+
+		visit.sitAt('impostor', 0);
+		run(4);
+		expect(director.settled).toBe(true);
+		const start = frames.length;
+		visit.setShape('tall');
+		run(3, resizing(top, side));
+		expect(director.settled).toBe(true);
+		expect(frames.at(-1)?.shot).toEqual(tallView(table)(side.w / side.h));
+		visit.setShape('wide');
+		run(3, resizing(side, top));
+		expect(director.settled).toBe(true);
+		expect(frames.at(-1)?.shot).toEqual(stripView(table)(top.w / top.h));
+
+		// Where the player, seated in the middle, shows on the host on each frame, in pixels.
+		const seat = table.seats[0];
+		if (!seat) throw new Error('no seat');
+		const head = new Vector3();
+		const camera = new PerspectiveCamera();
+		const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
+			applyShot(camera, shot, aspect);
+			head.set(seat.x, seat.height + 1, seat.z).project(camera);
+			return { x: ((head.x + 1) / 2) * w, y: ((1 - head.y) / 2) * h };
+		});
+		// How wide a view of the table the strip shows on each frame, in metres where it aims: the
+		// wide strip's shows about twice the tall one's.
+		const across = frames.map(
+			({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
+		);
+		const end = across[start + 179] ?? Number.NaN;
+		// How far the player moves on screen from one frame to the next.
+		const step = (i: number): { x: number; y: number } => {
+			const p = shown[i - 1];
+			const q = shown[i];
+			return p && q ? { x: q.x - p.x, y: q.y - p.y } : { x: 0, y: 0 };
+		};
+		let widens = 0;
+		let moved = 0;
+		let lurch = 0;
+		for (let i = start; i < frames.length; i++) {
+			const a = across[i - 1] ?? Number.NaN;
+			const b = across[i] ?? Number.NaN;
+			widens = Math.max(widens, Math.abs(Math.log(b / a)));
+			const now = step(i);
+			const before = step(i - 1);
+			moved = Math.max(moved, Math.hypot(now.x, now.y));
+			lurch = Math.max(lurch, Math.hypot(now.x - before.x, now.y - before.y));
+		}
+		// What the player sees, rather than where the camera stands: a refit keeps the width it shows
+		// by opening its field of view, then by stepping back, so the camera changes pace where the
+		// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
+		// the player across the strip: here the view changes by a few percent a frame, fastest as the
+		// host's shape does, and the player's pace on screen by a few pixels. On the way to the side,
+		// it never shows less than the tall strip does in the end.
+		expect(widens).toBeLessThan(0.1);
+		expect(moved).toBeLessThan(Math.min(width, height) / 12);
+		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+		for (let i = start; i < start + 180; i++)
+			expect(across[i] ?? 0, `frame ${i - start}`).toBeGreaterThanOrEqual(end - 1e-6);
+	});
 });
