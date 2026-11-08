@@ -1,6 +1,6 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
-// parsers that check what it answers, and its error codes; and the room socket's messages both
-// ways, with its actions and its codes.
+// parsers that check what it answers, and its error codes; the room socket's messages both ways,
+// with its actions and its codes; and each game's views, actions and events.
 export {
 	changeProfile,
 	deleteAccount,
@@ -111,6 +111,12 @@ export {
 	type ImpostorSuspectErrorCode,
 	type ImpostorVoteErrorCode,
 } from './impostorActions';
+export {
+	readImpostorEvent,
+	type ImpostorEventData,
+	type ImpostorEventType,
+	type KnownImpostorEvent,
+} from './impostorEvents';
 export {
 	HIDE_WORD_MODES,
 	IMPOSTOR_AUTO,
