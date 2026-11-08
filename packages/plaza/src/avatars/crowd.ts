@@ -1,9 +1,11 @@
 // Who is in the plaza and where each one is headed. An avatar's state is a set of goals (where to
-// walk or which way it's steered, which way to face, how to hold its arms, whether to sit) and the
-// blends that follow them on every frame: setting a goal never moves anything at once.
+// walk or which way it's steered, which way to face, how to hold its arms, whether to sit, and the
+// cue a game asks it to show) and the blends that follow them on every frame: setting a goal never
+// moves anything at once.
 import { blendAt, stepAngle, stepBlend, type Blend, facing as facingToward } from '../blend';
 import type { NavGrid, Point } from '../nav/grid';
 import { between, type Random } from '../random';
+import { aimAt } from './aim';
 import { ARM, type Design } from './design';
 import { slide } from './slide';
 
@@ -23,6 +25,10 @@ const AT_REST = 0.01;
 
 /** How far forward an avatar leans while it walks, in radians. */
 const WALK_LEAN = 0.07;
+/** How high one who stands out rises, in metres: about a fifth of its height. */
+export const LIFT = 0.18;
+/** Closer than this to whom it points at, in metres, an avatar has no way to point. */
+const TOO_CLOSE = 0.05;
 /** Within this distance of its goal, in metres, an avatar has arrived. */
 const ARRIVED = 0.03;
 /** Near its goal, an avatar slows to this many times the distance left, per second. */
@@ -51,6 +57,29 @@ export interface Seat {
 	readonly facing: number;
 	readonly height: number;
 }
+
+/** How an avatar holds its arms and leans for a moment, as it reacts. */
+export interface Gesture {
+	/** How far each arm is raised from its side, in radians: as a pose's `arms`. */
+	readonly arms: readonly [number, number];
+	/** How far it leans forward, in radians: back when negative. */
+	readonly lean: number;
+}
+
+/** What a game asks an avatar to show while it isn't walking (see Crowd.cue). */
+export interface Cue {
+	/** The avatar it points at, by id, or null. */
+	readonly pointAt: number | null;
+	/**
+	 * Where it turns to as it stands out, lifted, or null while it doesn't. Read on every frame, so
+	 * whoever gives it may move it.
+	 */
+	readonly standOut: Point | null;
+	/** How it holds its arms and leans, or null for as it would. */
+	readonly gesture: Gesture | null;
+}
+
+export const NO_CUE: Cue = { pointAt: null, standOut: null, gesture: null };
 
 /** One avatar to put in the crowd: its design, where it stands and which way it faces. */
 export interface Member {
@@ -86,6 +115,11 @@ export interface Avatar {
 	readonly height: Blend;
 	readonly facing: Blend;
 	readonly arms: readonly [Blend, Blend];
+	/**
+	 * How far each arm, raised, swings forward from straight out, in radians: left, then right. None
+	 * but to point.
+	 */
+	readonly reach: readonly [Blend, Blend];
 	readonly lean: Blend;
 	/** 0 standing, 1 seated. */
 	readonly sit: Blend;
@@ -117,6 +151,10 @@ export interface Avatar {
 	nextBlink: number;
 	/** Its own offset in the idle sways, so a crowd doesn't breathe in step. */
 	readonly phase: number;
+	/** What a game asks it to show while it isn't walking. */
+	cue: Cue;
+	/** The way it faced before a cue turned it, which it turns back to once none does, or null. */
+	turned: number | null;
 }
 
 /** A read-only view of an avatar, for whatever follows or draws it. */
@@ -176,6 +214,13 @@ export interface Crowd {
 	sit(id: number, seat: Seat): void;
 	/** Stands up from its seat, where it is. */
 	stand(id: number): void;
+	/**
+	 * Gives avatar `id` a cue to show whenever it isn't walking, in place of the one before: it
+	 * points at another avatar, stands out, or holds a gesture. Each moves its goals, so the motion
+	 * bends from wherever it is. Turned by one, it turns back once none turns it. An avatar not in
+	 * the crowd is left alone.
+	 */
+	cue(id: number, cue: Cue): void;
 	/** Moves the crowd on by `dt` seconds, with the plaza's clock at `time`. */
 	step(dt: number, time: number): void;
 }
@@ -198,6 +243,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			height: blendAt(ground(m.x, m.z)),
 			facing: blendAt(m.facing),
 			arms: [blendAt(arms[0]), blendAt(arms[1])],
+			reach: [blendAt(0), blendAt(0)],
 			lean: blendAt(0),
 			sit: blendAt(0),
 			speed: blendAt(0),
@@ -215,6 +261,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			blinked: -1,
 			nextBlink,
 			phase: between(random, 0, Math.PI * 2),
+			cue: NO_CUE,
+			turned: null,
 		};
 	};
 	const avatars: Avatar[] = members.map(create);
@@ -353,6 +401,33 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 	};
 
+	/**
+	 * Turns it as its cue asks, from the way it faced before: toward whom it points, its arm raised
+	 * on their side, or to where it stands out. Once no cue turns it, it turns back.
+	 */
+	const turnFor = (a: Avatar): void => {
+		const { pointAt, standOut } = a.cue;
+		const target = pointAt === null ? undefined : byId.get(pointAt);
+		const aimed =
+			target !== undefined && target !== a && Math.hypot(target.x - a.x, target.z - a.z) > TOO_CLOSE
+				? target
+				: undefined;
+		if (!aimed && !standOut) {
+			if (a.turned !== null) a.facing.goal = a.turned;
+			a.turned = null;
+			return;
+		}
+		a.turned ??= a.facing.goal;
+		if (aimed) {
+			const aim = aimAt(a, a.turned, aimed);
+			a.facing.goal = aim.facing;
+			a.arms[aim.arm].goal = ARM.point;
+			a.reach[aim.arm].goal = aim.reach;
+		} else if (standOut) {
+			a.facing.goal = facingToward(a.x, a.z, standOut.x, standOut.z);
+		}
+	};
+
 	const step = (a: Avatar, dt: number, time: number): void => {
 		const moved = Math.hypot(a.x - a.lastX, a.z - a.lastZ);
 		a.lastX = a.x;
@@ -381,13 +456,21 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		// Faster than its usual pace, its legs cycle faster too, rather than glide.
 		a.stride += dt * a.cadence * Math.max(0, a.speed.value / a.cruise);
 		const walking = isWalking(a) || isSteered(a);
-		const rest = a.design.arms ?? [ARM.down, ARM.down];
+		const { gesture, standOut } = a.cue;
+		const rest = gesture?.arms ?? a.design.arms ?? [ARM.down, ARM.down];
 		a.arms[0].goal = walking ? ARM.down : rest[0];
 		a.arms[1].goal = walking ? ARM.down : rest[1];
-		a.lean.goal = walking ? WALK_LEAN : 0;
-		a.height.goal = a.seat && isSeated(a) ? a.seat.height : ground(a.x, a.z);
+		a.reach[0].goal = 0;
+		a.reach[1].goal = 0;
+		a.lean.goal = walking ? WALK_LEAN : (gesture?.lean ?? 0);
+		const lift = !walking && standOut ? LIFT : 0;
+		a.height.goal = (a.seat && isSeated(a) ? a.seat.height : ground(a.x, a.z)) + lift;
+		// Walking faces where it goes, and a cue turns it again once it stops.
+		if (walking) a.turned = null;
+		else turnFor(a);
 		stepAngle(a.facing, RATE.facing, dt);
 		for (const arm of a.arms) stepBlend(arm, RATE.arms, dt);
+		for (const reach of a.reach) stepBlend(reach, RATE.arms, dt);
 		stepBlend(a.lean, RATE.lean, dt);
 		stepBlend(a.sit, RATE.sit, dt);
 		stepBlend(a.height, RATE.height, dt);
@@ -537,6 +620,10 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		},
 		stand(id) {
 			standUp(avatar(id));
+		},
+		cue(id, cue) {
+			const a = byId.get(id);
+			if (a) a.cue = cue;
 		},
 		step(dt, time) {
 			for (let k = 0; k < SEARCHES_PER_FRAME; k++) {

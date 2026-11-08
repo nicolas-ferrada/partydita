@@ -10,7 +10,7 @@ import type { GameContext, GameModule } from '@partydita/game-kit';
 import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { RoomsState } from '../rooms';
-import { createGameHost, EXIT_LIMIT_MS, type HostState } from './host';
+import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
@@ -227,6 +227,16 @@ function fakeTimers() {
 }
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A plaza that only records the cues it's asked to draw. */
+function fakeDrawer() {
+	const drawn: unknown[] = [];
+	const drawer: CueDrawer = {
+		setCues: (cues) => void drawn.push(['cues', cues]),
+		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
+	};
+	return { drawer, drawn };
+}
 
 function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry) {
 	const game = fakeGame();
@@ -456,12 +466,53 @@ describe('createGameHost: while the game runs', () => {
 		const { context } = mountedOf({ game });
 		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
 		// The table's seats from left to right: Ana sits in 0, Beto in 1 and Cata in 2.
-		host.showStrip([3, 1, 0, 2]);
+		host.showStrip({ fromLeft: [3, 1, 0, 2], cues: fakeDrawer().drawer });
 		expect(context.strip.state).toEqual({ shown: true, atTable: ['beto', 'ana', 'cata'] });
 		stay.in(roomWith({ players: [member('beto'), member('cata')] }));
 		expect(context.strip.state).toEqual({ shown: true, atTable: ['cata', 'beto'] });
 		host.showStrip(null);
 		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
+	});
+
+	it("keeps the game's cues, and draws them while the strip shows", async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const none = { pointing: {}, turn: null };
+		// Asked before the strip shows, they're kept, and a moment is gone.
+		context.strip.point({ ana: 'cata' });
+		context.strip.react(['ana'], 'suspicion');
+		const first = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: first.drawer });
+		expect(first.drawn).toEqual([['cues', { pointing: { ana: 'cata' }, turn: null }]]);
+		// The same again draws nothing; a change does, and so does a moment.
+		context.strip.point({ ana: 'cata' });
+		context.strip.turn('beto');
+		context.strip.react(['ana', 'cata'], 'surprise');
+		expect(first.drawn.slice(1)).toEqual([
+			['cues', { pointing: { ana: 'cata' }, turn: 'beto' }],
+			['react', ['ana', 'cata'], 'surprise'],
+		]);
+		// The same strip shown again draws nothing; hidden, it's cleared.
+		host.showStrip({ fromLeft: [1, 0, 2], cues: first.drawer });
+		expect(first.drawn).toHaveLength(3);
+		host.showStrip(null);
+		expect(first.drawn.at(-1)).toEqual(['cues', none]);
+		context.strip.point({});
+		context.strip.react(['beto'], 'joy');
+		expect(first.drawn).toHaveLength(4);
+		// Shown again, as the strip of another plaza, it draws the cues as they are now.
+		const second = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: second.drawer });
+		expect(second.drawn).toEqual([['cues', { pointing: {}, turn: 'beto' }]]);
+		// The game's end clears them, and the game that ended asks for nothing more.
+		stay.in(roomWith({ game: null }));
+		expect(second.drawn.at(-1)).toEqual(['cues', none]);
+		context.strip.point({ ana: 'beto' });
+		context.strip.react(['ana'], 'joy');
+		expect(second.drawn).toHaveLength(2);
 	});
 });
 

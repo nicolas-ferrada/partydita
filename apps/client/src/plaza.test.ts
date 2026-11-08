@@ -30,6 +30,8 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setMember() {},
 		moveMember() {},
 		removeMember() {},
+		setCues() {},
+		react() {},
 		watchNearTable: () => () => {},
 		onTableTap: () => () => {},
 		onLost(listener) {

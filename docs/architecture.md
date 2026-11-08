@@ -97,6 +97,9 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Thermal state,** to lower the quality (§ 5): nominal, fair, serious or critical, as a store that tells it now and on every change. It is unknown until the platform reports one, and whenever it reports one the app doesn't know.
   - Discord's mobile app reports it, on Android and iOS, with its SDK's `THERMAL_STATE_UPDATE` event. The event needs no authorization, so the platform subscribes once the SDK is ready, before sign-in. If subscribing fails, the state stays unknown.
   - A browser has no thermal state: on the web it is unavailable.
+- **Who's speaking on the call** (`speaking`), for the plaza to show on their avatars: unavailable on every platform so far.
+  - A browser has no call the players share.
+  - Discord's SDK tells it with its `SPEAKING_START` and `SPEAKING_STOP` events, which need the `rpc.voice.read` scope on an SDK authenticated with the player's Discord token (`authenticate`). The app asks only for `identify`, never reads that token (above), and the room's view doesn't say which Discord account each member is. Asking for more is the founder's decision.
 - **Hardware acceleration help:** how to turn it on wherever the player is (Discord, a browser, the app), shown when the device draws without its graphics card.
 - **Purchases,** later.
 
@@ -116,7 +119,10 @@ The context (`GameContext`) gives the game everything it uses, injected, and the
 - **`act`,** the room connection's actions (§ 3.5), with the `step` the player acted on, settling with how it went.
 - **The server's clock** (`clock`), which every countdown runs on.
 - **`t`,** its own texts, and **`kit`,** game-kit's, which the game hands to game-kit's pieces (`KitTranslate`), in the language on screen too. game-kit's texts are the app's, in its dictionaries in `core` (`scoreboard.*`), as `ui`'s are: game-kit is part of the app, a game's own texts are the game's alone, and one dictionary keeps one check that every language has every text. The host gives them over game-kit's keys alone.
-- **The strip** (`strip`), as narrow as a game needs it: whether it shows, and who it shows at the game's table, from its left to its right (`atTable`), so that the game can line its own players up under them. The cues a game asks of the plaza [P], who each player points at, whose turn it is, reactions, and the end-of-round moment requested by name from the catalog of moments (reveal someone, celebrate, tie), extend it with their own ticket. A game never imports the plaza or Three.js, and says everything in 2D too, so that without the strip nothing is lost.
+- **The strip** (`strip`), as narrow as a game needs it: whether it shows, and who it shows at the game's table, from its left to its right (`atTable`), so that the game can line its own players up under them. A game never imports the plaza or Three.js, and says everything in 2D too, so that without the strip nothing is lost.
+  - **Its cues** (`StripCues`), which the game asks of it by its players' ids: who points at whom (`point`, by who points, each call in place of the one before, so that whoever it leaves out lowers their arm), whose turn it is, who stands out (`turn`), and a reaction for a moment (`react`: surprise, suspicion or joy). The plaza draws them (§ 3.4).
+  - The host keeps the cues of the game running, hands them to the plaza while the strip shows, and to a plaza that shows it later, and clears them from a plaza it lets go and as the game ends. A reaction is a moment: one asked while no strip shows is gone, and one from a game that ended goes nowhere.
+  - The end-of-round moment, requested by name from the catalog of moments (reveal someone, celebrate, tie) [P], extends it with its own ticket.
 
 **What a game shares of the app's look:** the app's `Button` and `Avatar`, which game-kit hands on, since a game imports nothing of `ui` (`AGENTS.md`, rule 6). The avatar takes its words from whoever draws it, a game's own texts included, and without them it's a look beside a name. It draws a 3D character's portrait in a game as on every screen (§ 3.10), with nothing for the game to do. No platform capability yet: one a game needs comes through its context. How many players a game takes is the server's to say, and its refusal to start says so. The audience and stream mode come with their threshold (`plan.md`, Threshold 9).
 
@@ -195,7 +201,7 @@ The 3D plaza, behind one function and the handle it returns:
   - `setPlayer({ id, character } | null)` draws the local player in their character, or until they choose, in their id's, as every screen in their room draws them. The client gives it the session's (`playerLook.ts`). With null, before anyone signs in, the player wears the plaza's default look.
   - A new look, the player's or a member's, is put on where the avatar is, as it moves: only its colors and what it wears change.
   - Each part of an avatar (its body, arms, feet, eyes, mouth, each accessory) is one instanced draw, plus its ink hull, however many avatars wear it. A mood picks its mouth and lids per instance, and an instance color dims an away member's in the same draw. Every part is there from the start, since anyone may come wearing it, but one that no avatar drawn wears is hidden and costs no draw. It's shown while the plaza compiles its programs, so that a member who comes wearing it stalls no frame. Who wears what is given out again only when someone comes, goes or changes, and the parts grow, twice as big each time, to hold however many avatars there are.
-  - An avatar's state is a set of goals (where to walk or which way it's steered, which way to face, its arms, its lean, whether it sits), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
+  - An avatar's state is a set of goals (where to walk or which way it's steered, which way to face, its arms and how far each swings forward, its lean, its height, whether it sits, and the cue a game asks it to show), and each frame its pose moves toward them on a critically damped spring. A goal changed mid-way bends the motion from where it is, so nothing snaps.
   - They walk the plaza's walkable grid, around its obstacles, along A* paths, or the way they're steered, sliding along whatever is in the way and never into a blocked cell.
   - The parts come in two sets, rounder ones for close framings and lighter ones for far ones, picked by how big the closest avatar looks whenever the framing changes, as on a resize, and not as the camera follows. A part nobody wears is built in the new set only once someone does.
 - **The room's members:** the client tells the plaza who's in the room and where each one walks, and the plaza draws them. It knows nothing of the room: the client maps the room's messages to the plaza's own types (`Walk`, `PlazaMember`).
@@ -207,6 +213,12 @@ The 3D plaza, behind one function and the handle it returns:
     - A seat is drawn as the walk says, even one someone else holds. A seat past the table's seats stands them by the table, and a table the plaza doesn't have leaves them standing where they are.
     - A member stands a step aside for whoever stands too close, as walkers do, so two told to stand on one spot ease apart.
   - `removeMember(id)` takes a member out: they shrink away where they are. With reduced motion, members appear and go at once.
+  - **The strip's cues** (`cues.ts`), what a game asks the avatars at its table to show (§ 3.2): `setCues({ pointing, turn })` holds until the next call, and `react(ids, reaction)` shows a reaction for a moment. Everyone is named by their id in the room, the player by the id `setPlayer` gave, and found among the avatars on every frame, so a member who comes later picks up their cue, and one who goes drops it. Someone the plaza doesn't have shows nothing.
+    - **Pointing:** the body turns 40% of the way toward whom it points, 29° at most, so its face stays to the camera, and the arm on their side rises above level, over a neighbour's shoulder, swung forward the rest of the way. It swings 34° forward of straight out at least: further to the side, it would sink into a neighbour at the table, unseen. Whoever no cue names any more lowers their arm and turns back the way they faced.
+    - **Whose turn:** they rise 18 cm and turn to the camera.
+    - **Reactions,** for 2.5 s: surprise, with an open mouth, arms flung out and leaning back; suspicion, with heavy lids, leaning in; joy, with a grin and both arms up. The mood is the face alone, given out as a new look is, and a reacting avatar keeps pointing. With reduced motion, a reaction is its mood alone.
+    - Each cue moves the avatar's goals, so a new one bends the motion from where it is and nothing snaps. One walking walks with its arms down, and shows its cue once it stops.
+    - Without the 3D plaza, or with it hidden, nothing draws them: the game says it all in 2D.
   - **Names:** each member's name shows over them, in the plaza view and in the strip: the page's own text, in a layer over the canvas, each name moved over its member's head on every frame drawn. The page sets text sharply at any size and density, in the player's font, and a name costs the GPU nothing, where a texture of each name would cost a draw, blur when the camera comes close and need drawing again for each pixel ratio. A name is set as text, never markup; it's moved only when it moves by a whole pixel; the layer lets every tap through and screen readers skip it. Only members drawn have their name shown (§ 5).
 - **Walking:** the plaza reads its input itself, through the web's pointer, keyboard and gamepad events on the window it's given, so it asks nothing of the platform. No way of walking needs hover (`AGENTS.md`, rule 14).
   - A tap or a click on the ground walks the player there along a path, and a ring marks the spot. A drag or a long press isn't a tap. A tap is offered first to whatever on the plaza takes taps, the tables, and lands on the ground if none does.
@@ -390,6 +402,7 @@ The Impostor is a game module (§ 3.2): the server runs it, and its screen shows
 - **The phone's keyboard** (`keyboard.ts`): while the clue's field has the focus, the field follows the visible part of the page (the visual viewport), not the whole window. Where the keyboard covers the page's foot, the field, what it answers and "Send" sit right above the keyboard, as wide as the screen, on one line where it's wide enough, since a phone turned sideways leaves little height under the strip. With a keyboard of 190 px over a phone at 844×390, they sit between the strip's foot, at 117 px, and the keyboard's top, at 200 px [M: headless Chromium, with the keyboard simulated]. Not yet on a real phone.
 - **One who watches** sees the game as it goes, with no control for it, and is told they'll get a seat at the next round.
 - **While the strip shows,** the players to point at or vote for line up as the strip shows them, from its left to its right (`lineUp.ts`).
+- **The strip's cues** (`cues.ts`): in the discussion, each player points at who they suspect, and once the votes are revealed, at who they voted for; during the clues, whoever gives the clue stands out. As the game moves on, the table reacts: surprised as the vote is revealed, suspicious as one marks someone new, and glad for those who scored the round and for the game's winners. A screen that comes mid-phase, as the first after joining a game that runs, brings no reaction, and the same phase coming back as the room opens again brings none either. The audience's seat points at no one.
 - **Touch, mouse, keyboard and controller:** every control is a button or the field, nothing hangs on hover, and the d-pad reaches each one, A presses it [M: headless Chromium, with a controller simulated].
 - **Its weight:** a chunk of its own, about 13 KB brotli and 2.5 KB of style, the scoreboard included, loaded as a game starts [M: `npm run check:size`].
 
@@ -579,3 +592,19 @@ The test build, served under Discord's CSP, in headless Chromium on the PC of §
 - **No console error, warning or uncaught exception,** under Discord's CSP.
 - **Choosing "My character"** on the account screen sent the room `room.set_avatar` with the portrait's key, and the bar and the room's panel showed the portrait.
 - **Not tested:** the reference devices; Discord on any device, including whether its own CSP takes the portraits' `blob:` images, as the app's copy of it does; Safari, which has no `requestIdleCallback`; and a real room.
+
+### 7.5 The strip's cues, with 12 at the table (2026-11-08)
+
+The test build, built locally in its mode with its 18 walkers, and served under Discord's CSP, with a room of 12 faked in the page: the player and 11 bots in an Impostor game, whose room's socket the test played, at the Impostor's table, where 6 sit and 6 stand by: 30 avatars. In headless Chromium on the PC of § 7.2, drawing through Direct3D 11 on its integrated Radeon (2 compute units) or on its GeForce RTX 5070 Ti, at 60 Hz. Each load settled for 5 s, then the plaza's frames were counted for 10 s, and the main thread's time in its frame callbacks was summed, per frame drawn [M]:
+
+| Load | No cues | Whose turn, a new one each second | All 12 pointing, each re-pointing and reacting each second | The votes revealed, all 12 pointing |
+|---|---|---|---|---|
+| Integrated GPU, 1920×1080: the strip capped at 60 fps, High, 1× | 60 fps, 0.81 ms | 60, 0.80 ms | 60, 0.64 ms | 60, 0.65 ms |
+| Integrated GPU, a phone's screen (390×844 at 3×): capped at 30, High, 2× | 30, 0.83 | 30, 0.66 | 30, 0.65 | 30, 0.55 |
+| RTX 5070 Ti, 1920×1080 | 60, 0.53 | 60, 0.52 | 60, 0.46 | 60, 0.58 |
+| RTX 5070 Ti, a phone's screen | 30, 0.67 | 30, 0.73 | 30, 0.76 | 30, 0.76 |
+
+- **The strip held its cap in every load,** and the plaza its tier.
+- **The cues cost nothing measurable:** the main thread's time per frame moved as much from one load to the next without them. With them, no frame's callbacks took over 1.5 ms.
+- **No CSP violation, console error or uncaught exception.**
+- **Not tested:** the reference devices, Discord on any device, a real room of 12, and drawing on the CPU.

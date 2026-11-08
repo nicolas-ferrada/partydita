@@ -21,6 +21,8 @@ export interface Pose {
 	eyes: number;
 	/** How far each arm is raised from its side, in radians: left, then right. */
 	readonly arms: [number, number];
+	/** How far each raised arm swings forward from straight out, in radians: left, then right. */
+	readonly reach: [number, number];
 	/** How far each foot is ahead of where it stands, in metres: left, then right. */
 	readonly feet: [number, number];
 	/** How big it stands, from nothing (0) to its full size (1): it grows in as it appears. */
@@ -38,6 +40,7 @@ export const restPose = (): Pose => ({
 	hop: 0,
 	eyes: 1,
 	arms: [0, 0],
+	reach: [0, 0],
 	feet: [0, 0],
 	scale: 1,
 });
@@ -82,6 +85,8 @@ export function poseAt(a: AvatarView, time: number, idle: number, out: Pose): vo
 	const lift = gait * Math.max(0, swing) * STEP.arms;
 	out.arms[0] = a.arms[0].value + lift;
 	out.arms[1] = a.arms[1].value + lift;
+	out.reach[0] = a.reach[0].value;
+	out.reach[1] = a.reach[1].value;
 	out.feet[0] = gait * swing * STEP.swing + sit * SEATED_FEET;
 	out.feet[1] = -gait * swing * STEP.swing + sit * SEATED_FEET;
 }

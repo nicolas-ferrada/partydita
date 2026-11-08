@@ -255,6 +255,8 @@ export function createAvatarMeshes(
 	const out = new THREE.Matrix4();
 	const turn = new THREE.Quaternion();
 	const tilt = new THREE.Euler();
+	// Raised from the side about its forward axis first, then swung forward about the vertical.
+	const armTurn = new THREE.Euler(0, 0, 0, 'YXZ');
 	const at = new THREE.Vector3();
 	const size = new THREE.Vector3();
 	const up = new THREE.Vector3(0, 1, 0);
@@ -304,7 +306,8 @@ export function createAvatarMeshes(
 					[0, -1],
 					[1, 1],
 				] as const) {
-					local.makeRotationZ(side * p.arms[k]).setPosition(side * armX, armY, 0);
+					armTurn.set(0, -side * p.reach[k], side * p.arms[k]);
+					local.makeRotationFromEuler(armTurn).setPosition(side * armX, armY, 0);
 					out.multiplyMatrices(body, local).toArray(frames.arm, (i * 2 + k) * 16);
 					local.makeTranslation(side * footX, footY, footZ + p.feet[k]);
 					out.multiplyMatrices(root, local).toArray(frames.foot, (i * 2 + k) * 16);
