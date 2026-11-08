@@ -1,0 +1,79 @@
+import type { RoomSnapshot } from '@partydita/core';
+import type { Walk } from '@partydita/plaza';
+import type { RoomPlayer } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { rosterOf, sameRoster, type Roster, type RosterEntry } from './roster';
+
+const player = (id: string, name: string): RoomPlayer => ({
+	id,
+	name,
+	role: 'player',
+	platform: 'web',
+	avatar: null,
+	level: 1,
+});
+
+const ROOM: RoomSnapshot = {
+	you: 'beto',
+	seq: 4,
+	view: {
+		id: 'room-1',
+		code: 'KMRT',
+		seq: 4,
+		step: 0,
+		hostId: 'ana',
+		players: [player('ana', 'Ana'), player('beto', 'Beto'), player('cata', 'Cata')],
+		selectedGame: null,
+		game: null,
+		lastResult: null,
+		audience: { count: 0 },
+	},
+	private: null,
+	online: ['ana', 'beto'],
+};
+
+const sitting = (table: 'trivia' | 'tutti'): Walk => ({
+	kind: 'sitting',
+	at: { x: 0, z: 0 },
+	seat: { table, seat: 0 },
+});
+
+describe('rosterOf', () => {
+	it('lists the room’s members in its order, who is away, the player, and where each sits', () => {
+		const walks: Record<string, Walk> = {
+			ana: sitting('trivia'),
+			beto: sitting('tutti'),
+			cata: { kind: 'standing', at: { x: 1, z: 1 } },
+		};
+		expect(rosterOf(ROOM, (id) => walks[id])).toEqual([
+			{ id: 'ana', name: 'Ana', away: false, you: false, table: 'trivia' },
+			{ id: 'beto', name: 'Beto', away: false, you: true, table: 'tutti' },
+			{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+		]);
+	});
+
+	it('lists nobody in no room', () => {
+		expect(rosterOf(undefined, () => undefined)).toEqual([]);
+	});
+});
+
+describe('sameRoster', () => {
+	const noWalks = (): undefined => undefined;
+	const roster = rosterOf(ROOM, noWalks);
+	const [ana, beto, cata] = roster as [RosterEntry, RosterEntry, RosterEntry];
+
+	it('matches a roster with the same members, in the same places', () => {
+		expect(sameRoster(roster, rosterOf(ROOM, noWalks))).toBe(true);
+	});
+
+	it('tells a member who sat down, went away, was renamed or left, and a new order', () => {
+		const changes: Roster[] = [
+			[{ ...ana, table: 'trivia' }, beto, cata],
+			[ana, { ...beto, away: true }, cata],
+			[ana, beto, { ...cata, name: 'Caro' }],
+			[ana, beto],
+			[cata, beto, ana],
+		];
+		for (const changed of changes) expect(sameRoster(roster, changed)).toBe(false);
+	});
+});

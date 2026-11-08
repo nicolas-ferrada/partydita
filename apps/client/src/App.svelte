@@ -20,8 +20,9 @@
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
-	// At a table it waits for the player to stand up. While the server is in maintenance, its screen
-	// covers everything.
+	// At a table it waits for the player to stand up. In a room, the 3D plaza draws its members and
+	// sends the player's walks, and the 2D one lists who's there and at which table. While the server
+	// is in maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -44,6 +45,7 @@
 	import type { Menu } from './menu';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
+	import type { PlazaRoom } from './plazaRoom';
 	import Readout from './Readout.svelte';
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
@@ -80,6 +82,7 @@
 		webSignIn,
 		signInWith,
 		rooms,
+		plazaRoom,
 		leaving,
 		inRoom,
 		openPage,
@@ -115,6 +118,8 @@
 		signInWith: WebSignIn['signInWith'] | undefined;
 		/** The player's way into a room, and their stay there. */
 		rooms: Rooms;
+		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
+		plazaRoom: PlazaRoom;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -207,6 +212,8 @@
 	);
 	const roomsState = $derived(fromStore(rooms));
 	const roomsNow = $derived(roomsState.current);
+	// Who's in the room, for the 2D plaza: it changes as members come, go or sit, not as they walk.
+	const rosterState = $derived(fromStore(plazaRoom));
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
@@ -274,13 +281,16 @@
 
 	/**
 	 * Drives a plaza that drew: the views move it, it holds its low tier while the device runs hot,
-	 * and when it's too slow, it hides as the views allow. Returns the function that lets it go.
+	 * it follows the room the player is in, and when it's too slow, it hides as the views allow.
+	 * Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopHolding = stillWhileCovered(covering, created);
+		// Hidden too: the room's walks wait in it, and play aged once it shows again.
+		const stopFollowing = plazaRoom.attach(created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -304,6 +314,7 @@
 			stopWatching();
 			stopCapping();
 			stopHolding();
+			stopFollowing();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -525,6 +536,7 @@
 			{i18n}
 			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
+			members={rosterState.current}
 			onSit={views.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')
