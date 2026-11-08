@@ -1,17 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ACTION_ERROR_CODES,
+	addBot,
 	advanceRoom,
 	blockPlayer,
+	endGame,
 	leaveRoom,
+	removeBot,
 	removePlayer,
 	renameInRoom,
 	REPORT_REASONS,
 	reportPlayer,
+	selectGame,
 	setRoomAvatar,
+	setRoomLocale,
+	startGame,
 	transferHost,
 	type RemovePlayerErrorCode,
 	type ReportReason,
+	type StartGameErrorCode,
 } from './roomActions';
 
 const luna = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
@@ -60,5 +67,55 @@ describe('the room’s actions', () => {
 		const spam: ReportReason = 'spam';
 		expect(REPORT_REASONS).toContain(reason);
 		expect(REPORT_REASONS).not.toContain(spam);
+	});
+});
+
+describe('the room’s actions for games', () => {
+	it('each name their type and carry their payload', () => {
+		expect(selectGame('quiz')).toMatchObject({
+			type: 'room.select_game',
+			payload: { gameId: 'quiz' },
+		});
+		expect(setRoomLocale('en')).toMatchObject({
+			type: 'room.set_locale',
+			payload: { locale: 'en' },
+		});
+		expect(startGame()).toMatchObject({ type: 'room.start' });
+		expect(endGame()).toMatchObject({ type: 'room.end_game' });
+		expect(addBot()).toMatchObject({ type: 'room.add_bot' });
+		expect(removeBot('@bot:2')).toMatchObject({
+			type: 'room.remove_bot',
+			payload: { player: '@bot:2' },
+		});
+	});
+
+	it('pick a game at its defaults, sending no options', () => {
+		expect(selectGame('impostor').payload).toEqual({ gameId: 'impostor' });
+		// @ts-expect-error: the awards are started, never picked.
+		selectGame('awards');
+	});
+
+	it('send no payload where the action takes none', () => {
+		for (const action of [startGame(), endGame(), addBot()])
+			expect('payload' in action).toBe(false);
+	});
+
+	it('list the codes each may be refused with', () => {
+		expect(selectGame('quiz').errors).toEqual([
+			'not_host',
+			'in_game',
+			'unknown_game',
+			'bad_options',
+		]);
+		expect(setRoomLocale('es').errors).toContain('bad_locale');
+		expect(endGame().errors).toEqual(['not_host', 'no_game']);
+		expect(addBot().errors).toEqual(['not_host', 'in_game', 'room_full', 'too_many_bots']);
+		expect(removeBot('@bot:1').errors).toEqual(['not_host', 'in_game', 'bad_target']);
+		const code: StartGameErrorCode = 'too_many_players';
+		// @ts-expect-error: starting never answers it.
+		const other: StartGameErrorCode = 'bad_options';
+		expect(startGame().errors).toContain(code);
+		expect(startGame().errors).toContain('no_game_selected');
+		expect(startGame().errors).not.toContain(other);
 	});
 });
