@@ -149,8 +149,8 @@ export interface ImpostorOptions {
 }
 
 /**
- * The presets the app offers, about 5, 8 and 14 minutes long. Each sets the rounds, and leaves
- * every other option at its default.
+ * The presets the app offers, each about `IMPOSTOR_PRESET_MINUTES` long. Each sets the rounds, and
+ * leaves every other option at its default.
  */
 export const IMPOSTOR_PRESETS = {
 	quick: { rounds: 2 },
@@ -159,6 +159,13 @@ export const IMPOSTOR_PRESETS = {
 } as const satisfies Readonly<Record<string, Partial<ImpostorOptions>>>;
 
 export type ImpostorPreset = keyof typeof IMPOSTOR_PRESETS;
+
+/** About how long a game at each preset plays, in minutes, as the lobby says it. */
+export const IMPOSTOR_PRESET_MINUTES = {
+	quick: 5,
+	normal: 8,
+	long: 14,
+} as const satisfies Readonly<Record<ImpostorPreset, number>>;
 
 // Read as plain strings and numbers, so that a value a newer server takes, such as a new category,
 // still reads: only what the app sends is held to the ranges.
