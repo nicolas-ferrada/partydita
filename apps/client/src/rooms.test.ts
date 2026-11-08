@@ -771,15 +771,39 @@ describe('a stay that won’t open its room again by itself', () => {
 			socket.close(4013, 'maintenance'),
 		);
 		const tickets = server.calls.filter((call) => call.path === TICKET).length;
-		await steps[0]?.();
+		let tried = false;
+		const trying = Promise.resolve(steps[0]?.()).then(() => {
+			tried = true;
+		});
 		expect(connection.state).toEqual({ phase: 'connecting' });
 		await settle();
 		expect(server.calls.filter((call) => call.path === TICKET)).toHaveLength(tickets + 1);
+		// The screen waits on the try, which isn't over until the room answers.
+		expect(tried).toBe(false);
 		const socket = sockets.last();
 		socket.open();
 		socket.receive(WELCOME);
+		await trying;
 		expect(connection.state.phase).toBe('in');
 		expect(rooms.state).toMatchObject({ kind: 'room', connection });
+	});
+
+	it('keeps the maintenance screen trying until the room meets the maintenance again', async () => {
+		const { steps, sockets, connection } = await ended((socket) =>
+			socket.close(4013, 'maintenance'),
+		);
+		let tried = false;
+		const trying = Promise.resolve(steps[0]?.()).then(() => {
+			tried = true;
+		});
+		await settle();
+		expect(tried).toBe(false);
+		sockets.last().open();
+		sockets.last().close(4013, 'maintenance');
+		await trying;
+		expect(connection.state).toMatchObject({ phase: 'out' });
+		// Its screen asks for the next "Try again", once.
+		expect(steps).toHaveLength(2);
 	});
 
 	it('opens nothing again from the maintenance screen once the session ended', async () => {

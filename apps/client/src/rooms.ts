@@ -251,6 +251,24 @@ export function createRooms({
 		unfollow = undefined;
 	};
 
+	/**
+	 * Opens the stay's room again, and settles once that try is over: in the room, at its door, or
+	 * out of it again. The maintenance screen waits on it, so that it stays while the try runs rather
+	 * than going and coming back, with the focus lost on the way.
+	 */
+	const reopen = (connection: RoomConnection): Promise<void> =>
+		new Promise((resolve) => {
+			connection.retry();
+			let over = false;
+			const stop = connection.subscribe((now) => {
+				if (over || now.phase === 'connecting' || now.phase === 'reconnecting') return;
+				over = true;
+				resolve();
+				// Later: a subscriber is told the state at once, before `stop` is there.
+				queueMicrotask(() => stop());
+			});
+		});
+
 	/** Whether `connection` is the stay's, which hasn't ended. */
 	const staying = (connection: RoomConnection): boolean =>
 		state.kind === 'room' && state.connection === connection;
@@ -266,9 +284,7 @@ export function createRooms({
 			const outcome = stayEnd(now.exit);
 			if (outcome?.kind === 'maintenance') {
 				// A stay that ended meanwhile, as with the session, stays over: nothing would follow it.
-				onMaintenance(() => {
-					if (staying(connection)) connection.retry();
-				});
+				onMaintenance(() => (staying(connection) ? reopen(connection) : undefined));
 			} else if (outcome?.kind === 'home') {
 				stopFollowing();
 				generation += 1;
