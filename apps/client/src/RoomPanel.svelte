@@ -5,10 +5,11 @@
 	// avatar, their name, and whether they host it, are away, only watch the game running or are the
 	// player, as the room's view and who's online say on every change. Another person's row opens
 	// their menu. While a game runs, it says which, and tells a player who only watches it that the
-	// game lets them in. Until the room lets the player in, it says they're getting in. An invite
-	// says when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
-	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
-	// reads each of them as it changes, and who the host is, as it changes too.
+	// game lets them in. Until the room lets the player in, it says they're getting in, and a room
+	// that put them in its audience instead says it's full, with "Leave" alone, which leaves at once.
+	// An invite says when it copied the room's link, and shows the code to tell when it couldn't. A
+	// nickname or avatar the room didn't take says so, with "Try again" where that can work. A screen
+	// reader reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
@@ -16,7 +17,7 @@
 	import MemberFace from './MemberFace.svelte';
 	import { choicesFor } from './memberMenu';
 	import type { Menu } from './menu';
-	import { membersOf, tagsOf } from './roomMembers';
+	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
 	import { runningGame } from './runningGame';
 
@@ -29,6 +30,7 @@
 		profile,
 		onMember,
 		onLeave,
+		onLeaveNow,
 	}: {
 		i18n: I18n;
 		room: RoomRef;
@@ -47,6 +49,8 @@
 		onMember: (id: string) => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
+		/** Leaves the room at once: from its audience, the player has no place there to give up. */
+		onLeaveNow: () => void;
 	} = $props();
 
 	const id = $props.id();
@@ -55,8 +59,10 @@
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
 	const snapshot = $derived('room' in stay.current ? stay.current.room : undefined);
-	const members = $derived(snapshot ? membersOf(snapshot) : []);
-	const game = $derived(runningGame(snapshot));
+	// The room put the player in its audience, as when it's full: they're not one of its members.
+	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
+	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
+	const game = $derived(audience ? undefined : runningGame(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	const hostText = $derived(
 		host === undefined
@@ -101,6 +107,7 @@
 			class="toggle"
 			aria-expanded={open.current}
 			aria-controls="{id}-members"
+			hidden={audience}
 			onclick={() => unfolded.setOpen(!open.current)}
 		>
 			<svg class="people" viewBox="0 0 24 24" aria-hidden="true">
@@ -117,15 +124,15 @@
 			</span>
 		</button>
 		<div class="actions">
-			{#if invite}
+			{#if invite && !audience}
 				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
 			{/if}
-			<Button quiet onclick={onLeave}>{i18n.t('room.leave')}</Button>
+			<Button quiet onclick={audience ? onLeaveNow : onLeave}>{i18n.t('room.leave')}</Button>
 		</div>
 	</div>
 	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
-	<p class={{ status: true, said: connecting }} role="status">
-		{connecting ? i18n.t('room.connecting') : ''}
+	<p class={{ status: true, said: connecting || audience }} role="status">
+		{connecting ? i18n.t('room.connecting') : audience ? i18n.t('room.full') : ''}
 	</p>
 	<p class={{ status: true, said: game !== undefined }} role="status">
 		{#if game}
@@ -141,7 +148,7 @@
 		id="{id}-members"
 		class="members"
 		aria-label={i18n.t('room.members')}
-		hidden={!open.current}
+		hidden={!open.current || audience}
 		{@attach keepFocus(open.current)}
 	>
 		{#each members as member (member.id)}
@@ -305,6 +312,15 @@
 	.actions {
 		display: flex;
 		gap: 6px;
+	}
+
+	/* In the audience, with no members to fold, and the buttons still at the line's end. */
+	.toggle[hidden] {
+		display: none;
+	}
+
+	.toggle[hidden] + .actions {
+		margin-left: auto;
 	}
 
 	/* Narrower than the screens' other buttons, to keep the line. */

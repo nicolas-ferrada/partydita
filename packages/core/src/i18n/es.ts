@@ -185,6 +185,7 @@ export const es: Messages = {
 	'room.nameBlocked': 'Esta sala no puede mostrar ese apodo.',
 	'room.gameOn': 'Ahora se juega: {game}',
 	'room.youWatch': 'Estás mirando. Vas a entrar cuando el juego te lo permita.',
+	'room.full': 'Esta sala está llena, así que por ahora no puedes entrar.',
 
 	'member.you': 'Tú',
 	'member.host': 'Anfitrión',

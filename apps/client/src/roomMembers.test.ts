@@ -1,7 +1,7 @@
 import type { RoomSnapshot } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { membersOf, tagsOf, type Member } from './roomMembers';
+import { isMember, membersOf, tagsOf, type Member } from './roomMembers';
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
@@ -108,6 +108,19 @@ describe('the room’s members', () => {
 
 		// The game ended: everyone is a player in the lobby.
 		expect(watching(view(seated, SOL, 6))).toEqual([false, false]);
+	});
+});
+
+describe('whether the player is a member', () => {
+	const room = snapshot(view([player(SOL, 'Sol')], SOL), [SOL]);
+
+	it('is so for a socket the room welcomed as one', () => {
+		expect(isMember(room)).toBe(true);
+	});
+
+	it('isn’t so for a socket the room put in its audience, nor for a stream screen', () => {
+		expect(isMember({ ...room, audience: { points: 0 } })).toBe(false);
+		expect(isMember({ ...room, watch: true })).toBe(false);
 	});
 });
 

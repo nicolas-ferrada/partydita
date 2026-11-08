@@ -1,10 +1,12 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, moved by the
 // walks the room passes on, and the player's own walks go out to the room as the plaza tells them.
 // A seat two members sit in is kept by the one earlier in the room's order. The room is followed
-// with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later.
+// with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later. A
+// player the room put in its audience isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, Walk } from '@partydita/plaza';
 import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
+import { isMember } from './roomMembers';
 import type { Rooms } from './rooms';
 import { rosterOf, sameRoster, type Roster } from './roster';
 import { seatOf, yieldsSeat } from './seats';
@@ -49,7 +51,8 @@ interface Seen {
 export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): PlazaRoom {
 	let connection: RoomConnection | undefined;
 	let unfollow: (() => void) | undefined;
-	// The room as it is, or as it last was while it opens again. None outside it.
+	// The room as it is, or as it last was while it opens again. None outside it, nor in its
+	// audience, which the room passes no walks to and takes none from.
 	let room: RoomSnapshot | undefined;
 	// Each member's latest walk, kept while they're in the room, through its reopening: one missing
 	// from a new `welcome` stays where they were.
@@ -66,13 +69,7 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 	const runs = new Set<(roster: Roster) => void>();
 
 	const sender = createWalkSender({
-		// Only a member's: the room ignores the walks of the audience and of a stream screen.
-		send: (walk) =>
-			room !== undefined &&
-			room.audience === undefined &&
-			room.watch === undefined &&
-			connection !== undefined &&
-			connection.walk(walk),
+		send: (walk) => room !== undefined && connection !== undefined && connection.walk(walk),
 		timers,
 		now,
 	});
@@ -165,7 +162,8 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 		// The connection tells its new state before the message that brought it, so a `welcome`'s
 		// members are drawn by the time its walks come.
 		const stopState = next.subscribe((state) => {
-			see(state.phase === 'in' || state.phase === 'reconnecting' ? state.room : undefined);
+			const now = 'room' in state ? state.room : undefined;
+			see(now !== undefined && isMember(now) ? now : undefined);
 		});
 		const stopMessages = next.onMessage(hear);
 		unfollow = () => {

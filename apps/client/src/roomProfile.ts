@@ -1,9 +1,11 @@
 // The player's own nickname and avatar in the room they're in: once a profile change is saved, and
 // the session it answers is kept, the room is told the new name and the new avatar's key, each only
 // when it changed. A room that doesn't take one says so in the room's panel, with "Try again" where
-// that can work, until the next change, or the next stay.
+// that can work, until the next change, or the next stay. A player the room put in its audience has
+// no name in it to change.
 import type { ActionOutcome, MessageKey, RoomConnection, Session } from '@partydita/core';
 import { renameInRoom, setRoomAvatar, type PublicUser } from '@partydita/protocol';
+import { isMember } from './roomMembers';
 import type { Rooms } from './rooms';
 
 /** What the panel says when the room didn't take the player's change. */
@@ -55,11 +57,18 @@ export function followProfile({ session, rooms }: RoomProfileOptions): RoomProfi
 	const stay = (): RoomConnection | undefined =>
 		rooms.state.kind === 'room' ? rooms.state.connection : undefined;
 
+	/** The stay, unless the room put the player in its audience. */
+	const asMember = (): RoomConnection | undefined => {
+		const connection = stay();
+		const now = connection?.state;
+		return now !== undefined && 'room' in now && !isMember(now.room) ? undefined : connection;
+	};
+
 	/** Tells the room the part as the profile has it now, in the stay there is now. */
 	const fresh =
 		(part: Part): Telling =>
 		async () => {
-			const connection = stay();
+			const connection = asMember();
 			const user = session.state?.user;
 			return connection === undefined || user === undefined ? null : tell(connection, user, part);
 		};
@@ -91,7 +100,7 @@ export function followProfile({ session, rooms }: RoomProfileOptions): RoomProfi
 		last = user;
 		// Another player, or none: a stay ends with the session that got the player in.
 		if (user === undefined || before === undefined || user.id !== before.id) return;
-		const connection = stay();
+		const connection = asMember();
 		if (connection === undefined) return;
 		const parts: Part[] = [];
 		if (user.name !== before.name) parts.push('name');

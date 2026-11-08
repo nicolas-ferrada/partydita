@@ -20,9 +20,10 @@
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
-	// At a table it waits for the player to stand up. In a room, the 3D plaza draws its members and
-	// sends the player's walks, and the 2D one lists who's there, at which table, and the game
-	// running. While the server is in maintenance, its screen covers everything.
+	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
+	// table it waits for the player to stand up. In a room, the 3D plaza draws its members and sends
+	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
+	// While the server is in maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -488,6 +489,7 @@
 					inRoom.members.setOpen(true);
 				}}
 				onLeave={() => leaving.setOpen(true)}
+				onLeaveNow={() => rooms.leave()}
 			/>
 		{:else if roomsNow.kind !== 'waiting'}
 			<JoinRoom

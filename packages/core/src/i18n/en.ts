@@ -226,6 +226,8 @@ export const en = {
 	// While a game runs: which one, and, to a player who only watches it, that the game lets them in.
 	'room.gameOn': 'Now playing: {game}',
 	'room.youWatch': 'You’re watching. You’ll join when the game lets you in.',
+	// To a newcomer the room put in its audience instead.
+	'room.full': 'This room is full, so you can’t join it right now.',
 
 	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
 	// the host's role, removing them or blocking them, each asked first, and why the room refused.

@@ -1,6 +1,6 @@
 // Who's in the room, as its panel lists them: the room's view in its own order, each member with
 // whether they host it, are away, only watch the game running or are the player themselves, from
-// the view and who is online.
+// the view and who is online. And whether the player is one of them at all.
 import type { MessageKey, RoomSnapshot } from '@partydita/core';
 
 /** A member as the panel shows them. */
@@ -43,6 +43,14 @@ export function membersOf(room: RoomSnapshot): readonly Member[] {
 			bot,
 		};
 	});
+}
+
+/**
+ * Whether the player is one of the room's members. A socket the room put in its audience, as when
+ * it's full, isn't, nor is a stream screen: neither walks in the room nor acts on its members.
+ */
+export function isMember(room: RoomSnapshot): boolean {
+	return room.audience === undefined && room.watch === undefined;
 }
 
 /** What a member's row says under their name, in words, so that no mark is told by its look alone. */

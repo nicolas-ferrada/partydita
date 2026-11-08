@@ -554,19 +554,30 @@ describe('createPlazaRoom: the player’s walks', () => {
 		expect(next.sent).toEqual([{ pos: [0, 9] }]);
 	});
 
-	it('sends no walk from the audience, whose walks the room ignores', () => {
-		const { plazaRoom, enter } = setup();
+	it('sends no walk from the audience, and draws nobody there, since the room passes it none', () => {
+		const { plazaRoom, enter, clock } = setup();
 		const room = enter();
 		room.receive(welcome({ you: 'zoe', audience: true }));
 		const plaza = fakePlaza();
 		plazaRoom.attach(plaza.plaza);
 		plaza.report({ kind: 'standing', at: { x: 3, z: 3 } });
+		clock.advance(60_000);
 		expect(room.sent).toEqual([]);
-		expect(plaza.take()).toEqual([
-			['set', 'ana', 'Ana', false],
-			['set', 'beto', 'Beto', false],
-			['set', 'cata', 'Cata', false],
-		]);
+		expect(plaza.take()).toEqual([]);
+		expect(plazaRoom.roster).toEqual([]);
+	});
+
+	it('draws the room once it takes the player in from its audience, and sends their walks', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome({ you: 'zoe', audience: true }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		room.receive(welcome({ you: 'zoe', players: ['ana', 'zoe'] }));
+		clock.advance(WALK_INTERVAL_MS);
+		expect(plaza.take()).toEqual([['set', 'ana', 'Ana', false]]);
+		expect(room.sent).toEqual([{ pos: [0, 9] }]);
+		expect(plazaRoom.roster.map(({ id }) => id)).toEqual(['ana', 'zoe']);
 	});
 });
 
