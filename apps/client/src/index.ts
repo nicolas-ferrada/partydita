@@ -11,6 +11,7 @@ import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
+import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { createMaintenance } from './maintenance';
@@ -92,8 +93,8 @@ if (webSignIn) reopenAccount({ webSignIn, session, open: () => account.setOpen(t
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
 // "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
 // the account screen, only the note under the bar says so: the player came for their account.
-// Where the platform signs the player in by itself, only once it has, and a session whose account
-// no longer exists signs in again.
+// Where the platform signs the player in by itself, once it first has, a "Try again" included, and
+// a session whose account no longer exists signs in again.
 const consent = createSessionConsent({
 	session,
 	signInAgain: signIn ? () => void signIn.retry() : undefined,
@@ -101,12 +102,12 @@ const consent = createSessionConsent({
 consent.subscribe((state) => {
 	if (state.kind === 'terms') views.back();
 });
-void Promise.all([session.start().catch(() => {}), signIn?.start(), webSignIn?.start()]).then(
-	() => {
-		if (signIn !== undefined && signIn.state.kind !== 'in') return;
-		consent.check(webSignIn?.destination.open === 'account' ? 'remind' : 'ask');
-	},
-);
+checkConsentAfterStart({
+	consent,
+	started: Promise.all([session.start().catch(() => {}), webSignIn?.start()]),
+	signIn,
+	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
+});
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
