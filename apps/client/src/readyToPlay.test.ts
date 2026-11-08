@@ -25,7 +25,7 @@ function store<T>(initial: T) {
 }
 
 const player = (consent: boolean): SignedIn => ({
-	user: { id: 'p-1', name: 'Luna', kind: 'guest', avatar: null, level: 1 },
+	user: { id: 'p-1', name: 'Luna', kind: 'guest', avatar: null, character: null, level: 1 },
 	claims: { aud: 'session', sub: 'p-1', name: 'Luna', kind: 'guest', exp: 1_784_000_000 },
 	consent,
 });

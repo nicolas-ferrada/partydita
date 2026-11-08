@@ -18,6 +18,7 @@ const me = {
 		name: 'Luna',
 		kind: 'user',
 		avatar: 'u:1k9xq3zf',
+		character: 'pink.bow.white',
 		level: 4,
 	},
 	avatar: {
@@ -82,13 +83,16 @@ describe('the account’s calls', () => {
 		expect(deleteAccount().path).toBe('/api/account/delete');
 	});
 
-	it('change at least one of the nickname and the avatar', () => {
+	it('change at least one of the nickname, the avatar and the character', () => {
 		const changes: ProfileChange[] = [
 			{ nickname: 'Luna' },
 			{ avatar: 'bee' },
 			{ avatar: null },
 			{ avatar: 'photo:google' },
 			{ nickname: 'Luna', avatar: 'initial' },
+			{ character: 'pink.bow.white' },
+			{ character: null },
+			{ character: 'teal.none.dark', avatar: 'character' },
 		];
 		for (const change of changes) {
 			expect(changeProfile(change)).toMatchObject({ path: '/api/account/profile', body: change });
@@ -97,11 +101,13 @@ describe('the account’s calls', () => {
 		const nothing: ProfileChange = {};
 		// @ts-expect-error: not one of the presets.
 		const unknown: ProfileChange = { avatar: 'dragon' };
-		expect([nothing, unknown]).toHaveLength(2);
+		// @ts-expect-error: a key off the lists never goes out.
+		const offList: ProfileChange = { character: 'purple.bow.white' };
+		expect([nothing, unknown, offList]).toHaveLength(3);
 	});
 
 	it('type the profile’s codes apart', () => {
-		const code: ProfileErrorCode = 'too_many_changes';
+		const code: ProfileErrorCode = 'bad_character';
 		// @ts-expect-error: changing the profile never answers it.
 		const other: ProfileErrorCode = 'last_account';
 		expect(PROFILE_ERROR_CODES).toContain(code);

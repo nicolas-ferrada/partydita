@@ -7,7 +7,14 @@ const ID = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
 /** An account with `photos`, its avatar the first one's, or none. */
 function me(photos: AvatarPhoto[] = [], choice = 'initial'): Me {
 	return {
-		user: { id: ID, name: 'Luna', kind: 'user', avatar: photos[0]?.key ?? null, level: 4 },
+		user: {
+			id: ID,
+			name: 'Luna',
+			kind: 'user',
+			avatar: photos[0]?.key ?? null,
+			character: null,
+			level: 4,
+		},
 		avatar: { choice, photos },
 		accounts: photos.map(({ provider }) => ({ provider })),
 	};

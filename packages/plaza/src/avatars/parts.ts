@@ -263,21 +263,15 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 						sx * 0.115,
 						0.43,
 						0.31,
-						{ color: INK },
 					),
 				),
-				piece(new THREE.BoxGeometry(0.04, 0.016, 0.016), 0, 0.44, 0.32, { color: INK }),
+				piece(new THREE.BoxGeometry(0.04, 0.016, 0.016), 0, 0.44, 0.32),
 			]),
 		colors: (c) => [c, c, c],
 	},
 	crown: {
 		geometry: () => {
-			const gold = '#FFDB70';
-			const pieces = [
-				piece(new THREE.CylinderGeometry(0.17, 0.155, 0.13, 5, 1, true), 0, 0.75, 0, {
-					color: gold,
-				}),
-			];
+			const pieces = [piece(new THREE.CylinderGeometry(0.17, 0.155, 0.13, 5, 1, true), 0, 0.75, 0)];
 			for (let i = 0; i < 5; i++) {
 				const t = (i / 5) * Math.PI * 2 + Math.PI / 2;
 				pieces.push(
@@ -286,7 +280,6 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 						Math.cos(t) * 0.165,
 						0.865,
 						Math.sin(t) * 0.165,
-						{ color: gold },
 					),
 					piece(sphere(0.022, 8, 6), Math.cos(t) * 0.17, 0.75, Math.sin(t) * 0.17, {
 						color: BRIGHT[i % BRIGHT.length] ?? P.pink,

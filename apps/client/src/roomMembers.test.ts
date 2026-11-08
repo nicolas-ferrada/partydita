@@ -9,7 +9,16 @@ const MAR = 'p-9e04b7d1';
 const BOT = '@bot:1';
 
 function player(id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer {
-	return { id, name, role: 'player', platform: 'web', avatar: null, level: 1, ...extra };
+	return {
+		id,
+		name,
+		role: 'player',
+		platform: 'web',
+		avatar: null,
+		character: null,
+		level: 1,
+		...extra,
+	};
 }
 
 function view(players: readonly RoomPlayer[], hostId: string | null, seq = 1): RoomView {

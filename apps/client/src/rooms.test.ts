@@ -64,7 +64,7 @@ function sessionToken(consent = true): string {
 	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
 }
 
-const USER = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+const USER = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, character: null, level: 1 };
 
 interface Answer {
 	readonly status: number;
@@ -201,7 +201,17 @@ function view(): RoomView {
 		seq: 1,
 		step: 0,
 		hostId: LUNA,
-		players: [{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 }],
+		players: [
+			{
+				id: LUNA,
+				name: 'Luna',
+				role: 'player',
+				platform: 'web',
+				avatar: null,
+				character: null,
+				level: 1,
+			},
+		],
 		contentLocale: 'en',
 		selectedGame: null,
 		game: null,

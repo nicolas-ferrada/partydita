@@ -78,6 +78,11 @@ export interface Avatars {
 	appear(id: number): void;
 	/** Dims avatar `id`, as one who's away, or brings it back. */
 	dim(id: number, dimmed: boolean): void;
+	/**
+	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
+	 * colors and what it wears change.
+	 */
+	redress(id: number, design: Design): void;
 	/** Whether avatar `id` is drawn: there, and among the most avatars the quality draws. */
 	drawn(id: number): boolean;
 	/** Calls `compile` with every part shown: see AvatarMeshes.whileAllShown. */
@@ -88,13 +93,21 @@ export interface Avatars {
 interface Entry {
 	readonly avatar: AvatarView;
 	readonly rank: number;
-	readonly design: Design;
+	design: Design;
 	dimmed: boolean;
 	readonly pose: Pose;
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
 	readonly presence: Blend;
 	leaving: boolean;
 }
+
+/** Whether two designs draw the same. */
+const sameLook = (a: Design, b: Design): boolean =>
+	a.color === b.color &&
+	a.accessory === b.accessory &&
+	a.accent === b.accent &&
+	a.mood === b.mood &&
+	a.look === b.look;
 
 /** A free spot for a walker, apart from those `taken`, or failing that any free one. */
 function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Point {
@@ -246,6 +259,14 @@ export function buildAvatars(
 			const e = entry(id);
 			if (!e || e.dimmed === dimmed) return;
 			e.dimmed = dimmed;
+			reassign();
+		},
+		redress(id, design) {
+			const e = entry(id);
+			if (!e || sameLook(e.design, design)) return;
+			// The crowd keeps the design it was given, for the arms it rests: a character changes
+			// none of that.
+			e.design = design;
 			reassign();
 		},
 		drawn(id) {

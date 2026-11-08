@@ -1,6 +1,7 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
-// parsers that check what it answers, and its error codes; the room socket's messages both ways,
-// with its actions and its codes; and each game's views, actions and events.
+// parsers that check what it answers, and its error codes; the 3D character's key; the room
+// socket's messages both ways, with its actions and its codes; and each game's views, actions and
+// events.
 export {
 	changeProfile,
 	deleteAccount,
@@ -33,6 +34,18 @@ export {
 	type AvatarPhotoErrorCode,
 	type AvatarPreset,
 } from './avatars';
+export {
+	CHARACTER_ACCENTS,
+	CHARACTER_ACCESSORIES,
+	CHARACTER_BODIES,
+	characterKey,
+	readCharacterKey,
+	type Character,
+	type CharacterAccent,
+	type CharacterAccessory,
+	type CharacterBody,
+	type CharacterKey,
+} from './characters';
 export { readSessionClaims, type SessionClaims } from './claims';
 export {
 	actMessage,
@@ -204,10 +217,12 @@ export {
 	REPORT_REASONS,
 	reportPlayer,
 	ROOM_AVATAR_ERROR_CODES,
+	ROOM_CHARACTER_ERROR_CODES,
 	SELECT_GAME_ERROR_CODES,
 	selectGame,
 	SET_LOCALE_ERROR_CODES,
 	setRoomAvatar,
+	setRoomCharacter,
 	setRoomLocale,
 	START_GAME_ERROR_CODES,
 	startGame,
@@ -224,6 +239,7 @@ export {
 	type ReportErrorCode,
 	type ReportReason,
 	type RoomAvatarErrorCode,
+	type RoomCharacterErrorCode,
 	type SelectGameErrorCode,
 	type SetLocaleErrorCode,
 	type StartGameErrorCode,

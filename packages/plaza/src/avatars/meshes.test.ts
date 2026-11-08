@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createMaterials } from '../kit/materials';
 import { createOutline } from '../outline';
 import { createRandom } from '../random';
-import { MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
+import { ACCESSORIES, MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
 import { createAvatarMeshes, type Appearance } from './meshes';
 import { PARTS } from './parts';
 import { restPose } from './pose';
@@ -45,6 +45,16 @@ describe('createAvatarMeshes', () => {
 		expect(instanced(more.group)).toHaveLength(parts + hulls);
 		const body = instanced(more.group)[0];
 		expect(body?.count).toBe(61);
+	});
+
+	it('colors every accessory, somewhere on it, in its avatar’s accent', () => {
+		for (const accessory of ACCESSORIES) {
+			const part = PARTS.find((p) => p.key === accessory);
+			const slots = part?.geometry('far').getAttribute('aSlot').array ?? [];
+			// Slot 0 is the accent's: each of its other colors derives from it.
+			expect(Array.from(slots).some((slot) => slot === 0)).toBe(true);
+			expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+		}
 	});
 
 	it('gives a part only to the avatars that wear it', () => {

@@ -5,7 +5,9 @@ import { createPlazaGrid } from '../nav/walkable';
 import { createOutline } from '../outline';
 import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
-import { designFor, PLAYER } from './design';
+import { designFor } from './character';
+import { PLAYER } from './design';
+import { PARTS } from './parts';
 
 /** The body's instanced mesh: the first part of all. */
 const bodyOf = (parent: THREE.Object3D): THREE.InstancedMesh | undefined => {
@@ -146,6 +148,33 @@ describe('buildAvatars', () => {
 		expect(body?.getColorAt(0, color).r).toBe(1);
 		avatars.dim(member, false);
 		expect(body?.getColorAt(1, color).r).toBe(1);
+	});
+
+	it('redresses an avatar where it is: its colors and what it wears change, and nothing moves', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		run(1);
+		const before = matrixOf(parent, 1);
+		const wearers = (key: string): number => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === key)];
+			const mesh = holder?.children[0];
+			return mesh instanceof THREE.InstancedMesh ? mesh.count : -1;
+		};
+		const hatted = { ...designFor('ana'), color: '#3A86FF', accessory: 'tophat' } as const;
+		const tophats = wearers('tophat');
+		avatars.redress(member, hatted);
+		expect(wearers('tophat')).toBe(tophats + 1);
+		const body = bodyOf(parent)?.geometry.getAttribute('iCol0');
+		const blue = new THREE.Color('#3A86FF');
+		expect(body?.getX(1)).toBeCloseTo(blue.r);
+		expect(body?.getZ(1)).toBeCloseTo(blue.b);
+		expect(matrixOf(parent, 1).equals(before)).toBe(true);
+		expect(avatars.drawn(member)).toBe(true);
+		// The player too, the first avatar.
+		avatars.redress(LOCAL_PLAYER, hatted);
+		expect(wearers('tophat')).toBe(tophats + 2);
 	});
 
 	it('always draws the local player, however few avatars it may draw', () => {

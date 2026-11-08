@@ -135,6 +135,27 @@ export function setRoomAvatar(avatar: string | null): Action<RoomAvatarErrorCode
 	return { type: 'room.set_avatar', payload: { avatar }, errors: ROOM_AVATAR_ERROR_CODES };
 }
 
+/**
+ * - `bad_character`: not a character's key.
+ * - `rate_limited`: changed too soon after the last time. The character's pace is its own, apart
+ *   from the avatar's, so the two may go one after the other.
+ */
+export const ROOM_CHARACTER_ERROR_CODES = ['bad_character', 'rate_limited'] as const;
+
+export type RoomCharacterErrorCode = (typeof ROOM_CHARACTER_ERROR_CODES)[number];
+
+/**
+ * Shows a new 3D character in the room right away, or none with null. Save it to the profile first,
+ * and send the key its new session carries, as it came.
+ */
+export function setRoomCharacter(character: string | null): Action<RoomCharacterErrorCode> {
+	return {
+		type: 'room.set_character',
+		payload: { character },
+		errors: ROOM_CHARACTER_ERROR_CODES,
+	};
+}
+
 /** `not_due`: the room's own clock says the phase isn't due yet. */
 export const ADVANCE_ERROR_CODES = ['not_due'] as const;
 

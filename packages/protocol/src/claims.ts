@@ -12,6 +12,8 @@ export interface SessionClaims {
 	readonly kind: AccountKind;
 	/** The avatar key; missing for the initial. */
 	readonly av?: string;
+	/** The 3D character's key; missing when none was chosen. */
+	readonly ch?: string;
 	/** The level; missing for 1. */
 	readonly lvl?: number;
 	/** Present when the session came from a Discord sign-in. */
@@ -35,6 +37,7 @@ const sessionClaims: Reader<SessionClaims> = object((claims) => ({
 	name: claims.required('name', string),
 	kind: claims.required('kind', oneOf(ACCOUNT_KINDS)),
 	...claims.optional('av', string),
+	...claims.optional('ch', string),
 	...claims.optional('lvl', number),
 	...claims.optional('did', string),
 	...claims.optional('consent', string),

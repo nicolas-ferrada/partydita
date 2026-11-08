@@ -11,6 +11,7 @@ const player = (id: string, name: string): RoomPlayer => ({
 	role: 'player',
 	platform: 'web',
 	avatar: null,
+	character: null,
 	level: 1,
 });
 

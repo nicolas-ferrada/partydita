@@ -18,6 +18,7 @@ function fakePlaza() {
 		standUp: () => void calls.push('standUp'),
 		changeSeat: () => {},
 		onWalk: () => () => {},
+		setPlayer: () => {},
 		setMember: () => {},
 		moveMember: () => {},
 		removeMember: () => {},

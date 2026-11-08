@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_GAIT, PLAYER_START } from './avatars/avatars';
 import { createCrowd, PERSONAL_SPACE, type AvatarView } from './avatars/crowd';
-import { PLAYER } from './avatars/design';
+import { designFor } from './avatars/character';
+import { PLAYER, type Design } from './avatars/design';
 import { poseAt, restPose, type Pose } from './avatars/pose';
 import { wrapAngle } from './blend';
 import {
@@ -43,16 +44,29 @@ function setUp() {
 	const appeared: number[] = [];
 	const left: number[] = [];
 	const dimmed = new Map<number, boolean>();
+	const worn = new Map<number, Design>();
 	const avatars: MemberAvatars = {
 		crowd,
-		join: (design, x, z) =>
-			crowd.add({ design, x, z, facing: 0, wanders: false, yields: true, gait: PLAYER_GAIT }).id,
+		join: (design, x, z) => {
+			const { id } = crowd.add({
+				design,
+				x,
+				z,
+				facing: 0,
+				wanders: false,
+				yields: true,
+				gait: PLAYER_GAIT,
+			});
+			worn.set(id, design);
+			return id;
+		},
 		leave: (id) => {
 			left.push(id);
 			crowd.remove(id);
 		},
 		appear: (id) => appeared.push(id),
 		dim: (id, on) => dimmed.set(id, on),
+		redress: (id, design) => worn.set(id, design),
 	};
 	// The page's clock, which runs on while the plaza holds still, and the plaza's own.
 	const clock = { wall: 0, time: 0 };
@@ -92,12 +106,12 @@ function setUp() {
 	};
 	/** A member placed standing at `at`, after a frame. */
 	const placed = (id: string, at: Place): AvatarView => {
-		members.set(id, { name: id, away: false });
+		members.set(id, { name: id, away: false, character: null });
 		members.move(id, standing(at));
 		run(DT);
 		return avatarOf(id);
 	};
-	return { crowd, members, appeared, left, dimmed, clock, viewOf, avatarOf, run, placed };
+	return { crowd, members, appeared, left, dimmed, worn, clock, viewOf, avatarOf, run, placed };
 }
 
 /** The largest frame-to-frame change of a pose's channel. */
@@ -137,7 +151,7 @@ const distance = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z
 describe('createMembers', () => {
 	it('adds a member, who shows at the entrance once a frame passes with no walk for them', () => {
 		const { members, run, viewOf, appeared } = setUp();
-		members.set('ana', { name: 'Ana', away: false });
+		members.set('ana', { name: 'Ana', away: false, character: null });
 		expect(viewOf('ana')).toBeUndefined();
 		run(DT);
 		const ana = viewOf('ana');
@@ -155,8 +169,8 @@ describe('createMembers', () => {
 			wanders: false,
 			gait: PLAYER_GAIT,
 		});
-		members.set('ana', { name: 'Ana', away: false });
-		members.set('beto', { name: 'Beto', away: false });
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		members.set('beto', { name: 'Beto', away: false, character: null });
 		run(2);
 		const ana = avatarOf('ana');
 		const beto = avatarOf('beto');
@@ -168,15 +182,52 @@ describe('createMembers', () => {
 		expect(distance(player, PLAYER_START)).toBeLessThan(1e-9);
 	});
 
+	it('draws a member in the character they chose, or until they choose, in their id’s', () => {
+		const { members, run, avatarOf, worn } = setUp();
+		const chosen = { body: 'teal', accessory: 'none', accent: 'dark' } as const;
+		members.set('ana', { name: 'Ana', away: false, character: chosen });
+		members.set('beto', { name: 'Beto', away: false, character: null });
+		run(DT);
+		expect(worn.get(avatarOf('ana').id)).toEqual(designFor('ana', chosen));
+		expect(worn.get(avatarOf('beto').id)).toEqual(designFor('beto'));
+	});
+
+	it('changes a member’s character where they are, as they walk, and only when it changes', () => {
+		const { members, placed, run, avatarOf, worn, appeared } = setUp();
+		const ana = placed('ana', EAST);
+		members.move('ana', walking(EAST, FURTHER_EAST));
+		run(0.3);
+		const before = { x: ana.x, z: ana.z };
+		const redressed: Design[] = [];
+		const record = (): void => {
+			const design = worn.get(ana.id);
+			if (design && design !== redressed.at(-1)) redressed.push(design);
+		};
+		record();
+		const chosen = { body: 'lime', accessory: 'crown', accent: 'white' } as const;
+		members.set('ana', { name: 'ana', away: false, character: chosen });
+		record();
+		members.set('ana', { name: 'Ana', away: false, character: { ...chosen } });
+		record();
+		run(0.3);
+		// The same avatar, which went on walking from where it was, and never appeared again.
+		expect(avatarOf('ana')).toBe(ana);
+		expect(appeared).toEqual([ana.id]);
+		expect(distance(ana, before)).toBeGreaterThan(0.3);
+		expect(redressed).toEqual([designFor('ana'), designFor('ana', chosen)]);
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		expect(worn.get(ana.id)).toEqual(designFor('ana'));
+	});
+
 	it('updates the name, and dims a member who is away, where they are, until they are back', () => {
 		const { members, placed, viewOf, dimmed, run } = setUp();
 		const ana = placed('ana', EAST);
-		members.set('ana', { name: 'Ana B', away: true });
+		members.set('ana', { name: 'Ana B', away: true, character: null });
 		run(1);
 		expect(viewOf('ana')).toMatchObject({ name: 'Ana B', away: true });
 		expect(dimmed.get(ana.id)).toBe(true);
 		expect(distance(ana, EAST)).toBeLessThan(0.01);
-		members.set('ana', { name: 'Ana B', away: false });
+		members.set('ana', { name: 'Ana B', away: false, character: null });
 		expect(dimmed.get(ana.id)).toBe(false);
 	});
 
@@ -188,8 +239,8 @@ describe('createMembers', () => {
 		members.move('ana', walking(EAST, FURTHER_EAST));
 		members.move('beto', steered(from, 90));
 		run(0.5);
-		members.set('ana', { name: 'ana', away: true });
-		members.set('beto', { name: 'beto', away: true });
+		members.set('ana', { name: 'ana', away: true, character: null });
+		members.set('beto', { name: 'beto', away: true, character: null });
 		const ana = { x: avatarOf('ana').x, z: avatarOf('ana').z };
 		const beto = { x: avatarOf('beto').x, z: avatarOf('beto').z };
 		expect(distance(ana, EAST)).toBeGreaterThan(0.3);
@@ -202,13 +253,13 @@ describe('createMembers', () => {
 	it("plays the walk that came while a member was away once they're back", () => {
 		const { members, placed, run, avatarOf } = setUp();
 		placed('ana', EAST);
-		members.set('ana', { name: 'ana', away: true });
+		members.set('ana', { name: 'ana', away: true, character: null });
 		const there = { x: 6, z: 3 };
 		expect(grid.isFree(there.x, there.z)).toBe(true);
 		members.move('ana', walking(EAST, there));
 		run(1);
 		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
-		members.set('ana', { name: 'ana', away: false });
+		members.set('ana', { name: 'ana', away: false, character: null });
 		run(4);
 		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
 	});
@@ -227,12 +278,12 @@ describe('createMembers', () => {
 
 	it('places a member first where their walk puts them, or where it ends if it began long ago', () => {
 		const { members, run, avatarOf, appeared } = setUp();
-		members.set('fresh', { name: 'Fresh', away: false });
+		members.set('fresh', { name: 'Fresh', away: false, character: null });
 		members.move('fresh', walking(EAST, FURTHER_EAST));
-		members.set('old', { name: 'Old', away: false });
+		members.set('old', { name: 'Old', away: false, character: null });
 		members.move('old', walking(EAST, FURTHER_EAST), 30);
 		const seat = tableOf('trivia').seats[1];
-		members.set('seated', { name: 'Seated', away: false });
+		members.set('seated', { name: 'Seated', away: false, character: null });
 		members.move('seated', { kind: 'sitting', at: EAST, seat: { table: 'trivia', seat: 1 } }, 30);
 		run(DT);
 		// Each appears, and none walks there from the entrance.

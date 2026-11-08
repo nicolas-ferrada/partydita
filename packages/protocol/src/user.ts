@@ -1,4 +1,5 @@
-// A player as the server shows them to anyone: id, nickname, kind of account, avatar and level.
+// A player as the server shows them to anyone: id, nickname, kind of account, avatar, 3D character
+// and level.
 import { nullable, number, object, oneOf, string, type Reader } from './parse';
 
 /** A guest has no linked account; a user has at least one. */
@@ -20,6 +21,11 @@ export interface PublicUser {
 	readonly kind: AccountKind;
 	/** The avatar key, or null for the nickname's initial on a color. */
 	readonly avatar: string | null;
+	/**
+	 * Their 3D character's key (`readCharacterKey`), or null when they haven't chosen one. A string,
+	 * since a newer server may send names this app doesn't know.
+	 */
+	readonly character: string | null;
 	/** The profile level, from 1. */
 	readonly level: number;
 }
@@ -29,5 +35,6 @@ export const publicUser: Reader<PublicUser> = object((user) => ({
 	name: user.required('name', string),
 	kind: user.required('kind', oneOf(ACCOUNT_KINDS)),
 	avatar: user.required('avatar', nullable(string)),
+	character: user.required('character', nullable(string)),
 	level: user.required('level', number),
 }));

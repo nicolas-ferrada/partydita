@@ -1,8 +1,7 @@
 // What an avatar looks like: its color, its one accessory and its mood, as data. The local
-// player's default design, and the walkers' and the room's members' designs, which a seeded chance
-// picks.
+// player's default design, and the walkers' designs, which a seeded chance picks.
 import { INK, P } from '../kit/palette';
-import { createRandom, pick, seedFrom, type Random } from '../random';
+import { pick, type Random } from '../random';
 
 export const ACCESSORIES = [
 	'beanie',
@@ -108,7 +107,7 @@ const COLORS = [
 ] as const;
 const ACCENTS = [P.pink, P.yellow, P.mint, P.sky, P.orange, P.lilac] as const;
 /** Happy more often than not. */
-const MOODS_PICKED: readonly Mood[] = ['happy', 'happy', 'grin', 'wow', 'sus'];
+export const MOODS_PICKED: readonly Mood[] = ['happy', 'happy', 'grin', 'wow', 'sus'];
 const WALKER_ACCESSORIES: readonly (Accessory | null)[] = [null, ...ACCESSORIES];
 
 /** A design that `random` picks, with one of `accessories`. */
@@ -130,10 +129,3 @@ export function walkerDesigns(count: number, random: Random): Design[] {
 		(_, i): Design => CAST[i] ?? pickedDesign(random, WALKER_ACCESSORIES),
 	);
 }
-
-/**
- * The design of the room's member `id`, the same for the same id on every call and every device,
- * until players choose their own: picked by a chance seeded with the id, always with one accessory.
- */
-export const designFor = (id: string): Design =>
-	pickedDesign(createRandom(seedFrom(id)), ACCESSORIES);

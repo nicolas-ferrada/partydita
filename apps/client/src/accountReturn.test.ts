@@ -30,7 +30,7 @@ function fakeSignIn(destination: Destination, first: WebSignInState) {
 }
 
 const PLAYER: SessionState = {
-	user: { id: 'id', name: 'Luna', kind: 'user', avatar: null, level: 1 },
+	user: { id: 'id', name: 'Luna', kind: 'user', avatar: null, character: null, level: 1 },
 	claims: { aud: 'session', sub: 'id', name: 'Luna', kind: 'user', exp: 1_784_000_000 },
 	consent: true,
 };

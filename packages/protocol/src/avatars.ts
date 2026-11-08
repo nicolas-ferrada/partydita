@@ -25,13 +25,15 @@ export type AvatarPreset = (typeof AVATAR_PRESETS)[number];
  * - `'initial'`: the nickname's initial on a color;
  * - a preset;
  * - `'photo:<provider>'`: a linked account's photo, only for the providers among the account's
- *   photos.
+ *   photos;
+ * - `'character'`: the player's 3D character as their portrait, only once they have one.
  */
-export type AvatarChoice = null | 'initial' | AvatarPreset | `photo:${Provider}`;
+export type AvatarChoice = null | 'initial' | AvatarPreset | `photo:${Provider}` | 'character';
 
 /**
  * The shape of an avatar key, as `PublicUser.avatar` and every view carry it: `p:<preset>` or
- * `u:<version>`.
+ * `u:<version>`. The server also sends `c:<character key>` for a 3D character's portrait, which
+ * draws the initial until the app draws portraits.
  */
 export const AVATAR_KEY = /^(p|u):[a-z0-9]{1,32}$/;
 

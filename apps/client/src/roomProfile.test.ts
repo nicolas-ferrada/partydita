@@ -33,27 +33,45 @@ function sessionToken(user: PublicUser): string {
 		name: user.name,
 		kind: user.kind,
 		...(user.avatar === null ? {} : { av: user.avatar }),
+		...(user.character === null ? {} : { ch: user.character }),
 		consent: CONSENT_VERSION,
 		exp: NOW / 1000 + 24 * 60 * 60,
 	};
 	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
 }
 
-const LUNA_USER: PublicUser = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+const LUNA_USER: PublicUser = {
+	id: LUNA,
+	name: 'Luna',
+	kind: 'guest',
+	avatar: null,
+	character: null,
+	level: 1,
+};
 
 /**
  * A server that saves each profile change, and answers the session it makes, which carries a
- * preset picked by its key.
+ * preset picked by its key, and the character, also as the portrait once it's picked as one.
  */
 function profileServer(): Fetch {
 	let user = LUNA_USER;
 	return async (path, request) => {
 		if (path !== PROFILE) return { status: 404, text: async () => '{"error":"not_found"}' };
-		const change = JSON.parse(request.body ?? '{}') as { nickname?: string; avatar?: string };
+		const change = JSON.parse(request.body ?? '{}') as {
+			nickname?: string;
+			avatar?: string;
+			character?: string | null;
+		};
+		const character = change.character === undefined ? user.character : change.character;
+		const portrait =
+			change.avatar === 'character' ||
+			(change.avatar === undefined && user.avatar?.startsWith('c:'));
 		user = {
 			...user,
 			...(change.nickname === undefined ? {} : { name: change.nickname }),
 			...(change.avatar === undefined ? {} : { avatar: `p:${change.avatar}` }),
+			character,
+			...(portrait && character !== null ? { avatar: `c:${character}` } : {}),
 		};
 		return { status: 200, text: async () => JSON.stringify({ session: sessionToken(user), user }) };
 	};
@@ -152,6 +170,30 @@ describe('the player’s own profile, saved in a room', () => {
 		const { session } = setUp(roomsStore(inRoom(connection)));
 		await saveProfile(session, { avatar: 'rocket' });
 		expect(sent).toEqual([{ type: 'room.set_avatar', payload: { avatar: 'p:rocket' } }]);
+	});
+
+	it('tells the room a new character, with the key its new session carries', async () => {
+		const { connection, sent } = fakeConnection();
+		const { session } = setUp(roomsStore(inRoom(connection)));
+		await saveProfile(session, { character: 'teal.none.dark' });
+		expect(sent).toEqual([
+			{ type: 'room.set_character', payload: { character: 'teal.none.dark' } },
+		]);
+		await saveProfile(session, { character: null });
+		expect(sent.at(-1)).toEqual({ type: 'room.set_character', payload: { character: null } });
+	});
+
+	it('tells the room the avatar too while the portrait is the character', async () => {
+		const { connection, sent } = fakeConnection();
+		const { session } = setUp(roomsStore(inRoom(connection)));
+		await saveProfile(session, { character: 'mint.cap.dark', avatar: 'character' });
+		await saveProfile(session, { character: 'lime.crown.white' });
+		expect(sent).toEqual([
+			{ type: 'room.set_avatar', payload: { avatar: 'c:mint.cap.dark' } },
+			{ type: 'room.set_character', payload: { character: 'mint.cap.dark' } },
+			{ type: 'room.set_avatar', payload: { avatar: 'c:lime.crown.white' } },
+			{ type: 'room.set_character', payload: { character: 'lime.crown.white' } },
+		]);
 	});
 
 	it('tells the room nothing that didn’t change', async () => {
