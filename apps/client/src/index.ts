@@ -22,6 +22,7 @@ import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createReadyToPlay } from './readyToPlay';
+import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomLinker } from './roomLinks';
 import { followProfile } from './roomProfile';
@@ -171,6 +172,8 @@ rooms.subscribe((state) => {
 standUpWhenStayEnds(rooms, views);
 // Back in the foreground, the stay checks its socket, which the page may have slept through.
 checkStayOnForeground(document, rooms);
+// A room that takes more than a moment to reconnect says so under the bar.
+const reconnecting = createReconnectingNote({ rooms, timers: window });
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room,
@@ -256,6 +259,7 @@ mount(App, {
 		signInWith,
 		rooms,
 		plazaRoom,
+		reconnecting,
 		leaving,
 		inRoom: { unfolded, members, invite, profile },
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),

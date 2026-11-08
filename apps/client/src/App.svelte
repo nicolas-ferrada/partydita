@@ -21,8 +21,9 @@
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
 	// At a table it waits for the player to stand up. In a room, the 3D plaza draws its members and
-	// sends the player's walks, and the 2D one lists who's there and at which table. While the server
-	// is in maintenance, its screen covers everything.
+	// sends the player's walks, and the 2D one lists who's there and at which table. While the room
+	// takes more than a moment to reconnect, a quiet note under the bar says so, in the plaza. While
+	// the server is in maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -47,6 +48,8 @@
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
 	import Readout from './Readout.svelte';
+	import ReconnectingNotice from './ReconnectingNotice.svelte';
+	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
@@ -83,6 +86,7 @@
 		signInWith,
 		rooms,
 		plazaRoom,
+		reconnecting,
 		leaving,
 		inRoom,
 		openPage,
@@ -120,6 +124,8 @@
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
 		plazaRoom: PlazaRoom;
+		/** Whether the note that the room is reconnecting shows, once that takes a while. */
+		reconnecting: ReconnectingNote;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -260,6 +266,9 @@
 	const termsNotice = $derived(
 		consentState.current.kind === 'notNow' && player !== undefined && !atTable,
 	);
+	const reconnectingState = $derived(fromStore(reconnecting));
+	// Not at a table either, where the bar it shows under is out of the way.
+	const reconnectingNotice = $derived(reconnectingState.current && !atTable);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -457,6 +466,9 @@
 	{/if}
 	{#if termsNotice}
 		<TermsNotice {i18n} onReview={consent.review} />
+	{/if}
+	{#if reconnectingNotice}
+		<ReconnectingNotice {i18n} />
 	{/if}
 </div>
 

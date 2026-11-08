@@ -207,6 +207,8 @@ export const en = {
 	'room.removed': 'The host removed you from the room. You can come back with its code.',
 	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
 	'room.gone': 'That room no longer exists.',
+	// The quiet note under the bar while the room's connection opens again by itself.
+	'room.reconnecting': 'Reconnecting to the room…',
 	// Why the player is out of the room they're in, which won't open again by itself, and the press
 	// that opens it again: another tab or device took over, or anything else that can work again.
 	'room.replaced': 'You’re playing in this room on another tab or device.',
