@@ -64,29 +64,26 @@ describe('buildWalk', () => {
 		expect(built?.pos.every((axis) => Object.is(axis, 0))).toBe(true);
 	});
 
-	it('builds none the room would drop', () => {
+	it('builds none that is no walk at all', () => {
 		const dropped: Walk[] = [
 			{ pos: [Number.NaN, 0] },
 			{ pos: [0, Number.POSITIVE_INFINITY] },
-			{ pos: [1000.01, 0] },
-			{ pos: [0, -1001] },
-			{ pos: [0, 0], to: [0, 2000] },
 			{ pos: [0, 0], to: [Number.NaN, 0] },
 			{ pos: [0, 0], dir: Number.NaN },
 			{ pos: [0, 0], sit: { table: '', seat: 0 } },
-			{ pos: [0, 0], sit: { table: 'a'.repeat(25), seat: 0 } },
-			{ pos: [0, 0], sit: { table: 'mesa-1', seat: 0 } },
 			{ pos: [0, 0], sit: { table: 'quiz', seat: -1 } },
-			{ pos: [0, 0], sit: { table: 'quiz', seat: 32 } },
 			{ pos: [0, 0], sit: { table: 'quiz', seat: 1.5 } },
 		];
 		for (const sent of dropped) expect(buildWalk(sent)).toBeNull();
-		expect(buildWalk({ pos: [-1000, 1000], to: [1000.004, 0] })).toEqual({
-			pos: [-1000, 1000],
-			to: [1000, 0],
+	});
+
+	it('leaves how far a place, a table or a seat may go to the room', () => {
+		expect(buildWalk({ pos: [-5000, 5000], to: [12_000.004, 0] })).toEqual({
+			pos: [-5000, 5000],
+			to: [12_000, 0],
 		});
-		const edge = { table: `T_${'a'.repeat(22)}`, seat: 31 };
-		expect(buildWalk({ pos: [0, 0], sit: edge })).toEqual({ pos: [0, 0], sit: edge });
+		const far = { table: 'a-long-table-id-with-dashes-1', seat: 100 };
+		expect(buildWalk({ pos: [0, 0], sit: far })).toEqual({ pos: [0, 0], sit: far });
 	});
 
 	it('leaves out any other field', () => {

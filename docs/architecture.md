@@ -122,7 +122,7 @@ A game declares:
   - What a game owns, its public and private views, its options and its events' data, is kept as it came, for the game to check.
   - The room's own events are read one at a time (`readRoomEvent`), so an off-shape one can be skipped while the view, which is the truth, still applies.
   - Each room action is a function that describes it (`Action`): its type, its payload, and the error codes it may be refused with besides any action's. `actMessage` makes it an `act` with its id.
-  - A walk in the plaza is built by `buildWalk`, which never makes one the server would drop.
+  - A walk in the plaza is built by `buildWalk`, in the shape the server takes: one thing at most besides the place, and the place to the centimetre. How far a place, a table or a seat may go is the server's to decide, and the app copies none of its limits: the server drops a walk it doesn't take.
   - Every `err` code and close code is listed with whether the client reconnects by itself after it. One the app doesn't know doesn't stop it.
 - **The numbers the API gives its clients,** such as the heartbeat's interval, the reconnection's backoff, an action's timeout and how often a walk may go out, are each one exported constant, never repeated.
 

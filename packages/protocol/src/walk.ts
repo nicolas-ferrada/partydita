@@ -74,16 +74,12 @@ export const timedWalk: Reader<TimedWalk> = (value, at) => ({
 	...object((timed) => ({ at: timed.required('at', number) }))(value, at),
 });
 
-// How far from the plaza's middle the room takes a place, in metres, on each axis.
-const REACH = 1_000;
-const TABLE_ID = /^[A-Za-z0-9_]{1,24}$/;
-const SEATS_PER_TABLE = 32;
-
 /**
- * The walk to send, as the room takes it: each place rounded to the centimetre, and a heading
- * turned into a whole degree from 0 to 359. Null when the room would drop it, rather than send one
- * that goes nowhere: more than one of `to`, `dir` and `sit`, a number that isn't finite, a place
- * beyond the plaza's reach, or a table or seat the room doesn't take.
+ * The walk to send, in the shape the room takes: each place rounded to the centimetre, and a
+ * heading turned into a whole degree from 0 to 359. Null when it isn't a walk at all: more than one
+ * of `to`, `dir` and `sit`, a number that isn't finite, or a seat that isn't a table's id and an
+ * index in it. How far a place or a table may go is the room's to decide: it drops what it doesn't
+ * take, so the app never copies its limits.
  */
 export function buildWalk(walk: Walk): Walk | null {
 	// Read as optional fields, so that one the type rules out, sent anyway, is still counted.
@@ -102,9 +98,8 @@ export function buildWalk(walk: Walk): Walk | null {
 	}
 	if (sit !== undefined) {
 		const { table, seat } = sit;
-		const takes =
-			TABLE_ID.test(table) && Number.isInteger(seat) && seat >= 0 && seat < SEATS_PER_TABLE;
-		return takes ? { pos, sit: { table, seat } } : null;
+		const isSeat = table !== '' && Number.isInteger(seat) && seat >= 0;
+		return isSeat ? { pos, sit: { table, seat } } : null;
 	}
 	return { pos };
 }
@@ -115,7 +110,7 @@ function given(...fields: readonly unknown[]): number {
 
 function roundPlace([x, z]: Place): Place | null {
 	const place: Place = [centimetres(x), centimetres(z)];
-	return place.every((axis) => Number.isFinite(axis) && Math.abs(axis) <= REACH) ? place : null;
+	return place.every((axis) => Number.isFinite(axis)) ? place : null;
 }
 
 // `+ 0` turns the -0 that a small negative rounds to into 0.
