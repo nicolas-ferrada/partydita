@@ -177,10 +177,14 @@ describe('createDiscordPlatform', () => {
 		identity.forgetSession();
 	});
 
-	it('offers no entry: the Activity signs the player in by itself', () => {
+	it('offers no entry and no redirect: the Activity signs the player in by itself', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const { identity } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
-		expect(identity).toMatchObject({ available: true, entry: { available: false } });
+		expect(identity).toMatchObject({
+			available: true,
+			entry: { available: false },
+			redirect: { available: false },
+		});
 	});
 });
 

@@ -58,8 +58,9 @@ export interface Platform {
 	readonly hardwareAccelerationHelp: MessageKey;
 
 	/**
-	 * The session token for the server, kept on the device apart from the preferences, and whether a
-	 * player with no session signs in on an entry or the platform signs them in by itself.
+	 * The session token for the server, kept on the device apart from the preferences, whether a
+	 * player with no session signs in on an entry or the platform signs them in by itself, and
+	 * whether a provider's sign-in takes the whole page there and back.
 	 */
 	readonly identity: Capability<Identity>;
 	readonly invite: Unavailable;

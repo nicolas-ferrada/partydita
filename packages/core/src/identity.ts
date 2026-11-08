@@ -1,5 +1,6 @@
 // Who the player is to the server: the session token the platform keeps on the device, and how a
-// player with no session signs in there.
+// player signs in there.
+import type { LoginReturn } from '@partydita/protocol';
 import type { Capability } from './capability';
 import { reach, type KeyValueStore } from './storage';
 
@@ -29,6 +30,24 @@ export interface Identity extends SessionStore {
 	 * entry.
 	 */
 	readonly signIn: Capability<PlatformSignIn>;
+	/**
+	 * Signing in with a provider, such as Discord or Google, by sending the whole page to its
+	 * sign-in and back, as a browser does. Unavailable where the page can't leave, as in Discord's
+	 * Activity.
+	 */
+	readonly redirect: Capability<SignInRedirect>;
+}
+
+/** A sign-in by redirect: the whole page goes to the provider, which sends it back. */
+export interface SignInRedirect {
+	/** Sends the whole page to `url`, the provider's sign-in. */
+	go(url: string): void;
+	/**
+	 * How the sign-in that sent the page back went, or undefined when the page isn't its return.
+	 * The first call reads it and removes its parameters from the page's address, keeping any
+	 * others, so that a reload doesn't repeat it. Every later call says undefined.
+	 */
+	takeReturn(): LoginReturn | undefined;
 }
 
 /** Signing the player in with the account the platform runs under. */

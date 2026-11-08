@@ -1,5 +1,6 @@
 // The web platform, created from what the browser offers.
 import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+import { createSignInRedirect } from './redirect';
 
 export function createWebPlatform(): Platform {
 	return {
@@ -11,13 +12,15 @@ export function createWebPlatform(): Platform {
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
-		// A player with no session signs in on the entry: as a guest, for now. A browser has no
-		// account of its own to sign them in with.
+		// A player with no session signs in on the entry: as a guest, or with Discord or Google,
+		// whose sign-ins take the whole page there and back. A browser has no account of its own to
+		// sign them in with.
 		identity: {
 			available: true,
 			...identityStorage(() => window.localStorage),
 			entry: { available: true },
 			signIn: UNAVAILABLE,
+			redirect: { available: true, ...createSignInRedirect(() => window) },
 		},
 		invite: UNAVAILABLE,
 		// A link opens in a new tab by itself.

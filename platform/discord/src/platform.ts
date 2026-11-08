@@ -96,12 +96,14 @@ export function createDiscordPlatform({
 		locale: undefined,
 		device: deviceIn(query),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
-		// The Activity signs the player in with their Discord account by itself: no entry.
+		// The Activity signs the player in with their Discord account by itself: no entry. Its page
+		// can't leave Discord's frame for a provider's sign-in.
 		identity: {
 			available: true,
 			...identityStorage(() => window.localStorage),
 			entry: UNAVAILABLE,
 			signIn: { available: true, authorize: () => started.then((discord) => discord.authorize()) },
+			redirect: UNAVAILABLE,
 		},
 		invite: UNAVAILABLE,
 		// A link from the Activity's frame doesn't open: Discord opens it in the player's browser.

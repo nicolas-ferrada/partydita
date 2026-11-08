@@ -13,6 +13,7 @@ const WITH_ENTRY: Platform['identity'] = {
 	...DEVICE,
 	entry: { available: true },
 	signIn: UNAVAILABLE,
+	redirect: UNAVAILABLE,
 };
 
 const WITHOUT_ENTRY: Platform['identity'] = {
@@ -20,6 +21,7 @@ const WITHOUT_ENTRY: Platform['identity'] = {
 	...DEVICE,
 	entry: UNAVAILABLE,
 	signIn: { available: true, authorize: async () => ({ kind: 'declined' }) },
+	redirect: UNAVAILABLE,
 };
 
 const SIGNED_IN: SessionState = {
