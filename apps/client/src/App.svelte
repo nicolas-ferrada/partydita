@@ -70,7 +70,7 @@
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
-	import { runningGame } from './runningGame';
+	import { runningGame, sayGame } from './runningGame';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -163,7 +163,7 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
-		/** The games this app has, and the plaza's tables they're launched from. */
+		/** The games this app has: their names, and the plaza's tables they're launched from. */
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
 		launchLobby: LobbyLauncher;
@@ -259,7 +259,9 @@
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
 	const game = $derived(
-		stayState && 'room' in stayState.current ? runningGame(stayState.current.room) : undefined,
+		stayState && 'room' in stayState.current
+			? runningGame(stayState.current.room, games)
+			: undefined,
 	);
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
@@ -584,6 +586,7 @@
 				{i18n}
 				room={roomsNow.room}
 				connection={roomsNow.connection}
+				{games}
 				unfolded={inRoom.unfolded}
 				invite={inRoom.invite}
 				profile={inRoom.profile}
@@ -652,7 +655,7 @@
 			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
 			members={rosterState.current}
-			game={game?.name}
+			game={game && sayGame(i18n, game.name)}
 			onSit={views.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')

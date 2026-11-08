@@ -6,7 +6,18 @@ import {
 	type RoomView,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import type { GameRegistry } from './gameHost/registry';
 import { lastResultOf } from './lastResult';
+
+/** The game the room played last, by the name it ships. */
+const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
+
+const GAMES: GameRegistry = {
+	quiz: { name: QUIZ, load: () => new Promise(() => {}), table: 'trivia', available: true },
+};
+
+/** The last result, as the room's panel tells it with this app's games. */
+const lastResultIn = (room: RoomSnapshot | undefined) => lastResultOf(room, GAMES);
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
@@ -33,7 +44,7 @@ function roomWith(
 		players,
 		contentLocale: 'en',
 		selectedGame: null,
-		game: running ? { id: 'impostor', phase: 'clues', deadline: null, view: {} } : null,
+		game: running ? { id: 'quiz', phase: 'question', deadline: null, view: {} } : null,
 		lastResult,
 		audience: { count: 0 },
 	};
@@ -43,18 +54,18 @@ function roomWith(
 const result = (
 	scores: Readonly<Record<string, number>>,
 	names?: Readonly<Record<string, string>>,
-): LastResult => ({ gameId: 'impostor', scores, at: 1_793_551_000_000, ...(names && { names }) });
+): LastResult => ({ gameId: 'quiz', scores, at: 1_793_551_000_000, ...(names && { names }) });
 
 describe('lastResultOf', () => {
 	it('names the game and who had the most points, as the server counted them', () => {
-		expect(lastResultOf(roomWith(result({ [SOL]: 3, [LUNA]: 5, [PIXEL]: 1 })))).toEqual({
-			game: 'game.impostor',
+		expect(lastResultIn(roomWith(result({ [SOL]: 3, [LUNA]: 5, [PIXEL]: 1 })))).toEqual({
+			game: QUIZ,
 			outcome: { kind: 'top', who: [{ name: 'Luna', you: true }], points: 5 },
 		});
 	});
 
 	it('names everyone tied at the top, in the room’s order', () => {
-		expect(lastResultOf(roomWith(result({ [PIXEL]: 4, [LUNA]: 2, [SOL]: 4 })))?.outcome).toEqual({
+		expect(lastResultIn(roomWith(result({ [PIXEL]: 4, [LUNA]: 2, [SOL]: 4 })))?.outcome).toEqual({
 			kind: 'top',
 			who: [
 				{ name: 'Sol', you: false },
@@ -66,7 +77,7 @@ describe('lastResultOf', () => {
 
 	it('names one who left by the name the room kept, and the audience’s seat by a text', () => {
 		const scores = { [GONE]: 6, [AUDIENCE_SEAT]: 6, 'p-unnamed': 6, [SOL]: 2 };
-		expect(lastResultOf(roomWith(result(scores, { [GONE]: 'Ceci' })))?.outcome).toEqual({
+		expect(lastResultIn(roomWith(result(scores, { [GONE]: 'Ceci' })))?.outcome).toEqual({
 			kind: 'top',
 			who: [
 				{ name: 'Ceci', you: false },
@@ -79,7 +90,7 @@ describe('lastResultOf', () => {
 
 	it('names a member as the room names them now, over a name it kept', () => {
 		const back = result({ [SOL]: 1 }, { [SOL]: 'Old name' });
-		expect(lastResultOf(roomWith(back))?.outcome).toEqual({
+		expect(lastResultIn(roomWith(back))?.outcome).toEqual({
 			kind: 'top',
 			who: [{ name: 'Sol', you: false }],
 			points: 1,
@@ -87,20 +98,20 @@ describe('lastResultOf', () => {
 	});
 
 	it('says the host ended the game, with no points kept, and when nobody scored', () => {
-		expect(lastResultOf(roomWith(result({})))?.outcome).toEqual({ kind: 'ended' });
-		expect(lastResultOf(roomWith(result({ [SOL]: 0, [LUNA]: 0 })))?.outcome).toEqual({
+		expect(lastResultIn(roomWith(result({})))?.outcome).toEqual({ kind: 'ended' });
+		expect(lastResultIn(roomWith(result({ [SOL]: 0, [LUNA]: 0 })))?.outcome).toEqual({
 			kind: 'none',
 		});
 	});
 
-	it('names a game this app doesn’t know as "a game"', () => {
+	it('names no game this app doesn’t have, for the screens to say "a game"', () => {
 		const other = { ...result({ [SOL]: 1 }), gameId: 'limbo' };
-		expect(lastResultOf(roomWith(other))?.game).toBe('game.unknown');
+		expect(lastResultIn(roomWith(other))?.game).toBeNull();
 	});
 
 	it('says nothing while a game runs, before any game ended, and in no room', () => {
-		expect(lastResultOf(roomWith(result({ [SOL]: 1 }), { running: true }))).toBeUndefined();
-		expect(lastResultOf(roomWith(null))).toBeUndefined();
-		expect(lastResultOf(undefined)).toBeUndefined();
+		expect(lastResultIn(roomWith(result({ [SOL]: 1 }), { running: true }))).toBeUndefined();
+		expect(lastResultIn(roomWith(null))).toBeUndefined();
+		expect(lastResultIn(undefined)).toBeUndefined();
 	});
 });

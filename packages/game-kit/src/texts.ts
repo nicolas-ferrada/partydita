@@ -1,7 +1,7 @@
 // A game's own texts: each game ships its keys in every language the app ships, from its own
-// folder, and the app gives it a translation function over them in the language on screen. And the
-// texts of game-kit's own pieces, such as the scoreboard and the lobby's, which the app's
-// dictionaries hold.
+// folder, and the app gives it a translation function over them in the language on screen. Its name,
+// apart from them. And the texts of game-kit's own pieces, such as the scoreboard and the lobby's,
+// which the app's dictionaries hold.
 import type { Locale, MessageKey, TextArgs, TranslateArgs } from '@partydita/core';
 
 /** A game's texts in one language, by its own keys. A {name} in a text is a parameter. */
@@ -28,6 +28,12 @@ export type GameTranslate<English extends GameTexts> = <Key extends keyof Englis
 	key: Key,
 	...args: TextArgs<English[Key]>
 ) => string;
+
+/**
+ * A game's name in every language the app ships, as a sentence says it. Each game ships it apart
+ * from its texts, so that the app names a game that runs, or ran, without loading the game.
+ */
+export type GameName = { readonly [Each in Locale]: string };
 
 /**
  * The keys of game-kit's own pieces' texts. They're the app's, in its dictionaries, as `ui`'s are:

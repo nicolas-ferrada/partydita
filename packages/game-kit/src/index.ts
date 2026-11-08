@@ -42,6 +42,7 @@ export { default as Scoreboard } from './Scoreboard.svelte';
 export { standingsOf, type Standing } from './standings';
 export type {
 	GameLocales,
+	GameName,
 	GameTexts,
 	GameTranslate,
 	GameTranslation,

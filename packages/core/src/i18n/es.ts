@@ -273,15 +273,6 @@ export const es: Messages = {
 	'table.hidePlaza': 'Ocultar plaza',
 	'table.showPlaza': 'Mostrar plaza',
 
-	'game.shuffle': 'Zapping',
-	'game.impostor': 'Impostor',
-	'game.tuttiFrutti': 'Tutti Frutti',
-	'game.rate': '¿Cuánto le pones?',
-	'game.dilemma': '¿Qué prefieres?',
-	'game.hiddenWord': 'Palabra secreta',
-	'game.quiz': 'Trivia',
-	'game.twentyOne': '21',
-	'game.awards': 'Premios de la noche',
 	'game.unknown': 'un juego',
 
 	'game.loading': 'Cargando el juego…',

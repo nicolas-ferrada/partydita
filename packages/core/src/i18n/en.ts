@@ -330,16 +330,7 @@ export const en = {
 	'table.hidePlaza': 'Hide plaza',
 	'table.showPlaza': 'Show plaza',
 
-	// The games, by name, and one this app doesn't know yet, as a sentence names it.
-	'game.shuffle': 'Zapping',
-	'game.impostor': 'Impostor',
-	'game.tuttiFrutti': 'Tutti Frutti',
-	'game.rate': 'Rate Them',
-	'game.dilemma': 'Tough Call',
-	'game.hiddenWord': 'Hidden Word',
-	'game.quiz': 'Trivia',
-	'game.twentyOne': '21',
-	'game.awards': 'Tonight’s Awards',
+	// A game this app doesn't have, as a sentence names it. Each game ships its own name.
 	'game.unknown': 'a game',
 
 	// A game's screen at its table, and its lobby wherever it's launched from, while the game loads,

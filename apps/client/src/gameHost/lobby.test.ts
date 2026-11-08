@@ -89,7 +89,7 @@ function fakeQuiz({ failing = false } = {}) {
 /** The registry with the fake game in it, launched from the trivia table: all the client learns of it. */
 function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
 	return {
-		quiz: { load, table: 'trivia', available },
+		quiz: { name: { en: 'Trivia night', es: es.title }, load, table: 'trivia', available },
 	};
 }
 

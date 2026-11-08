@@ -52,6 +52,7 @@ function registryWith(available: boolean): { registry: GameRegistry; loads: () =
 	let loads = 0;
 	const registry: GameRegistry = {
 		quiz: {
+			name: { en: 'Trivia night', es: '[es] Trivia night' },
 			load: () => {
 				loads += 1;
 				return new Promise(() => {});

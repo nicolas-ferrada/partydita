@@ -21,6 +21,7 @@
 	import { Button, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf } from './lastResult';
 	import type { LastRoom } from './lastRoom';
@@ -28,12 +29,13 @@
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
 	import { stayEnd } from './rooms';
-	import { runningGame } from './runningGame';
+	import { runningGame, sayGame } from './runningGame';
 
 	let {
 		i18n,
 		room,
 		connection,
+		games,
 		unfolded,
 		invite,
 		profile,
@@ -46,6 +48,8 @@
 		room: RoomRef;
 		/** The stay in the room, which says how it goes and who's there. */
 		connection: RoomConnection;
+		/** The games this app has, which name the game running, or the last one. */
+		games: GameRegistry;
 		/** Whether who's in the room shows: the player folds it away and brings it back. */
 		unfolded: Pick<Menu, 'subscribe' | 'setOpen'>;
 		/**
@@ -81,8 +85,8 @@
 	// The room put the player in its audience, as when it's full: they're not one of its members.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
 	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
-	const game = $derived(audience ? undefined : runningGame(snapshot));
-	const last = $derived(audience ? undefined : lastResultOf(snapshot));
+	const game = $derived(audience ? undefined : runningGame(snapshot, games));
+	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
 	const lastText = $derived.by(() => {
 		const outcome = last?.outcome;
 		if (outcome === undefined) return '';
@@ -182,12 +186,12 @@
 	</p>
 	<p class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
 		{#if game}
-			<span class="game">{i18n.t('room.gameOn', { game: i18n.t(game.name) })}</span>
+			<span class="game">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
 			{#if game.watching}
 				<span class="watch">{i18n.t('room.youWatch')}</span>
 			{/if}
 		{:else if last}
-			<span class="game">{i18n.t('room.lastGame', { game: i18n.t(last.game) })}</span>
+			<span class="game">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
 			<span class="last">{lastText}</span>
 		{/if}
 	</p>
