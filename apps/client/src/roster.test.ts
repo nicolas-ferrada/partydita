@@ -2,6 +2,7 @@ import type { RoomSnapshot } from '@partydita/core';
 import type { Walk } from '@partydita/plaza';
 import type { RoomPlayer } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { membersOf } from './roomMembers';
 import { rosterOf, sameRoster, type Roster, type RosterEntry } from './roster';
 
 const player = (id: string, name: string): RoomPlayer => ({
@@ -54,6 +55,15 @@ describe('rosterOf', () => {
 
 	it('lists nobody in no room', () => {
 		expect(rosterOf(undefined, () => undefined)).toEqual([]);
+	});
+
+	it('says who’s away as the room’s panel does: a bot never is, since only people connect', () => {
+		const bot = { ...player('@bot:1', 'Robotina'), platform: 'bot' };
+		const room = { ...ROOM, view: { ...ROOM.view, players: [...ROOM.view.players, bot] } };
+		const roster = rosterOf(room, () => undefined);
+		const panel = membersOf(room);
+		expect(roster.map((entry) => entry.away)).toEqual(panel.map((member) => member.away));
+		expect(roster.at(-1)).toMatchObject({ id: '@bot:1', away: false });
 	});
 });
 
