@@ -870,7 +870,7 @@ describe('createGameHost: the end-of-round moment', () => {
 		expect(away.back).toBe(true);
 	});
 
-	it('ends as the strip goes, or the game does, and a game that ended asks for none', async () => {
+	it('ends grown as the strip goes, a card going on, and ends as the game does', async () => {
 		const { host, stay, strip, context, ask } = await atTheTable();
 		ask(null);
 		host.showStrip(null);
@@ -880,6 +880,10 @@ describe('createGameHost: the end-of-round moment', () => {
 			['closeUp', null],
 		]);
 		ask(null);
+		expect(host.moment.state).toMatchObject({ grow: false });
+		host.showStrip({ fromLeft: [1, 0, 2], cues: strip.drawer });
+		expect(host.moment.state).toMatchObject({ grow: false });
+		expect(closeUps(strip.drawn)).toHaveLength(2);
 		stay.in(roomWith({ game: null }));
 		expect(host.moment.state).toBeNull();
 		void context.strip.moment(moment(null));

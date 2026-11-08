@@ -385,8 +385,8 @@ export function createGameHost({
 			fromLeft = next?.fromLeft ?? null;
 			const shown = next?.cues ?? null;
 			if (shown !== drawer) {
-				// A moment grown on a strip that goes, or another one, can't go on.
-				moments.end();
+				// A moment grown on a strip that goes, or on another one, can't go on. A card can.
+				if (moments.state?.grow) moments.end();
 				drawer?.setCues(NO_CUES);
 				drawer = shown;
 				if (current) drawer?.setCues(current.cues);
