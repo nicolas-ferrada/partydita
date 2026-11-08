@@ -35,7 +35,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The games
 
 - **They are 2D** and launched from the plaza.
-- **While playing, the plaza shows in a strip on top:**
+- **While playing, the plaza shows in a strip beside the game:** on the side of a computer's wide screen, and on top on a phone.
   - the table with the players, who point at whoever they voted for, show who is speaking and react;
   - the game takes the rest of the screen;
   - while it shows, it is always gently alive, never frozen;
