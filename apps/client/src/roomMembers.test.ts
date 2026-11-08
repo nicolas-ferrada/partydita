@@ -20,6 +20,7 @@ function view(players: readonly RoomPlayer[], hostId: string | null, seq = 1): R
 		step: 0,
 		hostId,
 		players,
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,

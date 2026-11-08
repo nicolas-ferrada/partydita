@@ -13,6 +13,7 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 		step: 0,
 		hostId: LUNA,
 		players: [],
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,

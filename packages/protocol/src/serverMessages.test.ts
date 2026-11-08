@@ -14,6 +14,7 @@ const view = {
 		{ id: luna, name: 'Luna', role: 'player', platform: 'web', avatar: 'p:rabbit', level: 4 },
 		{ id: beto, name: 'Beto', role: 'player', platform: 'discord-desktop', avatar: null, level: 7 },
 	],
+	contentLocale: 'en',
 	selectedGame: { id: 'shuffle', options: { rounds: 5 } },
 	lastResult: null,
 	game: null,
@@ -139,7 +140,7 @@ describe('readServerMessage', () => {
 			...MESSAGES.state.good,
 			region: 'x',
 			events: [{ ...event, at: 5 }],
-			view: { ...view, bots: { max: 3 } },
+			view: { ...view, session: { played: 2 } },
 		});
 		expect(state).toEqual(MESSAGES.state.good);
 		expect(read({ ...MESSAGES.walk.good, speed: 2 })).toEqual(MESSAGES.walk.good);

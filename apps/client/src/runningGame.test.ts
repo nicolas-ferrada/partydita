@@ -22,6 +22,7 @@ function view(players: readonly RoomPlayer[], running: GameState | null, seq = 1
 		step: 0,
 		hostId: SOL,
 		players,
+		contentLocale: 'en',
 		selectedGame: null,
 		game: running,
 		lastResult: null,

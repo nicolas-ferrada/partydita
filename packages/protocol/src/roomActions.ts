@@ -1,5 +1,7 @@
 // What a player asks the room to do: each action described for the room connection to send as an
 // `act`, with the error codes it may be refused with. Nothing here sends it.
+import type { SelectableGameId } from './games';
+import type { ContentLocale } from './locales';
 
 /**
  * An intention, sent as an `act`. The server checks everything (whose turn, the phase, the role,
@@ -144,4 +146,110 @@ export type AdvanceErrorCode = (typeof ADVANCE_ERROR_CODES)[number];
  */
 export function advanceRoom(): Action<AdvanceErrorCode> {
 	return { type: 'room.advance', errors: ADVANCE_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: only in the lobby.
+ * - `unknown_game`: no such game, or one that can't be picked.
+ * - `bad_options`: an option out of its range.
+ */
+export const SELECT_GAME_ERROR_CODES = [
+	'not_host',
+	'in_game',
+	'unknown_game',
+	'bad_options',
+] as const;
+
+export type SelectGameErrorCode = (typeof SELECT_GAME_ERROR_CODES)[number];
+
+/**
+ * Picks the game the room plays next, at its defaults. A game with options of its own has a builder
+ * that checks them, such as `selectImpostor`.
+ */
+export function selectGame(gameId: SelectableGameId): Action<SelectGameErrorCode> {
+	return { type: 'room.select_game', payload: { gameId }, errors: SELECT_GAME_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: only in the lobby.
+ * - `bad_locale`: not one of the content languages.
+ */
+export const SET_LOCALE_ERROR_CODES = ['not_host', 'in_game', 'bad_locale'] as const;
+
+export type SetLocaleErrorCode = (typeof SET_LOCALE_ERROR_CODES)[number];
+
+/** Sets the language of the games' content, from the next game on. */
+export function setRoomLocale(locale: ContentLocale): Action<SetLocaleErrorCode> {
+	return { type: 'room.set_locale', payload: { locale }, errors: SET_LOCALE_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: a game is running already.
+ * - `no_game_selected`: no game picked.
+ * - `unknown_game`: the game picked isn't played anymore.
+ * - `not_enough_players` and `too_many_players`: the players connected, and the bots that would
+ *   sit, are fewer or more than the game takes.
+ */
+export const START_GAME_ERROR_CODES = [
+	'not_host',
+	'in_game',
+	'no_game_selected',
+	'unknown_game',
+	'not_enough_players',
+	'too_many_players',
+] as const;
+
+export type StartGameErrorCode = (typeof START_GAME_ERROR_CODES)[number];
+
+/**
+ * Starts the game picked, seating the players who are connected and the bots that play it. The rest
+ * watch.
+ */
+export function startGame(): Action<StartGameErrorCode> {
+	return { type: 'room.start', errors: START_GAME_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `no_game`: no game running.
+ */
+export const END_GAME_ERROR_CODES = ['not_host', 'no_game'] as const;
+
+export type EndGameErrorCode = (typeof END_GAME_ERROR_CODES)[number];
+
+/** Ends the running game now, back to the lobby, with no scores. */
+export function endGame(): Action<EndGameErrorCode> {
+	return { type: 'room.end_game', errors: END_GAME_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: only in the lobby.
+ * - `room_full`: no place for one more.
+ * - `too_many_bots`: the room has all its bots (`RoomBots.max`).
+ */
+export const ADD_BOT_ERROR_CODES = ['not_host', 'in_game', 'room_full', 'too_many_bots'] as const;
+
+export type AddBotErrorCode = (typeof ADD_BOT_ERROR_CODES)[number];
+
+/** Seats the next free bot in the room. */
+export function addBot(): Action<AddBotErrorCode> {
+	return { type: 'room.add_bot', errors: ADD_BOT_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: only in the lobby.
+ * - `bad_target`: not one of the room's bots.
+ */
+export const REMOVE_BOT_ERROR_CODES = ['not_host', 'in_game', 'bad_target'] as const;
+
+export type RemoveBotErrorCode = (typeof REMOVE_BOT_ERROR_CODES)[number];
+
+/** Takes a bot out of the room, by its id. */
+export function removeBot(player: string): Action<RemoveBotErrorCode> {
+	return { type: 'room.remove_bot', payload: { player }, errors: REMOVE_BOT_ERROR_CODES };
 }
