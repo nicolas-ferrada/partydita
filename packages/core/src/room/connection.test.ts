@@ -564,14 +564,39 @@ describe('createRoomConnection', () => {
 			answered.connection.checkNow();
 			expect(sent(answered.sockets.last())).toEqual([{ t: 'hb' }, { t: 'hello' }]);
 			answered.sockets.last().receive(welcome(9));
+			answered.sockets.last().receive({ t: 'hb_ack' });
 			await answered.advance(HEARTBEAT_ANSWER_MS);
 			expect(answered.connection.state).toMatchObject({ phase: 'in', room: { seq: 9 } });
+			expect(answered.sockets.opened).toHaveLength(1);
 
 			const unanswered = await setUp();
 			unanswered.enter();
 			unanswered.connection.checkNow();
 			await unanswered.advance(HEARTBEAT_ANSWER_MS);
 			expect(unanswered.connection.state.phase).toBe('reconnecting');
+		});
+
+		it("counts only the heartbeat's own answer when the app comes back", async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter();
+			connection.checkNow();
+			// Others' news, and even the fresh welcome, keep coming, but no answer to the heartbeat.
+			sockets.last().receive(state(6));
+			sockets.last().receive(welcome(7));
+			await advance(HEARTBEAT_ANSWER_MS);
+			expect(connection.state.phase).toBe('reconnecting');
+			expect(sockets.opened[0]?.closedWith).toBeNull();
+		});
+
+		it("waits for the heartbeat's own answer when the app comes back while a beat waits", async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter();
+			await advance(HEARTBEAT_INTERVAL_MS);
+			expect(framesOf(sockets.last())).toEqual(['{"t":"hb"}']);
+			connection.checkNow();
+			sockets.last().receive(state(6));
+			await advance(HEARTBEAT_ANSWER_MS);
+			expect(connection.state.phase).toBe('reconnecting');
 		});
 
 		it('tries at once when the app comes back while it waits to open the room again', async () => {
