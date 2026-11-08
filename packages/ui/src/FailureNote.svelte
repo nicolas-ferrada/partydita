@@ -33,6 +33,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: 8px 12px;
+		text-align: center;
 	}
 
 	p {
