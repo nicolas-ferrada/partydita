@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { wrapAngle } from '../blend';
+import { facing, wrapAngle } from '../blend';
 import { createNavGrid, type Obstacle } from '../nav/grid';
 import { createPlazaGrid } from '../nav/walkable';
 import { createRandom } from '../random';
-import { createCrowd, type Crowd, type Member } from './crowd';
+import { aimAt } from './aim';
+import { createCrowd, LIFT, NO_CUE, type Crowd, type Member } from './crowd';
 import { ARM, PLAYER, type Design } from './design';
 import { poseAt, restPose, type Pose } from './pose';
 
@@ -460,5 +461,100 @@ describe('blinking', () => {
 			if ((poses[i]?.eyes ?? 1) < 0.5 && (poses[i - 1]?.eyes ?? 1) >= 0.5) blinks++;
 		expect(blinks).toBeGreaterThanOrEqual(3);
 		expect(blinks).toBeLessThanOrEqual(8);
+	});
+});
+
+describe('cues', () => {
+	// Three seated around a spot, as at a table, each facing its middle.
+	const middle = { x: 2, z: 8 };
+	const seatAt = (angle: number) => {
+		const x = middle.x + Math.cos(angle) * 1.5;
+		const z = middle.z + Math.sin(angle) * 1.5;
+		return { x, z, facing: facing(x, z, middle.x, middle.z), height: 0 };
+	};
+	const seats = [seatAt(-Math.PI / 2), seatAt(-Math.PI / 2 - 0.6), seatAt(-Math.PI / 2 + 0.6)];
+	/** The three seated, at rest. */
+	function seated(): { crowd: Crowd; clock: { time: number } } {
+		const crowd = crowdOf(seats.map((s) => member(s.x, s.z)));
+		seats.forEach((seat, i) => crowd.place(i, seat.x, seat.z, seat));
+		const clock = { time: 0 };
+		film(crowd, 10, clock);
+		return { crowd, clock };
+	}
+
+	it('points at another, turning part of the way and raising the arm on their side, with no jump', () => {
+		const { crowd, clock } = seated();
+		const [me, left, right] = [crowd.avatars[0], seats[1], seats[2]];
+		if (!me || !left || !right) throw new Error('no seats');
+		crowd.cue(0, { ...NO_CUE, pointAt: 2 });
+		const poses = film(crowd, 90, clock);
+		const aim = aimAt(me, seats[0]?.facing ?? 0, right);
+		const last = poses.at(-1);
+		expect(wrapAngle((last?.facing ?? 0) - aim.facing)).toBeCloseTo(0, 2);
+		expect(last?.arms[aim.arm]).toBeCloseTo(ARM.point, 2);
+		expect(last?.reach[aim.arm]).toBeCloseTo(aim.reach, 2);
+		expect(last?.arms[1 - aim.arm]).toBeCloseTo(ARM.down, 2);
+		// Another target mid-way bends the motion from where it is, to the other side.
+		crowd.cue(0, { ...NO_CUE, pointAt: 1 });
+		film(crowd, 6, clock, poses);
+		crowd.cue(0, NO_CUE);
+		film(crowd, 120, clock, poses);
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.arms[1])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.reach[0])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.reach[1])).toBeLessThan(0.25);
+		// With no cue, the arms are down and it faces its seat's way again.
+		expect(poses.at(-1)?.arms).toEqual([expect.closeTo(ARM.down, 2), expect.closeTo(ARM.down, 2)]);
+		expect(poses.at(-1)?.reach[1]).toBeCloseTo(0, 2);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - (seats[0]?.facing ?? 0))).toBeCloseTo(0, 2);
+	});
+
+	it('stands out, rising and turning to where it is told, and sits back as it was', () => {
+		const { crowd, clock } = seated();
+		const eye = { x: 12, z: 2 };
+		crowd.cue(0, { ...NO_CUE, standOut: eye });
+		const poses = film(crowd, 90, clock);
+		const me = crowd.avatars[0];
+		expect(poses.at(-1)?.y).toBeCloseTo(LIFT, 2);
+		expect(
+			wrapAngle((poses.at(-1)?.facing ?? 0) - facing(me?.x ?? 0, me?.z ?? 0, eye.x, eye.z)),
+		).toBeCloseTo(0, 2);
+		crowd.cue(0, NO_CUE);
+		film(crowd, 120, clock, poses);
+		expect(poses.at(-1)?.y).toBeCloseTo(0, 2);
+		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - (seats[0]?.facing ?? 0))).toBeCloseTo(0, 2);
+		expect(largestStep(poses, (p) => p.y)).toBeLessThan(0.05);
+		expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+	});
+
+	it('holds a gesture while it stands still, and its arms down while it walks', () => {
+		const crowd = crowdOf([member(1, 8)]);
+		const clock = { time: 0 };
+		crowd.cue(0, { ...NO_CUE, gesture: { arms: [ARM.up, ARM.up], lean: -0.1 } });
+		const poses = film(crowd, 60, clock);
+		expect(poses.at(-1)?.arms[0]).toBeCloseTo(ARM.up, 2);
+		expect(poses.at(-1)?.lean).toBeCloseTo(-0.1, 2);
+		crowd.walkTo(0, 8, 8);
+		film(crowd, 30, clock, poses);
+		expect(poses.at(-1)?.arms[0]).toBeLessThan(ARM.out);
+		expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
+		expect(largestStep(poses, (p) => p.lean)).toBeLessThan(0.02);
+	});
+
+	it('points once it has walked to its seat, and never at someone gone', () => {
+		const crowd = crowdOf([member(1, 8), member(3, 8)]);
+		const clock = { time: 0 };
+		const seat = { x: 1, z: 6, facing: 0, height: 0 };
+		crowd.sit(0, seat);
+		crowd.cue(0, { ...NO_CUE, pointAt: 1 });
+		const poses = film(crowd, 10, clock);
+		expect(Math.max(...poses.map((p) => p.arms[1]))).toBeLessThan(ARM.out);
+		film(crowd, 200, clock, poses);
+		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.point, 2);
+		crowd.remove(1);
+		film(crowd, 120, clock, poses);
+		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.down, 2);
+		expect(wrapAngle(poses.at(-1)?.facing ?? 1)).toBeCloseTo(0, 2);
 	});
 });

@@ -164,6 +164,10 @@ export function createDiscordPlatform({
 		keyboard: UNAVAILABLE,
 		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
 		thermal: { available: true, subscribe: thermal.subscribe },
+		// The SDK's SPEAKING_START and SPEAKING_STOP events need the `rpc.voice.read` scope, on an SDK
+		// authenticated with the player's Discord token. The app asks only for `identify`, never
+		// keeps that token, and the room doesn't say which Discord account each member is.
+		speaking: UNAVAILABLE,
 		purchases: UNAVAILABLE,
 	};
 }

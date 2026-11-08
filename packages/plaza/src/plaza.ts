@@ -1,6 +1,7 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
-// player's walking and the walk it tells, the room's members and their names, the loop that draws
-// it and the quality it draws at, the watch on its WebGL context, and freeing all of it again.
+// player's walking and the walk it tells, the room's members and their names, the strip's cues on
+// them, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
+// freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { createFollowCamera } from './camera/follow';
 import { seatsFromLeft } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
+import { createCues, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
@@ -160,6 +162,19 @@ export interface Plaza {
 	moveMember(id: string, walk: Walk, since?: number): void;
 	/** Takes member `id` out of the plaza: they shrink away where they are. */
 	removeMember(id: string): void;
+	/**
+	 * Shows the strip's cues from now on, in place of those before: who points at whom, and whose
+	 * turn it is, who rises and turns to the camera. Everyone is named by their id in the room, the
+	 * player by the id `setPlayer` gave. Each cue moves an avatar's goals, so it bends the motion
+	 * from where it is, and whoever no cue names any more lowers their arm and turns back. Someone
+	 * the plaza doesn't have shows nothing, and picks their cue up once they come.
+	 */
+	setCues(cues: StripCues): void;
+	/**
+	 * Shows `reaction` on each of `ids` the plaza has, named as in `setCues`, for a moment: a mood,
+	 * and unless the player asked for less motion, a gesture.
+	 */
+	react(ids: readonly string[], reaction: Reaction): void;
 	/**
 	 * Calls `listener` with the table the player stands next to, or null, now and whenever that
 	 * changes. Returns the function that stops it.
@@ -335,6 +350,17 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			entrance: PLAYER_START,
 			now: () => performance.now() / 1000,
 		});
+		// The player's id in the room, which the strip's cues name them by.
+		let playerId: string | null = null;
+		// Where the camera stands, which whoever stands out turns to: set as it's aimed.
+		const eye = { x: 0, z: 0 };
+		const cues = createCues({
+			crowd: avatars.crowd,
+			feel: (ids, mood) => avatars.feel(ids, mood),
+			avatarOf: (id) => members.avatarOf(id) ?? (id === playerId ? LOCAL_PLAYER : undefined),
+			eye,
+			reducedMotion,
+		});
 		const testRoom = options.testMembers?.length
 			? createTestRoom({
 					members,
@@ -403,6 +429,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const aim = (): void => {
 			const aspect = width / height;
 			applyShot(camera, director.shot(aspect), aspect);
+			eye.x = camera.position.x;
+			eye.z = camera.position.z;
 			if (reframe) {
 				avatars.frame(camera, height);
 				reframe = false;
@@ -414,6 +442,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// The members' walks are played before the crowd moves, and the player's told after.
 			testRoom?.step(dt);
 			members.step(dt);
+			cues.step(dt);
 			for (const ticker of tickers) ticker(dt, time);
 			report.update(dt);
 			aim();
@@ -514,11 +543,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				listener(report.now());
 				return walks.add(listener);
 			},
-			setPlayer: (who) =>
-				avatars.redress(LOCAL_PLAYER, who ? designFor(who.id, who.character) : PLAYER),
+			setPlayer: (who) => {
+				playerId = who?.id ?? null;
+				avatars.redress(LOCAL_PLAYER, who ? designFor(who.id, who.character) : PLAYER);
+			},
 			setMember: (id, member) => members.set(id, member),
 			moveMember: (id, walk, since) => members.move(id, walk, since),
 			removeMember: (id) => members.remove(id),
+			setCues: (next) => cues.set(next),
+			react: (ids, reaction) => cues.react(ids, reaction),
 			watchNearTable: (listener) => {
 				listener(near);
 				return nearTable.add(listener);

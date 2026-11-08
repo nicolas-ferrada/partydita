@@ -22,6 +22,8 @@ function fakePlaza() {
 		setMember: () => {},
 		moveMember: () => {},
 		removeMember: () => {},
+		setCues: () => {},
+		react: () => {},
 		watchNearTable(listener) {
 			near = listener;
 			listener(null);

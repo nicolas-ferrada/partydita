@@ -121,5 +121,11 @@ export interface Platform {
 	readonly keyboard: Unavailable;
 	/** The device's thermal state, to lower the quality when it runs hot. */
 	readonly thermal: Capability<Thermal>;
+	/**
+	 * Who is speaking on the call the players share, for the plaza to show on their avatars.
+	 * Unavailable on every platform so far: a browser has no call, and Discord tells it only to an
+	 * app it has authenticated with a scope to read voice, which the app doesn't ask for.
+	 */
+	readonly speaking: Unavailable;
 	readonly purchases: Unavailable;
 }

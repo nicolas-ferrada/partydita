@@ -66,6 +66,8 @@ export interface Members {
 	remove(id: string): void;
 	/** Calls `visit` with each member placed in the plaza. */
 	each(visit: (member: MemberView) => void): void;
+	/** The avatar of member `id` in the crowd, if they're in the plaza. */
+	avatarOf(id: string): number | undefined;
 	/** Plays the walks that came, and moves the members on by `dt` seconds: before the crowd steps. */
 	step(dt: number): void;
 }
@@ -387,6 +389,7 @@ export function createMembers(options: MembersOptions): Members {
 				if (r.placed) visit({ id, avatar: r.avatar, name: r.name, away: r.away });
 			}
 		},
+		avatarOf: (id) => records.get(id)?.avatar,
 		step(dt) {
 			clock += dt;
 			for (const r of records.values()) {

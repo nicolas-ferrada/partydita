@@ -36,6 +36,8 @@ export function createWebPlatform(): Platform {
 		relaunch: { available: true, label: 'newVersion.reload', run: () => window.location.reload() },
 		keyboard: UNAVAILABLE,
 		thermal: UNAVAILABLE,
+		// A browser has no call the players share.
+		speaking: UNAVAILABLE,
 		purchases: UNAVAILABLE,
 	};
 }

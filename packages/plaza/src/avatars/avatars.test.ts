@@ -6,7 +6,7 @@ import { createOutline } from '../outline';
 import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
 import { designFor } from './character';
-import { PLAYER } from './design';
+import { MOUTHS, mouthOf, PLAYER } from './design';
 import { PARTS } from './parts';
 
 /** The body's instanced mesh: the first part of all. */
@@ -175,6 +175,32 @@ describe('buildAvatars', () => {
 		// The player too, the first avatar.
 		avatars.redress(LOCAL_PLAYER, hatted);
 		expect(wearers('tophat')).toBe(tophats + 2);
+	});
+
+	it('gives avatars a mood for a moment, their face alone, and their own back after', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const ana = designFor('ana');
+		const member = avatars.join(ana, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const before = matrixOf(parent, 1);
+		const mouths = (): number[] => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === 'mouth')];
+			const mesh = holder?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) return [];
+			return Array.from(mesh.geometry.getAttribute('iVariant').array, Number).slice(0, 2);
+		};
+		const own = [MOUTHS.indexOf(mouthOf(PLAYER.mood)), MOUTHS.indexOf(mouthOf(ana.mood))];
+		expect(mouths()).toEqual(own);
+		avatars.feel([LOCAL_PLAYER, member], 'wow');
+		expect(mouths()).toEqual([MOUTHS.indexOf('o'), MOUTHS.indexOf('o')]);
+		expect(matrixOf(parent, 1).equals(before)).toBe(true);
+		// A new look keeps the mood, until it's given back.
+		avatars.redress(member, { ...ana, color: '#3A86FF' });
+		expect(mouths()[1]).toBe(MOUTHS.indexOf('o'));
+		avatars.feel([LOCAL_PLAYER, member], null);
+		expect(mouths()).toEqual(own);
 	});
 
 	it('always draws the local player, however few avatars it may draw', () => {
