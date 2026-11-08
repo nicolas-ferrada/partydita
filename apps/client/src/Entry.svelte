@@ -4,11 +4,17 @@
 	// until the player types, and the field says and keeps its limit. Under the terms, "Accept and
 	// play" creates a guest with that nickname in the same press: nothing is sent before it. A
 	// nickname the server refuses says why under the field, which takes the focus back; any other
-	// failure shows under the button, or as the maintenance screen. It opens with the focus on the
-	// field, and fits the part of the screen a phone's keyboard leaves, keeping the button in view
-	// while the player types.
-	import type { Session } from '@partydita/core';
-	import { NICKNAME_MAX_LENGTH } from '@partydita/protocol';
+	// failure shows under the button, or as the maintenance screen. Where the platform signs in with
+	// a provider by redirect, a button for each, under it, sends the whole page there, and says so
+	// while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them.
+	// It opens with the focus on the field, and fits the part of the screen a phone's keyboard
+	// leaves, keeping the button in view while the player types.
+	import type { MessageKey, Session } from '@partydita/core';
+	import {
+		NICKNAME_MAX_LENGTH,
+		WEB_SIGN_IN_PROVIDERS,
+		type WebSignInProvider,
+	} from '@partydita/protocol';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import Consent from './Consent.svelte';
@@ -16,12 +22,15 @@
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
 	import type { OpenPage } from './siteLinks';
+	import type { Departure, WebSignInFailure } from './webSignIn';
 
 	let {
 		i18n,
 		session,
 		openPage,
 		top,
+		signInWith,
+		signInFailure,
 		onMaintenance,
 		onOutdated,
 	}: {
@@ -32,11 +41,20 @@
 		openPage: OpenPage | undefined;
 		/** How much of its top, in pixels, the screen's bar and notices cover. */
 		top: number;
+		/** Signs in with a provider by redirect, where the platform can: none, no buttons. */
+		signInWith: ((provider: WebSignInProvider) => Promise<Departure>) | undefined;
+		/** Why the sign-in that came back failed, if it did. */
+		signInFailure: WebSignInFailure | undefined;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server says this version is out of date, which the new-version notice then says too. */
 		onOutdated: () => void;
 	} = $props();
+
+	const PROVIDER_NAMES = {
+		discord: 'provider.discord',
+		google: 'provider.google',
+	} as const satisfies Record<WebSignInProvider, MessageKey>;
 
 	const id = $props.id();
 	// Once per showing, so that switching the language swaps it for the same one in the other.
@@ -52,8 +70,25 @@
 	// The part of the screen a phone's keyboard leaves, while the page isn't zoomed in.
 	let visible = $state.raw<{ top: number; height: number }>();
 
+	// The provider the page is leaving for, until it's gone.
+	let leaving = $state<WebSignInProvider>();
+	// Why the last provider's button couldn't send the page there, and which it was.
+	let notLeft = $state.raw<{
+		readonly provider: WebSignInProvider;
+		readonly departure: Exclude<Departure, { kind: 'leaving' | 'maintenance' }>;
+	}>();
+	// The text under the providers' buttons, but a failure with "Try again": why the last press
+	// couldn't send the page, or else why the sign-in that came back failed.
+	const providerFailure = $derived(
+		notLeft === undefined
+			? signInFailure
+			: notLeft.departure.kind === 'refused'
+				? notLeft.departure.text
+				: undefined,
+	);
+
 	const enter = async (): Promise<void> => {
-		if (busy) return;
+		if (busy || leaving) return;
 		busy = true;
 		refused = undefined;
 		failure = undefined;
@@ -68,6 +103,24 @@
 			failure = entered;
 			if (entered.kind === 'outdated') onOutdated();
 		}
+	};
+
+	const leaveFor = async (provider: WebSignInProvider): Promise<void> => {
+		if (!signInWith || busy || leaving) return;
+		leaving = provider;
+		notLeft = undefined;
+		const departure = await signInWith(provider);
+		// On its way: the buttons wait until the page is gone.
+		if (departure.kind === 'leaving') return;
+		leaving = undefined;
+		if (departure.kind === 'maintenance') onMaintenance(() => leaveFor(provider));
+		else notLeft = { provider, departure };
+	};
+
+	// The browser may keep the page as it was and show it again as the player comes back from the
+	// provider without signing in: its buttons work again.
+	const onPageShow = (event: PageTransitionEvent) => {
+		if (event.persisted) leaving = undefined;
 	};
 
 	// A phone's keyboard covers the bottom of the screen without resizing the page. The entry fits
@@ -160,8 +213,28 @@
 		{:else if failure?.kind === 'outdated'}
 			<p class="outdated" role="alert">{i18n.t('entry.outdated')}</p>
 		{/if}
+		{#if signInWith}
+			<p class="or">{i18n.t('entry.or')}</p>
+			<div class="providers" aria-busy={leaving !== undefined}>
+				{#each WEB_SIGN_IN_PROVIDERS as provider (provider)}
+					<Button quiet onclick={() => void leaveFor(provider)}>
+						{i18n.t(leaving === provider ? 'entry.opening' : 'entry.continueWith', {
+							provider: i18n.t(PROVIDER_NAMES[provider]),
+						})}
+					</Button>
+				{/each}
+			</div>
+			{#if notLeft?.departure.kind === 'note'}
+				{@const { provider } = notLeft}
+				<FailureNote {i18n} note={notLeft.departure} onRetry={() => void leaveFor(provider)} />
+			{:else if providerFailure}
+				<p class="failed" role="alert">{i18n.t(providerFailure)}</p>
+			{/if}
+		{/if}
 	</div>
 </section>
+
+<svelte:window onpageshow={onPageShow} />
 
 <style>
 	/* Over the plaza, 3D or 2D, in its ink, which lets it show through; under the screen's bar and
@@ -263,12 +336,35 @@
 	}
 
 	.refused,
-	.outdated {
+	.outdated,
+	.failed {
 		color: #ffc2c2;
 		font-weight: 600;
 	}
 
-	.outdated {
+	.outdated,
+	.failed {
 		text-align: center;
+	}
+
+	/* A word between two rules: the other way in. */
+	.or {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		opacity: 0.8;
+	}
+
+	.or::before,
+	.or::after {
+		content: '';
+		flex: 1;
+		border-top: 1px solid currentColor;
+	}
+
+	/* One under the other, each as wide as the card. */
+	.providers {
+		display: grid;
+		gap: 8px;
 	}
 </style>

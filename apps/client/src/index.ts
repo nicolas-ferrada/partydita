@@ -1,7 +1,7 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
-// the player's session and the platform's own sign-in, the graphics setting, the views, the
-// maintenance screen's store and the controls that drive them, and mounts the first screen. Error
-// reports start before it all.
+// the player's session and the platform's own sign-in or a provider's that came back, the graphics
+// setting, the views, the maintenance screen's store and the controls that drive them, and mounts
+// the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
@@ -21,6 +21,7 @@ import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
 import { createViews } from './views';
 import { walkerCount } from './walkers';
+import { createWebSignIn } from './webSignIn';
 
 const platform = pickPlatform(
 	new URLSearchParams(window.location.search),
@@ -69,6 +70,17 @@ signIn?.subscribe((state) => {
 	if (state.kind === 'terms') views.back();
 });
 void signIn?.start();
+// Where a provider's sign-in takes the whole page there and back, the page reads how the one that
+// sent it back went as it starts, while the plaza loads.
+const webSignIn =
+	platform.identity.available && platform.identity.redirect.available
+		? createWebSignIn({
+				session,
+				redirect: platform.identity.redirect,
+				onMaintenance: (step) => maintenance.report(step),
+			})
+		: undefined;
+void webSignIn?.start();
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu open,
@@ -84,7 +96,8 @@ const action = (): void => {
 	else if (
 		!menu.open &&
 		!showsEntry(platform.identity, session.state) &&
-		signIn?.state.kind !== 'terms'
+		signIn?.state.kind !== 'terms' &&
+		webSignIn?.state.kind !== 'terms'
 	)
 		views.action();
 };
@@ -116,6 +129,7 @@ mount(App, {
 		version,
 		session,
 		signIn,
+		webSignIn,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });

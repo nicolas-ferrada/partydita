@@ -36,13 +36,28 @@ export const en = {
 	'entry.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	// The terms this version asks players to accept are no longer the current ones.
 	'entry.outdated': 'This version of Partydita is out of date. Open it again to get the new one.',
+	// Under the guest's button, the other way in: signing in with a provider, such as Discord, whose
+	// button says so while the page goes there.
+	'entry.or': 'or',
+	'entry.continueWith': 'Continue with {provider}',
+	'entry.opening': 'Opening {provider}…',
 
-	// Where the platform signs the player in by itself, as Discord's Activity does: what the screen's
-	// bar says while it does, and why it couldn't, over the button that tries again.
+	// The accounts a player signs in with, by name.
+	'provider.discord': 'Discord',
+	'provider.google': 'Google',
+
+	// How a sign-in goes: what the screen's bar says while it signs the player in, and why it
+	// couldn't, there or where the sign-in started.
 	'signIn.signingIn': 'Signing in…',
 	'signIn.declined': 'Partydita needs your permission to sign you in.',
 	'signIn.failed': 'Couldn’t sign you in.',
 	'signIn.rateLimited': 'Too many sign-ins right now. Try again in a minute.',
+	// The sign-in ran out before the player came back, or accepted the terms.
+	'signIn.expired': 'The sign-in took too long. Try again.',
+	// Linking an account that's another player's.
+	'signIn.accountInUse': 'That account is already linked to another Partydita account.',
+	'signIn.discordUnavailable': 'Signing in with Discord isn’t available right now.',
+	'signIn.googleUnavailable': 'Signing in with Google isn’t available right now.',
 	// After "Not now" on "Before you play": playing needs the terms, a press away.
 	'signIn.termsNeeded': 'To play, accept the terms.',
 	'signIn.reviewTerms': 'Review the terms',

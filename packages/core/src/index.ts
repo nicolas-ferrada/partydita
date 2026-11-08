@@ -29,6 +29,7 @@ export {
 	type Identity,
 	type PlatformSignIn,
 	type SessionStore,
+	type SignInRedirect,
 } from './identity';
 export type {
 	Device,

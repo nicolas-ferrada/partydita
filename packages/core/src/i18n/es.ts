@@ -33,11 +33,21 @@ export const es: Messages = {
 	'entry.blockedWord': 'Ese apodo no está permitido. Prueba con otro.',
 	'entry.outdated':
 		'Esta versión de Partydita está desactualizada. Ábrela de nuevo para tener la nueva.',
+	'entry.or': 'o',
+	'entry.continueWith': 'Continuar con {provider}',
+	'entry.opening': 'Abriendo {provider}…',
+
+	'provider.discord': 'Discord',
+	'provider.google': 'Google',
 
 	'signIn.signingIn': 'Iniciando sesión…',
 	'signIn.declined': 'Partydita necesita tu permiso para iniciar sesión.',
 	'signIn.failed': 'No se pudo iniciar sesión.',
 	'signIn.rateLimited': 'Demasiados inicios de sesión ahora. Vuelve a intentarlo en un minuto.',
+	'signIn.expired': 'El inicio de sesión tardó demasiado. Vuelve a intentarlo.',
+	'signIn.accountInUse': 'Esa cuenta ya está vinculada a otra cuenta de Partydita.',
+	'signIn.discordUnavailable': 'Iniciar sesión con Discord no está disponible por ahora.',
+	'signIn.googleUnavailable': 'Iniciar sesión con Google no está disponible por ahora.',
 	'signIn.termsNeeded': 'Para jugar, acepta los términos.',
 	'signIn.reviewTerms': 'Revisar los términos',
 	'signIn.signedOut': 'Tu sesión terminó.',
