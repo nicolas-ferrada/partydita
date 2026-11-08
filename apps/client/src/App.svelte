@@ -20,7 +20,7 @@
 	// screen covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
+	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
 	import AccountScreen from './AccountScreen.svelte';
@@ -318,7 +318,7 @@
 		away: atTable,
 		signed: player !== undefined || signingStatus !== undefined,
 	}}
-	inert={atTable || covered}
+	{@attach inertWhile(atTable || covered)}
 	bind:clientHeight={barHeight}
 	{@attach giveUpFocus(atTable)}
 >
@@ -386,7 +386,7 @@
 	class="notices"
 	role="status"
 	style:top="{barHeight}px"
-	inert={covered}
+	{@attach inertWhile(covered)}
 	bind:clientHeight={noticeHeight}
 >
 	{#if versionNotice}
@@ -401,7 +401,7 @@
 </div>
 
 {#if entry}
-	<div inert={covered}>
+	<div {@attach inertWhile(covered)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Entry
 			{i18n}
@@ -416,7 +416,7 @@
 		/>
 	</div>
 {:else if asker}
-	<div inert={covered}>
+	<div {@attach inertWhile(covered)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<BeforeYouPlay
 			{i18n}
@@ -430,7 +430,11 @@
 {/if}
 
 {#if flat}
-	<div class="flat" inert={atTable || covered || asking} {@attach giveUpFocus(atTable)}>
+	<div
+		class="flat"
+		{@attach inertWhile(atTable || covered || asking)}
+		{@attach giveUpFocus(atTable)}
+	>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
@@ -447,7 +451,7 @@
 {/if}
 
 {#if shown && !atTable && near && !asking}
-	<div class="sit" inert={covered}>
+	<div class="sit" {@attach inertWhile(covered)}>
 		<Button onclick={() => views.sit(near)}>
 			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
 		</Button>
@@ -457,7 +461,7 @@
 <!-- Under the strip, or the whole screen when there's no strip to show. -->
 <div
 	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
-	inert={!atTable || covered || asking}
+	{@attach inertWhile(!atTable || covered || asking)}
 	{@attach giveUpFocus(!atTable)}
 >
 	{#if panelTable}
@@ -480,7 +484,7 @@
 
 <!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
 {#if accountOpen}
-	<div inert={down}>
+	<div {@attach inertWhile(down)}>
 		<AccountScreen
 			{i18n}
 			{session}
