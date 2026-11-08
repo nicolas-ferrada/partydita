@@ -150,7 +150,7 @@ The 3D plaza, behind one function and the handle it returns:
     - `window` is the page's window, whose keys, gamepads and focus walk the player. The client passes its own.
     - `reducedMotion` keeps still what moves only for show, keeps walkers from strolling, makes the avatars' idle sways smaller and keeps the ring that marks a tap from growing. Walking and the camera work the same. It follows the browser's preference when left out.
     - `walkers`, none when left out, fills the plaza with that many local walkers, so the test build can check the 30-avatar budget (§ 6) by hand. The client reads it from a build setting, `VITE_PLAZA_TEST_WALKERS`.
-    - `testMembers`, none when left out, names members that the plaza adds and walks itself, as if a room passed their walks on (below), so the test build can check the room's members by hand. Each walks a plaza of its own, unseen, tapping, steering, sitting down and going away now and then, and what that plaza tells of it reaches the members a moment later. The client reads how many from a build setting, `VITE_PLAZA_TEST_MEMBERS`, and names them after the entry's nickname suggestions. The test build has 12 members and 18 walkers: 30 avatars with the player's.
+    - `testMembers`, none when left out, names members that the plaza adds and walks itself, as if a room passed their walks on (below), so the test build can check the room's members by hand. Each walks a plaza of its own, unseen, tapping, steering, sitting down and going away now and then, and what that plaza tells of it reaches the members a moment later. The client reads how many from a build setting, `VITE_PLAZA_TEST_MEMBERS`, and names them after the entry's nickname suggestions. The test build has none, since real rooms fill the plaza, and 18 walkers: with a full room of 12, 30 avatars.
     - `device`, phone or computer, sets the strip's frame cap and the first quality tier (§ 5). The client passes the platform's device when it reports one, and otherwise a phone when the primary pointer is coarse. Left out, it's a phone, the cheaper cap.
     - `quality` is the player's graphics setting (§ 5): `'auto'`, where the governor picks the tier and the resolution, or a tier held fixed (`'high'`, `'medium'` or `'low'`). Automatic when left out.
 - **The loop:** the plaza draws a frame on every screen refresh until `stop()`, and draws nothing at all while stopped. `start()` goes on from where it was: its clock moves only by each frame's time, so nothing jumps.
@@ -446,3 +446,20 @@ The test build's members walking, steering, sitting and going away, with their n
 - **On the CPU at 1280×720,** the plaza starts on the low tier and hides itself anyway (§ 5): Medium was held only to see what the members cost there.
 - **No CSP violation, console error or uncaught exception,** under Discord's CSP, with the names shown.
 - **Not tested:** the reference devices (an old iPhone, a low-end Android tablet, a PC without a dedicated GPU), Discord on any device, and members fed by a real room.
+
+### 7.3 A full room (2026-11-08)
+
+A full room of 12, the player and 11 others, fed to the client as the room's own messages through the real room connection and the plaza's wiring to the room (§ 3.7), plus the test build's 18 walkers: 30 avatars. The same PC, browser and settings as § 7.2 [M]:
+
+| Load | A full room and 18 walkers |
+|---|---|
+| Integrated GPU, 1920×1080, Automatic | 60 fps |
+| Integrated GPU, a phone's screen, Automatic | 60 |
+| Integrated GPU, 3840×2160, High held | 32–33 |
+| SwiftShader, the CPU, a phone's screen, Automatic (the low tier) | 30–34 |
+| SwiftShader, 1280×720, Medium held | 11–12 |
+
+- **On the GPU,** 60 fps held even with all 11 others steered at once, about 40 walks a second in all.
+- **The room's messages** took 0.1–0.4 ms of the main thread a second.
+- **On the CPU,** one run of the full room had stalls that weren't explained, one of them partly while a message was handled; a third run had none, and its slowest message took 8 ms.
+- **Not tested:** the reference devices, Discord on any device, and a real room of 12 (the real rooms tried had 3 members).
