@@ -170,6 +170,36 @@ describe('the player’s own profile, saved in a room', () => {
 		expect(sent).toEqual([]);
 	});
 
+	it('tells no room that put the player in its audience: they have no name in it', async () => {
+		const { connection, sent } = fakeConnection();
+		const room = {
+			you: LUNA,
+			seq: 1,
+			view: {
+				id: 'room-1',
+				code: ROOM.code,
+				seq: 1,
+				step: 0,
+				hostId: 'p-c71d2a90',
+				players: [],
+				selectedGame: null,
+				game: null,
+				lastResult: null,
+				audience: { count: 1 },
+			},
+			private: null,
+			online: [],
+			audience: { points: 0 },
+		};
+		const { session, profile } = setUp(
+			roomsStore(inRoom({ ...connection, state: { phase: 'in', room } })),
+		);
+		await saveProfile(session, { nickname: 'Lunita', avatar: 'bee' });
+		await settle();
+		expect(sent).toEqual([]);
+		expect(profile.note).toBeUndefined();
+	});
+
 	it('says so when the room doesn’t take it, and "Try again" tells it once more', async () => {
 		const { connection, sent, answers } = fakeConnection();
 		const { session, profile } = setUp(roomsStore(inRoom(connection)));

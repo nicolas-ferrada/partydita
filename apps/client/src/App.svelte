@@ -20,10 +20,11 @@
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
-	// At a table it waits for the player to stand up. In a room, the 3D plaza draws its members and
-	// sends the player's walks, and the 2D one lists who's there and at which table. While the room
-	// takes more than a moment to reconnect, a quiet note under the bar says so, in the plaza. While
-	// the server is in maintenance, its screen covers everything.
+	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
+	// table it waits for the player to stand up. In a room, the 3D plaza draws its members and sends
+	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
+	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
+	// the plaza. While the server is in maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -54,6 +55,7 @@
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
+	import { runningGame } from './runningGame';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -223,6 +225,11 @@
 	const roomsNow = $derived(roomsState.current);
 	// Who's in the room, for the 2D plaza: it changes as members come, go or sit, not as they walk.
 	const rosterState = $derived(fromStore(plazaRoom));
+	// The stay in the room, for the game running there, which the 2D plaza names over its list.
+	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
+	const game = $derived(
+		stayState && 'room' in stayState.current ? runningGame(stayState.current.room) : undefined,
+	);
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
@@ -498,6 +505,7 @@
 					inRoom.members.setOpen(true);
 				}}
 				onLeave={() => leaving.setOpen(true)}
+				onLeaveNow={() => rooms.leave()}
 			/>
 		{:else if roomsNow.kind !== 'waiting'}
 			<JoinRoom
@@ -553,6 +561,7 @@
 			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
 			members={rosterState.current}
+			game={game?.name}
 			onSit={views.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')

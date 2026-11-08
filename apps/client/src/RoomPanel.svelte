@@ -2,14 +2,16 @@
 	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
 	// loud, "Invite" where the platform can, and "Leave", which asks first. Under them, who's in the
 	// room, which the player folds away and brings back: each member in the room's order, with their
-	// avatar, their name, and whether they host it, are away or are the player, as the room's view and
-	// who's online say on every change. Another person's row opens their menu. Until the room lets
-	// the player in, it says they're getting in. A stay that's over, and won't open the room again by
-	// itself, says why, with "Play here" where another tab or device took over, or "Try again", and
-	// the room as it last was. An invite says when it copied the room's link, and shows the code to
-	// tell when it couldn't. A nickname or avatar the room didn't take says so, with "Try again" where
-	// that can work. A screen reader reads each of them as it changes, and who the host is, as it
-	// changes too.
+	// avatar, their name, and whether they host it, are away, only watch the game running or are the
+	// player, as the room's view and who's online say on every change. Another person's row opens
+	// their menu. While a game runs, it says which, and tells a player who only watches it that the
+	// game lets them in. Until the room lets the player in, it says they're getting in, and a room
+	// that put them in its audience instead says it's full, with "Leave" alone, which leaves at once.
+	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
+	// another tab or device took over, or "Try again", and the room as it last was. An invite says
+	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
+	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
+	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
@@ -18,9 +20,10 @@
 	import { choicesFor } from './memberMenu';
 	import type { LastRoom } from './lastRoom';
 	import type { Menu } from './menu';
-	import { membersOf, tagsOf } from './roomMembers';
+	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
 	import { stayEnd } from './rooms';
+	import { runningGame } from './runningGame';
 
 	let {
 		i18n,
@@ -32,6 +35,7 @@
 		lastRoom,
 		onMember,
 		onLeave,
+		onLeaveNow,
 	}: {
 		i18n: I18n;
 		room: RoomRef;
@@ -52,6 +56,8 @@
 		onMember: (id: string) => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
+		/** Leaves the room at once: from its audience, the player has no place there to give up. */
+		onLeaveNow: () => void;
 	} = $props();
 
 	const id = $props.id();
@@ -67,7 +73,10 @@
 		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;
 		return outcome?.kind === 'stopped' ? outcome : undefined;
 	});
-	const members = $derived(snapshot ? membersOf(snapshot) : []);
+	// The room put the player in its audience, as when it's full: they're not one of its members.
+	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
+	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
+	const game = $derived(audience ? undefined : runningGame(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	const hostText = $derived(
 		host === undefined
@@ -112,6 +121,7 @@
 			class="toggle"
 			aria-expanded={open.current}
 			aria-controls="{id}-members"
+			hidden={audience}
 			onclick={() => unfolded.setOpen(!open.current)}
 		>
 			<svg class="people" viewBox="0 0 24 24" aria-hidden="true">
@@ -128,15 +138,23 @@
 			</span>
 		</button>
 		<div class="actions">
-			{#if invite}
+			{#if invite && !audience}
 				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
 			{/if}
-			<Button quiet onclick={onLeave}>{i18n.t('room.leave')}</Button>
+			<Button quiet onclick={audience ? onLeaveNow : onLeave}>{i18n.t('room.leave')}</Button>
 		</div>
 	</div>
 	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
-	<p class={{ status: true, said: connecting }} role="status">
-		{connecting ? i18n.t('room.connecting') : ''}
+	<p class={{ status: true, said: connecting || audience }} role="status">
+		{connecting ? i18n.t('room.connecting') : audience ? i18n.t('room.full') : ''}
+	</p>
+	<p class={{ status: true, said: game !== undefined }} role="status">
+		{#if game}
+			<span class="game">{i18n.t('room.gameOn', { game: i18n.t(game.name) })}</span>
+			{#if game.watching}
+				<span class="watch">{i18n.t('room.youWatch')}</span>
+			{/if}
+		{/if}
 	</p>
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 	<p class="hidden" role="status">{hostText}</p>
@@ -150,7 +168,7 @@
 		id="{id}-members"
 		class="members"
 		aria-label={i18n.t('room.members')}
-		hidden={!open.current}
+		hidden={!open.current || audience}
 		{@attach keepFocus(open.current)}
 	>
 		{#each members as member (member.id)}
@@ -316,6 +334,15 @@
 		gap: 6px;
 	}
 
+	/* In the audience, with no members to fold, and the buttons still at the line's end. */
+	.toggle[hidden] {
+		display: none;
+	}
+
+	.toggle[hidden] + .actions {
+		margin-left: auto;
+	}
+
 	/* Narrower than the screens' other buttons, to keep the line. */
 	.actions :global(button) {
 		padding: 0 14px;
@@ -341,6 +368,16 @@
 
 	.status.said {
 		margin-top: 4px;
+	}
+
+	/* The game running, and under it, to a player who only watches, when they'll join. */
+	.status .game,
+	.status .watch {
+		display: block;
+	}
+
+	.status .game {
+		font-weight: 600;
 	}
 
 	.members {

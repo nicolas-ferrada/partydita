@@ -1,7 +1,7 @@
 import type { RoomSnapshot } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { membersOf, tagsOf, type Member } from './roomMembers';
+import { isMember, membersOf, tagsOf, type Member } from './roomMembers';
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
@@ -42,10 +42,11 @@ describe('the room’s members', () => {
 			player(MAR, 'Mar'),
 		];
 		const members = membersOf(snapshot(view(players, SOL), [SOL, LUNA]));
+		const plain = { watching: false, bot: false };
 		expect(members).toEqual([
-			{ id: SOL, name: 'Sol', avatar: 'p:bee', host: true, away: false, you: false, bot: false },
-			{ id: LUNA, name: 'Luna', avatar: null, host: false, away: false, you: true, bot: false },
-			{ id: MAR, name: 'Mar', avatar: null, host: false, away: true, you: false, bot: false },
+			{ id: SOL, name: 'Sol', avatar: 'p:bee', host: true, away: false, you: false, ...plain },
+			{ id: LUNA, name: 'Luna', avatar: null, host: false, away: false, you: true, ...plain },
+			{ id: MAR, name: 'Mar', avatar: null, host: false, away: true, you: false, ...plain },
 		]);
 	});
 
@@ -92,21 +93,56 @@ describe('the room’s members', () => {
 		const members = membersOf(snapshot(view([player(LUNA, 'Luna')], null), [LUNA]));
 		expect(members.some((member) => member.host)).toBe(false);
 	});
+
+	it('mark who only watches the game running, as the room says, until it lets them in', () => {
+		const quiz = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		const playing = [player(SOL, 'Sol'), player(LUNA, 'Luna', { role: 'spectator' })];
+		const during = { ...view(playing, SOL, 4), game: quiz };
+		const watching = (roomView: RoomView) =>
+			membersOf(snapshot(roomView, [SOL, LUNA])).map((member) => member.watching);
+		expect(watching(during)).toEqual([false, true]);
+
+		// The next question seats Luna: the room says so, and the panel shows it at once.
+		const seated = [player(SOL, 'Sol'), player(LUNA, 'Luna')];
+		expect(watching({ ...view(seated, SOL, 5), game: quiz })).toEqual([false, false]);
+
+		// The game ended: everyone is a player in the lobby.
+		expect(watching(view(seated, SOL, 6))).toEqual([false, false]);
+	});
+});
+
+describe('whether the player is a member', () => {
+	const room = snapshot(view([player(SOL, 'Sol')], SOL), [SOL]);
+
+	it('is so for a socket the room welcomed as one', () => {
+		expect(isMember(room)).toBe(true);
+	});
+
+	it('isn’t so for a socket the room put in its audience, nor for a stream screen', () => {
+		expect(isMember({ ...room, audience: { points: 0 } })).toBe(false);
+		expect(isMember({ ...room, watch: true })).toBe(false);
+	});
 });
 
 describe('a member’s tags', () => {
-	it('say in words who the player is, who hosts and who’s away', () => {
+	it('say in words who the player is, who hosts, who only watches and who’s away', () => {
 		const base: Member = {
 			id: LUNA,
 			name: 'Luna',
 			avatar: null,
 			host: false,
 			away: false,
+			watching: false,
 			you: false,
 			bot: false,
 		};
 		expect(tagsOf(base)).toEqual([]);
 		expect(tagsOf({ ...base, you: true, host: true })).toEqual(['member.you', 'member.host']);
 		expect(tagsOf({ ...base, host: true, away: true })).toEqual(['member.host', 'member.away']);
+		expect(tagsOf({ ...base, you: true, watching: true, away: true })).toEqual([
+			'member.you',
+			'member.watching',
+			'member.away',
+		]);
 	});
 });
