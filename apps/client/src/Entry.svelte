@@ -6,10 +6,11 @@
 	// nickname the server refuses says why under the field, which takes the focus back; any other
 	// failure shows under the button, or as the maintenance screen. Where the platform signs in with
 	// a provider by redirect, a button for each, under it, sends the whole page there, and says so
-	// while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them.
-	// It opens with the focus on the field, and fits the part of the screen a phone's keyboard
-	// leaves, keeping the button in view while the player types.
-	import type { MessageKey, Session } from '@partydita/core';
+	// while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them,
+	// with "Try again" where picking up its session may still work. It opens with the focus on the
+	// field, and fits the part of the screen a phone's keyboard leaves, keeping the button in view
+	// while the player types.
+	import type { Failure, MessageKey, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
@@ -22,7 +23,7 @@
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
 	import type { OpenPage } from './siteLinks';
-	import type { Departure, WebSignInFailure } from './webSignIn';
+	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
 		i18n,
@@ -31,6 +32,7 @@
 		top,
 		signInWith,
 		signInFailure,
+		pickUpAgain,
 		onMaintenance,
 		onOutdated,
 	}: {
@@ -43,8 +45,10 @@
 		top: number;
 		/** Signs in with a provider by redirect, where the platform can: none, no buttons. */
 		signInWith: ((provider: WebSignInProvider) => Promise<Departure>) | undefined;
-		/** Why the sign-in that came back failed, if it did. */
-		signInFailure: WebSignInFailure | undefined;
+		/** Why the sign-in that came back failed, if it did, and whether it offers "Try again". */
+		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
+		/** That "Try again": picks up the session the sign-in left once more. */
+		pickUpAgain: (() => Promise<void>) | undefined;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server says this version is out of date, which the new-version notice then says too. */
@@ -81,10 +85,17 @@
 	// couldn't send the page, or else why the sign-in that came back failed.
 	const providerFailure = $derived(
 		notLeft === undefined
-			? signInFailure
+			? signInFailure?.text
 			: notLeft.departure.kind === 'refused'
 				? notLeft.departure.text
 				: undefined,
+	);
+	// Why picking up the session that came back failed, where that offers "Try again", while no
+	// press has said anything since.
+	const notPickedUp = $derived<Extract<Failure, { kind: 'note' }> | undefined>(
+		notLeft === undefined && signInFailure?.retry
+			? { kind: 'note', text: signInFailure.text, retry: true }
+			: undefined,
 	);
 
 	const enter = async (): Promise<void> => {
@@ -115,6 +126,11 @@
 		leaving = undefined;
 		if (departure.kind === 'maintenance') onMaintenance(() => leaveFor(provider));
 		else notLeft = { provider, departure };
+	};
+
+	const retryPickUp = (): void => {
+		if (busy || leaving) return;
+		void pickUpAgain?.();
 	};
 
 	// The browser may keep the page as it was and show it again as the player comes back from the
@@ -227,6 +243,8 @@
 			{#if notLeft?.departure.kind === 'note'}
 				{@const { provider } = notLeft}
 				<FailureNote {i18n} note={notLeft.departure} onRetry={() => void leaveFor(provider)} />
+			{:else if notPickedUp}
+				<FailureNote {i18n} note={notPickedUp} onRetry={retryPickUp} />
 			{:else if providerFailure}
 				<p class="failed" role="alert">{i18n.t(providerFailure)}</p>
 			{/if}

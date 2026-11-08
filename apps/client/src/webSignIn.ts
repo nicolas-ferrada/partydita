@@ -2,8 +2,8 @@
 // back, as a browser does. A press starts it with the session there is, so that a guest becomes
 // the account or merges into it, and the page leaves for the provider. The page that comes back
 // reads how it went once, as it starts: the session is picked up, an account that hasn't accepted
-// the terms waits on "Before you play", and a failure says why where the sign-in started. Nothing
-// runs again without a press.
+// the terms waits on "Before you play", and a failure says why where the sign-in started, with
+// "Try again" where picking the session up may still work. Nothing runs again without a press.
 import {
 	ApiError,
 	describeErrorCode,
@@ -48,6 +48,9 @@ export type WebSignInFailure = Extract<
 	| 'failure.wait'
 >;
 
+/** A failure that shows where the action was, as `describeFailure` tells it. */
+type Note = Extract<Failure, { kind: 'note' }>;
+
 /** Where the sign-in that came back stands. */
 export type WebSignInState =
 	/** Nothing on its way, and nothing to say. */
@@ -57,7 +60,12 @@ export type WebSignInState =
 	/** The account hasn't accepted the current terms: "Before you play" shows. */
 	| { readonly kind: 'terms' }
 	/** It failed, and why, until the player starts another sign-in. */
-	| { readonly kind: 'failed'; readonly text: WebSignInFailure };
+	| { readonly kind: 'failed'; readonly text: WebSignInFailure; readonly retry?: false }
+	/**
+	 * Picking up the session failed with no connection or something unexpected, and why, with
+	 * "Try again" (`pickUpAgain`), until the player presses it or starts another sign-in.
+	 */
+	| { readonly kind: 'failed'; readonly text: Note['text']; readonly retry: true };
 
 /** What a press that starts a sign-in came to. */
 export type Departure =
@@ -84,6 +92,11 @@ export interface WebSignIn {
 	 * there. Only the first call does it, and it never rejects.
 	 */
 	start(): Promise<void>;
+	/**
+	 * "Try again" under a failure to pick up the session that offers it: picks it up once more,
+	 * as it may still be waiting. Anything else does nothing, and it never rejects.
+	 */
+	pickUpAgain(): Promise<void>;
 	/**
 	 * Starts a sign-in with `provider`, with the session there is, and sends the whole page to the
 	 * provider: as `start` says, to link it to the signed-in account, or to come back to a room or
@@ -180,7 +193,10 @@ export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInO
 		return session.send(request);
 	};
 
-	/** Picks up the session the sign-in left, which the maintenance screen's "Try again" repeats. */
+	/**
+	 * Picks up the session the sign-in left, which the maintenance screen's "Try again" repeats,
+	 * and so does the one a failure with no connection or something unexpected offers.
+	 */
 	const pickUp = async (): Promise<void> => {
 		set(SIGNING_IN);
 		try {
@@ -190,7 +206,9 @@ export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInO
 			const failure = describeFailure(error, HANDOFF_ERROR_CODES);
 			// Still signing in while the screen covers everything.
 			if (failure.kind === 'maintenance') onMaintenance(pickUp);
-			else set(failed(failure.kind === 'note' ? failure.text : 'signIn.expired'));
+			else if (failure.kind === 'own') set(failed('signIn.expired'));
+			else if (failure.retry) set({ kind: 'failed', text: failure.text, retry: true });
+			else set(failed(failure.text));
 		}
 	};
 
@@ -232,6 +250,10 @@ export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInO
 				else if (outcome?.kind === 'failed') fail(outcome.error);
 			})();
 			return started;
+		},
+		async pickUpAgain() {
+			// Picking up already sets it signing in, so a press while one is on its way does nothing.
+			if (state.kind === 'failed' && state.retry) await pickUp();
 		},
 		async signInWith(provider, start = {}) {
 			if (state.kind === 'failed') set(IDLE);

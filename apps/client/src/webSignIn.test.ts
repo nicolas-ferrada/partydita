@@ -294,18 +294,70 @@ describe('coming back signed in', () => {
 		expect(reloaded.calls).toEqual([]);
 	});
 
-	it('says what any other failure to pick it up says', async () => {
+	it('offers "Try again" when picking it up fails with no connection or something unexpected', async () => {
 		const cases: [Answer | 'offline', string][] = [
 			['offline', 'failure.offline'],
 			[failed(500, 'internal'), 'failure.unexpected'],
-			[failed(429, 'too_many_requests'), 'failure.wait'],
 		];
 		for (const [answer, text] of cases) {
 			const flow = setup({ back: { outcome: { kind: 'signed-in' } } });
 			flow.answer(HANDOFF, answer);
 			await flow.webSignIn.start();
+			expect(flow.webSignIn.state, text).toEqual({ kind: 'failed', text, retry: true });
+		}
+	});
+
+	it('offers no "Try again" when there’s nothing left to pick up, or it asks to wait', async () => {
+		const cases: [Answer, string][] = [
+			[failed(401, 'login_expired'), 'signIn.expired'],
+			[failed(429, 'too_many_requests'), 'failure.wait'],
+		];
+		for (const [answer, text] of cases) {
+			const flow = setup({ back: { outcome: { kind: 'signed-in' } } });
+			flow.answer(HANDOFF, answer, signedIn(sessionToken('user')));
+			await flow.webSignIn.start();
+			expect(flow.webSignIn.state, text).toEqual({ kind: 'failed', text });
+			await flow.webSignIn.pickUpAgain();
+			expect(flow.callsTo(HANDOFF), text).toHaveLength(1);
 			expect(flow.webSignIn.state, text).toEqual({ kind: 'failed', text });
 		}
+	});
+
+	it('picks the session up again on "Try again", one try per press', async () => {
+		const token = sessionToken('user');
+		const flow = setup({ back: { outcome: { kind: 'signed-in' } } });
+		flow.answer(HANDOFF, 'offline', 'offline', signedIn(token));
+		await flow.webSignIn.start();
+		await flow.webSignIn.pickUpAgain();
+		expect(flow.callsTo(HANDOFF)).toHaveLength(2);
+		expect(flow.webSignIn.state).toEqual({ kind: 'failed', text: 'failure.offline', retry: true });
+		// A press while another is on its way sends nothing.
+		const pressed = flow.webSignIn.pickUpAgain();
+		await flow.webSignIn.pickUpAgain();
+		await pressed;
+		expect(flow.callsTo(HANDOFF)).toHaveLength(3);
+		expect(flow.states.map((state) => state.kind)).toEqual([
+			'idle',
+			'signingIn',
+			'failed',
+			'signingIn',
+			'failed',
+			'signingIn',
+			'idle',
+		]);
+		expect(flow.session.state?.user).toEqual(USER);
+		expect(flow.kept()).toBe(token);
+	});
+
+	it('picks nothing up again without a press', async () => {
+		const flow = setup({ back: { outcome: { kind: 'signed-in' } } });
+		flow.answer(HANDOFF, 'offline', signedIn(sessionToken('user')));
+		await flow.webSignIn.start();
+		await flow.webSignIn.start();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(flow.callsTo(HANDOFF)).toHaveLength(1);
+		expect(flow.webSignIn.state).toEqual({ kind: 'failed', text: 'failure.offline', retry: true });
+		expect(flow.session.state).toBeNull();
 	});
 
 	it('shows the maintenance screen, whose "Try again" picks the session up again', async () => {
@@ -457,6 +509,14 @@ describe('coming back from a sign-in that failed', () => {
 			expect(flow.webSignIn.state, error).toEqual({ kind: 'failed', text });
 			expect(flow.calls).toEqual([]);
 		}
+	});
+
+	it('offers no "Try again": the sign-in left nothing to pick up', async () => {
+		const flow = setup({ back: { outcome: { kind: 'failed', error: 'internal' } } });
+		await flow.webSignIn.start();
+		expect(flow.webSignIn.state).toEqual({ kind: 'failed', text: 'failure.unexpected' });
+		await flow.webSignIn.pickUpAgain();
+		expect(flow.calls).toEqual([]);
 	});
 
 	it('shows the maintenance screen for maintenance', async () => {
