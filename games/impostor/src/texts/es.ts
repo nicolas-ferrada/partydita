@@ -86,9 +86,7 @@ export const es: GameTranslation<typeof en> = {
 	'round.impostorLeft': 'El impostor dejó el juego.',
 	'round.notEnough': 'Quedan muy pocos jugadores.',
 	'round.guess': '{name} eligió “{guess}”.',
-	'round.points': 'Puntos de esta ronda',
 	'round.noPoints': 'Nadie sumó puntos esta ronda.',
-	'round.plus': '+{points}',
 	'round.next': 'Siguiente ronda',
 	'round.toPodium': 'Al podio',
 	'round.waitNext': 'La siguiente ronda empieza pronto.',
@@ -96,9 +94,8 @@ export const es: GameTranslation<typeof en> = {
 
 	'podium.title': 'Fin del juego',
 	'podium.winner': '¡Gana {name}!',
-	'podium.tie': '¡Empate en el primer lugar!',
+	'podium.tie': '¡Empate en el primer lugar: {names}!',
 	'podium.notEnough': 'El juego terminó antes: quedaron muy pocos jugadores.',
-	'podium.points': '{points} puntos',
 	'podium.finish': 'Terminar',
 	'podium.wait': 'Pronto vuelven a la mesa para jugar otra vez.',
 
