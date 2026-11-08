@@ -43,7 +43,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Invite and share.**
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
-- **Relaunch:** how the player leaves this version for a newer one that's out (§ 4): the text of the button that does it, as a translation key, and the function it runs.
+- **Relaunch:** how the player leaves this version for a newer one that's out (§ 4.1): the text of the button that does it, as a translation key, and the function it runs.
   - On the web, it reloads the page.
   - In Discord, a reloaded page would never get Discord's ready signal, which it sends once per Activity. So it closes the Activity with the SDK's `close`, with a message in the player's language asking them to open it again.
 - **On-screen keyboard,** for the Steam Deck controller.
