@@ -1,5 +1,6 @@
 // Where the plaza view's camera looks: from the overview's angle, framed for the screen's shape,
-// moved off the overview only as far as keeps the player in view, and kept over the plaza.
+// moved off the overview only as far as keeps the player in view, below whatever covers the top of
+// the screen, and kept over the plaza.
 import { MathUtils } from 'three';
 import { BOUNDS } from '../nav/walkable';
 import { OVERVIEW, OVERVIEW_ASPECT } from '../overview';
@@ -20,16 +21,28 @@ export const MAX_FOV = 55;
 
 /**
  * How far from the middle of the screen the player may stand before the camera moves, as a share
- * of the way to its edge: across it, and up or down.
+ * of the way to its edge: across it, and up or down. Up and down, it's of the part of the screen
+ * that nothing covers.
  */
 export const SLACK = { across: 0.35, upDown: 0.5 } as const;
 
 /**
  * How far from the middle of the screen the player stands at most, as a share of the way to its
  * edge, even where keeping the view over the plaza would take them further: they stay whole on
- * screen, with room for the camera to catch up as they walk.
+ * screen, with room for the camera to catch up as they walk. Up and down, as SLACK.
  */
 export const KEEP = { across: 0.65, upDown: 0.8 } as const;
+
+/**
+ * The most of the screen's height, from its top, that the plaza view leaves to what covers it:
+ * however much is covered, it frames the player in the bottom 40%, where they still stand whole
+ * within the slack at the back of the plaza, on a screen of any shape. A screen covered further
+ * down, as for a moment while the plaza grows back from a table's strip, is too short to frame for.
+ */
+export const MAX_COVER = 0.6;
+
+/** The share of the screen's height, from its top, that the plaza view keeps the player below. */
+export const coverOf = (share: number): number => (share > 0 ? Math.min(MAX_COVER, share) : 0);
 
 /** How far past the walkable ground the camera shows at most, beside it and before it, in metres. */
 export const MARGIN = 1.5;
@@ -118,18 +131,29 @@ export function halfWidth(shot: Shot, aspect: number, toward = 0): number {
 }
 
 /**
- * Where the plaza view looks for the player at `player`, on a screen of `aspect`. It rests on the
- * overview, and moves only as far as keeps the player within the slack around the middle of the
- * screen. It's kept over the plaza: the screen's bottom edge and its sides, at the depth it looks
- * at, go no further than MARGIN past the walkable ground, and a screen wider than that shows it
- * whole. But the player comes first: they always stand within KEEP of the middle.
+ * Where the plaza view looks for the player at `player`, on a screen of `aspect` whose top `cover`
+ * of its height, as a share, something covers. It rests on the overview, and moves only as far as
+ * keeps the player within the slack around the middle of the part nothing covers. It's kept over
+ * the plaza: the screen's bottom edge and its sides, at the depth it looks at, go no further than
+ * MARGIN past the walkable ground, and a screen wider than that shows it whole. But the player
+ * comes first: they always stand within KEEP of that middle.
+ *
+ * A cover moves only where it looks, never how it frames: the covered part shows the plaza further
+ * back, behind what covers it.
  */
-export function followShot(player: Spot, aspect: number): Shot {
+export function followShot(player: Spot, aspect: number, cover = 0): Shot {
 	const framing = followFraming(aspect);
 	const p = toAxes(player);
-	/** Where it may look, toward the camera, to keep the player within `share` of the middle. */
+	// The part of the screen nothing covers, in screen units: its middle row, and its half height.
+	const covered = coverOf(cover);
+	const middle = -covered;
+	const halfHeight = 1 - covered;
+	/** Where it may look, toward the camera, to keep the player within `share` of that middle. */
 	const upDown = (share: number) =>
-		[p.toward - reachToward(framing, -share), p.toward - reachToward(framing, share)] as const;
+		[
+			p.toward - reachToward(framing, middle - share * halfHeight),
+			p.toward - reachToward(framing, middle + share * halfHeight),
+		] as const;
 	const rest = within(0, ...upDown(SLACK.upDown));
 	// The front edge is taken where the player stands across: the camera looks near there.
 	const overPlaza = Math.min(rest, frontAt(p.across) - reachToward(framing, -1));
