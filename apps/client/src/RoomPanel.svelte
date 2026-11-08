@@ -73,11 +73,11 @@
 				: '',
 	);
 
-	let fold = $state<HTMLButtonElement>();
 	// Folded away with the focus on a member, as B and Escape fold it, the focus goes to the fold
 	// rather than to nowhere.
 	const keepFocus = (shown: boolean) => (list: HTMLElement) => {
-		if (!shown && list.contains(document.activeElement)) fold?.focus();
+		if (shown || !list.contains(document.activeElement)) return;
+		document.querySelector<HTMLElement>(`[aria-controls="${list.id}"]`)?.focus();
 	};
 
 	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
@@ -94,7 +94,6 @@
 			<span class="code">{room.code}</span>
 		</h2>
 		<button
-			bind:this={fold}
 			type="button"
 			class="toggle"
 			aria-expanded={open.current}
