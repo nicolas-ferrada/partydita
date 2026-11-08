@@ -30,6 +30,41 @@ export interface ExternalLinks {
 	open(url: string): void;
 }
 
+/** The room of the Activity the app runs in, which everyone in that Activity shares. */
+export interface ActivityRoom {
+	/**
+	 * The Activity instance's id, which the server finds its room by. Settles once the platform is
+	 * ready, and rejects if it can't get there.
+	 */
+	instanceId(): Promise<string>;
+}
+
+/** A room to invite friends to: its code, and its link for a browser to open. */
+export interface RoomInvite {
+	readonly code: string;
+	readonly link: string;
+}
+
+/**
+ * How an invite went:
+ * - `dialog`: the platform's own invite dialog opened, where the player picks whom to invite.
+ * - `shared`: the system's share sheet shared the link.
+ * - `copied`: the link is on the clipboard, for the player to paste.
+ * - `cancelled`: the player closed the share sheet without sharing, which needs no message.
+ * - `failed`: the platform refused or couldn't, and the caller can show the room's code instead.
+ */
+export type InviteOutcome = 'dialog' | 'shared' | 'copied' | 'cancelled' | 'failed';
+
+/** Inviting friends to a room, the platform's own way. */
+export interface Invite {
+	/**
+	 * Invites friends to `room`, and settles with how it went. It never rejects: a refusal or a
+	 * failure settles as `failed`. A browser shares or copies only right after the player presses
+	 * something, so it's called straight from the press, with nothing awaited before it.
+	 */
+	toRoom(room: RoomInvite): Promise<InviteOutcome>;
+}
+
 /** How the player leaves this version of the app for a newer one that's out. */
 export interface Relaunch {
 	/** What the button that does it says, such as reloading or closing the app. */
@@ -63,7 +98,13 @@ export interface Platform {
 	 * whether a provider's sign-in takes the whole page there and back.
 	 */
 	readonly identity: Capability<Identity>;
-	readonly invite: Unavailable;
+	/**
+	 * The room of the Activity the app runs in, as inside a Discord Activity, where everyone in it
+	 * shares one room. Unavailable where the app runs in no Activity.
+	 */
+	readonly activityRoom: Capability<ActivityRoom>;
+	/** Inviting friends to a room: the platform's own dialog, a share sheet or a copied link. */
+	readonly invite: Capability<Invite>;
 	/**
 	 * Opening a page outside the app, such as the terms, where a link from the page can't, as from
 	 * Discord's Activity frame. Unavailable where a link opens in a new tab by itself.

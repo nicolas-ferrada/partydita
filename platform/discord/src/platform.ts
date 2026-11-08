@@ -5,6 +5,7 @@ import {
 	UNAVAILABLE,
 	type Authorization,
 	type Device,
+	type InviteOutcome,
 	type Platform,
 } from '@partydita/core';
 import { createThermalReports } from './thermal';
@@ -20,6 +21,8 @@ interface AuthorizeArgs {
 
 /** The part of the SDK this platform uses, so that tests can stand in for it. */
 interface Sdk {
+	/** The id of the Activity's instance, which the SDK reads as it starts. */
+	readonly instanceId: string;
 	ready(): Promise<void>;
 	subscribe(
 		event: 'THERMAL_STATE_UPDATE',
@@ -29,6 +32,7 @@ interface Sdk {
 	readonly commands: {
 		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
+		openInviteDialog(): Promise<unknown>;
 	};
 }
 
@@ -53,6 +57,10 @@ interface Discord {
 	authorize(): Promise<Authorization>;
 	/** Opens an absolute URL outside Discord. */
 	openExternalLink(url: string): void;
+	/** The id of the Activity's instance. */
+	readonly instanceId: string;
+	/** Opens Discord's invite dialog, and settles with how it went: it never rejects. */
+	invite(): Promise<InviteOutcome>;
 }
 
 export interface DiscordOptions {
@@ -72,6 +80,8 @@ const importSdk: LoadSdk = () => import('@discord/embedded-app-sdk');
 const OAUTH2_ERROR = 5000;
 
 const DECLINED: Authorization = { kind: 'declined' };
+
+const FAILED: InviteOutcome = 'failed';
 
 /**
  * The Discord platform. It returns at once and starts the SDK in the background: the first screen
@@ -105,7 +115,21 @@ export function createDiscordPlatform({
 			signIn: { available: true, authorize: () => started.then((discord) => discord.authorize()) },
 			redirect: UNAVAILABLE,
 		},
-		invite: UNAVAILABLE,
+		// Everyone in the same Activity instance shares its room.
+		activityRoom: {
+			available: true,
+			instanceId: () => started.then((discord) => discord.instanceId),
+		},
+		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
+		// code nor its link.
+		invite: {
+			available: true,
+			toRoom: () =>
+				started.then(
+					(discord) => discord.invite(),
+					() => FAILED,
+				),
+		},
 		// A link from the Activity's frame doesn't open: Discord opens it in the player's browser.
 		externalLinks: {
 			available: true,
@@ -155,7 +179,23 @@ async function start(
 			// The player may say no to leaving Discord, which needs nothing more.
 			sdk.commands.openExternalLink({ url }).catch(() => {});
 		},
+		instanceId: sdk.instanceId,
+		invite: () => openInviteDialog(sdk),
 	};
+}
+
+/**
+ * Opens Discord's invite dialog, which needs no scope. Discord refuses it in a DM or a group DM,
+ * and where the player may not create an invite to the channel: the caller shows the room's code
+ * then.
+ */
+async function openInviteDialog(sdk: Sdk): Promise<InviteOutcome> {
+	try {
+		await sdk.commands.openInviteDialog();
+		return 'dialog';
+	} catch {
+		return FAILED;
+	}
 }
 
 /**

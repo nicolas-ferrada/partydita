@@ -1,5 +1,6 @@
 // The web platform, created from what the browser offers.
 import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+import { createWebInvite } from './invite';
 import { createSignInRedirect } from './redirect';
 
 export function createWebPlatform(): Platform {
@@ -22,7 +23,9 @@ export function createWebPlatform(): Platform {
 			signIn: UNAVAILABLE,
 			redirect: { available: true, ...createSignInRedirect(() => window) },
 		},
-		invite: UNAVAILABLE,
+		// A browser runs in no Activity.
+		activityRoom: UNAVAILABLE,
+		invite: { available: true, ...createWebInvite(() => window.navigator) },
 		// A link opens in a new tab by itself.
 		externalLinks: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
