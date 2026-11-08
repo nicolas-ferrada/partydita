@@ -7,6 +7,7 @@
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
+import type { TableId } from '@partydita/plaza';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
@@ -15,6 +16,9 @@ import App from './App.svelte';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
 import { checkStayOnForeground } from './foreground';
+import { seatAtGames } from './gameHost/followSeats';
+import { GAMES } from './gameHost/registry';
+import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
 import { createMaintenance } from './maintenance';
@@ -26,6 +30,7 @@ import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomLinker } from './roomLinks';
+import { isMember } from './roomMembers';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
@@ -70,7 +75,7 @@ const session = createSession({
 // went reads the failure from start(). Until someone does, it isn't an unhandled one.
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
-const views = createViews(plazaCovered);
+const views = createViews(plazaCovered, gameSeatAt);
 const menu = createMenu();
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
@@ -160,7 +165,14 @@ const rooms = createRooms({
 });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
 // room. The 2D plaza lists them instead.
-const plazaRoom = createPlazaRoom({ rooms, timers: window, now: () => performance.now() });
+const plazaRoom = createPlazaRoom({
+	rooms,
+	timers: window,
+	now: () => performance.now(),
+	games: GAMES,
+});
+// As a game this app has starts, the player sits at its table, in their seat there.
+seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, and no member's menu.
 rooms.subscribe((state) => {
@@ -195,6 +207,15 @@ const signInWith: WebSignIn['signInWith'] | undefined =
 	webSignIn &&
 	((provider, start = {}) =>
 		webSignIn.signInWith(provider, startWithRoom(start, addressedRoom(rooms.state))));
+
+// The player's seat at `table`, where a game this app has runs there and they're one of the room's
+// members, for a table they sit at by themselves. A declaration, as the one below.
+function gameSeatAt(table: TableId): number | undefined {
+	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
+	const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
+	const seat = room && gameSeat(room.view, GAMES, room.you);
+	return seat?.table === table ? seat.seat : undefined;
+}
 
 // Whether something covers the plaza, the entry until the player has entered included: no table
 // opens then, whatever asks for it. A declaration, so that the views above can take it: they call

@@ -12,7 +12,9 @@ function fakePlaza() {
 		stats: () => ({ framesDrawn: 0, fps: 0, refreshRate: 60, tier: 'high', pixelRatio: 2 }),
 		start: () => void calls.push('start'),
 		stop: () => void calls.push('stop'),
-		sitAt: (table) => void calls.push(`sitAt ${table}`),
+		sitAt: (table, seat) =>
+			void calls.push(seat === undefined ? `sitAt ${table}` : `sitAt ${table} ${seat}`),
+		seatsFromLeft: () => [],
 		standUp: () => void calls.push('standUp'),
 		changeSeat: () => {},
 		onWalk: () => () => {},
@@ -50,9 +52,9 @@ function fakePlaza() {
 const uncovered = () => false;
 
 /** Views driving a fake plaza, with a handle to say whether something covers the plaza. */
-function setUp() {
+function setUp(seatFor?: (table: TableId) => number | undefined) {
 	let covered = false;
-	const views = createViews(() => covered);
+	const views = createViews(() => covered, seatFor);
 	const fake = fakePlaza();
 	const disconnect = views.connect(fake.plaza);
 	return { views, ...fake, disconnect, cover: (on: boolean) => void (covered = on) };
@@ -172,6 +174,48 @@ describe('createViews', () => {
 		views.sit('trivia');
 		views.back();
 		expect(calls).toEqual([]);
+	});
+
+	it('sits the player in their seat at a table where a game runs, and a free one elsewhere', () => {
+		const { views, calls, tap } = setUp((table) => (table === 'impostor' ? 4 : undefined));
+		tap('impostor');
+		views.back();
+		tap('trivia');
+		expect(calls).toEqual(['sitAt impostor 4', 'standUp', 'sitAt trivia']);
+	});
+
+	it("sits the player in their seat at a game's table from the plaza, whatever covers it", () => {
+		const { views, calls, cover } = setUp();
+		cover(true);
+		views.seatAt('impostor', 2);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: false });
+		expect(calls).toEqual(['sitAt impostor 2']);
+	});
+
+	it("takes the player from another table to the game's, the plaza staying as they left it", () => {
+		const { views, calls } = setUp();
+		views.sit('trivia');
+		views.setPlazaHidden(true);
+		views.seatAt('impostor', 0);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: true });
+		expect(calls).toEqual(['sitAt trivia', 'stop', 'sitAt impostor 0']);
+	});
+
+	it("moves the player at the game's table to their seat, the view staying", () => {
+		const { views, calls } = setUp();
+		views.seatAt('impostor', 0);
+		const { view } = views.state;
+		views.seatAt('impostor', 3);
+		expect(views.state.view).toBe(view);
+		expect(calls).toEqual(['sitAt impostor 0', 'sitAt impostor 3']);
+	});
+
+	it("sits the player in their seat once a plaza is drawn at a game's table", () => {
+		const views = createViews(uncovered, () => 1);
+		views.seatAt('impostor', 1);
+		const { plaza, calls } = fakePlaza();
+		views.connect(plaza);
+		expect(calls).toEqual(['sitAt impostor 1']);
 	});
 
 	it('tells its subscribers the state now and on every change, until they leave', () => {
