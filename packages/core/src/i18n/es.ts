@@ -140,6 +140,11 @@ export const es: Messages = {
 	'plaza.off': 'La plaza en 3D está apagada.',
 	'plaza.tooSlow': 'La plaza en 3D iba muy lenta en este dispositivo, así que se ocultó.',
 	'plaza.show': 'Mostrar la plaza en 3D',
+	'plaza.inRoom': 'En la sala',
+	'plaza.you': '{name} (tú)',
+	'plaza.atTable': 'En la mesa de {table}',
+	'plaza.about': 'En la plaza',
+	'plaza.away': 'Ausente',
 
 	'room.title': 'Juega con amigos',
 	'room.create': 'Crear una sala',
