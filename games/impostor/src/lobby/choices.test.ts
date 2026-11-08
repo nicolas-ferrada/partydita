@@ -1,4 +1,3 @@
-import { translator } from '@partydita/core';
 import {
 	IMPOSTOR_CATEGORIES,
 	IMPOSTOR_MIX,
@@ -23,7 +22,9 @@ import {
 	TURN_CHOICES,
 	VOTE_CHOICES,
 	withHeld,
-} from './impostorChoices';
+} from './choices';
+import { en } from '../texts/en';
+import { es } from '../texts/es';
 
 /** The Impostor's options as a room might hold them, defaults filled in. */
 const HELD: ImpostorOptions = {
@@ -54,15 +55,15 @@ describe('the Impostor’s presets', () => {
 });
 
 describe('the Impostor’s categories', () => {
-	it('each have a name of their own in the app, the mix included', () => {
+	it('each have a name of their own in the game, the mix included', () => {
 		const ids = [IMPOSTOR_MIX, ...Object.values(IMPOSTOR_CATEGORIES).flat()];
-		for (const id of ids) expect(categoryName(id), id).not.toBe('impostor.category.other');
+		for (const id of ids) expect(categoryName(id), id).not.toBe('category.other');
 		expect(new Set(ids.map(categoryName)).size).toBe(ids.length);
 	});
 
 	it('name one this app doesn’t know as another category', () => {
-		expect(categoryName('volcanoes')).toBe('impostor.category.other');
-		expect(categoryName('constructor')).toBe('impostor.category.other');
+		expect(categoryName('volcanoes')).toBe('category.other');
+		expect(categoryName('constructor')).toBe('category.other');
 	});
 
 	it('are listed by pack, as the API groups them', () => {
@@ -70,8 +71,8 @@ describe('the Impostor’s categories', () => {
 	});
 
 	it('name each one in the player’s language', () => {
-		expect(translator('en')(categoryName('fruits_vegetables'))).toBe('Fruits and vegetables');
-		expect(translator('es')(categoryName('fruits_vegetables'))).toBe('Frutas y verduras');
+		expect(en[categoryName('fruits_vegetables')]).toBe('Fruits and vegetables');
+		expect(es[categoryName('fruits_vegetables')]).toBe('Frutas y verduras');
 	});
 });
 
@@ -90,14 +91,14 @@ describe('the Impostor’s regional words', () => {
 
 	it('keep one this app doesn’t know as the room holds it', () => {
 		expect(regionPlayed('VE', 'es')).toBe('VE');
-		expect(regionName('VE', 'es')).toBe('impostor.region.other');
+		expect(regionName('VE', 'es')).toBe('region.other');
 	});
 
 	it('name the neutral ones by the room’s content language', () => {
-		expect(regionName(NEUTRAL_REGION, 'es')).toBe('impostor.region.neutralEs');
-		expect(regionName(NEUTRAL_REGION, 'en')).toBe('impostor.region.neutralEn');
-		expect(regionName('MX', 'es')).toBe('impostor.region.mx');
-		expect(regionName('constructor', 'es')).toBe('impostor.region.other');
+		expect(regionName(NEUTRAL_REGION, 'es')).toBe('region.neutralEs');
+		expect(regionName(NEUTRAL_REGION, 'en')).toBe('region.neutralEn');
+		expect(regionName('MX', 'es')).toBe('region.mx');
+		expect(regionName('constructor', 'es')).toBe('region.other');
 	});
 });
 

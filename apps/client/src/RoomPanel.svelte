@@ -16,6 +16,7 @@
 	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
 	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
+	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
 	import { Button, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -23,7 +24,6 @@
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf } from './lastResult';
 	import type { LastRoom } from './lastRoom';
-	import { createLobbyRequests } from './lobbyRequests';
 	import type { Menu } from './menu';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';

@@ -1,0 +1,264 @@
+// A game's lobby where it's launched from, with a second game, fake, that the client knows only
+// through the registry: its own lobby mounts with the room's lobby, its own texts and game-kit's,
+// sends the room's actions, follows the room, and goes as the place lets it go.
+import {
+	translator,
+	type ActionOutcome,
+	type Locale,
+	type RoomConnection,
+	type RoomConnectionState,
+	type RoomSnapshot,
+} from '@partydita/core';
+import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-kit';
+import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { lobbyLauncher, lobbySnapshot } from './lobby';
+import { gameAt, type GameRegistry, type ListedGame } from './registry';
+
+const SOL = 'p-sol';
+const LUNA = 'p-luna';
+const BOT = '@bot:1';
+
+const player = (id: string, name: string, platform = 'web'): RoomPlayer => ({
+	id,
+	name,
+	role: 'player',
+	platform,
+	avatar: null,
+	character: null,
+	level: platform === 'bot' ? null : 1,
+});
+
+/** The room as Luna's stay keeps it, Sol hosting, with a bot, and `extra` over it. */
+function roomWith(extra: Partial<RoomView> = {}): RoomSnapshot {
+	const view: RoomView = {
+		id: 'room-8c1f2e',
+		code: 'QX7P',
+		seq: 7,
+		step: 0,
+		hostId: SOL,
+		contentLocale: 'en',
+		players: [player(SOL, 'Sol'), player(LUNA, 'Luna'), player(BOT, 'Robotina', 'bot')],
+		selectedGame: { id: 'quiz', options: { rounds: 3 } },
+		game: null,
+		lastResult: null,
+		audience: { count: 0 },
+		bots: { max: 2, seats: 0, humansOnly: ['quiz'] },
+		...extra,
+	};
+	return { you: LUNA, seq: view.seq, view, private: null, online: [SOL, LUNA] };
+}
+
+// The fake game's own texts. The other language's are marked, not translated.
+const en = { title: 'Trivia night', waiting: 'Waiting for {name}' } as const;
+const es = { title: '[es] Trivia night', waiting: '[es] Waiting for {name}' };
+
+interface FakeLobby {
+	readonly target: HTMLElement;
+	readonly context: LobbyContext<typeof en>;
+	/** Each snapshot of the room's lobby it was given, in order. */
+	readonly seen: LobbySnapshot[];
+	unmounted: boolean;
+}
+
+/** A second game, as its folder's module would export it: a lobby of its own, and no screen here. */
+function fakeQuiz({ failing = false } = {}) {
+	const lobbies: FakeLobby[] = [];
+	const module: GameModule<typeof en> = {
+		id: 'quiz',
+		texts: { en, es },
+		mountLobby(target, context) {
+			if (failing) throw new Error('broken');
+			const lobby: FakeLobby = { target, context, seen: [], unmounted: false };
+			const stop = context.room.subscribe((now) => lobby.seen.push(now));
+			lobbies.push(lobby);
+			return {
+				unmount() {
+					stop();
+					lobby.unmounted = true;
+				},
+			};
+		},
+		mount() {
+			throw new Error('Not played in this test');
+		},
+	};
+	return { module, lobbies };
+}
+
+/** The registry with the fake game in it, launched from the trivia table: all the client learns of it. */
+function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
+	return {
+		quiz: { load, table: 'trivia', available },
+	};
+}
+
+/** A stay that the test moves from one state to the next, and that records the actions it sends. */
+function fakeStay(room: RoomSnapshot = roomWith()) {
+	let state: RoomConnectionState = { phase: 'in', room };
+	const runs = new Set<(state: RoomConnectionState) => void>();
+	const acted: Action<string>[] = [];
+	const done: ActionOutcome = { ok: true, answer: { t: 'ack', cid: 'cid-1' } };
+	const connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'> = {
+		subscribe(run) {
+			const entry = (now: RoomConnectionState): void => run(now);
+			runs.add(entry);
+			entry(state);
+			return () => void runs.delete(entry);
+		},
+		get state() {
+			return state;
+		},
+		act(action) {
+			acted.push(action);
+			return Promise.resolve(done);
+		},
+	};
+	return {
+		connection,
+		acted,
+		done,
+		set(next: RoomConnectionState) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+/** Lets what the launcher awaits settle. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function setUp({ failing = false, loads = (module: GameModule) => Promise.resolve(module) } = {}) {
+	const quiz = fakeQuiz({ failing });
+	let locale: Locale = 'en';
+	const reported: unknown[] = [];
+	const registry = registryWith(() => loads(quiz.module));
+	const game = gameAt(registry, 'trivia') as ListedGame;
+	const stay = fakeStay();
+	const launch = lobbyLauncher({ locale: () => locale, report: (error) => reported.push(error) });
+	return {
+		quiz,
+		game,
+		stay,
+		reported,
+		launched: launch(game, stay.connection),
+		setLocale: (next: Locale) => (locale = next),
+	};
+}
+
+/** Where the place draws the lobby: the game draws in it, and the launcher only hands it on. */
+const target = (): HTMLElement => ({}) as HTMLElement;
+
+describe('the room’s lobby, as a game’s lobby draws it', () => {
+	it('says who’s in the room, who hosts, the game picked, its options and the words’ language', () => {
+		const lobby = lobbySnapshot(roomWith(), 'quiz');
+		expect(lobby.selected).toEqual({ id: 'quiz', options: { rounds: 3 } });
+		expect(lobby.contentLocale).toBe('en');
+		expect(lobby.members.map(({ name, host, you, bot }) => [name, host, you, bot])).toEqual([
+			['Sol', true, false, false],
+			['Luna', false, true, false],
+			['Robotina', false, false, true],
+		]);
+	});
+
+	it('says whether one more bot fits, and whether bots play this game or watch it', () => {
+		expect(lobbySnapshot(roomWith(), 'quiz').bots).toEqual({ more: true, watch: true });
+		expect(lobbySnapshot(roomWith(), 'rate').bots).toEqual({ more: true, watch: false });
+		const full = roomWith({ bots: { max: 1, seats: 0, humansOnly: [] } });
+		expect(lobbySnapshot(full, 'quiz').bots).toEqual({ more: false, watch: false });
+	});
+
+	it('has no bots to change while the room tells none, as during a game', () => {
+		const { bots, ...during } = roomWith().view;
+		expect(bots).toBeDefined();
+		expect(lobbySnapshot({ ...roomWith(), view: during }, 'quiz').bots).toBeNull();
+	});
+});
+
+describe('a game’s lobby where it’s launched from', () => {
+	it('mounts a game the client knows only through the registry, with its own lobby', async () => {
+		const { quiz, game, launched } = setUp();
+		expect(game.id).toBe('quiz');
+		expect(launched.state).toBe('loading');
+		const where = target();
+		launched.attach(where);
+		await settled();
+		expect(launched.state).toBe('shown');
+		expect(quiz.lobbies).toHaveLength(1);
+		const [lobby] = quiz.lobbies;
+		expect(lobby?.target).toBe(where);
+		expect(lobby?.seen).toEqual([lobbySnapshot(roomWith(), 'quiz')]);
+	});
+
+	it('gives it its own texts and game-kit’s, in the language on screen as it switches', async () => {
+		const { quiz, launched, setLocale } = setUp();
+		launched.attach(target());
+		await settled();
+		const { t, kit } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		expect(t('waiting', { name: 'Sol' })).toBe('Waiting for Sol');
+		expect(kit('lobby.players')).toBe(translator('en')('lobby.players'));
+		setLocale('es');
+		expect(t('title')).toBe('[es] Trivia night');
+		expect(kit('lobby.players')).toBe(translator('es')('lobby.players'));
+	});
+
+	it('sends its actions to the room, and gives it how they went', async () => {
+		const { quiz, stay, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		const pick = selectGame('quiz');
+		await expect(quiz.lobbies[0]?.context.act(pick)).resolves.toBe(stay.done);
+		expect(stay.acted).toEqual([pick]);
+	});
+
+	it('follows the room, and keeps it as it last was while the room opens again', async () => {
+		const { quiz, stay, launched } = setUp();
+		launched.attach(target());
+		await settled();
+		const picked = roomWith({ seq: 8, selectedGame: { id: 'quiz', options: { rounds: 5 } } });
+		stay.set({ phase: 'in', room: picked });
+		stay.set({ phase: 'reconnecting', room: picked });
+		stay.set({ phase: 'connecting' });
+		const seen = quiz.lobbies[0]?.seen ?? [];
+		expect(seen.map((lobby) => lobby.selected)).toEqual([
+			{ id: 'quiz', options: { rounds: 3 } },
+			{ id: 'quiz', options: { rounds: 5 } },
+		]);
+	});
+
+	it('takes it away as the place lets it go, and gives it nothing more', async () => {
+		const { quiz, stay, launched } = setUp();
+		const detach = launched.attach(target());
+		await settled();
+		detach();
+		stay.set({ phase: 'in', room: roomWith({ seq: 8 }) });
+		expect(quiz.lobbies[0]?.unmounted).toBe(true);
+		expect(quiz.lobbies[0]?.seen).toHaveLength(1);
+	});
+
+	it('loads the game only once a place shows it, and again on "Try again" after it failed', async () => {
+		let attempts = 0;
+		const { quiz, launched } = setUp({
+			loads: (module) =>
+				++attempts === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(module),
+		});
+		await settled();
+		expect(attempts).toBe(0);
+		launched.attach(target());
+		await settled();
+		expect(launched.state).toBe('failed');
+		launched.retry();
+		expect(launched.state).toBe('loading');
+		await settled();
+		expect(launched.state).toBe('shown');
+		expect(quiz.lobbies).toHaveLength(1);
+	});
+
+	it('says a lobby that failed to mount failed, and reports why', async () => {
+		const { launched, reported } = setUp({ failing: true });
+		launched.attach(target());
+		await settled();
+		expect(launched.state).toBe('failed');
+		expect(reported).toEqual([new Error('broken')]);
+	});
+});

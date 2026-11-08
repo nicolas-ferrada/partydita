@@ -180,6 +180,7 @@ function fakeGame() {
 			en: { greeting: 'Hello, {name}', points: '{points} points' },
 			es: { greeting: '[es] Hello, {name}', points: '[es] {points} points' },
 		},
+		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
 			mounts.push({ target: target as unknown as FakeElement, context });
 			return {
@@ -248,6 +249,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		impostor: {
 			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
 			table: 'impostor',
+			available: true,
 		},
 	};
 	const rooms = fakeRooms();
@@ -696,6 +698,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				table: 'impostor',
+				available: true,
 				load: () =>
 					Promise.resolve({
 						...game.module,
@@ -718,6 +721,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				table: 'impostor',
+				available: true,
 				load: () =>
 					Promise.resolve({
 						...game.module,

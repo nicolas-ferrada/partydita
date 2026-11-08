@@ -1,14 +1,17 @@
 // What a lobby asks the room for its next game: the game and its options, the language of its
-// words, the bots and the start. The asks go one at a time, in order, each built only as its turn
-// comes, so that one changing an option starts from the options the room holds by then, the one
-// before included. The room decides: a refusal says why from its code, and an ask with no answer may
-// be sent again, which the room never does twice.
-import type { ActionOutcome, MessageKey } from '@partydita/core';
+// words, the bots and the start, as every game's lobby asks it, and the room's panel too, which
+// takes bots out. The asks go one at a time, in order, each built only as its turn comes, so that
+// one changing an option starts from the options the room holds by then, the one before included.
+// The room decides: a refusal says why from its code, and an ask with no answer may be sent again,
+// which the room never does twice. It stands alone, so that the app's own screens use it without
+// loading any of game-kit's components with them.
+import type { ActionOutcome } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
+import type { KitKey } from './texts';
 
 /** Why an ask didn't go through, as the lobby says it. */
 export type LobbyRefusal = Extract<
-	MessageKey,
+	KitKey,
 	| 'lobby.notHost'
 	| 'lobby.inGame'
 	| 'lobby.unknownGame'

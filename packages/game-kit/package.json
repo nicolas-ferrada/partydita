@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./lobbyRequests": "./src/lobbyRequests.ts",
 		"./standings": "./src/standings.ts"
 	},
 	"scripts": {

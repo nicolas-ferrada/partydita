@@ -44,8 +44,10 @@
 	import { hasEntry, showsEntry } from './entry';
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
+	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
+	import { gameAt, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -105,6 +107,8 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		games,
+		launchLobby,
 		host,
 		portraits,
 		openPage,
@@ -159,6 +163,10 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** The games this app has, and the plaza's tables they're launched from. */
+		games: GameRegistry;
+		/** Launches a game's lobby where it's launched from, for a stay in a room. */
+		launchLobby: LobbyLauncher;
 		/** The game running in the room, mounted under the strip while it's one this app has. */
 		host: GameHost;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
@@ -685,8 +693,10 @@
 	{#if panelTable && !gameShown}
 		<TablePanel
 			table={panelTable}
+			game={gameAt(games, panelTable)}
 			{i18n}
 			connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+			launch={launchLobby}
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
