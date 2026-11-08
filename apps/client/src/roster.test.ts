@@ -47,14 +47,26 @@ describe('rosterOf', () => {
 			cata: { kind: 'standing', at: { x: 1, z: 1 } },
 		};
 		expect(rosterOf(ROOM, (id) => walks[id])).toEqual([
-			{ id: 'ana', name: 'Ana', away: false, you: false, table: 'trivia' },
-			{ id: 'beto', name: 'Beto', away: false, you: true, table: 'tutti' },
-			{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+			{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'trivia' },
+			{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: 'tutti' },
+			{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
 		]);
 	});
 
 	it('lists nobody in no room', () => {
 		expect(rosterOf(undefined, () => undefined)).toEqual([]);
+	});
+
+	it('says who only watches the game running as the room’s panel does', () => {
+		const quiz = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		const cata = { ...player('cata', 'Cata'), role: 'spectator' as const };
+		const players = [player('ana', 'Ana'), player('beto', 'Beto'), cata];
+		const room = { ...ROOM, view: { ...ROOM.view, players, game: quiz } };
+		const roster = rosterOf(room, () => undefined);
+		expect(roster.map((entry) => entry.watching)).toEqual([false, false, true]);
+		expect(roster.map((entry) => entry.watching)).toEqual(
+			membersOf(room).map((member) => member.watching),
+		);
 	});
 
 	it('says who’s away as the room’s panel does: a bot never is, since only people connect', () => {
@@ -76,10 +88,11 @@ describe('sameRoster', () => {
 		expect(sameRoster(roster, rosterOf(ROOM, noWalks))).toBe(true);
 	});
 
-	it('tells a member who sat down, went away, was renamed or left, and a new order', () => {
+	it('tells a member who sat down, went away, watches, was renamed or left, and a new order', () => {
 		const changes: Roster[] = [
 			[{ ...ana, table: 'trivia' }, beto, cata],
 			[ana, { ...beto, away: true }, cata],
+			[ana, beto, { ...cata, watching: true }],
 			[ana, beto, { ...cata, name: 'Caro' }],
 			[ana, beto],
 			[cata, beto, ana],

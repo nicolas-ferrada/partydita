@@ -2,7 +2,7 @@
 	// The 2D plaza, where the 3D one doesn't show: in its dusk colors and under its papel picado, the
 	// plaza's name, a note on why it's flat with the way back to 3D where there is one, its tables
 	// as big buttons that sit at them, and, in a room, who's there and where each one is, so that
-	// nobody the 3D plaza would draw is missing here.
+	// nobody the 3D plaza would draw is missing here, with the game running and who only watches it.
 
 	/**
 	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was
@@ -16,6 +16,7 @@
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
 	import type { Roster } from './roster';
+	import type { GameName } from './runningGame';
 	import { TABLE_NAMES, TABLES } from './tables';
 
 	let {
@@ -23,6 +24,7 @@
 		bar,
 		why,
 		members,
+		game,
 		onSit,
 		onShow,
 	}: {
@@ -32,6 +34,8 @@
 		why: Flat;
 		/** Who's in the room, in its order, and where each one is: none in no room. */
 		members: Roster;
+		/** The game running in the room, if any. */
+		game?: GameName | undefined;
 		onSit: (table: TableId) => void;
 		/** Brings the 3D plaza back, where it can come back. */
 		onShow?: (() => void) | undefined;
@@ -72,6 +76,9 @@
 		</ul>
 		{#if members.length > 0}
 			<h2 id="{id}-members">{i18n.t('plaza.inRoom')}</h2>
+			{#if game}
+				<p class="game">{i18n.t('plaza.gameOn', { game: i18n.t(game) })}</p>
+			{/if}
 			<ul class="members" aria-labelledby="{id}-members">
 				{#each members as member (member.id)}
 					<li class={{ away: member.away }}>
@@ -83,6 +90,9 @@
 								? i18n.t('plaza.atTable', { table: i18n.t(TABLE_NAMES[member.table]) })
 								: i18n.t('plaza.about')}
 						</span>
+						{#if member.watching}
+							<span class="state">{i18n.t('plaza.watching')}</span>
+						{/if}
 						{#if member.away}
 							<span class="state">{i18n.t('plaza.away')}</span>
 						{/if}
@@ -205,6 +215,10 @@
 	h2 {
 		margin-top: 20px;
 		font-size: 1.25rem;
+	}
+
+	.game {
+		font-weight: 600;
 	}
 
 	/* Two by two, whatever the screen. */

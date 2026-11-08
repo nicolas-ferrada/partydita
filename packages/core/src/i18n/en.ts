@@ -176,6 +176,9 @@ export const en = {
 	'plaza.atTable': 'At the {table} table',
 	'plaza.about': 'In the plaza',
 	'plaza.away': 'Away',
+	// While a game runs: which one, and who only watches it.
+	'plaza.gameOn': 'Now playing: {game}',
+	'plaza.watching': 'Watching',
 
 	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
 	// the room of the activity the app runs in, each with what its button says while it's on its
@@ -220,12 +223,18 @@ export const en = {
 	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
 	'room.profileNotShown': 'Your new nickname or avatar didn’t reach the room.',
 	'room.nameBlocked': 'This room can’t show that nickname.',
+	// While a game runs: which one, and, to a player who only watches it, that the game lets them in.
+	'room.gameOn': 'Now playing: {game}',
+	'room.youWatch': 'You’re watching. You’ll join when the game lets you in.',
+	// To a newcomer the room put in its audience instead.
+	'room.full': 'This room is full, so you can’t join it right now.',
 
 	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
 	// the host's role, removing them or blocking them, each asked first, and why the room refused.
 	'member.you': 'You',
 	'member.host': 'Host',
 	'member.away': 'Away',
+	'member.watching': 'Watching',
 	'member.close': 'Close',
 	'member.cancel': 'Cancel',
 	'member.makeHost': 'Make host',
@@ -267,6 +276,18 @@ export const en = {
 	'table.back': 'Back to the plaza',
 	'table.hidePlaza': 'Hide plaza',
 	'table.showPlaza': 'Show plaza',
+
+	// The games, by name, and one this app doesn't know yet, as a sentence names it.
+	'game.shuffle': 'Zapping',
+	'game.impostor': 'Impostor',
+	'game.tuttiFrutti': 'Tutti Frutti',
+	'game.rate': 'Rate Them',
+	'game.dilemma': 'Tough Call',
+	'game.hiddenWord': 'Hidden Word',
+	'game.quiz': 'Trivia',
+	'game.twentyOne': '21',
+	'game.awards': 'Tonight’s Awards',
+	'game.unknown': 'a game',
 
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',
