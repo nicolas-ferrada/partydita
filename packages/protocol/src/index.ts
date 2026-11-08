@@ -83,6 +83,14 @@ export {
 export { noContent, type ApiRequest, type SessionUse } from './request';
 export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
 export {
+	ACTION_TIMEOUT_MS,
+	HEARTBEAT_ANSWER_MS,
+	HEARTBEAT_INTERVAL_MS,
+	OPENING_STEP_MS,
+	OVERDUE_NUDGE,
+	RECONNECT_BACKOFF,
+} from './roomTiming';
+export {
 	ACTIVITY_ROOM_ERROR_CODES,
 	CREATE_ROOM_ERROR_CODES,
 	createRoom,
@@ -130,6 +138,15 @@ export {
 	type GuestErrorCode,
 	type GuestRequest,
 } from './signIn';
+export {
+	CLOSE_CODES,
+	reconnectsAfterClose,
+	reconnectsAfterError,
+	SOCKET_ERROR_CODES,
+	type CloseCode,
+	type CodeOutcome,
+	type SocketErrorCode,
+} from './socketCodes';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	HANDOFF_ERROR_CODES,
