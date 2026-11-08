@@ -12,6 +12,7 @@ export {
 export type { MessageKey, Messages } from './i18n/messages';
 export { saveLocale, savedLocale } from './i18n/preference';
 export { localeName, translator, type Translate, type TranslateArgs } from './i18n/translate';
+export { identityStorage, type ErasableStore, type Identity } from './identity';
 export type { Device, Lifecycle, Platform, PreferenceStorage } from './platform';
 export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
