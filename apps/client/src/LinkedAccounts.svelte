@@ -2,9 +2,10 @@
 	// The accounts a player signs in with, on the account screen. A guest has none, and signs in
 	// with a provider, which keeps everything. An account lists each linked one, links a provider it
 	// doesn't have, and unlinks one while another stays, once the player confirms what that means:
-	// for Discord, that its Activity would create a new account. Linking and signing in send the
-	// whole page to the provider, and come back to this screen. Where the page can't leave, the
-	// linked accounts are only listed. Why a press couldn't, or why the sign-in that came back
+	// for Discord, that its Activity would create a new account. "Cancel", Escape and B cancel that
+	// confirmation, and only it, but not while the unlinking is on its way. Linking and signing in
+	// send the whole page to the provider, and come back to this screen. Where the page can't leave,
+	// the linked accounts are only listed. Why a press couldn't, or why the sign-in that came back
 	// failed, shows under them, with "Try again" where picking up its session may still work.
 	import type { Failure, Session } from '@partydita/core';
 	import type { Me, OAuthStart, Provider, WebSignInProvider } from '@partydita/protocol';
@@ -23,6 +24,7 @@
 		signInWith,
 		signInFailure,
 		pickUpAgain,
+		claimBack,
 		onAccountsChanged,
 		onMaintenance,
 	}: {
@@ -37,6 +39,8 @@
 		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
 		/** That "Try again": picks up the session the sign-in left once more. */
 		pickUpAgain: (() => Promise<void>) | undefined;
+		/** Takes Back (Escape, B) while it asks to confirm, until the function it returns. */
+		claimBack: (onBack: () => void) => () => void;
 		/** The linked accounts changed, or may have: one was unlinked, or the list was out of date. */
 		onAccountsChanged: () => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -126,9 +130,10 @@
 	};
 
 	// Asking to confirm: the focus goes to "Cancel", so that a press meant for something else never
-	// unlinks.
-	const focusCancel = (confirmation: HTMLElement) => {
+	// unlinks, and Back cancels the confirmation rather than close the screen, until it's gone.
+	const asking = (provider: Provider) => (confirmation: HTMLElement) => {
 		confirmation.querySelector<HTMLElement>('.cancel button')?.focus();
+		return claimBack(() => cancel(provider));
 	};
 
 	// The browser may keep the page as it was and show it again as the player comes back from the
@@ -179,7 +184,12 @@
 					</div>
 					{#if row.unlink && confirming === row.provider}
 						{@const provider = row.provider}
-						<div class="confirm" role="group" aria-labelledby="{id}-confirm" {@attach focusCancel}>
+						<div
+							class="confirm"
+							role="group"
+							aria-labelledby="{id}-confirm"
+							{@attach asking(provider)}
+						>
 							<p id="{id}-confirm">
 								{i18n.t('account.unlinkConfirm', { provider: providerName(provider) })}
 								{#if provider === 'discord'}
