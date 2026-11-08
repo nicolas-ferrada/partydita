@@ -85,11 +85,13 @@
 	}
 
 	/* The words, over the lower third the camera leaves clear, above "Skip". Taps go through them to
-	   the screen under them. */
+	   the screen under them. They're sized by the screen's height as well as its width, so that on a
+	   phone turned sideways, with "Skip" under them, they still take no more than its lower third:
+	   sized by the width alone, they'd rise over whom the camera moved in on. */
 	.words {
 		position: absolute;
 		right: 16px;
-		bottom: calc(72px + env(safe-area-inset-bottom));
+		bottom: calc(clamp(52px, 10vh, 72px) + env(safe-area-inset-bottom));
 		left: 16px;
 		display: flex;
 		flex-direction: column;
@@ -107,13 +109,13 @@
 	}
 
 	.title {
-		font-size: clamp(1.5rem, 6vw, 2.5rem);
+		font-size: clamp(1.25rem, min(6vw, 6vh), 2.5rem);
 		font-weight: 800;
 		line-height: 1.15;
 	}
 
 	.detail {
-		font-size: clamp(1.0625rem, 3.5vw, 1.375rem);
+		font-size: clamp(1.0625rem, min(3.5vw, 4vh), 1.375rem);
 		font-weight: 700;
 	}
 
