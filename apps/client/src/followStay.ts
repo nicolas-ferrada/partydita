@@ -1,0 +1,39 @@
+// Where the stay the player is in stands, as its room's connection says, followed from one stay to
+// the next.
+import type { RoomConnection, RoomConnectionState } from '@partydita/core';
+import type { Rooms } from './rooms';
+
+/**
+ * Calls `run` with where the stay stands now and on every change, and with undefined in no room.
+ * Returns the function that stops it.
+ */
+export function followStay(
+	rooms: Pick<Rooms, 'subscribe'>,
+	run: (state: RoomConnectionState | undefined) => void,
+): () => void {
+	// Null until the first stay, or none, is told.
+	let connection: RoomConnection | undefined | null = null;
+	let unfollow: (() => void) | undefined;
+	const stopRooms = rooms.subscribe((state) => {
+		const next = state.kind === 'room' ? state.connection : undefined;
+		if (next === connection) return;
+		unfollow?.();
+		unfollow = undefined;
+		connection = next;
+		if (next === undefined) {
+			run(undefined);
+			return;
+		}
+		// A stay that ends as its connection tells a change, as when the host takes the player out,
+		// may still be told it after: its subscribers are called from a copy.
+		unfollow = next.subscribe((now) => {
+			if (connection === next) run(now);
+		});
+	});
+	return () => {
+		stopRooms();
+		unfollow?.();
+		unfollow = undefined;
+		connection = undefined;
+	};
+}

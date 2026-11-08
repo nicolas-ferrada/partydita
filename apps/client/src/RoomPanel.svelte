@@ -4,11 +4,13 @@
 	// room, which the player folds away and brings back: each member in the room's order, with their
 	// avatar, their name, and whether they host it, are away or are the player, as the room's view and
 	// who's online say on every change. Another person's row opens their menu. Until the room lets
-	// the player in, it says they're getting in. An invite says when it copied the room's link, and
-	// shows the code to tell when it couldn't. A nickname or avatar the room didn't take says so,
-	// with "Try again" where that can work. A screen reader reads each of them as it changes, and who
-	// the host is, as it changes too.
-	import type { InviteOutcome, RoomConnection } from '@partydita/core';
+	// the player in, it says they're getting in. A stay that's over, and won't open the room again by
+	// itself, says why, with "Play here" where another tab or device took over, or "Try again", and
+	// the room as it last was. An invite says when it copied the room's link, and shows the code to
+	// tell when it couldn't. A nickname or avatar the room didn't take says so, with "Try again" where
+	// that can work. A screen reader reads each of them as it changes, and who the host is, as it
+	// changes too.
+	import type { InviteOutcome, RoomConnection, RoomSnapshot } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
@@ -17,6 +19,7 @@
 	import type { Menu } from './menu';
 	import { membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
+	import { stayEnd } from './rooms';
 
 	let {
 		i18n,
@@ -52,7 +55,18 @@
 	const open = $derived(fromStore(unfolded));
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
-	const snapshot = $derived('room' in stay.current ? stay.current.room : undefined);
+	// The room as it last was, kept once the stay is over and while it opens again, so that the panel
+	// doesn't empty under what it says.
+	let last: { readonly of: RoomConnection; readonly room: RoomSnapshot } | undefined;
+	const snapshot = $derived.by(() => {
+		if ('room' in stay.current) last = { of: connection, room: stay.current.room };
+		return last?.of === connection ? last.room : undefined;
+	});
+	// Why the stay is over, where the panel says it, with the press that opens the room again.
+	const stopped = $derived.by(() => {
+		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;
+		return outcome?.kind === 'stopped' ? outcome : undefined;
+	});
 	const members = $derived(snapshot ? membersOf(snapshot) : []);
 	const host = $derived(members.find((member) => member.host));
 	const hostText = $derived(
@@ -126,6 +140,12 @@
 	</p>
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 	<p class="hidden" role="status">{hostText}</p>
+	{#if stopped}
+		<div class="note" role="alert">
+			<p>{i18n.t(stopped.text)}</p>
+			<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
+		</div>
+	{/if}
 	<ul
 		id="{id}-members"
 		class="members"
