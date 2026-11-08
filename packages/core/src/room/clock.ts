@@ -18,6 +18,8 @@ export interface ServerClockOptions {
 	readonly newCid: () => string;
 	/** Sends a ping with its id on the socket, and says whether it could. */
 	readonly ping: (cid: string) => boolean;
+	/** The estimate changed, as a `welcome` or a `pong` can change it. */
+	readonly changed: () => void;
 }
 
 export interface EstimatedClock extends ServerClock {
@@ -40,7 +42,12 @@ export function median(values: readonly number[]): number {
  * through the round trip, and the estimate is the median of this `welcome`'s. Until the first
  * comes back, the `welcome`'s own time stands in, late by however long it took to arrive.
  */
-export function createServerClock({ now, newCid, ping }: ServerClockOptions): EstimatedClock {
+export function createServerClock({
+	now,
+	newCid,
+	ping,
+	changed,
+}: ServerClockOptions): EstimatedClock {
 	// The server's time minus `now`.
 	let offset: number | undefined;
 	let estimates: number[] = [];
@@ -53,20 +60,26 @@ export function createServerClock({ now, newCid, ping }: ServerClockOptions): Es
 		if (!ping(cid)) out = undefined;
 	};
 
+	const estimate = (value: number): void => {
+		if (value === offset) return;
+		offset = value;
+		changed();
+	};
+
 	return {
 		now() {
 			return offset === undefined ? null : now() + offset;
 		},
 		welcomed(serverTime) {
-			offset = serverTime - now();
 			estimates = [];
+			estimate(serverTime - now());
 			next();
 		},
 		heard(pong) {
 			if (out?.cid !== pong.cid) return;
 			estimates.push(pong.now - (out.at + now()) / 2);
 			out = undefined;
-			offset = median(estimates);
+			estimate(median(estimates));
 			if (estimates.length < CLOCK_PINGS) next();
 		},
 	};
