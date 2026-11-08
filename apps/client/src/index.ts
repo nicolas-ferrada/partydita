@@ -48,6 +48,7 @@ import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
+import { followStripSide } from './stripSide';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnReconnect } from './version/onReconnect';
@@ -87,6 +88,9 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt);
+// At a table, the strip goes along the side of a wide screen and along the top of a narrow one, and
+// moves between them as the page changes shape.
+const stripSide = followStripSide(window);
 const menu = createMenu();
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
@@ -315,6 +319,7 @@ mount(App, {
 		}),
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
 		views,
+		stripSide,
 		graphics,
 		menu,
 		account,
