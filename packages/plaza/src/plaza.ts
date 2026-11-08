@@ -2,8 +2,11 @@
 // player's walking and the walk it tells, the room's members and their names, the loop that draws
 // it and the quality it draws at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
+import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
+import { designFor } from './avatars/character';
+import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
@@ -71,6 +74,14 @@ export interface PlazaOptions {
 	readonly quality?: QualitySetting;
 }
 
+/** Who the player is, for how the plaza draws them. */
+export interface PlazaPlayer {
+	/** Their id, which gives them a character until they choose one. */
+	readonly id: string;
+	/** The character they chose, or null. */
+	readonly character: Character | null;
+}
+
 export interface PlazaStats {
 	/** Frames drawn since the plaza was created. */
 	readonly framesDrawn: number;
@@ -125,11 +136,17 @@ export interface Plaza {
 	 */
 	onWalk(listener: (walk: Walk) => void): () => void;
 	/**
-	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, and
-	 * whether they're away, which dims them and holds them still where they were, until a walk that
-	 * came meanwhile is played once they're back. Their look comes from their id, so the same player
-	 * looks the same on every screen. A new member shows once placed, by their first walk, or at the
-	 * plaza's entrance on the next frame drawn without one.
+	 * Draws the player in the character they chose, or until they choose, in the one their id gives
+	 * them, as every screen draws them; with null, as before anyone signs in, in the default look. A
+	 * new look shows where they are, as they move.
+	 */
+	setPlayer(player: PlazaPlayer | null): void;
+	/**
+	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, whether
+	 * they're away, which dims them and holds them still where they were, until a walk that came
+	 * meanwhile is played once they're back, and the character they chose. Until they choose, their
+	 * id gives them one, so the same player looks the same on every screen. A new member shows once
+	 * placed, by their first walk, or at the plaza's entrance on the next frame drawn without one.
 	 */
 	setMember(id: string, member: PlazaMember): void;
 	/**
@@ -497,6 +514,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				listener(report.now());
 				return walks.add(listener);
 			},
+			setPlayer: (who) =>
+				avatars.redress(LOCAL_PLAYER, who ? designFor(who.id, who.character) : PLAYER),
 			setMember: (id, member) => members.set(id, member),
 			moveMember: (id, walk, since) => members.move(id, walk, since),
 			removeMember: (id) => members.remove(id),

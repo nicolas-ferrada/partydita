@@ -1,0 +1,117 @@
+// The 3D characters players choose, as the plaza draws them: each name's color or accessory, the
+// design a player wears, and the character their id gives them until they choose one. It brings no
+// Three.js, so a screen without the plaza can draw the same choices with the same colors.
+import {
+	CHARACTER_ACCESSORIES,
+	CHARACTER_BODIES,
+	type Character,
+	type CharacterAccent,
+	type CharacterAccessory,
+	type CharacterBody,
+} from '@partydita/protocol';
+import { P } from '../kit/palette';
+import { createRandom, pick, seedFrom, type Random } from '../random';
+import { MOODS_PICKED, type Accessory, type Design } from './design';
+
+/** Each body's color. */
+export const BODY_COLORS: Readonly<Record<CharacterBody, string>> = {
+	pink: P.pink,
+	orange: P.orange,
+	yellow: P.yellow,
+	mint: P.mint,
+	sky: P.sky,
+	lilac: P.lilac,
+	coral: '#FF6B6B',
+	blue: '#3A86FF',
+	lime: '#9BE15D',
+	teal: '#2EC4B6',
+};
+
+/** Each accessory's color, from which its other colors derive. */
+export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
+	pink: P.pink,
+	yellow: P.yellow,
+	mint: P.mint,
+	sky: P.sky,
+	orange: P.orange,
+	lilac: P.lilac,
+	white: '#FFFFFF',
+	dark: P.dark,
+};
+
+/** The accessory each name draws, or none. */
+export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>> = {
+	none: null,
+	beanie: 'beanie',
+	cap: 'cap',
+	tophat: 'tophat',
+	straw: 'straw',
+	headphones: 'headphones',
+	scarf: 'scarf',
+	bow: 'bow',
+	flower: 'flower',
+	glasses: 'glasses',
+	crown: 'crown',
+};
+
+/** An id always gives one accessory. */
+const WORN = CHARACTER_ACCESSORIES.filter((accessory) => accessory !== 'none');
+/** An id gives one of the bright accents, never white or dark. */
+const BRIGHT_ACCENTS: readonly CharacterAccent[] = [
+	'pink',
+	'yellow',
+	'mint',
+	'sky',
+	'orange',
+	'lilac',
+];
+
+/** What a player's id gives them: a character, and the mood and the gaze they always have. */
+interface Seeded {
+	readonly character: Character;
+	readonly mood: Design['mood'];
+	readonly look: Design['look'];
+}
+
+/** Picked by a chance seeded with the id, so the same id gives the same on every device. */
+function seeded(id: string): Seeded {
+	const random: Random = createRandom(seedFrom(id));
+	// In the order the plaza has always picked them, so an id keeps its accessory, mood and gaze.
+	const looksAside = random() < 0.3;
+	const character: Character = {
+		body: pick(random, CHARACTER_BODIES),
+		accessory: pick(random, WORN),
+		accent: pick(random, BRIGHT_ACCENTS),
+	};
+	const mood = pick(random, MOODS_PICKED);
+	const look = looksAside ? (random() < 0.5 ? -1 : 1) : 0;
+	return { character, mood, look };
+}
+
+/** The character player `id` wears until they choose one: always with an accessory. */
+export const characterFor = (id: string): Character => seeded(id).character;
+
+/**
+ * The design of player `id`, wearing `character`, or the one their id gives until they choose. Their
+ * mood and their gaze come from their id either way, so a new character changes only how they look.
+ */
+export function designFor(id: string, character: Character | null = null): Design {
+	const { character: own, mood, look } = seeded(id);
+	const worn = character ?? own;
+	return {
+		color: BODY_COLORS[worn.body],
+		accessory: ACCESSORY_OF[worn.accessory],
+		accent: ACCENT_COLORS[worn.accent],
+		mood,
+		look,
+	};
+}
+
+/** Whether two characters are the same, none included. */
+export const sameCharacter = (a: Character | null, b: Character | null): boolean =>
+	a === b ||
+	(a !== null &&
+		b !== null &&
+		a.body === b.body &&
+		a.accessory === b.accessory &&
+		a.accent === b.accent);

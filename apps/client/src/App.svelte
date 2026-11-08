@@ -55,6 +55,7 @@
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
+	import { dressPlayer } from './playerLook';
 	import Readout from './Readout.svelte';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -323,14 +324,15 @@
 
 	/**
 	 * Drives a plaza that drew: the views move it, it holds its low tier while the device runs hot,
-	 * it follows the room the player is in, and when it's too slow, it hides as the views allow.
-	 * Returns the function that lets it go.
+	 * it draws the player as their session says, it follows the room the player is in, and when it's
+	 * too slow, it hides as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopHolding = stillWhileCovered(covering, created);
+		const stopDressing = dressPlayer(session, created);
 		// Hidden too: the room's walks wait in it, and play aged once it shows again.
 		const stopFollowing = plazaRoom.attach(created);
 		const stopWatching = created.onTooSlow(() => {
@@ -356,6 +358,7 @@
 			stopWatching();
 			stopCapping();
 			stopHolding();
+			stopDressing();
 			stopFollowing();
 			disconnect?.();
 			showAgain = undefined;

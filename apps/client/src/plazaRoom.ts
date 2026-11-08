@@ -1,14 +1,15 @@
-// The plaza follows the room the player is in: the room's members are drawn in it, moved by the
-// walks the room passes on, and the player's own walks go out to the room as the plaza tells them,
-// or, while the 2D plaza shows in its place, as that one seats them. A seat two members sit in is
-// kept by the one earlier in the room's order, but at a game's table, where every screen seats each
-// member the same, the player keeps their own, and bots, which walk nowhere, are seated by every
-// screen. The room is followed with no plaza drawn too, for the 2D plaza's list of who's there, and
-// for a plaza drawn later. A player the room put in its audience isn't in it: their plaza is their
-// own.
+// The plaza follows the room the player is in: the room's members are drawn in it, each in their
+// character, moved by the walks the room passes on, and the player's own walks go out to the room
+// as the plaza tells them, or, while the 2D plaza shows in its place, as that one seats them. A
+// seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
+// where every screen seats each member the same, the player keeps their own, and bots, which walk
+// nowhere, are seated by every screen. The room is followed with no plaza drawn too, for the 2D
+// plaza's list of who's there, and for a plaza drawn later. A player the room put in its audience
+// isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
-import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
+import { sameCharacter } from '@partydita/plaza/characters';
+import { readCharacterKey, type Walk as RoomWalk, type ServerMessage } from '@partydita/protocol';
 import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
 import { gameSeat } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
@@ -134,7 +135,12 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 	const draw = (): void => {
 		if (!plaza) return;
 		const members = new Map<string, PlazaMember>();
-		for (const { id, name, away, you } of roster) if (!you) members.set(id, { name, away });
+		const characters = new Map(room?.view.players.map((player) => [player.id, player.character]));
+		for (const { id, name, away, you } of roster) {
+			// A key this app can't draw counts as none: the member wears their id's.
+			const character = readCharacterKey(characters.get(id) ?? null);
+			if (!you) members.set(id, { name, away, character });
+		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
 			drawn.delete(id);
@@ -142,7 +148,12 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		}
 		for (const [id, member] of members) {
 			const was = drawn.get(id);
-			if (was?.name === member.name && was.away === member.away) continue;
+			if (
+				was?.name === member.name &&
+				was.away === member.away &&
+				sameCharacter(was.character, member.character)
+			)
+				continue;
 			drawn.set(id, member);
 			plaza.setMember(id, member);
 			// In the same task, so that a new member is placed by their walk, not at the entrance.

@@ -1,11 +1,13 @@
-// The room's members in the plaza: each one's avatar, with a look from their id and their name
-// over them, moved by the walks the room passes on. The room never plays a walk, so each is played
-// here, along the plaza's own paths and from wherever the member is drawn: a new word bends the
-// motion from there, so nothing snaps, and only a member drawn very far from their word appears
-// there instead of walking.
+// The room's members in the plaza: each one's avatar, in the character they chose or the one their
+// id gives them, with their name over them, moved by the walks the room passes on. The room never
+// plays a walk, so each is played here, along the plaza's own paths and from wherever the member is
+// drawn: a new word bends the motion from there, so nothing snaps, and only a member drawn very far
+// from their word appears there instead of walking.
+import type { Character } from '@partydita/protocol';
+import { designFor, sameCharacter } from './avatars/character';
 import { RATE, type AvatarView, type Crowd, type Seat } from './avatars/crowd';
 import { blendAt, stepBlend, type Blend } from './blend';
-import { designFor, type Design } from './avatars/design';
+import type { Design } from './avatars/design';
 import { slide } from './avatars/slide';
 import type { NavGrid, Point } from './nav/grid';
 import { standPlace } from './seatPlaces';
@@ -21,6 +23,11 @@ export interface PlazaMember {
 	 * meanwhile is played once they're back.
 	 */
 	readonly away: boolean;
+	/**
+	 * The character they chose, or null until they choose, when their id gives them one. A new one
+	 * shows where they are, as they move.
+	 */
+	readonly character: Character | null;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
@@ -30,6 +37,7 @@ export interface MemberAvatars {
 	leave(id: number): void;
 	appear(id: number): void;
 	dim(id: number, dimmed: boolean): void;
+	redress(id: number, design: Design): void;
 }
 
 /** A member in the plaza, for whatever shows their name over them. */
@@ -132,6 +140,7 @@ interface Record {
 	readonly avatar: number;
 	name: string;
 	away: boolean;
+	character: Character | null;
 	placed: boolean;
 	word: Word | null;
 	steering: Steering | null;
@@ -329,11 +338,12 @@ export function createMembers(options: MembersOptions): Members {
 		set(id, member) {
 			const r = records.get(id);
 			if (!r) {
-				const avatar = avatars.join(designFor(id), entrance.x, entrance.z);
+				const avatar = avatars.join(designFor(id, member.character), entrance.x, entrance.z);
 				records.set(id, {
 					avatar,
 					name: member.name,
 					away: member.away,
+					character: member.character,
 					placed: false,
 					word: null,
 					steering: null,
@@ -344,6 +354,10 @@ export function createMembers(options: MembersOptions): Members {
 				return;
 			}
 			r.name = member.name;
+			if (!sameCharacter(r.character, member.character)) {
+				r.character = member.character;
+				avatars.redress(r.avatar, designFor(id, member.character));
+			}
 			if (r.away !== member.away) {
 				r.away = member.away;
 				avatars.dim(r.avatar, member.away);
