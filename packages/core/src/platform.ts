@@ -24,6 +24,12 @@ export interface Lifecycle {
 	ready(): Promise<void>;
 }
 
+/** Opening a page outside the app, in the player's browser. */
+export interface ExternalLinks {
+	/** Opens an absolute URL outside the app. */
+	open(url: string): void;
+}
+
 /** How the player leaves this version of the app for a newer one that's out. */
 export interface Relaunch {
 	/** What the button that does it says, such as reloading or closing the app. */
@@ -53,10 +59,15 @@ export interface Platform {
 
 	/**
 	 * The session token for the server, kept on the device apart from the preferences, and whether a
-	 * player with no session signs in on an entry.
+	 * player with no session signs in on an entry or the platform signs them in by itself.
 	 */
 	readonly identity: Capability<Identity>;
 	readonly invite: Unavailable;
+	/**
+	 * Opening a page outside the app, such as the terms, where a link from the page can't, as from
+	 * Discord's Activity frame. Unavailable where a link opens in a new tab by itself.
+	 */
+	readonly externalLinks: Capability<ExternalLinks>;
 	readonly storage: Capability<PreferenceStorage>;
 	readonly lifecycle: Capability<Lifecycle>;
 	/** Leaving this version for a newer one, where the platform has a way. */

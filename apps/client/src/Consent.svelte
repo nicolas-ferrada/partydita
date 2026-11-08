@@ -1,16 +1,21 @@
 <script lang="ts">
 	// What a player accepts, wherever they accept the terms: what Partydita stores, the terms of use
-	// and the privacy policy in the language on screen, each opening in a new tab, and what accepting
-	// confirms. The button that accepts is the screen's own, under it.
+	// and the privacy policy in the language on screen, each opening in a new tab, or outside the app
+	// where the platform opens them, and what accepting confirms. The button that accepts is the
+	// screen's own, under it.
 	import type { I18n } from '@partydita/ui';
+	import type { OpenPage } from './siteLinks';
 
 	let {
 		i18n,
 		id,
+		openPage,
 	}: {
 		i18n: I18n;
 		/** The id of the text that says what accepting confirms, for the button that accepts. */
 		id: string;
+		/** Opens the pages outside the app, where a plain link can't. */
+		openPage?: OpenPage | undefined;
 	} = $props();
 
 	// On the page's own origin, the server's, which serves both in either language.
@@ -18,14 +23,21 @@
 		{ path: '/terms', name: 'consent.terms' },
 		{ path: '/privacy', name: 'consent.privacy' },
 	] as const;
+
+	const open = (event: MouseEvent, page: string) => {
+		if (!openPage) return;
+		event.preventDefault();
+		openPage(page);
+	};
 </script>
 
 <div class="consent">
 	<p>{i18n.t('consent.stores')}</p>
 	<ul class="links">
 		{#each LINKS as link (link.path)}
+			{@const page = `${link.path}?lang=${i18n.locale}`}
 			<li>
-				<a href="{link.path}?lang={i18n.locale}" target="_blank" rel="noopener">
+				<a href={page} target="_blank" rel="noopener" onclick={(event) => open(event, page)}>
 					{i18n.t(link.name)}<span class="hidden"> {i18n.t('consent.newTab')}</span>
 				</a>
 			</li>

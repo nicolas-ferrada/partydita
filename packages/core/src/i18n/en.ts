@@ -37,6 +37,19 @@ export const en = {
 	// The terms this version asks players to accept are no longer the current ones.
 	'entry.outdated': 'This version of Partydita is out of date. Open it again to get the new one.',
 
+	// Where the platform signs the player in by itself, as Discord's Activity does: what the screen's
+	// bar says while it does, and why it couldn't, over the button that tries again.
+	'signIn.signingIn': 'Signing in…',
+	'signIn.declined': 'Partydita needs your permission to sign you in.',
+	'signIn.failed': 'Couldn’t sign you in.',
+	'signIn.rateLimited': 'Too many sign-ins right now. Try again in a minute.',
+	// After "Not now" on "Before you play": playing needs the terms, a press away.
+	'signIn.termsNeeded': 'To play, accept the terms.',
+	'signIn.reviewTerms': 'Review the terms',
+	// Once the session is forgotten, and the button that signs in again.
+	'signIn.signedOut': 'Your session ended.',
+	'signIn.again': 'Sign in',
+
 	// What accepting the terms means, wherever a player accepts them, and the links to read them.
 	'consent.stores':
 		'Partydita stores your nickname, your avatar, the accounts you link and the results of your games.',
@@ -46,6 +59,15 @@ export const en = {
 	'consent.newTab': '(opens in a new tab)',
 	'consent.accepting':
 		'By accepting, you confirm you’re 14 or older and you accept the Terms of use and the Privacy policy.',
+
+	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
+	'beforeYouPlay.title': 'Before you play',
+	'beforeYouPlay.accept': 'Accept',
+	'beforeYouPlay.accepting': 'Accepting…',
+	'beforeYouPlay.notNow': 'Not now',
+	// The terms this version asks players to accept are no longer the current ones.
+	'beforeYouPlay.outdated':
+		'This version of Partydita is out of date. Open it again to get the new one.',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.

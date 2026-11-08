@@ -12,9 +12,15 @@ const WITH_ENTRY: Platform['identity'] = {
 	available: true,
 	...DEVICE,
 	entry: { available: true },
+	signIn: UNAVAILABLE,
 };
 
-const WITHOUT_ENTRY: Platform['identity'] = { available: true, ...DEVICE, entry: UNAVAILABLE };
+const WITHOUT_ENTRY: Platform['identity'] = {
+	available: true,
+	...DEVICE,
+	entry: UNAVAILABLE,
+	signIn: { available: true, authorize: async () => ({ kind: 'declined' }) },
+};
 
 const SIGNED_IN: SessionState = {
 	user: { id: 'id', name: 'Luna', kind: 'guest', avatar: null, level: 1 },

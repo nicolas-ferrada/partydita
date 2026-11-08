@@ -27,6 +27,11 @@ export interface Session {
 	 */
 	start(): Promise<boolean>;
 	/**
+	 * Renews the session again, as `start` does, for a "Try again" once the start's renewal couldn't
+	 * tell. A renewal of the same session already on its way is shared, not sent again.
+	 */
+	renew(): Promise<boolean>;
+	/**
 	 * Sends a call, with the session when it takes one, and rejects as the API client does. A
 	 * generic `401 unauthorized` renews the session once and retries the call once. Calls that get
 	 * one together share that renewal. A `session_revoked` forgets the session: its account no
@@ -179,6 +184,7 @@ export function createSession({ api, identity, now = Date.now }: SessionOptions)
 			started ??= renew();
 			return started;
 		},
+		renew,
 		send,
 		async replaceWith(request) {
 			const before = logouts;

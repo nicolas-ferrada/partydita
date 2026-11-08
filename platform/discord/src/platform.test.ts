@@ -14,17 +14,21 @@ type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
 const CLOSE_CODES = { CLOSE_NORMAL: 1000 };
 
 /**
- * An SDK whose ready() settles as `ready` does, and whose subscribe() as `subscribe` does,
- * recording the client id it's created with, the events subscribed to and each close() with its
- * code and message. `sendThermal` sends a thermal state to its subscribers, as Discord does.
+ * An SDK whose ready() settles as `ready` does, whose subscribe() as `subscribe` does, and whose
+ * authorize() as `authorize` does, recording the client id it's created with, the events
+ * subscribed to, each close() with its code and message, what each authorize() asked, and each
+ * link opened. `sendThermal` sends a thermal state to its subscribers, as Discord does.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
 	subscribe: () => Promise<unknown> = () => Promise.resolve(),
+	authorize: () => Promise<{ code: string }> = () => Promise.resolve({ code: 'the-code' }),
 ) {
 	const created: string[] = [];
 	const subscribed: string[] = [];
 	const closed: [number, string][] = [];
+	const authorized: unknown[] = [];
+	const opened: string[] = [];
 	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
@@ -40,13 +44,23 @@ function fakeSdk(
 			close = (code: number, message: string) => {
 				closed.push([code, message]);
 			};
+			commands = {
+				authorize: (args: unknown) => {
+					authorized.push(args);
+					return authorize();
+				},
+				openExternalLink: ({ url }: { url: string }) => {
+					opened.push(url);
+					return Promise.resolve({ opened: true });
+				},
+			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
 	}));
 	const sendThermal = (value: unknown) => {
 		for (const listener of listeners) listener({ thermal_state: value });
 	};
-	return { created, subscribed, closed, sendThermal, loadSdk };
+	return { created, subscribed, closed, authorized, opened, sendThermal, loadSdk };
 }
 
 /** Lets pending work run. */
@@ -109,6 +123,10 @@ describe('createDiscordPlatform', () => {
 				ready = () => Promise.resolve();
 				subscribe = () => Promise.resolve();
 				close = () => {};
+				commands = {
+					authorize: () => Promise.resolve({ code: 'the-code' }),
+					openExternalLink: () => Promise.resolve(),
+				};
 			},
 			RPCCloseCodes: CLOSE_CODES,
 		});
@@ -142,7 +160,8 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor(undefined)).toBeUndefined();
 	});
 
-	it('reports no locale before sign-in', () => {
+	// Its SDK reads Discord's locale only once authenticated with a token not every sign-in gives.
+	it('reports no locale', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
 		expect(platform.locale).toBeUndefined();
@@ -162,6 +181,99 @@ describe('createDiscordPlatform', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const { identity } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
 		expect(identity).toMatchObject({ available: true, entry: { available: false } });
+	});
+});
+
+describe('the Discord platform’s sign-in', () => {
+	function authorizeOf(platform: Platform) {
+		const { identity } = platform;
+		if (!identity.available || !identity.signIn.available)
+			throw new Error('the Discord sign-in should be available');
+		return identity.signIn.authorize();
+	}
+
+	it('asks Discord for a code with the identify scope only, not asking a player again', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await expect(authorizeOf(platform)).resolves.toEqual({ kind: 'code', code: 'the-code' });
+		expect(sdk.authorized).toEqual([
+			{ client_id: '123', response_type: 'code', prompt: 'none', scope: ['identify'] },
+		]);
+	});
+
+	it('asks once the SDK is ready, and not before', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const authorized = authorizeOf(platform);
+		await settle();
+		expect(sdk.authorized).toEqual([]);
+		becomeReady();
+		await expect(authorized).resolves.toEqual({ kind: 'code', code: 'the-code' });
+	});
+
+	// Discord answers its OAuth2 error, 5000, when the player says no in its dialog.
+	it('says the player declined when Discord answers its OAuth2 error', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			undefined,
+			() => Promise.reject({ code: 5000, message: 'access_denied' }),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await expect(authorizeOf(platform)).resolves.toEqual({ kind: 'declined' });
+	});
+
+	it('fails as Discord does for any other failure', async () => {
+		const failure = { code: 4009, message: 'Invalid token' };
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			undefined,
+			() => Promise.reject(failure),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await expect(authorizeOf(platform)).rejects.toBe(failure);
+	});
+
+	it('fails where the SDK never started', async () => {
+		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		await expect(authorizeOf(platform)).rejects.toThrow('client id');
+	});
+});
+
+describe('the Discord platform’s external links', () => {
+	function linksOf(platform: Platform) {
+		if (!platform.externalLinks.available)
+			throw new Error('the Discord external links should be available');
+		return platform.externalLinks;
+	}
+
+	it('opens a link through Discord, once the SDK is ready', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		linksOf(platform).open('https://example.com/terms?lang=es');
+		await settle();
+		expect(sdk.opened).toEqual([]);
+		becomeReady();
+		await settle();
+		expect(sdk.opened).toEqual(['https://example.com/terms?lang=es']);
+	});
+
+	// Vitest fails the whole run on an unhandled rejection, which this would be.
+	it('does nothing, and throws nothing, where the SDK never started', async () => {
+		const links = linksOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
+		expect(() => links.open('https://example.com/terms')).not.toThrow();
+		await settle();
 	});
 });
 

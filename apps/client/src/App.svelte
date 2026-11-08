@@ -8,13 +8,17 @@
 	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
-	// which holds still behind it, and the bar shows the signed-in player. While the server is in
-	// maintenance, its screen covers everything.
+	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
+	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
+	// covers the plaza as the entry does while the sign-in waits for the terms. While the server is
+	// in maintenance, its screen covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
+	import type { ActivitySignIn } from './activitySignIn';
+	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
 	import { showsEntry } from './entry';
@@ -27,6 +31,8 @@
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
+	import SignInStatus from './SignInStatus.svelte';
+	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import TablePanel from './TablePanel.svelte';
@@ -48,6 +54,8 @@
 		maintenance,
 		version,
 		session,
+		signIn,
+		openPage,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -68,6 +76,10 @@
 		version: VersionWatch;
 		/** The signed-in player, or none, and their sign-in. */
 		session: Session;
+		/** Where the platform signs the player in by itself, that sign-in. */
+		signIn: ActivitySignIn | undefined;
+		/** Opens the site's pages, such as the terms, where a plain link can't. */
+		openPage: OpenPage | undefined;
 	} = $props();
 
 	const DEVICES = {
@@ -103,13 +115,26 @@
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
 	const sessionState = $derived(fromStore(session));
-	const player = $derived(sessionState.current?.user);
+	const signInState = $derived(signIn ? fromStore(signIn) : undefined);
+	const signing = $derived(signInState?.current);
+	// Where the platform signs the player in by itself, a session kept on the device counts only
+	// once the server says it's alive.
+	const player = $derived(
+		signing === undefined || signing.kind === 'in' ? sessionState.current?.user : undefined,
+	);
 	const entry = $derived(showsEntry(platform.identity, sessionState.current));
+	const terms = $derived(signing?.kind === 'terms');
+	// What the bar says in the player's place until they're in, but under "Before you play".
+	const signingStatus = $derived(
+		signing && signing.kind !== 'in' && signing.kind !== 'terms' ? signing : undefined,
+	);
 	// Whether the graphics menu or the maintenance screen covers the screen: what's under it is
 	// inert, and the player stands still.
 	const covered = $derived(menuOpen || down);
-	// The entry covers the plaza, but not the bar: the player stands still behind it too.
-	const covering = toStore(() => covered || entry);
+	// Whether the entry or "Before you play" covers the plaza, but not the bar.
+	const asking = $derived(entry || terms);
+	// The player stands still behind them too.
+	const covering = toStore(() => covered || asking);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under.
 	let barHeight = $state(0);
 
@@ -238,7 +263,11 @@
 ></div>
 
 <main
-	class={{ over: drawn || flat || entry, away: atTable, signed: player !== undefined }}
+	class={{
+		over: drawn || flat || asking,
+		away: atTable,
+		signed: player !== undefined || signingStatus !== undefined,
+	}}
 	inert={atTable || covered}
 	bind:clientHeight={barHeight}
 	{@attach giveUpFocus(atTable)}
@@ -249,6 +278,10 @@
 			<Avatar {i18n} id={player.id} nickname={player.name} avatar={player.avatar} size={32} />
 			<span class="name">{player.name}</span>
 		</p>
+	{:else if signingStatus}
+		<div class="signing">
+			<SignInStatus {i18n} state={signingStatus} onRetry={() => void signIn?.retry()} />
+		</div>
 	{/if}
 	<div class="about">
 		<p>{runningIn}</p>
@@ -312,15 +345,28 @@
 		<Entry
 			{i18n}
 			{session}
+			{openPage}
 			top={barHeight + noticeHeight}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>
 	</div>
+{:else if terms && signIn}
+	<div inert={covered}>
+		<!-- Clear of the bar, and of the notice under it while it shows. -->
+		<BeforeYouPlay
+			{i18n}
+			{openPage}
+			top={barHeight + noticeHeight}
+			onAccept={signIn.accept}
+			onNotNow={signIn.notNow}
+			onMaintenance={(step) => maintenance.report(step)}
+		/>
+	</div>
 {/if}
 
 {#if flat}
-	<div class="flat" inert={atTable || covered || entry} {@attach giveUpFocus(atTable)}>
+	<div class="flat" inert={atTable || covered || asking} {@attach giveUpFocus(atTable)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
@@ -336,7 +382,7 @@
 	</div>
 {/if}
 
-{#if shown && !atTable && near && !entry}
+{#if shown && !atTable && near && !asking}
 	<div class="sit" inert={covered}>
 		<Button onclick={() => views.sit(near)}>
 			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
@@ -347,7 +393,7 @@
 <!-- Under the strip, or the whole screen when there's no strip to show. -->
 <div
 	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
-	inert={!atTable || covered || entry}
+	inert={!atTable || covered || asking}
 	{@attach giveUpFocus(!atTable)}
 >
 	{#if panelTable}
@@ -538,7 +584,8 @@
 		white-space: nowrap;
 	}
 
-	main.over .player {
+	main.over .player,
+	main.over .signing {
 		grid-column: 1;
 		margin-bottom: 4px;
 	}
@@ -568,10 +615,11 @@
 		grid-row: 1 / span 3;
 	}
 
-	/* Beside a phone's controls, a nickname would be cut short: it gets the bar's first row instead,
-	   and the controls go beside the texts under it. */
+	/* Beside a phone's controls, a nickname, or how the sign-in goes, would be cut short: it gets the
+	   bar's first row instead, and the controls go beside the texts under it. */
 	@media (max-width: 480px) {
-		main.over.signed .player {
+		main.over.signed .player,
+		main.over.signed .signing {
 			grid-column: 1 / -1;
 		}
 

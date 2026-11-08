@@ -1,11 +1,13 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
-// the player's session, the graphics setting, the views, the maintenance screen's store and the
-// controls that drive them, and mounts the first screen. Error reports start before it all.
+// the player's session and the platform's own sign-in, the graphics setting, the views, the
+// maintenance screen's store and the controls that drive them, and mounts the first screen. Error
+// reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
+import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { showsEntry } from './entry';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
@@ -13,6 +15,7 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
+import { pageOpener } from './siteLinks';
 import { fetchVersionFile } from './version/file';
 import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
@@ -52,19 +55,38 @@ const maintenance = createMaintenance();
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
 });
+// Where the platform signs the player in by itself, it does as the page starts, while the plaza
+// loads, and again on a press. "Before you play" shows over the plaza, with the player standing.
+const signIn =
+	platform.identity.available && platform.identity.signIn.available
+		? createActivitySignIn({
+				session,
+				platform: platform.identity.signIn,
+				onMaintenance: (step) => maintenance.report(step),
+			})
+		: undefined;
+signIn?.subscribe((state) => {
+	if (state.kind === 'terms') views.back();
+});
+void signIn?.start();
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu open,
 // B and Escape close it, and A and Enter only press what has the focus. Over the maintenance
-// screen, B and Escape do nothing, and A and Enter try again. Over the entry, A and Enter only
-// press what has the focus.
+// screen, B and Escape do nothing, and A and Enter try again. Over the entry and "Before you
+// play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (!menu.back()) views.back();
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
-	else if (!menu.open && !showsEntry(platform.identity, session.state)) views.action();
+	else if (
+		!menu.open &&
+		!showsEntry(platform.identity, session.state) &&
+		signIn?.state.kind !== 'terms'
+	)
+		views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });
@@ -93,5 +115,7 @@ mount(App, {
 		maintenance,
 		version,
 		session,
+		signIn,
+		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });
