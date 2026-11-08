@@ -1,7 +1,7 @@
 // What the host may pick for the Impostor, as its lobby offers each choice and names it in the
 // player's language: the presets, the categories by pack, the regional words of the room's content
 // language, and each timer and count, within the ranges the server's API takes.
-import type { MessageKey } from '@partydita/core';
+import type { en } from '../texts/en';
 import {
 	IMPOSTOR_AUTO,
 	IMPOSTOR_CATEGORIES,
@@ -19,6 +19,13 @@ import {
 	type ImpostorPreset,
 } from '@partydita/protocol';
 
+/** One of the game's texts, by its key. */
+type TextKey = keyof typeof en;
+/** A category's name: none takes a parameter. */
+type CategoryKey = Extract<TextKey, `category.${string}`>;
+/** A region's name: none takes a parameter. */
+type RegionKey = Extract<TextKey, `region.${string}`>;
+
 /** The presets, in the order the lobby offers them. */
 export const PRESETS = Object.keys(IMPOSTOR_PRESETS) as readonly ImpostorPreset[];
 
@@ -26,7 +33,7 @@ export const PRESET_NAMES = {
 	quick: 'lobby.quick',
 	normal: 'lobby.normal',
 	long: 'lobby.long',
-} as const satisfies Record<ImpostorPreset, MessageKey>;
+} as const satisfies Record<ImpostorPreset, TextKey>;
 
 /** The preset whose every option the room's options hold, if any. */
 export function presetOf(options: ImpostorOptions): ImpostorPreset | undefined {
@@ -46,99 +53,99 @@ export type CategoryPack = keyof typeof IMPOSTOR_CATEGORIES;
 
 /** The categories' packs, in the order the lobby lists them, each by its name. */
 export const CATEGORY_PACKS = {
-	general: 'impostor.packGeneral',
-	gamer: 'impostor.packGamer',
-	decks: 'impostor.packDecks',
-} as const satisfies Record<CategoryPack, MessageKey>;
+	general: 'option.packGeneral',
+	gamer: 'option.packGamer',
+	decks: 'option.packDecks',
+} as const satisfies Record<CategoryPack, TextKey>;
 
 const CATEGORY_NAMES = {
-	[IMPOSTOR_MIX]: 'impostor.category.mix',
-	animals: 'impostor.category.animals',
-	fruits_vegetables: 'impostor.category.fruits_vegetables',
-	food: 'impostor.category.food',
-	desserts: 'impostor.category.desserts',
-	drinks: 'impostor.category.drinks',
-	home_objects: 'impostor.category.home_objects',
-	kitchen: 'impostor.category.kitchen',
-	clothing: 'impostor.category.clothing',
-	jobs: 'impostor.category.jobs',
-	sports: 'impostor.category.sports',
-	city_places: 'impostor.category.city_places',
-	nature: 'impostor.category.nature',
-	transport: 'impostor.category.transport',
-	instruments: 'impostor.category.instruments',
-	school_office: 'impostor.category.school_office',
-	toys_games: 'impostor.category.toys_games',
-	fantasy: 'impostor.category.fantasy',
-	technology: 'impostor.category.technology',
-	space: 'impostor.category.space',
-	celebrations: 'impostor.category.celebrations',
-	sea_beach: 'impostor.category.sea_beach',
-	body: 'impostor.category.body',
-	tools: 'impostor.category.tools',
-	dinosaurs: 'impostor.category.dinosaurs',
-	health: 'impostor.category.health',
-	travel: 'impostor.category.travel',
-	halloween: 'impostor.category.halloween',
-	cars: 'impostor.category.cars',
-	places: 'impostor.category.places',
-	music: 'impostor.category.music',
-	camping: 'impostor.category.camping',
-	farm: 'impostor.category.farm',
-	circus: 'impostor.category.circus',
-	video_games: 'impostor.category.video_games',
-	retro_games: 'impostor.category.retro_games',
-	mobile_games: 'impostor.category.mobile_games',
-	nintendo: 'impostor.category.nintendo',
-	game_characters: 'impostor.category.game_characters',
-	pokemon: 'impostor.category.pokemon',
-	minecraft: 'impostor.category.minecraft',
-	game_stuff: 'impostor.category.game_stuff',
-	gamer_slang: 'impostor.category.gamer_slang',
-	gaming_gear: 'impostor.category.gaming_gear',
-	internet: 'impostor.category.internet',
-	apps: 'impostor.category.apps',
-	anime: 'impostor.category.anime',
-	anime_characters: 'impostor.category.anime_characters',
-	superheroes: 'impostor.category.superheroes',
-	roblox: 'impostor.category.roblox',
-	fortnite: 'impostor.category.fortnite',
-	league_of_legends: 'impostor.category.league_of_legends',
-	among_us: 'impostor.category.among_us',
-	zelda: 'impostor.category.zelda',
-	free_fire: 'impostor.category.free_fire',
-	clash_royale: 'impostor.category.clash_royale',
-	valorant: 'impostor.category.valorant',
-	gta: 'impostor.category.gta',
-	genshin: 'impostor.category.genshin',
-} as const satisfies Record<ImpostorCategoryId | typeof IMPOSTOR_MIX, MessageKey>;
+	[IMPOSTOR_MIX]: 'category.mix',
+	animals: 'category.animals',
+	fruits_vegetables: 'category.fruits_vegetables',
+	food: 'category.food',
+	desserts: 'category.desserts',
+	drinks: 'category.drinks',
+	home_objects: 'category.home_objects',
+	kitchen: 'category.kitchen',
+	clothing: 'category.clothing',
+	jobs: 'category.jobs',
+	sports: 'category.sports',
+	city_places: 'category.city_places',
+	nature: 'category.nature',
+	transport: 'category.transport',
+	instruments: 'category.instruments',
+	school_office: 'category.school_office',
+	toys_games: 'category.toys_games',
+	fantasy: 'category.fantasy',
+	technology: 'category.technology',
+	space: 'category.space',
+	celebrations: 'category.celebrations',
+	sea_beach: 'category.sea_beach',
+	body: 'category.body',
+	tools: 'category.tools',
+	dinosaurs: 'category.dinosaurs',
+	health: 'category.health',
+	travel: 'category.travel',
+	halloween: 'category.halloween',
+	cars: 'category.cars',
+	places: 'category.places',
+	music: 'category.music',
+	camping: 'category.camping',
+	farm: 'category.farm',
+	circus: 'category.circus',
+	video_games: 'category.video_games',
+	retro_games: 'category.retro_games',
+	mobile_games: 'category.mobile_games',
+	nintendo: 'category.nintendo',
+	game_characters: 'category.game_characters',
+	pokemon: 'category.pokemon',
+	minecraft: 'category.minecraft',
+	game_stuff: 'category.game_stuff',
+	gamer_slang: 'category.gamer_slang',
+	gaming_gear: 'category.gaming_gear',
+	internet: 'category.internet',
+	apps: 'category.apps',
+	anime: 'category.anime',
+	anime_characters: 'category.anime_characters',
+	superheroes: 'category.superheroes',
+	roblox: 'category.roblox',
+	fortnite: 'category.fortnite',
+	league_of_legends: 'category.league_of_legends',
+	among_us: 'category.among_us',
+	zelda: 'category.zelda',
+	free_fire: 'category.free_fire',
+	clash_royale: 'category.clash_royale',
+	valorant: 'category.valorant',
+	gta: 'category.gta',
+	genshin: 'category.genshin',
+} as const satisfies Record<ImpostorCategoryId | typeof IMPOSTOR_MIX, TextKey>;
 
 /**
- * A category's name in the player's language, from the app's own keys: the room's view names it
+ * A category's name in the player's language, from the game's own keys: the room's view names it
  * only during play, and in the room's content language. One this app doesn't know, as a newer
  * server's, is "another category".
  */
-export function categoryName(id: string): MessageKey {
+export function categoryName(id: string): CategoryKey {
 	// Only its own keys: a `constructor` category mustn't find Object's.
 	return Object.prototype.hasOwnProperty.call(CATEGORY_NAMES, id)
 		? CATEGORY_NAMES[id as keyof typeof CATEGORY_NAMES]
-		: 'impostor.category.other';
+		: 'category.other';
 }
 
-const REGION_NAMES: Readonly<Record<string, MessageKey>> = {
-	AR: 'impostor.region.ar',
-	CL: 'impostor.region.cl',
-	CO: 'impostor.region.co',
-	MX: 'impostor.region.mx',
-	PE: 'impostor.region.pe',
-	ES: 'impostor.region.es',
-	UK: 'impostor.region.uk',
-} satisfies Record<(typeof IMPOSTOR_REGIONS)[ContentLocale][number], MessageKey>;
+const REGION_NAMES: Readonly<Record<string, RegionKey>> = {
+	AR: 'region.ar',
+	CL: 'region.cl',
+	CO: 'region.co',
+	MX: 'region.mx',
+	PE: 'region.pe',
+	ES: 'region.es',
+	UK: 'region.uk',
+} satisfies Record<(typeof IMPOSTOR_REGIONS)[ContentLocale][number], TextKey>;
 
 const NEUTRAL_NAMES = {
-	es: 'impostor.region.neutralEs',
-	en: 'impostor.region.neutralEn',
-} as const satisfies Record<ContentLocale, MessageKey>;
+	es: 'region.neutralEs',
+	en: 'region.neutralEn',
+} as const satisfies Record<ContentLocale, TextKey>;
 
 /** The regional words the room's content language has, the neutral ones first. */
 export function regionsOf(locale: ContentLocale): readonly string[] {
@@ -157,18 +164,18 @@ export function regionPlayed(region: string, locale: ContentLocale): string {
 }
 
 /** A region's name in the player's language, the neutral one by the room's content language. */
-export function regionName(region: string, locale: ContentLocale): MessageKey {
+export function regionName(region: string, locale: ContentLocale): RegionKey {
 	if (region === NEUTRAL_REGION) return NEUTRAL_NAMES[locale];
 	return Object.prototype.hasOwnProperty.call(REGION_NAMES, region)
-		? (REGION_NAMES[region] ?? 'impostor.region.other')
-		: 'impostor.region.other';
+		? (REGION_NAMES[region] ?? 'region.other')
+		: 'region.other';
 }
 
 export const HIDE_WORD_NAMES = {
-	auto: 'impostor.hideAuto',
-	on: 'impostor.hideOn',
-	off: 'impostor.hideOff',
-} as const satisfies Record<HideWordMode, MessageKey>;
+	auto: 'option.hideAuto',
+	on: 'option.hideOn',
+	off: 'option.hideOff',
+} as const satisfies Record<HideWordMode, TextKey>;
 
 /** Whole numbers from a range's `min` up by `step`, and its `max`. */
 function steps({ min, max }: { readonly min: number; readonly max: number }, step: number) {

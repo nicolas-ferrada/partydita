@@ -1,0 +1,141 @@
+// A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
+// lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
+// the room's actions, its texts and game-kit's, until the place lets it go. The room's lobby is the
+// room's view and who's online, as the stay keeps them. A module that failed to load, or a lobby to
+// mount, says so, and loads or mounts again on "Try again".
+import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
+import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
+import { membersOf } from '../roomMembers';
+import type { ListedGame } from './registry';
+import { createStore, type Store } from './store';
+import { gameTranslator, kitTranslator } from './texts';
+
+/** The room's lobby, as the lobby of the game the room names by `game` draws it. */
+export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
+	const { view } = room;
+	const members = membersOf(room);
+	const bots = members.filter((member) => member.bot).length;
+	return {
+		selected: view.selectedGame,
+		contentLocale: view.contentLocale,
+		members,
+		bots: view.bots
+			? { more: bots < view.bots.max, watch: view.bots.humansOnly.includes(game) }
+			: null,
+	};
+}
+
+/** How a game's lobby shows: its module loading, failed to load or to mount, or mounted. */
+export type LobbyShown = 'loading' | 'failed' | 'shown';
+
+/** A game's lobby, launched for one stay in the room. */
+export interface LaunchedLobby {
+	/** A store's subscribe: calls `run` with how the lobby shows, now and on every change. */
+	subscribe(run: (state: LobbyShown) => void): () => void;
+	readonly state: LobbyShown;
+	/**
+	 * Mounts the lobby in `target` once the game's module is in, and the stay has a room. Returns the
+	 * function that takes it away, as the place lets it go.
+	 */
+	attach(target: HTMLElement): () => void;
+	/** Loads the game's module again, or mounts its lobby again, after it failed. */
+	retry(): void;
+}
+
+/** Launches a game's lobby for one stay in the room, for a place to attach where it shows. */
+export type LobbyLauncher = (
+	game: ListedGame,
+	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+) => LaunchedLobby;
+
+export interface LobbyLauncherOptions {
+	/** The language on screen, which a game's texts follow. */
+	readonly locale: () => Locale;
+	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
+	readonly report: (error: unknown) => void;
+}
+
+const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
+	'room' in now ? now.room : undefined;
+
+export function lobbyLauncher({ locale, report }: LobbyLauncherOptions): LobbyLauncher {
+	return (game, connection) => {
+		const state = createStore<LobbyShown>('loading');
+		let module: GameModule | undefined;
+		let loading = false;
+		let target: HTMLElement | undefined;
+		let mounted: MountedLobby | undefined;
+		// The room's lobby, once the stay has a room, and the room it was read from.
+		let lobby: Store<LobbySnapshot> | undefined;
+		let seen: RoomSnapshot | undefined;
+
+		const mount = (): void => {
+			if (!module || !target || !lobby || mounted) return;
+			const context: LobbyContext = {
+				room: lobby,
+				act: (action) => connection.act(action),
+				t: gameTranslator(module.texts, locale),
+				kit: kitTranslator(locale),
+			};
+			try {
+				mounted = module.mountLobby(target, context);
+				state.set('shown');
+			} catch (error) {
+				state.set('failed');
+				report(error);
+			}
+		};
+
+		const follow = (now: RoomConnectionState): void => {
+			const room = roomOf(now);
+			// While the room opens again, its lobby is as it last was.
+			if (room === undefined || room === seen) return;
+			seen = room;
+			const next = lobbySnapshot(room, game.id);
+			if (lobby) lobby.set(next);
+			else lobby = createStore(next);
+			mount();
+		};
+
+		const load = (): void => {
+			loading = true;
+			state.set('loading');
+			game.entry.load().then(
+				(loaded) => {
+					loading = false;
+					module = loaded;
+					mount();
+				},
+				() => {
+					loading = false;
+					state.set('failed');
+				},
+			);
+		};
+
+		return {
+			subscribe: state.subscribe,
+			get state() {
+				return state.state;
+			},
+			attach(element) {
+				target = element;
+				const stop = connection.subscribe(follow);
+				if (!module && !loading) load();
+				mount();
+				return () => {
+					stop();
+					if (target === element) target = undefined;
+					const gone = mounted;
+					mounted = undefined;
+					gone?.unmount();
+				};
+			},
+			retry() {
+				if (state.state !== 'failed') return;
+				if (module) mount();
+				else load();
+			},
+		};
+	};
+}

@@ -1,6 +1,7 @@
 // A game's own texts: each game ships its keys in every language the app ships, from its own
-// folder, and the app gives it a translation function over them in the language on screen. And the
-// texts of game-kit's own pieces, such as the scoreboard, which the app's dictionaries hold.
+// folder, and the app gives it a translation function over them in the language on screen. Its name,
+// apart from them. And the texts of game-kit's own pieces, such as the scoreboard and the lobby's,
+// which the app's dictionaries hold.
 import type { Locale, MessageKey, TextArgs, TranslateArgs } from '@partydita/core';
 
 /** A game's texts in one language, by its own keys. A {name} in a text is a parameter. */
@@ -29,10 +30,32 @@ export type GameTranslate<English extends GameTexts> = <Key extends keyof Englis
 ) => string;
 
 /**
- * The keys of game-kit's own pieces' texts. They're the app's, in its dictionaries, as `ui`'s are:
- * game-kit is part of the app, and a game's own texts are the game's alone.
+ * A game's name in every language the app ships, as a sentence says it. Each game ships it apart
+ * from its texts, so that the app names a game that runs, or ran, without loading the game.
  */
-export type KitKey = Extract<MessageKey, `scoreboard.${string}`>;
+export type GameName = { readonly [Each in Locale]: string };
+
+/**
+ * The keys of game-kit's own pieces' texts. They're the app's, in its dictionaries, as `ui`'s are:
+ * game-kit is part of the app, and a game's own texts are the game's alone. The lobby's pieces say
+ * who's in the room, and why the room refused one of its actions, in the words the app's own screens
+ * use.
+ */
+export type KitKey = Extract<
+	MessageKey,
+	| `scoreboard.${string}`
+	| `lobby.${string}`
+	| 'failure.retry'
+	| 'failure.wait'
+	| 'failure.unexpected'
+	| 'member.you'
+	| 'member.host'
+	| 'member.bot'
+	| 'member.watching'
+	| 'member.away'
+	| 'member.removeBot'
+	| 'avatar.label'
+>;
 
 /**
  * The translation function of game-kit's own pieces, in the language on screen, which a game hands

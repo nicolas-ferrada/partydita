@@ -27,8 +27,9 @@
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
-	// a card under the room's panel says when the app doesn't have the game. The end-of-round moment
-	// a game asks for grows the strip over its screen and back, or shows as a card. While the server
+	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
+	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
+	// asks for grows the strip over its screen and back, or shows as a card. While the server
 	// is in maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the
 	// characters' portraits render, in 3D where the 3D plaza drew on the graphics card, and flat
 	// elsewhere.
@@ -45,8 +46,10 @@
 	import { hasEntry, showsEntry } from './entry';
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
+	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
+	import { gameAt, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -69,12 +72,14 @@
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
-	import { runningGame } from './runningGame';
+	import { runningGame, sayGame } from './runningGame';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
+	import SoundMenu from './sound/SoundMenu.svelte';
+	import type { VolumeSetting } from './sound/volumeSetting.svelte';
 	import type { StripSide } from './stripSide';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
@@ -95,6 +100,8 @@
 		stripSide,
 		graphics,
 		menu,
+		volume,
+		soundMenu,
 		account,
 		maintenance,
 		version,
@@ -108,6 +115,8 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		games,
+		launchLobby,
 		host,
 		portraits,
 		openPage,
@@ -127,6 +136,10 @@
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
 		menu: Menu;
+		/** The player's volume for the games' sounds, off included. */
+		volume: VolumeSetting;
+		/** Whether the sound menu is open. */
+		soundMenu: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
@@ -164,6 +177,10 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** The games this app has: their names, and the plaza's tables they're launched from. */
+		games: GameRegistry;
+		/** Launches a game's lobby where it's launched from, for a stay in a room. */
+		launchLobby: LobbyLauncher;
 		/** The game running in the room, mounted beside the strip while it's one this app has. */
 		host: GameHost;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
@@ -206,6 +223,8 @@
 	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
+	const soundMenuState = $derived(fromStore(soundMenu));
+	const soundOpen = $derived(soundMenuState.current);
 	const accountState = $derived(fromStore(account));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
@@ -256,7 +275,9 @@
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
 	const game = $derived(
-		stayState && 'room' in stayState.current ? runningGame(stayState.current.room) : undefined,
+		stayState && 'room' in stayState.current
+			? runningGame(stayState.current.room, games)
+			: undefined,
 	);
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
@@ -268,10 +289,12 @@
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
 	);
-	// Whether the graphics menu, the account screen, the dialog that asks to confirm leaving the room,
-	// a member's menu or the maintenance screen covers the screen: what's under it is inert, and the
-	// player stands still.
-	const covered = $derived(menuOpen || accountOpen || leavingOpen || memberOpen || down);
+	// Whether the graphics menu, the sound menu, the account screen, the dialog that asks to confirm
+	// leaving the room, a member's menu or the maintenance screen covers the screen: what's under it
+	// is inert, and the player stands still.
+	const covered = $derived(
+		menuOpen || soundOpen || accountOpen || leavingOpen || memberOpen || down,
+	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -589,6 +612,7 @@
 				{i18n}
 				room={roomsNow.room}
 				connection={roomsNow.connection}
+				{games}
 				unfolded={inRoom.unfolded}
 				invite={inRoom.invite}
 				profile={inRoom.profile}
@@ -657,7 +681,7 @@
 			bar={barHeight + noticeHeight + roomsHeight}
 			{why}
 			members={rosterState.current}
-			game={game?.name}
+			game={game && sayGame(i18n, game.name)}
 			onSit={views.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')
@@ -693,14 +717,19 @@
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
+			muted={volume.current === 'off'}
+			{soundOpen}
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+			onSound={() => soundMenu.setOpen(true)}
 		/>
 		{#if panelTable && !gameShown}
 			<TablePanel
 				table={panelTable}
+				game={gameAt(games, panelTable)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				launch={launchLobby}
 				canHide={shown}
 				{plazaHidden}
 				tooSlow={tooSlowAtTable}
@@ -716,6 +745,10 @@
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+{/if}
+
+{#if soundOpen && !down}
+	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
 {#if leavingOpen && !down}

@@ -4,9 +4,10 @@
 // a game may break a tie or leave out one who left, so the panel says who had the most points rather
 // than deciding who won.
 import type { MessageKey, RoomSnapshot } from '@partydita/core';
+import type { GameName } from '@partydita/game-kit';
 import { standingsOf } from '@partydita/game-kit/standings';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
-import { gameName, type GameName } from './runningGame';
+import { gameNameOf, type GameRegistry } from './gameHost/registry';
 
 /** Someone in the result: by their name, or, with none, by a text that says who. */
 export type Who =
@@ -23,12 +24,16 @@ export type Outcome =
 	| { readonly kind: 'none' };
 
 export interface LastResultLine {
-	readonly game: GameName;
+	/** Its name, or null for a game this app doesn't have. */
+	readonly game: GameName | null;
 	readonly outcome: Outcome;
 }
 
 /** The last game's result, back in the lobby, or none: while a game runs, or before any ended. */
-export function lastResultOf(room: RoomSnapshot | undefined): LastResultLine | undefined {
+export function lastResultOf(
+	room: RoomSnapshot | undefined,
+	games: GameRegistry,
+): LastResultLine | undefined {
 	const last = room?.view.lastResult;
 	if (!room || !last || room.view.game) return undefined;
 	const { players } = room.view;
@@ -36,7 +41,7 @@ export function lastResultOf(room: RoomSnapshot | undefined): LastResultLine | u
 		last.scores,
 		players.map(({ id }) => id),
 	);
-	const game = gameName(last.gameId);
+	const game = gameNameOf(games, last.gameId);
 	const [first] = standings;
 	// The room's view keeps no points when the host ended the game.
 	if (!first) return { game, outcome: { kind: 'ended' } };

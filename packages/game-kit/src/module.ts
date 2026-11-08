@@ -1,7 +1,9 @@
 // The GameModule contract: what a game declares, and what it gives back once mounted. The app
-// loads a game's module only when a game it plays starts, as a chunk of its own.
+// loads a game's module, its lobby and its screen, only where the game is launched from or as a
+// game it plays starts, as a chunk of its own.
 import type { GameId } from '@partydita/protocol';
 import type { GameContext } from './context';
+import type { LobbyContext, MountedLobby } from './lobby';
 import type { GameLocales, GameTexts } from './texts';
 
 /** A game mounted in the app. */
@@ -22,6 +24,12 @@ export interface GameModule<English extends GameTexts = GameTexts> {
 	readonly id: GameId;
 	/** Its own texts, in every language the app ships. */
 	readonly texts: GameLocales<English>;
+	/**
+	 * Draws the game's lobby in `target`: what shows wherever the game is launched from before it
+	 * starts, such as its options, how they're picked, who plays and the start, until it's
+	 * unmounted. Every choice in it is one of the room's actions, which the room decides on.
+	 */
+	mountLobby(target: HTMLElement, context: LobbyContext<English>): MountedLobby;
 	/**
 	 * Draws the game in `target`, which the app keeps under the strip, or filling the screen
 	 * without one, until the game is unmounted. It's mounted once per game played, and stays

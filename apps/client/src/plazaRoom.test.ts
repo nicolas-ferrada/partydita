@@ -70,7 +70,14 @@ const player = (id: string): RoomPlayer => ({
 });
 
 /** The games the app has: the Impostor, at its table. Nothing here loads it. */
-const GAMES: GameRegistry = { impostor: { load: () => new Promise(() => {}), table: 'impostor' } };
+const GAMES: GameRegistry = {
+	impostor: {
+		name: { en: 'A game', es: '[es] A game' },
+		load: () => new Promise(() => {}),
+		table: 'impostor',
+		available: true,
+	},
+};
 
 /** The Impostor running, as the room's view has it. */
 const IMPOSTOR: GameState = { id: 'impostor', phase: 'role_reveal', deadline: null, view: {} };

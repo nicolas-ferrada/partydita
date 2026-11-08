@@ -237,5 +237,6 @@ export function contextOf(
 			moment: () => Promise.resolve(),
 		},
 		claimBack: () => () => {},
+		sound: { load() {}, play() {} },
 	};
 }

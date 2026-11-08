@@ -16,7 +16,6 @@
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
 	import type { Roster } from './roster';
-	import type { GameName } from './runningGame';
 	import { TABLE_NAMES, TABLES } from './tables';
 
 	let {
@@ -34,8 +33,8 @@
 		why: Flat;
 		/** Who's in the room, in its order, and where each one is: none in no room. */
 		members: Roster;
-		/** The game running in the room, if any. */
-		game?: GameName | undefined;
+		/** The game running in the room, by its name in the language on screen, if any. */
+		game?: string | undefined;
 		onSit: (table: TableId) => void;
 		/** Brings the 3D plaza back, where it can come back. */
 		onShow?: (() => void) | undefined;
@@ -77,7 +76,7 @@
 		{#if members.length > 0}
 			<h2 id="{id}-members">{i18n.t('plaza.inRoom')}</h2>
 			{#if game}
-				<p class="game">{i18n.t('plaza.gameOn', { game: i18n.t(game) })}</p>
+				<p class="game">{i18n.t('plaza.gameOn', { game })}</p>
 			{/if}
 			<ul class="members" aria-labelledby="{id}-members">
 				{#each members as member (member.id)}

@@ -3,7 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { GameRegistry } from './registry';
 import { atTable, gameSeat, gameTable, tableOrder } from './seating';
 
-const GAMES: GameRegistry = { impostor: { load: () => new Promise(() => {}), table: 'impostor' } };
+const GAMES: GameRegistry = {
+	impostor: {
+		name: { en: 'A game', es: '[es] A game' },
+		load: () => new Promise(() => {}),
+		table: 'impostor',
+		available: true,
+	},
+};
 
 const IMPOSTOR: GameState = { id: 'impostor', phase: 'clues', deadline: null, view: {} };
 

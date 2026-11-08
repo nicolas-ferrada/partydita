@@ -16,8 +16,16 @@ const es: GameTranslation<typeof en> = {
 const said: string[] = [];
 
 const game: GameModule<typeof en> = {
-	id: 'impostor',
+	id: 'quiz',
 	texts: { en, es },
+	mountLobby(_target, { t, kit }) {
+		said.push(t('ready'), kit('lobby.players'));
+		// @ts-expect-error: not one of the game's keys.
+		said.push(t('missing'));
+		// @ts-expect-error: one of the app's texts, which game-kit's pieces don't say.
+		said.push(kit('room.leave'));
+		return { unmount() {} };
+	},
 	mount(_target, { t }) {
 		said.push(t('turn', { name: 'Ana' }), t('ready'));
 		// @ts-expect-error: the text has a name to fill in.
