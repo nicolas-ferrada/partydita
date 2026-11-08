@@ -182,6 +182,19 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor(undefined)).toBeUndefined();
 	});
 
+	it('tells a room the player plays on Discord, on the kind of device Discord names', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const roomPlatformFor = (platform: string | undefined) => {
+			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
+			if (platform !== undefined) query.set('platform', platform);
+			return createDiscordPlatform({ clientId: '123', query, loadSdk }).roomPlatform;
+		};
+		expect(roomPlatformFor('desktop')).toBe('discord-desktop');
+		expect(roomPlatformFor('mobile')).toBe('discord-mobile');
+		expect(roomPlatformFor('tv')).toBe('discord');
+		expect(roomPlatformFor(undefined)).toBe('discord');
+	});
+
 	// Its SDK reads Discord's locale only once authenticated with a token not every sign-in gives.
 	it('reports no locale', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());

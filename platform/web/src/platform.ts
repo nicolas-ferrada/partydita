@@ -12,6 +12,7 @@ export function createWebPlatform(): Platform {
 		locale: undefined,
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
+		roomPlatform: 'web',
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
 		// A player with no session signs in on the entry: as a guest, or with Discord or Google,
 		// whose sign-ins take the whole page there and back. A browser has no account of its own to
