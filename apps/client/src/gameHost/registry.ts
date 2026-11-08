@@ -17,7 +17,9 @@ export interface GameEntry {
 export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
 
 /** Each game comes with its own threshold, and joins the list then. */
-export const GAMES: GameRegistry = {};
+export const GAMES: GameRegistry = {
+	impostor: { load: async () => (await import('@partydita/impostor')).default, table: 'impostor' },
+};
 
 /** The entry of the game the room names by `id`, if this app has it. */
 export function gameEntry(registry: GameRegistry, id: string): GameEntry | undefined {

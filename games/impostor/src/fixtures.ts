@@ -1,0 +1,220 @@
+// Fake snapshots of every phase, as the server sends their views, for the game's tests: never
+// imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
+// watches. The word is "apple", and only a civilian's private view has it until the round's result.
+import type { GameContext, GameSeat, GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import { AUDIENCE_SEAT, type ImpostorClue, type ImpostorPhase } from '@partydita/protocol';
+import type { en } from './texts/en';
+
+export const ANA = 'p-ana';
+export const BETO = 'p-beto';
+export const CARO = 'p-caro';
+export const DANI = 'p-dani';
+export const ZOE = 'p-zoe';
+export const WORD = 'apple';
+
+const fruits = { id: 'fruits_vegetables', name: 'Fruits & vegetables', emoji: '🍎' };
+
+/** Round 2 of 3 as it starts: the same shape in every phase, each filling its own parts. */
+const start = {
+	round: 2,
+	totalRounds: 3,
+	players: [ANA, BETO, CARO, DANI],
+	scores: { [ANA]: 1, [BETO]: 2, [CARO]: 0, [DANI]: 0 },
+	category: fruits,
+	order: [CARO, DANI, ANA, BETO],
+	laps: 2,
+	turn: 0,
+	lap: 1,
+	currentTurn: null,
+	clues: [],
+	acks: [ANA],
+	ready: [],
+	suspicions: {},
+	voted: [],
+	runoff: false,
+	candidates: null,
+	reveal: null,
+	guess: null,
+	result: null,
+	history: [{ round: 1, word: 'banana', impostorId: CARO, outcome: 'escaped' }],
+	winners: [],
+	endReason: null,
+	options: { hideWord: 'off', rounds: 3, region: '', timeScale: 1 },
+};
+
+export const CLUES: readonly ImpostorClue[] = [
+	{ by: CARO, lap: 1, turn: 0, text: 'red' },
+	{ by: DANI, lap: 1, turn: 1, text: 'crunchy' },
+	{ by: ANA, lap: 1, turn: 2, text: null, missed: 'timeout' },
+	{ by: BETO, lap: 1, turn: 3, text: 'pie filling' },
+];
+
+const ballot = {
+	runoff: false,
+	votes: { [ANA]: DANI, [BETO]: DANI, [CARO]: ANA, [DANI]: ANA },
+	tally: { [DANI]: 2, [ANA]: 2 },
+	accusedId: null,
+	tiedIds: [ANA, DANI],
+	accusedIsImpostor: null,
+};
+
+const runoffBallot = {
+	runoff: true,
+	votes: { [ANA]: DANI, [BETO]: DANI, [CARO]: DANI },
+	tally: { [DANI]: 3 },
+	accusedId: DANI,
+	tiedIds: [],
+	accusedIsImpostor: true,
+};
+
+const result = {
+	word: WORD,
+	impostorId: DANI,
+	outcome: 'caught',
+	points: { [ANA]: 2, [BETO]: 2, [CARO]: 2 },
+	guess: 'pear',
+};
+
+const voting = { ...start, acks: start.players, clues: CLUES, turn: 8, lap: 3 };
+
+/** Each phase's public view, as the server sends it. */
+export const VIEWS: { readonly [Phase in ImpostorPhase]: object } = {
+	role_reveal: start,
+	clues: { ...start, acks: start.players, clues: CLUES.slice(0, 3), turn: 3, currentTurn: BETO },
+	discussion: { ...voting, ready: [ANA], suspicions: { [ANA]: DANI, [CARO]: DANI } },
+	vote: { ...voting, voted: [ANA, CARO] },
+	vote_result: { ...voting, reveal: ballot },
+	impostor_guess: {
+		...voting,
+		runoff: true,
+		candidates: [ANA, DANI],
+		reveal: runoffBallot,
+		guess: {
+			impostorId: DANI,
+			options: ['pear', WORD, 'plum', 'kiwi'],
+			attemptsLeft: 1,
+			tried: [0],
+		},
+	},
+	round_result: { ...voting, reveal: runoffBallot, result },
+	game_over: {
+		...voting,
+		round: 3,
+		reveal: runoffBallot,
+		result: { ...result, outcome: 'escaped', points: { [DANI]: 3 } },
+		scores: { [ANA]: 5, [BETO]: 4, [CARO]: 5, [DANI]: 3, [AUDIENCE_SEAT]: 1 },
+		winners: [ANA, CARO],
+		endReason: 'completed',
+	},
+};
+
+/** The phases where a seated player's private view still holds their card. */
+export const SEATED_PHASES: readonly ImpostorPhase[] = [
+	'role_reveal',
+	'clues',
+	'discussion',
+	'vote',
+	'vote_result',
+	'impostor_guess',
+];
+
+/** The player's private view, by their part this round. */
+export const PRIVATE = {
+	civilian: (round = 2, myVote: string | null = null) => ({
+		round,
+		role: 'civilian',
+		category: fruits,
+		word: WORD,
+		myVote,
+	}),
+	impostor: (round = 2, myVote: string | null = null) => ({
+		round,
+		role: 'impostor',
+		category: fruits,
+		word: null,
+		myVote,
+	}),
+	spectator: (round = 2) => ({ round, role: 'spectator' }),
+};
+
+const seat = (id: string, name: string): GameSeat => ({
+	id,
+	name,
+	avatar: null,
+	bot: false,
+	away: false,
+});
+
+export const SEATS: readonly GameSeat[] = [
+	seat(ANA, 'Ana'),
+	seat(BETO, 'Beto'),
+	seat(CARO, 'Caro'),
+	seat(DANI, 'Dani'),
+];
+
+/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+export function snapshotOf(
+	phase: string,
+	{
+		view = VIEWS[phase as ImpostorPhase] ?? {},
+		own = null,
+		you = BETO,
+		host = ANA,
+		watching = false,
+		live = true,
+		step = 7,
+		deadline = 60_000,
+	}: {
+		view?: unknown;
+		own?: unknown;
+		you?: string;
+		host?: string | null;
+		watching?: boolean;
+		live?: boolean;
+		step?: number;
+		deadline?: number | null;
+	} = {},
+): GameSnapshot {
+	return {
+		phase,
+		deadline,
+		step,
+		view,
+		private: own,
+		seats: SEATS,
+		you,
+		host,
+		watching,
+		live,
+	};
+}
+
+/** The game's texts in English, as the app fills them in. */
+export function englishOf(texts: typeof en): GameTranslate<typeof en> {
+	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
+		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+			String(params?.[name] ?? whole),
+		)) as GameTranslate<typeof en>;
+}
+
+/** A context with the room fixed at `room`, whose actions are recorded and answered by `answer`. */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	answer: GameContext['act'] = () => new Promise(() => {}),
+): GameContext<typeof en> {
+	const fixed = <Value>(value: Value) => ({
+		subscribe(run: (value: Value) => void) {
+			run(value);
+			return () => {};
+		},
+		state: value,
+	});
+	return {
+		room: fixed(room),
+		act: answer,
+		clock: { now: () => 0 },
+		t,
+		strip: fixed({ shown: false, atTable: [] }),
+	};
+}

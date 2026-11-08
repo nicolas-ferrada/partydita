@@ -39,6 +39,11 @@ export interface GameSnapshot {
 	readonly seats: readonly GameSeat[];
 	/** The player's own id. */
 	readonly you: string;
+	/**
+	 * Who hosts the room, by id, or null. A game's host controls are theirs, and the server says no
+	 * to anyone else.
+	 */
+	readonly host: string | null;
 	/** The player only watches the game, until it lets them in. */
 	readonly watching: boolean;
 	/**
