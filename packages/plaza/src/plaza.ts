@@ -1,7 +1,7 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the strip's cues on
-// them, the loop that draws it and the quality it draws at, the watch on its WebGL context, and
-// freeing all of it again.
+// them and the close-up on one of them, the loop that draws it and the quality it draws at, the
+// watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -9,12 +9,13 @@ import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
 import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
+import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { seatsFromLeft } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
-import { createCues, type Reaction, type StripCues } from './cues';
+import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
@@ -175,6 +176,16 @@ export interface Plaza {
 	 * and unless the player asked for less motion, a gesture.
 	 */
 	react(ids: readonly string[], reaction: Reaction): void;
+	/**
+	 * At a table, moves the camera in on `id`, named as in `setCues`, who stands out as whose turn it
+	 * is, rising and turning to the camera, for the end-of-round moment; with null, back to the
+	 * table's strip, and the turn back to the cues'. It moves on the same blend as every move, from
+	 * where the camera frames as it's asked, held there while the host grows or shrinks, as the
+	 * client grows it to the whole screen for the moment and shrinks it back. Someone the plaza
+	 * doesn't have is looked for where they were last, or with nobody, the table. Away from a table,
+	 * nothing.
+	 */
+	closeUp(id: string | null): void;
 	/**
 	 * Calls `listener` with the table the player stands next to, or null, now and whenever that
 	 * changes. Returns the function that stops it.
@@ -354,13 +365,27 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let playerId: string | null = null;
 		// Where the camera stands, which whoever stands out turns to: set as it's aimed.
 		const eye = { x: 0, z: 0 };
+		/** The avatar of the room's `id` in the crowd, a member's or the player's, if there's one. */
+		const avatarOf = (id: string): number | undefined =>
+			members.avatarOf(id) ?? (id === playerId ? LOCAL_PLAYER : undefined);
 		const cues = createCues({
 			crowd: avatars.crowd,
 			feel: (ids, mood) => avatars.feel(ids, mood),
-			avatarOf: (id) => members.avatarOf(id) ?? (id === playerId ? LOCAL_PLAYER : undefined),
+			avatarOf,
 			eye,
 			reducedMotion,
 		});
+		// The game's cues, and whom the camera moves in on, who stands out over them meanwhile.
+		let gameCues: StripCues = NO_CUES;
+		let closeUpOn: string | null = null;
+		const holdCues = (): void =>
+			cues.set(closeUpOn === null ? gameCues : { ...gameCues, turn: closeUpOn });
+		/** Where the room's `id` is, on the ground with how high they're lifted, if they're here. */
+		const whereIs = (id: string): { x: number; y: number; z: number } | null => {
+			const avatar = avatarOf(id);
+			const found = avatar === undefined ? undefined : avatars.crowd.find(avatar);
+			return found ? { x: found.x, y: found.height.value, z: found.z } : null;
+		};
 		const testRoom = options.testMembers?.length
 			? createTestRoom({
 					members,
@@ -550,8 +575,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setMember: (id, member) => members.set(id, member),
 			moveMember: (id, walk, since) => members.move(id, walk, since),
 			removeMember: (id) => members.remove(id),
-			setCues: (next) => cues.set(next),
+			setCues: (next) => {
+				gameCues = next;
+				holdCues();
+			},
 			react: (ids, reaction) => cues.react(ids, reaction),
+			closeUp: (id) => {
+				closeUpOn = id;
+				holdCues();
+				const at = visit.table;
+				if (at === null) return;
+				const view = id === null ? null : closeUpView(tableOf(at), () => whereIs(id));
+				visit.closeUp(view, width / height);
+			},
 			watchNearTable: (listener) => {
 				listener(near);
 				return nearTable.add(listener);

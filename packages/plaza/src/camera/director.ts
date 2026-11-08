@@ -17,8 +17,13 @@ export interface Director {
 	readonly view: View;
 	/** Whether the camera has arrived at its view. */
 	readonly settled: boolean;
-	/** Moves the camera to `view`, from wherever it is, even half way through another move. */
-	go(view: View): void;
+	/**
+	 * Moves the camera to `view`, from wherever it is, even half way through another move. Given
+	 * `aspect`, the canvas's shape now, the move sets off from the shot the camera frames now, held
+	 * as it is however the canvas changes shape meanwhile: for a canvas that grows or shrinks with
+	 * the move, whose views refit to every shape on the way would swing the camera back and forth.
+	 */
+	go(view: View, aspect?: number): void;
 	/** Moves the camera on by `dt` seconds. */
 	step(dt: number): void;
 	/** The camera's shot now, on a canvas of `aspect`. */
@@ -32,6 +37,8 @@ export function createDirector(start: View): Director {
 	// How far the move from `from` to `to` has gone: 1 once it's over.
 	let progress = blendAt(1);
 	const settled = (): boolean => progress.value === 1;
+	const shot = (aspect: number): Shot =>
+		settled() ? to(aspect) : mixShots(from(aspect), to(aspect), progress.value);
 	return {
 		get view() {
 			return to;
@@ -39,14 +46,19 @@ export function createDirector(start: View): Director {
 		get settled() {
 			return settled();
 		},
-		go(view) {
+		go(view, aspect) {
 			if (view === to) return;
-			// The move under way stops where it is: both its ends follow the canvas's shape, and so
-			// does where it stopped between them.
-			const a = from;
-			const b = to;
-			const k = progress.value;
-			from = settled() ? b : (aspect) => mixShots(a(aspect), b(aspect), k);
+			if (aspect === undefined) {
+				// The move under way stops where it is: both its ends follow the canvas's shape, and so
+				// does where it stopped between them.
+				const a = from;
+				const b = to;
+				const k = progress.value;
+				from = settled() ? b : (shape) => mixShots(a(shape), b(shape), k);
+			} else {
+				const held = shot(aspect);
+				from = () => held;
+			}
 			to = view;
 			progress = blendAt(0);
 			progress.goal = 1;
@@ -59,8 +71,6 @@ export function createDirector(start: View): Director {
 				from = to;
 			}
 		},
-		shot(aspect) {
-			return settled() ? to(aspect) : mixShots(from(aspect), to(aspect), progress.value);
-		},
+		shot,
 	};
 }
