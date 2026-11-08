@@ -8,7 +8,7 @@ import {
 } from '@partydita/protocol';
 import type { ApiClient } from '../api/client';
 import type { Platform } from '../platform';
-import { endsSession, renewalDueForTicket, renewsAfter } from './renewal';
+import { endsSession, renewalDueForTicket, renewsAfter, revokesSession } from './renewal';
 import { signedIn, type SignedIn } from './signedIn';
 
 /** The session now: the signed-in player, or null when there's none. */
@@ -28,7 +28,8 @@ export interface Session {
 	/**
 	 * Sends a call, with the session when it takes one, and rejects as the API client does. A
 	 * generic `401 unauthorized` renews the session once and retries the call once. Calls that get
-	 * one together share that renewal.
+	 * one together share that renewal. A `session_revoked` forgets the session: its account no
+	 * longer exists.
 	 */
 	send<Response, Code extends string>(request: ApiRequest<Response, Code>): Promise<Response>;
 	/**
@@ -126,19 +127,35 @@ export function createSession({ api, identity, now = Date.now }: SessionOptions)
 		return done;
 	};
 
+	/**
+	 * Sends a call that takes the session with `sent`, and forgets that session when the call says
+	 * its account no longer exists, unless another session replaced it meanwhile.
+	 */
+	const sendWith = async <Response, Code extends string>(
+		request: ApiRequest<Response, Code>,
+		sent: string | undefined,
+	): Promise<Response> => {
+		try {
+			return await api.send(request, sent);
+		} catch (error) {
+			if (sent !== undefined && token === sent && revokesSession(error)) forget();
+			throw error;
+		}
+	};
+
 	const send = async <Response, Code extends string>(
 		request: ApiRequest<Response, Code>,
 	): Promise<Response> => {
 		if (request.session === 'none') return api.send(request);
 		const sent = token;
 		try {
-			return await api.send(request, sent);
+			return await sendWith(request, sent);
 		} catch (error) {
 			if (sent === undefined || !renewsAfter(request, error)) throw error;
 			// A call that failed the same way may have renewed it already, or a sign-in replaced it.
 			if (token === sent) await renew();
 			if (token === undefined || token === sent) throw error;
-			return api.send(request, token);
+			return sendWith(request, token);
 		}
 	};
 

@@ -310,6 +310,64 @@ describe('an authorized call answered 401 unauthorized', () => {
 	});
 });
 
+describe('an authorized call answered session_revoked', () => {
+	it('forgets the session, whose account no longer exists, without renewing it', async () => {
+		const { session, server, states, kept } = setup(sessionToken());
+		server.answer(ME, failed(401, 'session_revoked'));
+		await expect(session.send(getMe())).rejects.toMatchObject({
+			status: 401,
+			code: 'session_revoked',
+		});
+		expect(session.state).toBeNull();
+		expect(kept()).toBeUndefined();
+		expect(states.at(-1)).toBeNull();
+		expect(server.callsTo(REFRESH)).toEqual([]);
+	});
+
+	it('forgets it whichever call it is, a retry after a renewal included', async () => {
+		const profile = setup(sessionToken());
+		profile.server.answer('/api/account/profile', failed(401, 'session_revoked'));
+		await expect(
+			profile.session.replaceWith(changeProfile({ nickname: 'Sol' })),
+		).rejects.toMatchObject({ code: 'session_revoked' });
+		expect(profile.kept()).toBeUndefined();
+		const retried = setup(sessionToken());
+		retried.server.answer(ME, failed(401, 'unauthorized'), failed(401, 'session_revoked'));
+		retried.server.answer(REFRESH, renewed(sessionToken()));
+		await expect(retried.session.send(getMe())).rejects.toMatchObject({ code: 'session_revoked' });
+		expect(retried.session.state).toBeNull();
+		expect(retried.kept()).toBeUndefined();
+	});
+
+	it('forgets nothing when a sign-in replaced the session meanwhile', async () => {
+		const signedIn = sessionToken();
+		const { session, server, kept } = setup(sessionToken());
+		const late = deferred<Answer>();
+		server.answer(ME, () => late.promise);
+		server.answer('/api/auth/guest', renewed(signedIn));
+		const call = session.send(getMe());
+		await session.replaceWith(signInAsGuest('Luna'));
+		late.resolve(failed(401, 'session_revoked'));
+		await expect(call).rejects.toMatchObject({ code: 'session_revoked' });
+		expect(kept()).toBe(signedIn);
+		expect(session.state).not.toBeNull();
+	});
+
+	it('forgets nothing when a renewal replaced the session meanwhile', async () => {
+		const next = sessionToken();
+		const { session, server, kept } = setup(sessionToken());
+		const late = deferred<Answer>();
+		server.answer(ME, () => late.promise);
+		server.answer(REFRESH, renewed(next));
+		const call = session.send(getMe());
+		await session.start();
+		late.resolve(failed(401, 'session_revoked'));
+		await expect(call).rejects.toMatchObject({ code: 'session_revoked' });
+		expect(kept()).toBe(next);
+		expect(session.state).not.toBeNull();
+	});
+});
+
 describe('a new session from a call', () => {
 	it('replaces the session, and resolves with the whole answer', async () => {
 		const next = sessionToken(24, { did: '123' });

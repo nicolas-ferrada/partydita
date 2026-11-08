@@ -8,7 +8,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ApiError, NetworkError } from '../api/errors';
-import { endsSession, renewalDueForTicket, renewsAfter } from './renewal';
+import { endsSession, renewalDueForTicket, renewsAfter, revokesSession } from './renewal';
 
 const NOW = Date.UTC(2026, 10, 7, 12);
 const HOUR_MS = 60 * 60 * 1000;
@@ -56,6 +56,23 @@ describe('renewsAfter', () => {
 			new Error('unauthorized'),
 		];
 		for (const error of others) expect(renewsAfter(getMe(), error)).toBe(false);
+	});
+});
+
+describe('revokesSession', () => {
+	it('says the session’s account no longer exists on a session_revoked', () => {
+		expect(revokesSession(new ApiError(401, { error: 'session_revoked' }))).toBe(true);
+	});
+
+	it('says nothing of the account on any other failure', () => {
+		const others = [
+			new ApiError(401, { error: 'unauthorized' }),
+			new ApiError(401, { error: 'session_expired' }),
+			new ApiError(503, { error: 'maintenance' }),
+			new NetworkError(),
+			new Error('session_revoked'),
+		];
+		for (const error of others) expect(revokesSession(error)).toBe(false);
 	});
 });
 

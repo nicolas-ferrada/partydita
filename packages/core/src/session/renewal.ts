@@ -1,4 +1,4 @@
-// When the session is renewed, and when a renewal's failure means it's dead.
+// When the session is renewed, and when a failure means it's dead.
 import {
 	isErrorCode,
 	REFRESH_ERROR_CODES,
@@ -26,6 +26,14 @@ export function renewsAfter(request: ApiRequest<unknown, string>, error: unknown
 		error.code === 'unauthorized' &&
 		!isErrorCode(request.errors, 'unauthorized')
 	);
+}
+
+/**
+ * Whether a call that sent the session failed because its account no longer exists, which any
+ * call that takes the session may answer: the device forgets it.
+ */
+export function revokesSession(error: unknown): boolean {
+	return error instanceof ApiError && error.code === 'session_revoked';
 }
 
 /** Whether a renewal's failure means the session is dead, and the device forgets it. */
