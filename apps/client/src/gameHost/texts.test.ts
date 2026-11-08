@@ -36,13 +36,13 @@ describe('kitTranslator', () => {
 	it('gives game-kit’s texts from the app’s dictionaries, in the language on screen', () => {
 		let locale: Locale = 'en';
 		const kit = kitTranslator(() => locale);
-		const english = kit('scoreboard.total', { points: 12000 });
-		expect(english).toBe(translator('en')('scoreboard.total', { points: 12000 }));
+		const english = kit('kit.points', { count: 12000 });
+		expect(english).toBe(translator('en')('kit.points', { count: 12000 }));
 		locale = 'es';
-		expect(kit('scoreboard.total', { points: 12000 })).toBe(
-			translator('es')('scoreboard.total', { points: 12000 }),
+		expect(kit('kit.points', { count: 12000 })).toBe(
+			translator('es')('kit.points', { count: 12000 }),
 		);
-		expect(kit('scoreboard.title')).not.toBe(translator('en')('scoreboard.title'));
+		expect(kit('kit.scores')).not.toBe(translator('en')('kit.scores'));
 	});
 });
 

@@ -1,13 +1,17 @@
 // What every game builds on: the GameModule contract, the contexts the app gives a game's lobby and
-// the game while it runs, the types of its own texts, the app's own button and avatar, which a game
-// reaches only through here, so that every game looks and answers to a finger, the keyboard and a
-// gamepad as the app does, a language's name, and the pieces every game shares, such as the
-// scoreboard, the sound effects and the lobby's: its rows of choices, its asks to the room, what
-// they say, and who's in the room.
+// the game while it runs, the types of its own texts, the app's avatar, which a game reaches only
+// through here, a language's name, and the pieces the production client's games share, in its look,
+// so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
+// frame, header, timer, panels, buttons, player rows, points, podium and confetti, its tips and
+// questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks to the
+// room, what they say, and who's in the room.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
-export { Avatar, Button } from '@partydita/ui';
-export { default as ChoiceGroup } from './ChoiceGroup.svelte';
+export { Avatar } from '@partydita/ui';
+export { default as BigCountdown } from './BigCountdown.svelte';
+export { default as Card } from './Card.svelte';
+export { default as Choice } from './Choice.svelte';
+export { default as Confetti } from './Confetti.svelte';
 export type {
 	GameContext,
 	GameSeat,
@@ -19,6 +23,19 @@ export type {
 	StripReaction,
 	StripState,
 } from './context';
+export { minutesAndSeconds, msLeft, secondsLeft } from './countdown';
+export { default as CountUp } from './CountUp.svelte';
+export { default as Dialog } from './Dialog.svelte';
+export { default as Dropdown } from './Dropdown.svelte';
+export { default as Enter } from './Enter.svelte';
+export { default as Face } from './Face.svelte';
+export { default as Fold } from './Fold.svelte';
+export { default as Frame } from './Frame.svelte';
+export { default as GameButton } from './GameButton.svelte';
+export { default as Header } from './Header.svelte';
+export { default as Icon } from './Icon.svelte';
+export { default as IconButton } from './IconButton.svelte';
+export { ICONS, type IconShape, type KitIcon } from './icons';
 export type {
 	LobbyBots,
 	LobbyContext,
@@ -36,9 +53,25 @@ export {
 	type LobbyRequests,
 	type LobbyState,
 } from './lobbyRequests';
+export { FORGETFUL, type GameMemory } from './memory';
 export type { GameModule, MountedGame } from './module';
+export { lessMotion } from './motion';
+export { paceName, paceSummary, PACES, type Pace } from './pace';
+export { default as PacePicker } from './PacePicker.svelte';
+export { default as Panel } from './Panel.svelte';
+export { default as PlayerRow } from './PlayerRow.svelte';
+export { nameOf, pointsOf, type SheetRow } from './points';
+export { default as Podium } from './Podium.svelte';
+export { default as Pop } from './Pop.svelte';
+export { default as RankedList } from './RankedList.svelte';
 export { default as RequestNote } from './RequestNote.svelte';
-export { default as Scoreboard } from './Scoreboard.svelte';
+export { returnFocus } from './returnFocus.svelte';
+export { default as RulesDialog } from './RulesDialog.svelte';
+export { default as ScoreChip } from './ScoreChip.svelte';
+export { default as ScoreRow } from './ScoreRow.svelte';
+export { default as ScoreSheet } from './ScoreSheet.svelte';
+export { default as Segmented } from './Segmented.svelte';
+export { serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
 	soundsOf,
@@ -49,6 +82,10 @@ export {
 	type Sounds,
 } from './sound';
 export { standingsOf, type Standing } from './standings';
+export { default as StartBar } from './StartBar.svelte';
+export { default as Stepper } from './Stepper.svelte';
+export { default as SummaryLine } from './SummaryLine.svelte';
+export { default as Switch } from './Switch.svelte';
 export type {
 	GameLocales,
 	GameName,
@@ -58,3 +95,6 @@ export type {
 	KitKey,
 	KitTranslate,
 } from './texts';
+export { default as Theme } from './Theme.svelte';
+export { takeTip } from './tips';
+export { default as Tip } from './Tip.svelte';

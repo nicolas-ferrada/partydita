@@ -54,7 +54,7 @@ describe('LobbyPlayers', () => {
 	it('lists everyone in the room’s order, saying in words what each one is', () => {
 		expect(draw(LUNA.id).rows).toEqual([
 			`Sol ${t('member.host')}`,
-			`Luna ${t('member.you')} · ${t('member.away')}`,
+			`${t('kit.you', { name: 'Luna' })} ${t('member.away')}`,
 			`Robotina ${t('member.bot')}`,
 		]);
 	});

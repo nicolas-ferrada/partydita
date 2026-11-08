@@ -1,7 +1,8 @@
 <script lang="ts">
-	// What a lobby's requests say of an ask that didn't go through: why the room refused it, or that
-	// it got no answer, with "Try again", which sends it again. A screen reader reads it as it shows.
-	import { Button } from '@partydita/ui';
+	// What a lobby's requests say of an ask that didn't go through, on the production client's dark
+	// note ringed in pink: why the room refused it, or that it got no answer, with "Try again", which
+	// sends it again. A screen reader reads it as it shows.
+	import GameButton from './GameButton.svelte';
 	import type { LobbyNote } from './lobbyRequests';
 	import type { KitTranslate } from './texts';
 
@@ -20,7 +21,7 @@
 <div class="note" role="alert">
 	<p>{kit(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
 	{#if note.kind === 'unanswered'}
-		<Button quiet onclick={onRetry}>{kit('failure.retry')}</Button>
+		<GameButton text narrow onclick={onRetry}>{kit('failure.retry')}</GameButton>
 	{/if}
 </div>
 
@@ -30,10 +31,15 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 8px 12px;
-		padding: 8px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 10%);
+		justify-content: space-between;
+		gap: 4px 12px;
+		padding: 12px 16px;
+		border: 1.5px solid var(--kit-pink);
+		border-radius: 14px;
+		background: var(--kit-note);
+		color: #fff;
+		font-weight: 600;
+		text-align: start;
 	}
 
 	p {

@@ -1,0 +1,60 @@
+<script lang="ts">
+	// The production client's look for whatever a game draws inside it: its palette, which each piece
+	// reads as a custom property, and its type, Roboto where the device has it and the system's font
+	// elsewhere, with nothing downloaded. It takes no room of its own.
+	import type { Snippet } from 'svelte';
+	import { PALETTE, rgbOf } from './palette';
+
+	let { children }: { children: Snippet } = $props();
+</script>
+
+<div
+	class="theme"
+	style:--kit-top={PALETTE.top}
+	style:--kit-bottom={PALETTE.bottom}
+	style:--kit-pink={PALETTE.pink}
+	style:--kit-yellow={PALETTE.yellow}
+	style:--kit-mint={PALETTE.mint}
+	style:--kit-sky={PALETTE.sky}
+	style:--kit-lilac={PALETTE.lilac}
+	style:--kit-orange={PALETTE.orange}
+	style:--kit-ink={PALETTE.ink}
+	style:--kit-muted={PALETTE.muted}
+	style:--kit-note={PALETTE.note}
+	style:--kit-picked={PALETTE.picked}
+	style:--kit-on-picked={PALETTE.onPicked}
+	style:--kit-on-surface={PALETTE.onSurface}
+	style:--kit-on-surface-variant={PALETTE.onSurfaceVariant}
+	style:--kit-outline={PALETTE.outline}
+	style:--kit-outline-variant={PALETTE.outlineVariant}
+	style:--kit-on-pink={PALETTE.onPink}
+	style:--kit-sheet={PALETTE.sheet}
+	style:--kit-menu={PALETTE.menu}
+	style:--kit-dialog={PALETTE.dialog}
+	style:--kit-track={PALETTE.track}
+	style:--kit-top-rgb={rgbOf(PALETTE.top)}
+	style:--kit-bottom-rgb={rgbOf(PALETTE.bottom)}
+	style:--kit-pink-rgb={rgbOf(PALETTE.pink)}
+	style:--kit-yellow-rgb={rgbOf(PALETTE.yellow)}
+	style:--kit-on-surface-rgb={rgbOf(PALETTE.onSurface)}
+>
+	{@render children()}
+</div>
+
+<style>
+	/* Its custom properties and its type pass on to what it holds, whose boxes are laid out as if it
+	   weren't there. The production client's text is 14px, a little spaced. */
+	.theme {
+		display: contents;
+		color: #fff;
+		font-family:
+			Roboto,
+			system-ui,
+			-apple-system,
+			'Segoe UI',
+			sans-serif;
+		font-size: 14px;
+		line-height: 1.43;
+		letter-spacing: 0.25px;
+	}
+</style>

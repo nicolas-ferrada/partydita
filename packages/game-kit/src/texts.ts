@@ -1,6 +1,6 @@
 // A game's own texts: each game ships its keys in every language the app ships, from its own
 // folder, and the app gives it a translation function over them in the language on screen. Its name,
-// apart from them. And the texts of game-kit's own pieces, such as the scoreboard and the lobby's,
+// apart from them. And the texts of game-kit's own pieces, such as the header and the lobby's,
 // which the app's dictionaries hold.
 import type { Locale, MessageKey, TextArgs, TranslateArgs } from '@partydita/core';
 
@@ -43,6 +43,7 @@ export type GameName = { readonly [Each in Locale]: string };
  */
 export type KitKey = Extract<
 	MessageKey,
+	| `kit.${string}`
 	| `scoreboard.${string}`
 	| `lobby.${string}`
 	| 'failure.retry'
