@@ -18,10 +18,11 @@
 	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
-	// with "Leave", which asks first in a dialog that covers everything as the graphics menu does. At
-	// a table it waits for the player to stand up. While the server is in maintenance, its screen
+	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
+	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
+	// At a table it waits for the player to stand up. While the server is in maintenance, its screen
 	// covers everything.
-	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
+	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -39,11 +40,13 @@
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
 	import RoomPanel from './RoomPanel.svelte';
+	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
@@ -78,6 +81,7 @@
 		signInWith,
 		rooms,
 		leaving,
+		inRoom,
 		openPage,
 	}: {
 		platform: Platform;
@@ -113,6 +117,17 @@
 		rooms: Rooms;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
+		/** What the room's panel needs besides the stay. */
+		inRoom: {
+			/** Whether it shows who's in the room. */
+			readonly unfolded: Menu;
+			/** Whether a member's menu is open. */
+			readonly members: Menu;
+			/** Invites friends to a room by its code, where the platform can. */
+			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+			/** Whether the room took the player's own nickname and avatar. */
+			readonly profile: RoomProfile;
+		};
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
@@ -195,10 +210,17 @@
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
-	// Whether the graphics menu, the account screen, the dialog that asks to confirm leaving the room
-	// or the maintenance screen covers the screen: what's under it is inert, and the player stands
-	// still.
-	const covered = $derived(menuOpen || accountOpen || leavingOpen || down);
+	const membersState = $derived(fromStore(inRoom.members));
+	// The member whose menu was opened last, from their row.
+	let member = $state<string>();
+	// Only from a room, too.
+	const memberOpen = $derived(
+		membersState.current && roomsNow.kind === 'room' && member !== undefined,
+	);
+	// Whether the graphics menu, the account screen, the dialog that asks to confirm leaving the room,
+	// a member's menu or the maintenance screen covers the screen: what's under it is inert, and the
+	// player stands still.
+	const covered = $derived(menuOpen || accountOpen || leavingOpen || memberOpen || down);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -441,6 +463,13 @@
 				{i18n}
 				room={roomsNow.room}
 				connection={roomsNow.connection}
+				unfolded={inRoom.unfolded}
+				invite={inRoom.invite}
+				profile={inRoom.profile}
+				onMember={(id) => {
+					member = id;
+					inRoom.members.setOpen(true);
+				}}
 				onLeave={() => leaving.setOpen(true)}
 			/>
 		{:else if roomsNow.kind !== 'waiting'}
@@ -546,6 +575,16 @@
 			leaving.setOpen(false);
 			rooms.leave();
 		}}
+	/>
+{/if}
+
+{#if memberOpen && member !== undefined && roomsNow.kind === 'room' && !down}
+	<MemberMenu
+		{i18n}
+		connection={roomsNow.connection}
+		{member}
+		claimBack={inRoom.members.claimBack}
+		onClose={() => inRoom.members.setOpen(false)}
 	/>
 {/if}
 

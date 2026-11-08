@@ -190,7 +190,7 @@ export const en = {
 	'room.serversFull': 'The servers are full right now. Try again in a little while.',
 	'room.activityUnreachable': 'Couldn’t get into this activity’s room.',
 	// In a room: its code, the player getting in, and leaving, which asks first.
-	'room.name': 'Room {code}',
+	'room.label': 'Room',
 	'room.connecting': 'Getting in…',
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
@@ -198,6 +198,48 @@ export const en = {
 	// Why the player is back in their own plaza: the host took them out of the room.
 	'room.removed': 'The host removed you from the room. You can come back with its code.',
 	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
+	// Inviting friends: the platform's own way, which says when it copied the room's link, or, when
+	// it can't, the room's code for the player to tell them.
+	'room.invite': 'Invite',
+	'room.inviteCopied': 'Link copied. Paste it to your friends.',
+	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// Who's in the room, which the player folds away and brings back, and who hosts it, for screen
+	// readers as it changes.
+	'room.members': 'In the room',
+	'room.showMembers': 'Show who’s in the room',
+	'room.hideMembers': 'Hide who’s in the room',
+	'room.hostIs': '{name} is the host.',
+	'room.youHost': 'You’re the host.',
+	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
+	'room.profileNotShown': 'Your new nickname or avatar didn’t reach the room.',
+	'room.nameBlocked': 'This room can’t show that nickname.',
+
+	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
+	// the host's role, removing them or blocking them, each asked first, and why the room refused.
+	'member.you': 'You',
+	'member.host': 'Host',
+	'member.away': 'Away',
+	'member.close': 'Close',
+	'member.cancel': 'Cancel',
+	'member.makeHost': 'Make host',
+	'member.makeHostConfirm': 'Make {name} the host? You’ll no longer be the host.',
+	'member.remove': 'Remove',
+	'member.removeConfirm': 'Remove {name} from the room? They can come back with its code.',
+	'member.block': 'Block',
+	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
+	'member.report': 'Report',
+	'member.reportWhy': 'Why are you reporting {name}?',
+	'member.reasonName': 'Their name',
+	'member.reasonAvatar': 'Their avatar',
+	'member.reasonBehavior': 'Their behavior',
+	'member.reasonOther': 'Something else',
+	'member.sending': 'Sending…',
+	'member.reported': 'Thanks. Your report was sent, and a person will review it.',
+	'member.gone': 'They’re no longer in the room.',
+	'member.notHost': 'Only the host can do that, and you’re no longer the host.',
+	'member.offline': 'They’re away right now. Try again once they’re back.',
+	'member.tooFew': 'That would leave the game without enough players.',
+	'member.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
