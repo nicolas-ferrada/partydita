@@ -1,0 +1,319 @@
+// The player's way into a room, and their stay there. Once the player may play, the room the page
+// was opened with is joined by itself, or else the room of the Activity the app runs in, once per
+// page. Otherwise the player stands in their own plaza, where a press creates a room, joins one by
+// its code, or goes to the Activity's room. A way in that fails says why, from the server's code,
+// and nothing tries again without a press. The stay itself lives in the room's connection, until
+// the player leaves, or the session that got them in ends.
+import {
+	ApiError,
+	describeFailure,
+	type ActivityRoom,
+	type Capability,
+	type MessageKey,
+	type RoomConnection,
+	type Session,
+} from '@partydita/core';
+import {
+	createRoom,
+	findRoomByCode,
+	getActivityRoom,
+	isErrorCode,
+	roomCode,
+	type ActivityRoomErrorCode,
+	type ApiRequest,
+	type ContentLocale,
+	type CreateRoomErrorCode,
+	type RoomByCodeErrorCode,
+	type RoomRef,
+} from '@partydita/protocol';
+import type { Step } from './maintenance';
+import type { ReadyToPlay } from './readyToPlay';
+
+/** How the player gets into a room: creating one, by its code, or the Activity's. */
+export type Way = 'create' | 'code' | 'activity';
+
+/** Why a way into a room failed, as the panel says it. */
+export type RoomFailure = Extract<
+	MessageKey,
+	| 'room.badCode'
+	| 'room.notFound'
+	| 'room.tooManyAttempts'
+	| 'room.tooManyRooms'
+	| 'room.serversFull'
+	| 'room.activityUnreachable'
+	| 'failure.unexpected'
+	| 'failure.offline'
+	| 'failure.wait'
+>;
+
+/** Where the player stands with rooms: a snapshot, replaced whole by the next one. */
+export type RoomsState =
+	/**
+	 * The player may not get into a room yet: they aren't signed in, or the terms wait. The code of
+	 * the room the page was opened with waits too, if any.
+	 */
+	| { readonly kind: 'waiting'; readonly code?: string }
+	/** In no room, in their own plaza, with why the last way in failed, if it did. */
+	| { readonly kind: 'none'; readonly failure?: RoomFailure }
+	/** A way in on its way, with the code it looks for, if any. */
+	| { readonly kind: 'finding'; readonly way: Way; readonly code?: string }
+	/** In a room: the way in, and the connection the stay lives in, which says how it goes. */
+	| {
+			readonly kind: 'room';
+			readonly room: RoomRef;
+			readonly way: Way;
+			readonly connection: RoomConnection;
+	  };
+
+export interface Rooms {
+	/** A store's subscribe: calls `run` with the state now and whenever it changes. */
+	subscribe(run: (state: RoomsState) => void): () => void;
+	readonly state: RoomsState;
+	/** Whether the app runs in an Activity, whose room the player can go to. */
+	readonly activity: boolean;
+	/** "Create a room", in no room: its content in the player's language. Never rejects. */
+	create(): Promise<void>;
+	/** "Join", in no room, with the code the player typed, in any case. Never rejects. */
+	join(typed: string): Promise<void>;
+	/** Goes to the Activity's room, in no room, where the app runs in one. Never rejects. */
+	joinActivity(): Promise<void>;
+	/** Leaves the room for good: the room is told, and the player is back in their own plaza. */
+	leave(): void;
+}
+
+export interface RoomsOptions {
+	/** Sends the ways in, and the stay ends once it's gone. */
+	readonly session: Pick<Session, 'subscribe' | 'state' | 'send'>;
+	/** Whether the player may get into a room now. */
+	readonly ready: Pick<ReadyToPlay, 'subscribe' | 'state'>;
+	/** The room of the Activity the app runs in, where it runs in one. */
+	readonly activityRoom: Capability<ActivityRoom>;
+	/** The language of a room's content, if it's created now: the player's own. */
+	readonly locale: () => ContentLocale;
+	/** The code of the room the page was opened with, if any. */
+	readonly linked: string | undefined;
+	/** Opens the stay in a room: its connection. */
+	readonly connect: (room: RoomRef) => RoomConnection;
+	/** A way in met the server's maintenance: its screen shows, and its "Try again" runs `step`. */
+	readonly onMaintenance: (step: Step) => void;
+}
+
+type RoomErrorCode = CreateRoomErrorCode | RoomByCodeErrorCode | ActivityRoomErrorCode;
+
+/**
+ * What each way's own codes say, the `too_many_*` among them, which any other call shows as a
+ * plain wait. The Activity's room failing says only that it couldn't be reached: none of its codes
+ * has anything for the player to do but try again.
+ */
+const REFUSALS: Record<RoomErrorCode, RoomFailure> = {
+	too_many_rooms: 'room.tooManyRooms',
+	servers_full: 'room.serversFull',
+	room_not_found: 'room.notFound',
+	too_many_attempts: 'room.tooManyAttempts',
+	bad_instance: 'room.activityUnreachable',
+	discord_login_required: 'room.activityUnreachable',
+	not_in_instance: 'room.activityUnreachable',
+	instance_check_failed: 'room.activityUnreachable',
+	instance_check_unavailable: 'room.activityUnreachable',
+};
+
+/** What a way in came to: the room, why it failed, or the server's maintenance. */
+type Found =
+	{ readonly room: RoomRef } | { readonly failure: RoomFailure } | { readonly maintenance: true };
+
+const MAINTENANCE: Found = { maintenance: true };
+const UNREACHABLE: Found = { failure: 'room.activityUnreachable' };
+
+const NONE: RoomsState = { kind: 'none' };
+const WAITING: RoomsState = { kind: 'waiting' };
+
+/**
+ * Follows the session and whether the player may play for as long as the page lives, and gets the
+ * player into the room the page was opened with, or the Activity's, once they may.
+ */
+export function createRooms({
+	session,
+	ready,
+	activityRoom,
+	locale,
+	linked,
+	connect,
+	onMaintenance,
+}: RoomsOptions): Rooms {
+	let state: RoomsState = linked === undefined ? WAITING : { kind: 'waiting', code: linked };
+	// Each way in gets the next number, and so does each end of a stay: what an older one settles
+	// with is dropped.
+	let generation = 0;
+	const runs = new Set<(state: RoomsState) => void>();
+
+	const set = (next: RoomsState): void => {
+		if (next === state) return;
+		state = next;
+		// A subscriber may end itself or another while they're called.
+		for (const run of [...runs]) run(state);
+	};
+
+	/** In no room: the panel, with why a way in failed, or nothing until the player may play. */
+	const idle = (failure?: RoomFailure): RoomsState => {
+		if (!ready.state) return WAITING;
+		return failure === undefined ? NONE : { kind: 'none', failure };
+	};
+
+	/** Sends a way in, and tells what it came to. */
+	const send = async <Code extends RoomErrorCode>(
+		request: ApiRequest<RoomRef, Code>,
+	): Promise<Found> => {
+		try {
+			return { room: await session.send(request) };
+		} catch (error) {
+			if (error instanceof ApiError && isErrorCode(request.errors, error.code)) {
+				return { failure: REFUSALS[error.code] };
+			}
+			const failure = describeFailure(error);
+			if (failure.kind === 'maintenance') return MAINTENANCE;
+			return { failure: failure.kind === 'note' ? failure.text : 'failure.unexpected' };
+		}
+	};
+
+	/**
+	 * Runs a way in, and gets the player into the room it finds. Its failure says why, and the
+	 * maintenance screen's "Try again" runs `again`.
+	 */
+	const attempt = async (
+		way: Way,
+		find: () => Promise<Found>,
+		again: Step,
+		code?: string,
+	): Promise<void> => {
+		const mine = ++generation;
+		set({ kind: 'finding', way, ...(code === undefined ? {} : { code }) });
+		const found = await find();
+		if (mine !== generation) return;
+		if ('room' in found) {
+			set({ kind: 'room', room: found.room, way, connection: connect(found.room) });
+		} else if ('failure' in found) {
+			set(idle(found.failure));
+		} else {
+			set(idle());
+			onMaintenance(again);
+		}
+	};
+
+	const createOne = (): Promise<void> =>
+		attempt(
+			'create',
+			() => send(createRoom(locale())),
+			() => rooms.create(),
+		);
+
+	const findByCode = (code: string): Promise<void> =>
+		attempt(
+			'code',
+			() => send(findRoomByCode(code)),
+			() => rooms.join(code),
+			code,
+		);
+
+	const findActivity = (): Promise<void> =>
+		attempt(
+			'activity',
+			async () => {
+				if (!activityRoom.available) return UNREACHABLE;
+				let instanceId: string;
+				try {
+					instanceId = await activityRoom.instanceId();
+				} catch {
+					// The platform never got ready to say which Activity this is.
+					return UNREACHABLE;
+				}
+				return send(getActivityRoom({ instanceId, locale: locale() }));
+			},
+			() => rooms.joinActivity(),
+		);
+
+	/** Ends the stay, or drops the way in on its way, if any. */
+	const end = (): void => {
+		if (state.kind === 'room') state.connection.leave();
+		if (state.kind === 'room' || state.kind === 'finding') {
+			generation += 1;
+			set(idle());
+		}
+	};
+
+	// Once the player may play, what the page was opened for: the room it names, else the
+	// Activity's. Once only: after that, the player picks.
+	let plan: (() => Promise<void>) | undefined =
+		linked !== undefined
+			? () => findByCode(linked)
+			: activityRoom.available
+				? findActivity
+				: undefined;
+
+	const rooms: Rooms = {
+		subscribe(run) {
+			// Its own entry, so that subscribing the same function twice ends only one of them.
+			const entry = (value: RoomsState): void => run(value);
+			runs.add(entry);
+			entry(state);
+			return () => {
+				runs.delete(entry);
+			};
+		},
+		get state() {
+			return state;
+		},
+		activity: activityRoom.available,
+		async create() {
+			if (state.kind === 'none') await createOne();
+		},
+		async join(typed) {
+			if (state.kind !== 'none') return;
+			const code = roomCode(typed);
+			// Not a code at all: it would only spend one of the player's tries.
+			if (code === undefined) set({ kind: 'none', failure: 'room.badCode' });
+			else await findByCode(code);
+		},
+		async joinActivity() {
+			if (state.kind === 'none' && activityRoom.available) await findActivity();
+		},
+		leave() {
+			if (state.kind === 'room') end();
+		},
+	};
+
+	// The stay, or the way in on its way, belongs to the player who signed in: it ends with their
+	// session.
+	session.subscribe((player) => {
+		if (player === null) end();
+	});
+
+	ready.subscribe((now) => {
+		if (!now) {
+			if (state.kind === 'none') set(WAITING);
+			return;
+		}
+		if (state.kind !== 'waiting') return;
+		const next = plan;
+		plan = undefined;
+		if (next) void next();
+		else set(NONE);
+	});
+
+	return rooms;
+}
+
+/**
+ * The code of the room the page's address carries: the one the player is in, or is getting into,
+ * or waits to, by its code. None in no room.
+ */
+export function addressedRoom(state: RoomsState): string | undefined {
+	switch (state.kind) {
+		case 'room':
+			return state.room.code;
+		case 'finding':
+		case 'waiting':
+			return state.code;
+		case 'none':
+			return undefined;
+	}
+}

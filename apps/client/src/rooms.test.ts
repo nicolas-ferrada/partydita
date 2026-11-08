@@ -1,0 +1,633 @@
+import {
+	createApiClient,
+	createRoomConnection,
+	createSession,
+	UNAVAILABLE,
+	type Fetch,
+	type Session,
+	type SessionStore,
+	type Timers,
+} from '@partydita/core';
+import {
+	CONSENT_VERSION,
+	roomSocketPath,
+	signInAsGuest,
+	type LoginReturn,
+	type RoomRef,
+	type RoomView,
+	type Welcome,
+} from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import type { SignInState } from './activitySignIn';
+import type { Step } from './maintenance';
+import { createReadyToPlay } from './readyToPlay';
+import { addressedRoom, createRooms, type Rooms } from './rooms';
+import { createWebSignIn } from './webSignIn';
+
+const NOW = Date.UTC(2026, 10, 8, 12);
+const HOUR = 60 * 60;
+const LUNA = 'p-5b0f3c2e';
+const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
+const INSTANCE = 'i-1234567890-gc-123-456';
+
+const ROOMS = '/api/rooms';
+const BY_CODE = `/api/rooms/by-code/${ROOM.code}`;
+const ACTIVITY = '/api/rooms/discord';
+const TICKET = `/api/rooms/${ROOM.roomId}/ticket`;
+const GUEST = '/api/auth/guest';
+const HANDOFF = '/api/auth/handoff';
+const PENDING = '/api/auth/pending';
+
+function base64url(text: string): string {
+	const binary = String.fromCharCode(...new TextEncoder().encode(text));
+	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+let issued = 0;
+
+/** A new session token for Luna, unlike any other, carrying the terms unless told otherwise. */
+function sessionToken(consent = true): string {
+	issued += 1;
+	const claims = {
+		aud: 'session',
+		sub: LUNA,
+		name: 'Luna',
+		kind: 'guest',
+		...(consent ? { consent: CONSENT_VERSION } : {}),
+		exp: NOW / 1000 + 24 * HOUR,
+	};
+	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
+}
+
+const USER = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+
+interface Answer {
+	readonly status: number;
+	readonly body?: unknown;
+}
+
+const failed = (status: number, error: string): Answer => ({ status, body: { error } });
+
+/**
+ * A server that answers each path's calls with the answers queued for it, in order, and otherwise
+ * with the room for every way in, a new ticket, or a new session. 'offline' stands for no
+ * connection.
+ */
+function fakeServer() {
+	const calls: { readonly path: string; readonly method: string; readonly body: unknown }[] = [];
+	const queues = new Map<string, (Answer | 'offline')[]>();
+	let tickets = 0;
+	const usual = (path: string): Answer => {
+		if (path === ROOMS || path === BY_CODE || path === ACTIVITY) return { status: 200, body: ROOM };
+		if (path === TICKET) return { status: 200, body: { ticket: `tkt-${++tickets}` } };
+		if (path === GUEST || path === HANDOFF || path === PENDING) {
+			return { status: 200, body: { session: sessionToken(), user: USER } };
+		}
+		return failed(404, 'not_found');
+	};
+	const fetch: Fetch = async (path, request) => {
+		calls.push({
+			path,
+			method: request.method,
+			body: request.body === undefined ? undefined : JSON.parse(request.body),
+		});
+		const next = queues.get(path)?.shift() ?? usual(path);
+		if (next === 'offline') throw new TypeError('Failed to fetch');
+		return {
+			status: next.status,
+			text: async () => (next.body === undefined ? '' : JSON.stringify(next.body)),
+		};
+	};
+	return {
+		calls,
+		fetch,
+		/** Queues answers for `path`'s next calls. */
+		answer(path: string, ...answers: (Answer | 'offline')[]) {
+			queues.set(path, [...(queues.get(path) ?? []), ...answers]);
+		},
+		/** The paths called so far, but the tickets, which the connection asks for. */
+		waysIn: () => calls.map((call) => call.path).filter((path) => path !== TICKET),
+	};
+}
+
+/** Timers that run only when the test moves the time on. */
+function fakeClock() {
+	let now = 0;
+	let last = 0;
+	const due = new Map<number, { readonly at: number; readonly run: () => void }>();
+	const timers: Timers = {
+		setTimeout(run, ms) {
+			due.set(++last, { at: now + ms, run });
+			return last;
+		},
+		clearTimeout(id) {
+			due.delete(id);
+		},
+	};
+	return {
+		timers,
+		now: () => now,
+		/** Moves the time on, running each timer as its time comes. */
+		advance(ms: number) {
+			const until = now + ms;
+			for (;;) {
+				const found = [...due]
+					.filter(([, timer]) => timer.at <= until)
+					.sort(([, a], [, b]) => a.at - b.at)[0];
+				if (!found) break;
+				due.delete(found[0]);
+				now = found[1].at;
+				found[1].run();
+			}
+			now = until;
+		},
+	};
+}
+
+/** Sockets the test opens and answers as the server would. */
+function fakeSockets() {
+	const opened: {
+		readonly path: string;
+		readonly frames: string[];
+		closedWith: number | null | undefined;
+		open(): void;
+		receive(message: object): void;
+	}[] = [];
+	return {
+		opened,
+		openSocket: (path: string, events: { open(): void; message(text: string): void }) => {
+			const socket = {
+				path,
+				frames: [] as string[],
+				closedWith: undefined as number | null | undefined,
+				open: () => events.open(),
+				receive: (message: object) => events.message(JSON.stringify(message)),
+			};
+			opened.push(socket);
+			return {
+				send: (text: string) => socket.frames.push(text),
+				close: (code?: number) => {
+					socket.closedWith = code ?? null;
+				},
+			};
+		},
+		last() {
+			const socket = opened.at(-1);
+			if (!socket) throw new Error('No socket was opened');
+			return socket;
+		},
+	};
+}
+
+function view(): RoomView {
+	return {
+		id: ROOM.roomId,
+		code: ROOM.code,
+		seq: 1,
+		step: 0,
+		hostId: LUNA,
+		players: [{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 }],
+		selectedGame: null,
+		game: null,
+		lastResult: null,
+		audience: { count: 0 },
+	};
+}
+
+const WELCOME: Welcome = {
+	t: 'welcome',
+	you: LUNA,
+	seq: 1,
+	serverTime: NOW,
+	view: view(),
+	private: null,
+	online: [LUNA],
+};
+
+/** A store that tells its subscribers each value it's set to. */
+function store<T>(initial: T) {
+	let state = initial;
+	const runs = new Set<(value: T) => void>();
+	return {
+		subscribe(run: (value: T) => void) {
+			runs.add(run);
+			run(state);
+			return () => runs.delete(run);
+		},
+		get state() {
+			return state;
+		},
+		set(next: T) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+/** Lets the calls on their way settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+interface SetUpOptions {
+	readonly server?: ReturnType<typeof fakeServer>;
+	/** Whether the device keeps a session, and whether it carries the terms. */
+	readonly saved?: 'none' | 'consent' | 'noConsent';
+	/** The code of the room the page was opened with. */
+	readonly linked?: string;
+	/** The Activity's instance the platform reports, one it never gets to, or none. */
+	readonly activity?: string | 'unreachable';
+	/** Where the platform signs the player in by itself, that sign-in. */
+	readonly signIn?: ReturnType<typeof store<SignInState>>;
+	/** Where a provider's sign-in brought the page back, how it went. */
+	readonly back?: LoginReturn;
+}
+
+/**
+ * The rooms of a player on a device that keeps `saved`, over a fake server and fake sockets, and
+ * everything the test drives them with. They may play as the session and the sign-ins say.
+ */
+function setUp({
+	server = fakeServer(),
+	saved = 'consent',
+	linked,
+	activity,
+	signIn,
+	back,
+}: SetUpOptions = {}) {
+	const clock = fakeClock();
+	const sockets = fakeSockets();
+	let kept = saved === 'none' ? undefined : sessionToken(saved === 'consent');
+	const device: SessionStore = {
+		savedSession: () => kept,
+		saveSession: (token) => {
+			kept = token;
+			return true;
+		},
+		forgetSession: () => {
+			kept = undefined;
+		},
+	};
+	const session: Session = createSession({
+		api: createApiClient(server.fetch),
+		identity: { available: true, ...device },
+		now: () => NOW,
+	});
+	const steps: Step[] = [];
+	const webSignIn =
+		back === undefined
+			? undefined
+			: createWebSignIn({
+					session,
+					redirect: { go: () => {}, takeReturn: () => back },
+					onMaintenance: (step) => steps.push(step),
+				});
+	void webSignIn?.start();
+	const ready = createReadyToPlay({ session, signIn, webSignIn });
+	const rooms = createRooms({
+		session,
+		ready,
+		activityRoom:
+			activity === undefined
+				? UNAVAILABLE
+				: {
+						available: true,
+						instanceId: () =>
+							activity === 'unreachable'
+								? Promise.reject(new Error('The SDK never got ready'))
+								: Promise.resolve(activity),
+					},
+		locale: () => 'es',
+		linked,
+		connect: (room) =>
+			createRoomConnection({
+				room,
+				session,
+				platform: 'web',
+				openSocket: sockets.openSocket,
+				timers: clock.timers,
+				now: clock.now,
+				random: () => 0,
+			}),
+		onMaintenance: (step) => steps.push(step),
+	});
+	return { server, clock, sockets, session, webSignIn, rooms, steps };
+}
+
+/** The stay the rooms are in, or a failed test. */
+function stay(rooms: Rooms) {
+	const { state } = rooms;
+	if (state.kind !== 'room') throw new Error(`Not in a room but ${state.kind}`);
+	return state;
+}
+
+/** Opens the stay's socket, as the server would, with its welcome. */
+async function welcomed(rooms: Rooms, sockets: ReturnType<typeof fakeSockets>) {
+	await settle();
+	const socket = sockets.last();
+	socket.open();
+	socket.receive(WELCOME);
+	return { socket, connection: stay(rooms).connection };
+}
+
+describe('a room from the browser', () => {
+	it('is created in the player’s language, and the player is in it once its socket welcomes them', async () => {
+		const { rooms, server, sockets } = setUp();
+		expect(rooms.state).toEqual({ kind: 'none' });
+		const creating = rooms.create();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'create' });
+		await creating;
+		expect(server.calls[0]).toMatchObject({ path: ROOMS, method: 'POST', body: { locale: 'es' } });
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'create' });
+		const { connection } = await welcomed(rooms, sockets);
+		expect(sockets.last().path).toBe(roomSocketPath(ROOM.roomId, 'tkt-1', 'web'));
+		expect(connection.state).toMatchObject({ phase: 'in', room: { you: LUNA } });
+	});
+
+	it('is joined by its code, typed in lower case, with spaces around it', async () => {
+		const { rooms, server, sockets } = setUp();
+		const joining = rooms.join(' kmrt ');
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'code', code: ROOM.code });
+		await joining;
+		expect(server.calls[0]).toMatchObject({ path: BY_CODE, method: 'GET' });
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+		const { connection } = await welcomed(rooms, sockets);
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it('says a typed code isn’t one, without spending a try on it', async () => {
+		const { rooms, server } = setUp();
+		for (const typed of ['', 'kmr', 'kmrt5', 'km rt']) {
+			await rooms.join(typed);
+			expect(rooms.state).toEqual({ kind: 'none', failure: 'room.badCode' });
+		}
+		expect(server.calls).toEqual([]);
+	});
+
+	it('takes one way in at a time, and none from a room', async () => {
+		const { rooms, server, sockets } = setUp();
+		const creating = rooms.create();
+		await Promise.all([rooms.create(), rooms.join('abcd'), creating]);
+		await welcomed(rooms, sockets);
+		await rooms.create();
+		await rooms.join('abcd');
+		expect(server.waysIn()).toEqual([ROOMS]);
+	});
+
+	it('offers no Activity’s room where the app runs in none', async () => {
+		const { rooms, server } = setUp();
+		expect(rooms.activity).toBe(false);
+		await rooms.joinActivity();
+		expect(rooms.state).toEqual({ kind: 'none' });
+		expect(server.calls).toEqual([]);
+	});
+});
+
+describe('a way into a room that fails', () => {
+	const WAYS = {
+		create: (rooms: Rooms) => rooms.create(),
+		code: (rooms: Rooms) => rooms.join('kmrt'),
+	};
+
+	it.each([
+		{ way: 'create', path: ROOMS, status: 429, code: 'too_many_rooms', text: 'room.tooManyRooms' },
+		{ way: 'create', path: ROOMS, status: 503, code: 'servers_full', text: 'room.serversFull' },
+		{ way: 'code', path: BY_CODE, status: 404, code: 'room_not_found', text: 'room.notFound' },
+		{
+			way: 'code',
+			path: BY_CODE,
+			status: 429,
+			code: 'too_many_attempts',
+			text: 'room.tooManyAttempts',
+		},
+		{ way: 'create', path: ROOMS, status: 500, code: 'internal', text: 'failure.unexpected' },
+		{ way: 'code', path: BY_CODE, status: 429, code: 'too_many_requests', text: 'failure.wait' },
+	] as const)('to $way, answered $code, says $text', async ({ way, path, status, code, text }) => {
+		const server = fakeServer();
+		server.answer(path, failed(status, code));
+		const { rooms } = setUp({ server });
+		await WAYS[way](rooms);
+		expect(rooms.state).toEqual({ kind: 'none', failure: text });
+	});
+
+	it('with no connection, says so', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, 'offline');
+		const { rooms } = setUp({ server });
+		await rooms.create();
+		expect(rooms.state).toEqual({ kind: 'none', failure: 'failure.offline' });
+	});
+
+	it.each([
+		{ status: 400, code: 'bad_instance' },
+		{ status: 403, code: 'discord_login_required' },
+		{ status: 403, code: 'not_in_instance' },
+		{ status: 502, code: 'instance_check_failed' },
+		{ status: 503, code: 'instance_check_unavailable' },
+	])('to the Activity’s, answered $code, says it couldn’t be reached', async ({ status, code }) => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, failed(status, code));
+		const { rooms } = setUp({ server, activity: INSTANCE });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityUnreachable' });
+	});
+
+	it('to the Activity’s, says so too when the platform never says which Activity this is', async () => {
+		const { rooms, server } = setUp({ activity: 'unreachable' });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityUnreachable' });
+		expect(server.calls).toEqual([]);
+	});
+
+	it('is never tried again by itself, only on the player’s press', async () => {
+		const server = fakeServer();
+		server.answer(ROOMS, failed(503, 'servers_full'), 'offline');
+		server.answer(ACTIVITY, failed(502, 'instance_check_failed'));
+		const { rooms, clock } = setUp({ server, activity: INSTANCE });
+		await settle();
+		await rooms.create();
+		await rooms.create();
+		clock.advance(24 * HOUR * 1000);
+		await settle();
+		expect(server.waysIn()).toEqual([ACTIVITY, ROOMS, ROOMS]);
+		await rooms.joinActivity();
+		expect(server.waysIn()).toEqual([ACTIVITY, ROOMS, ROOMS, ACTIVITY]);
+		expect(rooms.state.kind).toBe('room');
+	});
+
+	it('meets the maintenance screen, whose "Try again" goes the same way in again', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(503, 'maintenance'));
+		const { rooms, steps } = setUp({ server });
+		await rooms.join('kmrt');
+		expect(rooms.state).toEqual({ kind: 'none' });
+		expect(steps).toHaveLength(1);
+		await steps[0]?.();
+		expect(server.waysIn()).toEqual([BY_CODE, BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'code' });
+	});
+});
+
+describe('a room’s link', () => {
+	it('waits for the player to be in, saying its code meanwhile', () => {
+		const { rooms, server } = setUp({ saved: 'none', linked: ROOM.code });
+		expect(rooms.state).toEqual({ kind: 'waiting', code: ROOM.code });
+		expect(server.calls).toEqual([]);
+	});
+
+	it('joins its room once a guest enters', async () => {
+		const { rooms, server, session, sockets } = setUp({ saved: 'none', linked: ROOM.code });
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(server.waysIn()).toEqual([GUEST, BY_CODE]);
+		const { connection } = await welcomed(rooms, sockets);
+		expect(connection.state.phase).toBe('in');
+	});
+
+	it('joins its room once a provider’s sign-in that came back with it has the player in', async () => {
+		const { rooms, server, webSignIn } = setUp({
+			saved: 'none',
+			linked: ROOM.code,
+			back: { outcome: { kind: 'signed-in' }, room: ROOM.code },
+		});
+		expect(webSignIn?.state.kind).toBe('signingIn');
+		expect(rooms.state.kind).toBe('waiting');
+		await settle();
+		await settle();
+		expect(server.waysIn()).toEqual([HANDOFF, BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM });
+	});
+
+	it('waits on "Before you play", and joins its room once the player accepts', async () => {
+		const { rooms, server, webSignIn } = setUp({
+			saved: 'consent',
+			linked: ROOM.code,
+			back: { outcome: { kind: 'consent-required' }, room: ROOM.code },
+		});
+		expect(webSignIn?.state.kind).toBe('terms');
+		expect(rooms.state.kind).toBe('waiting');
+		await webSignIn?.accept();
+		await settle();
+		expect(server.waysIn()).toEqual([PENDING, BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM });
+	});
+
+	it('waits for a session that carries the terms', () => {
+		const { rooms, server } = setUp({ saved: 'noConsent', linked: ROOM.code });
+		expect(rooms.state.kind).toBe('waiting');
+		expect(server.calls).toEqual([]);
+	});
+
+	it('is joined only once: the player who leaves stays out', async () => {
+		const { rooms, server, sockets, session } = setUp({ linked: ROOM.code });
+		await settle();
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		session.logOut();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+		await session.replaceWith(signInAsGuest('Luna'));
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE, GUEST]);
+		expect(rooms.state).toEqual({ kind: 'none' });
+	});
+
+	it('to a room that no longer exists says so, in no room', async () => {
+		const server = fakeServer();
+		server.answer(BY_CODE, failed(404, 'room_not_found'));
+		const { rooms } = setUp({ server, linked: ROOM.code });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.notFound' });
+	});
+});
+
+describe('the Activity’s room', () => {
+	it('is joined by itself once the platform’s sign-in has the player in', async () => {
+		const signIn = store<SignInState>({ kind: 'signingIn' });
+		const { rooms, server } = setUp({ activity: INSTANCE, signIn });
+		expect(rooms.activity).toBe(true);
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+		signIn.set({ kind: 'in' });
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'activity' });
+		await settle();
+		expect(server.calls[0]).toMatchObject({
+			path: ACTIVITY,
+			method: 'POST',
+			body: { instanceId: INSTANCE, locale: 'es' },
+		});
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, way: 'activity' });
+	});
+
+	it('gives way to a room’s link', async () => {
+		const { rooms, server } = setUp({ activity: INSTANCE, linked: ROOM.code });
+		await settle();
+		expect(server.waysIn()).toEqual([BY_CODE]);
+		expect(rooms.state).toMatchObject({ kind: 'room', way: 'code' });
+	});
+
+	it('is there to come back to after leaving it, and so are the other ways', async () => {
+		const { rooms, server, sockets } = setUp({ activity: INSTANCE });
+		await settle();
+		await welcomed(rooms, sockets);
+		rooms.leave();
+		expect(rooms.state).toEqual({ kind: 'none' });
+		await rooms.joinActivity();
+		expect(server.waysIn()).toEqual([ACTIVITY, ACTIVITY]);
+		expect(rooms.state).toMatchObject({ kind: 'room', way: 'activity' });
+	});
+});
+
+describe('leaving a room', () => {
+	it('tells the room and closes its socket, and the player is back in no room', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.create();
+		const { socket, connection } = await welcomed(rooms, sockets);
+		rooms.leave();
+		expect(socket.frames.map((frame) => JSON.parse(frame))).toContainEqual({
+			t: 'act',
+			type: 'room.leave',
+		});
+		expect(socket.closedWith).toBe(1000);
+		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		expect(rooms.state).toEqual({ kind: 'none' });
+	});
+});
+
+describe('a session that ends', () => {
+	it('ends the stay, and the player waits to sign in again', async () => {
+		const { rooms, sockets, session } = setUp();
+		await rooms.create();
+		const { socket, connection } = await welcomed(rooms, sockets);
+		session.logOut();
+		expect(socket.closedWith).toBe(1000);
+		expect(connection.state.phase).toBe('out');
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+	});
+
+	it('drops the way in on its way', async () => {
+		const { rooms, session, sockets } = setUp();
+		const creating = rooms.create();
+		session.logOut();
+		await creating;
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+		expect(sockets.opened).toEqual([]);
+	});
+});
+
+describe('addressedRoom', () => {
+	it('is the room the player is in, or gets into or waits for by its code', async () => {
+		const linked = setUp({ saved: 'none', linked: ROOM.code });
+		expect(addressedRoom(linked.rooms.state)).toBe(ROOM.code);
+		expect(addressedRoom({ kind: 'finding', way: 'code', code: ROOM.code })).toBe(ROOM.code);
+		const { rooms, sockets } = setUp();
+		await rooms.create();
+		await welcomed(rooms, sockets);
+		expect(addressedRoom(rooms.state)).toBe(ROOM.code);
+	});
+
+	it('is none in no room, or on the way into one with no code', () => {
+		expect(addressedRoom({ kind: 'none' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'none', failure: 'room.notFound' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'waiting' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'finding', way: 'create' })).toBeUndefined();
+		expect(addressedRoom({ kind: 'finding', way: 'activity' })).toBeUndefined();
+	});
+});

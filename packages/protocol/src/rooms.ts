@@ -19,6 +19,21 @@ export const parseRoomRef: Parse<RoomRef> = parser(
 	})),
 );
 
+/** How many letters a room's code has. */
+export const ROOM_CODE_LENGTH = 4;
+
+const ROOM_CODE = new RegExp(`^[A-Z]{${ROOM_CODE_LENGTH}}$`);
+
+/**
+ * A room's code as a player typed it, or as a link carried it, in the API's shape: in capitals,
+ * without the spaces around it. Undefined for text that isn't a code's letters, which would only
+ * spend one of the player's tries at a code.
+ */
+export function roomCode(text: string): string | undefined {
+	const code = text.trim().toUpperCase();
+	return ROOM_CODE.test(code) ? code : undefined;
+}
+
 export interface NewRoom {
 	readonly locale: ContentLocale;
 }

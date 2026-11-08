@@ -8,6 +8,7 @@ import {
 	type InviteOutcome,
 	type Platform,
 } from '@partydita/core';
+import type { RoomPlatform } from '@partydita/protocol';
 import { createThermalReports } from './thermal';
 
 /** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
@@ -83,6 +84,12 @@ const DECLINED: Authorization = { kind: 'declined' };
 
 const FAILED: InviteOutcome = 'failed';
 
+/** Where the player plays, as a room shows it, on each kind of device Discord names. */
+const ROOM_PLATFORMS = {
+	desktop: 'discord-desktop',
+	mobile: 'discord-mobile',
+} as const satisfies Record<Device, RoomPlatform>;
+
 /**
  * The Discord platform. It returns at once and starts the SDK in the background: the first screen
  * never waits for Discord, which may never answer.
@@ -97,6 +104,7 @@ export function createDiscordPlatform({
 	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
+	const device = deviceIn(query);
 	return {
 		id: 'discord',
 		name: 'platform.discord',
@@ -104,7 +112,9 @@ export function createDiscordPlatform({
 		// token, which the app doesn't get on every sign-in, so the locale would come on some starts
 		// and not others. The app goes by the browser's languages instead.
 		locale: undefined,
-		device: deviceIn(query),
+		device,
+		// Discord's app on a computer or on a phone, where Discord names which, and else just Discord.
+		roomPlatform: device === undefined ? 'discord' : ROOM_PLATFORMS[device],
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
 		// The Activity signs the player in with their Discord account by itself: no entry. Its page
 		// can't leave Discord's frame for a provider's sign-in.

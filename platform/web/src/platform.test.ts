@@ -15,6 +15,10 @@ describe('the web platform', () => {
 		expect(createWebPlatform().externalLinks).toEqual({ available: false });
 	});
 
+	it('tells a room the player plays in a browser', () => {
+		expect(createWebPlatform().roomPlatform).toBe('web');
+	});
+
 	it('runs in no Activity, so it has no Activity’s room', () => {
 		expect(createWebPlatform().activityRoom).toEqual({ available: false });
 	});

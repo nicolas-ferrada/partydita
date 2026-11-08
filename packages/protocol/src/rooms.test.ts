@@ -9,11 +9,33 @@ import {
 	parseRoomRef,
 	parseRoomTicket,
 	ROOM_BY_CODE_ERROR_CODES,
+	ROOM_CODE_LENGTH,
+	roomCode,
 	type CreateRoomErrorCode,
 	type RoomByCodeErrorCode,
 } from './rooms';
 
 const room = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
+
+describe('roomCode', () => {
+	it('reads a code in any case, in capitals, without the spaces around it', () => {
+		expect(roomCode('KMRT')).toBe('KMRT');
+		expect(roomCode('kmrt')).toBe('KMRT');
+		expect(roomCode(' kMrT \n')).toBe('KMRT');
+	});
+
+	it('has as many letters as a room’s code', () => {
+		expect(roomCode('A'.repeat(ROOM_CODE_LENGTH))).toBe('A'.repeat(ROOM_CODE_LENGTH));
+		expect(roomCode('A'.repeat(ROOM_CODE_LENGTH - 1))).toBeUndefined();
+		expect(roomCode('A'.repeat(ROOM_CODE_LENGTH + 1))).toBeUndefined();
+	});
+
+	it('refuses anything but a code’s letters', () => {
+		for (const text of ['', '    ', 'KM RT', 'KMR7', 'KMR-', 'ÑAND', 'KMRT?x=1', '../a']) {
+			expect(roomCode(text)).toBeUndefined();
+		}
+	});
+});
 
 describe('parseRoomRef', () => {
 	it('reads a room’s id and code', () => {
