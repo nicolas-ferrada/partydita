@@ -117,6 +117,14 @@ A game declares:
   - A field that may be missing (`?`) and one that may be null (`| null`) stay apart in the types.
 - **Calls:** each endpoint is a function that describes one call to it (`ApiRequest`): its method and path, whether it sends the session, its body, the parser of what a success answers, and the error codes it answers besides the generic ones. Nothing in protocol sends it: the API client does.
 - **Error codes:** each endpoint's are a string union, so a code it never answers doesn't type-check as one. A code arrives as a string, since the server may send one the app doesn't know, and `isErrorCode` narrows it to an endpoint's.
+- **The room's socket:** JSON messages both ways, read and written in protocol, sent and received by the room connection.
+  - `readServerMessage` reads a frame's text whole, and throws the same `ProtocolError` when it isn't JSON or a message is off-shape. A message of a type the app doesn't know reads as `null`, to ignore, never as a failure, since the server may add types at any time.
+  - What a game owns, its public and private views, its options and its events' data, is kept as it came, for the game to check.
+  - The room's own events are read one at a time (`readRoomEvent`), so an off-shape one can be skipped while the view, which is the truth, still applies.
+  - Each room action is a function that describes it (`Action`): its type, its payload, and the error codes it may be refused with besides any action's. `actMessage` makes it an `act` with its id.
+  - A walk in the plaza is built by `buildWalk`, which never makes one the server would drop.
+  - Every `err` code and close code is listed with whether the client reconnects by itself after it. One the app doesn't know doesn't stop it.
+- **The numbers the API gives its clients,** such as the heartbeat's interval, the reconnection's backoff, an action's timeout and how often a walk may go out, are each one exported constant, never repeated.
 
 ### 3.4 The plaza (`packages/plaza`)
 
