@@ -42,6 +42,12 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
 	dark: P.dark,
 };
 
+/**
+ * What a character's portrait is drawn on, from its top to its bottom: the plaza's sky at dusk, its
+ * lilac falling to its warm glow.
+ */
+export const PORTRAIT_DUSK = ['#7A4290', '#FFB27A'] as const;
+
 /** The accessory each name draws, or none. */
 export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>> = {
 	none: null,
@@ -100,13 +106,25 @@ export const characterFor = (id: string): Character => seeded(id).character;
  */
 export function designFor(id: string, character: Character | null = null): Design {
 	const { character: own, mood, look } = seeded(id);
-	const worn = character ?? own;
+	return { ...wearing(character ?? own), mood, look };
+}
+
+/**
+ * The design of `character`'s portrait: the same whoever wears it, so one portrait serves them all,
+ * happy and looking ahead.
+ */
+export const portraitDesign = (character: Character): Design => ({
+	...wearing(character),
+	mood: 'happy',
+	look: 0,
+});
+
+/** What `character` wears, in the plaza's colors and models. */
+function wearing(character: Character): Pick<Design, 'color' | 'accessory' | 'accent'> {
 	return {
-		color: BODY_COLORS[worn.body],
-		accessory: ACCESSORY_OF[worn.accessory],
-		accent: ACCENT_COLORS[worn.accent],
-		mood,
-		look,
+		color: BODY_COLORS[character.body],
+		accessory: ACCESSORY_OF[character.accessory],
+		accent: ACCENT_COLORS[character.accent],
 	};
 }
 
