@@ -50,6 +50,16 @@ export {
 	type SessionState,
 } from './session/session';
 export type { SignedIn } from './session/signedIn';
+export {
+	createRoomConnection,
+	type RoomConnection,
+	type RoomConnectionOptions,
+} from './room/connection';
+export type { RoomSession } from './room/opening';
+export type { RoomSnapshot } from './room/snapshot';
+export type { OpenSocket, RoomSocket, SocketEvents } from './room/socket';
+export type { RoomConnectionState, RoomExit } from './room/state';
 export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
+export type { Timers } from './timers';
 export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';
