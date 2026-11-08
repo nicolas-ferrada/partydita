@@ -164,6 +164,8 @@ export const es: Messages = {
 	'room.leave': 'Salir',
 	'room.leaveConfirm': '¿Salir de esta sala?',
 	'room.stay': 'Quedarme',
+	'room.removed': 'El anfitrión te sacó de la sala. Puedes volver a entrar con su código.',
+	'room.blocked': 'El anfitrión te bloqueó en esa sala. No puedes volver mientras siga abierta.',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',

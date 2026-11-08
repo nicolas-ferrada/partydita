@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
 import type { SignInState } from './activitySignIn';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
-import { addressedRoom, createRooms, type Rooms } from './rooms';
+import { addressedRoom, createRooms, stayEnd, type Rooms } from './rooms';
 import { createWebSignIn } from './webSignIn';
 
 const NOW = Date.UTC(2026, 10, 8, 12);
@@ -152,16 +152,26 @@ function fakeSockets() {
 		closedWith: number | null | undefined;
 		open(): void;
 		receive(message: object): void;
+		/** The server closes it. */
+		close(code: number, reason: string): void;
 	}[] = [];
 	return {
 		opened,
-		openSocket: (path: string, events: { open(): void; message(text: string): void }) => {
+		openSocket: (
+			path: string,
+			events: {
+				open(): void;
+				message(text: string): void;
+				close(code: number, reason: string): void;
+			},
+		) => {
 			const socket = {
 				path,
 				frames: [] as string[],
 				closedWith: undefined as number | null | undefined,
 				open: () => events.open(),
 				receive: (message: object) => events.message(JSON.stringify(message)),
+				close: (code: number, reason: string) => events.close(code, reason),
 			};
 			opened.push(socket);
 			return {
@@ -587,6 +597,75 @@ describe('leaving a room', () => {
 		expect(socket.closedWith).toBe(1000);
 		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
 		expect(rooms.state).toEqual({ kind: 'none' });
+	});
+});
+
+describe('a stay the host ends', () => {
+	it('by removing the player, brings them back to their own plaza, saying they may come back', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.join(ROOM.code);
+		const { socket, connection } = await welcomed(rooms, sockets);
+		socket.receive({ t: 'err', code: 'removed' });
+		socket.close(4010, 'removed');
+		expect(connection.state).toEqual({
+			phase: 'out',
+			exit: { why: 'closed', reason: 'removed', code: 4010 },
+		});
+		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.removed' });
+		// Out of the room, a reload doesn't go back in by itself.
+		expect(addressedRoom(rooms.state)).toBeUndefined();
+	});
+
+	it('by blocking the player, brings them back to their own plaza, saying they can’t come back', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.create();
+		const { socket } = await welcomed(rooms, sockets);
+		socket.receive({ t: 'err', code: 'kicked' });
+		socket.close(4010, 'kicked');
+		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.blocked' });
+	});
+
+	it('by blocking the player, says the same when they try to come back with the code', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.join(ROOM.code);
+		await settle();
+		const socket = sockets.last();
+		socket.open();
+		socket.close(4003, 'kicked');
+		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.blocked' });
+	});
+
+	it('says why only until the player picks another way in', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.create();
+		const { socket } = await welcomed(rooms, sockets);
+		socket.close(4010, 'removed');
+		const creating = rooms.create();
+		expect(rooms.state).toEqual({ kind: 'finding', way: 'create' });
+		await creating;
+		expect(rooms.state.kind).toBe('room');
+	});
+
+	it('is the only end that takes the player out: another one leaves the panel as it is', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.create();
+		const { socket, connection } = await welcomed(rooms, sockets);
+		socket.close(4009, 'replaced');
+		expect(connection.state).toMatchObject({ phase: 'out', exit: { reason: 'replaced' } });
+		expect(rooms.state).toMatchObject({ kind: 'room', connection });
+	});
+});
+
+describe('stayEnd', () => {
+	it('takes the player out once the host removed or blocked them, and on no other end', () => {
+		expect(stayEnd({ why: 'closed', reason: 'removed', code: 4010 })).toBe('room.removed');
+		expect(stayEnd({ why: 'closed', reason: 'kicked', code: 4010 })).toBe('room.blocked');
+		expect(stayEnd({ why: 'closed', reason: 'kicked', code: 4003 })).toBe('room.blocked');
+		expect(stayEnd({ why: 'closed', reason: 'kicked' })).toBe('room.blocked');
+		expect(stayEnd({ why: 'closed', reason: 'replaced', code: 4009 })).toBeUndefined();
+		expect(stayEnd({ why: 'left' })).toBeUndefined();
+		expect(stayEnd({ why: 'gone' })).toBeUndefined();
+		expect(stayEnd({ why: 'signed_out' })).toBeUndefined();
 	});
 });
 

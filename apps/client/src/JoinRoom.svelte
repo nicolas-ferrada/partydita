@@ -2,8 +2,9 @@
 	// The panel over the plaza for a player in no room: "Create a room", and "Join" with a room's code,
 	// typed in any case, which Enter in its field presses too. Where the app runs in an activity,
 	// a button goes to the activity's room. The button of a way in on its way says so, and the others
-	// wait for it. Why the last one failed shows under them, and a screen reader reads it as it
-	// shows. A code that isn't one, or finds no room, gives the focus back to its field.
+	// wait for it. Why the last one failed shows under them, or why the last stay ended, when the
+	// host took the player out, and a screen reader reads it as it shows. A code that isn't one, or
+	// finds no room, gives the focus back to its field.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import type { RoomsState } from './rooms';
@@ -32,6 +33,7 @@
 	let field = $state<HTMLInputElement>();
 	const finding = $derived(standing.kind === 'finding' ? standing.way : undefined);
 	const failure = $derived(standing.kind === 'none' ? standing.failure : undefined);
+	const ended = $derived(standing.kind === 'none' ? standing.ended : undefined);
 	// The code's own failures, which the field is there to fix.
 	const badCode = $derived(failure === 'room.badCode' || failure === 'room.notFound');
 
@@ -96,6 +98,8 @@
 			<p>{i18n.t('room.badCode', { length: ROOM_CODE_LENGTH })}</p>
 		{:else if failure}
 			<p>{i18n.t(failure)}</p>
+		{:else if ended}
+			<p>{i18n.t(ended)}</p>
 		{/if}
 	</div>
 </section>

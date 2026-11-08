@@ -195,6 +195,9 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// Why the player is back in their own plaza: the host took them out of the room.
+	'room.removed': 'The host removed you from the room. You can come back with its code.',
+	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
