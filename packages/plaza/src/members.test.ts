@@ -1,0 +1,370 @@
+import { describe, expect, it } from 'vitest';
+import { PLAYER_GAIT, PLAYER_START } from './avatars/avatars';
+import { createCrowd, type AvatarView } from './avatars/crowd';
+import { poseAt, restPose, type Pose } from './avatars/pose';
+import { wrapAngle } from './blend';
+import {
+	createMembers,
+	FAR,
+	HURRY,
+	STEERED_SILENCE,
+	VERY_FAR,
+	type MemberAvatars,
+} from './members';
+import { createPlazaGrid, groundHeight } from './nav/walkable';
+import { createRandom } from './random';
+import { tableOf } from './tables';
+import { TABLES } from './tables';
+import type { Place, Walk } from './walk';
+
+const DT = 1 / 60;
+const CRUISE = PLAYER_GAIT.speed;
+const grid = createPlazaGrid();
+
+/** Open ground east of the fountain, clear of the stage and the bench. */
+const EAST: Place = { x: 6, z: -1 };
+const FURTHER_EAST: Place = { x: 10, z: -1 };
+
+const standing = (at: Place): Walk => ({ kind: 'standing', at });
+const walking = (at: Place, to: Place): Walk => ({ kind: 'walking', at, to });
+const steered = (at: Place, heading: number): Walk => ({ kind: 'steered', at, heading });
+
+/** Members on a real crowd, with the avatars' looks faked to record what's asked of them. */
+function setUp() {
+	const crowd = createCrowd({
+		members: [],
+		grid,
+		ground: groundHeight,
+		random: createRandom(1),
+		wander: false,
+	});
+	const appeared: number[] = [];
+	const left: number[] = [];
+	const dimmed = new Map<number, boolean>();
+	const avatars: MemberAvatars = {
+		crowd,
+		join: (design, x, z) =>
+			crowd.add({ design, x, z, facing: 0, wanders: false, yields: true, gait: PLAYER_GAIT }).id,
+		leave: (id) => {
+			left.push(id);
+			crowd.remove(id);
+		},
+		appear: (id) => appeared.push(id),
+		dim: (id, on) => dimmed.set(id, on),
+	};
+	// The page's clock, which runs on while the plaza holds still, and the plaza's own.
+	const clock = { wall: 0, time: 0 };
+	const members = createMembers({
+		avatars,
+		grid,
+		tables: TABLES,
+		entrance: PLAYER_START,
+		now: () => clock.wall,
+	});
+	const viewOf = (id: string) => {
+		let found: { avatar: AvatarView; name: string; away: boolean } | undefined;
+		members.each((m) => {
+			const avatar = crowd.find(m.avatar);
+			if (m.id === id && avatar) found = { avatar, name: m.name, away: m.away };
+		});
+		return found;
+	};
+	const avatarOf = (id: string): AvatarView => {
+		const found = viewOf(id)?.avatar;
+		if (!found) throw new Error(`${id} isn't placed`);
+		return found;
+	};
+	/** Draws `seconds` of frames, keeping member `id`'s pose after each. */
+	const run = (seconds: number, id?: string, poses: Pose[] = []): Pose[] => {
+		for (let t = 0; t < seconds - 1e-9; t += DT) {
+			clock.wall += DT;
+			clock.time += DT;
+			members.step(DT);
+			crowd.step(DT, clock.time);
+			if (!id) continue;
+			const pose = restPose();
+			poseAt(avatarOf(id), clock.time, 1, pose);
+			poses.push(pose);
+		}
+		return poses;
+	};
+	/** A member placed standing at `at`, after a frame. */
+	const placed = (id: string, at: Place): AvatarView => {
+		members.set(id, { name: id, away: false });
+		members.move(id, standing(at));
+		run(DT);
+		return avatarOf(id);
+	};
+	return { crowd, members, appeared, left, dimmed, clock, viewOf, avatarOf, run, placed };
+}
+
+/** The largest frame-to-frame change of a pose's channel. */
+function largestStep(poses: readonly Pose[], read: (p: Pose) => number, angle = false): number {
+	let largest = 0;
+	for (let i = 1; i < poses.length; i++) {
+		const a = poses[i - 1];
+		const b = poses[i];
+		if (!a || !b) continue;
+		const d = read(b) - read(a);
+		largest = Math.max(largest, Math.abs(angle ? wrapAngle(d) : d));
+	}
+	return largest;
+}
+
+/** The furthest the avatar moves on the ground in one frame. */
+function largestMove(poses: readonly Pose[]): number {
+	return largestStep(poses, (p) => p.x) + largestStep(poses, (p) => p.z);
+}
+
+/** No channel of the pose jumps from one frame to the next, and it moves no faster than `speed`. */
+function expectNoSnap(poses: readonly Pose[], speed: number): void {
+	expect(largestStep(poses, (p) => p.facing, true)).toBeLessThan(0.25);
+	expect(largestStep(poses, (p) => p.y)).toBeLessThan(0.05);
+	expect(largestStep(poses, (p) => p.feet[0])).toBeLessThan(0.05);
+	expect(largestStep(poses, (p) => p.lean)).toBeLessThan(0.02);
+	expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
+	for (let i = 1; i < poses.length; i++) {
+		const a = poses[i - 1];
+		const b = poses[i];
+		if (a && b) expect(Math.hypot(b.x - a.x, b.z - a.z)).toBeLessThanOrEqual(speed * DT + 1e-6);
+	}
+}
+
+const distance = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+describe('createMembers', () => {
+	it('adds a member, who shows at the entrance once a frame passes with no walk for them', () => {
+		const { members, run, viewOf, appeared } = setUp();
+		members.set('ana', { name: 'Ana', away: false });
+		expect(viewOf('ana')).toBeUndefined();
+		run(DT);
+		const ana = viewOf('ana');
+		expect(ana?.name).toBe('Ana');
+		expect(ana?.avatar.x).toBeCloseTo(PLAYER_START.x);
+		expect(ana?.avatar.z).toBeCloseTo(PLAYER_START.z);
+		expect(appeared).toEqual([ana?.avatar.id]);
+	});
+
+	it('updates the name, and dims a member who is away, where they are, until they are back', () => {
+		const { members, placed, viewOf, dimmed, run } = setUp();
+		const ana = placed('ana', EAST);
+		members.set('ana', { name: 'Ana B', away: true });
+		run(1);
+		expect(viewOf('ana')).toMatchObject({ name: 'Ana B', away: true });
+		expect(dimmed.get(ana.id)).toBe(true);
+		expect(distance(ana, EAST)).toBeLessThan(0.01);
+		members.set('ana', { name: 'Ana B', away: false });
+		expect(dimmed.get(ana.id)).toBe(false);
+	});
+
+	it('takes a member out, who leaves with their name, and ignores walks for whoever is not in', () => {
+		const { members, placed, viewOf, left, run } = setUp();
+		const ana = placed('ana', EAST);
+		members.remove('ana');
+		expect(left).toEqual([ana.id]);
+		expect(viewOf('ana')).toBeUndefined();
+		members.move('ana', standing(FURTHER_EAST));
+		members.move('nobody', standing(FURTHER_EAST));
+		run(1);
+		expect(viewOf('ana')).toBeUndefined();
+	});
+
+	it('places a member first where their walk puts them, or where it ends if it began long ago', () => {
+		const { members, run, avatarOf, appeared } = setUp();
+		members.set('fresh', { name: 'Fresh', away: false });
+		members.move('fresh', walking(EAST, FURTHER_EAST));
+		members.set('old', { name: 'Old', away: false });
+		members.move('old', walking(EAST, FURTHER_EAST), 30);
+		const seat = tableOf('trivia').seats[1];
+		members.set('seated', { name: 'Seated', away: false });
+		members.move('seated', { kind: 'sitting', at: EAST, seat: { table: 'trivia', seat: 1 } }, 30);
+		run(DT);
+		// Each appears, and none walks there from the entrance.
+		expect(appeared).toHaveLength(3);
+		expect(distance(avatarOf('fresh'), EAST)).toBeLessThan(0.1);
+		expect(avatarOf('fresh').pending ?? avatarOf('fresh').path[0]).toBeTruthy();
+		expect(distance(avatarOf('old'), FURTHER_EAST)).toBeLessThan(0.01);
+		expect(avatarOf('seated').seat).toBe(seat);
+		expect(avatarOf('seated').sit.value).toBe(1);
+	});
+
+	it('walks a member along the plaza paths to where a tap sent them, at their pace', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		// Across the fountain, which the path goes around.
+		const from = { x: -1.6, z: 2.4 };
+		const to = { x: -1.6, z: -2.8 };
+		placed('ana', from);
+		members.move('ana', walking(from, to));
+		const poses = run(6, 'ana');
+		for (const p of poses) expect(grid.isFree(p.x, p.z), `${p.x}, ${p.z}`).toBe(true);
+		expectNoSnap(poses, CRUISE);
+		expect(distance(avatarOf('ana'), to)).toBeLessThan(0.05);
+	});
+
+	it('steers a member on along their heading at walking pace, and stops them where told', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		// Toward +x.
+		members.move('ana', steered(EAST, 0));
+		const poses = run(1, 'ana');
+		const ana = avatarOf('ana');
+		expect(ana.x - EAST.x).toBeGreaterThan(CRUISE * 0.7);
+		expect(Math.abs(ana.z - EAST.z)).toBeLessThan(0.05);
+		expect(wrapAngle(ana.facing.value - Math.PI / 2)).toBeCloseTo(0, 1);
+		// Let go, they're told where they come to rest a little further on.
+		const rest = { x: ana.x + 0.4, z: ana.z };
+		members.move('ana', standing(rest));
+		run(2, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(distance(avatarOf('ana'), rest)).toBeLessThan(0.05);
+		expect(avatarOf('ana').speed.value).toBeLessThan(0.01);
+	});
+
+	it('sits a member in the seat the walk names, and stands them up where they sit', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const table = tableOf('twentyOne');
+		const seat = table.seats[0];
+		if (!seat) throw new Error('no seat');
+		const from = { x: 2.1, z: 6 };
+		placed('ana', from);
+		members.move('ana', { kind: 'sitting', at: from, seat: { table: 'twentyOne', seat: 0 } });
+		const poses = run(6, 'ana');
+		expectNoSnap(poses, CRUISE);
+		const ana = avatarOf('ana');
+		expect(ana.seat).toBe(seat);
+		expect(ana.sit.value).toBeCloseTo(1, 2);
+		expect(distance(ana, seat)).toBeLessThan(0.01);
+		members.move('ana', standing({ x: seat.x, z: seat.z }));
+		run(2, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(avatarOf('ana').sit.value).toBeLessThan(0.01);
+		expect(distance(avatarOf('ana'), seat)).toBeLessThan(0.01);
+	});
+
+	it('stands a member where they are when told of a seat the plaza does not have', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', {
+			kind: 'sitting',
+			at: EAST,
+			seat: { table: 'impostor', seat: 31 },
+		});
+		run(1);
+		expect(avatarOf('ana').seat).toBeNull();
+		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
+	});
+
+	it('bends a near correction into their walk, with no jump and at their own pace', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', walking(EAST, FURTHER_EAST));
+		const poses = run(0.5, 'ana');
+		// The room says they were a little to the side, and are off elsewhere now.
+		const said = { x: avatarOf('ana').x, z: avatarOf('ana').z + FAR * 0.6 };
+		members.move('ana', walking(said, { x: 9, z: 2 }));
+		run(4, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(avatarOf('ana').pace).toBe(1);
+		expect(distance(avatarOf('ana'), { x: 9, z: 2 })).toBeLessThan(0.05);
+	});
+
+	it('walks a member quickly to a far correction, never teleporting them, then at their pace', () => {
+		const { members, placed, run, avatarOf, appeared } = setUp();
+		placed('ana', EAST);
+		const there = { x: EAST.x + (FAR + VERY_FAR) / 2, z: EAST.z };
+		expect(grid.isFree(there.x, there.z)).toBe(true);
+		members.move('ana', standing(there));
+		const poses = run(4, 'ana');
+		expectNoSnap(poses, CRUISE * HURRY);
+		// Faster than they walk, for a while.
+		expect(largestMove(poses)).toBeGreaterThan(CRUISE * DT * 1.3);
+		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
+		expect(avatarOf('ana').pace).toBe(1);
+		expect(appeared).toHaveLength(1);
+	});
+
+	it('makes a member appear at a very far correction, rather than walk all that way', () => {
+		const { members, placed, run, avatarOf, appeared } = setUp();
+		const ana = placed('ana', { x: -8, z: 6 });
+		members.move('ana', standing(FURTHER_EAST));
+		run(DT);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.01);
+		expect(appeared).toEqual([ana.id, ana.id]);
+	});
+
+	it('catches a steered member up with where their walks put them, with no jump', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const from = { x: 8, z: -2 };
+		placed('ana', from);
+		// Toward +z, once a second, and the second word says they're ahead of where they're drawn.
+		members.move('ana', steered(from, 90));
+		const poses = run(1, 'ana');
+		const ahead = { x: from.x, z: avatarOf('ana').z + 0.8 };
+		members.move('ana', steered(ahead, 90));
+		run(1, 'ana', poses);
+		expectNoSnap(poses, CRUISE * HURRY);
+		const where = { x: ahead.x, z: ahead.z + CRUISE };
+		expect(distance(avatarOf('ana'), where)).toBeLessThan(0.3);
+	});
+
+	it("follows a steered member's own pace, as a half-tilted stick walks", () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const from = { x: -9, z: -1.5 };
+		placed('ana', from);
+		const half = CRUISE / 2;
+		for (let s = 0; s < 4; s++) {
+			members.move('ana', steered({ x: from.x + half * s, z: from.z }, 0));
+			run(1);
+		}
+		const said = { x: from.x + half * 4, z: from.z };
+		expect(distance(avatarOf('ana'), said)).toBeLessThan(0.25);
+		expect(avatarOf('ana').speed.value).toBeLessThan(half * 1.2);
+	});
+
+	it('stops a steered member where their walk put them once not heard from for long', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const from = { x: 8, z: -2 };
+		placed('ana', from);
+		members.move('ana', steered(from, 90));
+		run(STEERED_SILENCE + 2);
+		const ana = avatarOf('ana');
+		expect(ana.steer).toBeNull();
+		expect(ana.speed.value).toBeLessThan(0.01);
+		expect(ana.z - from.z).toBeCloseTo(CRUISE * STEERED_SILENCE, 0);
+	});
+
+	it('plays a walk that came while the plaza held still as having aged meanwhile', () => {
+		const { members, placed, run, avatarOf, clock } = setUp();
+		const from = { x: -8, z: 6 };
+		placed('ana', from);
+		members.move('ana', walking(from, FURTHER_EAST));
+		// The page goes on for a minute while the plaza draws nothing.
+		clock.wall += 60;
+		run(DT);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.01);
+	});
+
+	it('ignores a walk with a number that is no number, and takes an unknown age as none', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', standing({ x: Number.NaN, z: 0 }));
+		members.move('ana', walking(EAST, { x: Number.POSITIVE_INFINITY, z: 0 }));
+		members.move('ana', steered(EAST, Number.NaN));
+		run(1);
+		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
+		members.move('ana', walking(EAST, FURTHER_EAST), Number.NaN);
+		run(DT);
+		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.1);
+		run(4);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
+	});
+
+	it('plays only the latest of the walks that came between two frames', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.move('ana', walking(EAST, { x: 6, z: 4 }));
+		members.move('ana', walking(EAST, FURTHER_EAST));
+		run(4);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
+	});
+});

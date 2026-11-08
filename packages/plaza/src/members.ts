@@ -1,0 +1,376 @@
+// The room's members in the plaza: each one's avatar, with a look from their id and their name
+// over them, moved by the walks the room passes on. The room never plays a walk, so each is played
+// here, along the plaza's own paths and from wherever the member is drawn: a new word bends the
+// motion from there, so nothing snaps, and only a member drawn very far from their word appears
+// there instead of walking.
+import { RATE, type AvatarView, type Crowd, type Seat } from './avatars/crowd';
+import { blendAt, stepBlend, type Blend } from './blend';
+import { designFor, type Design } from './avatars/design';
+import { slide } from './avatars/slide';
+import type { NavGrid, Point } from './nav/grid';
+import type { Table } from './tables';
+import { headingWay, type Place, type SeatRef, type Walk } from './walk';
+
+/** A member of the room, as the plaza shows them. */
+export interface PlazaMember {
+	/** Their name, shown over them. */
+	readonly name: string;
+	/** Whether they're away: they show dimmed, where they last were. */
+	readonly away: boolean;
+}
+
+/** What the members need of the avatars beyond the crowd (see Avatars). */
+export interface MemberAvatars {
+	readonly crowd: Crowd;
+	join(design: Design, x: number, z: number): number;
+	leave(id: number): void;
+	appear(id: number): void;
+	dim(id: number, dimmed: boolean): void;
+}
+
+/** A member in the plaza, for whatever shows their name over them. */
+export interface MemberView {
+	/** Their id in the room. */
+	readonly id: string;
+	/** Their avatar's id in the crowd. */
+	readonly avatar: number;
+	readonly name: string;
+	readonly away: boolean;
+}
+
+export interface Members {
+	/**
+	 * Adds member `id`, or updates the one there. A new member shows once placed: by the first walk
+	 * that comes for them, or else at the entrance on the next step.
+	 */
+	set(id: string, member: PlazaMember): void;
+	/**
+	 * Moves member `id` as `walk` says, a walk that began `since` seconds ago, on the next step. Only
+	 * the latest walk counts. A member who isn't there is left alone.
+	 */
+	move(id: string, walk: Walk, since?: number): void;
+	/** Takes member `id` out of the plaza: their avatar shrinks away where it is. */
+	remove(id: string): void;
+	/** Calls `visit` with each member placed in the plaza. */
+	each(visit: (member: MemberView) => void): void;
+	/** Plays the walks that came, and moves the members on by `dt` seconds: before the crowd steps. */
+	step(dt: number): void;
+}
+
+export interface MembersOptions {
+	readonly avatars: MemberAvatars;
+	readonly grid: NavGrid;
+	readonly tables: readonly Table[];
+	/** Where a member stands until the room says where they are: where everyone starts. */
+	readonly entrance: Point;
+	/**
+	 * The time now, in seconds, from any fixed moment: a walk that comes while the plaza holds still
+	 * has aged by the time it's played.
+	 */
+	readonly now: () => number;
+}
+
+/** Further than this from where their walk puts them, in metres, a member walks there quickly. */
+export const FAR = 1.5;
+/** Further than this, a member appears there instead: walking would take too long. */
+export const VERY_FAR = 8;
+/** How many times their usual pace a member walks at to catch up. */
+export const HURRY = 2;
+/** Within this distance of where they're told to stand, in metres, a member stays where drawn. */
+const NEAR = 0.15;
+/** How quickly a steered member closes the gap to where their walk puts them, per second. */
+const CATCH_UP = 2;
+/**
+ * A steered member not heard from for this long, in seconds, stops where they got to: whoever is
+ * steered keeps telling where they are, so a silence this long means their walks stopped coming.
+ */
+export const STEERED_SILENCE = 2.5;
+/**
+ * The fewest seconds between two steered walks that tell how fast the member goes: over a shorter
+ * time, how the walks travelled the network says more than how the member walked.
+ */
+const PACE_SAMPLE = 0.5;
+
+/** A walk to play on the next step, and when it came. */
+interface Word {
+	readonly walk: Walk;
+	readonly since: number;
+	readonly came: number;
+}
+
+/** A steered walk being played. */
+interface Steering {
+	/**
+	 * Where the walk puts the member now: from where they were told, on along the way, easing into
+	 * their pace as their own avatar does where they steer it.
+	 */
+	ghost: Point;
+	/** The ghost's velocity along x and z, in metres per second. */
+	readonly drift: readonly [Blend, Blend];
+	/** The way they're steered, one metre long. */
+	readonly way: Point;
+	/** How fast they go, in metres per second. */
+	readonly speed: number;
+	/** How long since their last word, in seconds. */
+	quiet: number;
+}
+
+/** A hurried walk somewhere, eased back to the usual pace once the member is no longer behind. */
+interface CatchingUp {
+	readonly to: Point;
+	/** How far the member had left when told, in metres, and how long ago that was, in seconds. */
+	readonly left: number;
+	elapsed: number;
+}
+
+interface Record {
+	readonly avatar: number;
+	name: string;
+	away: boolean;
+	placed: boolean;
+	word: Word | null;
+	steering: Steering | null;
+	catching: CatchingUp | null;
+	/** The steered walk from which the member's pace is next measured. */
+	sample: { readonly at: Place; readonly time: number } | null;
+}
+
+const distance = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Whether every number in `walk` is a finite one. */
+function finite(walk: Walk): boolean {
+	const place = (p: Place): boolean => Number.isFinite(p.x) && Number.isFinite(p.z);
+	if (!place(walk.at)) return false;
+	if (walk.kind === 'walking') return place(walk.to);
+	if (walk.kind === 'steered') return Number.isFinite(walk.heading);
+	return true;
+}
+
+export function createMembers(options: MembersOptions): Members {
+	const { avatars, grid, tables, entrance, now } = options;
+	const { crowd } = avatars;
+	const records = new Map<string, Record>();
+	// The plaza's own clock: it moves only while the plaza draws.
+	let clock = 0;
+
+	const seatOf = (ref: SeatRef): Seat | null =>
+		tables.find((t) => t.id === ref.table)?.seats[ref.seat] ?? null;
+
+	/** Puts the member at `at`, or in `seat`, at once, growing in there. */
+	const appearAt = (r: Record, at: Point, seat?: Seat): void => {
+		crowd.place(r.avatar, at.x, at.z, seat);
+		avatars.appear(r.avatar);
+	};
+
+	/**
+	 * Takes the member to `to`, or to `seat` when given, from wherever they're drawn: they appear
+	 * there when very far, or when `appearing`, walk there quickly when far, and walk there when
+	 * near. Seated there already, or standing still about there, they stay.
+	 */
+	const goTo = (
+		r: Record,
+		a: AvatarView,
+		to: Point,
+		seat: Seat | null,
+		appearing: boolean,
+	): void => {
+		const off = distance(a, to);
+		if (appearing || off > VERY_FAR) {
+			appearAt(r, to, seat ?? undefined);
+			return;
+		}
+		if (seat) {
+			if (a.seat !== seat) crowd.sit(r.avatar, seat);
+		} else if (off <= NEAR && a.path.length === 0 && a.pending === null && a.steer === null) {
+			// Standing up where it sits, as from a bench, rather than step out to free ground.
+			crowd.stand(r.avatar);
+		} else {
+			crowd.walkTo(r.avatar, to.x, to.z);
+		}
+		if (off > FAR) crowd.setPace(r.avatar, HURRY);
+	};
+
+	/**
+	 * Plays `word` for the member, from wherever they're drawn, or, when `appearing`, from where the
+	 * walk puts them now, where they appear. `dt` is the step just taken, in seconds.
+	 */
+	const play = (r: Record, a: AvatarView, word: Word, appearing: boolean, dt: number): void => {
+		const { walk } = word;
+		const age = Math.max(0, word.since) + Math.max(0, now() - word.came);
+		const before = r.steering;
+		r.steering = null;
+		r.catching = null;
+		crowd.setPace(r.avatar, 1);
+		if (walk.kind !== 'steered') r.sample = null;
+		const { at } = walk;
+		switch (walk.kind) {
+			case 'standing':
+				goTo(r, a, at, null, appearing);
+				return;
+			case 'walking':
+			case 'sitting': {
+				const seat = walk.kind === 'sitting' ? seatOf(walk.seat) : null;
+				const to = walk.kind === 'walking' ? walk.to : seat;
+				// A seat the plaza doesn't have: they stand where they are.
+				if (!to) {
+					goTo(r, a, at, null, appearing);
+					return;
+				}
+				const left = distance(at, to);
+				// Arrived by now, as a walk that began long ago has: they're there.
+				if (age * a.cruise >= left) {
+					goTo(r, a, to, seat, appearing);
+					return;
+				}
+				const off = distance(a, at);
+				if (appearing || off > VERY_FAR) appearAt(r, at);
+				if (seat) crowd.sit(r.avatar, seat);
+				else crowd.walkTo(r.avatar, to.x, to.z);
+				if (!appearing && off > FAR && off <= VERY_FAR) {
+					crowd.setPace(r.avatar, HURRY);
+					r.catching = { to, left, elapsed: age };
+				}
+				return;
+			}
+			case 'steered': {
+				// Not heard from since long ago: they stopped where the walk was told.
+				if (age >= STEERED_SILENCE) {
+					goTo(r, a, at, null, appearing);
+					return;
+				}
+				const way = headingWay(walk.heading);
+				const speed = paceOf(r, at, before?.speed ?? a.cruise, a.cruise);
+				const ghost = slide(grid, at, way.x * speed * age, way.z * speed * age);
+				const appears = appearing || distance(a, ghost) > VERY_FAR;
+				if (appears) appearAt(r, ghost);
+				// It goes on at the velocity the member had: what the steering before it had, or how
+				// fast they moved on the last step.
+				const moving = !appears && dt > 0;
+				const drift = before?.drift ?? [
+					blendAt(moving ? (a.x - a.lastX) / dt : 0),
+					blendAt(moving ? (a.z - a.lastZ) / dt : 0),
+				];
+				r.steering = { ghost, drift, way, speed, quiet: age };
+				steer(r, a, 0);
+				return;
+			}
+		}
+	};
+
+	/**
+	 * How fast a steered member goes, from how far they went since the steered walk the last measure
+	 * was taken from: at most their usual pace, `cruise`, which a half-tilted stick or a wall keeps
+	 * them under. Too soon after it, they go on at the pace they had, `kept`.
+	 */
+	const paceOf = (r: Record, at: Place, kept: number, cruise: number): number => {
+		const from = r.sample;
+		const elapsed = from ? clock - from.time : Infinity;
+		if (from && elapsed < PACE_SAMPLE) return kept;
+		r.sample = { at, time: clock };
+		if (!from || elapsed > STEERED_SILENCE) return cruise;
+		return Math.min(cruise, distance(from.at, at) / elapsed);
+	};
+
+	/**
+	 * Steers the member along their way at their pace, plus however fast closes the gap to where the
+	 * walk puts them, up to a hurry. Unheard for too long, they stop where the walk put them.
+	 */
+	const steer = (r: Record, a: AvatarView, dt: number): void => {
+		const s = r.steering;
+		if (!s) return;
+		s.quiet += dt;
+		if (s.quiet > STEERED_SILENCE) {
+			r.steering = null;
+			goTo(r, a, s.ghost, null, false);
+			return;
+		}
+		const [gx, gz] = s.drift;
+		gx.goal = s.way.x * s.speed;
+		gz.goal = s.way.z * s.speed;
+		// The member's own steering eases as the ghost does, so only a gap needs closing: the one
+		// between the two now, before either moves on.
+		const vx = gx.goal + (s.ghost.x - a.x) * CATCH_UP;
+		const vz = gz.goal + (s.ghost.z - a.z) * CATCH_UP;
+		stepBlend(gx, RATE.steer, dt);
+		stepBlend(gz, RATE.steer, dt);
+		s.ghost = slide(grid, s.ghost, gx.value * dt, gz.value * dt);
+		const speed = Math.hypot(vx, vz);
+		const pace = Math.min(HURRY, Math.max(1, speed / a.cruise));
+		crowd.setPace(r.avatar, pace);
+		const share = a.cruise * pace;
+		crowd.steer(r.avatar, vx / share, vz / share);
+	};
+
+	/** Back to the usual pace once the hurried member is no longer behind where the walk puts them. */
+	const catchUp = (r: Record, a: AvatarView, dt: number): void => {
+		const c = r.catching;
+		if (!c) return;
+		c.elapsed += dt;
+		const theirs = Math.max(0, c.left - a.cruise * c.elapsed);
+		if (a.pace === 1 || distance(a, c.to) <= theirs + NEAR) {
+			crowd.setPace(r.avatar, 1);
+			r.catching = null;
+		}
+	};
+
+	return {
+		set(id, member) {
+			const r = records.get(id);
+			if (!r) {
+				const avatar = avatars.join(designFor(id), entrance.x, entrance.z);
+				records.set(id, {
+					avatar,
+					name: member.name,
+					away: member.away,
+					placed: false,
+					word: null,
+					steering: null,
+					catching: null,
+					sample: null,
+				});
+				if (member.away) avatars.dim(avatar, true);
+				return;
+			}
+			r.name = member.name;
+			if (r.away !== member.away) {
+				r.away = member.away;
+				avatars.dim(r.avatar, member.away);
+			}
+		},
+		move(id, walk, since = 0) {
+			const r = records.get(id);
+			// A number that isn't one would leave the avatar nowhere, for good.
+			if (!r || !finite(walk)) return;
+			r.word = { walk, since: Number.isFinite(since) ? since : 0, came: now() };
+		},
+		remove(id) {
+			const r = records.get(id);
+			if (!r) return;
+			records.delete(id);
+			avatars.leave(r.avatar);
+		},
+		each(visit) {
+			for (const [id, r] of records) {
+				if (r.placed) visit({ id, avatar: r.avatar, name: r.name, away: r.away });
+			}
+		},
+		step(dt) {
+			clock += dt;
+			for (const r of records.values()) {
+				const a = crowd.find(r.avatar);
+				if (!a) continue;
+				const word = r.word;
+				r.word = null;
+				if (!r.placed) {
+					// Placed for the first time, they appear where their walk puts them now, or at the
+					// entrance with no word yet, rather than walk from where nobody saw them.
+					r.placed = true;
+					if (word) play(r, a, word, true, dt);
+					else appearAt(r, entrance);
+				} else if (word) play(r, a, word, false, dt);
+				else if (r.steering) steer(r, a, dt);
+				else if (r.catching) catchUp(r, a, dt);
+			}
+		},
+	};
+}
