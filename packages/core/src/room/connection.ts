@@ -1,12 +1,14 @@
 // A player's stay in a room: its socket opened with a ticket, the room kept as its messages say, and
 // the socket kept checked and opened again whenever it drops, until the stay is over.
 import {
+	advanceRoom,
 	buildWalk,
 	leaveRoom,
 	OPENING_STEP_MS,
 	readServerMessage,
 	roomSocketPath,
 	writeClientMessage,
+	type Action,
 	type ClientMessage,
 	type RoomPlatform,
 	type RoomRef,
@@ -16,9 +18,13 @@ import {
 	type Welcome,
 } from '@partydita/protocol';
 import type { Timers } from '../timers';
+import { createActions, type ActionOutcome, type ActOptions } from './actions';
 import { reconnectDelay } from './backoff';
+import { cidMaker } from './cid';
+import { createServerClock, type ServerClock } from './clock';
 import { exitAfter, type SocketClose } from './exit';
 import { createHeartbeat } from './heartbeat';
+import { createOverdueNudge } from './nudge';
 import { askTicket, roomGone, type RoomSession } from './opening';
 import { applyMessage, snapshotOf, type RoomSnapshot } from './snapshot';
 import type { OpenSocket, RoomSocket } from './socket';
@@ -66,6 +72,18 @@ export interface RoomConnection {
 	onMessage(listener: (message: ServerMessage) => void): () => void;
 	/** Sends a message on the socket, in the room or at its door, and says whether it could. */
 	send(message: ClientMessage): boolean;
+	/**
+	 * Sends an action in the room, with a random id and the view's `step` when `atStep` gives it, and
+	 * settles with how it went: the first answer with its id, or a failure, never a rejection. One
+	 * with no answer in `ACTION_TIMEOUT_MS` fails, and the socket is checked with a heartbeat whose
+	 * own answer it waits for. One still waiting when the socket drops fails at once.
+	 */
+	act(action: Action<string>, options?: ActOptions): Promise<ActionOutcome>;
+	/**
+	 * The server's clock, which every countdown runs on: estimated again after each `welcome`, and
+	 * kept while the room opens again.
+	 */
+	readonly clock: ServerClock;
 	/**
 	 * Tells the room where the player is in the plaza, in the shape it takes (`buildWalk`), and says
 	 * whether it could: not when it isn't a walk, or the player isn't in the room. How often is the
@@ -129,6 +147,8 @@ export function createRoomConnection({
 
 	const set = (next: RoomConnectionState): void => {
 		state = next;
+		// Before the subscribers, who may move the state on again: the nudge follows the last one.
+		nudge.follow(state.phase === 'in' ? state.room.view : undefined);
 		// A subscriber may end itself or another while they're called.
 		for (const run of [...runs]) run(state);
 	};
@@ -148,6 +168,29 @@ export function createRoomConnection({
 		now,
 		beat: () => transmit({ t: 'hb' }),
 		dead: () => lost(),
+	});
+
+	const newCid = cidMaker(random);
+
+	const actions = createActions({
+		timers,
+		newCid,
+		send: (message) => state.phase === 'in' && transmit(message),
+		// Others' news can keep coming while this socket's uploads are stuck: only the heartbeat's own
+		// answer says it still works.
+		timedOut: () => {
+			if (current?.answered) heartbeat.check(true);
+		},
+	});
+
+	const clock = createServerClock({ now, newCid, ping: (cid) => transmit({ t: 'ping', cid }) });
+
+	const nudge = createOverdueNudge({
+		timers,
+		random,
+		serverNow: () => clock.now(),
+		// Its outcome changes nothing: the next `state` closes the phase, or the nudge goes again.
+		advance: () => void actions.act(advanceRoom()),
 	});
 
 	const clearStep = (): void => {
@@ -176,6 +219,7 @@ export function createRoomConnection({
 		clearStep();
 		current?.socket.close(code);
 		current = undefined;
+		actions.drop();
 	};
 
 	const end = (exit: RoomExit): void => {
@@ -241,6 +285,8 @@ export function createRoomConnection({
 		snapshot = snapshotOf(message);
 		walks.clear();
 		for (const [id, walk] of Object.entries(message.walks ?? {})) walks.set(id, walk);
+		// Before the room is told, so that whatever counts down in it starts from the new estimate.
+		clock.welcomed(message.serverTime);
 		set({ phase: 'in', room: snapshot });
 	};
 
@@ -258,6 +304,8 @@ export function createRoomConnection({
 			case 'walk':
 				if (state.phase === 'in') walks.set(message.id, message);
 				return;
+			case 'pong':
+				return clock.heard(message);
 		}
 		if (state.phase !== 'in' || snapshot === undefined) return;
 		if (message.t === 'presence') {
@@ -283,6 +331,9 @@ export function createRoomConnection({
 		heartbeat.heard(message?.t === 'hb_ack');
 		// A type this app doesn't know is ignored.
 		if (message === null) return;
+		// Before the room takes it in, since a subscriber that hears it may leave, which fails every
+		// action still waiting. Their outcomes still come after the room has it, as promises settle.
+		actions.heard(message);
 		take(socket, message);
 		for (const listener of [...listeners]) listener(message);
 	};
@@ -359,6 +410,10 @@ export function createRoomConnection({
 		send(message) {
 			return (state.phase === 'in' || state.phase === 'door') && transmit(message);
 		},
+		act(action, options) {
+			return actions.act(action, options);
+		},
+		clock: { now: () => clock.now() },
 		walk(walk) {
 			const built = buildWalk(walk);
 			return built !== null && state.phase === 'in' && transmit({ t: 'walk', ...built });
