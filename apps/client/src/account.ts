@@ -1,11 +1,15 @@
-// The account screen's calls: who the player is, changing their nickname or avatar, and unlinking
-// an account. Each comes back as what the screen shows, never as a rejection. A session_revoked
-// says the account no longer exists: the session forgets it, and the screen closes.
+// The account screen's calls: who the player is, changing their nickname or avatar, unlinking an
+// account, logging out everywhere and deleting the account. Each comes back as what the screen
+// shows, never as a rejection. A session_revoked says the account no longer exists: the session
+// forgets it, and the screen closes.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
 import {
 	changeProfile,
+	deleteAccount,
 	getMe,
+	logOutEverywhere,
 	unlinkAccount,
+	type ApiRequest,
 	type Me,
 	type ProfileChange,
 	type ProfileErrorCode,
@@ -119,4 +123,41 @@ export async function unlink(
 		if (failure.code === REVOKED) return SIGNED_OUT;
 		return { kind: 'refused', text: UNLINK_REFUSALS[failure.code] };
 	}
+}
+
+/**
+ * What logging out everywhere, or deleting the account, came to: done, and the device forgot the
+ * session, so the screen closes, or a failure.
+ */
+export type Ended = { readonly kind: 'ended' } | Failed;
+
+const ENDED = { kind: 'ended' } as const;
+
+/** Sends a call that ends the account's sessions, and then forgets this device's. */
+async function end(
+	session: Pick<Session, 'send' | 'logOut'>,
+	request: ApiRequest<void, string>,
+): Promise<Ended> {
+	try {
+		await session.send(request);
+	} catch (error) {
+		const failure = describeFailure(error, [REVOKED]);
+		return failure.kind === 'own' ? SIGNED_OUT : failure;
+	}
+	// As a logout, so that a renewal still on its way doesn't bring the session back.
+	session.logOut();
+	return ENDED;
+}
+
+/**
+ * Logs out everywhere: no session issued before now can be renewed, so the other devices are out
+ * once theirs run out, and this device forgets its own at once.
+ */
+export function logOutAll(session: Pick<Session, 'send' | 'logOut'>): Promise<Ended> {
+	return end(session, logOutEverywhere());
+}
+
+/** Deletes the account and everything in it, for good, and the device forgets the session. */
+export function eraseAccount(session: Pick<Session, 'send' | 'logOut'>): Promise<Ended> {
+	return end(session, deleteAccount());
 }

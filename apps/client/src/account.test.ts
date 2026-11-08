@@ -1,6 +1,7 @@
 import { createApiClient, createSession, type Fetch, type SessionStore } from '@partydita/core';
 import {
 	CONSENT_VERSION,
+	LOGOUT_EVERYWHERE_ERROR_CODES,
 	ME_ERROR_CODES,
 	PROFILE_ERROR_CODES,
 	UNLINK_ERROR_CODES,
@@ -8,7 +9,7 @@ import {
 	type PublicUser,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { loadMe, saveProfile, unlink } from './account';
+import { eraseAccount, loadMe, logOutAll, saveProfile, unlink } from './account';
 
 const USER: PublicUser = {
 	id: '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11',
@@ -238,6 +239,79 @@ describe('unlink', () => {
 		for (const [answer, shown] of COMMON) {
 			const { session } = setup(answer);
 			await expect(unlink(session, 'google')).resolves.toEqual(shown);
+		}
+	});
+});
+
+describe.each([
+	['logOutAll', logOutAll, '/api/account/logout-all'],
+	['eraseAccount', eraseAccount, '/api/account/delete'],
+] as const)('%s', (_, end, path) => {
+	it('sends the call with the session, then forgets the session on this device', async () => {
+		const { session, calls, token, kept } = setup({ status: 204 });
+		await expect(end(session)).resolves.toEqual({ kind: 'ended' });
+		expect(calls).toEqual([{ method: 'POST', path, body: undefined, session: token }]);
+		expect(session.state).toBeNull();
+		expect(kept()).toBeUndefined();
+	});
+
+	it('drops a renewal of the session still on its way', async () => {
+		let renewed: (answer: Answer) => void = () => {};
+		const fetch: Fetch = async (sent) => {
+			const { status, body }: Answer =
+				sent === '/api/auth/refresh'
+					? await new Promise<Answer>((resolve) => (renewed = resolve))
+					: { status: 204 };
+			return { status, text: async () => (body === undefined ? '' : JSON.stringify(body)) };
+		};
+		let kept: string | undefined = sessionToken();
+		const session = createSession({
+			api: createApiClient(fetch),
+			identity: {
+				available: true,
+				savedSession: () => kept,
+				saveSession: (next) => {
+					kept = next;
+					return true;
+				},
+				forgetSession: () => {
+					kept = undefined;
+				},
+			},
+		});
+		const renewal = session.renew();
+		await expect(end(session)).resolves.toEqual({ kind: 'ended' });
+		renewed({ status: 200, body: { session: sessionToken(), user: USER } });
+		await expect(renewal).resolves.toBe(false);
+		expect(session.state).toBeNull();
+		expect(kept).toBeUndefined();
+	});
+
+	it('says the screen closes when the account no longer exists, as the session forgets it', async () => {
+		const { session, kept } = setup(failed(401, 'session_revoked'));
+		await expect(end(session)).resolves.toEqual({ kind: 'signedOut' });
+		expect(session.state).toBeNull();
+		expect(kept()).toBeUndefined();
+	});
+
+	it('waits a moment after too many changes, and keeps the session', async () => {
+		expect(LOGOUT_EVERYWHERE_ERROR_CODES).toEqual(['too_many_changes']);
+		const { session, token, kept } = setup(failed(429, 'too_many_changes'));
+		await expect(end(session)).resolves.toEqual({
+			kind: 'note',
+			text: 'failure.wait',
+			retry: false,
+		});
+		expect(kept()).toBe(token);
+	});
+
+	it('shows any other failure as every call does, and keeps the session', async () => {
+		// Their success has no body to check, so none of them answers off the API's shape.
+		for (const [answer, shown] of COMMON.filter(([answer]) => answer?.status !== 200)) {
+			const { session, token, kept } = setup(answer);
+			await expect(end(session)).resolves.toEqual(shown);
+			expect(kept()).toBe(token);
+			expect(session.state).not.toBeNull();
 		}
 	});
 });

@@ -1,10 +1,12 @@
 <script lang="ts">
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
 	// the server says when it opens, with their avatar, nickname and level, then their nickname,
-	// their avatar and the accounts they sign in with, each changed in place. A change shows in the
-	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
-	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close
-	// it. It opens with the focus on itself, and gives it back to what had it, as a dialog does.
+	// their avatar and the accounts they sign in with, each changed in place, and last the ways out:
+	// logging out, here or everywhere, and deleting the account. A change shows in the bar at once,
+	// through the session it stores. While it loads it says so, and a failure says why, with "Try
+	// again", or shows as the maintenance screen. Close, a tap outside, Escape and B close it, but
+	// while a way out asks to confirm, they cancel that instead, and the rest of the screen waits.
+	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import { Avatar, Button, FailureNote, type I18n } from '@partydita/ui';
@@ -12,6 +14,9 @@
 	import { loadMe, type Loaded } from './account';
 	import { avatarOptions } from './avatarChoices';
 	import AvatarPicker from './AvatarPicker.svelte';
+	import LeaveAccount from './LeaveAccount.svelte';
+	import type { Ending } from './leaveAccount';
+	import LeaveConfirm from './LeaveConfirm.svelte';
 	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
 	import NicknameForm from './NicknameForm.svelte';
@@ -20,15 +25,22 @@
 	let {
 		i18n,
 		session,
+		entry,
 		signInWith,
 		signInFailure,
 		pickUpAgain,
+		claimBack,
 		onClose,
 		onMaintenance,
 	}: {
 		i18n: I18n;
-		/** The signed-in player's session, which every change sends and keeps anew. */
-		session: Pick<Session, 'send' | 'replaceWith'>;
+		/**
+		 * The signed-in player's session, which every change sends and keeps anew, and logging out
+		 * forgets.
+		 */
+		session: Pick<Session, 'send' | 'replaceWith' | 'logOut'>;
+		/** Whether the platform has an entry, where a player with no session signs in. */
+		entry: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, nothing to link. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
@@ -36,6 +48,8 @@
 		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
 		/** Its "Try again", where it offers one: picks up the session the sign-in left once more. */
 		pickUpAgain: (() => Promise<void>) | undefined;
+		/** Lets a confirmation take Back (Escape, B) from the screen, until the function it returns. */
+		claimBack: (onBack: () => void) => () => void;
 		onClose: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
@@ -46,6 +60,8 @@
 	let me = $state.raw<Me>();
 	let loading = $state(false);
 	let failure = $state.raw<Extract<Loaded, { kind: 'note' }>>();
+	// The way out that asks to confirm, while it does.
+	let asking = $state<Ending>();
 	const options = $derived(me ? avatarOptions(me) : []);
 
 	/** Loads the account, keeping what shows meanwhile: the maintenance screen's "Try again" repeats it. */
@@ -98,6 +114,7 @@
 	aria-labelledby="{id}-title"
 	aria-busy={loading}
 	tabindex="-1"
+	inert={asking !== undefined}
 	{@attach open}
 >
 	<div class="top">
@@ -142,10 +159,28 @@
 			onAccountsChanged={() => void load()}
 			{onMaintenance}
 		/>
+		<LeaveAccount
+			{i18n}
+			{session}
+			kind={me.user.kind}
+			{entry}
+			onAsk={(ending) => (asking = ending)}
+		/>
 	{:else if !failure}
 		<p role="status">{i18n.t('account.loading')}</p>
 	{/if}
 </div>
+
+{#if asking}
+	<LeaveConfirm
+		{i18n}
+		{session}
+		ending={asking}
+		{claimBack}
+		onCancel={() => (asking = undefined)}
+		{onMaintenance}
+	/>
+{/if}
 
 <style>
 	.outside {

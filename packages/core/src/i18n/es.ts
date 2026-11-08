@@ -101,6 +101,17 @@ export const es: Messages = {
 	'account.guest': 'Estás jugando con una cuenta de invitado.',
 	'account.guestSignIn': 'Inicia sesión para conservar tu perfil y todo lo que tiene.',
 	'account.signInWith': 'Iniciar sesión con {provider}',
+	'account.switchAccount': 'Cambiar de cuenta',
+	'account.logOut': 'Cerrar sesión',
+	'account.logOutEverywhere': 'Cerrar sesión en todas partes',
+	'account.logOutEverywhereConfirm':
+		'¿Cerrar sesión en todos tus dispositivos? Este se cierra ahora y los demás, en menos de un día.',
+	'account.loggingOut': 'Cerrando sesión…',
+	'account.delete': 'Eliminar mi cuenta',
+	'account.deleteConfirm':
+		'¿Eliminar tu cuenta? Se eliminan tu perfil, su historial de partidas y sus totales, y sus vínculos con otras cuentas. No se puede deshacer.',
+	'account.deleteForGood': 'Eliminar para siempre',
+	'account.deleting': 'Eliminando…',
 
 	'nickname.taco': 'Taco Bailarín',
 	'nickname.avocado': 'Aguacate Sigiloso',

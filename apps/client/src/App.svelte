@@ -28,7 +28,7 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
-	import { showsEntry } from './entry';
+	import { hasEntry, showsEntry } from './entry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -484,11 +484,13 @@
 		<AccountScreen
 			{i18n}
 			{session}
+			entry={hasEntry(platform.identity)}
 			signInWith={webSignIn?.signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
 				? back
 				: undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
+			claimBack={account.claimBack}
 			onClose={() => account.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>
