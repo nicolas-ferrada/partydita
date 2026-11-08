@@ -206,6 +206,31 @@ describe('the session at start', () => {
 			expect(states).toHaveLength(1);
 		}
 	});
+
+	it('is renewed again on asking once the start’s renewal couldn’t tell', async () => {
+		const old = sessionToken();
+		const next = sessionToken();
+		const { session, server, kept } = setup(old);
+		server.answer(REFRESH, failed(500, 'internal'), renewed(next));
+		await expect(session.start()).rejects.toBeInstanceOf(ApiError);
+		await expect(session.renew()).resolves.toBe(true);
+		expect(server.calls).toEqual([
+			{ path: REFRESH, session: old },
+			{ path: REFRESH, session: old },
+		]);
+		expect(kept()).toBe(next);
+	});
+
+	it('shares the start’s renewal when asked again while it’s on its way', async () => {
+		const { session, server } = setup(sessionToken());
+		const answer = deferred<Answer>();
+		server.answer(REFRESH, () => answer.promise);
+		const started = session.start();
+		const again = session.renew();
+		answer.resolve(renewed(sessionToken()));
+		await expect(Promise.all([started, again])).resolves.toEqual([true, true]);
+		expect(server.callsTo(REFRESH)).toHaveLength(1);
+	});
 });
 
 describe('an authorized call answered 401 unauthorized', () => {
