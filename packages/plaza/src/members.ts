@@ -160,6 +160,12 @@ export function createMembers(options: MembersOptions): Members {
 	const seatOf = (ref: SeatRef): Seat | null =>
 		tables.find((t) => t.id === ref.table)?.seats[ref.seat] ?? null;
 
+	/** Where a member stands by the table of `ref`, or null at a table the plaza doesn't have. */
+	const byTable = (ref: SeatRef): Point | null => {
+		const table = tables.find((t) => t.id === ref.table);
+		return table ? grid.nearestFree(table.at.x, table.at.z) : null;
+	};
+
 	/** Puts the member at `at`, or in `seat`, at once, growing in there. */
 	const appearAt = (r: Record, at: Point, seat?: Seat): void => {
 		crowd.place(r.avatar, at.x, at.z, seat);
@@ -214,8 +220,9 @@ export function createMembers(options: MembersOptions): Members {
 			case 'walking':
 			case 'sitting': {
 				const seat = walk.kind === 'sitting' ? seatOf(walk.seat) : null;
-				const to = walk.kind === 'walking' ? walk.to : seat;
-				// A seat the plaza doesn't have: they stand where they are.
+				// Past a table's seats, they stand by it, as the player does at a full table.
+				const to = walk.kind === 'walking' ? walk.to : (seat ?? byTable(walk.seat));
+				// A table the plaza doesn't have: they stand where they are.
 				if (!to) {
 					goTo(r, a, at, null, appearing);
 					return;

@@ -30,7 +30,7 @@ import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot, type Shot } from './shot';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
-import { TABLES, type TableId } from './tables';
+import { seatsFromLeft, TABLES, tableOf, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
 import { createTestRoom } from './testRoom';
@@ -99,9 +99,14 @@ export interface Plaza {
 	/**
 	 * Walks the player to a free seat at `table` and sits there, while the camera moves to frame
 	 * the table for a strip, refit to the host's shape as it changes. Once the camera is there, the
-	 * plaza draws on every n-th screen refresh, near 30 fps on a phone and 60 on a computer.
+	 * plaza draws on every n-th screen refresh, near 30 fps on a phone and 60 on a computer. Given
+	 * `seat`, its place among the table's seats, the player sits there even if a member does, or
+	 * past the table's seats, stands by it; at the table already, they move there, the camera
+	 * staying.
 	 */
-	sitAt(table: TableId): void;
+	sitAt(table: TableId, seat?: number): void;
+	/** The places of `table`'s seats, as its strip shows them from left to right. */
+	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
 	standUp(): void;
 	/**
@@ -473,7 +478,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				clock.pause();
 				quality.settle();
 			},
-			sitAt: (table) => visit.sitAt(table),
+			sitAt: (table, seat) => visit.sitAt(table, seat),
+			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
 			standUp: () => visit.standUp(),
 			changeSeat: () => visit.changeSeat(),
 			onWalk: (listener) => {

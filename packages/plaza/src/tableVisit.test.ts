@@ -152,6 +152,57 @@ describe('createTableVisit', () => {
 		expect(player?.x).toBe(PLAYER_START.x);
 	});
 
+	it('sits the player at the seat they are given, even one a member holds', () => {
+		const seats = tableOf('impostor').seats;
+		const { crowd, director, visit, run, player } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			playerAt(-4, 0),
+		]);
+		if (seats[3]) crowd.sit(1, seats[3]);
+		visit.sitAt('impostor', 3);
+		expect(director.view).not.toBe(plazaView);
+		run(10);
+		expect(player?.seat).toBe(seats[3]);
+		expect(player?.sit.value).toBeCloseTo(1, 2);
+	});
+
+	it('moves the player at the table to the seat they are given, the camera staying', () => {
+		const seats = tableOf('impostor').seats;
+		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('impostor');
+		run(10);
+		expect(player?.seat).toBe(seats[0]);
+		const strip = director.view;
+		visit.sitAt('impostor', 2);
+		expect(director.view).toBe(strip);
+		run(10);
+		expect(player?.seat).toBe(seats[2]);
+		expect(player?.sit.value).toBeCloseTo(1, 2);
+		expect(visit.table).toBe('impostor');
+	});
+
+	it('leaves the player where they sit when given that seat again, or no seat', () => {
+		const seats = tableOf('trivia').seats;
+		const { visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('trivia', 1);
+		run(10);
+		visit.sitAt('trivia', 1);
+		visit.sitAt('trivia');
+		run(1);
+		expect(player?.seat).toBe(seats[1]);
+		expect(player?.sit.value).toBeCloseTo(1, 2);
+	});
+
+	it('stands the player by the table when given a seat past its seats', () => {
+		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('trivia', tableOf('trivia').seats.length);
+		expect(visit.table).toBe('trivia');
+		expect(director.view).not.toBe(plazaView);
+		run(10);
+		expect(player?.seat).toBeNull();
+		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
+	});
+
 	it('does nothing to stand up from when the player sits nowhere', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		visit.standUp();
