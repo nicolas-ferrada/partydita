@@ -1,10 +1,11 @@
 // Where a sign-in by redirect comes back: the parameters the server adds to the page's query.
+import { ROOM_PARAM } from './roomLink';
 
 /**
  * The query's parameters that a sign-in's return sets. The page reads them once and then removes
  * them from the address bar, so that a reload doesn't repeat them.
  */
-export const LOGIN_RETURN_PARAMS = ['login', 'login_error', 'room', 'open'] as const;
+export const LOGIN_RETURN_PARAMS = ['login', 'login_error', ROOM_PARAM, 'open'] as const;
 
 /**
  * Why a sign-in by redirect failed:
@@ -68,7 +69,7 @@ export function readLoginReturn(query: string): LoginReturn {
 	// An empty parameter counts as a missing one.
 	const read = (name: (typeof LOGIN_RETURN_PARAMS)[number]) => params.get(name) || undefined;
 	const outcome = outcomeOf(read('login'), read('login_error'));
-	const room = read('room');
+	const room = read(ROOM_PARAM);
 	return {
 		...(outcome === undefined ? {} : { outcome }),
 		...(room === undefined ? {} : { room }),

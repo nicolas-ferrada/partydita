@@ -14,4 +14,13 @@ describe('the web platform', () => {
 	it('leaves links to open in a new tab by themselves', () => {
 		expect(createWebPlatform().externalLinks).toEqual({ available: false });
 	});
+
+	it('runs in no Activity, so it has no Activity’s room', () => {
+		expect(createWebPlatform().activityRoom).toEqual({ available: false });
+	});
+
+	// Tests run without a window: it's read only once an invite is asked for.
+	it('invites through the browser', () => {
+		expect(createWebPlatform().invite).toMatchObject({ available: true });
+	});
 });

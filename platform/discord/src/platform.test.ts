@@ -13,28 +13,35 @@ type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
 // The SDK's own codes, made up here so that a test sees which one is sent.
 const CLOSE_CODES = { CLOSE_NORMAL: 1000 };
 
+// The instance id the fake SDK reports, as the real one reads it from the page's query.
+const INSTANCE_ID = 'i-1234567890-gc-123-456';
+
 /**
- * An SDK whose ready() settles as `ready` does, whose subscribe() as `subscribe` does, and whose
- * authorize() as `authorize` does, recording the client id it's created with, the events
- * subscribed to, each close() with its code and message, what each authorize() asked, and each
- * link opened. `sendThermal` sends a thermal state to its subscribers, as Discord does.
+ * An SDK whose ready() settles as `ready` does, whose subscribe() as `subscribe` does, whose
+ * authorize() as `authorize` does, and whose openInviteDialog() as `openInviteDialog` does,
+ * recording the client id it's created with, the events subscribed to, each close() with its code
+ * and message, what each authorize() asked, each link opened and each invite dialog opened.
+ * `sendThermal` sends a thermal state to its subscribers, as Discord does.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
 	subscribe: () => Promise<unknown> = () => Promise.resolve(),
 	authorize: () => Promise<{ code: string }> = () => Promise.resolve({ code: 'the-code' }),
+	openInviteDialog: () => Promise<unknown> = () => Promise.resolve(null),
 ) {
 	const created: string[] = [];
 	const subscribed: string[] = [];
 	const closed: [number, string][] = [];
 	const authorized: unknown[] = [];
 	const opened: string[] = [];
+	let invites = 0;
 	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
 			constructor(clientId: string) {
 				created.push(clientId);
 			}
+			instanceId = INSTANCE_ID;
 			ready = ready;
 			subscribe = (event: 'THERMAL_STATE_UPDATE', listener: ThermalListener) => {
 				subscribed.push(event);
@@ -53,6 +60,10 @@ function fakeSdk(
 					opened.push(url);
 					return Promise.resolve({ opened: true });
 				},
+				openInviteDialog: () => {
+					invites += 1;
+					return openInviteDialog();
+				},
 			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
@@ -60,7 +71,16 @@ function fakeSdk(
 	const sendThermal = (value: unknown) => {
 		for (const listener of listeners) listener({ thermal_state: value });
 	};
-	return { created, subscribed, closed, authorized, opened, sendThermal, loadSdk };
+	return {
+		created,
+		subscribed,
+		closed,
+		authorized,
+		opened,
+		invites: () => invites,
+		sendThermal,
+		loadSdk,
+	};
 }
 
 /** Lets pending work run. */
@@ -120,12 +140,14 @@ describe('createDiscordPlatform', () => {
 				constructor() {
 					throw new Error('frame_id query param is not defined');
 				}
+				instanceId = INSTANCE_ID;
 				ready = () => Promise.resolve();
 				subscribe = () => Promise.resolve();
 				close = () => {};
 				commands = {
 					authorize: () => Promise.resolve({ code: 'the-code' }),
 					openExternalLink: () => Promise.resolve(),
+					openInviteDialog: () => Promise.resolve(null),
 				};
 			},
 			RPCCloseCodes: CLOSE_CODES,
@@ -278,6 +300,86 @@ describe('the Discord platform’s external links', () => {
 		const links = linksOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
 		expect(() => links.open('https://example.com/terms')).not.toThrow();
 		await settle();
+	});
+});
+
+describe('the Discord platform’s Activity room', () => {
+	function instanceIdOf(platform: Platform) {
+		if (!platform.activityRoom.available)
+			throw new Error('the Discord Activity room should be available');
+		return platform.activityRoom.instanceId();
+	}
+
+	it('reports the instance’s id that the SDK reads, once the SDK is ready', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const instanceId = instanceIdOf(platform);
+		expect(await state(instanceId.then(() => {}))).toBe('pending');
+		becomeReady();
+		await expect(instanceId).resolves.toBe(INSTANCE_ID);
+	});
+
+	it('fails where the SDK never started', async () => {
+		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		await expect(instanceIdOf(platform)).rejects.toThrow('client id');
+	});
+});
+
+describe('the Discord platform’s invite', () => {
+	const ROOM = { code: 'ABCD', link: 'https://partydita.test/?room=ABCD&lang=en' };
+
+	function inviteOf(platform: Platform) {
+		if (!platform.invite.available) throw new Error('the Discord invite should be available');
+		return platform.invite;
+	}
+
+	it('opens Discord’s invite dialog, once the SDK is ready', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const invited = inviteOf(platform).toRoom(ROOM);
+		await settle();
+		expect(sdk.invites()).toBe(0);
+		becomeReady();
+		await expect(invited).resolves.toBe('dialog');
+		expect(sdk.invites()).toBe(1);
+	});
+
+	// Discord refuses it in a DM or a group DM, and without the permission to invite to the channel.
+	it('fails, without rejecting, when Discord refuses the dialog', async () => {
+		for (const refusal of [
+			{ code: 4005, message: 'Invalid channel' },
+			{ code: 4006, message: 'Invalid permissions' },
+		]) {
+			const sdk = fakeSdk(
+				() => Promise.resolve(),
+				undefined,
+				undefined,
+				() => Promise.reject(refusal),
+			);
+			const platform = createDiscordPlatform({
+				clientId: '123',
+				query: QUERY,
+				loadSdk: sdk.loadSdk,
+			});
+			await expect(inviteOf(platform).toRoom(ROOM)).resolves.toBe('failed');
+		}
+	});
+
+	it('fails, without rejecting, where the SDK never started', async () => {
+		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		await expect(inviteOf(platform).toRoom(ROOM)).resolves.toBe('failed');
 	});
 });
 

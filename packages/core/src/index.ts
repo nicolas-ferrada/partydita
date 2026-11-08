@@ -32,12 +32,16 @@ export {
 	type SignInRedirect,
 } from './identity';
 export type {
+	ActivityRoom,
 	Device,
 	ExternalLinks,
+	Invite,
+	InviteOutcome,
 	Lifecycle,
 	Platform,
 	PreferenceStorage,
 	Relaunch,
+	RoomInvite,
 } from './platform';
 export {
 	createSession,
