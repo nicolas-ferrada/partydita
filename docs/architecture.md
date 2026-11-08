@@ -42,6 +42,9 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **Invite and share.**
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
+- **Relaunch:** how the player leaves this version for a newer one that's out (§ 4): the text of the button that does it, as a translation key, and the function it runs.
+  - On the web, it reloads the page.
+  - In Discord, a reloaded page would never get Discord's ready signal, which it sends once per Activity. So it closes the Activity with the SDK's `close`, with a message in the player's language asking them to open it again.
 - **On-screen keyboard,** for the Steam Deck controller.
 - **Thermal state,** to lower the quality (§ 5): nominal, fair, serious or critical, as a store that tells it now and on every change. It is unknown until the platform reports one, and whenever it reports one the app doesn't know.
   - Discord's mobile app reports it, on Android and iOS, with its SDK's `THERMAL_STATE_UPDATE` event. The event needs no authorization, so the platform subscribes once the SDK is ready, before sign-in. If subscribing fails, the state stays unknown.
@@ -140,6 +143,18 @@ The 3D plaza, behind one function and the handle it returns:
    - A page sends a few at most, each error once, never retries one, and sends none while the relay says to wait.
    - A build without the reporter's settings (`apps/client/.env.example`) catches nothing, fetches nothing and sends nothing.
 4. **Each game:** loads when its table opens.
+
+### 4.1 A newer build
+
+An open page keeps its code after a new build is deployed, so it checks for one (`apps/client/src/version/`):
+
+- **The build's number:** the build writes it to `version.json` at its root, and the page knows its own. It's the time the build was made, in milliseconds, which only grows from one deploy to the next, whichever machine builds it. The dev server serves the file too.
+- **The check:** the page fetches the file relative to itself, so from its own origin, never from a cache. The test build's Worker sends it with `no-store`, so no proxy keeps it either.
+  - The first check comes a minute after the page loads, and the next about once a minute while the page shows. A page that comes back to the foreground checks at once if a check is due. A hidden page checks nothing, and checks never come more often.
+  - `VersionWatch.check()` asks for one, as the room's reconnecting and a game's end will: it runs at once only if a check is due.
+  - Only a higher number counts, since an older file can still be served for a few seconds while a deploy spreads. An equal or lower number, a missing or off-shape file, or a failed fetch say nothing.
+- **`consent_outdated`,** from any call to the server's API, says the app is out of date too.
+- **The notice:** "A new version is ready", with the platform's relaunch (§ 3.1), under the screen's bar in the plaza, 3D or 2D, and never at a table, where a game will be. It never takes the focus, and screen readers read it as a status. Once it shows, the checks stop.
 
 ## 5. Quality and fallback
 
