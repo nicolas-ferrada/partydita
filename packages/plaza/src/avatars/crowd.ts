@@ -34,7 +34,9 @@ const BRAKE = 4;
  */
 const SEARCHES_PER_FRAME = 2;
 /** Two standing avatars closer than this, in metres, ease apart. */
-const PERSONAL_SPACE = 0.71;
+export const PERSONAL_SPACE = 0.71;
+/** A turn, in radians, that spreads the multiples of it evenly around the circle. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** A walker that has barely moved for this long gives up on its goal, in seconds. */
 const STUCK = 1.5;
 /** How long a walker idles between strolls, in seconds. */
@@ -395,12 +397,32 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 	};
 
+	const yields = (a: Avatar): boolean => isWalking(a) || a.steer !== null || a.wanders || a.yields;
+
+	/**
+	 * The way `b` steps off `a` when one stands right on the other, which has no way of its own:
+	 * one each pair takes from its ids, the same on every frame, so they part rather than stay one
+	 * inside the other. Where that way is blocked for whichever of them steps `push` metres, the
+	 * opposite one, or else one across it.
+	 */
+	const wayApart = (a: Avatar, b: Avatar, push: number): readonly [number, number] => {
+		const base = (a.id * 31 + b.id) * GOLDEN_ANGLE;
+		const steps = (turn: number): boolean => {
+			const x = Math.cos(base + turn) * push;
+			const z = Math.sin(base + turn) * push;
+			return (
+				(!yields(a) || grid.isFree(a.x - x, a.z - z)) &&
+				(!yields(b) || grid.isFree(b.x + x, b.z + z))
+			);
+		};
+		const turn = [0, Math.PI, Math.PI / 2, -Math.PI / 2].find(steps) ?? 0;
+		return [Math.cos(base + turn), Math.sin(base + turn)];
+	};
+
 	/** Eases apart any two that stand too close, unless one sits or stands still on purpose. */
 	const separate = (dt: number): void => {
 		const pull = Math.min(1, dt * 10) * 0.5;
 		const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
-		const yields = (a: Avatar): boolean =>
-			isWalking(a) || a.steer !== null || a.wanders || a.yields;
 		for (let i = 0; i < avatars.length; i++) {
 			const a = avatars[i];
 			if (!a || !movable(a)) continue;
@@ -410,10 +432,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				const dx = b.x - a.x;
 				const dz = b.z - a.z;
 				const d = Math.hypot(dx, dz);
-				if (d >= PERSONAL_SPACE || d < 1e-6) continue;
+				if (d >= PERSONAL_SPACE) continue;
 				const push = (PERSONAL_SPACE - d) * pull;
-				const ux = dx / d;
-				const uz = dz / d;
+				const [ux, uz] = d < 1e-6 ? wayApart(a, b, push) : [dx / d, dz / d];
 				if (yields(a) && grid.isFree(a.x - ux * push, a.z - uz * push)) {
 					a.x -= ux * push;
 					a.z -= uz * push;

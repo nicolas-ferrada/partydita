@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_GAIT, PLAYER_START } from './avatars/avatars';
-import { createCrowd, type AvatarView } from './avatars/crowd';
+import { createCrowd, PERSONAL_SPACE, type AvatarView } from './avatars/crowd';
+import { PLAYER } from './avatars/design';
 import { poseAt, restPose, type Pose } from './avatars/pose';
 import { wrapAngle } from './blend';
 import {
@@ -143,6 +144,27 @@ describe('createMembers', () => {
 		expect(ana?.avatar.x).toBeCloseTo(PLAYER_START.x);
 		expect(ana?.avatar.z).toBeCloseTo(PLAYER_START.z);
 		expect(appeared).toEqual([ana?.avatar.id]);
+	});
+
+	it('eases members added with no walk apart, and off the player who stands at the entrance', () => {
+		const { crowd, members, run, avatarOf } = setUp();
+		const player = crowd.add({
+			design: PLAYER,
+			...PLAYER_START,
+			wanders: false,
+			gait: PLAYER_GAIT,
+		});
+		members.set('ana', { name: 'Ana', away: false });
+		members.set('beto', { name: 'Beto', away: false });
+		run(2);
+		const ana = avatarOf('ana');
+		const beto = avatarOf('beto');
+		const apart = PERSONAL_SPACE - 0.02;
+		expect(distance(ana, beto)).toBeGreaterThan(apart);
+		expect(distance(ana, player)).toBeGreaterThan(apart);
+		expect(distance(beto, player)).toBeGreaterThan(apart);
+		// The player, who doesn't step aside, stays where they started.
+		expect(distance(player, PLAYER_START)).toBeLessThan(1e-9);
 	});
 
 	it('updates the name, and dims a member who is away, where they are, until they are back', () => {
