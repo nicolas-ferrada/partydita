@@ -7,10 +7,13 @@ import { eyesAt, poseAt, restPose } from './pose';
 /** An avatar standing at the origin, or walking at `speed` of its 1 m/s. */
 function standing(speed = 0): AvatarView {
 	return {
+		id: 0,
 		design: PLAYER,
 		wanders: false,
+		yields: false,
 		cruise: 1,
 		cadence: 9,
+		pace: 1,
 		x: 0,
 		z: 0,
 		height: blendAt(0),

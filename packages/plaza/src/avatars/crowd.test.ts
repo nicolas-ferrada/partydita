@@ -346,6 +346,82 @@ describe('steering', () => {
 	});
 });
 
+describe('coming and going', () => {
+	it('adds an avatar with an id of its own, and takes one out, the others keeping theirs', () => {
+		const crowd = crowdOf([member(2, 2), member(3, 3)]);
+		const added = crowd.add(member(8, 8));
+		expect(added.id).toBe(2);
+		crowd.walkTo(1, 2, 8);
+		crowd.remove(1);
+		expect(crowd.avatars.map((a) => a.id)).toEqual([0, 2]);
+		expect(crowd.find(1)).toBeUndefined();
+		expect(crowd.find(2)).toBe(added);
+		// Its search still queued goes with it, and the rest go on.
+		crowd.walkTo(2, 8, 2);
+		film(crowd, 60 * 6, { time: 0 });
+		expect(added.x).toBeCloseTo(8, 1);
+		expect(added.z).toBeCloseTo(2, 1);
+	});
+
+	it('places an avatar at once, standing or seated, and drops whatever it was doing', () => {
+		const crowd = crowdOf([member(2, 2)]);
+		const clock = { time: 0 };
+		crowd.walkTo(0, 8, 2);
+		film(crowd, 30, clock);
+		crowd.place(0, 2, 8);
+		const avatar = crowd.avatars[0];
+		expect(avatar).toMatchObject({ x: 2, z: 8, path: [], pending: null, seat: null });
+		expect(avatar?.speed.value).toBe(0);
+		const seat = { x: 3, z: 8, facing: Math.PI, height: 0.45 };
+		crowd.place(0, 0, 0, seat);
+		expect(avatar).toMatchObject({ x: 3, z: 8, seat });
+		expect(avatar?.sit.value).toBe(1);
+		expect(avatar?.height.value).toBe(0.45);
+		expect(avatar?.facing.value).toBe(Math.PI);
+		// Still there once the crowd moves on.
+		const poses = film(crowd, 30, clock);
+		expect(largestMove(poses)).toBe(0);
+	});
+
+	it('walks at a quicker pace until it arrives, with its stride keeping up', () => {
+		const crowd = crowdOf([member(1, 8)]);
+		const clock = { time: 0 };
+		crowd.walkTo(0, 9, 8);
+		crowd.setPace(0, 2);
+		const poses = film(crowd, 60 * 6, clock);
+		expect(largestMove(poses)).toBeGreaterThan(WALKER.speed * DT * 1.5);
+		expect(largestMove(poses)).toBeLessThanOrEqual(WALKER.speed * DT * 2 + 1e-9);
+		expect(largestStep(poses, (p) => p.feet[0])).toBeLessThan(0.05);
+		expect(poses.at(-1)?.x).toBeCloseTo(9, 1);
+		expect(crowd.avatars[0]?.pace).toBe(1);
+	});
+
+	it('foresees where it comes to rest: the end of its walk, or as far as it slides once let go', () => {
+		const crowd = crowdOf([member(2, 8)]);
+		const clock = { time: 0 };
+		expect(crowd.restsAt(0)).toEqual({ x: 2, z: 8 });
+		const goal = crowd.walkTo(0, 8, 8);
+		expect(crowd.restsAt(0)).toEqual(goal);
+		crowd.stop(0);
+		crowd.steer(0, 1, 0);
+		film(crowd, 60, clock);
+		crowd.steer(0, 0, 0);
+		const rest = crowd.restsAt(0);
+		film(crowd, 120, clock);
+		const avatar = crowd.avatars[0];
+		expect(avatar?.steer).toBeNull();
+		expect(Math.hypot((avatar?.x ?? 0) - rest.x, (avatar?.z ?? 0) - rest.z)).toBeLessThan(0.1);
+	});
+
+	it("eases apart two of the room's members told to stand on one spot", () => {
+		const yielding = (x: number): Member => ({ ...member(x, 3), yields: true });
+		const crowd = crowdOf([yielding(3), yielding(3.05)], false);
+		film(crowd, 120, { time: 0 });
+		const [a, b] = crowd.avatars;
+		expect(Math.hypot((a?.x ?? 0) - (b?.x ?? 0), (a?.z ?? 0) - (b?.z ?? 0))).toBeGreaterThan(0.6);
+	});
+});
+
 describe('walkers', () => {
 	const walkers = (): Member[] => [member(2, 2, PLAYER, true), member(8, 8, PLAYER, true)];
 
