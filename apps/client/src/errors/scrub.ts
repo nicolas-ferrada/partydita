@@ -10,10 +10,14 @@ export interface Page {
 
 const QUERY_OR_FRAGMENT = /[?#].*$/s;
 const SOCKET = /^(wss?:\/\/[^/]*).*$/is;
-// An absolute address, up to a space, a quote or a bracket, as a message quotes it.
-const ADDRESS = /\b[a-z][\w+.-]*:\/\/[^\s'"`<>()[\]{}]+/gi;
-// A query in an address that isn't absolute, such as /api/thing?ticket=…: a ? and a key=value.
-const RELATIVE_QUERY = /(\S)\?[^\s'"`<>()[\]{}=]*=[^\s'"`<>()[\]{}]*/g;
+// In a message, an address's path ends at a space, a quote or a bracket, as a message wraps it,
+// but its query and fragment end only at a space or a quote: brackets are valid inside them.
+// An absolute address, with its query and fragment, if any.
+const ADDRESS = /\b[a-z][\w+.-]*:\/\/[^\s'"`<>()[\]{}?#]*(?:[?#][^\s'"`]*)?/gi;
+// A path that isn't absolute, such as /api/thing, then its query or fragment.
+const RELATIVE_ADDRESS = /(^|[\s'"`(<[{=:,])(\/[^\s'"`<>()[\]{}?#]*)[?#][^\s'"`]*/g;
+// Any other query: a ? after something, and a key=value.
+const QUERY = /(\S)\?[^\s'"`]*=[^\s'"`]*/g;
 
 /**
  * `address` without its query and fragment. A socket's address is only its origin, and so is the
@@ -29,5 +33,6 @@ export function scrubAddress(address: string, page: Page): string {
 export function scrubText(text: string, page: Page): string {
 	return text
 		.replace(ADDRESS, (address) => scrubAddress(address, page))
-		.replace(RELATIVE_QUERY, '$1');
+		.replace(RELATIVE_ADDRESS, '$1$2')
+		.replace(QUERY, '$1');
 }
