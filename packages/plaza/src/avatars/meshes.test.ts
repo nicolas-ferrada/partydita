@@ -90,6 +90,32 @@ describe('createAvatarMeshes', () => {
 		expect(picks).toEqual(designs.map((d) => MOUTHS.indexOf(mouthOf(d.mood))));
 	});
 
+	it('swings a raised arm forward by its reach, the way it points on the ground', () => {
+		const meshes = meshesFor([PLAYER]);
+		const holder = meshes.group.children[PARTS.findIndex((p) => p.key === 'arm')];
+		const arm = holder?.children[0];
+		if (!(arm instanceof THREE.InstancedMesh)) throw new Error('no arm');
+		const pose = restPose();
+		pose.facing = 0.4;
+		pose.arms[0] = pose.arms[1] = Math.PI / 2;
+		pose.reach[0] = 0.3;
+		pose.reach[1] = 0.7;
+		meshes.update([pose]);
+		const at = new THREE.Matrix4();
+		for (const [k, side] of [
+			[0, -1],
+			[1, 1],
+		] as const) {
+			arm.getMatrixAt(k, at);
+			const joint = new THREE.Vector3().applyMatrix4(at);
+			// The arm hangs down its own -y from the joint.
+			const way = new THREE.Vector3(0, -1, 0).applyMatrix4(at).sub(joint);
+			expect(way.y).toBeCloseTo(0, 6);
+			const expected = pose.facing + side * (Math.PI / 2 - pose.reach[k]);
+			expect(Math.atan2(way.x, way.z)).toBeCloseTo(expected, 6);
+		}
+	});
+
 	it('places each avatar where its pose says, at the size it says', () => {
 		const meshes = meshesFor(crowd(2));
 		const poses = [restPose(), restPose(), restPose()];

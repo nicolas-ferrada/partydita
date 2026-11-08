@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { blendAt } from '../blend';
-import type { AvatarView } from './crowd';
+import { NO_CUE, type AvatarView } from './crowd';
 import { PLAYER } from './design';
 import { eyesAt, poseAt, restPose } from './pose';
 
@@ -19,6 +19,7 @@ function standing(speed = 0): AvatarView {
 		height: blendAt(0),
 		facing: blendAt(0),
 		arms: [blendAt(0.45), blendAt(0.45)],
+		reach: [blendAt(0), blendAt(0)],
 		lean: blendAt(0),
 		sit: blendAt(0),
 		speed: blendAt(speed),
@@ -36,6 +37,8 @@ function standing(speed = 0): AvatarView {
 		blinked: -1,
 		nextBlink: 5,
 		phase: 0,
+		cue: NO_CUE,
+		turned: null,
 	};
 }
 
