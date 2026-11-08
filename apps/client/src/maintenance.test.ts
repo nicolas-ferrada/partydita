@@ -165,7 +165,7 @@ describe('a step that calls the server and fails', () => {
 		status: 200,
 		body: {
 			session: 'a.session.token',
-			user: { id: 'an-id', name: 'Luna', kind: 'guest', avatar: null, level: 1 },
+			user: { id: 'an-id', name: 'Luna', kind: 'guest', avatar: null, character: null, level: 1 },
 		},
 	});
 

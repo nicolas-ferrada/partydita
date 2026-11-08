@@ -8,6 +8,7 @@ const USER = {
 	name: 'Luna',
 	kind: 'guest',
 	avatar: null,
+	character: null,
 	level: 1,
 };
 const ME = { user: USER, avatar: { choice: 'initial', photos: [] }, accounts: [] };

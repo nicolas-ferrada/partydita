@@ -101,6 +101,7 @@ export const en = {
 	'account.badNickname': 'Write a nickname.',
 	'account.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
+	'account.badCharacter': 'That character can’t be picked. Try another one.',
 	// The avatars a player picks from, besides the presets: the one that follows the accounts they
 	// link, their initial, and each linked account's photo.
 	'account.avatar': 'Avatar',

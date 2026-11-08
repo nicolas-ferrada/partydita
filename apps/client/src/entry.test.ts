@@ -25,7 +25,7 @@ const WITHOUT_ENTRY: Platform['identity'] = {
 };
 
 const SIGNED_IN: SessionState = {
-	user: { id: 'id', name: 'Luna', kind: 'guest', avatar: null, level: 1 },
+	user: { id: 'id', name: 'Luna', kind: 'guest', avatar: null, character: null, level: 1 },
 	claims: { aud: 'session', sub: 'id', name: 'Luna', kind: 'guest', exp: 1_784_000_000 },
 	consent: true,
 };

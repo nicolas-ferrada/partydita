@@ -39,7 +39,14 @@ function sessionToken(user: PublicUser): string {
 	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
 }
 
-const LUNA_USER: PublicUser = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+const LUNA_USER: PublicUser = {
+	id: LUNA,
+	name: 'Luna',
+	kind: 'guest',
+	avatar: null,
+	character: null,
+	level: 1,
+};
 
 /**
  * A server that saves each profile change, and answers the session it makes, which carries a

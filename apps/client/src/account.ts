@@ -1,7 +1,7 @@
-// The account screen's calls: who the player is, changing their nickname or avatar, unlinking an
-// account, logging out everywhere and deleting the account. Each comes back as what the screen
-// shows, never as a rejection. A session_revoked says the account no longer exists: the session
-// forgets it, and the screen closes.
+// The account screen's calls: who the player is, changing their nickname, avatar or character,
+// unlinking an account, logging out everywhere and deleting the account. Each comes back as what
+// the screen shows, never as a rejection. A session_revoked says the account no longer exists: the
+// session forgets it, and the screen closes.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
 import {
 	changeProfile,
@@ -51,12 +51,14 @@ const PROFILE_REFUSALS = {
 	bad_nickname: 'account.badNickname',
 	blocked_word: 'account.blockedWord',
 	bad_avatar: 'account.badAvatar',
+	bad_character: 'account.badCharacter',
 } as const satisfies Partial<Record<ProfileErrorCode, MessageKey>>;
 
 const PROFILE_CODES = [
 	'bad_nickname',
 	'blocked_word',
 	'bad_avatar',
+	'bad_character',
 	REVOKED,
 ] as const satisfies readonly ProfileErrorCode[];
 
@@ -69,7 +71,7 @@ export type ProfileSave =
 	| { readonly kind: 'refused'; readonly text: ProfileRefusal }
 	| Failed;
 
-/** Changes the nickname or the avatar, and keeps the session the server answers. */
+/** Changes the nickname, the avatar or the character, and keeps the session the server answers. */
 export async function saveProfile(
 	session: Pick<Session, 'replaceWith'>,
 	change: ProfileChange,

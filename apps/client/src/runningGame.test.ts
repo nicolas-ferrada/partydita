@@ -7,7 +7,7 @@ const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
 
 function player(id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer {
-	return { id, name: id, role, platform: 'web', avatar: null, level: 1 };
+	return { id, name: id, role, platform: 'web', avatar: null, character: null, level: 1 };
 }
 
 function game(id: string): GameState {

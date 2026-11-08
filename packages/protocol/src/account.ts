@@ -1,6 +1,7 @@
-// The account screen's calls: who the player is, changing the nickname or the avatar, unlinking
-// a provider, logging out everywhere and deleting the account.
+// The account screen's calls: who the player is, changing the nickname, the avatar or the 3D
+// character, unlinking a provider, logging out everywhere and deleting the account.
 import type { AvatarChoice } from './avatars';
+import type { CharacterKey } from './characters';
 import { arrayOf, object, oneOf, parser, string, type Parse } from './parse';
 import { PROVIDERS, type Provider } from './providers';
 import { noContent, type ApiRequest } from './request';
@@ -23,8 +24,8 @@ export interface Me {
 	readonly user: PublicUser;
 	readonly avatar: {
 		/**
-		 * The current choice as the picker shows it: a preset, `'initial'` or `'photo:<provider>'`.
-		 * A string, since a newer server may offer a choice this app doesn't know.
+		 * The current choice as the picker shows it: a preset, `'initial'`, `'photo:<provider>'` or
+		 * `'character'`. A string, since a newer server may offer a choice this app doesn't know.
 		 */
 		readonly choice: string;
 		readonly photos: readonly AvatarPhoto[];
@@ -75,19 +76,30 @@ export function getMe(): ApiRequest<Me, MeErrorCode> {
 	};
 }
 
-/** At least one of the two. */
+/** The fields a profile change may send. */
+interface ProfileFields {
+	/** Marks the nickname as chosen, so a provider's sign-in no longer replaces it. */
+	readonly nickname?: string;
+	readonly avatar?: AvatarChoice;
+	/**
+	 * The 3D character, as `characterKey` builds it, or null to have none. It may go with the avatar
+	 * `'character'`, which is then checked against it. Clearing it while the portrait is the
+	 * character sets the portrait back to the default, unless the avatar goes with it.
+	 */
+	readonly character?: CharacterKey | null;
+}
+
+/** At least one of the three. */
 export type ProfileChange =
-	| {
-			/** Marks the nickname as chosen, so a provider's sign-in no longer replaces it. */
-			readonly nickname: string;
-			readonly avatar?: AvatarChoice;
-	  }
-	| { readonly avatar: AvatarChoice };
+	| (ProfileFields & { readonly nickname: string })
+	| (ProfileFields & { readonly avatar: AvatarChoice })
+	| (ProfileFields & { readonly character: CharacterKey | null });
 
 /**
  * - `bad_nickname` and `blocked_word`: as a guest's sign-in answers them.
- * - `bad_avatar`: not a valid choice for this account.
- * - `nothing_to_change`: neither field was sent.
+ * - `bad_avatar`: not a valid choice for this account, such as `'character'` without one.
+ * - `bad_character`: not a character's key.
+ * - `nothing_to_change`: no field was sent.
  * - `session_revoked`: the account no longer exists.
  * - `too_many_changes`: too many account changes for now.
  */
@@ -95,6 +107,7 @@ export const PROFILE_ERROR_CODES = [
 	'bad_nickname',
 	'blocked_word',
 	'bad_avatar',
+	'bad_character',
 	'nothing_to_change',
 	'session_revoked',
 	'too_many_changes',
@@ -103,8 +116,8 @@ export const PROFILE_ERROR_CODES = [
 export type ProfileErrorCode = (typeof PROFILE_ERROR_CODES)[number];
 
 /**
- * Changes the profile's nickname or avatar, for the rooms joined from now on. The answer's new
- * session must be stored.
+ * Changes the profile's nickname, avatar or 3D character, for the rooms joined from now on. The
+ * answer's new session must be stored, and the room the player is in told what changed.
  */
 export function changeProfile(change: ProfileChange): ApiRequest<AuthResult, ProfileErrorCode> {
 	return {

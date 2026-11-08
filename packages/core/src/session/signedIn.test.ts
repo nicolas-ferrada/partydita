@@ -20,7 +20,13 @@ const plain: SessionClaims = {
 	exp: 1_784_000_000,
 };
 
-const claims: SessionClaims = { ...plain, av: 'p:bee', lvl: 4, consent: CONSENT_VERSION };
+const claims: SessionClaims = {
+	...plain,
+	av: 'p:bee',
+	ch: 'pink.bow.white',
+	lvl: 4,
+	consent: CONSENT_VERSION,
+};
 
 describe('userOf', () => {
 	it('reads the player from a session’s claims', () => {
@@ -29,12 +35,13 @@ describe('userOf', () => {
 			name: 'Luna',
 			kind: 'user',
 			avatar: 'p:bee',
+			character: 'pink.bow.white',
 			level: 4,
 		});
 	});
 
-	it('gives the initial and level 1 where the claims leave them out', () => {
-		expect(userOf(plain)).toMatchObject({ avatar: null, level: 1 });
+	it('gives the initial, no character and level 1 where the claims leave them out', () => {
+		expect(userOf(plain)).toMatchObject({ avatar: null, character: null, level: 1 });
 	});
 });
 

@@ -19,6 +19,7 @@ const user = {
 	name: 'Luna',
 	kind: 'user',
 	avatar: 'u:1k9xq3zf',
+	character: null,
 	level: 4,
 };
 const login = { session: 'a.b.c', user, discordAccessToken: 'discord-token' };

@@ -19,6 +19,7 @@ const claims = {
 	name: 'Lunáá ñ 🎉??>>',
 	kind: 'user',
 	av: 'u:1k9xq3zf',
+	ch: 'pink.bow.white',
 	lvl: 4,
 	did: '123456789012345678',
 	consent: '2026-10-03',
@@ -60,6 +61,7 @@ describe('readSessionClaims', () => {
 			token(JSON.stringify({ ...claims, aud: 'ticket' })),
 			token(JSON.stringify({ ...claims, exp: '1784000000' })),
 			token(JSON.stringify({ ...claims, lvl: null })),
+			token(JSON.stringify({ ...claims, ch: null })),
 			// A byte that can't start a UTF-8 character.
 			`${HEADER}.${btoa('ÿ').replace(/=+$/, '')}.c2ln`,
 		];

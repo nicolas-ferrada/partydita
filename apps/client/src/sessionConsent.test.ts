@@ -8,6 +8,7 @@ const USER: PublicUser = {
 	name: 'Luna',
 	kind: 'user',
 	avatar: null,
+	character: null,
 	level: 4,
 };
 

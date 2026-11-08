@@ -21,6 +21,7 @@ export const SOCKET_ERROR_CODES = {
 	/** The audience has no room for one more. Closes with 4003. */
 	audience_full: { reconnect: false },
 	bad_avatar: { reconnect: true },
+	bad_character: { reconnect: true },
 	bad_live: { reconnect: true },
 	bad_locale: { reconnect: true },
 	bad_nickname: { reconnect: true },

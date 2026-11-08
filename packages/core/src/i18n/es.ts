@@ -82,6 +82,7 @@ export const es: Messages = {
 	'account.badNickname': 'Escribe un apodo.',
 	'account.blockedWord': 'Ese apodo no está permitido. Prueba con otro.',
 	'account.badAvatar': 'Ese avatar no se puede elegir. Prueba con otro.',
+	'account.badCharacter': 'Ese personaje no se puede elegir. Prueba con otro.',
 	'account.avatar': 'Avatar',
 	'account.avatarDefault': 'Automático',
 	'account.avatarInitial': 'Inicial',

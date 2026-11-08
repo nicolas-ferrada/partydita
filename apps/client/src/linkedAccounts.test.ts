@@ -14,7 +14,7 @@ const ID = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
 
 function me(kind: AccountKind, accounts: LinkedAccount[]): Me {
 	return {
-		user: { id: ID, name: 'Luna', kind, avatar: null, level: 2 },
+		user: { id: ID, name: 'Luna', kind, avatar: null, character: null, level: 2 },
 		avatar: { choice: 'initial', photos: [] },
 		accounts,
 	};

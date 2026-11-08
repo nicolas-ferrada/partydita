@@ -35,6 +35,8 @@ export interface RoomPlayer {
 	readonly platform: string;
 	/** Their avatar key, or null for the initial. */
 	readonly avatar: string | null;
+	/** Their 3D character's key, or null when they have none, as a bot never has. */
+	readonly character: string | null;
 	/** Their profile level, or null when unknown, as for a bot. */
 	readonly level: number | null;
 	/** Their streamer mode is on. */
@@ -125,6 +127,7 @@ const roomPlayer: Reader<RoomPlayer> = object((player) => ({
 	role: player.required('role', oneOf(PLAYER_ROLES)),
 	platform: player.required('platform', string),
 	avatar: player.required('avatar', nullable(string)),
+	character: player.required('character', nullable(string)),
 	level: player.required('level', nullable(number)),
 	...player.optional('live', oneOf([true])),
 }));
