@@ -53,7 +53,7 @@ const session = createSession({
 // went reads the failure from start(). Until someone does, it isn't an unhandled one.
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
-const views = createViews();
+const views = createViews(plazaCovered);
 const menu = createMenu();
 const account = createMenu();
 const maintenance = createMaintenance();
@@ -110,6 +110,21 @@ checkConsentAfterStart({
 	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
 });
 
+// Whether something covers the plaza, the entry until the player has entered included: no table
+// opens then, whatever asks for it. A declaration, so that the views above can take it: they call
+// it only when a table is asked for, once all it reads exists.
+function plazaCovered(): boolean {
+	return (
+		maintenance.state.shown ||
+		menu.open ||
+		account.open ||
+		showsEntry(platform.identity, session.state) ||
+		signIn?.state.kind === 'terms' ||
+		webSignIn?.state.kind === 'terms' ||
+		consent.state.kind === 'terms'
+	);
+}
+
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
 // account screen open, B and Escape close it, or cancel the confirmation the account screen shows,
@@ -122,15 +137,7 @@ const back = (): void => {
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
-	else if (
-		!menu.open &&
-		!account.open &&
-		!showsEntry(platform.identity, session.state) &&
-		signIn?.state.kind !== 'terms' &&
-		webSignIn?.state.kind !== 'terms' &&
-		consent.state.kind !== 'terms'
-	)
-		views.action();
+	else views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });

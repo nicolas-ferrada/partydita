@@ -1,5 +1,6 @@
 // What the player looks at: the plaza, or a table with the plaza shown as a strip above it or
-// hidden, and the moves between them, passed on to the plaza while one is drawn.
+// hidden, and the moves between them, passed on to the plaza while one is drawn. No table opens
+// while something covers the plaza.
 import type { Plaza, TableId } from '@partydita/plaza';
 
 export type View =
@@ -16,7 +17,10 @@ export interface Views {
 	/** A store's subscribe: calls `run` with the state now and on every change. */
 	subscribe(run: (state: ViewState) => void): () => void;
 	readonly state: ViewState;
-	/** From the plaza, opens the table view of `table`, the player sitting down at it. */
+	/**
+	 * From the plaza, opens the table view of `table`, the player sitting down at it, unless
+	 * something covers the plaza.
+	 */
 	sit(table: TableId): void;
 	/** The screen's own action (Enter, or A with no control focused): sits at the table near. */
 	action(): void;
@@ -33,7 +37,11 @@ export interface Views {
 
 const PLAZA: View = { kind: 'plaza' };
 
-export function createViews(): Views {
+/**
+ * `covered` says whether something covers the plaza, such as a menu or the entry, which covers it
+ * until the player has entered.
+ */
+export function createViews(covered: () => boolean): Views {
 	let state: ViewState = { view: PLAZA, near: null };
 	let plaza: Plaza | undefined;
 	const runs = new Set<(state: ViewState) => void>();
@@ -43,8 +51,10 @@ export function createViews(): Views {
 		for (const run of [...runs]) run(state);
 	};
 
+	// Whatever asks, a tap on the 3D plaza, a table's button or the action, so that none of them has
+	// to know what covers the plaza, nor count on a covered button being out of reach.
 	const sit = (table: TableId): void => {
-		if (state.view.kind !== 'plaza') return;
+		if (state.view.kind !== 'plaza' || covered()) return;
 		plaza?.sitAt(table);
 		set({ view: { kind: 'table', table, plazaHidden: false } });
 	};
