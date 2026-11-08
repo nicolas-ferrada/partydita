@@ -3,13 +3,14 @@
 	// own private one alone, under a bar with the round, its category and the phase's countdown. The
 	// host's controls show only to the host, and the server says no to anyone else. While the room
 	// opens again, the screen says so and nothing goes out; one who watches is told they'll play the
-	// next round.
+	// next round. The strip over it points, marks whose turn it is and reacts as the game goes.
 	import type { GameContext, Timers } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { createAsks, type AskKind } from './asks';
+	import { cueStrip } from './cues';
 	import Bar from './parts/Bar.svelte';
 	import Confirm from './parts/Confirm.svelte';
 	import Note from './parts/Note.svelte';
@@ -37,6 +38,9 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const atTable = $derived(strip.current.atTable);
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
 
 	const timers: Timers = {
 		setTimeout: (run, ms) => window.setTimeout(run, ms),
