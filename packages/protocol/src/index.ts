@@ -80,6 +80,7 @@ export {
 	type WebSignInProvider,
 } from './providers';
 export { noContent, type ApiRequest, type SessionUse } from './request';
+export { roomLink } from './roomLink';
 export {
 	parseAuthResult,
 	REFRESH_ERROR_CODES,
