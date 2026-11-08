@@ -125,12 +125,19 @@ A game declares:
 - **Error codes:** each endpoint's are a string union, so a code it never answers doesn't type-check as one. A code arrives as a string, since the server may send one the app doesn't know, and `isErrorCode` narrows it to an endpoint's.
 - **The room's socket:** JSON messages both ways, read and written in protocol, sent and received by the room connection (§ 3.5).
   - `readServerMessage` reads a frame's text whole, and throws the same `ProtocolError` when it isn't JSON or a message is off-shape. A message of a type the app doesn't know reads as `null`, to ignore, never as a failure, since the server may add types at any time.
-  - What a game owns, its public and private views, its options and its events' data, is kept as it came, for the game to check.
+  - What a game owns, its public and private views, its options and its events' data, is kept as it came, for the game to check with its own readers (below).
   - The room's own events are read one at a time (`readRoomEvent`), so an off-shape one can be skipped while the view, which is the truth, still applies.
   - Each room action is a function that describes it (`Action`): its type, its payload, and the error codes it may be refused with besides any action's. `actMessage` makes it an `act` with its id.
   - A walk in the plaza is built by `buildWalk`, in the shape the server takes: one thing at most besides the place, and the place to the centimetre. How far a place, a table or a seat may go is the server's to decide, and the app copies none of its limits: the server drops a walk it doesn't take.
   - Every `err` code and close code is listed with whether the client reconnects by itself after it. One the app doesn't know doesn't stop it.
-- **The numbers the API gives its clients,** such as the heartbeat's interval, the reconnection's backoff, an action's timeout and how often a walk may go out, are each one exported constant, never repeated.
+- **The games:** what every game shares is in `games.ts` (the games' ids, the audience's seat, the podium phase, and the codes several games share), and each game's own parts are in its files (`impostor*.ts`).
+  - The room's view carries the content language and, in the lobby, its bots. The room's actions for games (picking one, the content language, starting and ending, adding and removing bots) are built like any room action.
+  - Each game reads what it owns with its own readers: its options as the room holds them, its phase and public view, the player's private view, and its events, each throwing the same `ProtocolError` when off-shape.
+  - The public view is checked for the phase it's in, so each phase's type has the parts that phase always has, such as whose turn it is during the clues. The private view is checked by its shape alone, since it comes right after the `state` that changed it.
+  - A game id, a phase or an event the app doesn't know reads as `null`, never as a failure, since a newer server may add them: the room goes on, and the next phase the app knows brings a view it can draw.
+  - A game's action carries the round it's for, and the turn where it takes one, so that a late tap is refused rather than land on the next. The game's `stale` and the room's `stale_action` both mean "too late": the app ignores it.
+  - A game's options are built by the game's own builder, such as `selectImpostor`, from a preset or field by field. It sends only the options the contract defines, and checks each against the range the server's API documents for `room.select_game`: a value out of range never leaves the builder. Options are read back without the ranges, so a value a newer server takes still reads.
+- **The numbers the API gives its clients,** such as the heartbeat's interval, the reconnection's backoff, an action's timeout, how often a walk may go out and when a clue's draft goes out, are each one exported constant, never repeated. What the server accepts, such as a clue's length, isn't copied: its refusal says so.
 
 ### 3.4 The plaza (`packages/plaza`)
 
