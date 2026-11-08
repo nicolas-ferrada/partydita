@@ -1,7 +1,8 @@
 <script lang="ts" module>
 	// The 2D plaza, where the 3D one doesn't show: in its dusk colors and under its papel picado, the
-	// plaza's name, a note on why it's flat with the way back to 3D where there is one, and its tables
-	// as big buttons that sit at them.
+	// plaza's name, a note on why it's flat with the way back to 3D where there is one, its tables
+	// as big buttons that sit at them, and, in a room, who's there and where each one is, so that
+	// nobody the 3D plaza would draw is missing here.
 
 	/**
 	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was
@@ -14,12 +15,14 @@
 	import type { MessageKey } from '@partydita/core';
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
+	import type { Roster } from './roster';
 	import { TABLE_NAMES, TABLES } from './tables';
 
 	let {
 		i18n,
 		bar,
 		why,
+		members,
 		onSit,
 		onShow,
 	}: {
@@ -27,6 +30,8 @@
 		/** How much of its top, in pixels, the screen's bar covers: it's left as sky. */
 		bar: number;
 		why: Flat;
+		/** Who's in the room, in its order, and where each one is: none in no room. */
+		members: Roster;
 		onSit: (table: TableId) => void;
 		/** Brings the 3D plaza back, where it can come back. */
 		onShow?: (() => void) | undefined;
@@ -65,6 +70,26 @@
 				</li>
 			{/each}
 		</ul>
+		{#if members.length > 0}
+			<h2 id="{id}-members">{i18n.t('plaza.inRoom')}</h2>
+			<ul class="members" aria-labelledby="{id}-members">
+				{#each members as member (member.id)}
+					<li class={{ away: member.away }}>
+						<span class="name">
+							{member.you ? i18n.t('plaza.you', { name: member.name }) : member.name}
+						</span>
+						<span class="where">
+							{member.table
+								? i18n.t('plaza.atTable', { table: i18n.t(TABLE_NAMES[member.table]) })
+								: i18n.t('plaza.about')}
+						</span>
+						{#if member.away}
+							<span class="state">{i18n.t('plaza.away')}</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
 </section>
 
@@ -191,5 +216,50 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* One line each, in the plaza's ink: the name, cut short where it doesn't fit, then where they
+	   are, and whether they're away, which go under the name on a narrow screen. Someone away shows
+	   dimmed, as in the 3D plaza. */
+	.members {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		width: 100%;
+		margin: 0;
+		padding: 8px;
+		border-radius: 16px;
+		background: rgb(29 20 64 / 55%);
+		list-style: none;
+		text-align: start;
+	}
+
+	.members li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 8px;
+		padding: 6px 8px;
+	}
+
+	.members li.away {
+		opacity: 0.6;
+	}
+
+	.members .name {
+		flex: 1 1 8em;
+		min-width: 0;
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.members .where,
+	.members .state {
+		flex: none;
+		font-size: 0.875rem;
+		opacity: 0.85;
 	}
 </style>

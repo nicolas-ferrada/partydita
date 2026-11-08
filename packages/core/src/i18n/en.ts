@@ -169,6 +169,13 @@ export const en = {
 	'plaza.off': 'The 3D plaza is turned off.',
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
 	'plaza.show': 'Show the 3D plaza',
+	// The 2D plaza's list of who's in the room: each one, the player marked, and where they are, at
+	// a table or about the plaza, or away.
+	'plaza.inRoom': 'In the room',
+	'plaza.you': '{name} (you)',
+	'plaza.atTable': 'At the {table} table',
+	'plaza.about': 'In the plaza',
+	'plaza.away': 'Away',
 
 	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
 	// the room of the activity the app runs in, each with what its button says while it's on its
