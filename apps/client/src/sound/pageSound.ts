@@ -18,6 +18,8 @@ export interface PageAudio<Buffer> {
 	decode(data: ArrayBuffer): Promise<Buffer>;
 	/** Starts a decoded sound now, at `gain`, from 0 to 1. */
 	start(buffer: Buffer, gain: number): void;
+	/** Stops every sound still playing, for good. */
+	stopAll(): void;
 }
 
 /** The page, which says whether it shows. */
@@ -115,11 +117,17 @@ export function createPageSound<Buffer>({
 
 	for (const type of PRESSES)
 		window.addEventListener(type, press, { capture: true, passive: true });
-	// A hidden page plays nothing, and a phone needn't keep its audio running for it.
+	// A hidden page plays nothing, and a phone needn't keep its audio running for it. What plays as
+	// it hides is stopped first: a suspended context only holds a sound where it is, and it would
+	// play on as the page shows again, however long after its moment.
 	document.addEventListener('visibilitychange', () => {
 		if (!audio) return;
-		if (shows()) start(audio);
-		else void audio.suspend().catch(() => {});
+		if (shows()) {
+			start(audio);
+			return;
+		}
+		audio.stopAll();
+		void audio.suspend().catch(() => {});
 	});
 
 	return {

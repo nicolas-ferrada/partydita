@@ -9,6 +9,8 @@ export function webAudio(page: {
 }): PageAudio<AudioBuffer> | undefined {
 	if (typeof page.AudioContext !== 'function') return undefined;
 	const context = new page.AudioContext();
+	// Until each ends, so that stopping them all reaches every one still playing, and no other.
+	const playing = new Set<AudioBufferSourceNode>();
 	return {
 		get state() {
 			return context.state;
@@ -31,7 +33,13 @@ export function webAudio(page: {
 			level.gain.value = gain;
 			source.connect(level);
 			level.connect(context.destination);
+			playing.add(source);
+			source.onended = () => playing.delete(source);
 			source.start();
+		},
+		stopAll() {
+			for (const source of playing) source.stop();
+			playing.clear();
 		},
 	};
 }

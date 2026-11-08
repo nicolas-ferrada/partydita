@@ -10,6 +10,11 @@ interface Decoded {
 class FakeAudio implements PageAudio<Decoded> {
 	state = 'suspended';
 	readonly started: { readonly url: string; readonly gain: number }[] = [];
+	/**
+	 * The sounds started and not stopped: a suspended context holds each where it is, and a resumed
+	 * one plays it on from there.
+	 */
+	playing: string[] = [];
 	resumes = 0;
 	suspends = 0;
 	/** Whether resume() lets it run, as a press does. */
@@ -37,6 +42,11 @@ class FakeAudio implements PageAudio<Decoded> {
 
 	start(buffer: Decoded, gain: number): void {
 		this.started.push({ url: buffer.url, gain });
+		this.playing.push(buffer.url);
+	}
+
+	stopAll(): void {
+		this.playing = [];
 	}
 }
 
@@ -194,6 +204,20 @@ describe('the page sound', () => {
 		sound.play('tick.mp3');
 		await settle();
 		expect(audio?.started).toEqual([{ url: 'tick.mp3', gain: 0.35 }]);
+	});
+
+	it('stops what plays as the page hides, so that none of it plays on once the page shows', async () => {
+		const { page, sound, audio } = setUp();
+		page.press();
+		sound.play('round_win.mp3');
+		await settle();
+		expect(audio?.playing).toEqual(['round_win.mp3']);
+		page.hide();
+		expect(audio?.playing).toEqual([]);
+		page.show();
+		await settle();
+		expect(audio?.state).toBe('running');
+		expect(audio?.playing).toEqual([]);
 	});
 
 	it('plays nothing that the page hid before it could start', async () => {
