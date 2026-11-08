@@ -53,6 +53,31 @@ export function arrayOf<T>(read: Reader<T>): Reader<readonly T[]> {
 	};
 }
 
+/**
+ * Any value that is there, null included: a part the app keeps as the server sent it without
+ * reading it, such as a game's own view. Only a missing one is refused.
+ */
+export const present: Reader<unknown> = (value, at) => {
+	if (value === undefined) throw new ProtocolError(at, 'a value');
+	return value;
+};
+
+/**
+ * An object used as a map, such as points by player id. A failure names the map, never the key,
+ * which can be a player's id.
+ */
+export function recordOf<T>(read: Reader<T>): Reader<Readonly<Record<string, T>>> {
+	return (value, at) => {
+		if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+			throw new ProtocolError(at, 'an object');
+		}
+		// fromEntries makes each key the result's own, so a `__proto__` key can't set its prototype.
+		return Object.fromEntries(
+			Object.entries(value).map(([key, item]) => [key, read(item, `${at}.*`)]),
+		);
+	};
+}
+
 /** An object's fields, read by name. */
 export interface Fields {
 	/** A field that must be present. */
