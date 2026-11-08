@@ -93,6 +93,22 @@ describe('createMaintenance', () => {
 		expect(maintenance.state).toEqual(HIDDEN);
 	});
 
+	it('does nothing on a press while a step that met it again still runs', async () => {
+		const { maintenance, states } = setup();
+		const answer = deferred();
+		const step = vi.fn(async () => {
+			maintenance.report(step);
+			await answer.promise;
+		});
+		maintenance.report(step);
+		const pressed = maintenance.retry();
+		await maintenance.retry();
+		expect(step).toHaveBeenCalledOnce();
+		answer.resolve();
+		await pressed;
+		expect(states).toEqual([HIDDEN, SHOWN, TRYING, SHOWN]);
+	});
+
 	it('rejects as a step that threw once every step has settled, and the screen goes', async () => {
 		const { maintenance } = setup();
 		const bug = new TypeError('a bug in a step');
