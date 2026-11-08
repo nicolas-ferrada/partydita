@@ -5,7 +5,8 @@
 	// logging out, here or everywhere, and deleting the account. A change shows in the bar at once,
 	// through the session it stores. While it loads it says so, and a failure says why, with "Try
 	// again", or shows as the maintenance screen. Close, a tap outside, Escape and B close it, but
-	// while a way out asks to confirm, they cancel that instead, and the rest of the screen waits.
+	// while unlinking an account or a way out asks to confirm, Escape and B cancel that instead, and
+	// while a way out asks, the rest of the screen waits.
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
@@ -156,6 +157,7 @@
 			{signInWith}
 			{signInFailure}
 			{pickUpAgain}
+			{claimBack}
 			onAccountsChanged={() => void load()}
 			{onMaintenance}
 		/>
