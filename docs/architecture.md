@@ -152,7 +152,7 @@ The 3D plaza, behind one function and the handle it returns:
 
 ### 4.1 A newer build
 
-An open page keeps its code after a new build is deployed, so it checks for one (`apps/client/src/version/`):
+An open page keeps its code after a new build is deployed, so it checks for one (`apps/client/src/version/`, with the version file's name and reading in `core`'s `version.ts`, which the build and the test build's Worker read too):
 
 - **The build's number:** the build writes it to `version.json` at its root, and the page knows its own. It's the time the build was made, in milliseconds, which only grows from one deploy to the next, whichever machine builds it. The dev server serves the file too.
 - **The check:** the page fetches the file relative to itself, so from its own origin, never from a cache. The test build's Worker sends it with `no-store`, so no proxy keeps it either.
