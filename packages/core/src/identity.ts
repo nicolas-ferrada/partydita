@@ -23,7 +23,29 @@ export interface Identity extends SessionStore {
 	 * does.
 	 */
 	readonly entry: Capability<object>;
+	/**
+	 * The platform signs the player in by itself, with the account it runs under, as Discord's
+	 * Activity does with the player's Discord account. Unavailable where a player signs in on the
+	 * entry.
+	 */
+	readonly signIn: Capability<PlatformSignIn>;
 }
+
+/** Signing the player in with the account the platform runs under. */
+export interface PlatformSignIn {
+	/**
+	 * Asks the platform for a code that signs its account in on the server, asking the player to
+	 * authorize the app only where they haven't yet. Settles with the code, or as declined when the
+	 * player said no. Rejects when the platform can't ask, as when it never got ready.
+	 */
+	authorize(): Promise<Authorization>;
+}
+
+/** What asking the platform for a sign-in came to. */
+export type Authorization =
+	| { readonly kind: 'code'; readonly code: string }
+	/** The player said no in the platform's own dialog. */
+	| { readonly kind: 'declined' };
 
 /** The part of the Web Storage API the identity uses, so that core needs no DOM. */
 export interface ErasableStore extends KeyValueStore {

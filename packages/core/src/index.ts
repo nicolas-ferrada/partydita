@@ -22,8 +22,22 @@ export {
 export type { MessageKey, Messages } from './i18n/messages';
 export { saveLocale, savedLocale } from './i18n/preference';
 export { localeName, translator, type Translate, type TranslateArgs } from './i18n/translate';
-export { identityStorage, type ErasableStore, type Identity, type SessionStore } from './identity';
-export type { Device, Lifecycle, Platform, PreferenceStorage, Relaunch } from './platform';
+export {
+	identityStorage,
+	type Authorization,
+	type ErasableStore,
+	type Identity,
+	type PlatformSignIn,
+	type SessionStore,
+} from './identity';
+export type {
+	Device,
+	ExternalLinks,
+	Lifecycle,
+	Platform,
+	PreferenceStorage,
+	Relaunch,
+} from './platform';
 export {
 	createSession,
 	type Session,

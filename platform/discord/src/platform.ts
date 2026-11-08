@@ -3,10 +3,20 @@ import {
 	identityStorage,
 	preferenceStorage,
 	UNAVAILABLE,
+	type Authorization,
 	type Device,
 	type Platform,
 } from '@partydita/core';
 import { createThermalReports } from './thermal';
+
+/** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
+interface AuthorizeArgs {
+	readonly client_id: string;
+	readonly response_type: 'code';
+	/** A player who already authorized the app isn't asked again. */
+	readonly prompt: 'none';
+	readonly scope: 'identify'[];
+}
 
 /** The part of the SDK this platform uses, so that tests can stand in for it. */
 interface Sdk {
@@ -16,6 +26,10 @@ interface Sdk {
 		listener: (event: { readonly thermal_state: unknown }) => unknown,
 	): Promise<unknown>;
 	close(code: number, message: string): void;
+	readonly commands: {
+		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
+		openExternalLink(args: { readonly url: string }): Promise<unknown>;
+	};
 }
 
 /** The SDK's options this platform sets. */
@@ -32,8 +46,14 @@ interface SdkModule {
 
 type LoadSdk = () => Promise<SdkModule>;
 
-/** Closes the Activity, with a message for the player. */
-type Close = (message: string) => void;
+/** What the platform asks of Discord, once the SDK is ready. */
+interface Discord {
+	/** Closes the Activity, with a message for the player. */
+	close(message: string): void;
+	authorize(): Promise<Authorization>;
+	/** Opens an absolute URL outside Discord. */
+	openExternalLink(url: string): void;
+}
 
 export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
@@ -46,6 +66,12 @@ export interface DiscordOptions {
 
 // A separate chunk, fetched once the first screen is up, so the SDK weighs nothing on the entry.
 const importSdk: LoadSdk = () => import('@discord/embedded-app-sdk');
+
+// Discord's RPC error for a failed OAuth2 request, which `authorize` answers when the player declines
+// in Discord's dialog. The SDK's own list of RPC error codes leaves it out.
+const OAUTH2_ERROR = 5000;
+
+const DECLINED: Authorization = { kind: 'declined' };
 
 /**
  * The Discord platform. It returns at once and starts the SDK in the background: the first screen
@@ -64,17 +90,28 @@ export function createDiscordPlatform({
 	return {
 		id: 'discord',
 		name: 'platform.discord',
-		// Discord tells an app the player's locale only once they authorize it, at sign-in.
+		// Discord's SDK reads the player's locale only once it's authenticated with Discord's own
+		// token, which the app doesn't get on every sign-in, so the locale would come on some starts
+		// and not others. The app goes by the browser's languages instead.
 		locale: undefined,
 		device: deviceIn(query),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
-		// The Activity signs the player in with Discord by itself: no entry.
+		// The Activity signs the player in with their Discord account by itself: no entry.
 		identity: {
 			available: true,
 			...identityStorage(() => window.localStorage),
 			entry: UNAVAILABLE,
+			signIn: { available: true, authorize: () => started.then((discord) => discord.authorize()) },
 		},
 		invite: UNAVAILABLE,
+		// A link from the Activity's frame doesn't open: Discord opens it in the player's browser.
+		externalLinks: {
+			available: true,
+			open: (url) => {
+				// Without the SDK ready, there's nothing to open it with.
+				started.then((discord) => discord.openExternalLink(url)).catch(() => {});
+			},
+		},
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },
 		// Discord sends its ready signal once per Activity, so a reloaded page would never get it.
@@ -85,7 +122,7 @@ export function createDiscordPlatform({
 			run: (t) => {
 				const message = t('newVersion.openAgain');
 				// Without the SDK ready, there's nothing to close the Activity with.
-				started.then((close) => close(message)).catch(() => {});
+				started.then((discord) => discord.close(message)).catch(() => {});
 			},
 		},
 		keyboard: UNAVAILABLE,
@@ -95,12 +132,12 @@ export function createDiscordPlatform({
 	};
 }
 
-/** Starts the SDK, and settles once it's ready with the way to close the Activity. */
+/** Starts the SDK, and settles once it's ready with what the platform asks of Discord. */
 async function start(
 	clientId: string | undefined,
 	loadSdk: LoadSdk,
 	reportThermal: (value: unknown) => void,
-): Promise<Close> {
+): Promise<Discord> {
 	if (!clientId) throw new Error('The build has no Discord client id');
 	const { DiscordSDK, RPCCloseCodes } = await loadSdk();
 	// By default the SDK forwards every console message to the Discord client. Logs stay on the
@@ -109,7 +146,40 @@ async function start(
 	await sdk.ready();
 	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
 	void followThermal(sdk, reportThermal);
-	return (message) => sdk.close(RPCCloseCodes.CLOSE_NORMAL, message);
+	return {
+		close: (message) => sdk.close(RPCCloseCodes.CLOSE_NORMAL, message),
+		authorize: () => authorize(sdk, clientId),
+		openExternalLink: (url) => {
+			// The player may say no to leaving Discord, which needs nothing more.
+			sdk.commands.openExternalLink({ url }).catch(() => {});
+		},
+	};
+}
+
+/**
+ * Asks Discord for a code with the `identify` scope, which only names the player. Discord asks the
+ * player in a dialog the first time, and never again once they agreed.
+ */
+async function authorize(sdk: Sdk, clientId: string): Promise<Authorization> {
+	try {
+		const { code } = await sdk.commands.authorize({
+			client_id: clientId,
+			response_type: 'code',
+			prompt: 'none',
+			scope: ['identify'],
+		});
+		return { kind: 'code', code };
+	} catch (error) {
+		if (isOAuth2Error(error)) return DECLINED;
+		throw error;
+	}
+}
+
+/** Whether a command failed with Discord's OAuth2 error: the SDK rejects with `{ code, message }`. */
+function isOAuth2Error(error: unknown): boolean {
+	return (
+		typeof error === 'object' && error !== null && 'code' in error && error.code === OAUTH2_ERROR
+	);
 }
 
 /**
