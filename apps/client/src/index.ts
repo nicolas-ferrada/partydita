@@ -53,6 +53,7 @@ import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
+import { followStripSide } from './stripSide';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnReconnect } from './version/onReconnect';
@@ -92,6 +93,9 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt);
+// At a table, the strip goes along the side of a wide screen and along the top of a narrow one, and
+// moves between them as the page changes shape.
+const stripSide = followStripSide(window);
 const menu = createMenu();
 // The games' sounds, at the volume the player picks from the sound menu, through one audio context
 // for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
@@ -339,6 +343,7 @@ mount(App, {
 		}),
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
 		views,
+		stripSide,
 		graphics,
 		menu,
 		volume,

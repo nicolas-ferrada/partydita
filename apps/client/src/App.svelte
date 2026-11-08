@@ -2,7 +2,8 @@
 	// The first screen: the app's name, where it runs, the language switch and the build's commit,
 	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, is
+	// the top, or along the right side of a wide screen, or hides, and the table's panel takes the
+	// rest. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
 	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
@@ -79,6 +80,7 @@
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import SoundMenu from './sound/SoundMenu.svelte';
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
+	import type { StripSide } from './stripSide';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import TermsNotice from './TermsNotice.svelte';
@@ -95,6 +97,7 @@
 		plazaLoader,
 		readout,
 		views,
+		stripSide,
 		graphics,
 		menu,
 		volume,
@@ -127,6 +130,8 @@
 		readout: boolean;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
+		/** Whether the strip goes along the screen's side at a table, or along its top. */
+		stripSide: StripSide;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
@@ -176,7 +181,7 @@
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
 		launchLobby: LobbyLauncher;
-		/** The game running in the room, mounted under the strip while it's one this app has. */
+		/** The game running in the room, mounted beside the strip while it's one this app has. */
 		host: GameHost;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
 		portraits: PagePortraits;
@@ -301,6 +306,8 @@
 	const view = $derived(viewState.current.view);
 	const near = $derived(viewState.current.near);
 	const atTable = $derived(view.kind === 'table');
+	const sideState = $derived(fromStore(stripSide));
+	const side = $derived(sideState.current);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
 	// Dismissed in this session: the device may not remember it.
@@ -372,11 +379,16 @@
 	});
 
 	/**
-	 * Drives a plaza that drew: the views move it, it holds its low tier while the device runs hot,
-	 * it draws the player as their session says, it follows the room the player is in, and when it's
-	 * too slow, it hides as the views allow. Returns the function that lets it go.
+	 * Drives a plaza that drew: it frames the tables for the strip's shape, the views move it, it
+	 * holds its low tier while the device runs hot, it draws the player as their session says, it
+	 * follows the room the player is in, and when it's too slow, it hides as the views allow. Returns
+	 * the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
+		// Before the views, so that a table they take it to is framed for the strip it rests in.
+		const stopShaping = stripSide.subscribe((onSide) =>
+			created.setStripShape(onSide ? 'tall' : 'wide'),
+		);
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
@@ -404,6 +416,7 @@
 			};
 		});
 		return () => {
+			stopShaping();
 			stopWatching();
 			stopCapping();
 			stopHolding();
@@ -483,7 +496,7 @@
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
-	class={{ plaza: true, strip: atTable, moment: grown, stowed: plazaHidden || tooSlow }}
+	class={{ plaza: true, strip: atTable, side, moment: grown, stowed: plazaHidden || tooSlow }}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
@@ -687,42 +700,44 @@
 	</div>
 {/if}
 
-<!-- Under the strip, or the whole screen when there's no strip to show. Out of reach while the
-     end-of-round moment covers it, so that A and Enter skip the moment rather than press a control
-     under it. -->
+<!-- Under the strip, or beside it, or the whole screen when there's no strip to show. Out of reach
+     while the end-of-round moment covers it, so that A and Enter skip the moment rather than press a
+     control under it. -->
 <div
-	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
+	class={{ table: true, open: atTable, side, full: !shown || plazaHidden }}
 	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
-	<GameScreen
-		{i18n}
-		{host}
-		state={hosted}
-		shown={gameShown}
-		canHide={shown}
-		{plazaHidden}
-		tooSlow={tooSlowAtTable}
-		muted={volume.current === 'off'}
-		{soundOpen}
-		onBack={views.back}
-		onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
-		onSound={() => soundMenu.setOpen(true)}
-	/>
-	{#if panelTable && !gameShown}
-		<TablePanel
-			table={panelTable}
-			game={gameAt(games, panelTable)}
+	<div class="region">
+		<GameScreen
 			{i18n}
-			connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-			launch={launchLobby}
+			{host}
+			state={hosted}
+			shown={gameShown}
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
+			muted={volume.current === 'off'}
+			{soundOpen}
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+			onSound={() => soundMenu.setOpen(true)}
 		/>
-	{/if}
+		{#if panelTable && !gameShown}
+			<TablePanel
+				table={panelTable}
+				game={gameAt(games, panelTable)}
+				{i18n}
+				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				launch={launchLobby}
+				canHide={shown}
+				{plazaHidden}
+				tooSlow={tooSlowAtTable}
+				onBack={views.back}
+				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+			/>
+		{/if}
+	</div>
 </div>
 
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
@@ -811,6 +826,9 @@
 		   viewport units because the panel's padding reads it too, and a padding's percentage is of
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
+		/* The strip's width where it goes on the side (stripSide.ts): the same share of every
+		   screen's width, so that the game keeps the larger part. */
+		--side: 40vw;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
 		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script. */
 		--move: var(--move-time) cubic-bezier(0.3, 0, 0.15, 1);
@@ -823,18 +841,19 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, and hidden it rises out of sight, its canvas kept. While
-	   its WebGL context is lost, the canvas is clear, and the plaza's ink shows through it rather
-	   than a blank page. */
+	   to the strip, over the table's panel, and hidden it moves out of sight past the screen's edge
+	   it's on, its canvas kept. While its WebGL context is lost, the canvas is clear, and the plaza's
+	   ink shows through it rather than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
 		top: 0;
 		right: 0;
-		left: 0;
+		width: 100%;
 		height: 100%;
 		background: rgb(29 20 64);
 		transition:
+			width var(--move),
 			height var(--move),
 			transform var(--move),
 			visibility 0s;
@@ -844,8 +863,16 @@
 		height: var(--strip);
 	}
 
+	/* On the side, the right one: the game, which the player reads, keeps the side where reading
+	   starts, and "Hide plaza", at its top right, sits beside the strip it hides. */
+	.plaza.strip.side {
+		width: var(--side);
+		height: 100%;
+	}
+
 	/* The end-of-round moment: the strip grows to the whole screen over the game, and shrinks back. */
 	.plaza.strip.moment {
+		width: 100%;
 		height: 100%;
 	}
 
@@ -853,9 +880,14 @@
 		transform: translateY(-100%);
 		visibility: hidden;
 		transition:
+			width var(--move),
 			height var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
+	}
+
+	.plaza.stowed.side {
+		transform: translateX(100%);
 	}
 
 	.plaza:not([data-plaza='drawn']) {
@@ -1145,15 +1177,23 @@
 		inset: 0;
 		box-sizing: border-box;
 		padding-top: var(--strip);
-		overflow: auto;
+		overflow: hidden;
 		visibility: hidden;
 		background: rgb(29 20 64);
 		color: #fff;
 		transform: translateY(100%);
 		transition:
 			transform var(--move),
-			padding-top var(--move),
+			padding var(--move),
 			visibility 0s var(--move-time);
+	}
+
+	/* Beside the strip on the side, it comes in from the left as the strip shrinks to the right,
+	   its content left of the strip. */
+	.table.side {
+		padding-top: 0;
+		padding-right: var(--side);
+		transform: translateX(-100%);
 	}
 
 	.table.open {
@@ -1161,12 +1201,21 @@
 		transform: none;
 		transition:
 			transform var(--move),
-			padding-top var(--move),
+			padding var(--move),
 			visibility 0s;
 	}
 
 	.table.open.full {
 		padding-top: 0;
+		padding-right: 0;
+	}
+
+	/* What the strip leaves, which scrolls where its content is longer, its scrollbar clear of the
+	   strip. */
+	.region {
+		box-sizing: border-box;
+		height: 100%;
+		overflow: auto;
 	}
 
 	.readout {

@@ -14,6 +14,7 @@ function fakePlaza() {
 		stop: () => void calls.push('stop'),
 		sitAt: (table, seat) =>
 			void calls.push(seat === undefined ? `sitAt ${table}` : `sitAt ${table} ${seat}`),
+		setStripShape: () => {},
 		seatsFromLeft: () => [],
 		standUp: () => void calls.push('standUp'),
 		changeSeat: () => {},
