@@ -24,6 +24,52 @@ export const en = {
 	'maintenance.body': 'Partydita will be back soon. Try again in a little while.',
 	'maintenance.trying': 'Trying…',
 
+	// The entry, where a player with no session signs in: a nickname already written, which they may
+	// change, the terms, and the button that accepts them and creates a guest with that nickname.
+	'entry.title': 'Who’s playing?',
+	'entry.nickname': 'Your nickname',
+	'entry.nicknameLimit': 'Up to {max} characters.',
+	'entry.accept': 'Accept and play',
+	'entry.entering': 'Getting in…',
+	// Why the server refused the nickname, under the field.
+	'entry.badNickname': 'Write a nickname to play.',
+	'entry.blockedWord': 'That nickname isn’t allowed. Try another one.',
+	// The terms this version asks players to accept are no longer the current ones.
+	'entry.outdated': 'This version of Partydita is out of date. Open it again to get the new one.',
+
+	// What accepting the terms means, wherever a player accepts them, and the links to read them.
+	'consent.stores':
+		'Partydita stores your nickname, your avatar, the accounts you link and the results of your games.',
+	'consent.terms': 'Terms of use',
+	'consent.privacy': 'Privacy policy',
+	// For screen readers, after a link's name.
+	'consent.newTab': '(opens in a new tab)',
+	'consent.accepting':
+		'By accepting, you confirm you’re 14 or older and you accept the Terms of use and the Privacy policy.',
+
+	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
+	// can be.
+	'nickname.taco': 'Dancing Taco',
+	'nickname.avocado': 'Sneaky Avocado',
+	'nickname.churro': 'Turbo Churro',
+	'nickname.llama': 'Sleepy Llama',
+	'nickname.mango': 'Cosmic Mango',
+	'nickname.cactus': 'Rocking Cactus',
+	'nickname.empanada': 'Ninja Empanada',
+	'nickname.pickle': 'Lucky Pickle',
+	'nickname.burrito': 'Flying Burrito',
+	'nickname.penguin': 'Salsa Penguin',
+	'nickname.pinata': 'Party Piñata',
+	'nickname.volcano': 'Shy Volcano',
+	'nickname.nacho': 'Mystery Nacho',
+	'nickname.armadillo': 'Zen Armadillo',
+	'nickname.quesadilla': 'Rocket Quesadilla',
+	'nickname.jalapeno': 'Jolly Jalapeño',
+	'nickname.coconut': 'Bouncy Coconut',
+	'nickname.tamale': 'Mighty Tamale',
+	'nickname.papaya': 'Giggly Papaya',
+	'nickname.alpaca': 'Brave Alpaca',
+
 	'plaza.loading': 'Loading the plaza…',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',

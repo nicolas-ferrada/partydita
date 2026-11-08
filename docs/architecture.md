@@ -13,7 +13,7 @@
   - Capacitor for Android and iOS;
   - Electron for Steam (Windows and, later, Linux and Steam Deck).
 - **The server** is authoritative and lives elsewhere. The app knows only its API, over HTTPS and a WebSocket with JSON messages, as defined in `packages/protocol` (`AGENTS.md`, rule 2).
-  - **In local development,** the dev server forwards the page's `/api/…` calls, the room socket included, to the API's origin (`apps/client/.env.development`), so the page reaches the API on its own origin from `localhost` or a phone on the same network. That origin is the dev server's setting only and never in the build. The web sign-in by redirect works only on the API's own origin, so not locally.
+  - **In local development,** the dev server forwards the page's `/api/…` calls, the room socket included, and the terms and the privacy policy that the consent links to, to the API's origin (`apps/client/.env.development`), so the page reaches the API on its own origin from `localhost` or a phone on the same network. That origin is the dev server's setting only and never in the build. The web sign-in by redirect works only on the API's own origin, so not locally.
 
 ## 2. Layers
 
@@ -35,7 +35,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **What it reports,** when it knows it:
   - the player's preferred locale. Discord gives it only once the player authorizes the app, at sign-in;
   - the kind of device, phone or computer. Discord names it when it opens the Activity.
-- **Identity:** the session token for the server, kept on the device apart from the preferences, and later the sign-ins the platform offers. The web and Discord keep it in the browser's storage. Where the device can't store it, a session lasts as long as the page.
+- **Identity:** the session token for the server, kept on the device apart from the preferences, and whether a player with no session signs in on the entry screen (`entry`): the web does, and Discord doesn't, since the Activity signs the player in by itself. The web and Discord keep the token in the browser's storage. Where the device can't store it, a session lasts as long as the page.
   - **The session** lives in `core` (`createSession`), which the client assembles: the signed-in player, the session's claims and whether they carry the current terms' acceptance, or none, as a store that the screens read as `$state.raw`. The token itself never leaves it.
   - **It's renewed** at every start, in the background; before a room ticket, when less than `TICKET_RENEWAL_MARGIN_MS` is left before its `exp`; and after a generic `401 unauthorized` on a call that sent it, once, and the call is retried once. Calls answered that way together share one renewal. An endpoint that gives `unauthorized` a meaning of its own leaves it to its caller.
   - **It's forgotten** when a renewal answers a code that says it's dead (`REFRESH_ERROR_CODES`), when any call that sent it answers `session_revoked`, as its account no longer exists, and when the player logs out on this device. A failure for a session that another one replaced meanwhile forgets nothing. A renewal or a new session that comes back after that logout is dropped, and so is a renewal of a session that another one replaced meanwhile, as a sign-in's.
@@ -45,6 +45,12 @@ It is what each platform offers. Any capability can come back as "unavailable", 
     - Any `too_many_*`, an endpoint's own included, asks the player to wait a moment, where the action was.
     - No connection, and an unexpected failure (`internal`, another generic code, a code the app doesn't know, or an answer off the API's shape), each say so where the action was, with "Try again".
     - Nothing calls the server again by itself, ever: no timer and no loop. The one exception is the session's renewal after a generic `401`, above.
+  - **The entry screen** shows where the platform has one and there's no session, under the screen's bar and its notices, over the plaza, which loads behind it and holds still. A session kept on the device counts from the first screen: the plaza shows at once, the renewal runs behind it, and the entry comes back only once the session is forgotten, the player standing up first if they sat at a table.
+    - The nickname comes already written, one of the client's suggestions (`apps/client/src/nicknames.ts`), in the language on screen until the player types. The field says and keeps the nickname's limit (`NICKNAME_MAX_LENGTH`).
+    - Above it, the consent (`Consent.svelte`, for every screen that asks for the terms): what Partydita stores, the terms and the privacy policy in the language on screen (`/terms?lang=…` and `/privacy?lang=…`, on the page's own origin, each in a new tab), and that accepting confirms the player is 14 or older and accepts both.
+    - "Accept and play" creates a guest with the consent version, in the same press (`signInAsGuest`), and nothing is sent before it. A nickname the server refuses (`bad_nickname`, `blocked_word`) says why under the field, which takes the focus back. A `consent_required` says this version is out of date (§ 4.1). Anything else shows as any failed call does.
+    - On a phone, it fits the part of the screen the keyboard leaves, the visual viewport, and keeps the button in view under the field while the player types.
+    - Once the player is in, the screen's bar shows their avatar and nickname.
 - **Invite and share.**
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
@@ -159,7 +165,7 @@ An open page keeps its code after a new build is deployed, so it checks for one 
   - The first check comes a minute after the page loads, and the next about once a minute while the page shows. A page that comes back to the foreground checks at once if a check is due. A hidden page checks nothing, and checks never come more often.
   - `VersionWatch.check()` asks for one, as the room's reconnecting and a game's end will: it runs at once only if a check is due.
   - Only a higher number counts, since an older file can still be served for a few seconds while a deploy spreads. An equal or lower number, a missing or off-shape file, or a failed fetch say nothing.
-- **`consent_outdated`,** from any call to the server's API, says the app is out of date too.
+- **`consent_outdated`,** from any call to the server's API, says the app is out of date too, and so does a guest sign-in's `consent_required`, since every one carries this version's consent.
 - **The notice:** "A new version is ready", with the platform's relaunch (§ 3.1), under the screen's bar in the plaza, 3D or 2D, and never at a table, where a game will be. It never takes the focus, and screen readers read it as a status. Once it shows, the checks stop.
 
 ## 5. Quality and fallback

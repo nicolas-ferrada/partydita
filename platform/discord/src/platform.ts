@@ -68,7 +68,12 @@ export function createDiscordPlatform({
 		locale: undefined,
 		device: deviceIn(query),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
-		identity: { available: true, ...identityStorage(() => window.localStorage) },
+		// The Activity signs the player in with Discord by itself: no entry.
+		identity: {
+			available: true,
+			...identityStorage(() => window.localStorage),
+			entry: UNAVAILABLE,
+		},
 		invite: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },

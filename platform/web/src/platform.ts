@@ -11,7 +11,12 @@ export function createWebPlatform(): Platform {
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
-		identity: { available: true, ...identityStorage(() => window.localStorage) },
+		// A player with no session signs in on the entry: as a guest, for now.
+		identity: {
+			available: true,
+			...identityStorage(() => window.localStorage),
+			entry: { available: true },
+		},
 		invite: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
 		// A page has nothing to wait for before it runs, and nothing needs pause and return yet.

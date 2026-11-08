@@ -6,14 +6,18 @@
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
 	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
-	// newer version is out, a notice there says so in the plaza, never at a table. While the server
-	// is in maintenance, its screen covers everything.
-	import type { Device, MessageKey, Platform } from '@partydita/core';
+	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
+	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
+	// which holds still behind it, and the bar shows the signed-in player. While the server is in
+	// maintenance, its screen covers everything.
+	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
+	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
 	import { stillWhileCovered } from './coveredWalking';
+	import Entry from './Entry.svelte';
+	import { showsEntry } from './entry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -43,6 +47,7 @@
 		menu,
 		maintenance,
 		version,
+		session,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -61,6 +66,8 @@
 		maintenance: Maintenance;
 		/** Whether a newer version of the app is out. */
 		version: VersionWatch;
+		/** The signed-in player, or none, and their sign-in. */
+		session: Session;
 	} = $props();
 
 	const DEVICES = {
@@ -95,10 +102,14 @@
 	const menuOpen = $derived(menuState.current);
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
+	const sessionState = $derived(fromStore(session));
+	const player = $derived(sessionState.current?.user);
+	const entry = $derived(showsEntry(platform.identity, sessionState.current));
 	// Whether the graphics menu or the maintenance screen covers the screen: what's under it is
 	// inert, and the player stands still.
 	const covered = $derived(menuOpen || down);
-	const covering = toStore(() => covered);
+	// The entry covers the plaza, but not the bar: the player stands still behind it too.
+	const covering = toStore(() => covered || entry);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under.
 	let barHeight = $state(0);
 
@@ -227,12 +238,18 @@
 ></div>
 
 <main
-	class={{ over: drawn || flat, away: atTable }}
+	class={{ over: drawn || flat || entry, away: atTable, signed: player !== undefined }}
 	inert={atTable || covered}
 	bind:clientHeight={barHeight}
 	{@attach giveUpFocus(atTable)}
 >
 	<h1>{i18n.t('app.name')}</h1>
+	{#if player}
+		<p class="player">
+			<Avatar {i18n} id={player.id} nickname={player.name} avatar={player.avatar} size={32} />
+			<span class="name">{player.name}</span>
+		</p>
+	{/if}
 	<div class="about">
 		<p>{runningIn}</p>
 		{#if ready}
@@ -289,8 +306,21 @@
 	{/if}
 </div>
 
+{#if entry}
+	<div inert={covered}>
+		<!-- Clear of the bar, and of the notice under it while it shows. -->
+		<Entry
+			{i18n}
+			{session}
+			top={barHeight + noticeHeight}
+			onMaintenance={(step) => maintenance.report(step)}
+			onOutdated={() => version.outdated()}
+		/>
+	</div>
+{/if}
+
 {#if flat}
-	<div class="flat" inert={atTable || covered} {@attach giveUpFocus(atTable)}>
+	<div class="flat" inert={atTable || covered || entry} {@attach giveUpFocus(atTable)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
@@ -306,7 +336,7 @@
 	</div>
 {/if}
 
-{#if shown && !atTable && near}
+{#if shown && !atTable && near && !entry}
 	<div class="sit" inert={covered}>
 		<Button onclick={() => views.sit(near)}>
 			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
@@ -317,7 +347,7 @@
 <!-- Under the strip, or the whole screen when there's no strip to show. -->
 <div
 	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
-	inert={!atTable || covered}
+	inert={!atTable || covered || entry}
 	{@attach giveUpFocus(!atTable)}
 >
 	{#if panelTable}
@@ -449,6 +479,21 @@
 		gap: 16px;
 	}
 
+	/* The signed-in player: their avatar, and their nickname cut short where it doesn't fit. */
+	.player {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		font-weight: 600;
+	}
+
+	.player .name {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	/* Small print: it's for whoever reports a test, not for play. */
 	.build {
 		font-size: 0.75rem;
@@ -462,7 +507,7 @@
 		z-index: 2;
 		inset: 0 0 auto;
 		display: grid;
-		grid-template-columns: 1fr auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto;
 		align-items: center;
 		gap: 0 12px;
 		min-height: 0;
@@ -493,6 +538,11 @@
 		white-space: nowrap;
 	}
 
+	main.over .player {
+		grid-column: 1;
+		margin-bottom: 4px;
+	}
+
 	main.over .about {
 		grid-column: 1;
 		gap: 0;
@@ -510,12 +560,25 @@
 
 	main.over .language {
 		grid-column: 2;
-		grid-row: 1 / span 2;
+		grid-row: 1 / span 3;
 	}
 
 	main.over .settings {
 		grid-column: 3;
-		grid-row: 1 / span 2;
+		grid-row: 1 / span 3;
+	}
+
+	/* Beside a phone's controls, a nickname would be cut short: it gets the bar's first row instead,
+	   and the controls go beside the texts under it. */
+	@media (max-width: 480px) {
+		main.over.signed .player {
+			grid-column: 1 / -1;
+		}
+
+		main.over.signed .language,
+		main.over.signed .settings {
+			grid-row: 2 / span 2;
+		}
 	}
 
 	/* The graphics menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar

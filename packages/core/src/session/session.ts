@@ -7,7 +7,8 @@ import {
 	type AuthResult,
 } from '@partydita/protocol';
 import type { ApiClient } from '../api/client';
-import type { Platform } from '../platform';
+import type { Capability } from '../capability';
+import type { SessionStore } from '../identity';
 import { endsSession, renewalDueForTicket, renewsAfter, revokesSession } from './renewal';
 import { signedIn, type SignedIn } from './signedIn';
 
@@ -52,7 +53,7 @@ export interface Session {
 export interface SessionOptions {
 	readonly api: ApiClient;
 	/** Where the platform keeps the session token. Without it, a session lasts as long as the page. */
-	readonly identity: Platform['identity'];
+	readonly identity: Capability<SessionStore>;
 	/** The time now, in milliseconds since the epoch. */
 	readonly now?: () => number;
 }
