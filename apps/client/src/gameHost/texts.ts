@@ -1,7 +1,15 @@
 // A game's own texts, as the app gives them to it: its translation function in the language on
 // screen, which switches with the app's, and the check that every language has each of its keys.
-import { fillText, LOCALES, type Locale, type TextParams } from '@partydita/core';
-import type { GameLocales, GameTexts, GameTranslate } from '@partydita/game-kit';
+// And game-kit's texts, from the app's own dictionaries, for the game to hand to game-kit's pieces.
+import {
+	fillText,
+	LOCALES,
+	translator,
+	type Locale,
+	type TextParams,
+	type Translate,
+} from '@partydita/core';
+import type { GameLocales, GameTexts, GameTranslate, KitTranslate } from '@partydita/game-kit';
 
 /**
  * The translation function of a game's `texts`, in the language `locale` says now. Read on every
@@ -22,6 +30,20 @@ export function gameTranslator(
 		const params: TextParams | undefined = args[0];
 		// A key the game's English lacks is a mistake its own test catches: shown as written.
 		return fillText(texts[now][key] ?? key, params, numbersOf(now));
+	};
+}
+
+/**
+ * The translation function of game-kit's own pieces, over the app's dictionaries, in the language
+ * `locale` says now. Read on every call, as a game's.
+ */
+export function kitTranslator(locale: () => Locale): KitTranslate {
+	const translators = new Map<Locale, Translate>();
+	return (key, ...args) => {
+		const now = locale();
+		let translate = translators.get(now);
+		if (!translate) translators.set(now, (translate = translator(now)));
+		return translate(key, ...args);
 	};
 }
 

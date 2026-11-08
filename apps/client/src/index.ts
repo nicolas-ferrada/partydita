@@ -3,18 +3,25 @@
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
 // setting, the views, the menus, the maintenance screen's store and the controls that drive them,
-// and mounts the first screen. Error reports start before it all.
+// the characters' portraits every avatar shows, and mounts the first screen. Error reports start
+// before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
-import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
+import {
+	createGamepadNavigation,
+	createI18n,
+	createKeyActions,
+	providePortraits,
+} from '@partydita/ui';
 import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
+import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
@@ -24,10 +31,12 @@ import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
+import { createPortraits } from './portraits';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
@@ -269,6 +278,17 @@ const action = (): void => {
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });
 
+// Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
+// the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat
+// where it can't: the first screen tells it which.
+const portraits = createPortraits({
+	paint3D: async (onLost) => (await import('@partydita/plaza')).createPortraitRenderer({ onLost }),
+	drawFlat: (character) => flatPortrait(document, character),
+	address: (picture) => URL.createObjectURL(picture),
+	idle: afterPaintIdle,
+});
+providePortraits(portraits);
+
 // The strip is capped lower on a phone, and the plaza's quality starts on the device's first tier.
 // The platform says which this is when it knows, and otherwise a finger as the main pointer says
 // phone.
@@ -305,6 +325,7 @@ mount(App, {
 		leaving,
 		inRoom: { unfolded, members, invite, profile, lastRoom },
 		host,
+		portraits,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });

@@ -27,7 +27,8 @@
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
 	// a card under the room's panel says when the app doesn't have the game. While the server is in
-	// maintenance, its screen covers everything.
+	// maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the characters'
+	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -56,6 +57,7 @@
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
 	import { dressPlayer } from './playerLook';
+	import type { PagePortraits } from './portraits';
 	import Readout from './Readout.svelte';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -100,6 +102,7 @@
 		leaving,
 		inRoom,
 		host,
+		portraits,
 		openPage,
 	}: {
 		platform: Platform;
@@ -154,6 +157,8 @@
 		};
 		/** The game running in the room, mounted under the strip while it's one this app has. */
 		host: GameHost;
+		/** The characters' portraits, which every avatar shows, told how to render them. */
+		portraits: PagePortraits;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
@@ -411,6 +416,18 @@
 
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(coveredTop);
+	});
+
+	// Not before the plaza shows, which comes after the first screen. A plaza that draws on the CPU
+	// would stall compiling the renderer's programs too, and the flat portrait costs it nothing.
+	$effect(() => {
+		portraits.setMode(
+			plaza.kind === 'loading'
+				? 'wait'
+				: plaza.kind === 'drawn' && !plaza.plaza.software
+					? '3d'
+					: 'flat',
+		);
 	});
 
 	$effect(() => {

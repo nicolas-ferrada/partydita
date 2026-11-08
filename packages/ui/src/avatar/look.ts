@@ -1,6 +1,13 @@
 // What an avatar draws from its key: the nickname's initial on the player's own color, a preset's
-// icon on the preset's color, or the server's photo of the player over their initial.
-import { avatarPhotoPath, readAvatarKey, type AvatarPreset } from '@partydita/protocol';
+// icon on the preset's color, or the server's photo of the player or their 3D character's portrait
+// over their initial.
+import {
+	avatarPhotoPath,
+	readAvatarKey,
+	type AvatarPreset,
+	type Character,
+	type CharacterKey,
+} from '@partydita/protocol';
 
 /** The plaza's ink: an initial's letter, and most presets' icons, are drawn in it. */
 export const INK = '#1D1440';
@@ -52,6 +59,14 @@ export type AvatarLook =
 			readonly src: string;
 			readonly initial: string;
 			readonly color: string;
+	  }
+	/** The character's portrait, which the app renders, and the initial until it's there or if it fails. */
+	| {
+			readonly kind: 'portrait';
+			readonly key: CharacterKey;
+			readonly character: Character;
+			readonly initial: string;
+			readonly color: string;
 	  };
 
 /**
@@ -67,6 +82,9 @@ export function avatarLook(playerId: string, nickname: string, key: string | nul
 	const color = initialColor(playerId);
 	if (drawing.kind === 'photo') {
 		return { kind: 'photo', src: avatarPhotoPath(playerId, drawing.version), initial, color };
+	}
+	if (drawing.kind === 'character') {
+		return { kind: 'portrait', key: drawing.key, character: drawing.character, initial, color };
 	}
 	return { kind: 'initial', initial, color };
 }

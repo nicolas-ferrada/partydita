@@ -2,7 +2,10 @@
 	"name": "@partydita/game-kit",
 	"private": true,
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./standings": "./src/standings.ts"
+	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},

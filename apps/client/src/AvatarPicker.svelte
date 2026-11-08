@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The avatar picker on the account screen: the account's own choices first, the automatic one,
-	// the initial and each linked account's photo, each named under it, then the presets, as one
+	// the initial, the 3D character's portrait once the player has a character, and each linked
+	// account's photo, each named under it, then the presets, as one
 	// group of radio buttons with the current choice marked. A pick is saved at once, so the arrow
 	// keys only move the focus among them, and Space, a click, a tap or a controller's A picks the
 	// focused one: browsing them never sends a change. Tab goes in and out of the group, and the
@@ -72,6 +73,8 @@
 				return i18n.t('account.avatarDefault');
 			case 'initial':
 				return i18n.t('account.avatarInitial');
+			case 'character':
+				return i18n.t('account.avatarCharacter');
 			case 'preset':
 				return i18n.t(PRESET_NAMES[option.choice]);
 			case 'photo':

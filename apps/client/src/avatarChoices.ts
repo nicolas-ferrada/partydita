@@ -1,8 +1,10 @@
-// The avatars a player picks from on the account screen: the default, their initial, the presets
-// and each linked account's photo, each with what the profile change sends, how the server names it
-// as the current choice, and the key that draws it.
+// The avatars a player picks from on the account screen: the default, their initial, their 3D
+// character's portrait once they have one, the presets and each linked account's photo, each with
+// what the profile change sends, how the server names it as the current choice, and the key that
+// draws it.
 import {
 	AVATAR_PRESETS,
+	readCharacterKey,
 	type AvatarPhoto,
 	type AvatarPreset,
 	type Me,
@@ -23,6 +25,13 @@ export type AvatarOption =
 			readonly choice: 'initial';
 			readonly id: string;
 			readonly key: null;
+	  }
+	/** The 3D character's portrait, which draws the character the profile has now. */
+	| {
+			readonly kind: 'character';
+			readonly choice: 'character';
+			readonly id: string;
+			readonly key: string;
 	  }
 	| {
 			readonly kind: 'preset';
@@ -49,17 +58,24 @@ export const DEFAULT_ID = 'default';
 const DEFAULT_PHOTOS: readonly Provider[] = ['discord', 'steam'];
 
 /**
- * Every avatar this account can pick, in the picker's order: the default, the initial, the presets,
- * and a photo for each linked account that has one, as `GET /api/me` lists them.
+ * Every avatar this account can pick, in the picker's order: the default, the initial, the 3D
+ * character's portrait once the account has a character, the presets, and a photo for each linked
+ * account that has one, as `GET /api/me` lists them. A character this app can't read offers none.
  */
 export function avatarOptions(me: Me): AvatarOption[] {
 	const photos = uniqueByProvider(me.avatar.photos);
 	const fallback = DEFAULT_PHOTOS.map((provider) =>
 		photos.find((photo) => photo.provider === provider),
 	).find((photo) => photo !== undefined);
+	const { character } = me.user;
+	const portrait: AvatarOption[] =
+		character === null || readCharacterKey(character) === null
+			? []
+			: [{ kind: 'character', choice: 'character', id: 'character', key: `c:${character}` }];
 	return [
 		{ kind: 'default', choice: null, id: DEFAULT_ID, key: fallback?.key ?? null },
 		{ kind: 'initial', choice: 'initial', id: 'initial', key: null },
+		...portrait,
 		...AVATAR_PRESETS.map((preset): AvatarOption => ({
 			kind: 'preset',
 			choice: preset,

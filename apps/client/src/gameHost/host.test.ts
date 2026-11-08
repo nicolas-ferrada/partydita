@@ -1,9 +1,10 @@
-import type {
-	Locale,
-	RoomConnection,
-	RoomConnectionState,
-	RoomSnapshot,
-	Timers,
+import {
+	translator,
+	type Locale,
+	type RoomConnection,
+	type RoomConnectionState,
+	type RoomSnapshot,
+	type Timers,
 } from '@partydita/core';
 import type { GameContext, GameModule } from '@partydita/game-kit';
 import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
@@ -445,6 +446,16 @@ describe('createGameHost: while the game runs', () => {
 		expect(context.t('points', { points: 1500 })).toBe(
 			`[es] ${(1500).toLocaleString('es')} points`,
 		);
+	});
+
+	it('gives the game game-kit’s texts in the language on screen, as it switches', async () => {
+		const { game, enter, loaded, setLocale } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.kit('scoreboard.title')).toBe(translator('en')('scoreboard.title'));
+		setLocale('es');
+		expect(context.kit('scoreboard.title')).toBe(translator('es')('scoreboard.title'));
 	});
 
 	it('tells the game who the strip shows at its table, from left to right, while it shows', async () => {
