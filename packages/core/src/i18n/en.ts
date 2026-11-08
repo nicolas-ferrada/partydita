@@ -202,11 +202,13 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
-	// Why the player is back in their own plaza: the host took them out of the room, or the room is
-	// gone.
+	// Why the player is back in their own plaza: the host took them out of the room, the room is
+	// gone, or it, or its audience, has no place for them.
 	'room.removed': 'The host removed you from the room. You can come back with its code.',
 	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
 	'room.gone': 'That room no longer exists.',
+	'room.fullNow': 'That room is full now. Try again later.',
+	'room.audienceFull': 'That room’s audience is full. Try again later.',
 	// The quiet note under the bar while the room's connection opens again by itself.
 	'room.reconnecting': 'Reconnecting to the room…',
 	// Why the player is out of the room they're in, which won't open again by itself, and the press

@@ -662,7 +662,6 @@ describe('a stay the host ends', () => {
 });
 
 const LOST: StayOutcome = { kind: 'stopped', text: 'room.lost', again: 'failure.retry' };
-const NO_PLACE: StayOutcome = { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' };
 
 /**
  * What each reason a close gives, or each code of the `err` before it, comes to, where it says not
@@ -670,9 +669,9 @@ const NO_PLACE: StayOutcome = { kind: 'stopped', text: 'room.noPlace', again: 'f
  */
 const ENDS: Readonly<Record<string, StayOutcome>> = {
 	left: LOST,
-	room_full: NO_PLACE,
-	too_many_connections: NO_PLACE,
-	audience_full: NO_PLACE,
+	room_full: { kind: 'home', ended: 'room.fullNow' },
+	audience_full: { kind: 'home', ended: 'room.audienceFull' },
+	too_many_connections: { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' },
 	kicked: { kind: 'home', ended: 'room.blocked' },
 	removed: { kind: 'home', ended: 'room.removed' },
 	not_member: LOST,
@@ -730,6 +729,24 @@ describe('a stay that won’t open its room again by itself', () => {
 		expect(outcome).toEqual(ENDS[code]);
 		expectRooms(rooms, outcome, steps);
 	});
+
+	it.each([
+		['room_full', 'room.fullNow'],
+		['audience_full', 'room.audienceFull'],
+	] as const)(
+		'takes the player back to their own plaza when the room has no place for them: %s',
+		async (reason, ended) => {
+			const { rooms, sockets } = setUp();
+			await rooms.join(ROOM.code);
+			await settle();
+			const socket = sockets.last();
+			socket.open();
+			socket.receive({ t: 'err', code: reason });
+			socket.close(4003, reason);
+			expect(rooms.state).toEqual({ kind: 'none', ended });
+			expect(addressedRoom(rooms.state)).toBeUndefined();
+		},
+	);
 
 	it('takes the player back to their own plaza once its code finds no room, saying it’s gone', async () => {
 		const { rooms, sockets, server, clock } = setUp();

@@ -63,7 +63,13 @@ function seated() {
 }
 
 describe('a stay that ends without the player leaving', () => {
-	it.each(['room.removed', 'room.blocked', 'room.gone'] as const)(
+	it.each([
+		'room.removed',
+		'room.blocked',
+		'room.gone',
+		'room.fullNow',
+		'room.audienceFull',
+	] as const)(
 		'brings a player at a table back to their own plaza, where the panel says why: %s',
 		(ended) => {
 			const { rooms, views } = seated();

@@ -3,10 +3,10 @@
 // page. Otherwise the player stands in their own plaza, where a press creates a room, joins one by
 // its code, or goes to the Activity's room. A way in that fails says why, from the server's code,
 // and nothing tries again without a press. The stay itself lives in the room's connection, until
-// the player leaves, the session that got them in ends, the host takes them out of the room or the
-// room is gone, which their own plaza then says. A stay that meets the server's maintenance shows
-// its screen, whose "Try again" opens the room again, and any other end is the room's panel's to
-// say.
+// the player leaves, the session that got them in ends, or the host takes them out of the room, the
+// room is gone or full, which their own plaza then says. A stay that meets the server's maintenance
+// shows its screen, whose "Try again" opens the room again, and any other end is the room's
+// panel's to say.
 import {
 	ApiError,
 	describeFailure,
@@ -51,7 +51,10 @@ export type RoomFailure = Extract<
 >;
 
 /** Why the last stay ended, other than by leaving, as the player's own plaza says it. */
-export type StayEnd = Extract<MessageKey, 'room.removed' | 'room.blocked' | 'room.gone'>;
+export type StayEnd = Extract<
+	MessageKey,
+	'room.removed' | 'room.blocked' | 'room.gone' | 'room.fullNow' | 'room.audienceFull'
+>;
 
 /** What the end of a stay comes to. */
 export type StayOutcome =
@@ -77,8 +80,6 @@ export type StayOutcome =
 	/** The server's maintenance: its screen, whose "Try again" opens the room again. */
 	| { readonly kind: 'maintenance' };
 
-const NO_PLACE: StayOutcome = { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' };
-
 /**
  * What a close's reason, or the `err` before it, comes to. A reason not here can work again: "Try
  * again".
@@ -88,10 +89,11 @@ const CLOSED = new Map<string, StayOutcome>([
 	['removed', { kind: 'home', ended: 'room.removed' }],
 	// The host blocked the player, also as they try to come back.
 	['kicked', { kind: 'home', ended: 'room.blocked' }],
+	// No place for the player in the room, or in its audience: trying again at once won't find one.
+	['room_full', { kind: 'home', ended: 'room.fullNow' }],
+	['audience_full', { kind: 'home', ended: 'room.audienceFull' }],
 	['replaced', { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' }],
-	['room_full', NO_PLACE],
-	['too_many_connections', NO_PLACE],
-	['audience_full', NO_PLACE],
+	['too_many_connections', { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' }],
 ]);
 
 const GONE: StayOutcome = { kind: 'home', ended: 'room.gone' };
@@ -130,7 +132,7 @@ export type RoomsState =
 	| { readonly kind: 'waiting'; readonly code?: string }
 	/**
 	 * In no room, in their own plaza, with why the last way in failed, if it did, or why the last
-	 * stay ended, if the host took them out or the room is gone.
+	 * stay ended, if the host took them out, or the room is gone or full.
 	 */
 	| { readonly kind: 'none'; readonly failure?: RoomFailure; readonly ended?: StayEnd }
 	/** A way in on its way, with the code it looks for, if any. */
@@ -254,8 +256,8 @@ export function createRooms({
 		state.kind === 'room' && state.connection === connection;
 
 	/**
-	 * Follows the stay, which ends here once its connection says the host took the player out or the
-	 * room is gone. One that meets the server's maintenance shows its screen.
+	 * Follows the stay, which ends here once its connection says the host took the player out, or the
+	 * room is gone or full. One that meets the server's maintenance shows its screen.
 	 */
 	const follow = (connection: RoomConnection): void => {
 		let following = true;

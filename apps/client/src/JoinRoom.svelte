@@ -3,8 +3,8 @@
 	// typed in any case, which Enter in its field presses too. Where the app runs in an activity,
 	// a button goes to the activity's room. The button of a way in on its way says so, and the others
 	// wait for it. Why the last one failed shows under them, or why the last stay ended, when the
-	// host took the player out or the room is gone, and a screen reader reads it as it shows. A code
-	// that isn't one, or finds no room, gives the focus back to its field.
+	// host took the player out, or the room is gone or full, and a screen reader reads it as it
+	// shows. A code that isn't one, or finds no room, gives the focus back to its field.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import type { RoomsState } from './rooms';

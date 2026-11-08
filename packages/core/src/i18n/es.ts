@@ -172,6 +172,8 @@ export const es: Messages = {
 	'room.removed': 'El anfitrión te sacó de la sala. Puedes volver a entrar con su código.',
 	'room.blocked': 'El anfitrión te bloqueó en esa sala. No puedes volver mientras siga abierta.',
 	'room.gone': 'Esa sala ya no existe.',
+	'room.fullNow': 'Esa sala está llena ahora. Vuelve a intentarlo más tarde.',
+	'room.audienceFull': 'El público de esa sala está lleno. Vuelve a intentarlo más tarde.',
 	'room.reconnecting': 'Reconectando con la sala…',
 	'room.replaced': 'Estás jugando en esta sala en otra pestaña o dispositivo.',
 	'room.playHere': 'Jugar aquí',
