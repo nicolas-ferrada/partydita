@@ -51,7 +51,7 @@ export type HostState =
  * What draws a game's cues on its strip, and moves its camera in for the end-of-round moment: the
  * plaza, while the strip shows.
  */
-export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'closeUp'>;
+export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'endReactions' | 'closeUp'>;
 
 /** The strip over the game, while it shows. */
 export interface ShownStrip {
@@ -314,6 +314,7 @@ export function createGameHost({
 		if (!ended) return;
 		moments.end();
 		drawer?.setCues(NO_CUES);
+		drawer?.endReactions();
 		if (ended.mounted) leave(ended.table, ended.mounted);
 		onEnd?.();
 	};
@@ -388,6 +389,8 @@ export function createGameHost({
 				// A moment grown on a strip that goes, or on another one, can't go on. A card can.
 				if (moments.state?.grow) moments.end();
 				drawer?.setCues(NO_CUES);
+				// A plaza let go may stop, and would finish a reaction whenever it drew again.
+				drawer?.endReactions();
 				drawer = shown;
 				if (current) drawer?.setCues(current.cues);
 			}

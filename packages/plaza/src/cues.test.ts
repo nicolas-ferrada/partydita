@@ -82,6 +82,24 @@ describe('createCues', () => {
 		]);
 	});
 
+	it('ends every reaction at once when the strip is let go, however long the plaza then stops', () => {
+		const { cues, cued, felt } = setUp();
+		cues.set({ pointing: { ana: 'beto' }, turn: null });
+		cues.react(['ana', 'me'], 'surprise');
+		cues.step(1 / 60);
+		cues.endReactions();
+		// Their own moods back at once, not when the next frames would have aged the reaction.
+		expect(felt.at(-1)).toEqual([[4, 0], null]);
+		cues.set({ pointing: {}, turn: null });
+		// The plaza draws again much later: nothing left of the reaction.
+		cues.step(60);
+		expect(felt).toHaveLength(2);
+		expect(cued.slice(-2)).toEqual([
+			[4, NO_CUE],
+			[0, NO_CUE],
+		]);
+	});
+
 	it('keeps whom a reacting avatar points at, and starts a new reaction over', () => {
 		const { cues, cued, felt } = setUp();
 		cues.set({ pointing: { ana: 'beto' }, turn: null });

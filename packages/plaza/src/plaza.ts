@@ -177,6 +177,11 @@ export interface Plaza {
 	 */
 	react(ids: readonly string[], reaction: Reaction): void;
 	/**
+	 * Ends the reactions under way, each avatar with its own mood back at once: for a strip let go,
+	 * which a stopped plaza would otherwise finish whenever it draws again.
+	 */
+	endReactions(): void;
+	/**
 	 * At a table, moves the camera in on `id`, named as in `setCues`, who stands out as whose turn it
 	 * is, rising and turning to the camera, for the end-of-round moment; with null, back to the
 	 * table's strip, and the turn back to the cues'. It moves on the same blend as every move, from
@@ -580,6 +585,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				holdCues();
 			},
 			react: (ids, reaction) => cues.react(ids, reaction),
+			endReactions: () => cues.endReactions(),
 			closeUp: (id) => {
 				closeUpOn = id;
 				holdCues();

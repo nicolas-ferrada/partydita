@@ -50,6 +50,11 @@ export interface Cues {
 	set(cues: StripCues): void;
 	/** Shows `reaction` on each of `ids` the plaza has, for a moment, over any it showed. */
 	react(ids: readonly string[], reaction: Reaction): void;
+	/**
+	 * Ends every reaction under way, with each avatar's own mood back at once: for a strip let go,
+	 * since a stopped plaza would otherwise finish them whenever it draws again.
+	 */
+	endReactions(): void;
 	/** Ages the reactions and gives each avatar its cue: before the crowd steps. */
 	step(dt: number): void;
 }
@@ -94,6 +99,12 @@ export function createCues({ crowd, feel, avatarOf, eye, reducedMotion }: CueOpt
 			for (const avatar of avatars)
 				reacting.set(avatar, { gesture: reducedMotion ? null : gesture, left: REACTION_SECONDS });
 			feel(avatars, mood);
+		},
+		endReactions() {
+			if (reacting.size === 0) return;
+			const ended = [...reacting.keys()];
+			reacting.clear();
+			feel(ended, null);
 		},
 		step(dt) {
 			over.length = 0;
