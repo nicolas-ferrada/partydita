@@ -1,6 +1,15 @@
 // The room's code in the page's address: the room a link opens the app with, and the room the
 // player is in, so that a reload comes back to it.
-import { readLoginReturn, ROOM_PARAM, roomCode } from '@partydita/protocol';
+import { readLoginReturn, ROOM_PARAM, roomCode, type OAuthStart } from '@partydita/protocol';
+
+/**
+ * A provider's sign-in start that comes back to the room `code` names, the one the player is in or
+ * waits to get into: the provider takes the whole page away, and the address with it. One that
+ * names a room already keeps its own.
+ */
+export function startWithRoom(start: OAuthStart, code: string | undefined): OAuthStart {
+	return code === undefined || start.room !== undefined ? start : { ...start, room: code };
+}
 
 /**
  * The room's code that the page's query carries, such as `?room=abcd`, in capitals. Anything that

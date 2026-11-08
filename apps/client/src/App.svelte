@@ -75,6 +75,7 @@
 		consent,
 		signIn,
 		webSignIn,
+		signInWith,
 		rooms,
 		leaving,
 		openPage,
@@ -106,6 +107,8 @@
 		signIn: ActivitySignIn | undefined;
 		/** Where a provider's sign-in takes the whole page there and back, that sign-in. */
 		webSignIn: WebSignIn | undefined;
+		/** Starts that sign-in, coming back to the room the player is in or waits to get into. */
+		signInWith: WebSignIn['signInWith'] | undefined;
 		/** The player's way into a room, and their stay there. */
 		rooms: Rooms;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
@@ -461,7 +464,7 @@
 			{session}
 			{openPage}
 			top={barHeight + noticeHeight}
-			signInWith={webSignIn?.signInWith}
+			{signInWith}
 			signInFailure={back?.kind === 'failed' ? back : undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
 			onMaintenance={(step) => maintenance.report(step)}
@@ -553,7 +556,7 @@
 			{i18n}
 			{session}
 			entry={hasEntry(platform.identity)}
-			signInWith={webSignIn?.signInWith}
+			{signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
 				? back
 				: undefined}

@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { roomInAddress, showRoomInAddress, type AddressPage } from './roomAddress';
+import { roomInAddress, showRoomInAddress, startWithRoom, type AddressPage } from './roomAddress';
+
+describe('startWithRoom', () => {
+	it("comes back to the player's room from a provider's sign-in", () => {
+		expect(startWithRoom({}, 'QX7P')).toEqual({ room: 'QX7P' });
+	});
+
+	it('keeps what else the start asks for, as linking from the account screen', () => {
+		expect(startWithRoom({ intent: 'link', open: 'account' }, 'QX7P')).toEqual({
+			intent: 'link',
+			open: 'account',
+			room: 'QX7P',
+		});
+	});
+
+	it('leaves a start alone with no room, or one that names its own', () => {
+		const start = { open: 'account' } as const;
+		expect(startWithRoom(start, undefined)).toBe(start);
+		expect(startWithRoom({ room: 'ABCD' }, 'QX7P')).toEqual({ room: 'ABCD' });
+	});
+});
 
 /** A page at `address`, which records each address the history is told to show. */
 function fakePage(address: string, refuse = false) {

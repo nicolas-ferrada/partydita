@@ -19,7 +19,7 @@ import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createReadyToPlay } from './readyToPlay';
-import { roomInAddress, showRoomInAddress } from './roomAddress';
+import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
@@ -30,7 +30,7 @@ import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
 import { createViews } from './views';
 import { walkerCount } from './walkers';
-import { createWebSignIn } from './webSignIn';
+import { createWebSignIn, type WebSignIn } from './webSignIn';
 
 const platform = pickPlatform(
 	new URLSearchParams(window.location.search),
@@ -148,6 +148,12 @@ rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') leaving.setOpen(false);
 });
+// A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
+// the player is in, or waits to get into, from the entry and the account screen alike.
+const signInWith: WebSignIn['signInWith'] | undefined =
+	webSignIn &&
+	((provider, start = {}) =>
+		webSignIn.signInWith(provider, startWithRoom(start, addressedRoom(rooms.state))));
 
 // Whether something covers the plaza, the entry until the player has entered included: no table
 // opens then, whatever asks for it. A declaration, so that the views above can take it: they call
@@ -211,6 +217,7 @@ mount(App, {
 		consent,
 		signIn,
 		webSignIn,
+		signInWith,
 		rooms,
 		leaving,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
