@@ -17,10 +17,9 @@
 	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import MemberFace from './MemberFace.svelte';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf } from './lastResult';
 	import type { LastRoom } from './lastRoom';
@@ -211,7 +210,7 @@
 			{@const tags = tagsOf(member)}
 			<li>
 				{#snippet who()}
-					<MemberFace {i18n} {member} size={32} />
+					<MemberFace {member} size={32} label={i18n.t('avatar.label', { name: member.name })} />
 					<span class="who">
 						<span class="name">{member.name}</span>
 						{#if tags.length > 0}
