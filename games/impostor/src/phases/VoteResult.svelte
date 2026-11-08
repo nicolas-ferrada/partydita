@@ -1,74 +1,128 @@
 <script lang="ts">
-	// The vote's result, as the server closed it: who was voted most and whether they were the
-	// impostor, or a tie, or no votes; how many votes each got, and who voted for whom.
+	// The vote's result, as the production client's beat of suspense: the face of who got the most
+	// votes and their name, dots one at a time, and at the moment the game set, the verdict pops, in
+	// yellow for the impostor; a tie, with whom the runoff is between, or no votes. Then every vote
+	// falls in, one after another, who voted for whom. No count of each one's votes.
+	import { Enter, Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
 	import type { ImpostorPhaseViews } from '@partydita/protocol';
-	import { tallyOf } from '../ballot';
-	import Seat from '../parts/Seat.svelte';
+	import { ICONS } from '../icons';
 	import type { Play } from '../play';
+	import { namesList } from '../words';
 
 	let {
 		view,
 		play,
+		revealAt,
+		onreveal,
 	}: {
 		view: ImpostorPhaseViews['vote_result'];
 		play: Play;
+		/** When the verdict shows, on the server's clock, or null for at once. */
+		revealAt: number | null;
+		/** The verdict shows, after its suspense, on this screen. */
+		onreveal: () => void;
 	} = $props();
 
 	const reveal = $derived(view.reveal);
-	const tally = $derived(tallyOf(reveal, view.players));
-	const votes = $derived(Object.entries(reveal.votes));
 	const accused = $derived(reveal.accusedId);
+	const votes = $derived(Object.entries(reveal.votes));
+
+	const due = (): boolean => {
+		const now = play.clock.now();
+		return revealAt === null || now === null || now >= revealAt;
+	};
+	let revealed = $state(due());
+
+	// At the moment the game set, on the server's clock, so every screen's verdict pops together.
+	$effect(() => {
+		if (revealed || revealAt === null) return;
+		const now = play.clock.now() ?? revealAt;
+		const timer = setTimeout(
+			() => {
+				revealed = true;
+				onreveal();
+			},
+			Math.max(0, revealAt - now),
+		);
+		return () => clearTimeout(timer);
+	});
+
+	// The dots, one at a time, then held. One at once with less motion.
+	const still = lessMotion();
+	let dots = $state(still ? 3 : 1);
+	$effect(() => {
+		if (still || dots >= 3) return;
+		const timer = setTimeout(() => (dots += 1), 500);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 <div class="phase">
-	<div class="headline" role="status">
+	{#if accused !== null}
+		<Face seat={play.seatOf(accused)} size={64} />
+	{/if}
+	<p class="headline" role="status">
 		{#if accused !== null}
-			<p class="big">{play.t('result.accused', { name: play.nameOf(accused) })}</p>
-			{#if reveal.accusedIsImpostor === true}
-				<p class="verdict caught">{play.t('result.impostor', { name: play.nameOf(accused) })}</p>
-			{:else if reveal.accusedIsImpostor === false}
-				<p class="verdict">{play.t('result.innocent', { name: play.nameOf(accused) })}</p>
-			{/if}
+			{play.t('result.accused', { name: play.nameOf(accused) })}
 		{:else if reveal.tiedIds.length > 0}
-			<p class="big">
-				{play.t('result.tie', {
-					names: reveal.tiedIds.map((id) => play.nameOf(id)).join(', '),
-				})}
-			</p>
+			{play.t('result.tie')}
 		{:else}
-			<p class="big">{play.t('result.noVotes')}</p>
+			{play.t('result.noVotes')}
 		{/if}
-	</div>
-	{#if tally.length > 0}
-		<section>
-			<h2>{play.t('result.title')}</h2>
-			<ul class="tally">
-				{#each tally as row (row.id)}
-					<li class={{ accused: row.id === accused }}>
-						<Seat id={row.id} {play} />
-						<span class="votes">{play.t('result.votes', { votes: row.votes })}</span>
-					</li>
-				{/each}
-			</ul>
-			<ul class="ballots">
-				{#each votes as [voter, target] (voter)}
-					<li>
-						{play.t('result.votedFor', {
+	</p>
+	{#if accused !== null && reveal.accusedIsImpostor !== null}
+		<div class="sub" aria-live="polite">
+			{#if revealed}
+				<Pop trigger={view.round} to={1.3} duration={520}>
+					<p class={{ verdict: true, caught: reveal.accusedIsImpostor }}>
+						{play.t(reveal.accusedIsImpostor ? 'result.impostor' : 'result.innocent')}
+					</p>
+				</Pop>
+			{:else}
+				<p class="verdict" aria-hidden="true">{still ? '…' : '.'.repeat(dots)}</p>
+			{/if}
+		</div>
+	{:else if reveal.tiedIds.length > 0 && !reveal.runoff}
+		<p class="sub muted">
+			{play.t('vote.runoff', {
+				names: namesList(
+					reveal.tiedIds.map((id) => play.nameOf(id)),
+					play.t('and'),
+				),
+			})}
+		</p>
+	{/if}
+	<ul class="ballots">
+		{#each votes as [voter, target], i (voter)}
+			<li>
+				<Enter offset={-0.8} delay={220 * i}>
+					<span
+						class="ballot"
+						role="img"
+						aria-label={play.t('result.votedFor', {
 							voter: play.nameOf(voter),
 							target: play.nameOf(target),
 						})}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
+					>
+						<Face seat={play.seatOf(voter)} size={22} />
+						<span class="name">{play.nameOf(voter)}</span>
+						<span class="arrow"><Icon icon={ICONS.arrow} size={14} /></span>
+						<Face seat={play.seatOf(target)} size={22} />
+						<span class="name">{play.nameOf(target)}</span>
+					</span>
+				</Enter>
+			</li>
+		{/each}
+	</ul>
 </div>
 
 <style>
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		align-items: center;
+		padding-top: 12px;
+		text-align: center;
 	}
 
 	p {
@@ -76,74 +130,63 @@
 	}
 
 	.headline {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 6px;
-		text-align: center;
+		margin-top: 8px;
+		font-size: 24px;
+		font-weight: 900;
+		line-height: 1.33;
 	}
 
-	.big {
-		font-size: 1.375rem;
-		font-weight: 800;
+	.sub {
+		margin-top: 6px;
+	}
+
+	.muted {
+		color: rgb(255 255 255 / 70%);
 	}
 
 	.verdict {
-		font-size: 1.125rem;
-		font-weight: 700;
+		font-size: 20px;
+		font-weight: 800;
+		line-height: 1.4;
 	}
 
 	.caught {
-		color: #ff5d73;
+		color: var(--kit-yellow);
 	}
 
-	section {
+	.ballots {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		opacity: 0.75;
-		text-transform: uppercase;
-	}
-
-	ul {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 0;
+		align-items: center;
+		width: 100%;
+		margin: 16px 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.tally li {
+	li {
+		max-width: 100%;
+		padding: 2px 0;
+	}
+
+	.ballot {
 		display: flex;
 		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-height: 40px;
-		padding: 4px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 7%);
+		min-width: 0;
+		color: rgb(255 255 255 / 70%);
 	}
 
-	.tally li.accused {
-		outline: 2px solid #ff5d73;
-		outline-offset: -2px;
+	.name {
+		min-width: 0;
+		margin-left: 6px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.votes {
-		flex: none;
-		font-weight: 700;
-	}
-
-	.ballots li {
-		font-size: 0.875rem;
-		opacity: 0.8;
+	.arrow {
+		display: inline-flex;
+		margin: 0 6px;
+		color: #fff;
 	}
 </style>

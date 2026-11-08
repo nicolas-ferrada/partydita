@@ -1,6 +1,7 @@
 // Why the room didn't take one of the game's actions, as the player reads it, from its code. A code
 // that says the action came too late (`STALE_ERROR_CODES`) says nothing: the screen has moved on.
-import { STALE_ERROR_CODES } from '@partydita/protocol';
+import type { GameTranslate } from '@partydita/game-kit';
+import { IMPOSTOR_CLUE_WORDS, STALE_ERROR_CODES } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 /** A refusal's text. */
@@ -39,4 +40,9 @@ export function refusalOf(code: string): RefusalText {
 	return Object.prototype.hasOwnProperty.call(REFUSALS, code)
 		? (REFUSALS[code] ?? 'refused.unexpected')
 		: 'refused.unexpected';
+}
+
+/** A refusal as the player reads it: one too long says how many words a clue takes. */
+export function sayRefusal(t: GameTranslate<typeof en>, text: RefusalText): string {
+	return text === 'refused.clueTooLong' ? t(text, { words: IMPOSTOR_CLUE_WORDS }) : t(text);
 }

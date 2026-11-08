@@ -1,4 +1,5 @@
 // Checks the imports of the workspace's source files against the layer rules.
+import { kitValuesInClient } from './barrel.ts';
 import { findImports } from './imports.ts';
 import { packageAt, resolveImport, type Package } from './resolve.ts';
 import { layerOf, RULES, type RuleId } from './rules.ts';
@@ -30,7 +31,7 @@ export function checkWorkspace(
 		({ file, line, specifier, rule }) =>
 			`${file}:${line}: '${specifier}' breaks a layer rule: ${RULES[rule].text}`,
 	);
-	return [...unlayered, ...broken];
+	return [...unlayered, ...broken, ...kitValuesInClient(files)];
 }
 
 /** Each rule that each import breaks. */

@@ -7,11 +7,19 @@ import {
 	type Timers,
 } from '@partydita/core';
 import type { GameContext, GameModule, GameName, StripMoment } from '@partydita/game-kit';
-import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
+import type {
+	Action,
+	GameState,
+	PlayerRole,
+	RoomPlayer,
+	RoomRef,
+	ServerMessage,
+} from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
 import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
+import { gameMemories } from './memory';
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
@@ -78,6 +86,7 @@ function roomWith({
 function fakeConnection() {
 	let state: RoomConnectionState = { phase: 'connecting' };
 	const runs = new Set<(state: RoomConnectionState) => void>();
+	const listeners = new Set<(message: ServerMessage) => void>();
 	const acted: unknown[] = [];
 	const connection: RoomConnection = {
 		subscribe(run) {
@@ -89,7 +98,11 @@ function fakeConnection() {
 			return state;
 		},
 		walks: new Map(),
-		onMessage: () => () => {},
+		onMessage(listener) {
+			const entry = (message: ServerMessage): void => listener(message);
+			listeners.add(entry);
+			return () => void listeners.delete(entry);
+		},
 		send: () => false,
 		act(action, options) {
 			acted.push([action, options]);
@@ -111,8 +124,20 @@ function fakeConnection() {
 		in: (room: RoomSnapshot) => set({ phase: 'in', room }),
 		reconnecting: (room: RoomSnapshot) => set({ phase: 'reconnecting', room }),
 		out: () => set({ phase: 'out', exit: { why: 'gone' } }),
+		/** The room's news, after the room took it in. */
+		hear: (message: ServerMessage) => {
+			for (const listener of [...listeners]) listener(message);
+		},
 	};
 }
+
+/** The room's news that a game started. */
+const GAME_STARTED: ServerMessage = {
+	t: 'fx',
+	cid: null,
+	by: 'ana',
+	events: [{ type: 'game_started', data: { gameId: 'impostor', players: ['ana', 'beto'] } }],
+};
 
 /** The rooms' state, which the test sets. */
 function fakeRooms() {
@@ -267,9 +292,15 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		loaded: [],
 		played: [],
 	};
+	const kept = new Map<string, string>();
 	const host = createGameHost({
 		rooms,
 		registry,
+		memory: gameMemories({
+			available: true,
+			get: (key) => kept.get(key),
+			set: (key, value) => Boolean(kept.set(key, value)),
+		}),
 		locale: () => locale,
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
@@ -307,6 +338,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		loaded,
 		reported,
 		sounds,
+		kept,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
 		setReducedMotion: (on: boolean) => void (reduced = on),
@@ -475,9 +507,9 @@ describe('createGameHost: while the game runs', () => {
 		enter().in(roomWith());
 		await loaded();
 		const { context } = mountedOf({ game });
-		expect(context.kit('scoreboard.title')).toBe(translator('en')('scoreboard.title'));
+		expect(context.kit('kit.scores')).toBe(translator('en')('kit.scores'));
 		setLocale('es');
-		expect(context.kit('scoreboard.title')).toBe(translator('es')('scoreboard.title'));
+		expect(context.kit('kit.scores')).toBe(translator('es')('kit.scores'));
 	});
 
 	it('tells the game who the strip shows at its table, from left to right, while it shows', async () => {
@@ -923,5 +955,61 @@ describe('createGameHost: the end-of-round moment', () => {
 		expect(host.moment.state).toBeNull();
 		void context.strip.moment(moment(null));
 		expect(host.moment.state).toBeNull();
+	});
+});
+
+describe('createGameHost: the game’s start and its memory', () => {
+	it('tells a game the room started while the player was in it, as its news comes after its view', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.room.state.started).toBe(false);
+		stay.hear(GAME_STARTED);
+		expect(context.room.state.started).toBe(true);
+		stay.in(roomWith({ step: 4 }));
+		expect(context.room.state.started).toBe(true);
+	});
+
+	it('tells it from the first snapshot when the news came before its view', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		stay.hear(GAME_STARTED);
+		stay.in(roomWith());
+		await loaded();
+		expect(mountedOf({ game }).context.room.state.started).toBe(true);
+	});
+
+	it('never tells a game that ran as the player came in, nor after a fresh welcome', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		stay.hear(GAME_STARTED);
+		const room = roomWith();
+		stay.hear({
+			t: 'welcome',
+			you: room.you,
+			seq: room.seq,
+			serverTime: 1_234,
+			view: room.view,
+			private: room.private,
+			online: room.online,
+		});
+		stay.in(roomWith());
+		await loaded();
+		expect(mountedOf({ game }).context.room.state.started).toBe(false);
+	});
+
+	it('gives the game what it keeps on the device, under its own name', async () => {
+		const { game, enter, loaded, kept } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { memory } = mountedOf({ game }).context;
+		memory.set('tip.vote', 'seen');
+		expect(kept.get('game.impostor.tip.vote')).toBe('seen');
+		expect(memory.get('tip.vote')).toBe('seen');
 	});
 });

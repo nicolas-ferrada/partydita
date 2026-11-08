@@ -164,6 +164,16 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 - **Decision:** a game's module brings everything about it, its lobby too (its options and how it starts), so that adding, changing or locking a game never touches the core. Where a game is launched from (a table in the plaza today, a house or a menu later) is the client's, and which games can be played is data.
 - **Why:** games may be locked later, or played outside the plaza, in a player's house. The first Impostor's lobby lived in the client, against `AGENTS.md` rule 6.
 
+## 2026-11-08 · How the Impostor's port meets the production client [D]
+
+- **Decision:** the port is identical wherever the contract lets it be, and where the production client shows one of the server's numbers, the port shows only what the contract or the views say.
+  - **Identical:** the category icons rather than emoji; the players in the room's order in every phase; questions only where the production client asks one (ending the game), so skipping a turn and opening the vote go at a press; "Custom" once the options differ from the last pace this device set, kept on the device, with no change to the contract; the phases coming in, the game's line as it starts (as the room says it started) and the first-time tips (each once on the device); the background, the header, the card, the lists, the discussion, the vote, the verdict's suspense, the round's result, the podium; and the lobby's look and controls, with only the advanced options the production client offers.
+  - **Kept from the new client:** the controls wait, dimmed, while the room opens again, under the production client's banner; and a clue's draft too long says so before it's sent.
+  - **The server's numbers:** none of its internal limits shows, as a clue's letters; a game rule shows only as the contract says it (`IMPOSTOR_CLUE_WORDS`) or the views do; the verdict's moment counts from when the screen saw the result come, never from a copied length of the phase; and what only a server's number could say, as the automatic rounds' count, is left out.
+  - **The look:** Roboto where the device has it, the system's font elsewhere, nothing downloaded. The games and game-kit's pieces take the production client's buttons and colors; the app's own screens stay as they are.
+  - **The strip and the 2D:** the screen keeps the production client's 2D, as how many point at each player; the strip's pointing adds who.
+- **Why:** each game's port follows "The games play as they do in the production client", and `AGENTS.md` rule 2 keeps the server's numbers out of the app.
+
 ## Open
 
 - **The final license,** when the repo opens.

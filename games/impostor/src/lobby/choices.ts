@@ -1,23 +1,26 @@
-// What the host may pick for the Impostor, as its lobby offers each choice and names it in the
-// player's language: the presets, the categories by pack, the regional words of the room's content
-// language, and each timer and count, within the ranges the server's API takes.
-import type { en } from '../texts/en';
+// What the host may pick for the Impostor, as the production client's lobby offers each choice and
+// names it in the player's language: the pace, the regional words of the room's content language,
+// the categories with their icons, and the rounds, discussion, vote and timers, within the ranges
+// the server's API takes. A pace sets every option but the words' region and the gamer categories,
+// and "Custom" shows once an option it sets differs from what the room held after the last pace
+// this device set.
+import type { IconShape, Pace } from '@partydita/game-kit';
 import {
 	IMPOSTOR_AUTO,
-	IMPOSTOR_CATEGORIES,
 	IMPOSTOR_DISCUSSION_SECONDS,
 	IMPOSTOR_MIX,
+	IMPOSTOR_PRESET_MINUTES,
 	IMPOSTOR_PRESETS,
 	IMPOSTOR_RANGES,
 	IMPOSTOR_REGIONS,
 	IMPOSTOR_TIME_SCALES,
 	NEUTRAL_REGION,
 	type ContentLocale,
-	type HideWordMode,
 	type ImpostorCategoryId,
 	type ImpostorOptions,
-	type ImpostorPreset,
 } from '@partydita/protocol';
+import { CATEGORY_ICONS, OTHER_CATEGORY } from '../icons';
+import type { en } from '../texts/en';
 
 /** One of the game's texts, by its key. */
 type TextKey = keyof typeof en;
@@ -26,99 +29,134 @@ type CategoryKey = Extract<TextKey, `category.${string}`>;
 /** A region's name: none takes a parameter. */
 type RegionKey = Extract<TextKey, `region.${string}`>;
 
-/** The presets, in the order the lobby offers them. */
-export const PRESETS = Object.keys(IMPOSTOR_PRESETS) as readonly ImpostorPreset[];
+/** About how long each pace plays, in minutes. */
+export const PACE_MINUTES: Readonly<Record<Pace, number>> = IMPOSTOR_PRESET_MINUTES;
 
-export const PRESET_NAMES = {
-	quick: 'lobby.quick',
-	normal: 'lobby.normal',
-	long: 'lobby.long',
-} as const satisfies Record<ImpostorPreset, TextKey>;
+/**
+ * What a pace sends: its rounds, with the words' region and the gamer categories as the room holds
+ * them, since a pace leaves those two alone. Every option it leaves out takes its default.
+ */
+export function paceChange(
+	pace: Pace,
+	held: ImpostorOptions | undefined,
+): Partial<ImpostorOptions> {
+	return {
+		...IMPOSTOR_PRESETS[pace],
+		...(held ? { region: held.region, gamer: held.gamer } : {}),
+	};
+}
 
-/** The preset whose every option the room's options hold, if any. */
-export function presetOf(options: ImpostorOptions): ImpostorPreset | undefined {
-	return PRESETS.find((preset) =>
-		Object.entries(IMPOSTOR_PRESETS[preset]).every(
-			([key, value]) => options[key as keyof ImpostorOptions] === value,
-		),
+/** The options a pace sets besides the rounds, which are the same for every pace. */
+const SET_BY_PACE = [
+	'category',
+	'laps',
+	'turnSec',
+	'discussionSec',
+	'voteSec',
+	'timeScale',
+	'hideWord',
+] as const satisfies readonly (keyof ImpostorOptions)[];
+
+/** The options a pace set besides the rounds, as the room held them after it. */
+export type PaceDefaults = Pick<ImpostorOptions, (typeof SET_BY_PACE)[number]>;
+
+/** What the room holds after a pace, besides its rounds, to tell "Custom" from it later. */
+export function paceDefaultsOf(options: ImpostorOptions): PaceDefaults {
+	return Object.fromEntries(SET_BY_PACE.map((key) => [key, options[key]])) as PaceDefaults;
+}
+
+/** A pace's defaults as this device kept them, or undefined for none or any that don't read. */
+export function readPaceDefaults(kept: string | undefined): PaceDefaults | undefined {
+	if (kept === undefined) return undefined;
+	try {
+		const read: unknown = JSON.parse(kept);
+		if (typeof read !== 'object' || read === null) return undefined;
+		const record = read as Record<string, unknown>;
+		return SET_BY_PACE.every((key) => key in record) ? (read as PaceDefaults) : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * The pace the room's options match, or null for "Custom": the one whose rounds they hold, so long
+ * as every other option a pace sets is as it was after the last pace this device set. Without one,
+ * as on another device or for everyone but the host, the rounds alone say it.
+ */
+export function paceOf(options: ImpostorOptions, defaults: PaceDefaults | undefined): Pace | null {
+	const pace = (Object.keys(IMPOSTOR_PRESETS) as Pace[]).find(
+		(each) => IMPOSTOR_PRESETS[each].rounds === options.rounds,
 	);
+	if (pace === undefined) return null;
+	return defaults === undefined || SET_BY_PACE.every((key) => options[key] === defaults[key])
+		? pace
+		: null;
 }
 
-/** The rounds a preset plays, or `IMPOSTOR_AUTO`. */
-export function presetRounds(preset: ImpostorPreset): number {
-	return IMPOSTOR_PRESETS[preset].rounds;
-}
+/** The categories in the order the production client lists them, after the mix. */
+export const CATEGORY_ORDER = [
+	'animals',
+	'fruits_vegetables',
+	'food',
+	'desserts',
+	'drinks',
+	'home_objects',
+	'kitchen',
+	'clothing',
+	'jobs',
+	'sports',
+	'city_places',
+	'nature',
+	'transport',
+	'instruments',
+	'school_office',
+	'toys_games',
+	'fantasy',
+	'technology',
+	'space',
+	'celebrations',
+	'sea_beach',
+	'video_games',
+	'retro_games',
+	'mobile_games',
+	'nintendo',
+	'game_characters',
+	'pokemon',
+	'minecraft',
+	'game_stuff',
+	'gamer_slang',
+	'gaming_gear',
+	'internet',
+	'apps',
+	'anime',
+	'anime_characters',
+	'superheroes',
+	'body',
+	'tools',
+	'dinosaurs',
+	'health',
+	'travel',
+	'roblox',
+	'fortnite',
+	'league_of_legends',
+	'among_us',
+	'zelda',
+	'halloween',
+	'cars',
+	'places',
+	'music',
+	'free_fire',
+	'clash_royale',
+	'valorant',
+	'gta',
+	'genshin',
+	'camping',
+	'farm',
+	'circus',
+] as const satisfies readonly ImpostorCategoryId[];
 
-export type CategoryPack = keyof typeof IMPOSTOR_CATEGORIES;
-
-/** The categories' packs, in the order the lobby lists them, each by its name. */
-export const CATEGORY_PACKS = {
-	general: 'option.packGeneral',
-	gamer: 'option.packGamer',
-	decks: 'option.packDecks',
-} as const satisfies Record<CategoryPack, TextKey>;
-
-const CATEGORY_NAMES = {
-	[IMPOSTOR_MIX]: 'category.mix',
-	animals: 'category.animals',
-	fruits_vegetables: 'category.fruits_vegetables',
-	food: 'category.food',
-	desserts: 'category.desserts',
-	drinks: 'category.drinks',
-	home_objects: 'category.home_objects',
-	kitchen: 'category.kitchen',
-	clothing: 'category.clothing',
-	jobs: 'category.jobs',
-	sports: 'category.sports',
-	city_places: 'category.city_places',
-	nature: 'category.nature',
-	transport: 'category.transport',
-	instruments: 'category.instruments',
-	school_office: 'category.school_office',
-	toys_games: 'category.toys_games',
-	fantasy: 'category.fantasy',
-	technology: 'category.technology',
-	space: 'category.space',
-	celebrations: 'category.celebrations',
-	sea_beach: 'category.sea_beach',
-	body: 'category.body',
-	tools: 'category.tools',
-	dinosaurs: 'category.dinosaurs',
-	health: 'category.health',
-	travel: 'category.travel',
-	halloween: 'category.halloween',
-	cars: 'category.cars',
-	places: 'category.places',
-	music: 'category.music',
-	camping: 'category.camping',
-	farm: 'category.farm',
-	circus: 'category.circus',
-	video_games: 'category.video_games',
-	retro_games: 'category.retro_games',
-	mobile_games: 'category.mobile_games',
-	nintendo: 'category.nintendo',
-	game_characters: 'category.game_characters',
-	pokemon: 'category.pokemon',
-	minecraft: 'category.minecraft',
-	game_stuff: 'category.game_stuff',
-	gamer_slang: 'category.gamer_slang',
-	gaming_gear: 'category.gaming_gear',
-	internet: 'category.internet',
-	apps: 'category.apps',
-	anime: 'category.anime',
-	anime_characters: 'category.anime_characters',
-	superheroes: 'category.superheroes',
-	roblox: 'category.roblox',
-	fortnite: 'category.fortnite',
-	league_of_legends: 'category.league_of_legends',
-	among_us: 'category.among_us',
-	zelda: 'category.zelda',
-	free_fire: 'category.free_fire',
-	clash_royale: 'category.clash_royale',
-	valorant: 'category.valorant',
-	gta: 'category.gta',
-	genshin: 'category.genshin',
-} as const satisfies Record<ImpostorCategoryId | typeof IMPOSTOR_MIX, TextKey>;
+/** Every category the host may pick, the mix first. */
+export const CATEGORY_CHOICES: readonly string[] = [IMPOSTOR_MIX, ...CATEGORY_ORDER];
 
 /**
  * A category's name in the player's language, from the game's own keys: the room's view names it
@@ -126,10 +164,19 @@ const CATEGORY_NAMES = {
  * server's, is "another category".
  */
 export function categoryName(id: string): CategoryKey {
-	// Only its own keys: a `constructor` category mustn't find Object's.
-	return Object.prototype.hasOwnProperty.call(CATEGORY_NAMES, id)
-		? CATEGORY_NAMES[id as keyof typeof CATEGORY_NAMES]
-		: 'category.other';
+	return isCategory(id) ? (`category.${id}` satisfies CategoryKey) : 'category.other';
+}
+
+/** Whether `id` is one of the categories this app knows, the mix included. */
+function isCategory(id: string): id is ImpostorCategoryId | typeof IMPOSTOR_MIX {
+	return (CATEGORY_CHOICES as readonly string[]).includes(id);
+}
+
+/** A category's icon, as the production client draws it, by its id. */
+export function categoryIcon(id: string): IconShape {
+	return Object.prototype.hasOwnProperty.call(CATEGORY_ICONS, id)
+		? CATEGORY_ICONS[id as ImpostorCategoryId]
+		: OTHER_CATEGORY;
 }
 
 const REGION_NAMES: Readonly<Record<string, RegionKey>> = {
@@ -171,49 +218,40 @@ export function regionName(region: string, locale: ContentLocale): RegionKey {
 		: 'region.other';
 }
 
-export const HIDE_WORD_NAMES = {
-	auto: 'option.hideAuto',
-	on: 'option.hideOn',
-	off: 'option.hideOff',
-} as const satisfies Record<HideWordMode, TextKey>;
-
-/** Whole numbers from a range's `min` up by `step`, and its `max`. */
-function steps({ min, max }: { readonly min: number; readonly max: number }, step: number) {
-	const values: number[] = [];
-	for (let value = min; value < max; value += step) values.push(value);
-	values.push(max);
-	return values;
-}
-
-// Seconds go by tens, few enough to fit a phone's line or two.
-const SECONDS_STEP = 10;
-
+/** Every count of rounds the host may step through: the server's own pick first. */
 export const ROUND_CHOICES: readonly number[] = [
 	IMPOSTOR_AUTO,
-	...steps(IMPOSTOR_RANGES.rounds, 1),
+	...Array.from(
+		{ length: IMPOSTOR_RANGES.rounds.max - IMPOSTOR_RANGES.rounds.min + 1 },
+		(_, i) => IMPOSTOR_RANGES.rounds.min + i,
+	),
 ];
-export const LAP_CHOICES: readonly number[] = [IMPOSTOR_AUTO, ...steps(IMPOSTOR_RANGES.laps, 1)];
-export const TURN_CHOICES: readonly number[] = [
-	IMPOSTOR_AUTO,
-	...steps(IMPOSTOR_RANGES.turnSec, SECONDS_STEP),
-];
-export const VOTE_CHOICES: readonly number[] = steps(IMPOSTOR_RANGES.voteSec, SECONDS_STEP);
+
 export const DISCUSSION_CHOICES: readonly number[] = IMPOSTOR_DISCUSSION_SECONDS;
+
+/** The vote's lengths the production client offers, each within the range the room takes. */
+export const VOTE_CHOICES: readonly number[] = [20, 30, 45, 60].filter(
+	(seconds) => seconds >= IMPOSTOR_RANGES.voteSec.min && seconds <= IMPOSTOR_RANGES.voteSec.max,
+);
+
 export const SCALE_CHOICES: readonly number[] = IMPOSTOR_TIME_SCALES;
 
-/** Each pack's categories, by their ids. */
-export const PACK_CATEGORIES: Readonly<Record<CategoryPack, readonly string[]>> =
-	IMPOSTOR_CATEGORIES;
+/** Each scale of the timers by its name: normal, half as long again, or twice as long. */
+export const SCALE_NAMES: Readonly<
+	Record<number, 'option.timersNormal' | 'option.timersHalf' | 'option.timersDouble'>
+> = {
+	1: 'option.timersNormal',
+	1.5: 'option.timersHalf',
+	2: 'option.timersDouble',
+};
 
 /**
- * The choices, with the value the room holds among them, in order, when it isn't one of them: a
- * default between two steps, or one a newer server takes, still shows as picked.
+ * The choices, with the value the room holds among them, at the end, when it isn't one of them: one
+ * a newer server takes, as a category, still shows as picked.
  */
-export function withHeld<Value extends string | number>(
+export function withHeld<Value>(
 	choices: readonly Value[],
 	held: Value | undefined,
 ): readonly Value[] {
-	if (held === undefined || choices.includes(held)) return choices;
-	if (typeof held === 'string') return [...choices, held];
-	return [...choices, held].sort((a, b) => (a as number) - (b as number));
+	return held === undefined || choices.includes(held) ? choices : [...choices, held];
 }

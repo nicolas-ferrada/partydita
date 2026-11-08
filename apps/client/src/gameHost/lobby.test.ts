@@ -12,7 +12,7 @@ import {
 import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-kit';
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { lobbyLauncher, lobbySnapshot } from './lobby';
+import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
 import { gameAt, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
@@ -135,12 +135,18 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	const registry = registryWith(() => loads(quiz.module));
 	const game = gameAt(registry, 'trivia') as ListedGame;
 	const stay = fakeStay();
-	const launch = lobbyLauncher({ locale: () => locale, report: (error) => reported.push(error) });
+	const back = lobbyBack();
+	const launch = lobbyLauncher({
+		locale: () => locale,
+		report: (error) => reported.push(error),
+		back,
+	});
 	return {
 		quiz,
 		game,
 		stay,
 		reported,
+		back,
 		launched: launch(game, stay.connection),
 		setLocale: (next: Locale) => (locale = next),
 	};
@@ -196,10 +202,14 @@ describe('a game’s lobby where it’s launched from', () => {
 		await settled();
 		const { t, kit } = quiz.lobbies[0]?.context ?? expect.unreachable();
 		expect(t('waiting', { name: 'Sol' })).toBe('Waiting for Sol');
-		expect(kit('lobby.players')).toBe(translator('en')('lobby.players'));
+		expect(kit('lobby.players', { count: 2 })).toBe(
+			translator('en')('lobby.players', { count: 2 }),
+		);
 		setLocale('es');
 		expect(t('title')).toBe('[es] Trivia night');
-		expect(kit('lobby.players')).toBe(translator('es')('lobby.players'));
+		expect(kit('lobby.players', { count: 2 })).toBe(
+			translator('es')('lobby.players', { count: 2 }),
+		);
 	});
 
 	it('sends its actions to the room, and gives it how they went', async () => {
@@ -260,5 +270,22 @@ describe('a game’s lobby where it’s launched from', () => {
 		await settled();
 		expect(launched.state).toBe('failed');
 		expect(reported).toEqual([new Error('broken')]);
+	});
+});
+
+describe('Back in a game’s lobby', () => {
+	it('goes to the last layer of the lobby that claimed it, until it gives it up', async () => {
+		const { quiz, launched, back } = setUp();
+		launched.attach(target());
+		await settled();
+		const { claimBack } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		expect(back.back()).toBe(false);
+		const taken: string[] = [];
+		const giveUp = claimBack(() => taken.push('rules'));
+		claimBack(() => taken.push('menu'))();
+		expect(back.back()).toBe(true);
+		expect(taken).toEqual(['rules']);
+		giveUp();
+		expect(back.back()).toBe(false);
 	});
 });

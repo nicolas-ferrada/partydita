@@ -1,12 +1,13 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. The word is "apple", and only a civilian's private view has it until the round's result.
-import type {
-	GameContext,
-	GameSeat,
-	GameSnapshot,
-	GameTranslate,
-	KitTranslate,
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+	type KitTranslate,
 } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type ImpostorClue, type ImpostorPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
@@ -192,6 +193,7 @@ export function snapshotOf(
 		host,
 		watching,
 		live,
+		started: false,
 	};
 }
 
@@ -238,5 +240,6 @@ export function contextOf(
 		},
 		claimBack: () => () => {},
 		sound: { load() {}, play() {} },
+		memory: FORGETFUL,
 	};
 }

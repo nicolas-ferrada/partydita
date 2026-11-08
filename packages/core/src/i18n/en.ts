@@ -319,7 +319,7 @@ export const en = {
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
 	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.
-	'lobby.players': 'Players',
+	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
 	'lobby.notHost': 'Only the host can do that.',
@@ -353,20 +353,36 @@ export const en = {
 	// The end-of-round moment over a game's screen: what a tap on it, A, Enter, B or Escape do.
 	'moment.skip': 'Skip',
 
-	// The scoreboard every game shows, from game-kit: everyone's totals in order, the round's points
-	// beside them, who's who, and the button that opens it during a game. A place and the points are
-	// said in words to screen readers, beside the numbers on screen.
-	'scoreboard.title': 'Scores',
-	'scoreboard.show': 'Scores',
-	'scoreboard.hide': 'Hide scores',
-	'scoreboard.place': 'Place {place}',
-	'scoreboard.tied': 'Tied for place {place}',
-	'scoreboard.total': 'Total: {points}',
-	'scoreboard.plus': '+{points}',
-	'scoreboard.round': 'This round: +{points}',
-	'scoreboard.you': 'You',
-	'scoreboard.winner': 'Wins',
-	'scoreboard.away': 'Away',
+	// The pieces every game shows, from game-kit, as the production client's games say them: the
+	// header's timer and points, everyone's points, the rules, the banner while the room opens again,
+	// and a lobby's pace, words' language, options and start.
+	'kit.reconnecting': 'Reconnecting…',
+	'kit.seconds': '{seconds} s',
+	'kit.secondsLeft': '{seconds} seconds left',
+	'kit.scores': 'Points',
+	'kit.point': '1 point',
+	'kit.points': '{count} points',
+	'kit.gained': '+{points}',
+	'kit.you': '{name} (you)',
+	'kit.away': '{name} · away',
+	'kit.rules': 'How to play',
+	'kit.rulesClose': 'Got it',
+	'kit.pace': 'Pace',
+	'kit.quick': 'Quick',
+	'kit.normal': 'Normal',
+	'kit.long': 'Long',
+	'kit.minutes': '~{minutes} min',
+	'kit.custom': 'Custom',
+	'kit.paceIs': '{pace} · {length}',
+	'kit.gameLanguage': 'Game language',
+	'kit.gameInEs': 'Game in Spanish',
+	'kit.gameInEn': 'Game in English',
+	'kit.advanced': 'Advanced options',
+	'kit.less': 'Fewer',
+	'kit.more': 'More',
+	'kit.start': 'Start',
+	'kit.waitHost': 'Waiting for {name} to start',
+	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',
 

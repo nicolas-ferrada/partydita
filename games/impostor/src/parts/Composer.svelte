@@ -1,14 +1,18 @@
 <script lang="ts">
-	// The player's clue, on their turn: the field, what it answers and the button that sends it, kept
-	// in sight while the phone's keyboard is open. What they type goes out as a draft as they type,
-	// so that the last one counts if time runs out, and again as the room comes back. Enter sends the
-	// clue too. One per turn: the next turn starts with an empty field.
-	import { Button } from '@partydita/game-kit';
-	import { impostorDraftClue } from '@partydita/protocol';
-	import { untrack, type Snippet } from 'svelte';
+	// The player's clue, on their turn, as the production client's: "Your turn! Give a clue", the
+	// first time a tip over the field, the field and "Send", and under them that it goes by itself
+	// as time runs out, kept in sight while the phone's keyboard is open. What they type goes out as a
+	// draft as they type, so that the last one counts if time runs out, and again as the room comes
+	// back, and one too long even for a draft says so under the field. Enter sends the clue too. A
+	// refused clue gives the field the focus back, its words selected to fix. One per turn: the next
+	// turn starts with an empty field.
+	import { GameButton, takeTip, Tip } from '@partydita/game-kit';
+	import { IMPOSTOR_CLUE_WORDS, impostorDraftClue } from '@partydita/protocol';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { createClueDraft } from '../draft';
 	import { followKeyboard } from '../keyboard';
 	import type { Play } from '../play';
+	import { sayRefusal } from '../refusals';
 
 	let {
 		round,
@@ -17,6 +21,7 @@
 		deadline,
 		live,
 		sending,
+		refused,
 		play,
 		onsend,
 		children,
@@ -31,6 +36,8 @@
 		live: boolean;
 		/** The clue is on its way. */
 		sending: boolean;
+		/** The room's last refusal of the clue, a new one each time, or undefined. */
+		refused: object | undefined;
 		play: Play;
 		onsend: (text: string) => void;
 		/** What the room said of the clue, under the field. */
@@ -39,8 +46,14 @@
 
 	const id = $props.id();
 	let text = $state('');
-	// The last draft was too long even for one: said under the field before the clue is sent.
+	// The words of the clue the player last sent, to select them again where it's refused.
+	let sent = '';
+	// The player wrote in the field: the tip goes.
+	let wrote = $state(false);
+	// The last draft was too long even for one: said under the field before the clue is sent, as a
+	// refusal of it would be, since a draft too long won't count as the clue when time runs out.
 	let tooLong = $state(false);
+	let input: HTMLInputElement | undefined;
 
 	const draft = untrack(() =>
 		createClueDraft({
@@ -58,10 +71,21 @@
 
 	$effect(() => () => draft.stop());
 
+	// A refused clue: back in the field to fix it, its words selected if they're still the ones sent.
+	$effect(() => {
+		if (refused === undefined) return;
+		void tick().then(() => {
+			input?.focus();
+			if (input && text === sent) input.select();
+		});
+	});
+
 	const blank = $derived(text.trim() === '');
 
 	const send = (): void => {
-		if (live && !sending && !blank) onsend(text);
+		if (!live || sending || blank) return;
+		sent = text;
+		onsend(text);
 	};
 
 	// Enter sends it, as the phone keyboard's own key does, but not while a word is being composed.
@@ -73,33 +97,46 @@
 
 	// Where a mouse and a keyboard are at hand, the field is ready to type in as the turn comes. A
 	// phone's keyboard opens only on a tap of the player's own.
-	const ready = (input: HTMLInputElement): void => {
-		if (input.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches) input.focus();
+	const ready = (field: HTMLInputElement): (() => void) => {
+		input = field;
+		if (field.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches) field.focus();
+		return () => (input = undefined);
 	};
 </script>
 
 <div class="composer" {@attach followKeyboard}>
 	<label class="prompt" for="{id}-clue">{play.t('clues.yourTurn')}</label>
+	<Tip
+		text={play.t('tip.clue')}
+		when
+		done={wrote || sending}
+		hold={8_000}
+		take={() => takeTip(play.memory, 'clue')}
+	/>
 	<div class="row">
 		<input
 			id="{id}-clue"
 			type="text"
 			value={text}
-			placeholder={play.t('clues.field')}
+			placeholder={play.t('clues.field', { words: IMPOSTOR_CLUE_WORDS })}
 			autocomplete="off"
 			enterkeyhint="send"
 			onkeydown={onkey}
 			oninput={(event) => {
 				text = event.currentTarget.value;
+				wrote = true;
 				draft.type(text);
 			}}
 			{@attach ready}
 		/>
-		<Button disabled={!live || sending || blank} onclick={send}>
-			{play.t(sending ? 'clues.sending' : 'clues.send')}
-		</Button>
+		<GameButton narrow disabled={!live || sending} onclick={send}>
+			{play.t('clues.send')}
+		</GameButton>
 	</div>
-	<p class="hint">{play.t(tooLong ? 'refused.clueTooLong' : 'clues.hint')}</p>
+	<p class="auto">{play.t('clues.autoSend')}</p>
+	{#if tooLong && refused === undefined}
+		<p class="long" role="status">{sayRefusal(play.t, 'refused.clueTooLong')}</p>
+	{/if}
 	<div class="said">{@render children?.()}</div>
 </div>
 
@@ -108,10 +145,6 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		padding: 12px;
-		border-radius: 16px;
-		background: #2d2266;
 		/* Scrolled into view with the room it needs above the keyboard. */
 		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
 	}
@@ -131,15 +164,19 @@
 		gap: 4px 12px;
 		padding: 6px 12px;
 		border-radius: 16px 16px 0 0;
+		background: var(--kit-bottom);
 		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+	}
+
+	.composer:global([data-keyboard]) .prompt,
+	.composer:global([data-keyboard]) .auto,
+	.composer:global([data-keyboard]) :global(.tip) {
+		display: none;
 	}
 
 	.composer:global([data-keyboard]) .row {
 		flex: 1 1 260px;
-	}
-
-	.composer:global([data-keyboard]) .hint {
-		display: none;
+		margin: 0;
 	}
 
 	.composer:global([data-keyboard]) .said {
@@ -147,38 +184,51 @@
 	}
 
 	.prompt {
-		font-weight: 700;
-		color: #ffd166;
+		font-size: 17px;
+		font-weight: 800;
 	}
 
 	.row {
 		display: flex;
+		align-items: center;
 		gap: 8px;
+		margin-top: 8px;
 	}
 
 	input {
 		box-sizing: border-box;
 		flex: 1;
 		min-width: 0;
-		min-height: 44px;
-		padding: 0 14px;
-		border: 2px solid rgb(255 255 255 / 40%);
-		border-radius: 12px;
-		background: #fff;
-		color: #1d1440;
+		height: 56px;
+		padding: 0 16px;
+		border: 0;
+		border-radius: 16px;
+		background: rgb(255 255 255 / 10%);
+		color: #fff;
 		/* 16px or more, so that iOS doesn't zoom the page in as the field takes the focus. */
 		font: inherit;
-		font-size: 1rem;
+		font-size: 16px;
+		letter-spacing: 0.5px;
+	}
+
+	input::placeholder {
+		color: var(--kit-on-surface-variant);
+		opacity: 1;
 	}
 
 	input:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: 2px solid var(--kit-pink);
+		outline-offset: -2px;
 	}
 
-	.hint {
-		margin: 0;
-		font-size: 0.875rem;
-		opacity: 0.8;
+	.long {
+		margin: 8px 0 0;
+		color: var(--kit-yellow);
+	}
+
+	.auto {
+		margin: 4px 0 0;
+		color: rgb(255 255 255 / 70%);
+		font-size: 12px;
 	}
 </style>

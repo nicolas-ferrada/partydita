@@ -1,150 +1,142 @@
 <script lang="ts">
-	// The vote, secret, for who the impostor is, and the runoff among the tied: the player's vote
-	// shows as theirs, and changes on another tap until the phase closes. Who has voted shows, never
-	// for whom. The impostor votes too.
+	// The vote, secret, for who the impostor is, and the runoff among the tied, as the production
+	// client's: a big choice for each player the player may vote for, in the room's order, with their
+	// clues under the name, the player's pick in pink with a check. A tap votes, and drops its sound,
+	// at once, until the room says otherwise: a change it refused, or that got no answer, shows the
+	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
+	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
+	// vote for.
+	import { Choice, takeTip, Tip } from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import { ballotOf } from '../ballot';
-	import { lineUp } from '../lineUp';
-	import Card from '../parts/Card.svelte';
-	import Pick from '../parts/Pick.svelte';
-	import Seat from '../parts/Seat.svelte';
-	import Turns from '../parts/Turns.svelte';
+	import type { AskNote } from '../asks';
+	import { ballotOf, shownVote, type VoteTap } from '../ballot';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
+	import { cluesLine, namesList } from '../words';
 
 	let {
 		view,
 		screen,
 		play,
-		atTable,
-		sending,
+		said,
+		heard,
 		note,
 	}: {
 		view: ImpostorPhaseViews['vote'];
 		screen: Screen;
 		play: Play;
-		/** Who the strip shows at the table, from left to right, while it shows. */
-		atTable: readonly string[];
-		/** A vote is on its way. */
-		sending: boolean;
+		/** What the room said of the player's last action that didn't go through. */
+		said: AskNote | undefined;
+		/** The player's private view as it came, to tell a newer one. */
+		heard: unknown;
 		note: Snippet;
 	} = $props();
 
-	const choices = $derived(lineUp(ballotOf(view, screen.you), atTable));
-	// The private view's vote can be the first ballot's for a moment, as a runoff opens.
-	const mine = $derived(
-		screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null,
+	const choices = $derived(ballotOf(view, screen.you));
+	const ballot = $derived(`${view.round}:${view.runoff}`);
+	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
+	let tapped = $state.raw<VoteTap | null>(null);
+	const picked = $derived(
+		shownVote(tapped, {
+			ballot,
+			heard,
+			failed: said?.ask === 'vote',
+			server: screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null,
+		}),
 	);
-	// The one tapped last, while its vote is on its way.
-	let tapped = $state<string | null>(null);
-	const voted = $derived(view.voted.filter((id) => view.players.includes(id)));
 
 	const vote = (id: string): void => {
 		play.sound.play('vote');
-		tapped = id;
+		tapped = { id, ballot, heard };
 		play.send('vote', impostorCastVote(view.round, id));
 	};
 </script>
 
 <div class="phase">
-	<h2>{play.t(view.runoff ? 'vote.runoffTitle' : 'vote.title')}</h2>
-	<p class="hint">{play.t(screen.watching ? 'vote.watching' : 'vote.hint')}</p>
-	<ul class="players">
-		{#each choices as id (id)}
-			<li>
-				<Pick
-					{id}
-					{play}
-					pressed={mine === id}
-					sending={sending && tapped === id}
-					onpick={screen.watching ? undefined : () => vote(id)}
-					disabled={!screen.live}
-				>
-					{#if mine === id}
-						<span class="yours">{play.t('vote.yours')}</span>
-					{/if}
-				</Pick>
-			</li>
-		{/each}
-	</ul>
-	{@render note()}
-	<p class="count">{play.t('vote.count', { voted: voted.length, total: view.players.length })}</p>
-	<ul class="voted">
-		{#each view.players as id (id)}
-			<li class={{ done: voted.includes(id) }}>
-				<Seat {id} {play} size={24} />
-				{#if voted.includes(id)}
-					<span class="tag">{play.t('vote.voted')}</span>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-	{#if !screen.watching}
-		<Card card={screen.card} hideWord={view.options.hideWord} {play} small />
+	<h3 class="title">{play.t('vote.title')}</h3>
+	{#if view.runoff}
+		<p class="muted">
+			{play.t('vote.runoff', {
+				names: namesList(
+					view.candidates.map((id) => play.nameOf(id)),
+					play.t('and'),
+				),
+			})}
+		</p>
 	{/if}
-	<Turns {view} now={null} {play} />
+	<Tip
+		text={play.t('tip.vote')}
+		when={!screen.watching}
+		done={picked !== null}
+		hold={7_000}
+		take={() => takeTip(play.memory, 'vote')}
+	/>
+	{#if screen.watching}
+		<p class="watching">{play.t('watching')}</p>
+	{:else}
+		<ul class="choices">
+			{#each choices as id (id)}
+				<li>
+					<Choice
+						seat={play.seatOf(id)}
+						name={play.nameOf(id)}
+						detail={cluesLine(view, id, play.t('noClue'))}
+						picked={picked === id}
+						disabled={!screen.live}
+						onpick={() => vote(id)}
+					/>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{@render note()}
+	<p class="muted center count">
+		{play.t('vote.count', { voted: view.voted.length, total: view.players.length })}
+	</p>
+	{#if !screen.watching}
+		<p class="muted center">{play.t('vote.changeable')}</p>
+	{/if}
 </div>
 
 <style>
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
 	}
 
-	h2 {
-		margin: 0;
-		font-size: 1.25rem;
-	}
-
-	p {
+	p,
+	h3 {
 		margin: 0;
 	}
 
-	.hint,
-	.count {
-		font-size: 0.9375rem;
-		opacity: 0.85;
+	.title {
+		font-size: 18px;
+		font-weight: 800;
 	}
 
-	.players {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	.muted {
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.center {
+		text-align: center;
+	}
+
+	.watching {
+		margin-top: 10px;
+	}
+
+	.choices {
+		display: flex;
+		flex-direction: column;
 		gap: 8px;
-		margin: 0;
+		margin: 10px 0 8px;
 		padding: 0;
 		list-style: none;
 	}
 
-	.yours {
-		font-size: 0.8125rem;
-		font-weight: 700;
-		color: #ffd166;
-	}
-
-	.voted {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px 14px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.voted li {
-		display: flex;
-		align-items: center;
-		gap: 6px;
-		opacity: 0.6;
-	}
-
-	.voted li.done {
-		opacity: 1;
-	}
-
-	.tag {
-		font-size: 0.8125rem;
-		color: #06d6a0;
+	.count {
+		margin-top: 6px;
 	}
 </style>

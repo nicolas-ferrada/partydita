@@ -3,7 +3,7 @@ import type { ImpostorPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, CLUES, DANI, PRIVATE, snapshotOf, VIEWS, ZOE } from './fixtures';
 import { screenOf, type Screen } from './screen';
-import { IMPOSTOR_SOUNDS, impostorSounds, soundsBetween, waitsOnYou } from './sounds';
+import { IMPOSTOR_SOUNDS, impostorSounds, soundsBetween, verdictOf, waitsOnYou } from './sounds';
 
 /** Beto's screen in `phase`, unless told otherwise, with the view changed by `change`. */
 const screenIn = (
@@ -54,8 +54,13 @@ describe('soundsBetween', () => {
 		expect(between(screenIn('vote_result'), runoff)).toEqual(['reveal']);
 	});
 
-	it('drops the votes as their result comes, with no verdict on a tie', () => {
+	it('drops the votes as their result comes, and holds the verdict back for its suspense', () => {
 		expect(between(screenIn('vote'), screenIn('vote_result'))).toEqual(['vote']);
+		const view = VIEWS.vote_result as { reveal: object };
+		const caught = { accusedId: DANI, tiedIds: [], accusedIsImpostor: true };
+		expect(
+			between(screenIn('vote'), screenIn('vote_result', { reveal: { ...view.reveal, ...caught } })),
+		).toEqual(['vote']);
 	});
 
 	describe('the verdict', () => {
@@ -63,28 +68,28 @@ describe('soundsBetween', () => {
 		const innocent = { accusedId: DANI, tiedIds: [], accusedIsImpostor: false };
 		const result = (reveal: object, own: unknown, you = BETO) => {
 			const view = VIEWS.vote_result as { reveal: object };
-			return between(
-				screenIn('vote', {}, { own, you }),
+			return verdictOf(
 				screenIn('vote_result', { reveal: { ...view.reveal, ...reveal } }, { own, you }),
 			);
 		};
 
 		it('is right for a civilian when the impostor is caught, and wrong when an innocent is', () => {
-			expect(result(caught, PRIVATE.civilian())).toEqual(['vote', 'correct']);
-			expect(result(innocent, PRIVATE.civilian())).toEqual(['vote', 'wrong']);
+			expect(result(caught, PRIVATE.civilian())).toEqual(['correct']);
+			expect(result(innocent, PRIVATE.civilian())).toEqual(['wrong']);
 		});
 
 		it('is wrong for the impostor when caught, and right when an innocent is voted out', () => {
-			expect(result(caught, PRIVATE.impostor())).toEqual(['vote', 'wrong']);
-			expect(result(innocent, PRIVATE.impostor())).toEqual(['vote', 'correct']);
+			expect(result(caught, PRIVATE.impostor())).toEqual(['wrong']);
+			expect(result(innocent, PRIVATE.impostor())).toEqual(['correct']);
 		});
 
 		it("is the civilians' for one who watches", () => {
-			expect(result(caught, PRIVATE.spectator(), ZOE)).toEqual(['vote', 'correct']);
+			expect(result(caught, PRIVATE.spectator(), ZOE)).toEqual(['correct']);
 		});
 
 		it("is none while the view doesn't say whether they were the impostor", () => {
-			expect(result({ ...caught, accusedIsImpostor: null }, PRIVATE.civilian())).toEqual(['vote']);
+			expect(result({ ...caught, accusedIsImpostor: null }, PRIVATE.civilian())).toEqual([]);
+			expect(verdictOf(screenIn('vote'))).toEqual([]);
 		});
 	});
 
@@ -185,5 +190,24 @@ describe('impostorSounds', () => {
 		const quiet = impostorSounds(other.sound, { now: () => now });
 		for (now = 50_000; now <= 61_000; now += 250) quiet.tick(theirs);
 		expect(other.names()).toEqual([]);
+	});
+});
+
+describe('impostorSounds: the verdict', () => {
+	it('plays the verdict’s sound for the player’s side as it shows, and nothing on a tie', () => {
+		const { sound, played } = fakeSound();
+		const sounds = impostorSounds(sound, { now: () => 0 });
+		const view = VIEWS.vote_result as { reveal: object };
+		const caught = { accusedId: DANI, tiedIds: [], accusedIsImpostor: true };
+		sounds.verdict(
+			screenIn(
+				'vote_result',
+				{ reveal: { ...view.reveal, ...caught } },
+				{ own: PRIVATE.civilian() },
+			),
+		);
+		expect(played).toEqual([SOUND_FILES.correct]);
+		sounds.verdict(screenIn('vote_result'));
+		expect(played).toEqual([SOUND_FILES.correct]);
 	});
 });

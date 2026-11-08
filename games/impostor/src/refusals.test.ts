@@ -2,6 +2,7 @@ import {
 	ACTION_ERROR_CODES,
 	END_GAME_ERROR_CODES,
 	IMPOSTOR_CLUE_ERROR_CODES,
+	IMPOSTOR_CLUE_WORDS,
 	IMPOSTOR_DRAFT_ERROR_CODES,
 	IMPOSTOR_GUESS_ERROR_CODES,
 	IMPOSTOR_HOST_ERROR_CODES,
@@ -10,7 +11,8 @@ import {
 	STALE_ERROR_CODES,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { isStale, refusalOf } from './refusals';
+import { englishOf } from './fixtures';
+import { isStale, refusalOf, sayRefusal } from './refusals';
 import { en } from './texts/en';
 
 // Codes none of the game's actions is refused with for a reason the player can act on: the room's
@@ -47,5 +49,16 @@ describe('isStale', () => {
 	it('tells the codes that say an action came too late', () => {
 		for (const code of STALE_ERROR_CODES) expect(isStale(code)).toBe(true);
 		expect(isStale('wrong_phase')).toBe(false);
+	});
+});
+
+describe('sayRefusal', () => {
+	const t = englishOf(en);
+
+	it('says a clue too long with the words a clue takes, as the contract says them', () => {
+		expect(sayRefusal(t, 'refused.clueTooLong')).toBe(
+			`Too long: ${IMPOSTOR_CLUE_WORDS} words at most.`,
+		);
+		expect(sayRefusal(t, 'refused.clueRepeated')).toBe(en['refused.clueRepeated']);
 	});
 });

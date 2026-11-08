@@ -1,0 +1,61 @@
+<script lang="ts">
+	// A beat: what it holds grows a little and back as it shows, and again each time `trigger`
+	// changes, as a timer's last seconds, a verdict or the impostor's name do in the production
+	// client. Never with less motion.
+	import type { Snippet } from 'svelte';
+
+	let {
+		trigger,
+		to = 1.15,
+		duration = 420,
+		inline = false,
+		children,
+	}: {
+		/** Each new value beats once. */
+		trigger: unknown;
+		/** How big it grows, at the beat's middle. */
+		to?: number;
+		/** In milliseconds. */
+		duration?: number;
+		/** It sits in a line of text, as wide as what it holds. */
+		inline?: boolean;
+		children: Snippet;
+	} = $props();
+</script>
+
+{#key trigger}
+	<div class={{ pop: true, inline }} style:--to={to} style:--duration="{duration}ms">
+		{@render children()}
+	</div>
+{/key}
+
+<style>
+	.inline {
+		display: inline-block;
+	}
+
+	/* Up and back as a sine's half turn, each half easing as it goes. */
+	.pop {
+		animation: pop var(--duration) both;
+	}
+
+	@keyframes pop {
+		0% {
+			transform: scale(1);
+			animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+		}
+		50% {
+			transform: scale(var(--to));
+			animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.pop {
+			animation: none;
+		}
+	}
+</style>

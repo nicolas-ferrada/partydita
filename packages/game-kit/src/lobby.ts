@@ -1,9 +1,11 @@
 // What a game's lobby gets from the app wherever the game is launched from: the room's lobby as far
-// as the lobby needs it, the room's actions, its texts and game-kit's. All of it is injected: a
-// lobby looks nothing up, and never knows where it shows, a table in the plaza or anywhere else.
+// as the lobby needs it, the room's actions, its texts and game-kit's, what the game keeps on the
+// device, and Back while a layer of its own shows. All of it is injected: a lobby looks nothing up, and never knows where it shows, a table
+// in the plaza or anywhere else.
 import type { ActionOutcome } from '@partydita/core';
 import type { Action, ContentLocale } from '@partydita/protocol';
 import type { Readable } from './context';
+import type { GameMemory } from './memory';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** One of the room's members, as a lobby lists them. */
@@ -63,6 +65,14 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	readonly t: GameTranslate<English>;
 	/** The texts of game-kit's own pieces, such as the lobby's, for the game to hand to them. */
 	readonly kit: KitTranslate;
+	/** What the game keeps on this device, the same as while it runs, such as the pace last set. */
+	readonly memory: GameMemory;
+	/**
+	 * Lets a layer of the lobby's own, such as its rules over it, take Back (Escape, a controller's B)
+	 * while it shows, rather than take the player away from where the lobby shows. Returns the
+	 * function that gives it up, which the layer calls as it closes.
+	 */
+	claimBack(onBack: () => void): () => void;
 }
 
 /** A game's lobby mounted in the app. */

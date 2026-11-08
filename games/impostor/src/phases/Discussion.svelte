@@ -1,8 +1,9 @@
 <script lang="ts">
-	// The discussion, when the options have one: the players talk it over, each points at who they
-	// suspect for everyone to see, and says they're ready to vote. The clues stay in sight. The host
-	// may open the vote early, asked first.
-	import { Button } from '@partydita/game-kit';
+	// The discussion, when the options have one, as the production client's: the player's card, a big
+	// countdown to the vote, and every player in the room's order with their clues, whom the player
+	// points at in pink, and how many point at each, never who. A tap points, and a tap on the same
+	// one takes it back. "Ready to vote" says how many are; the host may open the vote at once.
+	import { BigCountdown, GameButton } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
 		impostorReadyToVote,
@@ -10,12 +11,9 @@
 		type ImpostorPhaseViews,
 	} from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import { suspectedBy } from '../ballot';
-	import { lineUp } from '../lineUp';
-	import Card from '../parts/Card.svelte';
-	import Confirm from '../parts/Confirm.svelte';
-	import Pick from '../parts/Pick.svelte';
-	import Turns from '../parts/Turns.svelte';
+	import { suspectOf, suspicionsOn } from '../ballot';
+	import ClueRow from '../parts/ClueRow.svelte';
+	import SecretCard from '../parts/SecretCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -23,29 +21,20 @@
 		view,
 		screen,
 		play,
-		atTable,
 		waiting,
 		note,
 	}: {
 		view: ImpostorPhaseViews['discussion'];
 		screen: Screen;
 		play: Play;
-		/** Who the strip shows at the table, from left to right, while it shows. */
-		atTable: readonly string[];
 		/** A mark or "Ready to vote" is on its way. */
 		waiting: { readonly mark: boolean; readonly ready: boolean };
 		note: Snippet;
 	} = $props();
 
-	const players = $derived(lineUp(view.players, atTable));
-	const by = $derived(suspectedBy(view));
-	const marked = $derived(
-		Object.prototype.hasOwnProperty.call(view.suspicions, screen.you)
-			? (view.suspicions[screen.you] ?? null)
-			: null,
-	);
+	const counts = $derived(suspicionsOn(view));
+	const marked = $derived(suspectOf(view, screen.you));
 	const ready = $derived(view.ready.includes(screen.you));
-	const names = (ids: readonly string[]): string => ids.map((id) => play.nameOf(id)).join(', ');
 
 	const mark = (id: string): void => {
 		play.send('mark', impostorMarkSuspect(view.round, marked === id ? null : id));
@@ -53,61 +42,54 @@
 </script>
 
 <div class="phase">
-	<h2>{play.t('discussion.title')}</h2>
 	{#if !screen.watching}
-		<p class="hint">{play.t('discussion.hint')}</p>
+		<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} />
 	{/if}
-	<ul class="players">
-		{#each players as id (id)}
-			{@const suspecting = by.get(id) ?? []}
+	<div class="countdown">
+		<BigCountdown
+			label={play.t('discussion.startsIn')}
+			deadline={screen.deadline}
+			clock={play.clock}
+		/>
+	</div>
+	<p class="who">{play.t(screen.watching ? 'watching' : 'discussion.who')}</p>
+	<ul class="rows">
+		{#each view.players as id (id)}
 			<li>
-				<Pick
+				<ClueRow
 					{id}
+					{view}
 					{play}
-					pressed={marked === id}
-					onpick={screen.watching || id === screen.you ? undefined : () => mark(id)}
-					disabled={!screen.live || waiting.mark}
-				>
-					{#if suspecting.length > 0}
-						<span class="by">{play.t('discussion.suspectedBy', { names: names(suspecting) })}</span>
-					{/if}
-				</Pick>
+					highlight={id === marked}
+					suspicions={counts.get(id) ?? 0}
+					{...screen.watching || id === screen.you
+						? {}
+						: { onpick: () => mark(id), disabled: !screen.live || waiting.mark }}
+				/>
 			</li>
 		{/each}
 	</ul>
 	{@render note()}
 	{#if !screen.watching}
-		{#if ready}
-			<p class="lead" role="status">{play.t('discussion.isReady')}</p>
-		{:else}
-			<div class="go">
-				<Button
-					big
-					disabled={!screen.live || waiting.ready}
-					onclick={() => play.send('ready', impostorReadyToVote(view.round))}
-				>
-					{play.t('discussion.ready')}
-				</Button>
-			</div>
-		{/if}
+		<div class="ready">
+			<GameButton
+				disabled={ready || !screen.live || waiting.ready}
+				onclick={() => play.send('ready', impostorReadyToVote(view.round))}
+			>
+				{play.t('discussion.ready', { ready: view.ready.length, total: view.players.length })}
+			</GameButton>
+		</div>
 	{/if}
-	<p class="count">
-		{play.t('discussion.count', { ready: view.ready.length, total: view.players.length })}
-	</p>
-	{#if !screen.watching}
-		<Card card={screen.card} hideWord={view.options.hideWord} {play} small />
-	{/if}
-	<Turns {view} now={null} {play} />
 	{#if screen.hosting}
-		<Confirm
-			label={play.t('discussion.startVote')}
-			question={play.t('discussion.startVoteAsk')}
-			confirm={play.t('discussion.startVote')}
-			cancel={play.t('ask.cancel')}
-			disabled={!screen.live}
-			claimBack={play.claimBack}
-			onconfirm={() => play.send('startVote', impostorStartVote(view.round))}
-		/>
+		<div class="now">
+			<GameButton
+				text
+				disabled={!screen.live}
+				onclick={() => play.send('startVote', impostorStartVote(view.round))}
+			>
+				{play.t('discussion.voteNow')}
+			</GameButton>
+		</div>
 	{/if}
 </div>
 
@@ -115,43 +97,31 @@
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
 	}
 
-	h2 {
-		margin: 0;
-		font-size: 1.25rem;
+	.countdown {
+		margin-top: 10px;
 	}
 
-	p {
-		margin: 0;
+	.who {
+		margin: 12px 0 8px;
+		font-weight: 700;
 	}
 
-	.hint,
-	.count {
-		font-size: 0.9375rem;
-		opacity: 0.85;
-	}
-
-	.players {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-		gap: 8px;
+	.rows {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.by {
-		font-size: 0.8125rem;
-		opacity: 0.85;
+	.ready {
+		margin-top: 18px;
 	}
 
-	.lead {
-		text-align: center;
-	}
-
-	.go {
-		display: flex;
+	.now {
+		margin-top: 6px;
 	}
 </style>

@@ -1,14 +1,20 @@
 // The Impostor's sounds, at the moments the production client plays them, each brought by the
 // room's news: a card flips as a round deals the roles; a phase opens with the reveal; the votes
-// drop as their result comes, with the verdict's sound for the player's side; each clue taps as it
-// comes; and a round's and the game's end play a win for those who scored or won, and the reveal
+// drop as their result comes, and the verdict sounds for the player's side as it shows, after its
+// suspense; each clue taps as it comes; and a round's and the game's end play a win for those who scored or won, and the reveal
 // for everyone else. Only what changed since the screen before plays: a screen that comes
 // mid-phase, as the first after joining a game that runs, plays nothing, nor does the same phase
 // coming back as the room opens again. The player's own vote drops as they cast it, and each of a
 // phase's last seconds ticks while the phase waits on the player.
-import type { GameSound, ServerClock, SoundEffect, Sounds } from '@partydita/game-kit';
-import { soundsOf, ticker } from '@partydita/game-kit';
-import { secondsLeft } from './countdown';
+import {
+	secondsLeft,
+	soundsOf,
+	ticker,
+	type GameSound,
+	type ServerClock,
+	type SoundEffect,
+	type Sounds,
+} from '@partydita/game-kit';
 import type { Screen } from './screen';
 
 /** Every effect the Impostor plays, fetched as it mounts. */
@@ -29,7 +35,7 @@ export const IMPOSTOR_SOUNDS = [
  * impostor: right when it's good news for the player's side (the impostor caught, for everyone but
  * the impostor; an innocent voted out, for the impostor), and wrong otherwise.
  */
-function verdictOf(screen: Screen): SoundEffect[] {
+export function verdictOf(screen: Screen): SoundEffect[] {
 	if (screen.game?.phase !== 'vote_result') return [];
 	const { accusedId, accusedIsImpostor } = screen.game.view.reveal;
 	if (accusedId === null || accusedIsImpostor === null) return [];
@@ -46,8 +52,7 @@ export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[]
 			case 'role_reveal':
 				return ['flip'];
 			case 'vote_result':
-				// This screen shows the verdict as the result comes, and its sound comes with it.
-				return ['vote', ...verdictOf(now)];
+				return ['vote'];
 			case 'round_result':
 				return [(game.view.result.points[you] ?? 0) > 0 ? 'roundWin' : 'reveal'];
 			case 'game_over':
@@ -86,6 +91,8 @@ export interface ImpostorSounds extends Sounds {
 	hear(screen: Screen): void;
 	/** Give it the screen a few times a second: each of the phase's last seconds ticks once. */
 	tick(screen: Screen): void;
+	/** The verdict shows, after its suspense: its sound, for the player's side. */
+	verdict(screen: Screen): void;
 }
 
 /** The Impostor's sounds, through the page's `sound`, its countdown on the server's `clock`. */
@@ -100,5 +107,8 @@ export function impostorSounds(sound: GameSound, clock: ServerClock): ImpostorSo
 			before = screen;
 		},
 		tick: (screen) => tick(secondsLeft(screen.deadline, clock.now()), waitsOnYou(screen)),
+		verdict(screen) {
+			for (const effect of verdictOf(screen)) sounds.play(effect);
+		},
 	};
 }

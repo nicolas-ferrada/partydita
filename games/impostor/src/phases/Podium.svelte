@@ -1,12 +1,25 @@
 <script lang="ts">
-	// The podium: the winners as the server names them, the scoreboard with everyone's totals as it
-	// counted them and its winners marked, and why the game ended when it ended early. The host
-	// finishes it, and the room goes back to the table's lobby; everyone else waits for it.
-	import { Button, Scoreboard } from '@partydita/game-kit';
+	// The game's end, as the production client's: confetti, the top three on the podium, rising one
+	// after another, who won as the server names them, everyone with their place and points, and when
+	// the room goes back to the lobby, by the phase's deadline. The host may go back now. A game that
+	// ended for too few players says so, with a trophy for a podium.
+	import {
+		Confetti,
+		GameButton,
+		Icon,
+		ICONS,
+		Podium,
+		pointsOf,
+		ScoreRow,
+		secondsLeft,
+		serverNow,
+	} from '@partydita/game-kit';
 	import { impostorFinish, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { Play } from '../play';
+	import { standingsIn } from '../ranked';
 	import type { Screen } from '../screen';
+	import { namesList } from '../words';
 
 	let {
 		view,
@@ -18,78 +31,107 @@
 		view: ImpostorPhaseViews['game_over'];
 		screen: Screen;
 		play: Play;
-		/** "Finish" is on its way. */
+		/** "Back to the lobby" is on its way. */
 		sending: boolean;
 		note: Snippet;
 	} = $props();
 
-	const winner = $derived(view.winners.length === 1 ? view.winners[0] : undefined);
+	const standings = $derived(standingsIn(view));
+	const podium = $derived(view.endReason !== 'not_enough_players' && standings.length > 1);
+	const winners = $derived(
+		namesList(
+			view.winners.map((id) => play.nameOf(id)),
+			play.t('and'),
+		),
+	);
+	const time = serverNow({ now: () => play.clock.now() });
+	const seconds = $derived(secondsLeft(screen.deadline, time.now));
 </script>
 
 <div class="phase">
-	<h2>{play.t('podium.title')}</h2>
-	{#if view.winners.length > 0}
-		<p class="headline" role="status">
-			{winner === undefined
-				? play.t('podium.tie', { names: view.winners.map((id) => play.nameOf(id)).join(', ') })
-				: play.t('podium.winner', { name: play.nameOf(winner) })}
-		</p>
+	<Confetti />
+	{#if podium}
+		<Podium
+			top={standings.slice(0, 3).map(({ id, total, place }) => ({
+				id,
+				name: play.nameOf(id),
+				points: pointsOf(play.kit, total),
+				place,
+			}))}
+		/>
+	{:else}
+		<span class="trophy"><Icon icon={ICONS.trophy} size={56} /></span>
 	{/if}
-	{#if view.endReason === 'not_enough_players'}
-		<p class="aside">{play.t('podium.notEnough')}</p>
+	<p class="headline" role="status">
+		{view.endReason === 'not_enough_players'
+			? play.t('over.notEnough')
+			: play.t(view.winners.length === 1 ? 'over.won' : 'over.wonMany', { names: winners })}
+	</p>
+	<ol class="rows">
+		{#each standings as { id, total, place } (id)}
+			<li>
+				<ScoreRow
+					{place}
+					seat={play.seatOf(id)}
+					name={play.labelOf(id)}
+					points={pointsOf(play.kit, total)}
+				/>
+			</li>
+		{/each}
+	</ol>
+	{#if seconds !== null}
+		<p class="lobby">{play.t('over.lobbyIn', { seconds })}</p>
 	{/if}
-	<Scoreboard
-		t={play.kit}
-		totals={view.scores}
-		seats={play.seats}
-		you={play.you}
-		winners={view.winners}
-	/>
 	{#if screen.hosting}
-		<div class="go">
-			<Button
-				big
+		<div class="back">
+			<GameButton
 				disabled={!screen.live || sending}
 				onclick={() => play.send('finish', impostorFinish(view.round))}
 			>
-				{play.t('podium.finish')}
-			</Button>
+				{play.t('over.toLobby')}
+			</GameButton>
 		</div>
-	{:else}
-		<p class="aside">{play.t('podium.wait')}</p>
 	{/if}
 	{@render note()}
 </div>
 
 <style>
 	.phase {
+		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: 1.5rem;
-		text-align: center;
 	}
 
 	p {
 		margin: 0;
-		text-align: center;
+	}
+
+	.trophy {
+		display: flex;
+		justify-content: center;
 	}
 
 	.headline {
-		font-size: 1.375rem;
-		font-weight: 800;
-		color: #ffd166;
+		margin-top: 8px;
+		font-size: 24px;
+		font-weight: 900;
+		line-height: 1.33;
+		text-align: center;
 	}
 
-	.aside {
-		opacity: 0.85;
+	.rows {
+		margin: 12px 0 0;
+		padding: 0;
+		list-style: none;
 	}
 
-	.go {
-		display: flex;
+	.lobby {
+		margin-top: 12px;
+		color: rgb(255 255 255 / 70%);
+		text-align: center;
+	}
+
+	.back {
+		margin-top: 12px;
 	}
 </style>

@@ -10,6 +10,9 @@ import type { Action } from './roomActions';
  */
 export const IMPOSTOR_CLUE_DRAFT = { pauseMs: 800, finalMs: 1_500 } as const;
 
+/** A clue is at most this many words, a game rule the clue's field says: more is `clue_too_long`. */
+export const IMPOSTOR_CLUE_WORDS = 3;
+
 /**
  * Codes any of the Impostor's actions may be refused with, besides any action's
  * (`ACTION_ERROR_CODES`):
@@ -29,7 +32,7 @@ export type ImpostorHostErrorCode = (typeof IMPOSTOR_HOST_ERROR_CODES)[number];
 /**
  * - `not_your_turn`: it isn't the player's turn.
  * - `clue_empty`: nothing left once trimmed, or once without accents, punctuation and emoji.
- * - `clue_too_long`: too many characters or words.
+ * - `clue_too_long`: too many characters, or more words than `IMPOSTOR_CLUE_WORDS`.
  * - `blocked_word`: a word on the moderation list, a stricter one while someone streams.
  * - `clue_repeated`: the same as an earlier clue this round, by anyone.
  * - `clue_contains_word`: a civilian's clue holds the secret word. The impostor never gets it.

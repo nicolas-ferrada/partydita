@@ -1,10 +1,16 @@
 <script lang="ts">
-	// Who's in the room, as a game's lobby lists them, bots included: each one's face, their name,
-	// and in words whether they're the player, host the room, are a bot, watch or are away. The
-	// host's row for a bot ends in a button that takes it out, and "Add a bot" shows while one more
-	// fits, both where the room tells its bots. Where bots don't play the game, a line says they'd
-	// watch it. Each press is the lobby's to send: the room decides.
-	import { Button, MemberFace } from '@partydita/ui';
+	// Who's in the room, as a game's lobby lists them, bots included, on the production client's
+	// players card: each one's face and name, "(you)" for the player, and in words whether they host
+	// the room, are a bot, watch or are away, the row faint while they're away. The host's row for a
+	// bot ends in a button that takes it out, and "Add a bot" shows while one more fits, both where
+	// the room tells its bots. Where bots don't play the game, a line says they'd watch it. Each press
+	// is the lobby's to send: the room decides.
+	import { MemberFace } from '@partydita/ui';
+	import Card from './Card.svelte';
+	import GameButton from './GameButton.svelte';
+	import Icon from './Icon.svelte';
+	import IconButton from './IconButton.svelte';
+	import { ICONS } from './icons';
 	import type { LobbyBots, LobbyMember } from './lobby';
 	import type { KitTranslate } from './texts';
 
@@ -26,44 +32,43 @@
 		onRemoveBot: (id: string) => void;
 	} = $props();
 
-	const id = $props.id();
 	const hosting = $derived(members.some((member) => member.host && member.you));
 	const withBots = $derived(members.some((member) => member.bot));
-
-	/** What a member's row says under their name, in words, so that no mark is told by its look alone. */
-	const tagsOf = (member: LobbyMember) =>
-		[
-			member.you && kit('member.you'),
-			member.host && kit('member.host'),
-			member.bot && kit('member.bot'),
-			member.watching && kit('member.watching'),
-			member.away && kit('member.away'),
-		].filter((tag) => tag !== false);
 </script>
 
-<section class="players" aria-labelledby="{id}-players">
-	<h3 id="{id}-players">{kit('lobby.players')}</h3>
+<Card title={kit('lobby.players', { count: members.length })}>
 	<ul class="members">
 		{#each members as member (member.id)}
-			{@const tags = tagsOf(member)}
 			{@const removable = member.bot && hosting && bots !== null}
-			<li class={{ member: true, away: member.away, removable }}>
-				<MemberFace {member} size={28} label={kit('avatar.label', { name: member.name })} />
+			<li class={{ member: true, away: member.away }}>
+				<MemberFace {member} size={32} label={kit('avatar.label', { name: member.name })} />
 				<span class="who">
-					<span class="name">{member.name}</span>
-					{#if tags.length > 0}
-						<span class="tags">{tags.join(' · ')}</span>
-					{/if}
+					<span class="name"
+						>{member.you ? kit('kit.you', { name: member.name }) : member.name}</span
+					>
+					<span class="tags">
+						{#if member.host}
+							<span class="tag host"><Icon icon={ICONS.star} size={18} />{kit('member.host')}</span>
+						{/if}
+						{#if member.bot}
+							<span class="tag bot">{kit('member.bot')}</span>
+						{/if}
+						{#if member.watching}
+							<span class="tag watching">{kit('member.watching')}</span>
+						{/if}
+						{#if member.away}
+							<span class="tag">{kit('member.away')}</span>
+						{/if}
+					</span>
 				</span>
 				{#if removable}
-					<button
-						type="button"
-						class="drop"
-						aria-label={kit('member.removeBot', { name: member.name })}
-						onclick={() => onRemoveBot(member.id)}
-					>
-						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-					</button>
+					<span class="drop">
+						<IconButton
+							icon={ICONS.close}
+							label={kit('member.removeBot', { name: member.name })}
+							onclick={() => onRemoveBot(member.id)}
+						/>
+					</span>
 				{/if}
 			</li>
 		{/each}
@@ -72,132 +77,78 @@
 		<p class="aside">{kit('lobby.botsWatch')}</p>
 	{/if}
 	{#if hosting && bots?.more}
-		<div class="add">
-			<Button quiet onclick={onAddBot}>{kit('lobby.addBot')}</Button>
-		</div>
+		<GameButton text onclick={onAddBot}>{kit('lobby.addBot')}</GameButton>
 	{/if}
-</section>
+</Card>
 
 <style>
-	.players {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: 1rem;
-	}
-
-	p {
-		margin: 0;
-	}
-
 	.members {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
+		flex-direction: column;
 		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	/* A member: their face, and their name over what they are, on a pill, with the host's way to
-	   take a bot out at its end. */
 	.member {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		box-sizing: border-box;
-		min-height: 44px;
-		max-width: 100%;
-		padding: 4px 12px 4px 6px;
-		border-radius: 22px;
-		background: rgb(255 255 255 / 10%);
+		gap: 12px;
+		min-height: 48px;
 	}
 
-	.member.removable {
-		padding-right: 0;
+	.member.away {
+		opacity: 0.45;
 	}
 
 	.who {
 		display: flex;
-		flex-direction: column;
+		flex: 1;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 10px;
 		min-width: 0;
-		line-height: 1.2;
 	}
 
-	.name,
-	.tags {
+	.name {
 		overflow: hidden;
+		font-size: 16px;
+		font-weight: 600;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.name {
-		font-weight: 600;
-	}
-
-	.member.away .name {
-		opacity: 0.7;
-	}
-
 	.tags {
-		font-size: 0.75rem;
-		opacity: 0.8;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 2px 10px;
+	}
+
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 2px;
+		color: var(--kit-muted);
+		font-size: 13px;
+	}
+
+	.host {
+		color: var(--kit-yellow);
+	}
+
+	.bot,
+	.watching {
+		color: var(--kit-sky);
 	}
 
 	.drop {
 		display: inline-flex;
 		flex: none;
-		align-items: center;
-		justify-content: center;
-		width: 44px;
-		height: 44px;
-		border: 0;
-		border-radius: 50%;
-		background: transparent;
-		color: inherit;
-		font: inherit;
-		cursor: pointer;
-		/* No double-tap zoom, so a tap acts at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	@media (hover: hover) {
-		.drop:hover {
-			background: rgb(255 255 255 / 15%);
-		}
-	}
-
-	.drop:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
-	}
-
-	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .drop:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	.drop svg {
-		width: 18px;
-		height: 18px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.5;
-		stroke-linecap: round;
-		stroke-linejoin: round;
 	}
 
 	.aside {
-		font-size: 0.875rem;
-		opacity: 0.85;
-	}
-
-	.add {
-		display: flex;
+		margin: 8px 0 0;
+		color: var(--kit-muted);
+		font-size: 14px;
 	}
 </style>

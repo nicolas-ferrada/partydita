@@ -1,9 +1,11 @@
 <script lang="ts">
 	// What the room said of the player's last action that didn't go through, while the step it was
-	// sent on lasts: why it was refused, or that it got no answer, with "Try again".
-	import { Button } from '@partydita/game-kit';
+	// sent on lasts, as the production client's line under the clue's field: in yellow, why it was
+	// refused, or that it got no answer, with "Try again".
+	import { GameButton } from '@partydita/game-kit';
 	import type { AskNote } from '../asks';
 	import type { Play } from '../play';
+	import { sayRefusal } from '../refusals';
 
 	let {
 		note,
@@ -24,10 +26,10 @@
 <!-- There while it says nothing, so that a screen reader reads it as it shows. -->
 <div class={{ note: true, said: shown !== undefined }} role="alert">
 	{#if shown?.kind === 'refused'}
-		<p>{play.t(shown.text)}</p>
+		<p>{sayRefusal(play.t, shown.text)}</p>
 	{:else if shown?.kind === 'unanswered'}
 		<p>{play.t('unanswered')}</p>
-		<Button quiet onclick={onretry}>{play.t('retry')}</Button>
+		<GameButton text narrow onclick={onretry}>{play.t('retry')}</GameButton>
 	{/if}
 </div>
 
@@ -36,15 +38,12 @@
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
-		gap: 8px 12px;
-		text-align: center;
+		gap: 0 8px;
+		color: var(--kit-yellow);
 	}
 
 	.note.said {
-		padding: 10px 14px;
-		border-radius: 12px;
-		background: rgb(255 93 115 / 22%);
+		padding-top: 8px;
 	}
 
 	p {

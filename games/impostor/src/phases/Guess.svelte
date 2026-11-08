@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The caught impostor's last chance: they pick the word among the options, with the tries the
-	// server gives them, and a wrong one is marked as tried. Everyone else watches them pick.
+	// The caught impostor's last chance, as the production client's: they pick the word among the
+	// options, with the tries the server gives them, and a tried one is dimmed. Everyone else reads
+	// that they're guessing, and sees the options dimmed.
 	import { impostorGuessWord, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { Play } from '../play';
@@ -26,28 +27,31 @@
 </script>
 
 <div class="phase">
-	<p class="lead">
+	<h3 class="title">
 		{mine ? play.t('guess.yours') : play.t('guess.theirs', { name: play.nameOf(guess.impostorId) })}
-	</p>
-	<p class="attempts">{play.t('guess.attempts', { attempts: guess.attemptsLeft })}</p>
+	</h3>
+	{#if mine}
+		<p class="tries">
+			{guess.attemptsLeft === 1
+				? play.t('guess.oneTry')
+				: play.t('guess.tries', { count: guess.attemptsLeft })}
+		</p>
+	{/if}
 	<ul class="options">
 		{#each guess.options as word, index (index)}
-			{@const tried = guess.tried.includes(index)}
 			<li>
-				{#if mine}
-					<button
-						type="button"
-						class={{ option: true, tried }}
-						disabled={tried || !screen.live || sending || guess.attemptsLeft === 0}
-						onclick={() => play.send('guess', impostorGuessWord(view.round, index))}
-					>
-						{tried ? play.t('guess.wrong', { word }) : word}
-					</button>
-				{:else}
-					<span class={{ option: true, tried }}>
-						{tried ? play.t('guess.wrong', { word }) : word}
-					</span>
-				{/if}
+				<button
+					type="button"
+					class="chip"
+					disabled={!mine ||
+						guess.tried.includes(index) ||
+						!screen.live ||
+						sending ||
+						guess.attemptsLeft === 0}
+					onclick={() => play.send('guess', impostorGuessWord(view.round, index))}
+				>
+					{word}
+				</button>
 			</li>
 		{/each}
 	</ul>
@@ -58,80 +62,73 @@
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
-	}
-
-	p {
-		margin: 0;
 		text-align: center;
 	}
 
-	.lead {
-		font-size: 1.125rem;
-		font-weight: 700;
+	h3,
+	p {
+		margin: 0;
 	}
 
-	.attempts {
-		opacity: 0.85;
+	.title {
+		font-size: 18px;
+		font-weight: 800;
+	}
+
+	.tries {
+		color: rgb(255 255 255 / 70%);
 	}
 
 	.options {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
 		gap: 8px;
-		margin: 0;
+		margin: 12px 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	.option {
+	/* A choice chip, as Material draws one. */
+	.chip {
 		box-sizing: border-box;
-		display: grid;
-		place-items: center;
-		width: 100%;
-		min-height: 48px;
-		padding: 6px 10px;
-		border: 2px solid transparent;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 10%);
-		color: inherit;
+		min-height: 32px;
+		margin: 0;
+		padding: 4px 16px;
+		border: 1px solid var(--kit-outline-variant);
+		border-radius: 8px;
+		background: transparent;
+		color: var(--kit-on-surface);
 		font: inherit;
-		font-weight: 700;
-		text-align: center;
-		overflow-wrap: anywhere;
-	}
-
-	button.option {
+		font-size: 16px;
+		font-weight: 500;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	@media (hover: hover) {
-		button.option:hover:not(:disabled) {
-			background: rgb(255 255 255 / 18%);
+		.chip:hover:not(:disabled) {
+			background: rgb(255 255 255 / 8%);
 		}
 	}
 
-	button.option:active:not(:disabled) {
-		transform: scale(0.97);
+	.chip:active:not(:disabled) {
+		background: rgb(255 255 255 / 10%);
 	}
 
-	button.option:disabled {
+	.chip:disabled {
+		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
+		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
 	}
 
-	.tried {
-		border-color: #ff5d73;
-		opacity: 0.6;
-	}
-
-	button.option:focus {
+	.chip:focus {
 		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
+		outline-offset: 2px;
 	}
 
-	:global(html:not([data-gamepad])) button.option:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .chip:focus:not(:focus-visible) {
 		outline: none;
 	}
 </style>

@@ -1,11 +1,11 @@
 <script lang="ts">
-	// The round starts: each seated player sees their card, the word or that they're the impostor,
-	// and says they've seen it with "Got it". Who has seen theirs shows, never what it says. One who
-	// watches sees the round start.
-	import { Button } from '@partydita/game-kit';
+	// The round starts, as the production client deals it: each seated player's card flips in, their
+	// word or that they're the impostor, and "Got it", which stays, dimmed, once they've said it, over
+	// how many are ready, never what anyone's card says. One who watches is told they'll play the
+	// next round.
+	import { GameButton, Panel } from '@partydita/game-kit';
 	import { impostorAckRole, type ImpostorPhaseViews } from '@partydita/protocol';
-	import Card from '../parts/Card.svelte';
-	import Seat from '../parts/Seat.svelte';
+	import SecretCard from '../parts/SecretCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -27,36 +27,21 @@
 
 <div class="phase">
 	{#if screen.watching}
-		<p class="lead">{play.t('reveal.watching')}</p>
+		<Panel><p class="watching">{play.t('watching')}</p></Panel>
 	{:else}
-		<Card card={screen.card} hideWord={view.options.hideWord} {play} />
-		{#if seen}
-			<p class="lead" role="status">{play.t('reveal.seen')}</p>
-		{:else}
-			<div class="go">
-				<Button
-					big
-					disabled={!screen.live || screen.card.kind === 'none' || waiting}
-					onclick={() => play.send('ack', impostorAckRole(view.round))}
-				>
-					{play.t('reveal.gotIt')}
-				</Button>
-			</div>
-		{/if}
+		<div class="card">
+			<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} big />
+		</div>
+		<GameButton
+			disabled={seen || !screen.live || screen.card.kind === 'none' || waiting}
+			onclick={() => play.send('ack', impostorAckRole(view.round))}
+		>
+			{play.t('reveal.gotIt')}
+		</GameButton>
+		<p class="count">
+			{play.t('reveal.ready', { ready: view.acks.length, total: view.players.length })}
+		</p>
 	{/if}
-	<p class="count">
-		{play.t('reveal.count', { seen: view.acks.length, total: view.players.length })}
-	</p>
-	<ul class="seen">
-		{#each view.players as id (id)}
-			<li class={{ done: view.acks.includes(id) }}>
-				<Seat {id} {play} size={24} />
-				{#if view.acks.includes(id)}
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
-				{/if}
-			</li>
-		{/each}
-	</ul>
 </div>
 
 <style>
@@ -64,57 +49,24 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 14px;
 	}
 
 	p {
 		margin: 0;
+	}
+
+	.watching {
+		font-weight: 700;
 		text-align: center;
 	}
 
-	.lead {
-		font-size: 1.0625rem;
-	}
-
-	.go {
-		display: flex;
+	.card {
 		width: 100%;
-		max-width: 340px;
+		margin: 12px 0 20px;
 	}
 
 	.count {
-		font-size: 0.875rem;
-		opacity: 0.8;
-	}
-
-	.seen {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 6px 14px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-		align-items: center;
-		gap: 4px;
-		opacity: 0.6;
-	}
-
-	li.done {
-		opacity: 1;
-	}
-
-	svg {
-		width: 18px;
-		height: 18px;
-		fill: none;
-		stroke: #06d6a0;
-		stroke-width: 3;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+		margin-top: 8px;
+		color: rgb(255 255 255 / 70%);
 	}
 </style>

@@ -59,3 +59,26 @@ describe('standingsOf', () => {
 		expect(standingsOf({}, PLAYERS)).toEqual([]);
 	});
 });
+
+describe('standingsOf, with the winners the game names', () => {
+	it('puts the winners of a broken tie first, alone in the first place', () => {
+		const totals = { 'p-ana': 5, 'p-beto': 5, 'p-caro': 3 };
+		expect(standingsOf(totals, PLAYERS, ['p-beto'])).toEqual([
+			{ id: 'p-beto', total: 5, place: 1, tied: false },
+			{ id: 'p-ana', total: 5, place: 2, tied: false },
+			{ id: 'p-caro', total: 3, place: 3, tied: false },
+		]);
+	});
+
+	it('keeps a shared win shared', () => {
+		const totals = { 'p-ana': 5, 'p-beto': 5, 'p-caro': 3 };
+		expect(standingsOf(totals, PLAYERS, ['p-ana', 'p-beto']).map(({ place }) => place)).toEqual([
+			1, 1, 3,
+		]);
+	});
+
+	it('ignores a winner below the best total', () => {
+		const totals = { 'p-ana': 5, 'p-beto': 4 };
+		expect(standingsOf(totals, PLAYERS, ['p-beto'])).toEqual(standingsOf(totals, PLAYERS));
+	});
+});

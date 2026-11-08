@@ -19,7 +19,7 @@ const game: GameModule<typeof en> = {
 	id: 'quiz',
 	texts: { en, es },
 	mountLobby(_target, { t, kit }) {
-		said.push(t('ready'), kit('lobby.players'));
+		said.push(t('ready'), kit('lobby.players', { count: 3 }));
 		// @ts-expect-error: not one of the game's keys.
 		said.push(t('missing'));
 		// @ts-expect-error: one of the app's texts, which game-kit's pieces don't say.
