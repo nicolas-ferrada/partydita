@@ -101,6 +101,36 @@ export {
 	type ImpostorOptions,
 	type ImpostorPreset,
 } from './impostorOptions';
+export {
+	IMPOSTOR_ROLES,
+	readImpostorPrivate,
+	type ImpostorPrivateView,
+	type ImpostorRole,
+} from './impostorPrivate';
+export {
+	CLUE_MISSES,
+	IMPOSTOR_ABORT_REASONS,
+	IMPOSTOR_END_REASONS,
+	IMPOSTOR_OUTCOMES,
+	IMPOSTOR_PHASES,
+	readImpostorGame,
+	type ClueMiss,
+	type ImpostorAbortReason,
+	type ImpostorCategory,
+	type ImpostorClue,
+	type ImpostorEndReason,
+	type ImpostorGame,
+	type ImpostorGuess,
+	type ImpostorOutcome,
+	type ImpostorPastRound,
+	type ImpostorPhase,
+	type ImpostorPhaseViews,
+	type ImpostorReveal,
+	type ImpostorRoundResult,
+	type ImpostorView,
+	type ImpostorViewOptions,
+	type ImpostorVoteView,
+} from './impostorView';
 export { CONTENT_LOCALES, type ContentLocale } from './locales';
 export {
 	LOGIN_ERROR_CODES,
