@@ -6,17 +6,20 @@
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
 	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
-	// newer version is out, a notice there says so in the plaza, never at a table.
+	// newer version is out, a notice there says so in the plaza, never at a table. While the server
+	// is in maintenance, its screen covers everything.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
-	import { fromStore } from 'svelte/store';
+	import { fromStore, toStore } from 'svelte/store';
+	import { stillWhileCovered } from './coveredWalking';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import type { Maintenance } from './maintenance';
+	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { Menu } from './menu';
-	import { stillWhileMenuOpen } from './menuWalking';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import Readout from './Readout.svelte';
@@ -38,6 +41,7 @@
 		views,
 		graphics,
 		menu,
+		maintenance,
 		version,
 	}: {
 		platform: Platform;
@@ -53,6 +57,8 @@
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
 		menu: Menu;
+		/** Whether a step met the server's maintenance, whose screen then covers everything. */
+		maintenance: Maintenance;
 		/** Whether a newer version of the app is out. */
 		version: VersionWatch;
 	} = $props();
@@ -87,6 +93,12 @@
 	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
+	const maintenanceState = $derived(fromStore(maintenance));
+	const down = $derived(maintenanceState.current.shown);
+	// Whether the graphics menu or the maintenance screen covers the screen: what's under it is
+	// inert, and the player stands still.
+	const covered = $derived(menuOpen || down);
+	const covering = toStore(() => covered);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under.
 	let barHeight = $state(0);
 
@@ -133,7 +145,7 @@
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
-		const stopHolding = stillWhileMenuOpen(menu, created);
+		const stopHolding = stillWhileCovered(covering, created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -216,7 +228,7 @@
 
 <main
 	class={{ over: drawn || flat, away: atTable }}
-	inert={atTable || menuOpen}
+	inert={atTable || covered}
 	bind:clientHeight={barHeight}
 	{@attach giveUpFocus(atTable)}
 >
@@ -266,7 +278,7 @@
 	class="notices"
 	role="status"
 	style:top="{barHeight}px"
-	inert={menuOpen}
+	inert={covered}
 	bind:clientHeight={noticeHeight}
 >
 	{#if versionNotice}
@@ -278,7 +290,7 @@
 </div>
 
 {#if flat}
-	<div class="flat" inert={atTable || menuOpen} {@attach giveUpFocus(atTable)}>
+	<div class="flat" inert={atTable || covered} {@attach giveUpFocus(atTable)}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<Plaza2D
 			{i18n}
@@ -295,7 +307,7 @@
 {/if}
 
 {#if shown && !atTable && near}
-	<div class="sit" inert={menuOpen}>
+	<div class="sit" inert={covered}>
 		<Button onclick={() => views.sit(near)}>
 			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
 		</Button>
@@ -305,7 +317,7 @@
 <!-- Under the strip, or the whole screen when there's no strip to show. -->
 <div
 	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
-	inert={!atTable || menuOpen}
+	inert={!atTable || covered}
 	{@attach giveUpFocus(!atTable)}
 >
 	{#if panelTable}
@@ -321,8 +333,17 @@
 	{/if}
 </div>
 
-{#if menuOpen}
+<!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
+{#if menuOpen && !down}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+{/if}
+
+{#if down}
+	<MaintenanceScreen
+		{i18n}
+		trying={maintenanceState.current.trying}
+		onRetry={() => void maintenance.retry()}
+	/>
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}

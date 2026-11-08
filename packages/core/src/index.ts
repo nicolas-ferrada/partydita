@@ -7,6 +7,7 @@ export {
 	type HttpResponse,
 } from './api/client';
 export { ApiError, NetworkError } from './api/errors';
+export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {

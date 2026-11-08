@@ -14,6 +14,16 @@ export const en = {
 	'status.ready': 'Connected to {platform}',
 	'status.error': 'Couldn’t connect to {platform}',
 
+	// Where a call to the server failed, by why, and the button that tries it again.
+	'failure.unexpected': 'Something went wrong.',
+	'failure.offline': 'Couldn’t connect. Check your connection.',
+	'failure.wait': 'Too many tries for now. Wait a moment, then try again.',
+	'failure.retry': 'Try again',
+	// The screen while the server is in maintenance.
+	'maintenance.title': 'We’re doing maintenance',
+	'maintenance.body': 'Partydita will be back soon. Try again in a little while.',
+	'maintenance.trying': 'Trying…',
+
 	'plaza.loading': 'Loading the plaza…',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
