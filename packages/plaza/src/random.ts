@@ -15,6 +15,19 @@ export function createRandom(seed: number): Random {
 	};
 }
 
+/**
+ * A seed from `text`, the same for the same text on every device: FNV-1a over its UTF-16 code
+ * units, so that a member's id gives their look wherever the plaza draws them.
+ */
+export function seedFrom(text: string): number {
+	let hash = 0x811c9dc5;
+	for (let i = 0; i < text.length; i++) {
+		hash ^= text.charCodeAt(i);
+		hash = Math.imul(hash, 0x01000193);
+	}
+	return hash >>> 0;
+}
+
 /** A number in [min, max). */
 export const between = (random: Random, min: number, max: number): number =>
 	min + random() * (max - min);
