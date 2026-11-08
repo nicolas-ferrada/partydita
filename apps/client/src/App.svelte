@@ -12,13 +12,16 @@
 	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
 	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
-	// picks up the session, or waits for the terms, and the entry shows why it failed. While the
-	// server is in maintenance, its screen covers everything.
+	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
+	// player opens the account screen, which covers everything under the maintenance screen, as the
+	// graphics menu does, and shows why a sign-in that came back to it failed. While the server is in
+	// maintenance, its screen covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
+	import AccountScreen from './AccountScreen.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import { stillWhileCovered } from './coveredWalking';
@@ -54,6 +57,7 @@
 		views,
 		graphics,
 		menu,
+		account,
 		maintenance,
 		version,
 		session,
@@ -74,6 +78,8 @@
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
 		menu: Menu;
+		/** Whether the account screen is open. */
+		account: Menu;
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether a newer version of the app is out. */
@@ -118,6 +124,7 @@
 	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
+	const accountState = $derived(fromStore(account));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
 	const sessionState = $derived(fromStore(session));
@@ -134,6 +141,8 @@
 			? sessionState.current?.user
 			: undefined,
 	);
+	// The account screen, for a player who's in.
+	const accountOpen = $derived(accountState.current && player !== undefined);
 	// The sign-in waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms' ? signIn : back?.kind === 'terms' ? webSignIn : undefined,
@@ -151,9 +160,9 @@
 				? ({ kind: 'signingIn' } as const)
 				: undefined,
 	);
-	// Whether the graphics menu or the maintenance screen covers the screen: what's under it is
-	// inert, and the player stands still.
-	const covered = $derived(menuOpen || down);
+	// Whether the graphics menu, the account screen or the maintenance screen covers the screen:
+	// what's under it is inert, and the player stands still.
+	const covered = $derived(menuOpen || accountOpen || down);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -297,10 +306,18 @@
 >
 	<h1>{i18n.t('app.name')}</h1>
 	{#if player}
-		<p class="player">
-			<Avatar {i18n} id={player.id} nickname={player.name} avatar={player.avatar} size={32} />
-			<span class="name">{player.name}</span>
-		</p>
+		<div class="player">
+			<button
+				type="button"
+				aria-label={i18n.t('account.open', { name: player.name })}
+				aria-haspopup="dialog"
+				aria-expanded={accountOpen}
+				onclick={() => account.setOpen(true)}
+			>
+				<Avatar {i18n} id={player.id} nickname={player.name} avatar={player.avatar} size={32} />
+				<span class="name">{player.name}</span>
+			</button>
+		</div>
 	{:else if signingStatus}
 		<div class="signing">
 			<SignInStatus {i18n} state={signingStatus} onRetry={() => void signIn?.retry()} />
@@ -439,6 +456,22 @@
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
 {/if}
 
+<!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
+{#if accountOpen}
+	<div inert={down}>
+		<AccountScreen
+			{i18n}
+			{session}
+			signInWith={webSignIn?.signInWith}
+			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
+				? back.text
+				: undefined}
+			onClose={() => account.setOpen(false)}
+			onMaintenance={(step) => maintenance.report(step)}
+		/>
+	</div>
+{/if}
+
 {#if down}
 	<MaintenanceScreen
 		{i18n}
@@ -550,13 +583,46 @@
 		gap: 16px;
 	}
 
-	/* The signed-in player: their avatar, and their nickname cut short where it doesn't fit. */
+	/* The signed-in player, which opens their account: their avatar, and their nickname cut short
+	   where it doesn't fit, on a finger-sized pill no wider than they are. */
 	.player {
+		display: flex;
+		min-width: 0;
+	}
+
+	.player button {
 		display: flex;
 		align-items: center;
 		gap: 8px;
 		min-width: 0;
+		min-height: 44px;
+		padding: 0 14px 0 6px;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 12%);
+		color: inherit;
+		font: inherit;
 		font-weight: 600;
+		cursor: pointer;
+		/* No double-tap zoom, so a tap opens it at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (hover: hover) {
+		.player button:hover {
+			background: rgb(255 255 255 / 24%);
+		}
+	}
+
+	.player button:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 2px;
+	}
+
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
+	:global(html:not([data-gamepad])) .player button:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	.player .name {

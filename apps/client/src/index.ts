@@ -1,12 +1,13 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, the graphics
-// setting, the views, the maintenance screen's store and the controls that drive them, and mounts
-// the first screen. Error reports start before it all.
+// setting, the views, the menus, the maintenance screen's store and the controls that drive them,
+// and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
+import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { showsEntry } from './entry';
@@ -51,10 +52,13 @@ session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews();
 const menu = createMenu();
+const account = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
+// Forgotten on the account screen, it closes it: the account no longer exists there.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
+	if (state === null) account.setOpen(false);
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
 // loads, and again on a press. "Before you play" shows over the plaza, with the player standing.
@@ -81,20 +85,23 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
+// One that came back to the account screen opens it again once the player is in.
+if (webSignIn) reopenAccount({ webSignIn, session, open: () => account.setOpen(true) });
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
-// stands next to, and B and Escape go back from a table to the plaza. With the graphics menu open,
-// B and Escape close it, and A and Enter only press what has the focus. Over the maintenance
-// screen, B and Escape do nothing, and A and Enter try again. Over the entry and "Before you
-// play", A and Enter only press what has the focus.
+// stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
+// account screen open, B and Escape close it, and A and Enter only press what has the focus. Over
+// the maintenance screen, B and Escape do nothing, and A and Enter try again. Over the entry and
+// "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
-	if (!menu.back()) views.back();
+	if (!menu.back() && !account.back()) views.back();
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
 	else if (
 		!menu.open &&
+		!account.open &&
 		!showsEntry(platform.identity, session.state) &&
 		signIn?.state.kind !== 'terms' &&
 		webSignIn?.state.kind !== 'terms'
@@ -125,6 +132,7 @@ mount(App, {
 		views,
 		graphics,
 		menu,
+		account,
 		maintenance,
 		version,
 		session,

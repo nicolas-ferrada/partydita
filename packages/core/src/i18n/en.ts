@@ -45,6 +45,7 @@ export const en = {
 	// The accounts a player signs in with, by name.
 	'provider.discord': 'Discord',
 	'provider.google': 'Google',
+	'provider.steam': 'Steam',
 
 	// How a sign-in goes: what the screen's bar says while it signs the player in, and why it
 	// couldn't, there or where the sign-in started.
@@ -83,6 +84,46 @@ export const en = {
 	// The terms this version asks players to accept are no longer the current ones.
 	'beforeYouPlay.outdated':
 		'This version of Partydita is out of date. Open it again to get the new one.',
+
+	// The account screen, which the player in the screen's bar opens: who they are, their nickname,
+	// their avatar and the accounts they sign in with. The bar's button names whose account it is.
+	'account.open': 'Your account ({name})',
+	'account.title': 'Your account',
+	'account.close': 'Close',
+	'account.loading': 'Loading your account…',
+	'account.level': 'Level {level}',
+	'account.nickname': 'Nickname',
+	'account.nicknameLimit': 'Up to {max} characters.',
+	'account.save': 'Save',
+	'account.saving': 'Saving…',
+	'account.saved': 'Saved.',
+	// Why the server refused a nickname or an avatar, where the player changed it.
+	'account.badNickname': 'Write a nickname.',
+	'account.blockedWord': 'That nickname isn’t allowed. Try another one.',
+	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
+	// The avatars a player picks from, besides the presets: the one that follows the accounts they
+	// link, their initial, and each linked account's photo.
+	'account.avatar': 'Avatar',
+	'account.avatarDefault': 'Automatic',
+	'account.avatarInitial': 'Initial',
+	'account.avatarPhoto': '{provider} photo',
+	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
+	'account.accounts': 'Linked accounts',
+	'account.linked': 'Linked',
+	'account.link': 'Link {provider}',
+	'account.unlink': 'Unlink {provider}',
+	'account.unlinking': 'Unlinking…',
+	'account.cancel': 'Cancel',
+	'account.unlinkConfirm':
+		'Unlink {provider}? Signing in with it will no longer open this account, and its photo goes with it.',
+	'account.unlinkDiscord': 'Opening Partydita inside Discord will then create a new account.',
+	'account.unlinked': '{provider} is no longer linked.',
+	'account.notLinked': 'That account was no longer linked.',
+	'account.lastAccount': 'It’s the only account you sign in with, so it stays linked.',
+	// A guest has no linked account: signing in with one keeps everything they have.
+	'account.guest': 'You’re playing with a guest account.',
+	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
+	'account.signInWith': 'Sign in with {provider}',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.
@@ -145,6 +186,19 @@ export const en = {
 
 	// Whose avatar it is, for screen readers and for a photo that can't show.
 	'avatar.label': '{name}’s avatar',
+	// The presets, by what each one's icon shows.
+	'avatar.paw': 'Paw',
+	'avatar.rabbit': 'Rabbit',
+	'avatar.bird': 'Bird',
+	'avatar.bee': 'Bee',
+	'avatar.pizza': 'Pizza',
+	'avatar.icecream': 'Ice cream',
+	'avatar.rocket': 'Rocket',
+	'avatar.gamepad': 'Gamepad',
+	'avatar.music': 'Music',
+	'avatar.bolt': 'Lightning bolt',
+	'avatar.heart': 'Heart',
+	'avatar.masks': 'Theater masks',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

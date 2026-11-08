@@ -1,0 +1,238 @@
+<script lang="ts">
+	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
+	// the server says when it opens, with their avatar, nickname and level, then their nickname,
+	// their avatar and the accounts they sign in with, each changed in place. A change shows in the
+	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
+	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close
+	// it. It opens with the focus on itself, and gives it back to what had it, as a dialog does.
+	import type { Session } from '@partydita/core';
+	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import { Avatar, Button, FailureNote, type I18n } from '@partydita/ui';
+	import { tick, untrack } from 'svelte';
+	import { loadMe, type Loaded } from './account';
+	import { avatarOptions } from './avatarChoices';
+	import AvatarPicker from './AvatarPicker.svelte';
+	import LinkedAccounts from './LinkedAccounts.svelte';
+	import type { Step } from './maintenance';
+	import NicknameForm from './NicknameForm.svelte';
+	import type { Departure, WebSignInFailure } from './webSignIn';
+
+	let {
+		i18n,
+		session,
+		signInWith,
+		signInFailure,
+		onClose,
+		onMaintenance,
+	}: {
+		i18n: I18n;
+		/** The signed-in player's session, which every change sends and keeps anew. */
+		session: Pick<Session, 'send' | 'replaceWith'>;
+		/** Sends the page to a provider and back, where the platform can: none, nothing to link. */
+		signInWith:
+			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
+		/** Why the sign-in that came back to this screen failed, if it did. */
+		signInFailure: WebSignInFailure | undefined;
+		onClose: () => void;
+		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
+		onMaintenance: (step: Step) => void;
+	} = $props();
+
+	const id = $props.id();
+	// What the server said the account is, replaced whole by each answer.
+	let me = $state.raw<Me>();
+	let loading = $state(false);
+	let failure = $state.raw<Extract<Loaded, { kind: 'note' }>>();
+	const options = $derived(me ? avatarOptions(me) : []);
+
+	/** Loads the account, keeping what shows meanwhile: the maintenance screen's "Try again" repeats it. */
+	const load = async (): Promise<void> => {
+		if (loading) return;
+		loading = true;
+		failure = undefined;
+		const loaded = await loadMe(session);
+		loading = false;
+		if (loaded.kind === 'loaded') me = loaded.me;
+		else if (loaded.kind === 'maintenance') onMaintenance(load);
+		else if (loaded.kind === 'note') failure = loaded;
+		// Signed out: the screen closes.
+	};
+
+	/** A change the server saved: the player as it answered them, and the avatar's choice. */
+	const saved = (user: PublicUser, choice?: string) => {
+		if (!me) return;
+		me = { ...me, user, avatar: choice === undefined ? me.avatar : { ...me.avatar, choice } };
+	};
+
+	const open = (screen: HTMLElement) => {
+		const before = document.activeElement;
+		screen.focus({ preventScroll: true });
+		// Untracked, so that what the load changes never opens it again.
+		untrack(() => void load());
+		return () => {
+			// Once the screen behind is no longer inert, which it is while this shows.
+			void tick().then(() => {
+				if (before instanceof HTMLElement && before.isConnected) before.focus();
+			});
+		};
+	};
+</script>
+
+<!-- Outside the panel, a tap closes it. The keyboard and a gamepad close it with Escape and B, so
+     this takes no focus. -->
+<button
+	type="button"
+	class="outside"
+	tabindex="-1"
+	aria-label={i18n.t('account.close')}
+	onclick={onClose}
+></button>
+
+<div
+	class="panel"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="{id}-title"
+	aria-busy={loading}
+	tabindex="-1"
+	{@attach open}
+>
+	<div class="top">
+		<h2 id="{id}-title">{i18n.t('account.title')}</h2>
+		<Button quiet onclick={onClose}>{i18n.t('account.close')}</Button>
+	</div>
+	{#if failure}
+		<FailureNote {i18n} note={failure} onRetry={() => void load()} />
+	{/if}
+	{#if me}
+		<div class="who">
+			<Avatar {i18n} id={me.user.id} nickname={me.user.name} avatar={me.user.avatar} size={64} />
+			<div>
+				<p class="name">{me.user.name}</p>
+				<p class="level">{i18n.t('account.level', { level: me.user.level })}</p>
+			</div>
+		</div>
+		<NicknameForm
+			{i18n}
+			{session}
+			current={me.user.name}
+			onSaved={(user) => saved(user)}
+			{onMaintenance}
+		/>
+		<AvatarPicker
+			{i18n}
+			{session}
+			playerId={me.user.id}
+			nickname={me.user.name}
+			{options}
+			marked={me.avatar.choice}
+			onSaved={saved}
+			{onMaintenance}
+		/>
+		<LinkedAccounts
+			{i18n}
+			{session}
+			{me}
+			{signInWith}
+			{signInFailure}
+			onAccountsChanged={() => void load()}
+			{onMaintenance}
+		/>
+	{:else if !failure}
+		<p role="status">{i18n.t('account.loading')}</p>
+	{/if}
+</div>
+
+<style>
+	.outside {
+		position: fixed;
+		z-index: 5;
+		inset: 0;
+		padding: 0;
+		border: 0;
+		background: rgb(29 20 64 / 60%);
+		cursor: default;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	/* In the plaza's ink, along the screen's top and within a phone's narrow screen, scrolling where
+	   it doesn't fit. */
+	.panel {
+		position: fixed;
+		z-index: 6;
+		top: 8px;
+		right: 0;
+		left: 0;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		width: min(460px, calc(100% - 16px));
+		max-height: calc(100% - 16px);
+		margin: 0 auto;
+		overflow-y: auto;
+		padding: 12px 16px 20px;
+		border-radius: 20px;
+		background: rgb(29 20 64);
+		color: #fff;
+		box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+		animation: drop 0.2s ease-out;
+	}
+
+	@keyframes drop {
+		from {
+			opacity: 0;
+			transform: translateY(-8px);
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.panel {
+			animation: none;
+		}
+	}
+
+	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
+	.panel:focus {
+		outline: none;
+	}
+
+	.top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 1.25rem;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-width: 0;
+	}
+
+	.who > div {
+		min-width: 0;
+	}
+
+	.name {
+		overflow: hidden;
+		font-size: 1.25rem;
+		font-weight: 700;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.level {
+		opacity: 0.8;
+	}
+</style>

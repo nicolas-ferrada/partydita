@@ -1,5 +1,6 @@
-// Whether the graphics menu is open, as a store. While it is, Back closes it before it goes back
-// anywhere else, and the screen's own action waits.
+// Whether a menu over the screen, such as the graphics menu or the account screen, is open, as a
+// store. While it is, Back closes it before it goes back anywhere else, and the screen's own action
+// waits.
 
 export interface Menu {
 	/** A store's subscribe: calls `run` with whether it's open, now and on every change. */
