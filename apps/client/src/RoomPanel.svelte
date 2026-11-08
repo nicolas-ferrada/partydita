@@ -257,8 +257,8 @@
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
 	}
 
-	/* On one line down to a phone 360px wide, where a second one would come down over the player at the
-	   back of the plaza. */
+	/* On one line down to a phone 360px wide, where a second one would take more of the screen from
+	   the plaza. */
 	.top {
 		display: flex;
 		flex-wrap: wrap;

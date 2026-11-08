@@ -6,13 +6,16 @@ import { BOUNDS, createPlazaGrid } from '../nav/walkable';
 import { OVERVIEW } from '../overview';
 import { applyShot, cameraPosition, type Shot } from '../shot';
 import {
+	coverOf,
 	followFraming,
 	followShot,
 	halfWidth,
 	KEEP,
 	MARGIN,
+	MAX_COVER,
 	MAX_FOV,
 	reachToward,
+	SLACK,
 	type Spot,
 } from './frame';
 
@@ -225,6 +228,82 @@ describe('followShot', () => {
 				}
 			}
 		}
+	});
+});
+
+describe('followShot under a cover', () => {
+	// The bar alone on a phone, the room's panel unfolded under it on a short one, and the most.
+	const COVERS = [0.2, 0.37, MAX_COVER];
+	// Where the cover's bottom edge lies on screen, from -1 at its bottom to 1 at its top.
+	const edge = (cover: number): number => 1 - 2 * cover;
+
+	it('keeps the player whole below what covers the top, anywhere on the plaza', () => {
+		for (const aspect of ASPECTS) {
+			for (const cover of COVERS) {
+				const middle = -cover;
+				const half = 1 - cover;
+				for (const spot of walkableSpots()) {
+					const shot = followShot(spot, aspect, cover);
+					const feet = onScreen(shot, aspect, spot.x, 0, spot.z);
+					const head = onScreen(shot, aspect, spot.x, AVATAR, spot.z);
+					const where = `${aspect.toFixed(2)} under ${cover} at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`;
+					expect(Math.abs(feet.x), where).toBeLessThanOrEqual(KEEP.across + 1e-6);
+					expect(feet.y, where).toBeGreaterThanOrEqual(middle - KEEP.upDown * half - 1e-6);
+					// Toward the cover, nothing holds the camera back: the player keeps to the slack.
+					expect(feet.y, where).toBeLessThanOrEqual(middle + SLACK.upDown * half + 1e-6);
+					expect(head.y, where).toBeLessThan(edge(cover));
+				}
+			}
+		}
+	});
+
+	it('looks only further back for it, from the same angle, framed the same', () => {
+		for (const aspect of ASPECTS) {
+			const framing = followFraming(aspect);
+			for (const cover of COVERS) {
+				for (const spot of walkableSpots()) {
+					const open = followShot(spot, aspect);
+					const shot = followShot(spot, aspect, cover);
+					expect({ ...shot, target: open.target }).toEqual(open);
+					expect(shot.fov).toBe(framing.fov);
+					const az = MathUtils.degToRad(OVERVIEW.az);
+					const back =
+						(open.target.x - shot.target.x) * Math.cos(az) +
+						(open.target.z - shot.target.z) * Math.sin(az);
+					expect(back).toBeGreaterThanOrEqual(-1e-9);
+				}
+			}
+		}
+	});
+
+	it('moves only as far as the player at the back of the plaza needs, on a phone', () => {
+		// At the back, under the bar alone, the player would stand under the room's panel unfolded.
+		const back = { x: -1, z: BOUNDS.z0 + 0.2 };
+		const open = onScreen(followShot(back, PHONE), PHONE, back.x, AVATAR, back.z);
+		expect(open.y).toBeGreaterThan(edge(0.37));
+		const shot = followShot(back, PHONE, 0.37);
+		expect(onScreen(shot, PHONE, back.x, 0, back.z).y).toBeCloseTo(
+			-0.37 + SLACK.upDown * (1 - 0.37),
+			6,
+		);
+	});
+
+	it('frames as uncovered with nothing covering, and no further down than the most', () => {
+		for (const aspect of [PHONE, PC]) {
+			for (const spot of [
+				{ x: -1, z: BOUNDS.z0 + 0.2 },
+				{ x: 9, z: 6 },
+			]) {
+				const open = followShot(spot, aspect);
+				for (const nothing of [0, -0.3, Number.NaN]) {
+					expect(followShot(spot, aspect, nothing)).toEqual(open);
+				}
+				for (const past of [0.8, 1.5, Number.POSITIVE_INFINITY]) {
+					expect(followShot(spot, aspect, past)).toEqual(followShot(spot, aspect, MAX_COVER));
+				}
+			}
+		}
+		expect(coverOf(0.3)).toBe(0.3);
 	});
 });
 
