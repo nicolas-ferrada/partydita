@@ -12,8 +12,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { createApiClient, type Fetch } from '../api/client';
 import { ApiError, NetworkError } from '../api/errors';
-import type { Platform } from '../platform';
-import { createSession, type SessionState } from './session';
+import { createSession, type SessionOptions, type SessionState } from './session';
 
 const NOW = Date.UTC(2026, 10, 7, 12);
 const HOUR = 60 * 60;
@@ -93,7 +92,7 @@ const ME_BODY = { user: USER, avatar: { choice: 'initial', photos: [] }, account
 function setup(saved?: string) {
 	const server = fakeServer();
 	let kept = saved;
-	const identity: Platform['identity'] = {
+	const identity: SessionOptions['identity'] = {
 		available: true,
 		savedSession: () => kept,
 		saveSession: (token) => {

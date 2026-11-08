@@ -39,7 +39,10 @@ export interface Platform {
 	/** How to turn hardware acceleration on wherever the player is. */
 	readonly hardwareAccelerationHelp: MessageKey;
 
-	/** The session token for the server, kept on the device apart from the preferences. */
+	/**
+	 * The session token for the server, kept on the device apart from the preferences, and whether a
+	 * player with no session signs in on an entry.
+	 */
 	readonly identity: Capability<Identity>;
 	readonly invite: Unavailable;
 	readonly storage: Capability<PreferenceStorage>;

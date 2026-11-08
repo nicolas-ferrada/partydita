@@ -1,17 +1,28 @@
-// Who the player is to the server: for now, the session token the platform keeps on the device.
+// Who the player is to the server: the session token the platform keeps on the device, and how a
+// player with no session signs in there.
+import type { Capability } from './capability';
 import { reach, type KeyValueStore } from './storage';
 
 /**
  * The session token, kept on the device between visits, apart from the preferences. None of it
  * throws: a device that can't store the token keeps the session only while the page lives.
  */
-export interface Identity {
+export interface SessionStore {
 	/** The session token kept on the device, or undefined when there's none or it can't be read now. */
 	savedSession(): string | undefined;
 	/** Keeps a session token in place of any older one, and says whether it could. */
 	saveSession(token: string): boolean;
 	/** Forgets the session token kept on the device. */
 	forgetSession(): void;
+}
+
+export interface Identity extends SessionStore {
+	/**
+	 * The entry: a screen where a player with no session signs in, as a guest once they accept the
+	 * terms. Unavailable where the platform signs the player in by itself, as Discord's Activity
+	 * does.
+	 */
+	readonly entry: Capability<object>;
 }
 
 /** The part of the Web Storage API the identity uses, so that core needs no DOM. */
@@ -26,7 +37,7 @@ const KEY = 'partydita:session';
  * Keeps the session token in the store that `open` returns, such as localStorage. Where the store
  * can't be reached, or a read or a write fails, nothing is kept and nothing throws.
  */
-export function identityStorage(open: () => ErasableStore | null | undefined): Identity {
+export function identityStorage(open: () => ErasableStore | null | undefined): SessionStore {
 	const store = reach(open);
 	return {
 		savedSession() {
