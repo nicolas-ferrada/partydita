@@ -1,8 +1,9 @@
 // The game host: while a game this app has runs in the room the player is a member of, its module
 // loads by itself, a chunk of its own, and the game is mounted in the stage under the strip, given
-// the room as far as it needs it. It stays mounted through the room's changes and its
-// reconnections, and is taken away, once its exit has played, when the game ends or the stay does.
-// A game this app doesn't have is only said to be missing, and the room goes on.
+// the room as far as it needs it, and Back while a layer of its own shows. It stays mounted through
+// the room's changes and its reconnections, and is taken away, once its exit has played, when the
+// game ends or the stay does. A game this app doesn't have is only said to be missing, and the room
+// goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameContext,
@@ -56,6 +57,11 @@ export interface GameHost {
 	 * left to its right (`Plaza.seatsFromLeft`), or null while it doesn't.
 	 */
 	showStrip(fromLeft: readonly number[] | null): void;
+	/**
+	 * Back (Escape, B) while the player looks at `table`: goes to the last layer of the game played
+	 * there that claimed it (`GameContext.claimBack`), if any, and says whether one did.
+	 */
+	back(table: TableId): boolean;
 }
 
 export interface GameHostOptions {
@@ -79,6 +85,8 @@ interface Hosted {
 	readonly connection: RoomConnection;
 	readonly room: Store<GameSnapshot>;
 	readonly strip: Store<StripState>;
+	/** The game's layers that claimed Back, in the order they did: the last one takes it. */
+	readonly claims: { readonly onBack: () => void }[];
 	view: RoomView;
 	status: 'loading' | 'failed' | 'playing';
 	module?: GameModule;
@@ -169,12 +177,23 @@ export function createGameHost({
 			clock: hosted.connection.clock,
 			t: gameTranslator(module.texts, locale),
 			strip: hosted.strip,
+			claimBack(onBack) {
+				// Its own entry, so that claiming with the same function twice gives up only one of them.
+				const claim = { onBack };
+				hosted.claims.push(claim);
+				return () => {
+					const index = hosted.claims.indexOf(claim);
+					if (index >= 0) hosted.claims.splice(index, 1);
+				};
+			},
 		};
 		try {
 			hosted.mounted = { game: module.mount(target, context), target };
 			hosted.status = 'playing';
 		} catch (error) {
 			target.remove();
+			// A layer of a game that failed to mount never closes, and mustn't keep Back from the screen.
+			hosted.claims.length = 0;
 			hosted.status = 'failed';
 			report(error);
 		}
@@ -233,6 +252,7 @@ export function createGameHost({
 			connection,
 			room: createStore(snapshot),
 			strip: createStore(stripOf(room.view), sameStrip),
+			claims: [],
 			view: room.view,
 			status: 'loading',
 		};
@@ -269,6 +289,12 @@ export function createGameHost({
 		showStrip(next) {
 			fromLeft = next;
 			if (current) current.strip.set(stripOf(current.view));
+		},
+		back(table) {
+			// A game that ended takes no more of it, its exit playing or not.
+			const claim = current?.table === table ? current.claims.at(-1) : undefined;
+			claim?.onBack();
+			return claim !== undefined;
 		},
 	};
 }

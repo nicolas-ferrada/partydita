@@ -216,5 +216,6 @@ export function contextOf(
 		clock: { now: () => 0 },
 		t,
 		strip: fixed({ shown: false, atTable: [] }),
+		claimBack: () => () => {},
 	};
 }

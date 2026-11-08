@@ -7,7 +7,7 @@ import type {
 } from '@partydita/core';
 import type { GameContext, GameModule } from '@partydita/game-kit';
 import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RoomsState } from '../rooms';
 import { createGameHost, EXIT_LIMIT_MS, type HostState } from './host';
 import type { GameRegistry } from './registry';
@@ -533,6 +533,71 @@ describe('createGameHost: the end', () => {
 	});
 });
 
+describe('createGameHost: Back', () => {
+	it('gives Back at the game’s table to the last layer of the game that claimed it', async () => {
+		const { host, game, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const first = vi.fn();
+		const second = vi.fn();
+		const releaseFirst = context.claimBack(first);
+		const releaseSecond = context.claimBack(second);
+		expect(host.back('impostor')).toBe(true);
+		expect(second).toHaveBeenCalledTimes(1);
+		expect(first).not.toHaveBeenCalled();
+		releaseSecond();
+		releaseSecond();
+		expect(host.back('impostor')).toBe(true);
+		expect(first).toHaveBeenCalledTimes(1);
+		releaseFirst();
+		expect(host.back('impostor')).toBe(false);
+		expect(first).toHaveBeenCalledTimes(1);
+		expect(second).toHaveBeenCalledTimes(1);
+	});
+
+	it('leaves Back to the screen while no layer of the game claims it, or with no game', async () => {
+		const { host, game, enter, loaded } = setUp();
+		expect(host.back('impostor')).toBe(false);
+		enter().in(roomWith());
+		expect(host.back('impostor')).toBe(false);
+		await loaded();
+		expect(host.back('impostor')).toBe(false);
+		const onBack = vi.fn();
+		mountedOf({ game }).context.claimBack(onBack);
+		expect(host.back('trivia')).toBe(false);
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	it('gives up only one claim of a layer that claimed twice with the same function', async () => {
+		const { host, game, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const onBack = vi.fn();
+		const release = context.claimBack(onBack);
+		context.claimBack(onBack);
+		release();
+		expect(host.back('impostor')).toBe(true);
+		expect(onBack).toHaveBeenCalledTimes(1);
+	});
+
+	it('forgets the claims of a game that ended, while its exit plays and after', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const onBack = vi.fn();
+		mountedOf({ game }).context.claimBack(onBack);
+		stay.in(roomWith({ game: null }));
+		expect(host.back('impostor')).toBe(false);
+		stay.in(roomWith({ step: 7 }));
+		await loaded();
+		expect(host.back('impostor')).toBe(false);
+		expect(onBack).not.toHaveBeenCalled();
+	});
+});
+
 describe('createGameHost: a game this app doesn’t have', () => {
 	it.each(['tutti_frutti', 'a_newer_game'])(
 		'says %s is missing, loads nothing, and the room goes on',
@@ -578,5 +643,27 @@ describe('createGameHost: a game that fails to mount', () => {
 		expect(host.state).toEqual({ kind: 'failed', table: 'impostor' });
 		expect(stage.children).toEqual([]);
 		expect(reported).toEqual([new Error('broken')]);
+	});
+
+	it('leaves Back to the screen even if it claimed it before it failed', async () => {
+		const onBack = vi.fn();
+		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
+			impostor: {
+				table: 'impostor',
+				load: () =>
+					Promise.resolve({
+						...game.module,
+						mount(_target, context) {
+							context.claimBack(onBack);
+							throw new Error('broken');
+						},
+					}),
+			},
+		});
+		const { host, enter } = setUp(failing);
+		enter().in(roomWith());
+		await settled();
+		expect(host.back('impostor')).toBe(false);
+		expect(onBack).not.toHaveBeenCalled();
 	});
 });
