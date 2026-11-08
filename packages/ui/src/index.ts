@@ -1,4 +1,5 @@
 // What every screen shares: its look, the state it reads, and the gamepad and keys driving it.
+export { default as Avatar } from './avatar/Avatar.svelte';
 export { default as Button } from './Button.svelte';
 export {
 	createGamepadNavigation,

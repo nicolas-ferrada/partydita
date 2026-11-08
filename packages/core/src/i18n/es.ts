@@ -46,6 +46,8 @@ export const es: Messages = {
 	'readout.refresh': 'pantalla de {hz} Hz',
 	'readout.quality': '{tier}, {ratio}×',
 
+	'avatar.label': 'Avatar de {name}',
+
 	'language.label': 'Idioma',
 	'language.name': 'Español',
 
