@@ -16,12 +16,15 @@ export interface OverdueNudgeOptions {
 export interface OverdueNudge {
 	/** The room's view now, or undefined while the player isn't in the room. */
 	follow(view: RoomView | undefined): void;
+	/** The estimate of the server's clock changed. */
+	clockChanged(): void;
 }
 
 /**
  * Once a phase's deadline is `OVERDUE_NUDGE.afterMs` past on the server's clock, and the phase is
  * still the same, sends `room.advance`, and again each `afterMs` while it stays, each wait with a
- * random part. A phase that moves on, as a new `step` says, starts it over.
+ * random part. A phase that moves on, as a new `step` says, starts it over. Until the first goes,
+ * its wait is counted again whenever the clock's estimate changes.
  */
 export function createOverdueNudge({
 	timers,
@@ -32,25 +35,43 @@ export function createOverdueNudge({
 	const { afterMs, jitterMs } = OVERDUE_NUDGE;
 	// The phase it follows, which only a new `step` or deadline changes.
 	let phase: { readonly step: number; readonly deadline: number } | undefined;
+	// How far past the deadline the phase's first nudge goes, until it does: drawn once, so that
+	// counting it again on a corrected clock doesn't draw another random part.
+	let first: number | undefined;
 	let timer: number | undefined;
 
 	const wait = (): number => afterMs + random() * jitterMs;
 
-	const clear = (): void => {
+	const stop = (): void => {
 		if (timer !== undefined) timers.clearTimeout(timer);
 		timer = undefined;
+	};
+
+	const clear = (): void => {
+		stop();
 		phase = undefined;
+		first = undefined;
 	};
 
 	const schedule = (ms: number): void => {
 		timer = timers.setTimeout(
 			() => {
 				timer = undefined;
+				first = undefined;
 				schedule(wait());
 				advance();
 			},
 			Math.max(0, ms),
 		);
+	};
+
+	/** Waits for the phase's first nudge on the clock as it's estimated now. */
+	const scheduleFirst = (): void => {
+		if (phase === undefined || first === undefined) return;
+		const now = serverNow();
+		if (now === null) return;
+		stop();
+		schedule(phase.deadline + first - now);
 	};
 
 	return {
@@ -59,10 +80,10 @@ export function createOverdueNudge({
 			if (view === undefined || deadline === null) return clear();
 			if (phase?.step === view.step && phase.deadline === deadline) return;
 			clear();
-			const now = serverNow();
-			if (now === null) return;
 			phase = { step: view.step, deadline };
-			schedule(deadline + wait() - now);
+			first = wait();
+			scheduleFirst();
 		},
+		clockChanged: scheduleFirst,
 	};
 }

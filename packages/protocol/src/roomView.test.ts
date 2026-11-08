@@ -18,12 +18,14 @@ const pixel = {
 	avatar: 'p:gamepad',
 	level: null,
 };
+const bots = { max: 3, seats: 1, humansOnly: ['quiz'] };
 const lobby = {
 	id: 'a3f9'.repeat(16),
 	code: 'KMRT',
 	seq: 12,
 	step: 4,
 	hostId: luna.id,
+	contentLocale: 'es',
 	players: [luna, pixel],
 	selectedGame: { id: 'shuffle', options: { rounds: 5 } },
 	lastResult: { gameId: 'impostor', scores: { [luna.id]: 3, '@publico': 1 }, at: 1793551000000 },
@@ -34,8 +36,8 @@ const lobby = {
 const read = (value: unknown) => roomView(value, 'view');
 
 describe('roomView', () => {
-	it('reads a lobby', () => {
-		expect(read(lobby)).toEqual(lobby);
+	it('reads a lobby, with its bots', () => {
+		expect(read({ ...lobby, bots })).toEqual({ ...lobby, bots });
 	});
 
 	it('reads a running game, keeping its own view as it came, and a stream screen’s view', () => {
@@ -51,6 +53,7 @@ describe('roomView', () => {
 			lastResult: null,
 		};
 		expect(read(running)).toEqual(running);
+		expect('bots' in read(running)).toBe(false);
 		expect(read(running).game?.view).toBe(view);
 		expect(read({ ...running, code: null, hostId: null }).code).toBeNull();
 	});
@@ -63,13 +66,12 @@ describe('roomView', () => {
 	it('leaves out what no screen reads yet, and fields it doesn’t know', () => {
 		const full = {
 			...lobby,
-			contentLocale: 'es',
 			session: { played: 2, since: 1793549000000, awardsFrom: 5 },
-			bots: { max: 3, seats: 1, humansOnly: [] },
 			audience: { top: [], last: null, invite: null, first: false, count: 2, hands: [], seats: 9 },
 			players: [{ ...luna, badge: 'founder' }, pixel],
+			bots: { ...bots, next: '@bot:2' },
 		};
-		expect(read(full)).toEqual({ ...lobby, audience: { count: 2 } });
+		expect(read(full)).toEqual({ ...lobby, audience: { count: 2 }, bots });
 	});
 
 	it('refuses an off-shape view', () => {
@@ -78,6 +80,8 @@ describe('roomView', () => {
 			[],
 			{ ...lobby, seq: '12' },
 			{ ...lobby, code: undefined },
+			{ ...lobby, contentLocale: undefined },
+			{ ...lobby, contentLocale: 'pt' },
 			{ ...lobby, players: [{ ...luna, role: 'host' }] },
 			{ ...lobby, players: [{ ...luna, level: undefined }] },
 			{ ...lobby, players: [{ ...luna, live: false }] },
@@ -86,6 +90,8 @@ describe('roomView', () => {
 			{ ...lobby, game: { id: 'impostor', phase: 'vote', view: {} } },
 			{ ...lobby, lastResult: { ...lobby.lastResult, scores: { [luna.id]: '3' } } },
 			{ ...lobby, audience: {} },
+			{ ...lobby, bots: { max: 3, seats: 1 } },
+			{ ...lobby, bots: { ...bots, seats: '1' } },
 		];
 		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
 	});

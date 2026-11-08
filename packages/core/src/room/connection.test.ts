@@ -194,6 +194,7 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 			{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 },
 			{ id: SOL, name: 'Sol', role: 'player', platform: 'discord', avatar: null, level: 3 },
 		],
+		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
 		lastResult: null,
@@ -322,6 +323,12 @@ const sent = (socket: { readonly frames: readonly string[] }): unknown[] =>
 /** The actions a socket sent. */
 const acts = (socket: { readonly frames: readonly string[] }): ActMessage[] =>
 	sent(socket).filter((message): message is ActMessage => (message as ActMessage).t === 'act');
+
+/** The pings a socket sent. */
+const pings = (socket: { readonly frames: readonly string[] }) =>
+	socket.frames
+		.map((frame) => JSON.parse(frame) as { t: string; cid: string })
+		.filter((message) => message.t === 'ping');
 
 /** Follows an action: `outcome` is how it went, once it has settled. */
 function follow(action: Promise<ActionOutcome>) {
@@ -1050,12 +1057,6 @@ describe('createRoomConnection', () => {
 	describe("the server's clock", () => {
 		const SERVER = 1_793_551_000_000;
 
-		/** The pings a socket sent. */
-		const pings = (socket: { readonly frames: readonly string[] }) =>
-			socket.frames
-				.map((frame) => JSON.parse(frame) as { t: string; cid: string })
-				.filter((message) => message.t === 'ping');
-
 		it("has no time before the first welcome, then the welcome's own until the pings answer", async () => {
 			const { clock, connection, enter } = await setUp();
 			expect(connection.clock.now()).toBeNull();
@@ -1141,6 +1142,23 @@ describe('createRoomConnection', () => {
 			return { ...setup, nudges, refuse };
 		}
 
+		/**
+		 * Answers each of the clock's pings after a round trip of `tripMs`, as a server whose clock is
+		 * `shift` past what the welcome's time said it was.
+		 */
+		function answerPings(setup: Awaited<ReturnType<typeof inPhase>>, shift: number, tripMs = 100) {
+			const { clock, sockets } = setup;
+			const offset = SERVER - clock.now() + shift;
+			for (let count = 0; count < CLOCK_PINGS; count += 1) {
+				const ping = pings(sockets.last()).at(-1);
+				const sentAt = clock.now();
+				clock.advance(tripMs);
+				sockets
+					.last()
+					.receive({ t: 'pong', cid: ping?.cid, now: offset + (sentAt + clock.now()) / 2 });
+			}
+		}
+
 		it('sends room.advance once the deadline is past by the margin, and again with a random spread while the phase stays', async () => {
 			const { clock, sockets, nudges, refuse } = await inPhase(3, 1_000);
 			clock.advance(1_000 + afterMs + jitterMs / 2 - 1);
@@ -1181,6 +1199,35 @@ describe('createRoomConnection', () => {
 			refuse();
 			sockets.last().receive(state(7, { step: 5, game: null }));
 			clock.advance(10_000);
+			expect(nudges()).toHaveLength(2);
+		});
+
+		it('waits for the deadline past the margin on the clock as the pings correct it, later or earlier', async () => {
+			// The pings find the server's clock later than the welcome said, as when it was slow to come,
+			// or earlier.
+			for (const shift of [400, -300]) {
+				const phase = await inPhase(3, 1_000);
+				const { clock, nudges } = phase;
+				const due = clock.now() + 1_000 + afterMs + jitterMs / 2 - shift;
+				answerPings(phase, shift);
+				clock.advance(due - clock.now() - 1);
+				expect(nudges()).toEqual([]);
+				clock.advance(1);
+				expect(nudges()).toHaveLength(1);
+			}
+		});
+
+		it('keeps a nudge that already went on its schedule as the pings correct the clock', async () => {
+			const phase = await inPhase(3, -60_000);
+			const { clock, nudges, refuse } = phase;
+			clock.advance(0);
+			expect(nudges()).toHaveLength(1);
+			refuse();
+			const next = clock.now() + afterMs + jitterMs / 2;
+			answerPings(phase, 400);
+			clock.advance(next - clock.now() - 1);
+			expect(nudges()).toHaveLength(1);
+			clock.advance(1);
 			expect(nudges()).toHaveLength(2);
 		});
 
