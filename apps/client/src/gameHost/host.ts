@@ -4,13 +4,14 @@
 // the room's changes and its reconnections, and is taken away, once its exit has played, when the
 // game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
 // strip shows, and the end-of-round moment it asks for plays over its screen while the player
-// looks at it, until the phase moves on. A game this app doesn't have is only said to be missing,
-// and the room goes on.
+// looks at it, until the phase moves on. Its sounds play through the page's, until it ends. A game
+// this app doesn't have is only said to be missing, and the room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameContext,
 	GameModule,
 	GameSnapshot,
+	GameSound,
 	GameStrip,
 	MountedGame,
 	Readable,
@@ -113,6 +114,8 @@ export interface GameHostOptions {
 	 * doesn't grow for it. Never when left out.
 	 */
 	readonly reducedMotion?: () => boolean;
+	/** The page's sound, which a game plays its effects through. Silence when left out. */
+	readonly sound?: GameSound;
 }
 
 /** A game this app has, while it runs. */
@@ -142,6 +145,7 @@ const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
 const NO_CUES: StripCues = { pointing: {}, turn: null };
+const SILENCE: GameSound = { load() {}, play() {} };
 
 const sameState = (a: HostState, b: HostState): boolean =>
 	a.kind === b.kind && ('table' in a ? a.table : null) === ('table' in b ? b.table : null);
@@ -169,6 +173,7 @@ export function createGameHost({
 	onEnd,
 	report,
 	reducedMotion = () => false,
+	sound = SILENCE,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	let current: Hosted | undefined;
@@ -275,6 +280,13 @@ export function createGameHost({
 					const index = hosted.claims.indexOf(claim);
 					if (index >= 0) hosted.claims.splice(index, 1);
 				};
+			},
+			sound: {
+				load: (urls) => sound.load(urls),
+				// A game that ended plays nothing more, its exit included.
+				play: (url) => {
+					if (current === hosted) sound.play(url);
+				},
 			},
 		};
 		try {
