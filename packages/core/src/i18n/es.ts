@@ -86,6 +86,7 @@ export const es: Messages = {
 	'account.avatar': 'Avatar',
 	'account.avatarDefault': 'Automático',
 	'account.avatarInitial': 'Inicial',
+	'account.avatarCharacter': 'Mi personaje',
 	'account.avatarPhoto': 'Foto de {provider}',
 	'account.character': 'Tu personaje',
 	'account.characterBody': 'Color del cuerpo',
