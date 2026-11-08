@@ -182,7 +182,7 @@ describe('the player’s own profile, saved in a room', () => {
 				step: 0,
 				hostId: 'p-c71d2a90',
 				players: [],
-				contentLocale: 'en',
+				contentLocale: 'en' as const,
 				selectedGame: null,
 				game: null,
 				lastResult: null,
