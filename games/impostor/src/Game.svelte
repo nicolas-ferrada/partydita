@@ -5,7 +5,8 @@
 	// opens again, the screen says so and nothing goes out; one who watches is told they'll play the
 	// next round. Under a phase that doesn't show the scores itself, a button opens them in place.
 	// The strip over it points, marks whose turn it is and reacts as the game goes, and as a round's
-	// result comes, its moment moves in on the impostor, which the scoreboard waits for.
+	// result comes, its moment moves in on the impostor, which the scoreboard waits for. Its sounds
+	// play as the room's news comes.
 	import type { GameContext, Timers } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -28,6 +29,7 @@
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
 	import { screenOf } from './screen';
+	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -45,6 +47,14 @@
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
+
+	// As the room's news comes, and the countdown's last seconds a few times a second.
+	const sounds = impostorSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
+	});
 
 	const timers: Timers = {
 		setTimeout: (run, ms) => window.setTimeout(run, ms),
@@ -72,6 +82,7 @@
 		},
 		act: (action, options) => given.act(action, options),
 		claimBack: (onBack) => given.claimBack(onBack),
+		sound: sounds,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
