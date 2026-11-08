@@ -13,6 +13,7 @@ function recording() {
 		move: (id, walk) => moved.push([id, walk]),
 		remove: () => {},
 		each: () => {},
+		avatarOf: () => undefined,
 		step: () => {},
 	};
 	return { members, set, moved };

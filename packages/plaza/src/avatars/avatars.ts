@@ -9,7 +9,7 @@ import { between, createRandom, type Random } from '../random';
 import type { SceneKit } from '../sceneKit';
 import { BODY_RADIUS } from './body';
 import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
-import { PLAYER, walkerDesigns, type Design } from './design';
+import { PLAYER, walkerDesigns, type Design, type Mood } from './design';
 import { detailFor, type Detail } from './detail';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
@@ -79,6 +79,11 @@ export interface Avatars {
 	/** Dims avatar `id`, as one who's away, or brings it back. */
 	dim(id: number, dimmed: boolean): void;
 	/**
+	 * Gives each of avatars `ids` `mood` in place of its own, or with null its own back, from the
+	 * next frame on: only its face changes. A new look keeps the mood it was given.
+	 */
+	feel(ids: readonly number[], mood: Mood | null): void;
+	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
 	 * colors and what it wears change.
 	 */
@@ -94,6 +99,8 @@ interface Entry {
 	readonly avatar: AvatarView;
 	readonly rank: number;
 	design: Design;
+	/** A mood in place of its design's, for a moment, or null. */
+	mood: Mood | null;
 	dimmed: boolean;
 	readonly pose: Pose;
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
@@ -152,6 +159,7 @@ export function buildAvatars(
 		avatar,
 		rank,
 		design: avatar.design,
+		mood: null,
 		dimmed: false,
 		pose: restPose(),
 		presence: blendAt(1),
@@ -165,7 +173,12 @@ export function buildAvatars(
 	let limit = Number.POSITIVE_INFINITY;
 	/** Gives the meshes who's drawn now, after anyone came, went or changed. */
 	const reassign = (): void => {
-		meshes.assign(order.map((e) => ({ design: e.design, dimmed: e.dimmed })));
+		meshes.assign(
+			order.map((e) => ({
+				design: e.mood === null ? e.design : { ...e.design, mood: e.mood },
+				dimmed: e.dimmed,
+			})),
+		);
 		poses = order.map((e) => e.pose);
 	};
 	const entry = (id: number): Entry | undefined => order.find((e) => e.avatar.id === id);
@@ -260,6 +273,16 @@ export function buildAvatars(
 			if (!e || e.dimmed === dimmed) return;
 			e.dimmed = dimmed;
 			reassign();
+		},
+		feel(ids, mood) {
+			let changed = false;
+			for (const id of ids) {
+				const e = entry(id);
+				if (!e || e.mood === mood) continue;
+				e.mood = mood;
+				changed = true;
+			}
+			if (changed) reassign();
 		},
 		redress(id, design) {
 			const e = entry(id);
