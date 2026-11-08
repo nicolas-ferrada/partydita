@@ -8,6 +8,7 @@
 		children,
 		quiet = false,
 		big = false,
+		describedby,
 	}: {
 		onclick: () => void;
 		children: Snippet;
@@ -15,10 +16,14 @@
 		quiet?: boolean;
 		/** One of the few choices a screen is made of: taller, in larger text, and as wide as its place. */
 		big?: boolean;
+		/** The id of a text that says more about the choice, such as what pressing it confirms. */
+		describedby?: string;
 	} = $props();
 </script>
 
-<button type="button" class={{ quiet, big }} {onclick}>{@render children()}</button>
+<button type="button" class={{ quiet, big }} aria-describedby={describedby} {onclick}>
+	{@render children()}
+</button>
 
 <style>
 	button {
