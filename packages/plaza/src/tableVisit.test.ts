@@ -203,6 +203,29 @@ describe('createTableVisit', () => {
 		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
 	});
 
+	it('moves the camera in close at the table, and back to its strip, the player staying', () => {
+		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('impostor');
+		run(10);
+		const strip = director.view;
+		const close: View = () => ({ ...plazaView(1), dist: 4 });
+		visit.closeUp(close, 5);
+		expect(director.view).toBe(close);
+		run(3);
+		visit.closeUp(null, 1);
+		expect(director.view).toBe(strip);
+		expect(visit.table).toBe('impostor');
+		expect(player?.seat).toBe(tableOf('impostor').seats[0]);
+	});
+
+	it('moves no camera in close away from a table', () => {
+		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.closeUp(() => plazaView(1), 1);
+		visit.closeUp(null, 1);
+		expect(director.view).toBe(plazaView);
+		expect(director.settled).toBe(true);
+	});
+
 	it('does nothing to stand up from when the player sits nowhere', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		visit.standUp();

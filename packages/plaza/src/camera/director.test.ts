@@ -122,6 +122,29 @@ describe('createDirector', () => {
 		expect(director.shot(0.5)).toEqual(close(0.5));
 	});
 
+	it('sets off from the shot it frames now, held as the canvas changes shape, given its shape', () => {
+		const director = createDirector(close);
+		const strip = director.shot(5);
+		director.go(side, 5);
+		// The canvas grows to a screen's shape as the move starts: the camera stays where it was,
+		// rather than refit the strip's view to it, which would step it back.
+		expect(director.shot(0.5)).toEqual(strip);
+		const shots = [strip, ...film(director, 180, 0.5)];
+		expect(largestStep(shots).move).toBeLessThan(
+			gap(cameraPosition(strip), cameraPosition(side(0.5))) / 12,
+		);
+		expect(director.shot(0.5)).toEqual(side(0.5));
+	});
+
+	it('holds where it is half way through a move too, given its shape', () => {
+		const director = createDirector(wide);
+		director.go(close);
+		film(director, 10);
+		const there = director.shot(1.6);
+		director.go(side, 1.6);
+		expect(director.shot(0.8)).toEqual(there);
+	});
+
 	it('stays where it is when sent to the view it frames', () => {
 		const director = createDirector(wide);
 		director.go(wide);

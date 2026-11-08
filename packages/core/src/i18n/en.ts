@@ -459,6 +459,8 @@ export const en = {
 	'game.loadFailed': 'Couldn’t load the game. Check your connection.',
 	'game.missing': 'This game isn’t in this version yet',
 	'game.missingBody': 'The room goes on, and you can play the next game.',
+	// The end-of-round moment over a game's screen: what a tap on it, A, Enter, B or Escape do.
+	'moment.skip': 'Skip',
 
 	// The scoreboard every game shows, from game-kit: everyone's totals in order, the round's points
 	// beside them, who's who, and the button that opens it during a game. A place and the points are

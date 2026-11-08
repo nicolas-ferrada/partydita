@@ -26,9 +26,11 @@
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
-	// a card under the room's panel says when the app doesn't have the game. While the server is in
-	// maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the characters'
-	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere.
+	// a card under the room's panel says when the app doesn't have the game. The end-of-round moment
+	// a game asks for grows the strip over its screen and back, or shows as a card. While the server
+	// is in maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the
+	// characters' portraits render, in 3D where the 3D plaza drew on the graphics card, and flat
+	// elsewhere.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -43,6 +45,7 @@
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
 	import MissingGame from './gameHost/MissingGame.svelte';
+	import MomentLayer from './gameHost/MomentLayer.svelte';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -53,6 +56,7 @@
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
+	import { MOVE_MS } from './move';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
@@ -162,6 +166,10 @@
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
+
+	// How long the views take to move, which the styles below read, from its one source, which the
+	// end-of-round moment counts on too.
+	document.body.style.setProperty('--move-time', `${MOVE_MS}ms`);
 
 	const DEVICES = {
 		desktop: 'device.desktop',
@@ -320,6 +328,14 @@
 	// The table of the game this app has running, where its screen takes the table panel's place.
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+	// The end-of-round moment that plays over the game's screen, which only plays while the player
+	// looks at it: the strip grows to the whole screen for it, unless it's a card.
+	const momentState = $derived(fromStore(host.moment));
+	const moment = $derived(momentState.current);
+	const grown = $derived(atTable && moment?.grow === true);
+	$effect(() => {
+		host.showGame(view.kind === 'table' && view.table === gameTable);
+	});
 
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
 	// draws the cues the game asks of it.
@@ -444,7 +460,7 @@
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
-	class={{ plaza: true, strip: atTable, stowed: plazaHidden || tooSlow }}
+	class={{ plaza: true, strip: atTable, moment: grown, stowed: plazaHidden || tooSlow }}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
@@ -647,11 +663,13 @@
 	</div>
 {/if}
 
-<!-- Under the strip, or the whole screen when there's no strip to show. -->
+<!-- Under the strip, or the whole screen when there's no strip to show. Out of reach while the
+     end-of-round moment covers it, so that A and Enter skip the moment rather than press a control
+     under it. -->
 <div
 	class={{ table: true, open: atTable, full: !shown || plazaHidden }}
-	{@attach inertWhile(!atTable || covered || asking)}
-	{@attach giveUpFocus(!atTable)}
+	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
+	{@attach giveUpFocus(!atTable || moment !== null)}
 >
 	<GameScreen
 		{i18n}
@@ -677,6 +695,8 @@
 		/>
 	{/if}
 </div>
+
+<MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}
@@ -759,8 +779,7 @@
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
-		   long as the plaza's camera takes to move. */
-		--move-time: 0.7s;
+		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script. */
 		--move: var(--move-time) cubic-bezier(0.3, 0, 0.15, 1);
 	}
 
@@ -790,6 +809,11 @@
 
 	.plaza.strip {
 		height: var(--strip);
+	}
+
+	/* The end-of-round moment: the strip grows to the whole screen over the game, and shrinks back. */
+	.plaza.strip.moment {
+		height: 100%;
 	}
 
 	.plaza.stowed {

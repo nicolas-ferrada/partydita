@@ -79,6 +79,21 @@ export interface StripState {
 /** A reaction an avatar at the table shows for a moment. */
 export type StripReaction = 'surprise' | 'suspicion' | 'joy';
 
+/** The end-of-round moment a game asks for: whom it's about, what happened, and its time. */
+export interface StripMoment {
+	/** Whom the camera moves in on, by id: one of those at the table. */
+	readonly focus: string;
+	/** What happened, in the game's own words in the language on screen: a headline. */
+	readonly title: string;
+	/** And a line under it. */
+	readonly detail: string;
+	/**
+	 * When it's over by at the latest, on the server's clock: the phase's deadline, so that it ends
+	 * before the phase that follows, whatever the game's pace. Null when the phase has none.
+	 */
+	readonly until: number | null;
+}
+
 /**
  * What a game asks the avatars at its table to show, by their ids. The plaza draws them while the
  * strip shows, and nothing does while it doesn't: whatever they show, the game says in 2D too.
@@ -96,6 +111,16 @@ export interface StripCues {
 	 * afterwards doesn't show it.
 	 */
 	react(ids: readonly string[], reaction: StripReaction): void;
+	/**
+	 * Plays the end-of-round moment over the game's screen, while the player looks at it: the strip
+	 * grows to the whole screen as the camera moves in on `focus`, the words show over it, and it
+	 * shrinks back. With less motion, or without the strip, the words show as a card instead, and
+	 * with too little of the phase left for either, nothing does. It's over by `until`, and sooner as
+	 * the phase moves on, the player skips it or the game ends. One asked while another plays takes
+	 * its place. Settles as it gives the screen back, at once when it doesn't play: what the game
+	 * holds back for it, such as the scoreboard, shows then.
+	 */
+	moment(moment: StripMoment): Promise<void>;
 }
 
 /**

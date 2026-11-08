@@ -183,7 +183,8 @@ const plazaRoom = createPlazaRoom({
 });
 // The game running in the room, while it's one this app has: its module loads as it starts, and it
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
-// starts, the player sits at its table, in their seat there.
+// starts, the player sits at its table, in their seat there. The end-of-round moment it asks for
+// shows as a card, with the strip left as it is, while the player asks for less motion.
 const host = createGameHost({
 	rooms,
 	registry: GAMES,
@@ -195,6 +196,7 @@ const host = createGameHost({
 		queueMicrotask(() => {
 			throw error;
 		}),
+	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
@@ -263,9 +265,10 @@ function plazaCovered(): boolean {
 // who's in the room away. With the graphics menu, the account screen, the dialog that asks to
 // confirm leaving the room or a member's menu open, B and Escape close it, or cancel the
 // confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
-// table, a layer of the game's own that claimed Back, such as a question, takes B and Escape before
-// the table does. Over the maintenance screen, B and Escape do nothing, and A and Enter try again.
-// Over the entry and "Before you play", A and Enter only press what has the focus.
+// table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
+// and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
+// before the table does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
+// again. Over the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (menu.back() || account.back() || leaving.back() || members.back()) return;
@@ -276,7 +279,7 @@ const back = (): void => {
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
-	else views.action();
+	else if (!host.skipMoment()) views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });

@@ -393,6 +393,7 @@ export const es: Messages = {
 	'game.loadFailed': 'No se pudo cargar el juego. Revisa tu conexión.',
 	'game.missing': 'Este juego todavía no está en esta versión',
 	'game.missingBody': 'La sala sigue, y puedes jugar el próximo juego.',
+	'moment.skip': 'Saltar',
 
 	'scoreboard.title': 'Puntajes',
 	'scoreboard.show': 'Puntajes',

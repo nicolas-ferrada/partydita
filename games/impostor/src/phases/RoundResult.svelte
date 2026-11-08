@@ -1,11 +1,13 @@
 <script lang="ts">
 	// The round's result, as the server tells it: what happened, the word, now public, who the
 	// impostor was, the caught impostor's wrong pick, and the scoreboard, everyone's totals with the
-	// round's points beside them, which rises into place as it's drawn. The host moves on to the next
-	// round, or to the podium after the last; everyone else waits for it.
+	// round's points beside them, which rises into place as it's drawn, once the round's moment gives
+	// the screen back. The host moves on to the next round, or to the podium after the last; everyone
+	// else waits for it.
 	import { Button, Scoreboard } from '@partydita/game-kit';
 	import { impostorNextRound, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
+	import { OUTCOME_TEXTS } from '../moment';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -13,23 +15,19 @@
 		view,
 		screen,
 		play,
+		board = true,
 		sending,
 		note,
 	}: {
 		view: ImpostorPhaseViews['round_result'];
 		screen: Screen;
 		play: Play;
+		/** Whether the scoreboard shows: not while the round's moment plays over the screen. */
+		board?: boolean;
 		/** "Next round" is on its way. */
 		sending: boolean;
 		note: Snippet;
 	} = $props();
-
-	const OUTCOMES = {
-		escaped: 'round.escaped',
-		caught_guessed: 'round.caughtGuessed',
-		caught: 'round.caught',
-		aborted: 'round.aborted',
-	} as const;
 
 	const REASONS = {
 		impostor_left: 'round.impostorLeft',
@@ -46,7 +44,7 @@
 
 <div class="phase">
 	<div class="headline" role="status">
-		<p class="big">{play.t(OUTCOMES[result.outcome])}</p>
+		<p class="big">{play.t(OUTCOME_TEXTS[result.outcome])}</p>
 		{#if result.reason}
 			<p>{play.t(REASONS[result.reason])}</p>
 		{/if}
@@ -62,13 +60,15 @@
 	{#if noPoints}
 		<p class="none">{play.t('round.noPoints')}</p>
 	{/if}
-	<Scoreboard
-		t={play.kit}
-		totals={view.scores}
-		points={result.points}
-		seats={play.seats}
-		you={play.you}
-	/>
+	{#if board}
+		<Scoreboard
+			t={play.kit}
+			totals={view.scores}
+			points={result.points}
+			seats={play.seats}
+			you={play.you}
+		/>
+	{/if}
 	{#if screen.hosting}
 		<div class="go">
 			<Button

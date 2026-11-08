@@ -1,7 +1,8 @@
 // The local player's visit to a table: sitting down at a free seat, or at the one they're given,
 // while the camera moves to the strip's view of the table, moving to another when someone who keeps
-// theirs sat there too, and standing up while the camera moves back to the plaza view. Its parts
-// are the crowd's and the director's: this only says when.
+// theirs sat there too, the camera moving in close for a moment and back to the strip, and standing
+// up while the camera moves back to the plaza view. Its parts are the crowd's and the director's:
+// this only says when.
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
@@ -26,6 +27,12 @@ export interface TableVisit {
 	 * to stand by the table: for when someone who keeps the player's seat sat there too.
 	 */
 	changeSeat(): void;
+	/**
+	 * At a table, moves the camera in to `view`, or with null back to the table's strip, on a
+	 * canvas of `aspect` now, which grows or shrinks with the move: it sets off from where it frames
+	 * now, held there as the canvas changes shape. Away from a table, nothing.
+	 */
+	closeUp(view: View | null, aspect: number): void;
 }
 
 /**
@@ -77,6 +84,10 @@ export function createTableVisit(
 			const table = tables.find((t) => t.id === at);
 			const seat = crowd.find(LOCAL_PLAYER)?.seat ?? null;
 			if (table && seat) sitFree(table, seat);
+		},
+		closeUp(view, aspect) {
+			const strip = at === null ? undefined : strips.get(at);
+			if (strip) director.go(view ?? strip, aspect);
 		},
 		standUp() {
 			if (at === null) return;

@@ -3,7 +3,9 @@
 // the room as far as it needs it, and Back while a layer of its own shows. It stays mounted through
 // the room's changes and its reconnections, and is taken away, once its exit has played, when the
 // game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
-// strip shows. A game this app doesn't have is only said to be missing, and the room goes on.
+// strip shows, and the end-of-round moment it asks for plays over its screen while the player
+// looks at it, until the phase moves on. A game this app doesn't have is only said to be missing,
+// and the room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameContext,
@@ -11,6 +13,8 @@ import type {
 	GameSnapshot,
 	GameStrip,
 	MountedGame,
+	Readable,
+	StripMoment,
 	StripState,
 } from '@partydita/game-kit';
 import type { Plaza, StripCues, TableId } from '@partydita/plaza';
@@ -18,6 +22,7 @@ import type { RoomView } from '@partydita/protocol';
 import { followStay } from '../followStay';
 import { isMember } from '../roomMembers';
 import type { Rooms } from '../rooms';
+import { createMomentPlayer, type MomentShown } from './moment';
 import { gameEntry, type GameEntry, type GameRegistry } from './registry';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
@@ -42,8 +47,11 @@ export type HostState =
 	 */
 	| { readonly kind: 'loading' | 'failed' | 'playing' | 'ending'; readonly table: TableId };
 
-/** What draws a game's cues on its strip: the plaza, while the strip shows. */
-export type CueDrawer = Pick<Plaza, 'setCues' | 'react'>;
+/**
+ * What draws a game's cues on its strip, and moves its camera in for the end-of-round moment: the
+ * plaza, while the strip shows.
+ */
+export type CueDrawer = Pick<Plaza, 'setCues' | 'react' | 'closeUp'>;
 
 /** The strip over the game, while it shows. */
 export interface ShownStrip {
@@ -70,10 +78,23 @@ export interface GameHost {
 	 */
 	showStrip(strip: ShownStrip | null): void;
 	/**
-	 * Back (Escape, B) while the player looks at `table`: goes to the last layer of the game played
-	 * there that claimed it (`GameContext.claimBack`), if any, and says whether one did.
+	 * Back (Escape, B) while the player looks at `table`: skips the moment that plays over the game
+	 * played there, or else goes to the last layer of the game that claimed it
+	 * (`GameContext.claimBack`), if any, and says whether either did.
 	 */
 	back(table: TableId): boolean;
+	/** The end-of-round moment that plays over the game's screen, as the screen draws it, or null. */
+	readonly moment: Readable<MomentShown | null>;
+	/**
+	 * Tells the host whether the player looks at the game's screen, at its table: a moment plays only
+	 * while they do, and one that plays ends as they look away.
+	 */
+	showGame(shown: boolean): void;
+	/**
+	 * Skips the moment that plays, at once, as a tap on it, A or Enter do, and says whether one
+	 * played.
+	 */
+	skipMoment(): boolean;
 }
 
 export interface GameHostOptions {
@@ -87,6 +108,11 @@ export interface GameHostOptions {
 	readonly onEnd?: () => void;
 	/** Reports why a game failed to mount, a mistake in it, for the error reports to send. */
 	readonly report: (error: unknown) => void;
+	/**
+	 * Whether the player asks for less motion now: the moment then shows as a card, and the strip
+	 * doesn't grow for it. Never when left out.
+	 */
+	readonly reducedMotion?: () => boolean;
 }
 
 /** A game this app has, while it runs. */
@@ -142,6 +168,7 @@ export function createGameHost({
 	timers,
 	onEnd,
 	report,
+	reducedMotion = () => false,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	let current: Hosted | undefined;
@@ -151,6 +178,10 @@ export function createGameHost({
 	let stage: HTMLElement | undefined;
 	let fromLeft: readonly number[] | null = null;
 	let drawer: CueDrawer | null = null;
+	const moments = createMomentPlayer(timers);
+	let gameShown = false;
+	// The room's step the moment that plays was asked in: it ends as the phase moves on.
+	let momentStep: number | undefined;
 
 	const tell = (): void => {
 		const last = [...leaving].at(-1);
@@ -175,6 +206,18 @@ export function createGameHost({
 		drawer?.setCues(next);
 	};
 
+	/**
+	 * Plays the moment the game asks for, in what's left of its phase on the server's clock, while
+	 * the player looks at the game: grown on the strip, or as a card with less motion or no strip.
+	 */
+	const playMoment = (hosted: Hosted, moment: StripMoment): Promise<void> => {
+		if (current !== hosted || !gameShown) return Promise.resolve();
+		const now = hosted.connection.clock.now();
+		const left = moment.until === null || now === null ? null : moment.until - now;
+		momentStep = hosted.room.state.step;
+		return moments.play(moment, left, reducedMotion() ? null : drawer);
+	};
+
 	/** The strip as a game gets it: what it shows, and the cues it takes, while the game runs. */
 	const stripFor = (hosted: Hosted): GameStrip => ({
 		subscribe: hosted.strip.subscribe,
@@ -186,6 +229,7 @@ export function createGameHost({
 		react: (ids, reaction) => {
 			if (current === hosted) drawer?.react(ids, reaction);
 		},
+		moment: (moment) => playMoment(hosted, moment),
 	});
 
 	/** Takes a game away once its exit has played, or the limit has passed. */
@@ -268,6 +312,7 @@ export function createGameHost({
 		const ended = current;
 		current = undefined;
 		if (!ended) return;
+		moments.end();
 		drawer?.setCues(NO_CUES);
 		if (ended.mounted) leave(ended.table, ended.mounted);
 		onEnd?.();
@@ -286,6 +331,8 @@ export function createGameHost({
 		}
 		const { id } = game;
 		if (current && current.id === id && current.connection === connection) {
+			// Before the game sees the phase that follows, and may ask for a moment of its own.
+			if (snapshot.step !== momentStep) moments.end();
 			current.view = room.view;
 			current.room.set(snapshot);
 			current.strip.set(stripOf(room.view));
@@ -338,6 +385,8 @@ export function createGameHost({
 			fromLeft = next?.fromLeft ?? null;
 			const shown = next?.cues ?? null;
 			if (shown !== drawer) {
+				// A moment grown on a strip that goes, or on another one, can't go on. A card can.
+				if (moments.state?.grow) moments.end();
 				drawer?.setCues(NO_CUES);
 				drawer = shown;
 				if (current) drawer?.setCues(current.cues);
@@ -345,10 +394,22 @@ export function createGameHost({
 			if (current) current.strip.set(stripOf(current.view));
 		},
 		back(table) {
+			if (current?.table === table && moments.end()) return true;
 			// A game that ended takes no more of it, its exit playing or not.
 			const claim = current?.table === table ? current.claims.at(-1) : undefined;
 			claim?.onBack();
 			return claim !== undefined;
 		},
+		moment: {
+			subscribe: moments.subscribe,
+			get state() {
+				return moments.state;
+			},
+		},
+		showGame(shown) {
+			gameShown = shown;
+			if (!shown) moments.end();
+		},
+		skipMoment: () => moments.end(),
 	};
 }
