@@ -1,6 +1,7 @@
 <script lang="ts">
-	// A button for what a screen offers: a finger-sized pill, filled for the main choice and
-	// outlined for a lesser one, ringed when the keyboard or a gamepad reaches it.
+	// A button for what a screen offers: a finger-sized pill, filled for the main choice, outlined
+	// for a lesser one and red for one that can't be undone, ringed when the keyboard or a gamepad
+	// reaches it.
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -8,6 +9,7 @@
 		children,
 		quiet = false,
 		big = false,
+		danger = false,
 		describedby,
 	}: {
 		onclick: () => void;
@@ -16,12 +18,14 @@
 		quiet?: boolean;
 		/** One of the few choices a screen is made of: taller, in larger text, and as wide as its place. */
 		big?: boolean;
+		/** A choice that can't be undone, such as deleting an account: filled in red. */
+		danger?: boolean;
 		/** The id of a text that says more about the choice, such as what pressing it confirms. */
 		describedby?: string;
 	} = $props();
 </script>
 
-<button type="button" class={{ quiet, big }} aria-describedby={describedby} {onclick}>
+<button type="button" class={{ quiet, big, danger }} aria-describedby={describedby} {onclick}>
 	{@render children()}
 </button>
 
@@ -49,6 +53,11 @@
 		color: inherit;
 	}
 
+	button.danger {
+		border-color: #b3261e;
+		background: #b3261e;
+	}
+
 	button.big {
 		width: 100%;
 		min-height: 64px;
@@ -63,6 +72,10 @@
 
 		button.quiet:hover {
 			background: rgb(127 127 127 / 20%);
+		}
+
+		button.danger:hover {
+			background: #c93a30;
 		}
 	}
 
