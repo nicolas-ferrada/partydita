@@ -1,7 +1,8 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room and the plaza following it, the
-// graphics setting, the views, the menus, the maintenance screen's store and the controls that
+// the terms a signed-in session lacks, the player's way into a room, the plaza following it and what
+// the room's panel needs, the graphics setting, the views, the menus, the maintenance screen's store
+// and the controls that
 // drive them, and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
@@ -21,10 +22,13 @@ import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createReadyToPlay } from './readyToPlay';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
+import { roomLinker } from './roomLinks';
+import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
+import { standUpWhenStayEnds } from './standUpOnEnd';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { hearOutdated } from './version/outdated';
@@ -67,6 +71,13 @@ const menu = createMenu();
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
+// Who's in the room, in its panel, which shows them until the player folds it away, and a member's
+// menu, from their row.
+const unfolded = createMenu();
+// On a short screen in portrait, the panel's second line would come down over the player at the
+// back of the plaza, where the camera stops: it starts folded there, one line under the bar.
+unfolded.setOpen(!window.matchMedia('(orientation: portrait) and (max-height: 779px)').matches);
+const members = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
 // Forgotten on the account screen, it closes it: the account no longer exists there.
@@ -147,11 +158,25 @@ const rooms = createRooms({
 // room. The 2D plaza lists them instead.
 const plazaRoom = createPlazaRoom({ rooms, timers: window, now: () => performance.now() });
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
-// to it, and only that one. Out of a room, there's nothing to confirm leaving.
+// to it, and only that one. Out of a room, there's nothing to confirm leaving, and no member's menu.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
-	if (state.kind !== 'room') leaving.setOpen(false);
+	if (state.kind !== 'room') {
+		leaving.setOpen(false);
+		members.setOpen(false);
+	}
 });
+// Taken out of the room at a table, the player stands up, for the panel to say why.
+standUpWhenStayEnds(rooms, views);
+// A nickname or avatar saved on the account screen in a room reaches the room.
+const profile = followProfile({ session, rooms });
+// Friends are invited the platform's own way, where it has one, with the site's link to the room,
+// its preview in the language on screen as the player invites.
+const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
+const invites = platform.invite;
+const invite = invites.available
+	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
+	: undefined;
 // A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
 // the player is in, or waits to get into, from the entry and the account screen alike.
 const signInWith: WebSignIn['signInWith'] | undefined =
@@ -168,6 +193,7 @@ function plazaCovered(): boolean {
 		menu.open ||
 		account.open ||
 		leaving.open ||
+		members.open ||
 		showsEntry(platform.identity, session.state) ||
 		signIn?.state.kind === 'terms' ||
 		webSignIn?.state.kind === 'terms' ||
@@ -176,14 +202,17 @@ function plazaCovered(): boolean {
 }
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
-// stands next to, and B and Escape go back from a table to the plaza. With the graphics menu, the
-// account screen or the dialog that asks to confirm leaving the room open, B and Escape close it,
-// or cancel the confirmation the account screen shows, and A and Enter only press what has the
-// focus. Over the maintenance screen, B and Escape do nothing, and A and Enter try again. Over the
-// entry and "Before you play", A and Enter only press what has the focus.
+// stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
+// who's in the room away. With the graphics menu, the account screen, the dialog that asks to
+// confirm leaving the room or a member's menu open, B and Escape close it, or cancel the
+// confirmation the account screen shows, and A and Enter only press what has the focus. Over the
+// maintenance screen, B and Escape do nothing, and A and Enter try again. Over the entry and
+// "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
-	if (!menu.back() && !account.back() && !leaving.back()) views.back();
+	if (menu.back() || account.back() || leaving.back() || members.back()) return;
+	if (views.state.view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
+	else views.back();
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
@@ -225,6 +254,7 @@ mount(App, {
 		rooms,
 		plazaRoom,
 		leaving,
+		inRoom: { unfolded, members, invite, profile },
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });

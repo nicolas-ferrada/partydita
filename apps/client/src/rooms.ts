@@ -3,7 +3,8 @@
 // page. Otherwise the player stands in their own plaza, where a press creates a room, joins one by
 // its code, or goes to the Activity's room. A way in that fails says why, from the server's code,
 // and nothing tries again without a press. The stay itself lives in the room's connection, until
-// the player leaves, or the session that got them in ends.
+// the player leaves, the session that got them in ends, or the host takes them out of the room,
+// which their own plaza then says.
 import {
 	ApiError,
 	describeFailure,
@@ -11,6 +12,7 @@ import {
 	type Capability,
 	type MessageKey,
 	type RoomConnection,
+	type RoomExit,
 	type Session,
 } from '@partydita/core';
 import {
@@ -46,6 +48,21 @@ export type RoomFailure = Extract<
 	| 'failure.wait'
 >;
 
+/** Why the last stay ended, other than by leaving, as the player's own plaza says it. */
+export type StayEnd = Extract<MessageKey, 'room.removed' | 'room.blocked'>;
+
+/**
+ * What the end of a stay comes to: back in the player's own plaza, saying why, or undefined, where
+ * the room's panel stays as it is. The host removing the player, who may come back with the code,
+ * and blocking them, also as they try to come back, take them out.
+ */
+export function stayEnd(exit: RoomExit): StayEnd | undefined {
+	if (exit.why !== 'closed') return undefined;
+	if (exit.reason === 'removed') return 'room.removed';
+	if (exit.reason === 'kicked') return 'room.blocked';
+	return undefined;
+}
+
 /** Where the player stands with rooms: a snapshot, replaced whole by the next one. */
 export type RoomsState =
 	/**
@@ -53,8 +70,11 @@ export type RoomsState =
 	 * the room the page was opened with waits too, if any.
 	 */
 	| { readonly kind: 'waiting'; readonly code?: string }
-	/** In no room, in their own plaza, with why the last way in failed, if it did. */
-	| { readonly kind: 'none'; readonly failure?: RoomFailure }
+	/**
+	 * In no room, in their own plaza, with why the last way in failed, if it did, or why the last
+	 * stay ended, if the host took them out.
+	 */
+	| { readonly kind: 'none'; readonly failure?: RoomFailure; readonly ended?: StayEnd }
 	/** A way in on its way, with the code it looks for, if any. */
 	| { readonly kind: 'finding'; readonly way: Way; readonly code?: string }
 	/** In a room: the way in, and the connection the stay lives in, which says how it goes. */
@@ -153,10 +173,39 @@ export function createRooms({
 		for (const run of [...runs]) run(state);
 	};
 
-	/** In no room: the panel, with why a way in failed, or nothing until the player may play. */
-	const idle = (failure?: RoomFailure): RoomsState => {
+	/**
+	 * In no room: the panel, with why a way in failed or the stay ended, or nothing until the player
+	 * may play.
+	 */
+	const idle = (failure?: RoomFailure, ended?: StayEnd): RoomsState => {
 		if (!ready.state) return WAITING;
+		if (ended !== undefined) return { kind: 'none', ended };
 		return failure === undefined ? NONE : { kind: 'none', failure };
+	};
+
+	// Stops following the stay's connection, while there's one.
+	let unfollow: (() => void) | undefined;
+
+	const stopFollowing = (): void => {
+		unfollow?.();
+		unfollow = undefined;
+	};
+
+	/** Follows the stay, which ends here once its connection says the host took the player out. */
+	const follow = (connection: RoomConnection): void => {
+		let following = true;
+		const stop = connection.subscribe((now) => {
+			if (!following || now.phase !== 'out') return;
+			const ended = stayEnd(now.exit);
+			if (ended === undefined || state.kind !== 'room' || state.connection !== connection) return;
+			stopFollowing();
+			generation += 1;
+			set(idle(undefined, ended));
+		});
+		unfollow = () => {
+			following = false;
+			stop();
+		};
 	};
 
 	/** Sends a way in, and tells what it came to. */
@@ -190,7 +239,9 @@ export function createRooms({
 		const found = await find();
 		if (mine !== generation) return;
 		if ('room' in found) {
-			set({ kind: 'room', room: found.room, way, connection: connect(found.room) });
+			const connection = connect(found.room);
+			set({ kind: 'room', room: found.room, way, connection });
+			follow(connection);
 		} else if ('failure' in found) {
 			set(idle(found.failure));
 		} else {
@@ -233,6 +284,7 @@ export function createRooms({
 
 	/** Ends the stay, or drops the way in on its way, if any. */
 	const end = (): void => {
+		stopFollowing();
 		if (state.kind === 'room') state.connection.leave();
 		if (state.kind === 'room' || state.kind === 'finding') {
 			generation += 1;

@@ -1,67 +1,430 @@
 <script lang="ts">
-	// The room the player is in, over the plaza: its code, that the player is getting in until the
-	// room lets them, and "Leave", which asks first. A screen reader reads the getting in as it
-	// changes.
-	import type { RoomConnection } from '@partydita/core';
+	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
+	// loud, "Invite" where the platform can, and "Leave", which asks first. Under them, who's in the
+	// room, which the player folds away and brings back: each member in the room's order, with their
+	// avatar, their name, and whether they host it, are away or are the player, as the room's view and
+	// who's online say on every change. Another person's row opens their menu. Until the room lets
+	// the player in, it says they're getting in. An invite says when it copied the room's link, and
+	// shows the code to tell when it couldn't. A nickname or avatar the room didn't take says so,
+	// with "Try again" where that can work. A screen reader reads each of them as it changes, and who
+	// the host is, as it changes too.
+	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
+	import MemberFace from './MemberFace.svelte';
+	import { choicesFor } from './memberMenu';
+	import type { Menu } from './menu';
+	import { membersOf, tagsOf } from './roomMembers';
+	import type { RoomProfile } from './roomProfile';
 
 	let {
 		i18n,
 		room,
 		connection,
+		unfolded,
+		invite,
+		profile,
+		onMember,
 		onLeave,
 	}: {
 		i18n: I18n;
 		room: RoomRef;
-		/** The stay in the room, which says how it goes. */
+		/** The stay in the room, which says how it goes and who's there. */
 		connection: RoomConnection;
+		/** Whether who's in the room shows: the player folds it away and brings it back. */
+		unfolded: Pick<Menu, 'subscribe' | 'setOpen'>;
+		/**
+		 * Invites friends to the room by its code, the platform's own way, where it has one. Called
+		 * straight from the press, which a browser needs to share or copy.
+		 */
+		invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
+		profile: RoomProfile;
+		/** Opens the menu of the member with that id. */
+		onMember: (id: string) => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 	} = $props();
 
 	const id = $props.id();
 	const stay = $derived(fromStore(connection));
+	const open = $derived(fromStore(unfolded));
+	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
+	const snapshot = $derived('room' in stay.current ? stay.current.room : undefined);
+	const members = $derived(snapshot ? membersOf(snapshot) : []);
+	const host = $derived(members.find((member) => member.host));
+	const hostText = $derived(
+		host === undefined
+			? ''
+			: host.you
+				? i18n.t('room.youHost')
+				: i18n.t('room.hostIs', { name: host.name }),
+	);
+	// How the last invite went, until the next one: the platform's dialog and the share sheet say
+	// it themselves.
+	let invited = $state<InviteOutcome>();
+	const invitedText = $derived(
+		invited === 'copied'
+			? i18n.t('room.inviteCopied')
+			: invited === 'failed'
+				? i18n.t('room.inviteFailed', { code: room.code })
+				: '',
+	);
+
+	// Folded away with the focus on a member, as B and Escape fold it, the focus goes to the fold
+	// rather than to nowhere.
+	const keepFocus = (shown: boolean) => (list: HTMLElement) => {
+		if (shown || !list.contains(document.activeElement)) return;
+		document.querySelector<HTMLElement>(`[aria-controls="${list.id}"]`)?.focus();
+	};
+
+	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
+		invited = undefined;
+		// Nothing awaited before it, so that the browser still counts the press.
+		void send(room.code).then((outcome) => (invited = outcome));
+	};
 </script>
 
 <section class="panel" aria-labelledby="{id}-name">
-	<h2 id="{id}-name">{i18n.t('room.name', { code: room.code })}</h2>
-	<!-- There before what it says, so that a screen reader reads it as it shows. -->
-	<p class="status" role="status">{connecting ? i18n.t('room.connecting') : ''}</p>
-	<Button quiet onclick={onLeave}>{i18n.t('room.leave')}</Button>
+	<div class="top">
+		<h2 id="{id}-name">
+			<span class="label">{i18n.t('room.label')}</span>
+			<span class="code">{room.code}</span>
+		</h2>
+		<button
+			type="button"
+			class="toggle"
+			aria-expanded={open.current}
+			aria-controls="{id}-members"
+			onclick={() => unfolded.setOpen(!open.current)}
+		>
+			<svg class="people" viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="9" cy="8" r="3.5" />
+				<path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
+				<path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.8c2.1.8 3.5 3 3.5 6.2" />
+			</svg>
+			<span class="count">{members.length}</span>
+			<svg class={{ chevron: true, up: open.current }} viewBox="0 0 24 24" aria-hidden="true">
+				<path d="M6 9l6 6 6-6" />
+			</svg>
+			<span class="hidden">
+				{i18n.t(open.current ? 'room.hideMembers' : 'room.showMembers')}
+			</span>
+		</button>
+		<div class="actions">
+			{#if invite}
+				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
+			{/if}
+			<Button quiet onclick={onLeave}>{i18n.t('room.leave')}</Button>
+		</div>
+	</div>
+	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
+	<p class={{ status: true, said: connecting }} role="status">
+		{connecting ? i18n.t('room.connecting') : ''}
+	</p>
+	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
+	<p class="hidden" role="status">{hostText}</p>
+	<ul
+		id="{id}-members"
+		class="members"
+		aria-label={i18n.t('room.members')}
+		hidden={!open.current}
+		{@attach keepFocus(open.current)}
+	>
+		{#each members as member (member.id)}
+			{@const tags = tagsOf(member)}
+			<li>
+				{#snippet who()}
+					<MemberFace {i18n} {member} size={32} />
+					<span class="who">
+						<span class="name">{member.name}</span>
+						{#if tags.length > 0}
+							<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
+						{/if}
+					</span>
+				{/snippet}
+				{#if choicesFor(members, member).length > 0}
+					<button
+						type="button"
+						class={{ member: true, away: member.away }}
+						aria-haspopup="dialog"
+						onclick={() => onMember(member.id)}
+					>
+						{@render who()}
+					</button>
+				{:else}
+					<span class={{ member: true, away: member.away }}>{@render who()}</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+	{#if note.current}
+		<div class="note" role="alert">
+			<p>{i18n.t(note.current.text)}</p>
+			{#if 'retry' in note.current}
+				<Button quiet onclick={note.current.retry}>{i18n.t('failure.retry')}</Button>
+			{/if}
+		</div>
+	{/if}
 </section>
 
 <style>
-	/* In the plaza's ink, over it and under the screen's bar: the room's name, how getting in goes and
-	   "Leave" on one line, and the button under them where they don't fit. */
+	/* In the plaza's ink, over it and under the screen's bar, and short enough to leave the player in
+	   view on a phone in portrait: the code, the fold and the buttons on one line, and who's in the
+	   room on one line under them, which scrolls sideways where they don't fit. */
 	.panel {
 		box-sizing: border-box;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px 16px;
 		max-width: 560px;
 		margin: 8px auto 0;
-		padding: 8px 8px 8px 16px;
+		padding: 6px 8px 6px 14px;
 		border-radius: 16px;
 		background: rgb(29 20 64 / 88%);
 		color: #fff;
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
 	}
 
-	h2 {
-		margin: 0;
-		font-size: 1.125rem;
-		letter-spacing: 0.04em;
+	/* On one line down to a phone 360px wide, where a second one would come down over the player at the
+	   back of the plaza. */
+	.top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
 	}
 
-	/* It takes what's left of the line, and pushes "Leave" to its end. */
-	.status {
-		flex: 1;
+	/* The code, big and set apart letter by letter, to read out loud. */
+	h2 {
+		display: flex;
+		flex-direction: column;
+		margin: 0;
+		line-height: 1.1;
+	}
+
+	.label {
+		font-size: 0.6875rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		opacity: 0.8;
+	}
+
+	.code {
+		font:
+			700 1.375rem ui-monospace,
+			'SFMono-Regular',
+			Menlo,
+			Consolas,
+			monospace;
+		letter-spacing: 0.15em;
+	}
+
+	/* How many are in the room and which way it folds, finger-sized. It takes what's left of the
+	   line, and pushes the buttons to its end. */
+	.toggle {
+		display: flex;
+		align-items: center;
+		gap: 2px;
+		min-width: 44px;
+		min-height: 44px;
+		margin-right: auto;
+		padding: 0 6px 0 8px;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 10%);
+		color: inherit;
+		font: inherit;
+		font-weight: 700;
+		cursor: pointer;
+		/* No double-tap zoom, so a tap folds it at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (hover: hover) {
+		.toggle:hover {
+			background: rgb(255 255 255 / 22%);
+		}
+	}
+
+	.toggle:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 2px;
+	}
+
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
+	:global(html:not([data-gamepad])) .toggle:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.toggle svg {
+		width: 20px;
+		height: 20px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.toggle .chevron {
+		width: 16px;
+		height: 16px;
+		transition: transform 0.2s ease-out;
+	}
+
+	/* The narrowest phones keep the line with the count alone. */
+	@media (max-width: 359px) {
+		.people {
+			display: none;
+		}
+	}
+
+	.chevron.up {
+		transform: rotate(180deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.chevron {
+			transition: none;
+		}
+	}
+
+	.actions {
+		display: flex;
+		gap: 6px;
+	}
+
+	/* Narrower than the screens' other buttons, to keep the line. */
+	.actions :global(button) {
+		padding: 0 14px;
+	}
+
+	/* For screen readers only. */
+	.hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	/* Each part apart from the one before by margins, so that an empty one, as a status with nothing
+	   to say, takes no room. */
+	.status,
+	.note p {
 		margin: 0;
 		font-size: 0.875rem;
-		opacity: 0.85;
+	}
+
+	.status.said {
+		margin-top: 4px;
+	}
+
+	.members {
+		display: flex;
+		gap: 6px;
+		margin: 6px -8px 0 -14px;
+		padding: 2px 8px 4px 14px;
+		overflow-x: auto;
+		list-style: none;
+		scrollbar-width: thin;
+		/* Sideways only: a vertical swipe on it is the page's. */
+		touch-action: pan-x;
+		overscroll-behavior-x: contain;
+	}
+
+	/* A wide and tall screen has room for every member: they go on as many lines as they need. */
+	@media (min-width: 600px) and (min-height: 600px) {
+		.members {
+			flex-wrap: wrap;
+			max-height: 156px;
+			overflow-y: auto;
+			touch-action: auto;
+		}
+	}
+
+	.members[hidden] {
+		display: none;
+	}
+
+	.members li {
+		display: flex;
+		flex: none;
+	}
+
+	/* A member: their face, and their name over what they are, on a finger-sized pill. */
+	.member {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		box-sizing: border-box;
+		min-height: 44px;
+		max-width: 12em;
+		padding: 4px 12px 4px 6px;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 10%);
+		color: inherit;
+		font: inherit;
+		text-align: start;
+	}
+
+	button.member {
+		cursor: pointer;
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (hover: hover) {
+		button.member:hover {
+			background: rgb(255 255 255 / 22%);
+		}
+	}
+
+	button.member:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 2px;
+	}
+
+	:global(html:not([data-gamepad])) button.member:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.who {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.2;
+	}
+
+	.name,
+	.tags {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.name {
+		font-weight: 600;
+	}
+
+	.member.away .name {
+		opacity: 0.7;
+	}
+
+	.tags {
+		font-size: 0.75rem;
+		opacity: 0.8;
+	}
+
+	.note {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 12px;
+		margin-top: 4px;
 	}
 </style>
