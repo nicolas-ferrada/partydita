@@ -50,6 +50,8 @@ export {
 	type SessionState,
 } from './session/session';
 export type { SignedIn } from './session/signedIn';
+export type { ActionOutcome, ActOptions } from './room/actions';
+export type { ServerClock } from './room/clock';
 export {
 	createRoomConnection,
 	type RoomConnection,
