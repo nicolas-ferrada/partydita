@@ -588,8 +588,9 @@
 >
 	{#if panelTable}
 		<TablePanel
-			name={i18n.t(TABLE_NAMES[panelTable])}
+			table={panelTable}
 			{i18n}
+			connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
