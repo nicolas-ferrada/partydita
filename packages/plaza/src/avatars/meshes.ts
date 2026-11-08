@@ -1,5 +1,6 @@
 // The avatars on screen: one instanced mesh per part, and its ink hull, for all the avatars that
-// wear it, whatever their number. Each frame, every instance's matrix is written from the poses.
+// wear it, whatever their number. Each part's instances are given out again only when someone
+// comes, goes or changes, and each frame every instance's matrix is written from the poses.
 import * as THREE from 'three';
 import { instancedToon } from '../kit/instancedToon';
 import { dynamic } from '../kit/marks';
@@ -11,62 +12,83 @@ import type { Detail } from './detail';
 import { JOINTS, PARTS, type Frame, type Look, type PartSpec } from './parts';
 import type { Pose } from './pose';
 
+/** One avatar as the meshes draw it: its design, and whether it's dimmed, as one who's away. */
+export interface Appearance {
+	readonly design: Design;
+	readonly dimmed: boolean;
+}
+
 export interface AvatarMeshes {
 	/** Every part's mesh and hull. */
 	readonly group: THREE.Group;
 	/** Which set of parts it draws. */
 	readonly detail: Detail;
-	/** Places every part from the poses, one per design, in the designs' order. */
+	/**
+	 * Draws `avatars`, in that order, from now on: each part goes to those who wear it, in their
+	 * colors, dimmed or not. Called when someone comes, goes or changes, never on every frame. The
+	 * meshes grow to hold however many there are.
+	 */
+	assign(avatars: readonly Appearance[]): void;
+	/** Places every part from the poses, one per avatar, in the order they were assigned. */
 	update(poses: readonly Pose[]): void;
 	/** Draws the other set of parts: every instance stays where it is, so nothing moves. */
 	setDetail(detail: Detail): void;
 	/**
-	 * Draws the first `count` avatars only, in the designs' order, each part and its ink line. The
+	 * Draws the first `count` avatars only, in the order assigned, each part and its ink line. The
 	 * others are still placed on every update, so they show where they are once drawn again.
 	 */
 	drawFirst(count: number): void;
+	/**
+	 * Calls `compile` with every part shown, even one that nobody drawn wears, and hides those again
+	 * after: their programs are then ready before anyone wears them.
+	 */
+	whileAllShown(compile: () => void): void;
 }
 
 interface Part {
 	readonly spec: PartSpec;
+	/** The mesh and its hull, hidden while the part draws no instance, so they cost no draw. */
+	readonly holder: THREE.Group;
 	readonly mesh: THREE.InstancedMesh;
 	readonly hull: THREE.InstancedMesh | null;
-	/** The avatars that wear it, by their index among the designs. */
-	readonly wearers: readonly number[];
+	/** Its instances' colors and variant, which its geometry carries. */
+	attributes: ReadonlyMap<string, THREE.InstancedBufferAttribute>;
+	/**
+	 * The set its geometry is built in. A part nobody wears keeps the one it has until someone does,
+	 * so that a change of framing builds only the parts on screen.
+	 */
+	built: Detail;
+	/** The avatars that wear it, by their place in the order assigned. */
+	wearers: readonly number[];
 }
+
+/** How many avatars the meshes hold at first: past it, they grow to twice as many each time. */
+const FIRST_CAPACITY = 16;
+
+/**
+ * What an away member's colors are multiplied by, in linear color: about 60% as bright and a little
+ * cooler, as in the dusk's shade.
+ */
+const DIMMED = [0.32, 0.32, 0.4] as const;
+const UNDIMMED = [1, 1, 1] as const;
 
 /** How far a suspicious avatar lowers its eyes under its lids, and how far a look turns them. */
 const LOWERED = -0.025;
 const GLANCE = 0.012;
 
-/** The attributes a part's geometry gets per instance: its avatar's colors and variant. */
-function instanceAttributes(
+/** A part's attributes per instance, for `capacity` avatars: its avatars' colors and variant. */
+function attributesFor(
 	spec: PartSpec,
-	wearers: readonly Design[],
+	capacity: number,
 ): Map<string, THREE.InstancedBufferAttribute> {
 	const out = new Map<string, THREE.InstancedBufferAttribute>();
-	const count = wearers.length * spec.perAvatar;
-	const { colors, variant } = spec;
-	if (colors) {
-		const slots = [0, 1, 2].map(() => new Float32Array(count * 3));
-		const c = new THREE.Color();
-		wearers.forEach((design, m) => {
-			const three = colors(design);
-			for (let k = 0; k < spec.perAvatar; k++) {
-				three.forEach((hex, j) =>
-					slots[j]?.set(c.set(hex).toArray(), (m * spec.perAvatar + k) * 3),
-				);
-			}
-		});
-		slots.forEach((array, j) => out.set(`iCol${j}`, new THREE.InstancedBufferAttribute(array, 3)));
+	const count = capacity * spec.perAvatar;
+	if (spec.colors) {
+		for (let j = 0; j < 3; j++)
+			out.set(`iCol${j}`, new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3));
 	}
-	if (variant) {
-		const picks = new Float32Array(count);
-		wearers.forEach((design, m) =>
-			picks.fill(variant(design), m * spec.perAvatar, (m + 1) * spec.perAvatar),
-		);
-		out.set('iVariant', new THREE.InstancedBufferAttribute(picks, 1));
-	}
+	if (spec.variant)
+		out.set('iVariant', new THREE.InstancedBufferAttribute(new Float32Array(count), 1));
 	return out;
 }
 
@@ -82,9 +104,19 @@ function geometryFor(
 	return g;
 }
 
+/** Room for `count` instances' matrices, rewritten on every frame. */
+function matrices(count: number): THREE.InstancedBufferAttribute {
+	const attribute = new THREE.InstancedBufferAttribute(new Float32Array(count * 16), 16);
+	attribute.setUsage(THREE.DynamicDrawUsage);
+	return attribute;
+}
+
+/** Room for `count` instances' color multipliers, each undimmed. */
+const tints = (count: number): THREE.InstancedBufferAttribute =>
+	new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3);
+
 export function createAvatarMeshes(
 	{ materials, outline }: Pick<SceneKit, 'materials' | 'outline'>,
-	designs: readonly Design[],
 	initial: Detail,
 ): AvatarMeshes {
 	const group = dynamic(new THREE.Group());
@@ -113,39 +145,109 @@ export function createAvatarMeshes(
 		return looks[look];
 	};
 
-	const attributes = new Map<PartSpec, Map<string, THREE.InstancedBufferAttribute>>();
-	const parts: Part[] = [];
-	for (const spec of PARTS) {
-		const wearers = designs.flatMap((d, i) => (spec.wornBy(d) ? [i] : []));
-		if (wearers.length === 0) continue;
-		const own = instanceAttributes(spec, designs.filter(spec.wornBy));
-		attributes.set(spec, own);
+	let capacity = FIRST_CAPACITY;
+	let detail = initial;
+	// Every part is there from the start, even one nobody wears yet: anyone may come wearing it.
+	const parts: Part[] = PARTS.map((spec) => {
+		const attributes = attributesFor(spec, capacity);
 		const variants = spec.variant !== undefined;
 		const lit = spec.look === 'toon' || spec.look === 'toonDoubleSided';
 		const mesh = new THREE.InstancedMesh(
-			geometryFor(spec, initial, own),
+			geometryFor(spec, detail, attributes),
 			materialFor(spec.look, variants),
-			wearers.length * spec.perAvatar,
+			capacity * spec.perAvatar,
 		);
 		mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+		mesh.instanceColor = tints(capacity * spec.perAvatar);
 		mesh.frustumCulled = false;
 		mesh.castShadow = spec.castShadow;
 		mesh.receiveShadow = lit;
-		group.add(mesh);
+		const holder = new THREE.Group();
+		holder.add(mesh);
 		const hull = spec.outline ? outline.hullForInstanced(mesh, undefined, variants) : null;
-		if (hull) group.add(hull);
-		parts.push({ spec, mesh, hull, wearers });
-	}
+		if (hull) holder.add(hull);
+		group.add(holder);
+		return { spec, holder, mesh, hull, attributes, built: detail, wearers: [] };
+	});
+
+	/** Builds the part's geometry in `set`, with its attributes, for its mesh and its hull. */
+	const rebuild = (part: Part, set: Detail): void => {
+		const { spec, mesh, hull } = part;
+		const old = mesh.geometry;
+		mesh.geometry = geometryFor(spec, set, part.attributes);
+		if (hull) hull.geometry = mesh.geometry;
+		part.built = set;
+		old.dispose();
+	};
 
 	// Each avatar's frames, recomputed every frame into flat arrays of matrices.
-	const n = designs.length;
-	const frames: Record<Frame, Float32Array> = {
+	const framesFor = (n: number): Record<Frame, Float32Array> => ({
 		body: new Float32Array(n * 16),
 		eyes: new Float32Array(n * 16),
 		pupils: new Float32Array(n * 16),
 		arm: new Float32Array(n * 32),
 		foot: new Float32Array(n * 32),
+	});
+	let frames = framesFor(capacity);
+	let avatars: readonly Appearance[] = [];
+	let limit = Number.POSITIVE_INFINITY;
+	let showingAll = false;
+
+	/** Makes room for `needed` avatars, twice as many as before each time, keeping every mesh. */
+	const grow = (needed: number): void => {
+		while (capacity < needed) capacity *= 2;
+		for (const part of parts) {
+			const { spec, mesh, hull } = part;
+			const count = capacity * spec.perAvatar;
+			// Frees the GPU buffers of its instances. The mesh stays in the scene, and uploads them anew
+			// at their new size when it's next drawn.
+			mesh.dispose();
+			hull?.dispose();
+			mesh.instanceMatrix = matrices(count);
+			mesh.instanceColor = tints(count);
+			if (hull) hull.instanceMatrix = mesh.instanceMatrix;
+			part.attributes = attributesFor(spec, capacity);
+			rebuild(part, part.built);
+		}
+		frames = framesFor(capacity);
 	};
+
+	/** Writes each wearer's colors, variant and tint into the part's instances. */
+	const paint = (part: Part): void => {
+		const { spec, mesh, attributes, wearers } = part;
+		const c = new THREE.Color();
+		const per = spec.perAvatar;
+		const slots = [0, 1, 2].map((j) => attributes.get(`iCol${j}`)?.array);
+		const picks = attributes.get('iVariant')?.array;
+		const tint = mesh.instanceColor?.array;
+		wearers.forEach((avatar, m) => {
+			const shown = avatars[avatar];
+			if (!shown) return;
+			const three = spec.colors?.(shown.design);
+			const variant = spec.variant?.(shown.design) ?? 0;
+			for (let k = 0; k < per; k++) {
+				const i = m * per + k;
+				three?.forEach((hex, j) => slots[j]?.set(c.set(hex).toArray(), i * 3));
+				if (picks) picks[i] = variant;
+				tint?.set(shown.dimmed ? DIMMED : UNDIMMED, i * 3);
+			}
+		});
+		for (const attribute of attributes.values()) attribute.needsUpdate = true;
+		if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+	};
+
+	/** Draws the wearers among the first `limit` avatars, and hides each part that draws none. */
+	const applyLimit = (): void => {
+		for (const { spec, holder, mesh, hull, wearers } of parts) {
+			// The wearers come in the order assigned, so the first avatars' instances come first.
+			let drawn = 0;
+			while (drawn < wearers.length && (wearers[drawn] ?? limit) < limit) drawn++;
+			mesh.count = drawn * spec.perAvatar;
+			if (hull) hull.count = mesh.count;
+			holder.visible = showingAll || drawn > 0;
+		}
+	};
+
 	const root = new THREE.Matrix4();
 	const body = new THREE.Matrix4();
 	const eyes = new THREE.Matrix4();
@@ -159,21 +261,30 @@ export function createAvatarMeshes(
 	const [armX, armY] = JOINTS.arm;
 	const [footX, footY, footZ] = JOINTS.foot;
 
-	let detail = initial;
 	return {
 		group,
 		get detail() {
 			return detail;
 		},
+		assign(next) {
+			if (next.length > capacity) grow(next.length);
+			avatars = next;
+			for (const part of parts) {
+				part.wearers = next.flatMap((shown, i) => (part.spec.wornBy(shown.design) ? [i] : []));
+				if (part.wearers.length > 0 && part.built !== detail) rebuild(part, detail);
+				paint(part);
+			}
+			applyLimit();
+		},
 		update(poses) {
-			for (let i = 0; i < n; i++) {
+			for (let i = 0; i < avatars.length; i++) {
 				const p = poses[i];
-				const design = designs[i];
-				if (!p || !design) continue;
+				const shown = avatars[i];
+				if (!p || !shown) continue;
 				root.compose(
 					at.set(p.x, p.y, p.z),
 					turn.setFromAxisAngle(up, p.facing),
-					size.setScalar(SCALE),
+					size.setScalar(SCALE * p.scale),
 				);
 				tilt.set(p.lean, 0, p.sway);
 				local.compose(
@@ -186,6 +297,7 @@ export function createAvatarMeshes(
 				local.makeScale(1, p.eyes, 1).setPosition(0, JOINTS.eyes, 0);
 				eyes.multiplyMatrices(body, local);
 				eyes.toArray(frames.eyes, i * 16);
+				const { design } = shown;
 				local.makeTranslation(design.look * GLANCE, hasLids(design.mood) ? LOWERED : 0, 0);
 				out.multiplyMatrices(eyes, local).toArray(frames.pupils, i * 16);
 				for (const [k, side] of [
@@ -199,6 +311,7 @@ export function createAvatarMeshes(
 				}
 			}
 			for (const { spec, mesh, wearers } of parts) {
+				if (wearers.length === 0) continue;
 				const source = frames[spec.frame];
 				const target = mesh.instanceMatrix.array;
 				const per = spec.perAvatar * 16;
@@ -211,20 +324,20 @@ export function createAvatarMeshes(
 		setDetail(next) {
 			if (next === detail) return;
 			detail = next;
-			for (const { spec, mesh, hull } of parts) {
-				const old = mesh.geometry;
-				mesh.geometry = geometryFor(spec, next, attributes.get(spec) ?? new Map());
-				if (hull) hull.geometry = mesh.geometry;
-				old.dispose();
-			}
+			for (const part of parts) if (part.wearers.length > 0) rebuild(part, next);
 		},
 		drawFirst(count) {
-			for (const { spec, mesh, hull, wearers } of parts) {
-				// The wearers come in the designs' order, so the first avatars' instances come first.
-				let drawn = 0;
-				while (drawn < wearers.length && (wearers[drawn] ?? count) < count) drawn++;
-				mesh.count = drawn * spec.perAvatar;
-				if (hull) hull.count = mesh.count;
+			limit = count;
+			applyLimit();
+		},
+		whileAllShown(compile) {
+			showingAll = true;
+			for (const { holder } of parts) holder.visible = true;
+			try {
+				compile();
+			} finally {
+				showingAll = false;
+				applyLimit();
 			}
 		},
 	};

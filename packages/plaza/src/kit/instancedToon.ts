@@ -1,5 +1,7 @@
 // A toon whose colors come per instance: each vertex takes one of its instance's three colors
-// (iCol0, iCol1, iCol2), picked by its aSlot, or keeps its own color when aSlot is -1.
+// (iCol0, iCol1, iCol2), picked by its aSlot, or keeps its own color when aSlot is -1. A mesh with
+// an instance color (instanceColor) also has every color of an instance multiplied by it, as
+// three.js's own materials do, which dims one avatar in the same draw as the others.
 import * as THREE from 'three';
 import { addVariants } from './variants';
 
@@ -27,7 +29,7 @@ export function instancedToon(
 			)
 			.replace(
 				'#include <color_vertex>',
-				'vColor = vec4(color, 1.0);\nif (aSlot > 1.5) vColor.rgb = iCol2; else if (aSlot > 0.5) vColor.rgb = iCol1; else if (aSlot > -0.5) vColor.rgb = iCol0;',
+				'vColor = vec4(color, 1.0);\nif (aSlot > 1.5) vColor.rgb = iCol2; else if (aSlot > 0.5) vColor.rgb = iCol1; else if (aSlot > -0.5) vColor.rgb = iCol0;\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb *= instanceColor.rgb;\n#endif',
 			);
 		if (variants) addVariants(shader);
 	};
