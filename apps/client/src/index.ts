@@ -1,7 +1,9 @@
-// The client's entry: picks the platform, starts the translations, the graphics setting, the views
-// and the controls that drive them, and mounts the first screen. Error reports start before it all.
+// The client's entry: picks the platform, starts the translations, the player's session, the
+// graphics setting, the views and the controls that drive them, and mounts the first screen. Error
+// reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
+import { createApiClient, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
 import App from './App.svelte';
@@ -19,6 +21,13 @@ const platform = pickPlatform(
 errorReports.setPlatform(platform.id);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
+const session = createSession({
+	api: createApiClient((path, request) => window.fetch(path, request)),
+	identity: platform.identity,
+});
+// Renewed in the background: the first screen never waits for it. Whoever needs to know how it
+// went reads the failure from start(). Until someone does, it isn't an unhandled one.
+session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews();
 const menu = createMenu();

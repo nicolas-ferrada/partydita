@@ -1,6 +1,7 @@
 // The Platform interface: what each platform offers the app, each capability present or unavailable.
 import type { Capability, Unavailable } from './capability';
 import type { MessageKey } from './i18n/messages';
+import type { Identity } from './identity';
 import type { Thermal } from './thermal';
 
 /** The kind of device, as a platform that knows it reports it. */
@@ -38,8 +39,8 @@ export interface Platform {
 	/** How to turn hardware acceleration on wherever the player is. */
 	readonly hardwareAccelerationHelp: MessageKey;
 
-	/** The login and the session token for the server. */
-	readonly identity: Unavailable;
+	/** The session token for the server, kept on the device apart from the preferences. */
+	readonly identity: Capability<Identity>;
 	readonly invite: Unavailable;
 	readonly storage: Capability<PreferenceStorage>;
 	readonly lifecycle: Capability<Lifecycle>;

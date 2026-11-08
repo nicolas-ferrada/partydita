@@ -1,5 +1,11 @@
 // The Discord platform, created for a page that Discord opened as an Activity.
-import { preferenceStorage, UNAVAILABLE, type Device, type Platform } from '@partydita/core';
+import {
+	identityStorage,
+	preferenceStorage,
+	UNAVAILABLE,
+	type Device,
+	type Platform,
+} from '@partydita/core';
 import { createThermalReports } from './thermal';
 
 /** The part of the SDK this platform uses, so that tests can stand in for it. */
@@ -50,7 +56,7 @@ export function createDiscordPlatform({
 		locale: undefined,
 		device: deviceIn(query),
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.discord',
-		identity: UNAVAILABLE,
+		identity: { available: true, ...identityStorage(() => window.localStorage) },
 		invite: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },

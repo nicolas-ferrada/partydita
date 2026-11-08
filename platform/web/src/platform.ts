@@ -1,5 +1,5 @@
 // The web platform, created from what the browser offers.
-import { preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
 
 export function createWebPlatform(): Platform {
 	return {
@@ -11,7 +11,7 @@ export function createWebPlatform(): Platform {
 		// A browser doesn't say whether it runs on a phone.
 		device: undefined,
 		hardwareAccelerationHelp: 'help.hardwareAcceleration.web',
-		identity: UNAVAILABLE,
+		identity: { available: true, ...identityStorage(() => window.localStorage) },
 		invite: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
 		// A page has nothing to wait for before it runs, and nothing needs pause and return yet.

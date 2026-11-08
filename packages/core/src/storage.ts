@@ -40,9 +40,11 @@ export function preferenceStorage(
 	};
 }
 
-// Reaching localStorage throws when the browser blocks site data, and gives null in a web view
-// with storage turned off.
-function reach(open: () => KeyValueStore | null | undefined): KeyValueStore | undefined {
+/**
+ * The store that `open` returns, or undefined when it can't be reached. Reaching localStorage
+ * throws when the browser blocks site data, and gives null in a web view with storage turned off.
+ */
+export function reach<Store>(open: () => Store | null | undefined): Store | undefined {
 	try {
 		return open() ?? undefined;
 	} catch {

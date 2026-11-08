@@ -132,11 +132,20 @@ describe('createDiscordPlatform', () => {
 		expect(deviceFor(undefined)).toBeUndefined();
 	});
 
-	it('reports no locale and no identity before sign-in', () => {
+	it('reports no locale before sign-in', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
 		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
 		expect(platform.locale).toBeUndefined();
-		expect(platform.identity.available).toBe(false);
+	});
+
+	// Tests run without a window, as a device whose storage can't be reached.
+	it('keeps no session where the device can’t store it, without throwing', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const { identity } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		if (!identity.available) throw new Error('the Discord identity should be available');
+		expect(identity.saveSession('a.b.c')).toBe(false);
+		expect(identity.savedSession()).toBeUndefined();
+		identity.forgetSession();
 	});
 });
 
