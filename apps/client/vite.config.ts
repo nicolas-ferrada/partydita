@@ -1,5 +1,5 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 import { VERSION_FILE, versionFile } from './src/version/file.ts';
@@ -32,7 +32,19 @@ function writeVersionFile(build: number): Plugin {
 	};
 }
 
-export default defineConfig(({ command }) => ({
+/**
+ * The client calls the server's API on the page's own origin, as relative /api/… paths. The dev
+ * server forwards them, the room socket included, to the API's origin in .env.development. The
+ * setting has no VITE_ prefix, so it's never bundled into the client.
+ */
+function apiProxy(mode: string): Record<string, ProxyOptions> {
+	const target = loadEnv(mode, import.meta.dirname, '').API_PROXY_TARGET;
+	// changeOrigin names the API's host in the forwarded request: the API refuses one that names
+	// the dev server's.
+	return target ? { '/api/': { target, changeOrigin: true, ws: true } } : {};
+}
+
+export default defineConfig(({ command, mode }) => ({
 	// The Svelte config is shared by every package with components, so it lives at the repo root.
 	plugins: [svelte({ configFile: '../../svelte.config.js' }), writeVersionFile(buildNumber)],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
@@ -47,6 +59,7 @@ export default defineConfig(({ command }) => ({
 		// Local work runs under Discord's rules. Vite's HMR websocket connects to the page's own
 		// origin, which 'self' already allows.
 		headers: { 'Content-Security-Policy': formatPolicy(devPolicy(styleNonce)) },
+		proxy: apiProxy(mode),
 	},
 	build: {
 		// Safari 15 (an iPhone 7 on iOS 15) is the oldest browser the app runs on. It mishandles some

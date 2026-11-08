@@ -10,6 +10,8 @@ coverage/
 !.env.example
 # The test build's settings, which are public.
 !apps/client/.env.test
+# The dev server's settings, which are public.
+!apps/client/.env.development
 .DS_Store
 Thumbs.db
 # Local agent state: worktrees and per-user settings never leave the machine.
