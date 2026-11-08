@@ -1,7 +1,7 @@
 import type { SeatRef } from '@partydita/plaza';
-import { seatPlaces } from '@partydita/plaza/seats';
+import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import { describe, expect, it } from 'vitest';
-import { flatSit, flatSitIn, flatStand } from './flatSeat';
+import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
 
 const trivia = (seat: number): SeatRef => ({ table: 'trivia', seat });
 const placeOf = ({ table, seat }: SeatRef) => seatPlaces(table)[seat];
@@ -61,5 +61,11 @@ describe('flatSitIn', () => {
 
 	it('sits nobody past the table’s seats', () => {
 		expect(flatSitIn(trivia(seatPlaces('trivia').length))).toBeUndefined();
+	});
+});
+
+describe('flatStandBy', () => {
+	it('stands the player by the table, where every plaza stands one with no seat there', () => {
+		expect(flatStandBy('impostor')).toEqual({ kind: 'standing', at: standPlace('impostor') });
 	});
 });

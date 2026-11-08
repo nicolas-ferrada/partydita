@@ -9,7 +9,7 @@
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
-import { flatSit, flatSitIn, flatStand } from './flatSeat';
+import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
 import { gameSeat } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
 import { isMember, membersOf } from './roomMembers';
@@ -63,6 +63,17 @@ export interface PlazaRoomOptions {
 interface Seen {
 	readonly walk: Walk;
 	readonly began: number;
+}
+
+/** Whether `walk` already has the player where `next` would: in the same seat, or standing there. */
+function samePlace(walk: Walk | undefined, next: Walk): boolean {
+	if (walk?.kind === 'sitting' && next.kind === 'sitting') return sameSeat(walk.seat, next.seat);
+	return (
+		walk?.kind === 'standing' &&
+		next.kind === 'standing' &&
+		walk.at.x === next.at.x &&
+		walk.at.z === next.at.z
+	);
 }
 
 /** Where a bot is as it sits, which nothing reads once it's there. */
@@ -164,9 +175,8 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 	const keepSeats = (): void => {
 		const seat = seatOf(mine);
 		if (!room || !seat || (!flat && (!plaza || reseating))) return;
-		// The player's seat at a game's table is theirs alone, by the rule every screen follows.
-		const own = gameSeat(room.view, games, room.you);
-		if (own && sameSeat(own, seat)) return;
+		// At a game's table, where each one is is the game's, by the rule every screen follows.
+		if (gameSeat(room.view, games, room.you)?.table === seat.table) return;
 		const order = room.view.players.map((player) => player.id);
 		if (!yieldsSeat(order, room.you, seat, (id) => seatOf(seen.get(id)?.walk))) return;
 		if (flat) {
@@ -181,18 +191,17 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 	};
 
 	/**
-	 * Sits the player in their seat at a game's table where the 2D plaza has them, as the 3D plaza
-	 * would, and says whether it did.
+	 * Puts the player where a game gives them at its table where the 2D plaza has them, in their seat
+	 * or standing by the table past its seats, as the 3D plaza would, and says whether a game does.
 	 */
 	const keepGameSeat = (): boolean => {
 		if (!flat?.table || !room) return false;
 		const own = gameSeat(room.view, games, room.you);
 		if (own?.table !== flat.table) return false;
-		const seat = seatOf(mine);
-		if (seat && sameSeat(seat, own)) return true;
-		const sit = flatSitIn(own);
-		if (sit) place(sit);
-		return sit !== undefined;
+		// Past the table's seats, they stand by it, never in a seat the game gives another.
+		const next = flatSitIn(own) ?? flatStandBy(own.table);
+		if (!samePlace(mine, next)) place(next);
+		return true;
 	};
 
 	/** Seats the bots playing a game in their seats at its table, where nothing else would. */

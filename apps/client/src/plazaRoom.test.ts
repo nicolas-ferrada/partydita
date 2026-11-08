@@ -1,6 +1,6 @@
 import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type { SeatRef, Walk } from '@partydita/plaza';
-import { seatPlaces } from '@partydita/plaza/seats';
+import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import {
 	WALK_INTERVAL_MS,
 	type GameState,
@@ -738,6 +738,18 @@ describe('createPlazaRoom: a game’s table', () => {
 		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
 	});
 
+	it('moves the player at the game’s table to no other seat, even one a member earlier holds', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ game: IMPOSTOR }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		// On the way to the seat the game gives Beto, he passes through Ana's.
+		plaza.report(sitting(SEAT));
+		room.walk('ana', { pos: [1, 1], sit: { table: 'impostor', seat: 0 } });
+		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+
 	it('moves the player out of another seat a member earlier sits in, game or not', () => {
 		const { plazaRoom, enter } = setup();
 		const room = enter();
@@ -1080,5 +1092,35 @@ describe('createPlazaRoom: the 2D plaza at a game’s table', () => {
 		room.game(IMPOSTOR);
 		clock.advance(WALK_INTERVAL_MS);
 		expect(room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(1))]);
+	});
+});
+
+describe('createPlazaRoom: the 2D plaza past a game’s seats', () => {
+	// Six play before Beto: the Impostor's table has a seat for each of them, and none for him.
+	const SIX = ['ana', 'cata', 'dani', 'eli', 'fede', 'gabi'];
+
+	it.each([
+		['seventh to play', [...SIX, 'beto']],
+		['watching after six who play', ['ana', 'beto', 'cata', 'dani', 'eli', 'fede', 'gabi']],
+	])('stands the player %s by the table, in no seat the game gives another', (_, players) => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		const welcomed = welcome({ players, game: IMPOSTOR });
+		const view = {
+			...welcomed.view,
+			players: welcomed.view.players.map((member) =>
+				member.id === 'beto' && players[1] === 'beto'
+					? { ...member, role: 'spectator' as const }
+					: member,
+			),
+		};
+		room.receive({ ...welcomed, view });
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		// Ana sits in her seat, which a player with no seat must never take, nor yield to.
+		room.walk('ana', flatSitWalk(impostor(0)));
+		clock.advance(WALK_INTERVAL_MS);
+		const { x, z } = standPlace('impostor');
+		expect(room.sent).toEqual([{ pos: [x, z] }]);
 	});
 });
