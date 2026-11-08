@@ -6,6 +6,7 @@
 	// shows over the header for a few seconds, and a game's own layers, such as a question or a sheet,
 	// over everything, which takes no tap or focus meanwhile.
 	import type { Snippet } from 'svelte';
+	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
 	import Enter from './Enter.svelte';
 	import { returnFocus } from './returnFocus.svelte';
@@ -44,7 +45,8 @@
 <Theme>
 	<div class="frame">
 		<Bubbles />
-		<div class="screen" inert={covered}>
+		<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
+		<div class="screen" {@attach inertWhile(covered)}>
 			{#if !live}
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}

@@ -14,6 +14,7 @@
 		Icon,
 		IconButton,
 		ICONS,
+		inertWhile,
 		LobbyPlayers,
 		localeName,
 		PacePicker,
@@ -150,7 +151,12 @@
 
 <Theme>
 	<div class="place" {@attach hold}>
-		<div class="lobby" aria-busy={asked.current.waiting.length > 0} inert={rules !== null}>
+		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
+		<div
+			class="lobby"
+			aria-busy={asked.current.waiting.length > 0}
+			{@attach inertWhile(rules !== null)}
+		>
 			<div class="cards">
 				<LobbyPlayers
 					{kit}
