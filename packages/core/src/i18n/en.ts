@@ -170,6 +170,32 @@ export const en = {
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
 	'plaza.show': 'Show the 3D plaza',
 
+	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
+	// the room of the activity the app runs in, each with what its button says while it's on its
+	// way, and why it failed.
+	'room.title': 'Play with friends',
+	'room.create': 'Create a room',
+	'room.creating': 'Creating the room…',
+	'room.or': 'or',
+	'room.code': 'Room code',
+	'room.join': 'Join',
+	'room.joining': 'Joining…',
+	'room.activity': 'Join this activity’s room',
+	'room.activityJoining': 'Joining this activity’s room…',
+	// Typed in the field, something that can't be a room's code: its number of letters.
+	'room.badCode': 'A room’s code has {length} letters.',
+	'room.notFound': 'There’s no room with that code. Check it and try again.',
+	'room.tooManyAttempts': 'Too many wrong codes. Wait a few minutes, then try again.',
+	'room.tooManyRooms': 'You’ve created too many rooms lately. Wait a while, then try again.',
+	'room.serversFull': 'The servers are full right now. Try again in a little while.',
+	'room.activityUnreachable': 'Couldn’t get into this activity’s room.',
+	// In a room: its code, the player getting in, and leaving, which asks first.
+	'room.name': 'Room {code}',
+	'room.connecting': 'Getting in…',
+	'room.leave': 'Leave',
+	'room.leaveConfirm': 'Leave this room?',
+	'room.stay': 'Stay',
+
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',

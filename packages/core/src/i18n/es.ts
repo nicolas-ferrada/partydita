@@ -141,6 +141,30 @@ export const es: Messages = {
 	'plaza.tooSlow': 'La plaza en 3D iba muy lenta en este dispositivo, así que se ocultó.',
 	'plaza.show': 'Mostrar la plaza en 3D',
 
+	'room.title': 'Juega con amigos',
+	'room.create': 'Crear una sala',
+	'room.creating': 'Creando la sala…',
+	'room.or': 'o',
+	'room.code': 'Código de la sala',
+	'room.join': 'Entrar',
+	'room.joining': 'Entrando…',
+	'room.activity': 'Entrar a la sala de esta actividad',
+	'room.activityJoining': 'Entrando a la sala de esta actividad…',
+	'room.badCode': 'El código de una sala tiene {length} letras.',
+	'room.notFound': 'No hay ninguna sala con ese código. Revísalo y vuelve a intentarlo.',
+	'room.tooManyAttempts':
+		'Demasiados códigos equivocados. Espera unos minutos y vuelve a intentarlo.',
+	'room.tooManyRooms':
+		'Creaste demasiadas salas últimamente. Espera un rato y vuelve a intentarlo.',
+	'room.serversFull':
+		'Los servidores están llenos en este momento. Vuelve a intentarlo en un rato.',
+	'room.activityUnreachable': 'No se pudo entrar a la sala de esta actividad.',
+	'room.name': 'Sala {code}',
+	'room.connecting': 'Entrando…',
+	'room.leave': 'Salir',
+	'room.leaveConfirm': '¿Salir de esta sala?',
+	'room.stay': 'Quedarme',
+
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
 	'graphics.high': 'Alto',
