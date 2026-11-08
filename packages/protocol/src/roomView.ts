@@ -1,0 +1,147 @@
+// The room's public view, the same for everyone in it: who's there, the host, the code, the game
+// picked and the one running. The view is the truth: a screen draws from it, never from events.
+import {
+	arrayOf,
+	nullable,
+	number,
+	object,
+	oneOf,
+	present,
+	recordOf,
+	string,
+	type Reader,
+} from './parse';
+
+/** Spectators watch the running game; in the lobby, everyone is a player. */
+export const PLAYER_ROLES = ['player', 'spectator'] as const;
+
+export type PlayerRole = (typeof PLAYER_ROLES)[number];
+
+/** A member of the room, connected or not. */
+export interface RoomPlayer {
+	/** A player's id, or a bot's (`@bot:1`). */
+	readonly id: string;
+	/**
+	 * Their name in this room, which may differ from their profile's. While someone streams, one the
+	 * stream would show is replaced by a stand-in such as "Player 3".
+	 */
+	readonly name: string;
+	readonly role: PlayerRole;
+	/**
+	 * Where they play (`RoomPlatform`), or `bot`. A string, since another app may send one this one
+	 * doesn't know.
+	 */
+	readonly platform: string;
+	/** Their avatar key, or null for the initial. */
+	readonly avatar: string | null;
+	/** Their profile level, or null when unknown, as for a bot. */
+	readonly level: number | null;
+	/** Their streamer mode is on. */
+	readonly live?: true;
+}
+
+/** The game picked in the lobby. */
+export interface SelectedGame {
+	readonly id: string;
+	/** Its options as the server understood them, defaults filled in, in the game's own shape. */
+	readonly options: unknown;
+}
+
+/** The running game. */
+export interface GameState {
+	readonly id: string;
+	readonly phase: string;
+	/** When the phase closes, on the server's clock, or null. The server closes it by itself. */
+	readonly deadline: number | null;
+	/** The game's public view, in the game's own shape. */
+	readonly view: unknown;
+}
+
+/** The last game's result, for the lobby. */
+export interface LastResult {
+	readonly gameId: string;
+	/** Points by id, the audience's seat and bots included. Empty when the host ended the game. */
+	readonly scores: Readonly<Record<string, number>>;
+	/** When it ended. */
+	readonly at: number;
+	/** The names of those in `scores` who are no longer in the room, by id. */
+	readonly names?: Readonly<Record<string, string>>;
+}
+
+/** The part of the audience the room shows to everyone. */
+export interface RoomAudience {
+	/** How many people are in the audience now. */
+	readonly count: number;
+}
+
+/** What everyone in the room may see. Parts no screen reads yet are left out. */
+export interface RoomView {
+	/** The room's id. */
+	readonly id: string;
+	/** The invite code, or null on a stream screen. */
+	readonly code: string | null;
+	/** Grows by one with every change the room keeps. */
+	readonly seq: number;
+	/**
+	 * Grows whenever the game's phase or its deadline changes, and when a game starts or ends. An
+	 * action on a phase carries it, so it's refused rather than land in the next one.
+	 */
+	readonly step: number;
+	/** Null only in an empty room. */
+	readonly hostId: string | null;
+	/**
+	 * Its members in the order they arrived, players and spectators, connected or not. Of two sitting
+	 * in the same seat, the earlier one keeps it.
+	 */
+	readonly players: readonly RoomPlayer[];
+	readonly selectedGame: SelectedGame | null;
+	/** Null in the lobby. */
+	readonly game: GameState | null;
+	readonly lastResult: LastResult | null;
+	readonly audience: RoomAudience;
+}
+
+const roomPlayer: Reader<RoomPlayer> = object((player) => ({
+	id: player.required('id', string),
+	name: player.required('name', string),
+	role: player.required('role', oneOf(PLAYER_ROLES)),
+	platform: player.required('platform', string),
+	avatar: player.required('avatar', nullable(string)),
+	level: player.required('level', nullable(number)),
+	...player.optional('live', oneOf([true])),
+}));
+
+const selectedGame: Reader<SelectedGame> = object((game) => ({
+	id: game.required('id', string),
+	options: game.required('options', present),
+}));
+
+const gameState: Reader<GameState> = object((game) => ({
+	id: game.required('id', string),
+	phase: game.required('phase', string),
+	deadline: game.required('deadline', nullable(number)),
+	view: game.required('view', present),
+}));
+
+const lastResult: Reader<LastResult> = object((result) => ({
+	gameId: result.required('gameId', string),
+	scores: result.required('scores', recordOf(number)),
+	at: result.required('at', number),
+	...result.optional('names', recordOf(string)),
+}));
+
+export const roomView: Reader<RoomView> = object((view) => ({
+	id: view.required('id', string),
+	code: view.required('code', nullable(string)),
+	seq: view.required('seq', number),
+	step: view.required('step', number),
+	hostId: view.required('hostId', nullable(string)),
+	players: view.required('players', arrayOf(roomPlayer)),
+	selectedGame: view.required('selectedGame', nullable(selectedGame)),
+	game: view.required('game', nullable(gameState)),
+	lastResult: view.required('lastResult', nullable(lastResult)),
+	audience: view.required(
+		'audience',
+		object((audience) => ({ count: audience.required('count', number) })),
+	),
+}));

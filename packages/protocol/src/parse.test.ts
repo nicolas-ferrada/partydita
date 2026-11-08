@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { arrayOf, nullable, number, object, oneOf, parser, ProtocolError, string } from './parse';
+import {
+	arrayOf,
+	nullable,
+	number,
+	object,
+	oneOf,
+	parser,
+	present,
+	ProtocolError,
+	recordOf,
+	string,
+} from './parse';
 
 describe('the readers', () => {
 	it('return a value of the right type, and throw a ProtocolError on any other', () => {
@@ -28,6 +39,43 @@ describe('the readers', () => {
 		expect(names(['a', 'b'], 'names')).toEqual(['a', 'b']);
 		expect(() => names(['a', 2], 'names')).toThrow('names[1]: expected a string');
 		expect(() => names('a', 'names')).toThrow('names: expected an array');
+	});
+
+	it('keep a value without reading it, null included, but refuse a missing one', () => {
+		const view = { phase: 'vote', extra: [1] };
+		expect(present(view, 'at')).toBe(view);
+		expect(present(null, 'at')).toBeNull();
+		expect(() => present(undefined, 'at')).toThrow('at: expected a value');
+	});
+});
+
+describe('recordOf', () => {
+	const scores = recordOf(number);
+
+	it('reads each value of a map, by any key', () => {
+		expect(scores({ '5b0f': 3, '@publico': 1 }, 'scores')).toEqual({ '5b0f': 3, '@publico': 1 });
+		expect(scores({}, 'scores')).toEqual({});
+	});
+
+	it('names the map when a value fails, never the key, which can be a player’s id', () => {
+		expect(() => scores({ 'secret-id': '3' }, 'scores')).toThrow('scores.*: expected a number');
+		try {
+			scores({ 'secret-id': '3' }, 'scores');
+		} catch (error) {
+			expect((error as ProtocolError).message).not.toContain('secret-id');
+		}
+	});
+
+	it('keeps a `__proto__` key as a key, never as the prototype', () => {
+		const read = scores(JSON.parse('{"__proto__": 3}'), 'scores');
+		expect(Object.getPrototypeOf(read)).toBe(Object.prototype);
+		expect(Object.keys(read)).toEqual(['__proto__']);
+	});
+
+	it('refuses anything but an object', () => {
+		for (const value of [null, [], 'a', 3, undefined]) {
+			expect(() => scores(value, 'scores')).toThrow('scores: expected an object');
+		}
 	});
 });
 

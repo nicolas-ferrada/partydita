@@ -1,0 +1,147 @@
+// What a player asks the room to do: each action described for the room connection to send as an
+// `act`, with the error codes it may be refused with. Nothing here sends it.
+
+/**
+ * An intention, sent as an `act`. The server checks everything (whose turn, the phase, the role,
+ * the values), and a refused action changes nothing.
+ */
+export interface Action<Code extends string> {
+	/** `room.<action>` for the room, `game.<action>` for the running game. */
+	readonly type: string;
+	readonly payload?: unknown;
+	/** The codes it may be refused with besides those any action may (`ACTION_ERROR_CODES`). */
+	readonly errors: readonly Code[];
+}
+
+/**
+ * The shortest `cid` an action may carry. It's random, and unique for this player: a retry with
+ * the same `cid` is never applied twice.
+ */
+export const ACTION_ID_MIN_LENGTH = 8;
+
+/**
+ * Codes any action may be refused with:
+ * - `not_member`: this socket isn't a member of the room.
+ * - `unknown_action`: no such action.
+ * - `stale_action`: the room's `step` moved on since the view the player acted on. Too late:
+ *   ignore it.
+ * - `spectator`: a spectator tried a game's action.
+ * - `no_game`: a game's action with no game running.
+ * - `rate_limited`: too many actions too fast. Drop it, and let the player try again.
+ * - `not_due`: `room.advance` before the phase's deadline passed.
+ */
+export const ACTION_ERROR_CODES = [
+	'not_member',
+	'unknown_action',
+	'stale_action',
+	'spectator',
+	'no_game',
+	'rate_limited',
+	'not_due',
+] as const;
+
+export type ActionErrorCode = (typeof ACTION_ERROR_CODES)[number];
+
+/** Leaves the room for good, giving up the seat. Then close the socket normally. */
+export function leaveRoom(): Action<never> {
+	return { type: 'room.leave', errors: [] };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `bad_target`: not a person in the room.
+ * - `player_offline`: they're away.
+ */
+export const TRANSFER_HOST_ERROR_CODES = ['not_host', 'bad_target', 'player_offline'] as const;
+
+export type TransferHostErrorCode = (typeof TRANSFER_HOST_ERROR_CODES)[number];
+
+/** Hands the host's role to a connected person. */
+export function transferHost(to: string): Action<TransferHostErrorCode> {
+	return { type: 'room.transfer_host', payload: { to }, errors: TRANSFER_HOST_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `bad_target`: the host themselves, a bot, or no one in the room or its audience.
+ * - `too_few_players`: it would leave the running game below its minimum.
+ */
+export const REMOVE_PLAYER_ERROR_CODES = ['not_host', 'bad_target', 'too_few_players'] as const;
+
+export type RemovePlayerErrorCode = (typeof REMOVE_PLAYER_ERROR_CODES)[number];
+
+/**
+ * Takes a player out of the room. They may come back with the code. In a running game, they keep
+ * their points and their place in the result.
+ */
+export function removePlayer(player: string): Action<RemovePlayerErrorCode> {
+	return { type: 'room.remove', payload: { player }, errors: REMOVE_PLAYER_ERROR_CODES };
+}
+
+/** Takes a player out of the room for as long as it lives, as `removePlayer` does otherwise. */
+export function blockPlayer(player: string): Action<RemovePlayerErrorCode> {
+	return { type: 'room.block', payload: { player }, errors: REMOVE_PLAYER_ERROR_CODES };
+}
+
+export const REPORT_REASONS = ['name', 'avatar', 'behavior', 'other'] as const;
+
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
+/**
+ * - `bad_target`: a bot, oneself, or no one in the room.
+ * - `bad_reason`: not one of the reasons.
+ */
+export const REPORT_ERROR_CODES = ['bad_target', 'bad_reason'] as const;
+
+export type ReportErrorCode = (typeof REPORT_ERROR_CODES)[number];
+
+/**
+ * Reports a player, for a person to review later. It shows nothing to the room: the answer is an
+ * `ack`, and a repeat is ignored.
+ */
+export function reportPlayer(player: string, reason: ReportReason): Action<ReportErrorCode> {
+	return { type: 'room.report', payload: { player, reason }, errors: REPORT_ERROR_CODES };
+}
+
+/**
+ * - `bad_nickname`: empty once cleaned.
+ * - `blocked_word`: a word on the moderation list, a stricter one while someone streams.
+ * - `rate_limited`: renamed too soon after the last time.
+ */
+export const RENAME_ERROR_CODES = ['bad_nickname', 'blocked_word', 'rate_limited'] as const;
+
+export type RenameErrorCode = (typeof RENAME_ERROR_CODES)[number];
+
+/** Changes the player's name in this room only, by the nickname's rules. */
+export function renameInRoom(name: string): Action<RenameErrorCode> {
+	return { type: 'room.rename', payload: { name }, errors: RENAME_ERROR_CODES };
+}
+
+/**
+ * - `bad_avatar`: not an avatar key.
+ * - `rate_limited`: changed too soon after the last time.
+ */
+export const ROOM_AVATAR_ERROR_CODES = ['bad_avatar', 'rate_limited'] as const;
+
+export type RoomAvatarErrorCode = (typeof ROOM_AVATAR_ERROR_CODES)[number];
+
+/**
+ * Shows a new avatar in the room right away. Save it to the profile first, and send the key its
+ * new session carries.
+ */
+export function setRoomAvatar(avatar: string | null): Action<RoomAvatarErrorCode> {
+	return { type: 'room.set_avatar', payload: { avatar }, errors: ROOM_AVATAR_ERROR_CODES };
+}
+
+/** `not_due`: the room's own clock says the phase isn't due yet. */
+export const ADVANCE_ERROR_CODES = ['not_due'] as const;
+
+export type AdvanceErrorCode = (typeof ADVANCE_ERROR_CODES)[number];
+
+/**
+ * The overdue nudge (`OVERDUE_NUDGE`): closes a phase whose deadline passed, in case the room's
+ * timer was lost. Nobody can close a phase early with it.
+ */
+export function advanceRoom(): Action<AdvanceErrorCode> {
+	return { type: 'room.advance', errors: ADVANCE_ERROR_CODES };
+}

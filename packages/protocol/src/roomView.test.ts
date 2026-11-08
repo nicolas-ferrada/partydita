@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { ProtocolError } from './parse';
+import { roomView } from './roomView';
+
+const luna = {
+	id: '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11',
+	name: 'Luna',
+	role: 'player',
+	platform: 'web',
+	avatar: 'p:rabbit',
+	level: 4,
+};
+const pixel = {
+	id: '@bot:1',
+	name: 'Pixel',
+	role: 'player',
+	platform: 'bot',
+	avatar: 'p:gamepad',
+	level: null,
+};
+const lobby = {
+	id: 'a3f9'.repeat(16),
+	code: 'KMRT',
+	seq: 12,
+	step: 4,
+	hostId: luna.id,
+	players: [luna, pixel],
+	selectedGame: { id: 'shuffle', options: { rounds: 5 } },
+	lastResult: { gameId: 'impostor', scores: { [luna.id]: 3, '@publico': 1 }, at: 1793551000000 },
+	game: null,
+	audience: { count: 0 },
+};
+
+const read = (value: unknown) => roomView(value, 'view');
+
+describe('roomView', () => {
+	it('reads a lobby', () => {
+		expect(read(lobby)).toEqual(lobby);
+	});
+
+	it('reads a running game, keeping its own view as it came, and a stream screen’s view', () => {
+		const view = { round: 2, votes: { [luna.id]: pixel.id } };
+		const running = {
+			...lobby,
+			players: [
+				{ ...luna, live: true },
+				{ ...pixel, role: 'spectator' },
+			],
+			selectedGame: null,
+			game: { id: 'impostor', phase: 'vote', deadline: 1793551030000, view },
+			lastResult: null,
+		};
+		expect(read(running)).toEqual(running);
+		expect(read(running).game?.view).toBe(view);
+		expect(read({ ...running, code: null, hostId: null }).code).toBeNull();
+	});
+
+	it('reads the names of those who left, with the last result', () => {
+		const lastResult = { ...lobby.lastResult, names: { gone: 'Beto' } };
+		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);
+	});
+
+	it('leaves out what no screen reads yet, and fields it doesn’t know', () => {
+		const full = {
+			...lobby,
+			contentLocale: 'es',
+			session: { played: 2, since: 1793549000000, awardsFrom: 5 },
+			bots: { max: 3, seats: 1, humansOnly: [] },
+			audience: { top: [], last: null, invite: null, first: false, count: 2, hands: [], seats: 9 },
+			players: [{ ...luna, badge: 'founder' }, pixel],
+		};
+		expect(read(full)).toEqual({ ...lobby, audience: { count: 2 } });
+	});
+
+	it('refuses an off-shape view', () => {
+		const offShape = [
+			undefined,
+			[],
+			{ ...lobby, seq: '12' },
+			{ ...lobby, code: undefined },
+			{ ...lobby, players: [{ ...luna, role: 'host' }] },
+			{ ...lobby, players: [{ ...luna, level: undefined }] },
+			{ ...lobby, players: [{ ...luna, live: false }] },
+			{ ...lobby, selectedGame: { id: 'shuffle' } },
+			{ ...lobby, game: { id: 'impostor', phase: 'vote', deadline: null } },
+			{ ...lobby, game: { id: 'impostor', phase: 'vote', view: {} } },
+			{ ...lobby, lastResult: { ...lobby.lastResult, scores: { [luna.id]: '3' } } },
+			{ ...lobby, audience: {} },
+		];
+		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
+	});
+});
