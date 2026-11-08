@@ -4,13 +4,9 @@
 // layer of its own shows, until the place lets it go. The room's lobby is the room's view and who's online, as the stay keeps them. A
 // module that failed to load, or a lobby to mount, says so, and loads or mounts again on "Try again".
 import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
-import {
-	FORGETFUL,
-	type GameModule,
-	type LobbyContext,
-	type LobbySnapshot,
-	type MountedLobby,
-} from '@partydita/game-kit';
+import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
+// Its own module, so that the entry takes none of game-kit's components with it.
+import { FORGETFUL } from '@partydita/game-kit/memory';
 import { membersOf } from '../roomMembers';
 import type { GameMemories } from './memory';
 import type { ListedGame } from './registry';

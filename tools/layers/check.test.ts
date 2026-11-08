@@ -55,7 +55,8 @@ describe('the layer order', () => {
 				'@partydita/protocol',
 				'@partydita/core',
 				'@partydita/ui',
-				'@partydita/game-kit',
+				// A value from game-kit's barrel would bring its components into the entry.
+				'@partydita/game-kit/standings',
 				'@partydita/plaza',
 				'@partydita/web',
 				'@partydita/discord',

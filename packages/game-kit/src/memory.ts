@@ -1,5 +1,7 @@
 // What a game keeps on the player's device, by its own keys, such as the tips they've seen or the
-// pace its lobby last set: the platform's storage, kept apart from every other game's.
+// pace its lobby last set: the platform's storage, kept apart from every other game's. Its own
+// module, with nothing else of game-kit, so that the app gives a game its memory without loading
+// any of game-kit's components into the entry.
 
 export interface GameMemory {
 	/** The value kept for `key`, or undefined when there's none or the device keeps nothing. */

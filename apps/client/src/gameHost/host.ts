@@ -9,18 +9,19 @@
 // news says, and the game is told. A game this app doesn't have is only said to be missing, and the
 // room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
-import {
-	FORGETFUL,
-	type GameContext,
-	type GameModule,
-	type GameSnapshot,
-	type GameSound,
-	type GameStrip,
-	type MountedGame,
-	type Readable,
-	type StripMoment,
-	type StripState,
+import type {
+	GameContext,
+	GameModule,
+	GameSnapshot,
+	GameSound,
+	GameStrip,
+	MountedGame,
+	Readable,
+	StripMoment,
+	StripState,
 } from '@partydita/game-kit';
+// Its own module, so that the entry takes none of game-kit's components with it.
+import { FORGETFUL } from '@partydita/game-kit/memory';
 import type { Plaza, StripCues, TableId } from '@partydita/plaza';
 import {
 	readRoomEvent,

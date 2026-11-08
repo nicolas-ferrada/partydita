@@ -5,6 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./lobbyRequests": "./src/lobbyRequests.ts",
+		"./memory": "./src/memory.ts",
 		"./standings": "./src/standings.ts"
 	},
 	"scripts": {
