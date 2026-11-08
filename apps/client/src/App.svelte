@@ -10,8 +10,10 @@
 	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
 	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
 	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
-	// covers the plaza as the entry does while the sign-in waits for the terms. While the server is
-	// in maintenance, its screen covers everything.
+	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
+	// sign-in takes the whole page there and back, the page that comes back says the same while it
+	// picks up the session, or waits for the terms, and the entry shows why it failed. While the
+	// server is in maintenance, its screen covers everything.
 	import type { Device, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -41,6 +43,7 @@
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
+	import type { WebSignIn } from './webSignIn';
 
 	let {
 		platform,
@@ -55,6 +58,7 @@
 		version,
 		session,
 		signIn,
+		webSignIn,
 		openPage,
 	}: {
 		platform: Platform;
@@ -78,6 +82,8 @@
 		session: Session;
 		/** Where the platform signs the player in by itself, that sign-in. */
 		signIn: ActivitySignIn | undefined;
+		/** Where a provider's sign-in takes the whole page there and back, that sign-in. */
+		webSignIn: WebSignIn | undefined;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
@@ -117,16 +123,33 @@
 	const sessionState = $derived(fromStore(session));
 	const signInState = $derived(signIn ? fromStore(signIn) : undefined);
 	const signing = $derived(signInState?.current);
+	const webSignInState = $derived(webSignIn ? fromStore(webSignIn) : undefined);
+	const back = $derived(webSignInState?.current);
+	// Picking up the session a provider's sign-in left: the bar says so in the player's place.
+	const pickingUp = $derived(back?.kind === 'signingIn');
 	// Where the platform signs the player in by itself, a session kept on the device counts only
 	// once the server says it's alive.
 	const player = $derived(
-		signing === undefined || signing.kind === 'in' ? sessionState.current?.user : undefined,
+		(signing === undefined || signing.kind === 'in') && !pickingUp
+			? sessionState.current?.user
+			: undefined,
 	);
-	const entry = $derived(showsEntry(platform.identity, sessionState.current));
-	const terms = $derived(signing?.kind === 'terms');
+	// The sign-in waiting for the terms, which "Before you play" answers.
+	const asker = $derived(
+		signing?.kind === 'terms' ? signIn : back?.kind === 'terms' ? webSignIn : undefined,
+	);
+	const terms = $derived(asker !== undefined);
+	// Not while a provider's sign-in that came back is still on its way in.
+	const entry = $derived(
+		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
+	);
 	// What the bar says in the player's place until they're in, but under "Before you play".
 	const signingStatus = $derived(
-		signing && signing.kind !== 'in' && signing.kind !== 'terms' ? signing : undefined,
+		signing && signing.kind !== 'in' && signing.kind !== 'terms'
+			? signing
+			: pickingUp
+				? ({ kind: 'signingIn' } as const)
+				: undefined,
 	);
 	// Whether the graphics menu or the maintenance screen covers the screen: what's under it is
 	// inert, and the player stands still.
@@ -347,19 +370,21 @@
 			{session}
 			{openPage}
 			top={barHeight + noticeHeight}
+			signInWith={webSignIn?.signInWith}
+			signInFailure={back?.kind === 'failed' ? back.text : undefined}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>
 	</div>
-{:else if terms && signIn}
+{:else if asker}
 	<div inert={covered}>
 		<!-- Clear of the bar, and of the notice under it while it shows. -->
 		<BeforeYouPlay
 			{i18n}
 			{openPage}
 			top={barHeight + noticeHeight}
-			onAccept={signIn.accept}
-			onNotNow={signIn.notNow}
+			onAccept={asker.accept}
+			onNotNow={asker.notNow}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>
 	</div>
