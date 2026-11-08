@@ -10,7 +10,7 @@ describe('readGameId', () => {
 	});
 
 	it('reads a game this app doesn’t know as unknown, never as a failure', () => {
-		for (const id of ['karaoke', '', 'doubt', 'constructor', 'toString']) {
+		for (const id of ['karaoke', '', 'Impostor', 'constructor', 'toString']) {
 			expect(readGameId(id)).toBeNull();
 		}
 	});
