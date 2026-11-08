@@ -1,6 +1,6 @@
 import { UNAVAILABLE, type Platform, type SessionState } from '@partydita/core';
 import { describe, expect, it } from 'vitest';
-import { showsEntry } from './entry';
+import { hasEntry, showsEntry } from './entry';
 
 const DEVICE = {
 	savedSession: () => undefined,
@@ -29,6 +29,14 @@ const SIGNED_IN: SessionState = {
 	claims: { aud: 'session', sub: 'id', name: 'Luna', kind: 'guest', exp: 1_784_000_000 },
 	consent: true,
 };
+
+describe('hasEntry', () => {
+	it('says whether a player with no session signs in on an entry', () => {
+		expect(hasEntry(WITH_ENTRY)).toBe(true);
+		expect(hasEntry(WITHOUT_ENTRY)).toBe(false);
+		expect(hasEntry(UNAVAILABLE)).toBe(false);
+	});
+});
 
 describe('showsEntry', () => {
 	it('shows where the platform signs in on an entry and there’s no session', () => {

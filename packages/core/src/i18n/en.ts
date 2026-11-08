@@ -124,6 +124,19 @@ export const en = {
 	'account.guest': 'You’re playing with a guest account.',
 	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
 	'account.signInWith': 'Sign in with {provider}',
+	// Leaving: logging out on this device, or switching account, which logs out first, and logging
+	// out everywhere or deleting the account, which each ask first.
+	'account.switchAccount': 'Switch account',
+	'account.logOut': 'Log out',
+	'account.logOutEverywhere': 'Log out everywhere',
+	'account.logOutEverywhereConfirm':
+		'Log out on all your devices? This one logs out now, and the others as soon as their session runs out.',
+	'account.loggingOut': 'Logging out…',
+	'account.delete': 'Delete my account',
+	'account.deleteConfirm':
+		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
+	'account.deleteForGood': 'Delete for good',
+	'account.deleting': 'Deleting…',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.

@@ -112,9 +112,10 @@ checkConsentAfterStart({
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu or the
-// account screen open, B and Escape close it, and A and Enter only press what has the focus. Over
-// the maintenance screen, B and Escape do nothing, and A and Enter try again. Over the entry and
-// "Before you play", A and Enter only press what has the focus.
+// account screen open, B and Escape close it, or cancel the confirmation the account screen shows,
+// and A and Enter only press what has the focus. Over the maintenance screen, B and Escape do
+// nothing, and A and Enter try again. Over the entry and "Before you play", A and Enter only press
+// what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (!menu.back() && !account.back()) views.back();
