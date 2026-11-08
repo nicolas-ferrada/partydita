@@ -15,10 +15,12 @@
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
+	import type { OpenPage } from './siteLinks';
 
 	let {
 		i18n,
 		session,
+		openPage,
 		top,
 		onMaintenance,
 		onOutdated,
@@ -26,6 +28,8 @@
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
 		session: Pick<Session, 'replaceWith'>;
+		/** Opens the terms outside the app, where a plain link can't. */
+		openPage: OpenPage | undefined;
 		/** How much of its top, in pixels, the screen's bar and notices cover. */
 		top: number;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -117,7 +121,7 @@
 		<!-- The plaza's sign, dimmed behind: the page's own heading already names it to screen readers. -->
 		<p class="sign" aria-hidden="true">{i18n.t('app.name')}</p>
 		<h2 id="{id}-title">{i18n.t('entry.title')}</h2>
-		<Consent {i18n} id="{id}-accepting" />
+		<Consent {i18n} id="{id}-accepting" {openPage} />
 		<div class="nickname">
 			<label for="{id}-nickname">{i18n.t('entry.nickname')}</label>
 			<input

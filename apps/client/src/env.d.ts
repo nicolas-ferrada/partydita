@@ -5,6 +5,12 @@
 interface ImportMetaEnv {
 	/** The Discord app's client id, which is public. Without it, the SDK can't start in Discord. */
 	readonly VITE_DISCORD_CLIENT_ID?: string;
+	/**
+	 * The site's public origin, such as https://partydita.com, where the terms and the privacy policy
+	 * are. Where a link can't open them, as in Discord's Activity, the platform opens them there.
+	 * Without it, they're plain links on the page's own origin.
+	 */
+	readonly VITE_SITE_ORIGIN?: string;
 	/** 1 shows a readout of how the plaza draws, for a manual test: the test build sets it. */
 	readonly VITE_PLAZA_READOUT?: string;
 	/** How many local walkers stroll the plaza, for checking its budget by hand: the test build's 30. */

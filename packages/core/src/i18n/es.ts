@@ -34,6 +34,15 @@ export const es: Messages = {
 	'entry.outdated':
 		'Esta versión de Partydita está desactualizada. Ábrela de nuevo para tener la nueva.',
 
+	'signIn.signingIn': 'Iniciando sesión…',
+	'signIn.declined': 'Partydita necesita tu permiso para iniciar sesión.',
+	'signIn.failed': 'No se pudo iniciar sesión.',
+	'signIn.rateLimited': 'Demasiados inicios de sesión ahora. Vuelve a intentarlo en un minuto.',
+	'signIn.termsNeeded': 'Para jugar, acepta los términos.',
+	'signIn.reviewTerms': 'Revisar los términos',
+	'signIn.signedOut': 'Tu sesión terminó.',
+	'signIn.again': 'Iniciar sesión',
+
 	'consent.stores':
 		'Partydita guarda tu apodo, tu avatar, las cuentas que vincules y los resultados de tus partidas.',
 	'consent.terms': 'Términos de uso',
@@ -41,6 +50,13 @@ export const es: Messages = {
 	'consent.newTab': '(se abre en una pestaña nueva)',
 	'consent.accepting':
 		'Al aceptar, confirmas que tienes 14 años o más y que aceptas los Términos de uso y la Política de privacidad.',
+
+	'beforeYouPlay.title': 'Antes de jugar',
+	'beforeYouPlay.accept': 'Aceptar',
+	'beforeYouPlay.accepting': 'Aceptando…',
+	'beforeYouPlay.notNow': 'Ahora no',
+	'beforeYouPlay.outdated':
+		'Esta versión de Partydita está desactualizada. Ábrela de nuevo para tener la nueva.',
 
 	'nickname.taco': 'Taco Bailarín',
 	'nickname.avocado': 'Aguacate Sigiloso',
