@@ -1,5 +1,37 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
 // parsers that check what it answers, and its error codes.
+export {
+	changeProfile,
+	deleteAccount,
+	getMe,
+	logOutEverywhere,
+	LOGOUT_EVERYWHERE_ERROR_CODES,
+	ME_ERROR_CODES,
+	parseMe,
+	PROFILE_ERROR_CODES,
+	unlinkAccount,
+	UNLINK_ERROR_CODES,
+	type AvatarPhoto,
+	type LinkedAccount,
+	type LogoutEverywhereErrorCode,
+	type Me,
+	type MeErrorCode,
+	type ProfileChange,
+	type ProfileErrorCode,
+	type Unlink,
+	type UnlinkErrorCode,
+} from './account';
+export {
+	AVATAR_KEY,
+	AVATAR_PHOTO_ERROR_CODES,
+	AVATAR_PRESETS,
+	avatarPhotoPath,
+	readAvatarKey,
+	type AvatarChoice,
+	type AvatarDrawing,
+	type AvatarPhotoErrorCode,
+	type AvatarPreset,
+} from './avatars';
 export { readSessionClaims, type SessionClaims } from './claims';
 export {
 	acceptConsent,
@@ -15,12 +47,18 @@ export {
 	type PendingErrorCode,
 } from './consent';
 export {
+	ERROR_REPORT_ERROR_CODES,
+	errorReportsDsn,
+	type ErrorReportErrorCode,
+} from './errorReports';
+export {
 	GENERIC_ERROR_CODES,
 	isErrorCode,
 	parseErrorBody,
 	type ErrorBody,
 	type GenericErrorCode,
 } from './errors';
+export { checkHealth, parseHealth, type Health } from './health';
 export {
 	LOGIN_ERROR_CODES,
 	LOGIN_RETURN_PARAMS,
