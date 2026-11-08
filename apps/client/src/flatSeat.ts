@@ -1,0 +1,34 @@
+// The player's walk in the 2D plaza, which has no ground to walk on: sitting at a table puts them in
+// a seat there at once, and standing up leaves them standing where they sat. Where they are is the
+// seat's place, from the 3D plaza's own layout, so that the others' plazas draw them in the seat,
+// or hurry them there, rather than walk them from wherever they were last seen.
+import type { SeatRef, TableId, Walk } from '@partydita/plaza';
+import { seatPlaces } from '@partydita/plaza/seats';
+import { sameSeat } from './seats';
+
+/**
+ * Sitting at `table`, in a seat there that none of `held` is: `had`, the one the player sits in,
+ * when it's there and free, else the first free one, which is the best framed, as the 3D plaza
+ * picks. None when every seat is held.
+ */
+export function flatSit(
+	table: TableId,
+	held: readonly SeatRef[],
+	had?: SeatRef,
+): Extract<Walk, { kind: 'sitting' }> | undefined {
+	const places = seatPlaces(table);
+	const free = (seat: SeatRef): boolean =>
+		seat.table === table &&
+		places[seat.seat] !== undefined &&
+		!held.some((other) => sameSeat(other, seat));
+	const seats = places.map((_, seat): SeatRef => ({ table, seat }));
+	const seat = had && free(had) ? had : seats.find(free);
+	const at = seat && places[seat.seat];
+	return seat && at ? { kind: 'sitting', at, seat } : undefined;
+}
+
+/** Standing up from `seat`, at its place, or none for a seat the plaza doesn't have. */
+export function flatStand(seat: SeatRef): Extract<Walk, { kind: 'standing' }> | undefined {
+	const at = seatPlaces(seat.table)[seat.seat];
+	return at && { kind: 'standing', at };
+}

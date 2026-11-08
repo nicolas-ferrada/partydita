@@ -1,5 +1,6 @@
 import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type { SeatRef, Walk } from '@partydita/plaza';
+import { seatPlaces } from '@partydita/plaza/seats';
 import {
 	WALK_INTERVAL_MS,
 	type RoomPlayer,
@@ -682,5 +683,283 @@ describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 		room.receive(welcome());
 		room.end();
 		expect(plazaRoom.roster).toEqual([]);
+	});
+});
+
+/** Where the 2D plaza seats the player, as the room is told it. */
+const flatSitWalk = ({ table, seat }: SeatRef): RoomWalk => {
+	const at = seatPlaces(table)[seat]!;
+	return { pos: [at.x, at.z], sit: { table, seat } };
+};
+/** Where it stands them up. */
+const flatStandWalk = ({ table, seat }: SeatRef): RoomWalk => {
+	const at = seatPlaces(table)[seat]!;
+	return { pos: [at.x, at.z] };
+};
+const impostor = (seat: number): SeatRef => ({ table: 'impostor', seat });
+const trivia = (seat: number): SeatRef => ({ table: 'trivia', seat });
+
+/**
+ * Ana and Beto in one room, in that order, each on their own screen, whose walks reach the other
+ * only on `deliver()`, so that both can do something at once.
+ */
+function twoScreens() {
+	const ana = setup();
+	const beto = setup();
+	const anaRoom = ana.enter();
+	const betoRoom = beto.enter();
+	const toBeto: RoomWalk[] = [];
+	const toAna: RoomWalk[] = [];
+	anaRoom.relayTo((walk) => toBeto.push(walk));
+	betoRoom.relayTo((walk) => toAna.push(walk));
+	anaRoom.receive(welcome({ you: 'ana', players: ['ana', 'beto'] }));
+	betoRoom.receive(welcome({ you: 'beto', players: ['ana', 'beto'] }));
+	return {
+		ana: { ...ana, room: anaRoom },
+		beto: { ...beto, room: betoRoom },
+		/** Every walk on its way gets there, and the room's pace lets the ones it sets off out. */
+		deliver() {
+			for (let round = 0; round < 5; round++) {
+				for (const walk of toBeto.splice(0)) betoRoom.walk('ana', walk);
+				for (const walk of toAna.splice(0)) anaRoom.walk('beto', walk);
+				ana.clock.advance(WALK_INTERVAL_MS);
+				beto.clock.advance(WALK_INTERVAL_MS);
+			}
+		},
+	};
+}
+
+describe('createPlazaRoom: the 2D plaza in place of the 3D one', () => {
+	it('sits the player in the best framed seat nobody holds, at its place, and tells the room', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ walks: { ana: timed(flatSitWalk(impostor(0)), 0) } }));
+		plazaRoom.setFlat(null);
+		expect(room.sent).toEqual([]);
+		plazaRoom.setFlat('impostor');
+		expect(room.sent).toEqual([flatSitWalk(impostor(1))]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBe('impostor');
+	});
+
+	it('stands the player up where they sat once they’re back in the plaza', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat(null);
+		plazaRoom.setFlat('trivia');
+		clock.advance(WALK_INTERVAL_MS);
+		plazaRoom.setFlat(null);
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([flatSitWalk(trivia(0)), flatStandWalk(trivia(0))]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBeNull();
+	});
+
+	it('tells the same place once, however often it’s told', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat('trivia');
+		plazaRoom.setFlat('trivia');
+		clock.advance(60_000);
+		expect(room.sent).toEqual([flatSitWalk(trivia(0))]);
+	});
+
+	it('sits nobody at a table whose every seat is held, and stands nobody up after', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const others = seatPlaces('trivia').map((_, seat) => `m${seat}`);
+		const walks = Object.fromEntries(
+			others.map((id, seat) => [id, timed(flatSitWalk(trivia(seat)), 0)]),
+		);
+		const room = enter();
+		room.receive(welcome({ players: ['beto', ...others], walks }));
+		plazaRoom.setFlat('trivia');
+		plazaRoom.setFlat(null);
+		clock.advance(60_000);
+		expect(room.sent).toEqual([]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBeNull();
+	});
+
+	it('shows the player seated, then standing, on the others’ 3D plazas and in their lists', () => {
+		const { ana, beto, deliver } = twoScreens();
+		const anaPlaza = fakePlaza();
+		ana.plazaRoom.attach(anaPlaza.plaza);
+		beto.plazaRoom.setFlat(null);
+		deliver();
+		anaPlaza.take();
+		beto.plazaRoom.setFlat('tutti');
+		deliver();
+		const seat: SeatRef = { table: 'tutti', seat: 0 };
+		const place = seatPlaces('tutti')[0];
+		expect(anaPlaza.take()).toEqual([['move', 'beto', { kind: 'sitting', at: place, seat }, 0]]);
+		expect(ana.plazaRoom.roster.map(({ table }) => table)).toEqual([null, 'tutti']);
+		beto.plazaRoom.setFlat(null);
+		deliver();
+		expect(anaPlaza.take()).toEqual([['move', 'beto', { kind: 'standing', at: place }, 0]]);
+		expect(ana.plazaRoom.roster.map(({ table }) => table)).toEqual([null, null]);
+	});
+
+	it('keeps the seat the room has the player in when the plaza that sat them is let go', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const plaza = fakePlaza();
+		const release = plazaRoom.attach(plaza.plaza);
+		clock.advance(WALK_INTERVAL_MS);
+		plaza.report(sitting(impostor(3)));
+		clock.advance(WALK_INTERVAL_MS);
+		// Its context lost for good at the table, the table's panel shows over the 2D plaza.
+		release();
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent.at(-1)).toEqual(flatSitWalk(impostor(3)));
+	});
+
+	it('keeps a plaza hidden behind it from telling the room, which then hears where it has them', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		clock.advance(WALK_INTERVAL_MS);
+		// Too slow, it hid itself in the plaza, and the 2D plaza shows.
+		plazaRoom.setFlat(null);
+		plaza.report({ kind: 'standing', at: { x: 4, z: 4 } });
+		plazaRoom.setFlat('trivia');
+		clock.advance(WALK_INTERVAL_MS);
+		plazaRoom.setFlat(null);
+		clock.advance(WALK_INTERVAL_MS);
+		// Shown again, it walks the player from where it has them.
+		plazaRoom.setFlat(undefined);
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([
+			{ pos: [0, 9] },
+			flatSitWalk(trivia(0)),
+			flatStandWalk(trivia(0)),
+			{ pos: [4, 4] },
+		]);
+	});
+
+	it('keeps its walk when the plaza behind it is let go, and tells it again after a welcome', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const release = plazaRoom.attach(fakePlaza().plaza);
+		plazaRoom.setFlat(null);
+		plazaRoom.setFlat('trivia');
+		clock.advance(WALK_INTERVAL_MS);
+		// Turned off while it hid itself: the 2D plaza goes on showing.
+		release();
+		room.drop();
+		room.receive(welcome());
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([{ pos: [0, 9] }, flatSitWalk(trivia(0)), flatSitWalk(trivia(0))]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBe('trivia');
+	});
+
+	it('forgets the walk of a plaza hidden behind it once that plaza is let go', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		const release = plazaRoom.attach(fakePlaza().plaza);
+		plazaRoom.setFlat(null);
+		release();
+		room.drop();
+		room.receive(welcome());
+		clock.advance(60_000);
+		expect(room.sent).toEqual([{ pos: [0, 9] }]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBeNull();
+	});
+
+	it('tells nothing once it no longer shows, until a plaza is drawn', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat(null);
+		// Turned on: the 3D plaza loads.
+		plazaRoom.setFlat(undefined);
+		clock.advance(60_000);
+		expect(room.sent).toEqual([]);
+		plazaRoom.attach(fakePlaza().plaza);
+		expect(room.sent).toEqual([{ pos: [0, 9] }]);
+	});
+});
+
+describe('createPlazaRoom: a seat taken twice, by a player in the 2D plaza', () => {
+	it('takes another seat free there itself when a member earlier sits in the player’s', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat('impostor');
+		room.walk('cata', { pos: [1, 1], sit: { table: 'impostor', seat: 1 } });
+		room.walk('ana', { pos: [1, 1], sit: { table: 'impostor', seat: 0 } });
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(2))]);
+		// Someone later sitting there too changes nothing.
+		room.walk('cata', { pos: [1, 1], sit: { table: 'impostor', seat: 2 } });
+		clock.advance(60_000);
+		expect(room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(2))]);
+	});
+
+	it('stands the player up where they sat when every other seat there is held', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata', 'dani'] }));
+		plazaRoom.setFlat('trivia');
+		room.walk('cata', { pos: [1, 1], sit: { table: 'trivia', seat: 1 } });
+		room.walk('dani', { pos: [1, 1], sit: { table: 'trivia', seat: 2 } });
+		room.walk('ana', { pos: [1, 1], sit: { table: 'trivia', seat: 0 } });
+		clock.advance(60_000);
+		expect(room.sent).toEqual([flatSitWalk(trivia(0)), flatStandWalk(trivia(0))]);
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBeNull();
+	});
+
+	it('ends in two seats on both screens when the 2D player is later than a 3D one', () => {
+		const { ana, beto, deliver } = twoScreens();
+		const anaPlaza = fakePlaza();
+		ana.plazaRoom.attach(anaPlaza.plaza);
+		beto.plazaRoom.setFlat(null);
+		deliver();
+		// At once, before either hears of the other.
+		anaPlaza.report(sitting(impostor(0)));
+		beto.plazaRoom.setFlat('impostor');
+		deliver();
+		expect(anaPlaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+		expect(beto.room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(1))]);
+		expect(anaPlaza.calls.at(-1)).toEqual([
+			'move',
+			'beto',
+			{ kind: 'sitting', at: seatPlaces('impostor')[1], seat: impostor(1) },
+			0,
+		]);
+		expect(ana.plazaRoom.roster.map(({ table }) => table)).toEqual(['impostor', 'impostor']);
+		expect(beto.plazaRoom.roster.map(({ table }) => table)).toEqual(['impostor', 'impostor']);
+	});
+
+	it('ends in two seats on both screens when the 2D player is earlier than a 3D one', () => {
+		const { ana, beto, deliver } = twoScreens();
+		const betoPlaza = fakePlaza();
+		beto.plazaRoom.attach(betoPlaza.plaza);
+		ana.plazaRoom.setFlat(null);
+		deliver();
+		ana.plazaRoom.setFlat('impostor');
+		betoPlaza.report(sitting(impostor(0)));
+		deliver();
+		expect(betoPlaza.calls.filter(([kind]) => kind === 'changeSeat')).toHaveLength(1);
+		// Beto's plaza walks him to another seat, and tells it.
+		betoPlaza.report(sitting(impostor(1)));
+		deliver();
+		expect(ana.room.sent).toEqual([flatSitWalk(impostor(0))]);
+		expect(beto.room.sent.at(-1)).toEqual({ pos: [1, 2], sit: impostor(1) });
+		expect(betoPlaza.calls.filter(([kind]) => kind === 'changeSeat')).toHaveLength(1);
+	});
+
+	it('ends in two seats on both screens when both are in the 2D plaza', () => {
+		const { ana, beto, deliver } = twoScreens();
+		ana.plazaRoom.setFlat('twentyOne');
+		beto.plazaRoom.setFlat('twentyOne');
+		deliver();
+		const twentyOne = (seat: number): SeatRef => ({ table: 'twentyOne', seat });
+		expect(ana.room.sent).toEqual([flatSitWalk(twentyOne(0))]);
+		expect(beto.room.sent).toEqual([flatSitWalk(twentyOne(0)), flatSitWalk(twentyOne(1))]);
 	});
 });
