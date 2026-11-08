@@ -19,7 +19,15 @@ function snapshot(seq: number): RoomSnapshot {
 			step: 0,
 			hostId: LUNA,
 			players: [
-				{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 },
+				{
+					id: LUNA,
+					name: 'Luna',
+					role: 'player',
+					platform: 'web',
+					avatar: null,
+					character: null,
+					level: 1,
+				},
 			],
 			contentLocale: 'en',
 			selectedGame: null,

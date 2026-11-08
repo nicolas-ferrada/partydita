@@ -83,7 +83,7 @@ export function createTestRoom({ members, names, tables, taken }: TestRoomOption
 	const senders: Sender[] = names.map((name, i) => {
 		const id = `test-${i + 1}`;
 		const avatar = crowd.avatars[i]?.id ?? i;
-		members.set(id, { name, away: false });
+		members.set(id, { name, away: false, character: null });
 		const report = createWalkReport(crowd, avatar, tables, (walk) => send(id, walk));
 		send(id, report.now());
 		return { id, name, avatar, report, doing: 'idle', until: between(random, ...PAUSE) };
@@ -102,7 +102,7 @@ export function createTestRoom({ members, names, tables, taken }: TestRoomOption
 		s.until = clock + between(random, ...PAUSE);
 		if (was === 'steered') crowd.steer(s.avatar, 0, 0);
 		else if (was === 'seated') crowd.stand(s.avatar);
-		else if (was === 'away') members.set(s.id, { name: s.name, away: false });
+		else if (was === 'away') members.set(s.id, { name: s.name, away: false, character: null });
 		if (was !== 'idle') return;
 		const roll = random();
 		if (roll < 0.55) {
@@ -120,7 +120,7 @@ export function createTestRoom({ members, names, tables, taken }: TestRoomOption
 			s.doing = 'seated';
 			s.until = clock + between(random, ...SEATED);
 		} else {
-			members.set(s.id, { name: s.name, away: true });
+			members.set(s.id, { name: s.name, away: true, character: null });
 			s.doing = 'away';
 			s.until = clock + between(random, ...AWAY);
 		}

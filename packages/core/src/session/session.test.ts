@@ -17,7 +17,14 @@ import { createSession, type SessionOptions, type SessionState } from './session
 const NOW = Date.UTC(2026, 10, 7, 12);
 const HOUR = 60 * 60;
 const ID = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
-const USER: PublicUser = { id: ID, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+const USER: PublicUser = {
+	id: ID,
+	name: 'Luna',
+	kind: 'guest',
+	avatar: null,
+	character: null,
+	level: 1,
+};
 
 function base64url(text: string): string {
 	const binary = String.fromCharCode(...new TextEncoder().encode(text));

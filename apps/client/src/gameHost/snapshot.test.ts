@@ -9,6 +9,7 @@ const member = (id: string, role: PlayerRole = 'player'): RoomPlayer => ({
 	role,
 	platform: id.startsWith('@bot') ? 'bot' : 'web',
 	avatar: id === 'ana' ? 'preset:fox' : null,
+	character: null,
 	level: 1,
 });
 

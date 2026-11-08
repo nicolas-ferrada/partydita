@@ -3,6 +3,7 @@ import type { SeatRef, Walk } from '@partydita/plaza';
 import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import {
 	WALK_INTERVAL_MS,
+	type Character,
 	type GameState,
 	type RoomPlayer,
 	type RoomRef,
@@ -64,6 +65,7 @@ const player = (id: string): RoomPlayer => ({
 	role: 'player',
 	platform: id.startsWith('@bot') ? 'bot' : 'web',
 	avatar: null,
+	character: null,
 	level: 1,
 });
 
@@ -183,6 +185,16 @@ function fakeConnection() {
 			const view = { ...room.view, seq: room.seq + 1, players: players.map(player) };
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
+		/** A `state` with each member's character key, as the room has them, by id. */
+		characters(keys: Readonly<Record<string, string | null>>) {
+			if (!room) throw new Error('Not in the room');
+			const players = room.view.players.map((p) => ({
+				...p,
+				character: keys[p.id] ?? p.character,
+			}));
+			const view = { ...room.view, seq: room.seq + 1, players };
+			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
+		},
 		/** A `state` with `game` running, or none. */
 		game(game: GameState | null) {
 			if (!room) throw new Error('Not in the room');
@@ -238,6 +250,8 @@ type Call =
 /** A plaza that records what it's told, with the player's walk `start` until the test reports. */
 function fakePlaza(start: Walk = STANDING) {
 	const calls: Call[] = [];
+	// Each member's character, as the plaza was last told it.
+	const characters = new Map<string, Character | null>();
 	let walk = start;
 	const listeners = new Set<(walk: Walk) => void>();
 	const plaza: RoomPlaza = {
@@ -246,7 +260,10 @@ function fakePlaza(start: Walk = STANDING) {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
 		},
-		setMember: (id, { name, away }) => void calls.push(['set', id, name, away]),
+		setMember: (id, { name, away, character }) => {
+			calls.push(['set', id, name, away]);
+			characters.set(id, character);
+		},
 		moveMember: (id, moved, since) => void calls.push(['move', id, moved, since]),
 		removeMember: (id) => void calls.push(['remove', id]),
 		changeSeat: () => void calls.push(['changeSeat']),
@@ -254,6 +271,7 @@ function fakePlaza(start: Walk = STANDING) {
 	return {
 		plaza,
 		calls,
+		characters,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -298,6 +316,34 @@ describe('createPlazaRoom: the room’s members', () => {
 			['set', 'cata', 'Cata', true],
 			['move', 'ana', { kind: 'walking', at: { x: 0, z: 0 }, to: { x: 5, z: 0 } }, 2],
 		]);
+	});
+
+	it('draws each in the character they chose, else none, and a new one at once', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', 'beto', 'cata', 'dani', '@bot:1'] }));
+		plaza.take();
+		room.characters({ ana: 'mint.cap.dark', dani: 'purple.bow.white' });
+		// Ana chose hers. Cata hasn't, and Dani's is one this app can't draw: each wears their id's.
+		expect(plaza.take()).toEqual([['set', 'ana', 'Ana', false]]);
+		expect(Object.fromEntries(plaza.characters)).toEqual({
+			ana: { body: 'mint', accessory: 'cap', accent: 'dark' },
+			cata: null,
+			dani: null,
+			'@bot:1': null,
+		});
+		room.characters({ ana: 'mint.none.dark' });
+		expect(plaza.take()).toEqual([['set', 'ana', 'Ana', false]]);
+		expect(plaza.characters.get('ana')).toEqual({
+			body: 'mint',
+			accessory: 'none',
+			accent: 'dark',
+		});
+		// The same character again tells the plaza nothing.
+		room.characters({ ana: 'mint.none.dark' });
+		expect(plaza.take()).toEqual([]);
 	});
 
 	it('never draws the player as a member, nor moves them by a walk with their id', () => {

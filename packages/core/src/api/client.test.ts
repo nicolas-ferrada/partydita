@@ -15,7 +15,7 @@ import { ApiError, NetworkError } from './errors';
 const SESSION = 'the-session.of-this.test';
 const ID = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
 const NICKNAME = 'Lunáá';
-const USER = { id: ID, name: NICKNAME, kind: 'guest', avatar: null, level: 1 };
+const USER = { id: ID, name: NICKNAME, kind: 'guest', avatar: null, character: null, level: 1 };
 
 /** A server that answers every call with `status` and `body`, raw text as it is, recording each. */
 function answering(status: number, body: unknown = '') {

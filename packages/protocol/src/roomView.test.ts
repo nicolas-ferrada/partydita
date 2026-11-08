@@ -7,7 +7,8 @@ const luna = {
 	name: 'Luna',
 	role: 'player',
 	platform: 'web',
-	avatar: 'p:rabbit',
+	avatar: 'c:mint.cap.dark',
+	character: 'mint.cap.dark',
 	level: 4,
 };
 const pixel = {
@@ -16,6 +17,7 @@ const pixel = {
 	role: 'player',
 	platform: 'bot',
 	avatar: 'p:gamepad',
+	character: null,
 	level: null,
 };
 const bots = { max: 3, seats: 1, humansOnly: ['quiz'] };
@@ -84,6 +86,7 @@ describe('roomView', () => {
 			{ ...lobby, contentLocale: 'pt' },
 			{ ...lobby, players: [{ ...luna, role: 'host' }] },
 			{ ...lobby, players: [{ ...luna, level: undefined }] },
+			{ ...lobby, players: [{ ...luna, character: undefined }] },
 			{ ...lobby, players: [{ ...luna, live: false }] },
 			{ ...lobby, selectedGame: { id: 'shuffle' } },
 			{ ...lobby, game: { id: 'impostor', phase: 'vote', deadline: null } },

@@ -12,6 +12,7 @@ const user = {
 	name: 'Luna',
 	kind: 'guest',
 	avatar: null,
+	character: null,
 	level: 1,
 };
 
@@ -39,8 +40,10 @@ describe('parseAuthResult', () => {
 			{ session: 'a.b.c' },
 			{ session: 'a.b.c', user: { ...user, kind: 'admin' } },
 			{ session: 'a.b.c', user: { ...user, level: '1' } },
-			// The avatar is always present, null for the initial.
+			// The avatar and the character are always present, null for none.
 			{ session: 'a.b.c', user: { id: user.id, name: 'Luna', kind: 'guest', level: 1 } },
+			{ session: 'a.b.c', user: { ...user, character: undefined } },
+			{ session: 'a.b.c', user: { ...user, character: 7 } },
 		];
 		for (const body of offShape) expect(() => parseAuthResult(body)).toThrow(ProtocolError);
 	});

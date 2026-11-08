@@ -17,6 +17,7 @@ describe('the socket’s error codes', () => {
 			answer_too_long: true,
 			audience_full: false,
 			bad_avatar: true,
+			bad_character: true,
 			bad_live: true,
 			bad_locale: true,
 			bad_nickname: true,

@@ -115,7 +115,14 @@ function fakeServer() {
 		if (path === TICKET) return { status: 200, body: { ticket: `tkt-${++tickets}` } };
 		if (path === BY_CODE) return { status: 200, body: ROOM };
 		if (path === REFRESH) {
-			const user = { id: LUNA, name: 'Luna', kind: 'guest', avatar: null, level: 1 };
+			const user = {
+				id: LUNA,
+				name: 'Luna',
+				kind: 'guest',
+				avatar: null,
+				character: null,
+				level: 1,
+			};
 			return { status: 200, body: { session: sessionToken(24), user } };
 		}
 		return { status: 404, body: { error: 'not_found' } };
@@ -191,8 +198,24 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 		step: 0,
 		hostId: LUNA,
 		players: [
-			{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 },
-			{ id: SOL, name: 'Sol', role: 'player', platform: 'discord', avatar: null, level: 3 },
+			{
+				id: LUNA,
+				name: 'Luna',
+				role: 'player',
+				platform: 'web',
+				avatar: null,
+				character: null,
+				level: 1,
+			},
+			{
+				id: SOL,
+				name: 'Sol',
+				role: 'player',
+				platform: 'discord',
+				avatar: null,
+				character: null,
+				level: 3,
+			},
 		],
 		contentLocale: 'en',
 		selectedGame: null,

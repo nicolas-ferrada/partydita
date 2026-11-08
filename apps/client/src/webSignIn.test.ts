@@ -21,6 +21,7 @@ const GUEST: PublicUser = {
 	name: 'Dancing Taco',
 	kind: 'guest',
 	avatar: null,
+	character: null,
 	level: 1,
 };
 

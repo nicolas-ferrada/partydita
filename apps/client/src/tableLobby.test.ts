@@ -22,7 +22,16 @@ const HELD: ImpostorOptions = {
 };
 
 function player(id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer {
-	return { id, name, role: 'player', platform: 'web', avatar: null, level: 1, ...extra };
+	return {
+		id,
+		name,
+		role: 'player',
+		platform: 'web',
+		avatar: null,
+		character: null,
+		level: 1,
+		...extra,
+	};
 }
 
 /** A lobby Sol hosts, with Luna and a bot, the Impostor picked, and room for 3 bots. */

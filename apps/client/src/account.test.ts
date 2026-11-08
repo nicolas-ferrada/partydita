@@ -16,6 +16,7 @@ const USER: PublicUser = {
 	name: 'Luna',
 	kind: 'user',
 	avatar: null,
+	character: null,
 	level: 4,
 };
 
@@ -174,6 +175,7 @@ describe('saveProfile', () => {
 			bad_nickname: { kind: 'refused', text: 'account.badNickname' },
 			blocked_word: { kind: 'refused', text: 'account.blockedWord' },
 			bad_avatar: { kind: 'refused', text: 'account.badAvatar' },
+			bad_character: { kind: 'refused', text: 'account.badCharacter' },
 			// Never sent by the app, which always sends a change: its mistake if it does.
 			nothing_to_change: { kind: 'note', text: 'failure.unexpected', retry: true },
 			session_revoked: { kind: 'signedOut' },
