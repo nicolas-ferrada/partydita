@@ -184,7 +184,13 @@ export function createRoomConnection({
 		},
 	});
 
-	const clock = createServerClock({ now, newCid, ping: (cid) => transmit({ t: 'ping', cid }) });
+	const clock = createServerClock({
+		now,
+		newCid,
+		ping: (cid) => transmit({ t: 'ping', cid }),
+		// A phase that starts with a `welcome` is timed on the welcome's time, which the pings correct.
+		changed: () => nudge.clockChanged(),
+	});
 
 	const nudge = createOverdueNudge({
 		timers,

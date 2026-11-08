@@ -92,6 +92,7 @@ function welcome({
 			step: 0,
 			hostId: players[0] ?? null,
 			players: players.map(player),
+			contentLocale: 'en',
 			selectedGame: null,
 			game: null,
 			lastResult: null,

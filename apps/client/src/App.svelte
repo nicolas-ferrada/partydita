@@ -21,7 +21,8 @@
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
-	// table it waits for the player to stand up. In a room, the 3D plaza draws its members and sends
+	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
+	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. While the server is in maintenance, its screen covers everything.
@@ -286,6 +287,9 @@
 	const roomPanel = $derived(roomsNow.kind !== 'waiting' && !atTable && !asking);
 	// Its height, which the 2D plaza leaves clear under the notices.
 	let roomsHeight = $state(0);
+	// How much of the top of the 3D plaza the bar, its notices and the room's panel cover, which its
+	// camera keeps the player below. Nothing at a table, where the bar rises out of the strip's way.
+	const coveredTop = $derived(atTable ? 0 : barHeight + noticeHeight + roomsHeight);
 	const dismissSoftware = () => {
 		softwareDismissed = true;
 		dismissNotice(platform.storage);
@@ -376,6 +380,10 @@
 	// the table open, or in the plaza. Not while a 3D plaza walks them, nor while one loads.
 	$effect(() => {
 		plazaRoom.setFlat(flat ? (view.kind === 'table' ? view.table : null) : undefined);
+	});
+
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(coveredTop);
 	});
 
 	$effect(() => {

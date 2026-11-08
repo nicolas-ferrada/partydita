@@ -76,11 +76,10 @@ const account = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
-// menu, from their row.
+// menu, from their row. It starts unfolded on every screen, however short: the plaza view keeps the
+// player below it.
 const unfolded = createMenu();
-// On a short screen in portrait, the panel's second line would come down over the player at the
-// back of the plaza, where the camera stops: it starts folded there, one line under the bar.
-unfolded.setOpen(!window.matchMedia('(orientation: portrait) and (max-height: 779px)').matches);
+unfolded.setOpen(true);
 const members = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
