@@ -409,7 +409,8 @@
 			{openPage}
 			top={barHeight + noticeHeight}
 			signInWith={webSignIn?.signInWith}
-			signInFailure={back?.kind === 'failed' ? back.text : undefined}
+			signInFailure={back?.kind === 'failed' ? back : undefined}
+			pickUpAgain={webSignIn?.pickUpAgain}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>
