@@ -1,10 +1,10 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
-// the server's clock, its texts, the plaza's strip over it and Back while a layer of its own shows.
-// All of it is injected: a game looks nothing up, and never sees the connection, the platform, the
-// app's menus, the gamepad or the plaza itself.
+// the server's clock, its texts and game-kit's, the plaza's strip over it, and Back while a layer
+// of its own shows. All of it is injected: a game looks nothing up, and never sees the connection,
+// the platform, the app's menus, the gamepad or the plaza itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
-import type { GameTexts, GameTranslate } from './texts';
+import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** A seat at the game: one of the room's members who plays it. */
 export interface GameSeat {
@@ -95,6 +95,8 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	readonly clock: ServerClock;
 	/** The game's own texts, in the language on screen. */
 	readonly t: GameTranslate<English>;
+	/** The texts of game-kit's own pieces, such as the scoreboard, for the game to hand to them. */
+	readonly kit: KitTranslate;
 	readonly strip: GameStrip;
 	/**
 	 * Lets a layer of the game's own, such as a question over its screen, take Back (Escape, a

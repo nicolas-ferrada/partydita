@@ -1,7 +1,13 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. The word is "apple", and only a civilian's private view has it until the round's result.
-import type { GameContext, GameSeat, GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import type {
+	GameContext,
+	GameSeat,
+	GameSnapshot,
+	GameTranslate,
+	KitTranslate,
+} from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type ImpostorClue, type ImpostorPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 
@@ -197,6 +203,13 @@ export function englishOf(texts: typeof en): GameTranslate<typeof en> {
 		)) as GameTranslate<typeof en>;
 }
 
+/**
+ * game-kit's texts as the tests read them: the key, then its values. The words are the app's, which
+ * a game never imports.
+ */
+export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
+	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
 /** A context with the room fixed at `room`, whose actions are recorded and answered by `answer`. */
 export function contextOf(
 	room: GameSnapshot,
@@ -215,6 +228,7 @@ export function contextOf(
 		act: answer,
 		clock: { now: () => 0 },
 		t,
+		kit,
 		strip: fixed({ shown: false, atTable: [] }),
 		claimBack: () => () => {},
 	};

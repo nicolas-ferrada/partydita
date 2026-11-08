@@ -12,6 +12,8 @@
 		danger = false,
 		disabled = false,
 		describedby,
+		expanded,
+		controls,
 	}: {
 		onclick: () => void;
 		children: Snippet;
@@ -28,6 +30,10 @@
 		disabled?: boolean;
 		/** The id of a text that says more about the choice, such as what pressing it confirms. */
 		describedby?: string;
+		/** For a button that shows and hides something: whether it shows now. */
+		expanded?: boolean;
+		/** The id of what it shows and hides. */
+		controls?: string;
 	} = $props();
 </script>
 
@@ -35,6 +41,8 @@
 	type="button"
 	class={{ quiet, big, danger }}
 	aria-describedby={describedby}
+	aria-expanded={expanded}
+	aria-controls={controls}
 	{disabled}
 	{onclick}
 >

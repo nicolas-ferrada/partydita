@@ -1,14 +1,13 @@
 <script lang="ts">
 	// The round's result, as the server tells it: what happened, the word, now public, who the
-	// impostor was, the caught impostor's wrong pick, and the round's points. The host moves on to
-	// the next round, or to the podium after the last; everyone else waits for it.
-	import { Button } from '@partydita/game-kit';
+	// impostor was, the caught impostor's wrong pick, and the scoreboard, everyone's totals with the
+	// round's points beside them, which rises into place as it's drawn. The host moves on to the next
+	// round, or to the podium after the last; everyone else waits for it.
+	import { Button, Scoreboard } from '@partydita/game-kit';
 	import { impostorNextRound, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import Seat from '../parts/Seat.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
-	import { standingsOf } from '../standings';
 
 	let {
 		view,
@@ -39,8 +38,10 @@
 
 	const result = $derived(view.result);
 	const last = $derived(view.round >= view.totalRounds);
-	// Only those who scored, most first, in the order the totals would list them.
-	const scored = $derived(standingsOf(result.points, view.players));
+	// A round cut short already says it gave no points.
+	const noPoints = $derived(
+		result.outcome !== 'aborted' && Object.keys(result.points).length === 0,
+	);
 </script>
 
 <div class="phase">
@@ -58,21 +59,16 @@
 			<p>{play.t('round.guess', { name: play.nameOf(result.impostorId), guess: result.guess })}</p>
 		{/if}
 	</div>
-	<section>
-		<h2>{play.t('round.points')}</h2>
-		{#if scored.length === 0}
-			<p>{play.t('round.noPoints')}</p>
-		{:else}
-			<ul>
-				{#each scored as row (row.id)}
-					<li>
-						<Seat id={row.id} {play} />
-						<span class="points">{play.t('round.plus', { points: row.total })}</span>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-	</section>
+	{#if noPoints}
+		<p class="none">{play.t('round.noPoints')}</p>
+	{/if}
+	<Scoreboard
+		t={play.kit}
+		totals={view.scores}
+		points={result.points}
+		seats={play.seats}
+		you={play.you}
+	/>
 	{#if screen.hosting}
 		<div class="go">
 			<Button
@@ -133,45 +129,9 @@
 		overflow-wrap: anywhere;
 	}
 
-	section {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		opacity: 0.75;
-		text-transform: uppercase;
-	}
-
-	ul {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		min-height: 40px;
-		padding: 4px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 7%);
-	}
-
-	.points {
-		flex: none;
-		font-weight: 800;
-		color: #06d6a0;
+	.none {
+		text-align: center;
+		opacity: 0.85;
 	}
 
 	.go {

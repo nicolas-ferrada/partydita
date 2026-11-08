@@ -247,6 +247,13 @@ export const en = {
 	// While a game runs: which one, and, to a player who only watches it, that the game lets them in.
 	'room.gameOn': 'Now playing: {game}',
 	'room.youWatch': 'You’re watching. You’ll join when the game lets you in.',
+	// Back in the lobby, the last game: which one, and who had the most points, as the server counted
+	// them, or that the host ended it, which keeps no points, or that nobody scored.
+	'room.lastGame': 'Last game: {game}',
+	'room.lastTop': 'Most points ({points}): {names}',
+	'room.lastYou': '{name} (you)',
+	'room.lastEnded': 'The host ended it, so no points were kept.',
+	'room.lastNone': 'Nobody scored.',
 	// To a newcomer the room put in its audience instead.
 	'room.full': 'This room is full, so you can’t join it right now.',
 
@@ -452,6 +459,23 @@ export const en = {
 	'game.loadFailed': 'Couldn’t load the game. Check your connection.',
 	'game.missing': 'This game isn’t in this version yet',
 	'game.missingBody': 'The room goes on, and you can play the next game.',
+
+	// The scoreboard every game shows, from game-kit: everyone's totals in order, the round's points
+	// beside them, who's who, and the button that opens it during a game. A place and the points are
+	// said in words to screen readers, beside the numbers on screen.
+	'scoreboard.title': 'Scores',
+	'scoreboard.show': 'Scores',
+	'scoreboard.hide': 'Hide scores',
+	'scoreboard.place': 'Place {place}',
+	'scoreboard.tied': 'Tied for place {place}',
+	'scoreboard.total': 'Total: {points}',
+	'scoreboard.plus': '+{points}',
+	'scoreboard.round': 'This round: +{points}',
+	'scoreboard.you': 'You',
+	'scoreboard.winner': 'Wins',
+	'scoreboard.away': 'Away',
+	'scoreboard.audience': 'The audience',
+	'scoreboard.gone': 'Someone who left',
 
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',
