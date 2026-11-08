@@ -3,8 +3,10 @@
 // page. Otherwise the player stands in their own plaza, where a press creates a room, joins one by
 // its code, or goes to the Activity's room. A way in that fails says why, from the server's code,
 // and nothing tries again without a press. The stay itself lives in the room's connection, until
-// the player leaves, the session that got them in ends, or the host takes them out of the room,
-// which their own plaza then says.
+// the player leaves, the session that got them in ends, or the host takes them out of the room, the
+// room is gone or full, which their own plaza then says. A stay that meets the server's maintenance
+// shows its screen, whose "Try again" opens the room again, and any other end is the room's
+// panel's to say.
 import {
 	ApiError,
 	describeFailure,
@@ -49,18 +51,76 @@ export type RoomFailure = Extract<
 >;
 
 /** Why the last stay ended, other than by leaving, as the player's own plaza says it. */
-export type StayEnd = Extract<MessageKey, 'room.removed' | 'room.blocked'>;
+export type StayEnd = Extract<
+	MessageKey,
+	'room.removed' | 'room.blocked' | 'room.gone' | 'room.fullNow' | 'room.audienceFull'
+>;
+
+/** What the end of a stay comes to. */
+export type StayOutcome =
+	/** Back in the player's own plaza, which says why. */
+	| { readonly kind: 'home'; readonly ended: StayEnd }
+	/**
+	 * The room's panel stays, saying why, with the press that opens the room again: "Play here",
+	 * which takes the room back from the tab or device that took over, or "Try again".
+	 */
+	| {
+			readonly kind: 'stopped';
+			readonly text: Extract<
+				MessageKey,
+				| 'room.replaced'
+				| 'room.noPlace'
+				| 'room.lost'
+				| 'failure.unexpected'
+				| 'failure.offline'
+				| 'failure.wait'
+			>;
+			readonly again: Extract<MessageKey, 'room.playHere' | 'failure.retry'>;
+	  }
+	/** The server's maintenance: its screen, whose "Try again" opens the room again. */
+	| { readonly kind: 'maintenance' };
 
 /**
- * What the end of a stay comes to: back in the player's own plaza, saying why, or undefined, where
- * the room's panel stays as it is. The host removing the player, who may come back with the code,
- * and blocking them, also as they try to come back, take them out.
+ * What a close's reason, or the `err` before it, comes to. A reason not here can work again: "Try
+ * again".
  */
-export function stayEnd(exit: RoomExit): StayEnd | undefined {
-	if (exit.why !== 'closed') return undefined;
-	if (exit.reason === 'removed') return 'room.removed';
-	if (exit.reason === 'kicked') return 'room.blocked';
-	return undefined;
+const CLOSED = new Map<string, StayOutcome>([
+	// The host removed the player, who may come back with the code.
+	['removed', { kind: 'home', ended: 'room.removed' }],
+	// The host blocked the player, also as they try to come back.
+	['kicked', { kind: 'home', ended: 'room.blocked' }],
+	// No place for the player in the room, or in its audience: trying again at once won't find one.
+	['room_full', { kind: 'home', ended: 'room.fullNow' }],
+	['audience_full', { kind: 'home', ended: 'room.audienceFull' }],
+	['replaced', { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' }],
+	['too_many_connections', { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' }],
+]);
+
+const GONE: StayOutcome = { kind: 'home', ended: 'room.gone' };
+const MAINTENANCE_END: StayOutcome = { kind: 'maintenance' };
+
+/**
+ * What the end of a stay comes to, by why the room's connection says it's over: nothing of its own
+ * when the player left, or when their session ended, which ends the stay itself.
+ */
+export function stayEnd(exit: RoomExit): StayOutcome | undefined {
+	switch (exit.why) {
+		case 'left':
+		case 'signed_out':
+			return undefined;
+		case 'gone':
+			return GONE;
+		case 'failed': {
+			const { failure } = exit;
+			if (failure.kind === 'maintenance') return MAINTENANCE_END;
+			const text = failure.kind === 'note' ? failure.text : 'failure.unexpected';
+			return { kind: 'stopped', text, again: 'failure.retry' };
+		}
+		case 'closed':
+			return (
+				CLOSED.get(exit.reason) ?? { kind: 'stopped', text: 'room.lost', again: 'failure.retry' }
+			);
+	}
 }
 
 /** Where the player stands with rooms: a snapshot, replaced whole by the next one. */
@@ -72,7 +132,7 @@ export type RoomsState =
 	| { readonly kind: 'waiting'; readonly code?: string }
 	/**
 	 * In no room, in their own plaza, with why the last way in failed, if it did, or why the last
-	 * stay ended, if the host took them out.
+	 * stay ended, if the host took them out, or the room is gone or full.
 	 */
 	| { readonly kind: 'none'; readonly failure?: RoomFailure; readonly ended?: StayEnd }
 	/** A way in on its way, with the code it looks for, if any. */
@@ -191,16 +251,45 @@ export function createRooms({
 		unfollow = undefined;
 	};
 
-	/** Follows the stay, which ends here once its connection says the host took the player out. */
+	/**
+	 * Opens the stay's room again, and settles once that try is over: in the room, at its door, or
+	 * out of it again. The maintenance screen waits on it, so that it stays while the try runs rather
+	 * than going and coming back, with the focus lost on the way.
+	 */
+	const reopen = (connection: RoomConnection): Promise<void> =>
+		new Promise((resolve) => {
+			connection.retry();
+			let over = false;
+			const stop = connection.subscribe((now) => {
+				if (over || now.phase === 'connecting' || now.phase === 'reconnecting') return;
+				over = true;
+				resolve();
+				// Later: a subscriber is told the state at once, before `stop` is there.
+				queueMicrotask(() => stop());
+			});
+		});
+
+	/** Whether `connection` is the stay's, which hasn't ended. */
+	const staying = (connection: RoomConnection): boolean =>
+		state.kind === 'room' && state.connection === connection;
+
+	/**
+	 * Follows the stay, which ends here once its connection says the host took the player out, or the
+	 * room is gone or full. One that meets the server's maintenance shows its screen.
+	 */
 	const follow = (connection: RoomConnection): void => {
 		let following = true;
 		const stop = connection.subscribe((now) => {
-			if (!following || now.phase !== 'out') return;
-			const ended = stayEnd(now.exit);
-			if (ended === undefined || state.kind !== 'room' || state.connection !== connection) return;
-			stopFollowing();
-			generation += 1;
-			set(idle(undefined, ended));
+			if (!following || now.phase !== 'out' || !staying(connection)) return;
+			const outcome = stayEnd(now.exit);
+			if (outcome?.kind === 'maintenance') {
+				// A stay that ended meanwhile, as with the session, stays over: nothing would follow it.
+				onMaintenance(() => (staying(connection) ? reopen(connection) : undefined));
+			} else if (outcome?.kind === 'home') {
+				stopFollowing();
+				generation += 1;
+				set(idle(undefined, outcome.ended));
+			}
 		});
 		unfollow = () => {
 			following = false;

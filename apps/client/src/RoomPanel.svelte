@@ -7,18 +7,22 @@
 	// their menu. While a game runs, it says which, and tells a player who only watches it that the
 	// game lets them in. Until the room lets the player in, it says they're getting in, and a room
 	// that put them in its audience instead says it's full, with "Leave" alone, which leaves at once.
-	// An invite says when it copied the room's link, and shows the code to tell when it couldn't. A
-	// nickname or avatar the room didn't take says so, with "Try again" where that can work. A screen
-	// reader reads each of them as it changes, and who the host is, as it changes too.
+	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
+	// another tab or device took over, or "Try again", and the room as it last was. An invite says
+	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
+	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
+	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
 	import MemberFace from './MemberFace.svelte';
 	import { choicesFor } from './memberMenu';
+	import type { LastRoom } from './lastRoom';
 	import type { Menu } from './menu';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
+	import { stayEnd } from './rooms';
 	import { runningGame } from './runningGame';
 
 	let {
@@ -28,6 +32,7 @@
 		unfolded,
 		invite,
 		profile,
+		lastRoom,
 		onMember,
 		onLeave,
 		onLeaveNow,
@@ -45,6 +50,8 @@
 		invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
+		/** The room as the stay last had it, for once it's over. */
+		lastRoom: LastRoom;
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
 		/** Asks whether to leave the room. */
@@ -58,7 +65,14 @@
 	const open = $derived(fromStore(unfolded));
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
-	const snapshot = $derived('room' in stay.current ? stay.current.room : undefined);
+	// Once the stay is over, and while it opens again, the room as it last was, so that the panel
+	// doesn't empty under what it says.
+	const snapshot = $derived('room' in stay.current ? stay.current.room : lastRoom.of(connection));
+	// Why the stay is over, where the panel says it, with the press that opens the room again.
+	const stopped = $derived.by(() => {
+		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;
+		return outcome?.kind === 'stopped' ? outcome : undefined;
+	});
 	// The room put the player in its audience, as when it's full: they're not one of its members.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
 	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
@@ -144,6 +158,12 @@
 	</p>
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 	<p class="hidden" role="status">{hostText}</p>
+	{#if stopped}
+		<div class="note" role="alert">
+			<p>{i18n.t(stopped.text)}</p>
+			<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
+		</div>
+	{/if}
 	<ul
 		id="{id}-members"
 		class="members"

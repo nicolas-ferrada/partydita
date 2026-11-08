@@ -23,7 +23,8 @@
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
 	// table it waits for the player to stand up. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
-	// While the server is in maintenance, its screen covers everything.
+	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
+	// the plaza. While the server is in maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -39,6 +40,7 @@
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import JoinRoom from './JoinRoom.svelte';
+	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
@@ -48,6 +50,8 @@
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
 	import Readout from './Readout.svelte';
+	import ReconnectingNotice from './ReconnectingNotice.svelte';
+	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
@@ -85,6 +89,7 @@
 		signInWith,
 		rooms,
 		plazaRoom,
+		reconnecting,
 		leaving,
 		inRoom,
 		openPage,
@@ -122,6 +127,8 @@
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
 		plazaRoom: PlazaRoom;
+		/** Whether the note that the room is reconnecting shows, once that takes a while. */
+		reconnecting: ReconnectingNote;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -134,6 +141,8 @@
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 			/** Whether the room took the player's own nickname and avatar. */
 			readonly profile: RoomProfile;
+			/** The room as the stay last had it, for once it's over. */
+			readonly lastRoom: LastRoom;
 		};
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
@@ -267,6 +276,9 @@
 	const termsNotice = $derived(
 		consentState.current.kind === 'notNow' && player !== undefined && !atTable,
 	);
+	const reconnectingState = $derived(fromStore(reconnecting));
+	// Not at a table either, where the bar it shows under is out of the way.
+	const reconnectingNotice = $derived(reconnectingState.current && !atTable);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -465,6 +477,9 @@
 	{#if termsNotice}
 		<TermsNotice {i18n} onReview={consent.review} />
 	{/if}
+	{#if reconnectingNotice}
+		<ReconnectingNotice {i18n} />
+	{/if}
 </div>
 
 <!-- Under the bar and its notices, and as tall as what it holds: none at all when empty. Taps on its
@@ -484,6 +499,7 @@
 				unfolded={inRoom.unfolded}
 				invite={inRoom.invite}
 				profile={inRoom.profile}
+				lastRoom={inRoom.lastRoom}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);

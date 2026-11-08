@@ -92,9 +92,10 @@ export interface RoomConnection {
 	 */
 	walk(walk: Walk): boolean;
 	/**
-	 * For the app coming back to the foreground: checks the socket with a heartbeat, and asks for a
-	 * fresh `welcome`, since the page may have slept through the room. No answer in time means the
-	 * socket is dead, and the room opens again. While it waits to try opening again, it tries now.
+	 * For the app coming back to the foreground: checks the socket with a heartbeat whose own answer
+	 * it waits for, and asks for a fresh `welcome`, since the page may have slept through the room.
+	 * No answer in time means the socket is dead, and the room opens again. While it waits to try
+	 * opening again, it tries now.
 	 */
 	checkNow(): void;
 	/** Opens the room again once the stay is over, as "Play here" or "Try again" do. */
@@ -420,7 +421,9 @@ export function createRoomConnection({
 		},
 		checkNow() {
 			if (current?.answered) {
-				heartbeat.check();
+				// Others' news can keep coming on a socket whose uploads are stuck, as one the page
+				// slept with may be: only the heartbeat's own answer says it still works.
+				heartbeat.check(true);
 				if (state.phase === 'in') askHello();
 			} else if (retryTimer !== undefined) {
 				void attempt();

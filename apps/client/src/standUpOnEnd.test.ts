@@ -1,4 +1,4 @@
-import type { RoomConnection } from '@partydita/core';
+import type { RoomConnection, RoomConnectionState, RoomExit, RoomSnapshot } from '@partydita/core';
 import type { RoomRef } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { RoomsState } from './rooms';
@@ -6,42 +6,70 @@ import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createViews } from './views';
 
 const ROOM: RoomRef = { roomId: 'a3f9'.repeat(16), code: 'KMRT' };
+const LUNA = 'p-5b0f3c2e';
 
-/** The rooms as a store the test moves the player in and out of. */
-function roomsStore(initial: RoomsState) {
+const SNAPSHOT: RoomSnapshot = {
+	you: LUNA,
+	seq: 1,
+	view: {
+		id: ROOM.roomId,
+		code: ROOM.code,
+		seq: 1,
+		step: 0,
+		hostId: LUNA,
+		players: [{ id: LUNA, name: 'Luna', role: 'player', platform: 'web', avatar: null, level: 1 }],
+		selectedGame: null,
+		game: null,
+		lastResult: null,
+		audience: { count: 0 },
+	},
+	private: null,
+	online: [LUNA],
+};
+
+/** A store the test moves along, as the rooms or a stay's connection. */
+function store<T>(initial: T) {
 	let state = initial;
-	const runs = new Set<(state: RoomsState) => void>();
+	const runs = new Set<(state: T) => void>();
 	return {
-		subscribe(run: (state: RoomsState) => void) {
+		subscribe(run: (state: T) => void) {
 			runs.add(run);
 			run(state);
 			return () => {
 				runs.delete(run);
 			};
 		},
-		set(next: RoomsState) {
+		get state() {
+			return state;
+		},
+		set(next: T) {
 			state = next;
 			for (const run of [...runs]) run(state);
 		},
 	};
 }
 
-// Only its identity counts here: the stay is never opened.
-const connection = {} as RoomConnection;
-const IN_ROOM: RoomsState = { kind: 'room', room: ROOM, way: 'code', connection };
-
 /** A player in a room, sitting at the Trivia table. */
 function seated() {
-	const rooms = roomsStore(IN_ROOM);
+	const stay = store<RoomConnectionState>({ phase: 'connecting' });
+	const connection = stay as unknown as RoomConnection;
+	const inRoom: RoomsState = { kind: 'room', room: ROOM, way: 'code', connection };
+	const rooms = store<RoomsState>(inRoom);
 	const views = createViews(() => false);
 	standUpWhenStayEnds(rooms, views);
 	views.sit('trivia');
 	expect(views.state.view.kind).toBe('table');
-	return { rooms, views };
+	return { rooms, stay, inRoom, views };
 }
 
 describe('a stay that ends without the player leaving', () => {
-	it.each(['room.removed', 'room.blocked'] as const)(
+	it.each([
+		'room.removed',
+		'room.blocked',
+		'room.gone',
+		'room.fullNow',
+		'room.audienceFull',
+	] as const)(
 		'brings a player at a table back to their own plaza, where the panel says why: %s',
 		(ended) => {
 			const { rooms, views } = seated();
@@ -50,14 +78,25 @@ describe('a stay that ends without the player leaving', () => {
 		},
 	);
 
-	it('leaves the player at the table while the stay goes on', () => {
-		const { rooms, views } = seated();
-		rooms.set({ ...IN_ROOM });
+	it.each<RoomExit>([
+		{ why: 'closed', reason: 'replaced', code: 4009 },
+		{ why: 'failed', failure: { kind: 'note', text: 'failure.unexpected', retry: true } },
+	])('brings a player at a table back to the room’s panel, which says why: %o', (exit) => {
+		const { stay, views } = seated();
+		stay.set({ phase: 'out', exit });
+		expect(views.state.view).toEqual({ kind: 'plaza' });
+	});
+
+	it('leaves the player at the table while the stay goes on, or opens the room again', () => {
+		const { rooms, stay, inRoom, views } = seated();
+		rooms.set({ ...inRoom });
+		stay.set({ phase: 'in', room: SNAPSHOT });
+		stay.set({ phase: 'reconnecting', room: SNAPSHOT });
 		expect(views.state.view.kind).toBe('table');
 	});
 
 	it('leaves the player at the table when a way in fails, which is no stay ending', () => {
-		const rooms = roomsStore({ kind: 'finding', way: 'activity' });
+		const rooms = store<RoomsState>({ kind: 'finding', way: 'activity' });
 		const views = createViews(() => false);
 		standUpWhenStayEnds(rooms, views);
 		views.sit('tutti');

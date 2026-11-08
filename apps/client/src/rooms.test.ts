@@ -9,19 +9,24 @@ import {
 	type Timers,
 } from '@partydita/core';
 import {
+	CLOSE_CODES,
 	CONSENT_VERSION,
+	RECONNECT_BACKOFF,
 	roomSocketPath,
 	signInAsGuest,
+	SOCKET_ERROR_CODES,
+	type CloseCode,
 	type LoginReturn,
 	type RoomRef,
 	type RoomView,
+	type SocketErrorCode,
 	type Welcome,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { SignInState } from './activitySignIn';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
-import { addressedRoom, createRooms, stayEnd, type Rooms } from './rooms';
+import { addressedRoom, createRooms, stayEnd, type Rooms, type StayOutcome } from './rooms';
 import { createWebSignIn } from './webSignIn';
 
 const NOW = Date.UTC(2026, 10, 8, 12);
@@ -646,7 +651,7 @@ describe('a stay the host ends', () => {
 		expect(rooms.state.kind).toBe('room');
 	});
 
-	it('is the only end that takes the player out: another one leaves the panel as it is', async () => {
+	it('takes the player out, while another end leaves them in the room, whose panel says why', async () => {
 		const { rooms, sockets } = setUp();
 		await rooms.create();
 		const { socket, connection } = await welcomed(rooms, sockets);
@@ -656,15 +661,185 @@ describe('a stay the host ends', () => {
 	});
 });
 
+const LOST: StayOutcome = { kind: 'stopped', text: 'room.lost', again: 'failure.retry' };
+
+/**
+ * What each reason a close gives, or each code of the `err` before it, comes to, where it says not
+ * to come back by itself. A reason or a code the protocol adds fails the test until it's here.
+ */
+const ENDS: Readonly<Record<string, StayOutcome>> = {
+	left: LOST,
+	room_full: { kind: 'home', ended: 'room.fullNow' },
+	audience_full: { kind: 'home', ended: 'room.audienceFull' },
+	too_many_connections: { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' },
+	kicked: { kind: 'home', ended: 'room.blocked' },
+	removed: { kind: 'home', ended: 'room.removed' },
+	not_member: LOST,
+	replaced: { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' },
+	live_timeout: LOST,
+	not_live: LOST,
+	expired: { kind: 'home', ended: 'room.gone' },
+	maintenance: { kind: 'maintenance' },
+};
+
+/** Each close that says not to come back by itself, as its code and one of its reasons. */
+const STOPPING_CLOSES = (Object.keys(CLOSE_CODES).map(Number) as CloseCode[])
+	.filter((code) => !CLOSE_CODES[code].reconnect)
+	.flatMap((code) => CLOSE_CODES[code].reasons.map((reason) => [code, reason] as const));
+
+/** Each `err` code that says not to come back by itself. */
+const STOPPING_ERRORS = (Object.keys(SOCKET_ERROR_CODES) as SocketErrorCode[]).filter(
+	(code) => !SOCKET_ERROR_CODES[code].reconnect,
+);
+
+describe('a stay that won’t open its room again by itself', () => {
+	/** A player in a room, whose socket the server then ends as `end` does. */
+	async function ended(end: (socket: ReturnType<ReturnType<typeof fakeSockets>['last']>) => void) {
+		const setup = setUp();
+		await setup.rooms.create();
+		const { socket, connection } = await welcomed(setup.rooms, setup.sockets);
+		end(socket);
+		if (connection.state.phase !== 'out') throw new Error('The stay isn’t over');
+		return { ...setup, connection, outcome: stayEnd(connection.state.exit) };
+	}
+
+	/** Where the rooms stand after a stay that ended so. */
+	function expectRooms(rooms: Rooms, outcome: StayOutcome | undefined, steps: readonly Step[]) {
+		if (outcome?.kind === 'home') {
+			expect(rooms.state).toEqual({ kind: 'none', ended: outcome.ended });
+		} else {
+			expect(rooms.state.kind).toBe('room');
+		}
+		expect(steps).toHaveLength(outcome?.kind === 'maintenance' ? 1 : 0);
+	}
+
+	it.each(STOPPING_CLOSES)('says its own after a close with %i, %s', async (code, reason) => {
+		const { rooms, steps, outcome } = await ended((socket) => socket.close(code, reason));
+		expect(ENDS[reason]).toBeDefined();
+		expect(outcome).toEqual(ENDS[reason]);
+		expectRooms(rooms, outcome, steps);
+	});
+
+	it.each(STOPPING_ERRORS)('says its own after an err with %s', async (code) => {
+		const { rooms, steps, outcome } = await ended((socket) => {
+			socket.receive({ t: 'err', code });
+			socket.close(1006, '');
+		});
+		expect(ENDS[code]).toBeDefined();
+		expect(outcome).toEqual(ENDS[code]);
+		expectRooms(rooms, outcome, steps);
+	});
+
+	it.each([
+		['room_full', 'room.fullNow'],
+		['audience_full', 'room.audienceFull'],
+	] as const)(
+		'takes the player back to their own plaza when the room has no place for them: %s',
+		async (reason, ended) => {
+			const { rooms, sockets } = setUp();
+			await rooms.join(ROOM.code);
+			await settle();
+			const socket = sockets.last();
+			socket.open();
+			socket.receive({ t: 'err', code: reason });
+			socket.close(4003, reason);
+			expect(rooms.state).toEqual({ kind: 'none', ended });
+			expect(addressedRoom(rooms.state)).toBeUndefined();
+		},
+	);
+
+	it('takes the player back to their own plaza once its code finds no room, saying it’s gone', async () => {
+		const { rooms, sockets, server, clock } = setUp();
+		await rooms.create();
+		const { socket } = await welcomed(rooms, sockets);
+		server.answer(BY_CODE, failed(404, 'room_not_found'));
+		socket.close(1006, '');
+		// Every try fails before its welcome, until one asks whether the code still finds the room.
+		for (let tries = 0; tries < 10 && rooms.state.kind === 'room'; tries += 1) {
+			clock.advance(RECONNECT_BACKOFF.maxMs);
+			await settle();
+			if (rooms.state.kind === 'room') sockets.last().close(1006, '');
+		}
+		expect(server.waysIn()).toContain(BY_CODE);
+		expect(rooms.state).toEqual({ kind: 'none', ended: 'room.gone' });
+		// Out of the room, a reload doesn't spend a try on its code.
+		expect(addressedRoom(rooms.state)).toBeUndefined();
+	});
+
+	it('shows the maintenance screen, whose "Try again" opens the room again', async () => {
+		const { rooms, steps, server, sockets, connection } = await ended((socket) =>
+			socket.close(4013, 'maintenance'),
+		);
+		const tickets = server.calls.filter((call) => call.path === TICKET).length;
+		let tried = false;
+		const trying = Promise.resolve(steps[0]?.()).then(() => {
+			tried = true;
+		});
+		expect(connection.state).toEqual({ phase: 'connecting' });
+		await settle();
+		expect(server.calls.filter((call) => call.path === TICKET)).toHaveLength(tickets + 1);
+		// The screen waits on the try, which isn't over until the room answers.
+		expect(tried).toBe(false);
+		const socket = sockets.last();
+		socket.open();
+		socket.receive(WELCOME);
+		await trying;
+		expect(connection.state.phase).toBe('in');
+		expect(rooms.state).toMatchObject({ kind: 'room', connection });
+	});
+
+	it('keeps the maintenance screen trying until the room meets the maintenance again', async () => {
+		const { steps, sockets, connection } = await ended((socket) =>
+			socket.close(4013, 'maintenance'),
+		);
+		let tried = false;
+		const trying = Promise.resolve(steps[0]?.()).then(() => {
+			tried = true;
+		});
+		await settle();
+		expect(tried).toBe(false);
+		sockets.last().open();
+		sockets.last().close(4013, 'maintenance');
+		await trying;
+		expect(connection.state).toMatchObject({ phase: 'out' });
+		// Its screen asks for the next "Try again", once.
+		expect(steps).toHaveLength(2);
+	});
+
+	it('opens nothing again from the maintenance screen once the session ended', async () => {
+		const { rooms, steps, session, server, connection } = await ended((socket) =>
+			socket.close(4013, 'maintenance'),
+		);
+		session.logOut();
+		const calls = server.calls.length;
+		const phases: string[] = [];
+		connection.subscribe((state) => phases.push(state.phase));
+		await steps[0]?.();
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'waiting' });
+		expect(phases).toEqual(['out']);
+		expect(server.calls).toHaveLength(calls);
+	});
+});
+
 describe('stayEnd', () => {
-	it('takes the player out once the host removed or blocked them, and on no other end', () => {
-		expect(stayEnd({ why: 'closed', reason: 'removed', code: 4010 })).toBe('room.removed');
-		expect(stayEnd({ why: 'closed', reason: 'kicked', code: 4010 })).toBe('room.blocked');
-		expect(stayEnd({ why: 'closed', reason: 'kicked', code: 4003 })).toBe('room.blocked');
-		expect(stayEnd({ why: 'closed', reason: 'kicked' })).toBe('room.blocked');
-		expect(stayEnd({ why: 'closed', reason: 'replaced', code: 4009 })).toBeUndefined();
+	it('says why where the player can try again, and nothing where the stay ended itself', () => {
+		for (const text of ['failure.offline', 'failure.unexpected', 'failure.wait'] as const) {
+			expect(
+				stayEnd({ why: 'failed', failure: { kind: 'note', text, retry: text !== 'failure.wait' } }),
+			).toEqual({ kind: 'stopped', text, again: 'failure.retry' });
+		}
+		expect(stayEnd({ why: 'failed', failure: { kind: 'maintenance' } })).toEqual({
+			kind: 'maintenance',
+		});
+		expect(stayEnd({ why: 'gone' })).toEqual({ kind: 'home', ended: 'room.gone' });
+		expect(stayEnd({ why: 'closed', reason: 'kicked' })).toEqual({
+			kind: 'home',
+			ended: 'room.blocked',
+		});
+		// A reason this app doesn't know can work again.
+		expect(stayEnd({ why: 'closed', reason: 'constructor', code: 4999 })).toEqual(LOST);
 		expect(stayEnd({ why: 'left' })).toBeUndefined();
-		expect(stayEnd({ why: 'gone' })).toBeUndefined();
 		expect(stayEnd({ why: 'signed_out' })).toBeUndefined();
 	});
 });
