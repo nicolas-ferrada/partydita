@@ -42,16 +42,20 @@ function fakePlaza() {
 	};
 }
 
+const uncovered = () => false;
+
+/** Views driving a fake plaza, with a handle to say whether something covers the plaza. */
 function setUp() {
-	const views = createViews();
+	let covered = false;
+	const views = createViews(() => covered);
 	const fake = fakePlaza();
 	const disconnect = views.connect(fake.plaza);
-	return { views, ...fake, disconnect };
+	return { views, ...fake, disconnect, cover: (on: boolean) => void (covered = on) };
 }
 
 describe('createViews', () => {
 	it('starts in the plaza, next to no table', () => {
-		expect(createViews().state).toEqual({ view: { kind: 'plaza' }, near: null });
+		expect(createViews(uncovered).state).toEqual({ view: { kind: 'plaza' }, near: null });
 	});
 
 	it('follows the table the player stands next to', () => {
@@ -90,6 +94,27 @@ describe('createViews', () => {
 		expect(calls).toEqual(['sitAt trivia']);
 	});
 
+	it('opens no table while something covers the plaza, whatever asks, and does once it goes', () => {
+		const { views, calls, walkTo, tap, cover } = setUp();
+		walkTo('trivia');
+		cover(true);
+		tap('tutti');
+		views.sit('impostor');
+		views.action();
+		expect(views.state.view).toEqual({ kind: 'plaza' });
+		expect(calls).toEqual([]);
+		cover(false);
+		views.action();
+		expect(views.state.view).toEqual({ kind: 'table', table: 'trivia', plazaHidden: false });
+		expect(calls).toEqual(['sitAt trivia']);
+	});
+
+	it('opens no table while something covers the plaza with no plaza drawn', () => {
+		const views = createViews(() => true);
+		views.sit('tutti');
+		expect(views.state.view).toEqual({ kind: 'plaza' });
+	});
+
 	it('goes back to the plaza, standing the player up', () => {
 		const { views, calls } = setUp();
 		views.sit('twentyOne');
@@ -122,7 +147,7 @@ describe('createViews', () => {
 	});
 
 	it('opens a table with no plaza drawn, and sits there once one is', () => {
-		const views = createViews();
+		const views = createViews(uncovered);
 		views.sit('tutti');
 		views.setPlazaHidden(true);
 		expect(views.state.view).toEqual({ kind: 'table', table: 'tutti', plazaHidden: true });

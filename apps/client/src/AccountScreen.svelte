@@ -10,7 +10,7 @@
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
-	import { Avatar, Button, FailureNote, type I18n } from '@partydita/ui';
+	import { Avatar, Button, FailureNote, inertWhile, type I18n } from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import { loadMe, type Loaded } from './account';
 	import { avatarOptions } from './avatarChoices';
@@ -115,7 +115,7 @@
 	aria-labelledby="{id}-title"
 	aria-busy={loading}
 	tabindex="-1"
-	inert={asking !== undefined}
+	{@attach inertWhile(asking !== undefined)}
 	{@attach open}
 >
 	<div class="top">

@@ -3,7 +3,8 @@ import { firstInDirection, nearestInDirection, type Direction, type Rect } from 
 
 // The elements that can take the focus from the keyboard's Tab. Their tabIndex then rules out the
 // ones taken out of the Tab order, such as a canvas focused only by a click.
-const CONTROLS = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
+export const CONTROLS =
+	'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
 
 /** The controls a d-pad can reach: those the keyboard's Tab reaches that are laid out on the page. */
 export function reachableControls(document: Document): HTMLElement[] {
