@@ -88,7 +88,7 @@ export {
 	type WebSignInProvider,
 } from './providers';
 export { noContent, type ApiRequest, type SessionUse } from './request';
-export { roomLink } from './roomLink';
+export { ROOM_PARAM, roomLink } from './roomLink';
 export {
 	ACTION_ERROR_CODES,
 	ACTION_ID_MIN_LENGTH,
@@ -157,7 +157,9 @@ export {
 	parseRoomRef,
 	parseRoomTicket,
 	ROOM_BY_CODE_ERROR_CODES,
+	ROOM_CODE_LENGTH,
 	ROOM_TICKET_ERROR_CODES,
+	roomCode,
 	type ActivityInstance,
 	type ActivityRoomErrorCode,
 	type CreateRoomErrorCode,
