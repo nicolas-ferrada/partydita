@@ -452,6 +452,23 @@ export const en = {
 	'game.missing': 'This game isn’t in this version yet',
 	'game.missingBody': 'The room goes on, and you can play the next game.',
 
+	// The scoreboard every game shows, from game-kit: everyone's totals in order, the round's points
+	// beside them, who's who, and the button that opens it during a game. A place and the points are
+	// said in words to screen readers, beside the numbers on screen.
+	'scoreboard.title': 'Scores',
+	'scoreboard.show': 'Scores',
+	'scoreboard.hide': 'Hide scores',
+	'scoreboard.place': 'Place {place}',
+	'scoreboard.tied': 'Tied for place {place}',
+	'scoreboard.total': 'Total: {points}',
+	'scoreboard.plus': '+{points}',
+	'scoreboard.round': 'This round: +{points}',
+	'scoreboard.you': 'You',
+	'scoreboard.winner': 'Wins',
+	'scoreboard.away': 'Away',
+	'scoreboard.audience': 'The audience',
+	'scoreboard.gone': 'Someone who left',
+
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} frames drawn',

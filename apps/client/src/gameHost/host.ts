@@ -20,7 +20,7 @@ import { gameEntry, type GameEntry, type GameRegistry } from './registry';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
 import { createStore, type Store } from './store';
-import { gameTranslator } from './texts';
+import { gameTranslator, kitTranslator } from './texts';
 
 /**
  * The longest a game's exit may play, in milliseconds: one that hasn't settled by then is taken
@@ -168,6 +168,7 @@ export function createGameHost({
 			act: (action, options) => hosted.connection.act(action, options),
 			clock: hosted.connection.clock,
 			t: gameTranslator(module.texts, locale),
+			kit: kitTranslator(locale),
 			strip: hosted.strip,
 		};
 		try {
