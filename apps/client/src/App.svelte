@@ -444,7 +444,13 @@
 				aria-expanded={accountOpen}
 				onclick={() => account.setOpen(true)}
 			>
-				<Avatar {i18n} id={player.id} nickname={player.name} avatar={player.avatar} size={32} />
+				<Avatar
+					id={player.id}
+					nickname={player.name}
+					avatar={player.avatar}
+					size={32}
+					label={i18n.t('avatar.label', { name: player.name })}
+				/>
 				<span class="name">{player.name}</span>
 			</button>
 		</div>

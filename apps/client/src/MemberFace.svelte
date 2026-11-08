@@ -17,7 +17,13 @@
 </script>
 
 <span class={{ face: true, away: member.away }} aria-hidden="true" style:--size="{size}px">
-	<Avatar {i18n} id={member.id} nickname={member.name} avatar={member.avatar} {size} />
+	<Avatar
+		id={member.id}
+		nickname={member.name}
+		avatar={member.avatar}
+		{size}
+		label={i18n.t('avatar.label', { name: member.name })}
+	/>
 	{#if member.host}
 		<svg class="crown" viewBox="0 0 24 24">
 			<path d="M3 19h18l1-12-6 4.5L12 4l-4 7.5L2 7z" />

@@ -1,19 +1,18 @@
 <script lang="ts">
 	// A player's avatar, drawn from the key the server sends: their initial on their own color, a
 	// preset's icon on its color, or their photo, with the initial in its place while it loads and if
-	// it fails.
-	import type { I18n } from '../i18n.svelte';
+	// it fails. Its words come from whoever draws it, so that a game, which has only its own texts,
+	// draws the same avatar as the app.
 	import { PRESET_ICONS } from './icons';
 	import { avatarLook, INK } from './look';
 
 	let {
-		i18n,
 		id,
 		nickname,
 		avatar,
 		size,
+		label,
 	}: {
-		i18n: I18n;
 		/** The player's id. */
 		id: string;
 		nickname: string;
@@ -21,10 +20,14 @@
 		avatar: string | null;
 		/** Its width and height, in CSS pixels. */
 		size: number;
+		/**
+		 * Whose avatar it is, for screen readers and for a photo that can't show. Without it, it's only
+		 * a look, which screen readers skip, beside a name that says who it is.
+		 */
+		label?: string;
 	} = $props();
 
 	const look = $derived(avatarLook(id, nickname, avatar));
-	const label = $derived(i18n.t('avatar.label', { name: nickname }));
 	// The photos that loaded and that failed, by their address, so that a new photo starts hidden
 	// behind the initial. Each is read off the image that loaded or failed, which is the photo it was
 	// given then, whatever the photo is now.
@@ -36,8 +39,9 @@
 
 <span
 	class="avatar"
-	role="img"
+	role={label === undefined ? undefined : 'img'}
 	aria-label={label}
+	aria-hidden={label === undefined ? 'true' : undefined}
 	style:--size="{size}px"
 	style:background={look.color}
 	style:color={look.kind === 'preset' ? look.ink : INK}
@@ -56,7 +60,7 @@
 		     or its alt text over the initial. -->
 		<img
 			src={photo}
-			alt={label}
+			alt={label ?? ''}
 			class={{ shown: photoShown }}
 			onload={(event) => (loaded = event.currentTarget.getAttribute('src'))}
 			onerror={(event) => (failed = event.currentTarget.getAttribute('src'))}

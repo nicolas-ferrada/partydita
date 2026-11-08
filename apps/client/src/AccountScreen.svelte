@@ -127,7 +127,13 @@
 	{/if}
 	{#if me}
 		<div class="who">
-			<Avatar {i18n} id={me.user.id} nickname={me.user.name} avatar={me.user.avatar} size={64} />
+			<Avatar
+				id={me.user.id}
+				nickname={me.user.name}
+				avatar={me.user.avatar}
+				size={64}
+				label={i18n.t('avatar.label', { name: me.user.name })}
+			/>
 			<div>
 				<p class="name">{me.user.name}</p>
 				<p class="level">{i18n.t('account.level', { level: me.user.level })}</p>
