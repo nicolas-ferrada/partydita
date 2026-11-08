@@ -1,5 +1,6 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
-// parsers that check what it answers, and its error codes.
+// parsers that check what it answers, and its error codes; and the room socket's messages both
+// ways, with its actions and its codes.
 export {
 	changeProfile,
 	deleteAccount,
@@ -33,6 +34,12 @@ export {
 	type AvatarPreset,
 } from './avatars';
 export { readSessionClaims, type SessionClaims } from './claims';
+export {
+	actMessage,
+	writeClientMessage,
+	type ActMessage,
+	type ClientMessage,
+} from './clientMessages';
 export {
 	acceptConsent,
 	acceptPendingSignIn,
@@ -81,6 +88,34 @@ export {
 	type WebSignInProvider,
 } from './providers';
 export { noContent, type ApiRequest, type SessionUse } from './request';
+export {
+	ACTION_ERROR_CODES,
+	ACTION_ID_MIN_LENGTH,
+	ADVANCE_ERROR_CODES,
+	advanceRoom,
+	blockPlayer,
+	leaveRoom,
+	REMOVE_PLAYER_ERROR_CODES,
+	removePlayer,
+	RENAME_ERROR_CODES,
+	renameInRoom,
+	REPORT_ERROR_CODES,
+	REPORT_REASONS,
+	reportPlayer,
+	ROOM_AVATAR_ERROR_CODES,
+	setRoomAvatar,
+	TRANSFER_HOST_ERROR_CODES,
+	transferHost,
+	type Action,
+	type ActionErrorCode,
+	type AdvanceErrorCode,
+	type RemovePlayerErrorCode,
+	type RenameErrorCode,
+	type ReportErrorCode,
+	type ReportReason,
+	type RoomAvatarErrorCode,
+	type TransferHostErrorCode,
+} from './roomActions';
 export {
 	GAME_END_REASONS,
 	LEAVE_REASONS,
@@ -131,6 +166,25 @@ export {
 	type RoomTicket,
 	type RoomTicketErrorCode,
 } from './rooms';
+export {
+	readServerMessage,
+	type AckMessage,
+	type AudienceMeMessage,
+	type CrowdMessage,
+	type ErrMessage,
+	type FxMessage,
+	type HeartbeatAck,
+	type LiveMessage,
+	type PongMessage,
+	type PresenceMessage,
+	type PrivateMessage,
+	type ProgressMessage,
+	type ServerMessage,
+	type StateMessage,
+	type ViewMessage,
+	type WalkMessage,
+	type Welcome,
+} from './serverMessages';
 export {
 	parseAuthResult,
 	REFRESH_ERROR_CODES,
