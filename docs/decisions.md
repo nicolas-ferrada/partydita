@@ -152,12 +152,23 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 - **Why:** the games' feel was tuned with players over many nights. The first port of the Impostor changed it too much, and every game built after it would copy those changes.
 - **How:** each game's port starts from a side-by-side review of the production client's screens, and its PR lists what differs and why.
 
-## 2026-11-08 · On a computer, the strip goes on the side [D]
+## 2026-11-08 · On a wide screen, the game is centered over the plaza [D]
 
-- **Decision:** during play, on a computer, the plaza's strip sits on one side of the screen, with the game beside it. On a phone, it stays on top.
+- **Decision:** during play, on a screen wider than tall with room to spare (a computer, and a phone turned sideways when it fits), the game sits centered, as in the production client, and the plaza fills the screen behind it: the space to the game's left frames the table, centered in it, and the space to its right shows the plaza. Nothing pushes the game aside. On a phone held upright, the strip stays on top.
   - **Replaces** part of "How the games look from the plaza" (2026-11-06): the same layout on PC and on phones, with the strip on top.
-- **Why:** on a computer's wide screen, a strip on top takes height the game needs, and the game had to scroll for no reason. The side has room to spare.
+  - **Replaces** a first version of the same day, where the strip took the screen's right side and pushed the game to the left: in the founder's test, the game looked off-center, unlike the production client.
+- **Why:** on a wide screen, a strip on top takes height the game needs, and the game had to scroll for no reason; the game centered keeps the production client's look, and the sides it leaves have room for the table and the plaza.
 - **What stays:** the strip informs and is never frozen, it can be hidden, the end-of-round moment grows from it, and without 3D the game fills the screen.
+
+## 2026-11-08 · Who's speaking on the call waits [D]
+
+- **Decision:** the strip doesn't show who's speaking on the call for now. It comes back with the parity pass (Threshold 10).
+- **Why:** in Discord it needs a permission the app doesn't ask for today (`rpc.voice.read`), which would ask every player for consent again, and changes on the server to give the app the player's Discord token on every start and to tell which Discord account each member is. The strip already says whose turn it is, whom each one points at, and how they react.
+
+## 2026-11-08 · A contract's documented values are the contract's [D]
+
+- **Decision:** the values the server's API contract documents for what a client sends, such as a game's options and their ranges, are part of the contract, and the app may use them to offer its choices (`AGENTS.md`, rule 2). The server still refuses what it doesn't take. What stays out of the app is only what the server's inside knows: acceptance limits beyond the documented ones, rate limits and anti-abuse thresholds.
+- **Why:** an options screen has to offer valid choices before the server answers anything, and every game's options came up as a copied limit in review.
 
 ## 2026-11-08 · A game brings its own lobby, and can be launched from anywhere [D]
 
