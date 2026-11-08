@@ -106,5 +106,11 @@ export const es: Messages = {
 	'softwareNotice.title': 'La plaza puede ir lenta sin aceleración por hardware',
 	'softwareNotice.dismiss': 'Entendido',
 
+	'newVersion.title': 'Hay una nueva versión lista',
+	'newVersion.reload': 'Recargar',
+	'newVersion.closeActivity': 'Cerrar la actividad',
+	'newVersion.openAgain':
+		'Hay una nueva versión de Partydita. Vuelve a abrir la actividad para jugar.',
+
 	'build.label': 'Compilación {commit}',
 };

@@ -1,6 +1,7 @@
 // The Platform interface: what each platform offers the app, each capability present or unavailable.
 import type { Capability, Unavailable } from './capability';
 import type { MessageKey } from './i18n/messages';
+import type { Translate } from './i18n/translate';
 import type { Identity } from './identity';
 import type { Thermal } from './thermal';
 
@@ -21,6 +22,17 @@ export interface Lifecycle {
 	 * same promise on every call, and it may never settle: nothing on screen waits for it.
 	 */
 	ready(): Promise<void>;
+}
+
+/** How the player leaves this version of the app for a newer one that's out. */
+export interface Relaunch {
+	/** What the button that does it says, such as reloading or closing the app. */
+	readonly label: MessageKey;
+	/**
+	 * Leaves this version: reloads the app, or closes it with a message asking the player to open it
+	 * again, in the language that `t` translates to.
+	 */
+	run(t: Translate): void;
 }
 
 /**
@@ -47,6 +59,8 @@ export interface Platform {
 	readonly invite: Unavailable;
 	readonly storage: Capability<PreferenceStorage>;
 	readonly lifecycle: Capability<Lifecycle>;
+	/** Leaving this version for a newer one, where the platform has a way. */
+	readonly relaunch: Capability<Relaunch>;
 	/** An on-screen keyboard, for a controller with no keys. */
 	readonly keyboard: Unavailable;
 	/** The device's thermal state, to lower the quality when it runs hot. */

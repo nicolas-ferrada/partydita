@@ -1,4 +1,5 @@
-// The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface.
+// The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
+// and the version file.
 export {
 	createApiClient,
 	type ApiClient,
@@ -22,7 +23,7 @@ export type { MessageKey, Messages } from './i18n/messages';
 export { saveLocale, savedLocale } from './i18n/preference';
 export { localeName, translator, type Translate, type TranslateArgs } from './i18n/translate';
 export { identityStorage, type ErasableStore, type Identity, type SessionStore } from './identity';
-export type { Device, Lifecycle, Platform, PreferenceStorage } from './platform';
+export type { Device, Lifecycle, Platform, PreferenceStorage, Relaunch } from './platform';
 export {
 	createSession,
 	type Session,
@@ -32,3 +33,4 @@ export {
 export type { SignedIn } from './session/signedIn';
 export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
+export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';

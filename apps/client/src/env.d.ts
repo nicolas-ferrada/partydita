@@ -1,5 +1,5 @@
 // The build's settings that the client reads: from the environment or an .env file (.env.example),
-// and its commit, which vite.config.ts defines.
+// and its commit and number, which vite.config.ts defines.
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
@@ -19,3 +19,9 @@ interface ImportMetaEnv {
 
 /** The short hash of the commit the build was made from, or `dev` when git couldn't say. */
 declare const __BUILD_COMMIT__: string;
+
+/**
+ * The build's number, which only grows from one deploy to the next: the one its version file
+ * holds (`versionFile` in `@partydita/core`).
+ */
+declare const __BUILD_NUMBER__: number;

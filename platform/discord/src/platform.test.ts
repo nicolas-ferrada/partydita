@@ -1,4 +1,4 @@
-import type { Platform, ThermalState } from '@partydita/core';
+import { translator, type Platform, type ThermalState } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createDiscordPlatform, type DiscordOptions } from './platform';
 
@@ -10,10 +10,13 @@ const QUERY = new URLSearchParams({
 
 type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
 
+// The SDK's own codes, made up here so that a test sees which one is sent.
+const CLOSE_CODES = { CLOSE_NORMAL: 1000 };
+
 /**
  * An SDK whose ready() settles as `ready` does, and whose subscribe() as `subscribe` does,
- * recording the client id it's created with and the events subscribed to. `sendThermal` sends a
- * thermal state to its subscribers, as Discord does.
+ * recording the client id it's created with, the events subscribed to and each close() with its
+ * code and message. `sendThermal` sends a thermal state to its subscribers, as Discord does.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
@@ -21,6 +24,7 @@ function fakeSdk(
 ) {
 	const created: string[] = [];
 	const subscribed: string[] = [];
+	const closed: [number, string][] = [];
 	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
 		DiscordSDK: class {
@@ -33,12 +37,16 @@ function fakeSdk(
 				listeners.push(listener);
 				return subscribe();
 			};
+			close = (code: number, message: string) => {
+				closed.push([code, message]);
+			};
 		},
+		RPCCloseCodes: CLOSE_CODES,
 	}));
 	const sendThermal = (value: unknown) => {
 		for (const listener of listeners) listener({ thermal_state: value });
 	};
-	return { created, subscribed, sendThermal, loadSdk };
+	return { created, subscribed, closed, sendThermal, loadSdk };
 }
 
 /** Lets pending work run. */
@@ -100,7 +108,9 @@ describe('createDiscordPlatform', () => {
 				}
 				ready = () => Promise.resolve();
 				subscribe = () => Promise.resolve();
+				close = () => {};
 			},
+			RPCCloseCodes: CLOSE_CODES,
 		});
 		await expect(readyOf({ clientId: '123', query: QUERY, loadSdk })).rejects.toThrow('frame_id');
 	});
@@ -229,5 +239,52 @@ describe('the Discord platform’s thermal state', () => {
 		expect(await state(readyOf({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }))).toBe(
 			'ready',
 		);
+	});
+});
+
+describe('the Discord platform’s relaunch', () => {
+	function relaunchOf(platform: Platform) {
+		if (!platform.relaunch.available) throw new Error('the Discord relaunch should be available');
+		return platform.relaunch;
+	}
+
+	it('offers closing the Activity, since a reload never gets Discord’s ready signal', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const relaunch = relaunchOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
+		expect(relaunch.label).toBe('newVersion.closeActivity');
+	});
+
+	it('closes it normally, asking the player in their language to open it again', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		relaunchOf(platform).run(translator('es'));
+		await settle();
+		expect(sdk.closed).toEqual([
+			[CLOSE_CODES.CLOSE_NORMAL, translator('es')('newVersion.openAgain')],
+		]);
+	});
+
+	it('closes it once the SDK is ready, when asked before', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		relaunchOf(platform).run(translator('en'));
+		await settle();
+		expect(sdk.closed).toEqual([]);
+		becomeReady();
+		await settle();
+		expect(sdk.closed).toHaveLength(1);
+	});
+
+	// Vitest fails the whole run on an unhandled rejection, which this would be.
+	it('does nothing, and throws nothing, where the SDK never started', async () => {
+		const relaunch = relaunchOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
+		expect(() => relaunch.run(translator('en'))).not.toThrow();
+		await settle();
 	});
 });

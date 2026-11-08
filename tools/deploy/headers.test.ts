@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { VERSION_FILE } from '@partydita/core';
 import { DISCORD_CSP_HEADER } from '../csp/policy.ts';
-import { LONG_CACHE, PAGE_CACHE, SECURITY_HEADERS, cacheControl, withHeaders } from './headers.ts';
+import {
+	LONG_CACHE,
+	PAGE_CACHE,
+	SECURITY_HEADERS,
+	VERSION_CACHE,
+	cacheControl,
+	withHeaders,
+} from './headers.ts';
 
 // What the assets binding answers by default: a file that the browser revalidates each time.
 const REVALIDATE = 'public, max-age=0, must-revalidate';
@@ -47,6 +55,16 @@ describe('cacheControl', () => {
 		expect(cacheControl('/', page())).toBe(PAGE_CACHE);
 		expect(cacheControl('/index.html', page())).toBe(PAGE_CACHE);
 		expect(PAGE_CACHE).toBe('no-store');
+	});
+
+	it('never stores the version file, found or not, so a page always reads the deployed one', () => {
+		const version = `/${VERSION_FILE}`;
+		expect(cacheControl(version, file('application/json'))).toBe(VERSION_CACHE);
+		expect(cacheControl(version, new Response(null, { status: 404 }))).toBe(VERSION_CACHE);
+		expect(VERSION_CACHE).toBe('no-store');
+		expect(withHeaders(file('application/json'), version).headers.get('Cache-Control')).toBe(
+			'no-store',
+		);
 	});
 
 	it('leaves any other file with the rule it came with', () => {
