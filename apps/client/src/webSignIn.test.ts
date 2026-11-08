@@ -528,3 +528,38 @@ describe('coming back from a sign-in that failed', () => {
 		expect(flow.calls).toEqual([]);
 	});
 });
+
+describe('a failure the screen that showed it is done with', () => {
+	it('says nothing more once dismissed', async () => {
+		const flow = setup({ back: { outcome: { kind: 'failed', error: 'account_in_use' } } });
+		await flow.webSignIn.start();
+		flow.webSignIn.dismiss();
+		expect(flow.webSignIn.state).toEqual({ kind: 'idle' });
+	});
+
+	it('takes its "Try again" with it', async () => {
+		const flow = setup({ back: { outcome: { kind: 'signed-in' } } });
+		flow.answer(HANDOFF, 'offline', signedIn(sessionToken('user')));
+		await flow.webSignIn.start();
+		flow.webSignIn.dismiss();
+		expect(flow.webSignIn.state).toEqual({ kind: 'idle' });
+		await flow.webSignIn.pickUpAgain();
+		expect(flow.callsTo(HANDOFF)).toHaveLength(1);
+		expect(flow.session.state).toBeNull();
+	});
+
+	it('leaves anything but a failure as it is', async () => {
+		const terms = setup({ back: { outcome: { kind: 'consent-required' } } });
+		await terms.webSignIn.start();
+		terms.webSignIn.dismiss();
+		expect(terms.webSignIn.state).toEqual({ kind: 'terms' });
+
+		const pickingUp = setup({ back: { outcome: { kind: 'signed-in' } } });
+		pickingUp.answer(HANDOFF, signedIn(sessionToken('user')));
+		const started = pickingUp.webSignIn.start();
+		pickingUp.webSignIn.dismiss();
+		expect(pickingUp.webSignIn.state).toEqual({ kind: 'signingIn' });
+		await started;
+		expect(pickingUp.session.state?.user).toEqual(USER);
+	});
+});

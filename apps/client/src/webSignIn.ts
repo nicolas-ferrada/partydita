@@ -59,11 +59,12 @@ export type WebSignInState =
 	| { readonly kind: 'signingIn' }
 	/** The account hasn't accepted the current terms: "Before you play" shows. */
 	| { readonly kind: 'terms' }
-	/** It failed, and why, until the player starts another sign-in. */
+	/** It failed, and why, until the player starts another sign-in, or it's dismissed. */
 	| { readonly kind: 'failed'; readonly text: WebSignInFailure; readonly retry?: false }
 	/**
 	 * Picking up the session failed with no connection or something unexpected, and why, with
-	 * "Try again" (`pickUpAgain`), until the player presses it or starts another sign-in.
+	 * "Try again" (`pickUpAgain`), until the player presses it, starts another sign-in, or it's
+	 * dismissed.
 	 */
 	| { readonly kind: 'failed'; readonly text: Note['text']; readonly retry: true };
 
@@ -97,6 +98,11 @@ export interface WebSignIn {
 	 * as it may still be waiting. Anything else does nothing, and it never rejects.
 	 */
 	pickUpAgain(): Promise<void>;
+	/**
+	 * The screen that showed why the sign-in failed is done with it: nothing is said any more, and
+	 * its "Try again" goes too. Anything else stays as it is.
+	 */
+	dismiss(): void;
 	/**
 	 * Starts a sign-in with `provider`, with the session there is, and sends the whole page to the
 	 * provider: as `start` says, to link it to the signed-in account, or to come back to a room or
@@ -254,6 +260,9 @@ export function createWebSignIn({ session, redirect, onMaintenance }: WebSignInO
 		async pickUpAgain() {
 			// Picking up already sets it signing in, so a press while one is on its way does nothing.
 			if (state.kind === 'failed' && state.retry) await pickUp();
+		},
+		dismiss() {
+			if (state.kind === 'failed') set(IDLE);
 		},
 		async signInWith(provider, start = {}) {
 			if (state.kind === 'failed') set(IDLE);

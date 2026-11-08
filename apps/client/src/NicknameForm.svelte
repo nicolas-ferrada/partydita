@@ -2,12 +2,14 @@
 	// The nickname on the account screen: a field that says and keeps its limit, and "Save", or
 	// Enter in the field, which saves a changed nickname. A nickname the server refuses says why
 	// under the field, which takes the focus back; any other failure shows under it, or as the
-	// maintenance screen. Saved, it says so until the player types again.
+	// maintenance screen. Saved, it says so until the player types again. What they typed while
+	// it was on its way stays in the field, unsaved.
 	import type { Session } from '@partydita/core';
 	import { NICKNAME_MAX_LENGTH, type PublicUser } from '@partydita/protocol';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { saveProfile, type ProfileRefusal, type ProfileSave } from './account';
 	import type { Step } from './maintenance';
+	import { draftAfterSave } from './nicknameForm';
 
 	let {
 		i18n,
@@ -48,11 +50,13 @@
 		saved = false;
 		refused = undefined;
 		failure = undefined;
-		const answer = await saveProfile(session, { nickname });
+		const sent = nickname;
+		const answer = await saveProfile(session, { nickname: sent });
 		busy = false;
 		if (answer.kind === 'saved') {
-			typed = undefined;
-			saved = true;
+			typed = draftAfterSave(typed, sent);
+			// What the player typed meanwhile isn't what was saved.
+			saved = typed === undefined;
 			onSaved(answer.user);
 		} else if (answer.kind === 'maintenance') onMaintenance(save);
 		else if (answer.kind === 'refused') {
