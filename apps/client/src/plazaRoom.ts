@@ -1,11 +1,13 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, moved by the
-// walks the room passes on, and the player's own walks go out to the room as the plaza tells them.
-// A seat two members sit in is kept by the one earlier in the room's order. The room is followed
-// with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn later. A
-// player the room put in its audience isn't in it: their plaza is their own.
+// walks the room passes on, and the player's own walks go out to the room as the plaza tells them,
+// or, while the 2D plaza shows in its place, as that one seats them. A seat two members sit in is
+// kept by the one earlier in the room's order. The room is followed with no plaza drawn too, for
+// the 2D plaza's list of who's there, and for a plaza drawn later. A player the room put in its
+// audience isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
-import type { Plaza, PlazaMember, Walk } from '@partydita/plaza';
+import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
+import { flatSit, flatStand } from './flatSeat';
 import { isMember } from './roomMembers';
 import type { Rooms } from './rooms';
 import { rosterOf, sameRoster, type Roster } from './roster';
@@ -32,6 +34,15 @@ export interface PlazaRoom {
 	 * the one before.
 	 */
 	attach(plaza: RoomPlaza): () => void;
+	/**
+	 * Where the 2D plaza has the player while it shows in place of the 3D one: at `table`, sitting
+	 * in a seat there that no member holds, or in the plaza, `null`, standing up where they sat. It
+	 * has no ground to walk on, so they sit and stand at the seat's place, and a member earlier in
+	 * the room's order who sits in their seat too keeps it, as with the plaza's: the player then
+	 * takes another one free there, or stands up. A plaza attached meanwhile, hidden, tells the room
+	 * nothing until `undefined` says it walks the player again, and where it has them goes out.
+	 */
+	setFlat(table: TableId | null | undefined): void;
 }
 
 export interface PlazaRoomOptions {
@@ -61,8 +72,17 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 	let release: (() => void) | undefined;
 	// What the plaza was told of each member it draws.
 	const drawn = new Map<string, PlazaMember>();
-	// The player's walk, as the plaza last told it.
+	// The player's walk, as the plaza or the 2D plaza last told it, and whether the 2D plaza did,
+	// whose walk needs no plaza to stand for.
 	let mine: Walk | undefined;
+	let fromFlat = false;
+	// The plaza's own, which goes out again once the 2D plaza no longer shows in its place.
+	let walked: Walk | undefined;
+	// The latest walk the room was told, kept after a plaza is let go: a plaza that can't draw any
+	// more, as at a table, leaves the player in the seat the room has them in.
+	let told: Walk | undefined;
+	// The table the 2D plaza has the player at, or null in the plaza, while it shows.
+	let flat: { readonly table: TableId | null } | undefined;
 	// The plaza was asked for another seat, and hasn't told which yet.
 	let reseating = false;
 	let roster: Roster = [];
@@ -105,14 +125,41 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 		}
 	};
 
+	/** The seats the room's other members sit in, or are on their way to. */
+	const held = (): SeatRef[] => {
+		const seats: SeatRef[] = [];
+		for (const { walk } of seen.values()) {
+			const seat = seatOf(walk);
+			if (seat) seats.push(seat);
+		}
+		return seats;
+	};
+
+	/** The player's walk now, which goes out to the room and shows in the 2D plaza's list. */
+	const place = (walk: Walk): void => {
+		mine = walk;
+		fromFlat = flat !== undefined;
+		told = walk;
+		sender.tell(toRoomWalk(walk));
+		tell();
+		keepSeats();
+	};
+
 	/** Moves the player to another seat when a member earlier in the room's order sits in theirs. */
 	const keepSeats = (): void => {
 		const seat = seatOf(mine);
-		if (!plaza || !room || reseating || !seat) return;
+		if (!room || !seat || (!flat && (!plaza || reseating))) return;
 		const order = room.view.players.map((player) => player.id);
 		if (!yieldsSeat(order, room.you, seat, (id) => seatOf(seen.get(id)?.walk))) return;
-		reseating = true;
-		plaza.changeSeat();
+		if (flat) {
+			// The 2D plaza has no plaza to ask: it takes another seat free there itself, or, with
+			// every seat held, stands the player up where they sat.
+			const next = flatSit(seat.table, held()) ?? flatStand(seat);
+			if (next) place(next);
+		} else if (plaza) {
+			reseating = true;
+			plaza.changeSeat();
+		}
 	};
 
 	const see = (next: RoomSnapshot | undefined): void => {
@@ -194,26 +241,48 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 			// Told at once, where the player is now: a plaza drawn after the room's `welcome`, or in
 			// place of another, has the player somewhere the room doesn't know.
 			const stopWalks = next.onWalk((walk) => {
-				mine = walk;
+				walked = walk;
 				reseating = false;
-				sender.tell(toRoomWalk(walk));
-				tell();
-				keepSeats();
+				// Hidden behind the 2D plaza, it keeps where it has the player for when it shows again.
+				if (!flat) place(walk);
 			});
 			const letGo = (): void => {
 				if (release !== letGo) return;
 				release = undefined;
 				stopWalks();
 				plaza = undefined;
+				walked = undefined;
 				drawn.clear();
+				reseating = false;
+				if (fromFlat) return;
 				// With no plaza, the player is nowhere to tell.
 				mine = undefined;
-				reseating = false;
 				sender.forget();
 				tell();
 			};
 			release = letGo;
 			return letGo;
+		},
+		setFlat(table) {
+			if (table === undefined) {
+				if (!flat) return;
+				flat = undefined;
+				// The plaza walks the player again: from where it has them, which the room is told.
+				if (walked) place(walked);
+				return;
+			}
+			if (flat?.table === table) return;
+			flat = { table };
+			const seat = seatOf(mine);
+			if (table === null) {
+				const stand = seat && flatStand(seat);
+				if (stand) place(stand);
+				return;
+			}
+			// The seat the room has the player in, if it's at this table, as a plaza that lost its
+			// context there leaves them.
+			const sit = flatSit(table, held(), seat ?? seatOf(told));
+			if (sit) place(sit);
 		},
 	};
 }

@@ -376,6 +376,12 @@
 		if (plaza.kind === 'drawn' && quality !== undefined) plaza.plaza.setQuality(quality);
 	});
 
+	// While the 2D plaza shows in place of the 3D one, the room is told where it has the player: at
+	// the table open, or in the plaza. Not while a 3D plaza walks them, nor while one loads.
+	$effect(() => {
+		plazaRoom.setFlat(flat ? (view.kind === 'table' ? view.table : null) : undefined);
+	});
+
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(coveredTop);
 	});

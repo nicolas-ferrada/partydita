@@ -208,6 +208,7 @@ The 3D plaza, behind one function and the handle it returns:
   On automatic, a plaza that draws on the CPU starts on the low tier (§ 5). Nothing about the renderer is logged.
 - **`stats()`:** the frames drawn since it was created, and in the last second, the screen's refresh rate as measured, and the tier and the pixel ratio it draws at. The canvas also carries the tier as `data-tier`, for the CSP check and a tester looking at the page.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
+- **The seats' places,** apart from the plaza (`@partydita/plaza/seats`): `seatPlaces(table)` gives where a table's seats are, in their order, the best framed first, from the plaza's own layout, for a client with no 3D plaza to seat its player (§ 3.7). It's a module of its own that brings neither Three.js nor the rest of the plaza, so the entry can load it, and its test fails if Three.js comes into it.
 
 ### 3.5 The room connection (in `core`)
 
@@ -290,6 +291,26 @@ How the client gets the player into a room, and out of it, on top of the room co
 - **The page's address** carries the code of the room the player is in, or is getting into or waits for by its code, replaced in place with the rest of the address kept, so that a reload comes back to it (`roomAddress.ts`). Out of a room, the code is taken out, and so is a code that found no room, so that a reload doesn't spend another try.
 - **A session that ends** ends the stay, telling the room, and drops a way in on its way: both were its player's.
 
+### 3.7 The plaza follows the room (`apps/client/src/plazaRoom.ts`)
+
+The client follows the player's stay in a room (§ 3.6) from its start, whether a 3D plaza is drawn or not: it draws the room's members in the 3D plaza, sends the room where the player is, and lists the members in the 2D plaza. The plaza knows nothing of the room: the client maps the walks both ways between the room's shape and the plaza's own (`walkWire.ts`).
+
+- **The members:** each of the room's players but the player, in the room's order, and dimmed while away. They're added, renamed, dimmed and taken out as the room's view changes, all taken out when the stay ends or the room changes, and left as they are while the room opens again.
+  - Each one is moved by their walk in the `welcome`, aged by how long ago the room got it on the server's clock, and then by each `walk` as it comes. Their latest walk is kept with when it began, so that a member missing from a new `welcome` stays where they were, and a plaza drawn later, or in place of another, places each one where their walk has taken them by then. The player is never drawn as a member, whatever id a walk carries.
+  - A seat at a table this app doesn't have, as a newer one's may be, leaves them standing where they are.
+- **The player's walks** (`walkSender.ts`): each one the plaza tells (§ 3.4) goes out no sooner than `WALK_INTERVAL_MS` after the last, a later one replacing one that waits, so that the last word always goes out, and nothing goes out that wasn't told, so nothing does while the player stands still.
+  - The walk now goes out as a plaza is attached, and again after each `welcome`: the room forgets the player's walk with the socket it came on. A plaza let go takes its walk with it.
+  - None goes out from the audience or a stream screen, whose walks the room ignores.
+- **A sit's `pos` is where the player is as they head to the seat,** not the seat's place, which the contract asks for. A plaza plays a sit from where the member is, along its own paths, to the seat it finds by its table and number, and ages it by how far that is: with the seat's place, a plaza drawn later would put the member in the seat while they're still on their way there. The room passes walks on knowing nothing of the plaza's map, so only the plazas read the place.
+- **A seat taken twice** is kept by the member earlier in the room's order (`view.players`), so that every screen agrees on it without asking anyone (`seats.ts`). Whenever the player's walk, a member's or the room's order changes, a member earlier who sits in the player's seat, or is on their way to it, keeps it, and the plaza is asked once for another one (`changeSeat`, § 3.4), which goes out as any walk does. A member later who sits there too is moved by their own client.
+- **The 2D plaza's list** of who's in the room (`roster.ts`): each one in the room's order, the player marked, and at which table each sits, or in the plaza. It changes as members come, go, sit or stand, never on every walk.
+- **Sitting from the 2D plaza:** while the 2D plaza shows in place of the 3D one, which has no WebGL2, is turned off or hid itself for being too slow, there's no plaza to tell the player's walk, and the client tells the room itself where they sit (`flatSeat.ts`), so that the others see who sits at which table whatever plaza each one has (`AGENTS.md`, rule 9).
+  - A table opened there sits the player in a seat there that no member holds: the one they sat in, when a 3D plaza that lost its context at that table left them there, else the best framed free one, as the 3D plaza picks. With every seat held, they don't sit, and nothing goes out, as with one who stands by a full table in 3D. Back in the plaza, they stand up where they sat.
+  - **Their `pos` is the seat's place,** as the rule above asks: the 2D plaza has no ground to walk on, so the player is in the seat as soon as they sit. A plaza then finds nothing left to walk, and puts the member in the seat: hurrying there from where it draws them, or appearing there when far away or drawn for the first time. Standing up, they stand at the same place, as one who stands up from a seat in 3D does.
+  - The seats' places come from the 3D plaza's own layout, through a module of the plaza package that brings no Three.js and nothing else of it (`@partydita/plaza/seats`), so that the entry still loads without the plaza (§ 4).
+  - A seat taken twice is settled the same way, with no plaza to ask: when a member earlier sits in the player's seat, the client takes another one free there itself, at once, and sends it, or, with none, stands the player up where they sat.
+  - A 3D plaza hidden behind the 2D one tells the room nothing meanwhile, and shown again, where it has the player goes out. The 2D plaza's walk goes out again after each `welcome`, as a plaza's does, and it stays when a 3D plaza is let go.
+
 ## 4. Loading
 
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
@@ -369,7 +390,7 @@ An open page keeps its code after a new build is deployed, so it checks for one 
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
   - The client shows the 2D plaza when the device has no WebGL2, when the 3D plaza's code fails to load or `createPlaza` rejects, and when its context is lost for good (§ 3.4). A plaza that drew is let go and disposed of.
   - The 2D plaza is HTML and CSS in the plaza's dusk colors, under its papel picado: the plaza's name, a note on why it's flat, and the tables as big buttons. The note says the 3D plaza isn't available on the device, or that it's turned off or was too slow, and then "Show the 3D plaza" brings it back.
-  - A table opens the same table view as in 3D, with no strip: its panel fills the screen, and there's no plaza to hide. Back returns to the 2D plaza. Every step works by touch, mouse, keyboard and controller.
+  - A table opens the same table view as in 3D, with no strip: its panel fills the screen, and there's no plaza to hide. Back returns to the 2D plaza. In a room, the others see the player sit there and stand up again (§ 3.7). Every step works by touch, mouse, keyboard and controller.
 
 ## 6. Budgets [P]
 
