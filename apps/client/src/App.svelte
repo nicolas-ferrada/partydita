@@ -39,6 +39,7 @@
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import JoinRoom from './JoinRoom.svelte';
+	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
@@ -138,6 +139,8 @@
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 			/** Whether the room took the player's own nickname and avatar. */
 			readonly profile: RoomProfile;
+			/** The room as the stay last had it, for once it's over. */
+			readonly lastRoom: LastRoom;
 		};
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
@@ -489,6 +492,7 @@
 				unfolded={inRoom.unfolded}
 				invite={inRoom.invite}
 				profile={inRoom.profile}
+				lastRoom={inRoom.lastRoom}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);

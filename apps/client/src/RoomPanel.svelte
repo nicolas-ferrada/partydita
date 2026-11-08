@@ -10,12 +10,13 @@
 	// tell when it couldn't. A nickname or avatar the room didn't take says so, with "Try again" where
 	// that can work. A screen reader reads each of them as it changes, and who the host is, as it
 	// changes too.
-	import type { InviteOutcome, RoomConnection, RoomSnapshot } from '@partydita/core';
+	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
 	import MemberFace from './MemberFace.svelte';
 	import { choicesFor } from './memberMenu';
+	import type { LastRoom } from './lastRoom';
 	import type { Menu } from './menu';
 	import { membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
@@ -28,6 +29,7 @@
 		unfolded,
 		invite,
 		profile,
+		lastRoom,
 		onMember,
 		onLeave,
 	}: {
@@ -44,6 +46,8 @@
 		invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
+		/** The room as the stay last had it, for once it's over. */
+		lastRoom: LastRoom;
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
 		/** Asks whether to leave the room. */
@@ -55,13 +59,9 @@
 	const open = $derived(fromStore(unfolded));
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
-	// The room as it last was, kept once the stay is over and while it opens again, so that the panel
+	// Once the stay is over, and while it opens again, the room as it last was, so that the panel
 	// doesn't empty under what it says.
-	let last: { readonly of: RoomConnection; readonly room: RoomSnapshot } | undefined;
-	const snapshot = $derived.by(() => {
-		if ('room' in stay.current) last = { of: connection, room: stay.current.room };
-		return last?.of === connection ? last.room : undefined;
-	});
+	const snapshot = $derived('room' in stay.current ? stay.current.room : lastRoom.of(connection));
 	// Why the stay is over, where the panel says it, with the press that opens the room again.
 	const stopped = $derived.by(() => {
 		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;

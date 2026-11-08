@@ -16,6 +16,7 @@ import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
 import { checkStayOnForeground } from './foreground';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { keepLastRoom } from './lastRoom';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
@@ -171,6 +172,8 @@ rooms.subscribe((state) => {
 });
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
+// A stay that's over leaves its panel showing the room as it last was, under why.
+const lastRoom = keepLastRoom(rooms);
 // Back in the foreground, the stay checks its socket, which the page may have slept through.
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
@@ -264,7 +267,7 @@ mount(App, {
 		plazaRoom,
 		reconnecting,
 		leaving,
-		inRoom: { unfolded, members, invite, profile },
+		inRoom: { unfolded, members, invite, profile, lastRoom },
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });
