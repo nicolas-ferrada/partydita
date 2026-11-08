@@ -20,18 +20,17 @@ export interface Device {
 	readonly userAgent: string;
 }
 
-interface ErrorLike {
+/** A real exception, whose name and message the browser or the app's code wrote. */
+interface Exception {
 	readonly name: string;
 	readonly message: string;
 	readonly stack?: unknown;
 }
 
-// An Error, or what passes for one, such as a DOMException, which isn't an Error in every browser.
-const isErrorLike = (value: unknown): value is ErrorLike =>
-	typeof value === 'object' &&
-	value !== null &&
-	typeof (value as ErrorLike).name === 'string' &&
-	typeof (value as ErrorLike).message === 'string';
+// An Error, or a DOMException, which isn't an Error in every browser. An object that only looks
+// like one, with a name and a message, could be the player's data, so it isn't one.
+const isException = (value: unknown): value is Exception =>
+	value instanceof Error || (typeof DOMException !== 'undefined' && value instanceof DOMException);
 
 const cut = (text: string, length: number): string =>
 	text.length > length ? `${text.slice(0, length - 1)}…` : text;
@@ -47,7 +46,7 @@ export function toException(caught: Caught, page: Page): ErrorReportException {
 	} as const;
 	const thrown = caught.kind === 'error' ? caught.error : caught.reason;
 	const frames: ErrorReportFrame[] = (
-		isErrorLike(thrown) && typeof thrown.stack === 'string' ? parseStack(thrown.stack) : []
+		isException(thrown) && typeof thrown.stack === 'string' ? parseStack(thrown.stack) : []
 	).map(({ function: name, file, line, column }) => {
 		const filename = scrubAddress(file, page);
 		return {
@@ -69,7 +68,7 @@ export function toException(caught: Caught, page: Page): ErrorReportException {
 		});
 	}
 	const stacktrace = frames.length > 0 ? { stacktrace: { frames } } : {};
-	if (isErrorLike(thrown)) {
+	if (isException(thrown)) {
 		return {
 			type: cut(thrown.name || 'Error', MAX_TYPE),
 			value: cut(scrubText(thrown.message, page), MAX_MESSAGE),

@@ -87,6 +87,33 @@ describe('toException', () => {
 		expect(JSON.stringify([thrownString, rejected])).not.toContain('Ana');
 	});
 
+	it('tells only the kind of an object shaped like an error that is not one', () => {
+		const answer = { name: 'Ana', message: 'my private answer', stack: `f@${APP}:1:2` };
+		const rejected = toException({ kind: 'rejection', reason: answer }, PAGE);
+		expect(rejected).toEqual({
+			type: 'UnhandledRejection',
+			value: 'A promise was rejected with a non-Error (object)',
+			mechanism: { type: 'onunhandledrejection', handled: false },
+		});
+		const thrownAnswer = toException(uncaught(answer, 'Uncaught [object Object]'), PAGE);
+		expect(thrownAnswer).toMatchObject({ type: 'Error', value: 'A non-Error was thrown (object)' });
+		expect(JSON.stringify([rejected, thrownAnswer])).not.toMatch(/Ana|private/);
+	});
+
+	it("reports a DOMException's name and message", () => {
+		const exception = toException(
+			{
+				kind: 'rejection',
+				reason: new DOMException('The request is not allowed', 'NotAllowedError'),
+			},
+			PAGE,
+		);
+		expect(exception).toMatchObject({
+			type: 'NotAllowedError',
+			value: 'The request is not allowed',
+		});
+	});
+
 	it("takes the browser's message when it gives no error, as for another origin's script", () => {
 		const exception = toException(uncaught(null, 'Script error.'), PAGE);
 		expect(exception).toMatchObject({ type: 'Error', value: 'Script error.' });
