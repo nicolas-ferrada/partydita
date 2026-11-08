@@ -1,0 +1,581 @@
+import type {
+	Locale,
+	RoomConnection,
+	RoomConnectionState,
+	RoomSnapshot,
+	Timers,
+} from '@partydita/core';
+import type { GameContext, GameModule } from '@partydita/game-kit';
+import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import type { RoomsState } from '../rooms';
+import { createGameHost, EXIT_LIMIT_MS, type HostState } from './host';
+import type { GameRegistry } from './registry';
+
+const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
+
+const IMPOSTOR: GameState = {
+	id: 'impostor',
+	phase: 'role_reveal',
+	deadline: 90_000,
+	view: { round: 1 },
+};
+
+const member = (id: string, role: PlayerRole = 'player'): RoomPlayer => ({
+	id,
+	name: id.toUpperCase(),
+	role,
+	platform: id.startsWith('@bot') ? 'bot' : 'web',
+	avatar: null,
+	level: 1,
+});
+
+interface RoomOptions {
+	readonly game?: GameState | null;
+	readonly players?: readonly RoomPlayer[];
+	readonly private?: unknown;
+	readonly step?: number;
+	readonly audience?: true;
+}
+
+/** The room as the connection keeps it: Ana, Beto (the player) and Cata, with `game` running. */
+function roomWith({
+	game = IMPOSTOR,
+	players = [member('ana'), member('beto'), member('cata')],
+	private: own = { role: 'civilian' },
+	step = 3,
+	audience,
+}: RoomOptions = {}): RoomSnapshot {
+	return {
+		you: 'beto',
+		seq: step,
+		view: {
+			id: 'room-1',
+			code: ROOM.code,
+			seq: step,
+			step,
+			hostId: 'ana',
+			contentLocale: 'en',
+			players,
+			selectedGame: null,
+			game,
+			lastResult: null,
+			audience: { count: 0 },
+		},
+		private: own,
+		online: players.map(({ id }) => id),
+		...(audience ? { audience: { points: 0 } } : {}),
+	};
+}
+
+/** A room connection that the test moves from one state to the next, and that records actions. */
+function fakeConnection() {
+	let state: RoomConnectionState = { phase: 'connecting' };
+	const runs = new Set<(state: RoomConnectionState) => void>();
+	const acted: unknown[] = [];
+	const connection: RoomConnection = {
+		subscribe(run) {
+			runs.add(run);
+			run(state);
+			return () => void runs.delete(run);
+		},
+		get state() {
+			return state;
+		},
+		walks: new Map(),
+		onMessage: () => () => {},
+		send: () => false,
+		act(action, options) {
+			acted.push([action, options]);
+			return Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'c1' } });
+		},
+		clock: { now: () => 1_234 },
+		walk: () => false,
+		checkNow() {},
+		retry() {},
+		leave() {},
+	};
+	const set = (next: RoomConnectionState): void => {
+		state = next;
+		for (const run of [...runs]) run(state);
+	};
+	return {
+		connection,
+		acted,
+		in: (room: RoomSnapshot) => set({ phase: 'in', room }),
+		reconnecting: (room: RoomSnapshot) => set({ phase: 'reconnecting', room }),
+		out: () => set({ phase: 'out', exit: { why: 'gone' } }),
+	};
+}
+
+/** The rooms' state, which the test sets. */
+function fakeRooms() {
+	const runs = new Set<(state: RoomsState) => void>();
+	let state: RoomsState = { kind: 'none' };
+	return {
+		subscribe(run: (state: RoomsState) => void) {
+			runs.add(run);
+			run(state);
+			return () => void runs.delete(run);
+		},
+		set(next: RoomsState) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+/** An element as the host uses one: made by the stage's document, put in it and taken out. */
+interface FakeElement {
+	className: string;
+	removed: boolean;
+	parent?: FakeStage;
+	remove(): void;
+}
+
+interface FakeStage {
+	readonly children: FakeElement[];
+	readonly ownerDocument: { createElement(tag: string): FakeElement };
+	append(element: FakeElement): void;
+}
+
+function fakeStage(): FakeStage {
+	const stage: FakeStage = {
+		children: [],
+		ownerDocument: {
+			createElement: () => ({
+				className: '',
+				removed: false,
+				remove() {
+					this.removed = true;
+					if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
+				},
+			}),
+		},
+		append(element) {
+			element.parent?.children.splice(element.parent.children.indexOf(element), 1);
+			element.parent = stage;
+			stage.children.push(element);
+		},
+	};
+	return stage;
+}
+
+const asElement = (stage: FakeStage): HTMLElement => stage as unknown as HTMLElement;
+
+/**
+ * The tiny game the host is tested with, which only records what it's given: never in the build.
+ * Its exit plays until the test says it's over.
+ */
+function fakeGame() {
+	const mounts: { readonly target: FakeElement; readonly context: GameContext }[] = [];
+	const exits: (() => void)[] = [];
+	let unmounted = 0;
+	const module: GameModule = {
+		id: 'impostor',
+		texts: {
+			en: { greeting: 'Hello, {name}', points: '{points} points' },
+			es: { greeting: '[es] Hello, {name}', points: '[es] {points} points' },
+		},
+		mount(target, context) {
+			mounts.push({ target: target as unknown as FakeElement, context });
+			return {
+				unmount() {
+					unmounted += 1;
+					return new Promise<void>((resolve) => exits.push(resolve));
+				},
+			};
+		},
+	};
+	return {
+		module,
+		mounts,
+		/** Ends every exit that plays. */
+		exit: () => exits.splice(0).forEach((done) => done()),
+		unmounted: () => unmounted,
+	};
+}
+
+/** Timers that run only when the test moves the time on. */
+function fakeTimers() {
+	let now = 0;
+	let last = 0;
+	const due = new Map<number, { readonly at: number; readonly run: () => void }>();
+	const timers: Timers = {
+		setTimeout(run, ms) {
+			due.set(++last, { at: now + ms, run });
+			return last;
+		},
+		clearTimeout(id) {
+			due.delete(id);
+		},
+	};
+	return {
+		timers,
+		pending: () => due.size,
+		advance(ms: number) {
+			now += ms;
+			for (const [id, timer] of [...due]) {
+				if (timer.at > now) continue;
+				due.delete(id);
+				timer.run();
+			}
+		},
+	};
+}
+
+const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry) {
+	const game = fakeGame();
+	const loads: { resolve: (module: GameModule) => void; reject: (error: unknown) => void }[] = [];
+	const registry: GameRegistry = registryOf?.(game) ?? {
+		impostor: {
+			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
+			table: 'impostor',
+		},
+	};
+	const rooms = fakeRooms();
+	const clock = fakeTimers();
+	let locale: Locale = 'en';
+	let ends = 0;
+	const reported: unknown[] = [];
+	const host = createGameHost({
+		rooms,
+		registry,
+		locale: () => locale,
+		timers: clock.timers,
+		onEnd: () => (ends += 1),
+		report: (error) => void reported.push(error),
+	});
+	const states: HostState[] = [];
+	host.subscribe((state) => states.push(state));
+	const stage = fakeStage();
+	host.attach(asElement(stage));
+	/** The player gets into the room. */
+	const enter = () => {
+		const stay = fakeConnection();
+		rooms.set({ kind: 'room', room: ROOM, way: 'code', connection: stay.connection });
+		return stay;
+	};
+	/** The game's module comes in. */
+	const loaded = async () => {
+		loads.shift()?.resolve(game.module);
+		await settled();
+	};
+	return {
+		host,
+		game,
+		loads,
+		rooms,
+		clock,
+		states,
+		stage,
+		enter,
+		loaded,
+		reported,
+		ends: () => ends,
+		setLocale: (next: Locale) => void (locale = next),
+	};
+}
+
+/** The game the host mounted last, which the test expects there. */
+function mountedOf({ game }: { game: ReturnType<typeof fakeGame> }) {
+	const mounted = game.mounts.at(-1);
+	if (!mounted) throw new Error('No game mounted');
+	return mounted;
+}
+
+describe('createGameHost: loading and mounting', () => {
+	it('loads nothing and shows nothing until a game it has starts', () => {
+		const { host, loads, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		expect(loads).toHaveLength(0);
+		expect(host.state).toEqual({ kind: 'none' });
+	});
+
+	it('loads the game’s module as the game starts, and mounts it in the stage once it’s in', async () => {
+		const { host, game, loads, stage, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		stay.in(roomWith());
+		expect(loads).toHaveLength(1);
+		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		expect(game.mounts).toHaveLength(0);
+		await loaded();
+		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+		expect(game.mounts).toHaveLength(1);
+		expect(stage.children).toEqual([mountedOf({ game }).target]);
+	});
+
+	it('mounts a game already running as the player comes into the room', async () => {
+		const { game, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		expect(game.mounts).toHaveLength(1);
+	});
+
+	it('mounts a module that came in before there was a stage, once there is one', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stage = fakeStage();
+		const release = host.attach(asElement(stage));
+		release();
+		const later = fakeStage();
+		enter().in(roomWith());
+		await loaded();
+		host.attach(asElement(later));
+		expect(game.mounts).toHaveLength(1);
+		expect(later.children).toEqual([mountedOf({ game }).target]);
+	});
+
+	it('moves a mounted game, as it is, into a new stage', async () => {
+		const { host, game, stage, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const next = fakeStage();
+		host.attach(asElement(next));
+		expect(stage.children).toEqual([]);
+		expect(next.children).toEqual([mountedOf({ game }).target]);
+		expect(game.mounts).toHaveLength(1);
+	});
+
+	it('says a module that failed to load failed, and loads it again on a press', async () => {
+		const { host, game, loads, enter, loaded } = setUp();
+		enter().in(roomWith());
+		loads.shift()?.reject(new Error('offline'));
+		await settled();
+		expect(host.state).toEqual({ kind: 'failed', table: 'impostor' });
+		host.retry();
+		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		expect(loads).toHaveLength(1);
+		await loaded();
+		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+		expect(game.mounts).toHaveLength(1);
+	});
+
+	it('loads nothing again on a press while nothing failed', async () => {
+		const { host, loads, enter, loaded } = setUp();
+		enter().in(roomWith());
+		host.retry();
+		expect(loads).toHaveLength(1);
+		await loaded();
+		host.retry();
+		expect(loads).toHaveLength(0);
+	});
+
+	it('never mounts a game that ended before its module came in', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		stay.in(roomWith({ game: null }));
+		await loaded();
+		expect(game.mounts).toHaveLength(0);
+		expect(host.state).toEqual({ kind: 'none' });
+	});
+
+	it('mounts nothing for the room’s audience, which isn’t one of its members', async () => {
+		const { host, loads, enter } = setUp();
+		enter().in(roomWith({ audience: true }));
+		expect(loads).toHaveLength(0);
+		expect(host.state).toEqual({ kind: 'none' });
+	});
+});
+
+describe('createGameHost: while the game runs', () => {
+	it('keeps the game mounted through the room’s changes, giving it each snapshot', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const seen: unknown[] = [];
+		context.room.subscribe((room) => seen.push(room.phase));
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: 'clues' }, step: 4 }));
+		expect(game.mounts).toHaveLength(1);
+		expect(seen).toEqual(['role_reveal', 'clues']);
+		expect(context.room.state).toMatchObject({ phase: 'clues', step: 4, live: true });
+	});
+
+	it('keeps the game mounted while the room reconnects, its room as it last was', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		stay.reconnecting(roomWith());
+		expect(context.room.state.live).toBe(false);
+		stay.in(roomWith({ step: 5 }));
+		expect(context.room.state).toMatchObject({ live: true, step: 5 });
+		expect(game.mounts).toHaveLength(1);
+		expect(game.unmounted()).toBe(0);
+	});
+
+	it('gives the game its actions on the stay, with the step the player acted on', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const action: Action<'stale'> = { type: 'game.ack_role', payload: { round: 1 }, errors: [] };
+		await expect(context.act(action, { atStep: 3 })).resolves.toMatchObject({ ok: true });
+		expect(stay.acted).toEqual([[action, { atStep: 3 }]]);
+		expect(context.clock.now()).toBe(1_234);
+	});
+
+	it('gives the game its own texts in the language on screen, as it switches', async () => {
+		const { game, enter, loaded, setLocale } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.t('greeting', { name: 'Ana' })).toBe('Hello, Ana');
+		setLocale('es');
+		expect(context.t('greeting', { name: 'Ana' })).toBe('[es] Hello, Ana');
+		expect(context.t('points', { points: 1500 })).toBe(
+			`[es] ${(1500).toLocaleString('es')} points`,
+		);
+	});
+
+	it('tells the game who the strip shows at its table, from left to right, while it shows', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
+		// The table's seats from left to right: Ana sits in 0, Beto in 1 and Cata in 2.
+		host.showStrip([3, 1, 0, 2]);
+		expect(context.strip.state).toEqual({ shown: true, atTable: ['beto', 'ana', 'cata'] });
+		stay.in(roomWith({ players: [member('beto'), member('cata')] }));
+		expect(context.strip.state).toEqual({ shown: true, atTable: ['cata', 'beto'] });
+		host.showStrip(null);
+		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
+	});
+});
+
+describe('createGameHost: the end', () => {
+	it('unmounts the game as it ends, and takes it away once its exit has played', async () => {
+		const { host, game, stage, states, enter, loaded, ends } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { target } = mountedOf({ game });
+		stay.in(roomWith({ game: null }));
+		expect(game.unmounted()).toBe(1);
+		expect(host.state).toEqual({ kind: 'ending', table: 'impostor' });
+		expect(target.removed).toBe(false);
+		expect(ends()).toBe(1);
+		game.exit();
+		await settled();
+		expect(target.removed).toBe(true);
+		expect(stage.children).toEqual([]);
+		expect(states.at(-1)).toEqual({ kind: 'none' });
+	});
+
+	it('gives a game that ended nothing more of the room', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		stay.in(roomWith({ game: null }));
+		stay.in(roomWith({ game: null, step: 9 }));
+		expect(context.room.state.phase).toBe('role_reveal');
+	});
+
+	it('unmounts the game when the stay ends, or the player leaves the room', async () => {
+		const { game, rooms, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		stay.out();
+		expect(game.unmounted()).toBe(1);
+		const again = enter();
+		again.in(roomWith());
+		await loaded();
+		rooms.set({ kind: 'none' });
+		expect(game.unmounted()).toBe(2);
+	});
+
+	it('takes a game away whose exit never settles, once the limit has passed', async () => {
+		const { host, game, clock, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { target } = mountedOf({ game });
+		stay.in(roomWith({ game: null }));
+		clock.advance(EXIT_LIMIT_MS - 1);
+		expect(target.removed).toBe(false);
+		clock.advance(1);
+		expect(target.removed).toBe(true);
+		expect(host.state).toEqual({ kind: 'none' });
+		game.exit();
+		await settled();
+		expect(clock.pending()).toBe(0);
+	});
+
+	it('mounts the next game in a stage of its own, while the last one’s exit plays', async () => {
+		const { host, game, stage, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		stay.in(roomWith({ game: null }));
+		stay.in(roomWith({ step: 7 }));
+		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		await loaded();
+		expect(game.mounts).toHaveLength(2);
+		expect(stage.children).toHaveLength(2);
+		game.exit();
+		await settled();
+		expect(stage.children).toEqual([mountedOf({ game }).target]);
+		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+	});
+});
+
+describe('createGameHost: a game this app doesn’t have', () => {
+	it.each(['tutti_frutti', 'a_newer_game'])(
+		'says %s is missing, loads nothing, and the room goes on',
+		(id) => {
+			const { host, loads, enter } = setUp();
+			const stay = enter();
+			stay.in(roomWith({ game: { ...IMPOSTOR, id } }));
+			expect(host.state).toEqual({ kind: 'missing' });
+			expect(loads).toHaveLength(0);
+			stay.in(roomWith({ game: null }));
+			expect(host.state).toEqual({ kind: 'none' });
+		},
+	);
+
+	it('lets the game it had go when one it doesn’t have follows', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		stay.in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
+		expect(game.unmounted()).toBe(1);
+		expect(host.state).toEqual({ kind: 'missing' });
+	});
+});
+
+describe('createGameHost: a game that fails to mount', () => {
+	it('says so, removes what it was given, and reports why', async () => {
+		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
+			impostor: {
+				table: 'impostor',
+				load: () =>
+					Promise.resolve({
+						...game.module,
+						mount() {
+							throw new Error('broken');
+						},
+					}),
+			},
+		});
+		const { host, stage, enter, reported } = setUp(failing);
+		enter().in(roomWith());
+		await settled();
+		expect(host.state).toEqual({ kind: 'failed', table: 'impostor' });
+		expect(stage.children).toEqual([]);
+		expect(reported).toEqual([new Error('broken')]);
+	});
+});

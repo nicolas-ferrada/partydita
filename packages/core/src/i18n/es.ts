@@ -250,6 +250,11 @@ export const es: Messages = {
 	'game.awards': 'Premios de la noche',
 	'game.unknown': 'un juego',
 
+	'game.loading': 'Cargando el juego…',
+	'game.loadFailed': 'No se pudo cargar el juego. Revisa tu conexión.',
+	'game.missing': 'Este juego todavía no está en esta versión',
+	'game.missingBody': 'La sala sigue, y puedes jugar el próximo juego.',
+
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',
 	'readout.refresh': 'pantalla de {hz} Hz',
