@@ -75,11 +75,34 @@ export interface StripState {
 	readonly atTable: readonly string[];
 }
 
+/** A reaction an avatar at the table shows for a moment. */
+export type StripReaction = 'surprise' | 'suspicion' | 'joy';
+
 /**
- * The plaza's strip over the game, as narrow as the game needs it. The app draws it from the
- * plaza; a game never imports the plaza or Three.js.
+ * What a game asks the avatars at its table to show, by their ids. The plaza draws them while the
+ * strip shows, and nothing does while it doesn't: whatever they show, the game says in 2D too.
  */
-export type GameStrip = Readable<StripState>;
+export interface StripCues {
+	/**
+	 * Who points at whom, by who points. Each call replaces the one before: whoever it leaves out
+	 * lowers their arm, and an empty one lowers every arm.
+	 */
+	point(pointing: Readonly<Record<string, string>>): void;
+	/** Whose turn it is, who stands out at the table, or null for nobody's. */
+	turn(id: string | null): void;
+	/**
+	 * Shows `reaction` on each of `ids` for a moment. A moment isn't kept: a strip that shows
+	 * afterwards doesn't show it.
+	 */
+	react(ids: readonly string[], reaction: StripReaction): void;
+}
+
+/**
+ * The plaza's strip over the game, as narrow as the game needs it: whether it shows, who it shows,
+ * and the cues the game asks of it. The app draws it from the plaza; a game never imports the plaza
+ * or Three.js.
+ */
+export interface GameStrip extends Readable<StripState>, StripCues {}
 
 export interface GameContext<English extends GameTexts = GameTexts> {
 	/** The room as the game draws it, now and on every change. */

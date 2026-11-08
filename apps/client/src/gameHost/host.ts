@@ -2,16 +2,18 @@
 // loads by itself, a chunk of its own, and the game is mounted in the stage under the strip, given
 // the room as far as it needs it. It stays mounted through the room's changes and its
 // reconnections, and is taken away, once its exit has played, when the game ends or the stay does.
-// A game this app doesn't have is only said to be missing, and the room goes on.
+// The cues the game asks of the strip are kept, and drawn while the strip shows. A game this app
+// doesn't have is only said to be missing, and the room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameContext,
 	GameModule,
 	GameSnapshot,
+	GameStrip,
 	MountedGame,
 	StripState,
 } from '@partydita/game-kit';
-import type { TableId } from '@partydita/plaza';
+import type { Plaza, StripCues, TableId } from '@partydita/plaza';
 import type { RoomView } from '@partydita/protocol';
 import { followStay } from '../followStay';
 import { isMember } from '../roomMembers';
@@ -40,6 +42,17 @@ export type HostState =
 	 */
 	| { readonly kind: 'loading' | 'failed' | 'playing' | 'ending'; readonly table: TableId };
 
+/** What draws a game's cues on its strip: the plaza, while the strip shows. */
+export type CueDrawer = Pick<Plaza, 'setCues' | 'react'>;
+
+/** The strip over the game, while it shows. */
+export interface ShownStrip {
+	/** The places of the table's seats from its left to its right (`Plaza.seatsFromLeft`). */
+	readonly fromLeft: readonly number[];
+	/** What draws the game's cues on it. */
+	readonly cues: CueDrawer;
+}
+
 export interface GameHost {
 	/** A store's subscribe: calls `run` with what the host shows, now and on every change. */
 	subscribe(run: (state: HostState) => void): () => void;
@@ -52,10 +65,10 @@ export interface GameHost {
 	/** Loads the game's module again, after it failed to load. */
 	retry(): void;
 	/**
-	 * Tells the host whether the strip shows over the game: the places of the table's seats from its
-	 * left to its right (`Plaza.seatsFromLeft`), or null while it doesn't.
+	 * Tells the host whether the strip shows over the game, and what draws the game's cues on it, or
+	 * null while it doesn't. A drawer let go is cleared of them.
 	 */
-	showStrip(fromLeft: readonly number[] | null): void;
+	showStrip(strip: ShownStrip | null): void;
 }
 
 export interface GameHostOptions {
@@ -79,6 +92,8 @@ interface Hosted {
 	readonly connection: RoomConnection;
 	readonly room: Store<GameSnapshot>;
 	readonly strip: Store<StripState>;
+	/** The cues the game asks of the strip, kept for a strip that shows later. */
+	cues: StripCues;
 	view: RoomView;
 	status: 'loading' | 'failed' | 'playing';
 	module?: GameModule;
@@ -93,9 +108,19 @@ interface Mounted {
 const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
+const NO_CUES: StripCues = { pointing: {}, turn: null };
 
 const sameState = (a: HostState, b: HostState): boolean =>
 	a.kind === b.kind && ('table' in a ? a.table : null) === ('table' in b ? b.table : null);
+
+const sameCues = (a: StripCues, b: StripCues): boolean => {
+	if (a.turn !== b.turn) return false;
+	const ids = Object.keys(a.pointing);
+	return (
+		ids.length === Object.keys(b.pointing).length &&
+		ids.every((id) => a.pointing[id] === b.pointing[id])
+	);
+};
 
 const sameStrip = (a: StripState, b: StripState): boolean =>
 	a.shown === b.shown &&
@@ -118,6 +143,7 @@ export function createGameHost({
 	const leaving = new Set<{ readonly table: TableId }>();
 	let stage: HTMLElement | undefined;
 	let fromLeft: readonly number[] | null = null;
+	let drawer: CueDrawer | null = null;
 
 	const tell = (): void => {
 		const last = [...leaving].at(-1);
@@ -134,6 +160,26 @@ export function createGameHost({
 
 	const stripOf = (view: RoomView): StripState =>
 		fromLeft === null ? NO_STRIP : { shown: true, atTable: atTable(view, fromLeft) };
+
+	/** Keeps the cues of the game running, and draws them while the strip shows. */
+	const cue = (hosted: Hosted, next: StripCues): void => {
+		if (current !== hosted || sameCues(hosted.cues, next)) return;
+		hosted.cues = next;
+		drawer?.setCues(next);
+	};
+
+	/** The strip as a game gets it: what it shows, and the cues it takes, while the game runs. */
+	const stripFor = (hosted: Hosted): GameStrip => ({
+		subscribe: hosted.strip.subscribe,
+		get state() {
+			return hosted.strip.state;
+		},
+		point: (pointing) => cue(hosted, { ...hosted.cues, pointing: { ...pointing } }),
+		turn: (id) => cue(hosted, { ...hosted.cues, turn: id }),
+		react: (ids, reaction) => {
+			if (current === hosted) drawer?.react(ids, reaction);
+		},
+	});
 
 	/** Takes a game away once its exit has played, or the limit has passed. */
 	const leave = (table: TableId, { game, target }: Mounted): void => {
@@ -168,7 +214,7 @@ export function createGameHost({
 			act: (action, options) => hosted.connection.act(action, options),
 			clock: hosted.connection.clock,
 			t: gameTranslator(module.texts, locale),
-			strip: hosted.strip,
+			strip: stripFor(hosted),
 		};
 		try {
 			hosted.mounted = { game: module.mount(target, context), target };
@@ -203,6 +249,7 @@ export function createGameHost({
 		const ended = current;
 		current = undefined;
 		if (!ended) return;
+		drawer?.setCues(NO_CUES);
 		if (ended.mounted) leave(ended.table, ended.mounted);
 		onEnd?.();
 	};
@@ -233,6 +280,7 @@ export function createGameHost({
 			connection,
 			room: createStore(snapshot),
 			strip: createStore(stripOf(room.view), sameStrip),
+			cues: NO_CUES,
 			view: room.view,
 			status: 'loading',
 		};
@@ -267,7 +315,13 @@ export function createGameHost({
 			}
 		},
 		showStrip(next) {
-			fromLeft = next;
+			fromLeft = next?.fromLeft ?? null;
+			const shown = next?.cues ?? null;
+			if (shown !== drawer) {
+				drawer?.setCues(NO_CUES);
+				drawer = shown;
+				if (current) drawer?.setCues(current.cues);
+			}
 			if (current) current.strip.set(stripOf(current.view));
 		},
 	};

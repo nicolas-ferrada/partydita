@@ -316,10 +316,15 @@
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
 
-	// The strip over the game, while it shows: the game lines its players up with it.
+	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
+	// draws the cues the game asks of it.
 	$effect(() => {
 		const strip = view.kind === 'table' && view.table === gameTable && !plazaHidden && shown;
-		host.showStrip(strip && plaza.kind === 'drawn' ? plaza.plaza.seatsFromLeft(view.table) : null);
+		host.showStrip(
+			strip && plaza.kind === 'drawn'
+				? { fromLeft: plaza.plaza.seatsFromLeft(view.table), cues: plaza.plaza }
+				: null,
+		);
 	});
 
 	/**

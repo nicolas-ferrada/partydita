@@ -215,6 +215,6 @@ export function contextOf(
 		act: answer,
 		clock: { now: () => 0 },
 		t,
-		strip: fixed({ shown: false, atTable: [] }),
+		strip: { ...fixed({ shown: false, atTable: [] }), point() {}, turn() {}, react() {} },
 	};
 }

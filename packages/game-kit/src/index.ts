@@ -10,6 +10,8 @@ export type {
 	GameSnapshot,
 	GameStrip,
 	Readable,
+	StripCues,
+	StripReaction,
 	StripState,
 } from './context';
 export type { GameModule, MountedGame } from './module';
