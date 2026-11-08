@@ -235,6 +235,7 @@ function fakeDrawer() {
 	const drawer: CueDrawer = {
 		setCues: (cues) => void drawn.push(['cues', cues]),
 		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
+		endReactions: () => void drawn.push(['endReactions']),
 		closeUp: (id) => void drawn.push(['closeUp', id]),
 	};
 	return { drawer, drawn };
@@ -500,24 +501,24 @@ describe('createGameHost: while the game runs', () => {
 			['cues', { pointing: { ana: 'cata' }, turn: 'beto' }],
 			['react', ['ana', 'cata'], 'surprise'],
 		]);
-		// The same strip shown again draws nothing; hidden, it's cleared.
+		// The same strip shown again draws nothing; hidden, it's cleared, its reactions ended.
 		host.showStrip({ fromLeft: [1, 0, 2], cues: first.drawer });
 		expect(first.drawn).toHaveLength(3);
 		host.showStrip(null);
-		expect(first.drawn.at(-1)).toEqual(['cues', none]);
+		expect(first.drawn.slice(3)).toEqual([['cues', none], ['endReactions']]);
 		context.strip.point({});
 		context.strip.react(['beto'], 'joy');
-		expect(first.drawn).toHaveLength(4);
+		expect(first.drawn).toHaveLength(5);
 		// Shown again, as the strip of another plaza, it draws the cues as they are now.
 		const second = fakeDrawer();
 		host.showStrip({ fromLeft: [1, 0, 2], cues: second.drawer });
 		expect(second.drawn).toEqual([['cues', { pointing: {}, turn: 'beto' }]]);
-		// The game's end clears them, and the game that ended asks for nothing more.
+		// The game's end clears them and ends the reactions, and the game that ended asks for nothing.
 		stay.in(roomWith({ game: null }));
-		expect(second.drawn.at(-1)).toEqual(['cues', none]);
+		expect(second.drawn.slice(1)).toEqual([['cues', none], ['endReactions']]);
 		context.strip.point({ ana: 'beto' });
 		context.strip.react(['ana'], 'joy');
-		expect(second.drawn).toHaveLength(2);
+		expect(second.drawn).toHaveLength(3);
 	});
 });
 
