@@ -15,7 +15,10 @@ import { headingWay, type Place, type SeatRef, type Walk } from './walk';
 export interface PlazaMember {
 	/** Their name, shown over them. */
 	readonly name: string;
-	/** Whether they're away: they show dimmed, where they last were. */
+	/**
+	 * Whether they're away: they show dimmed and hold still where they were, and a walk that comes
+	 * meanwhile is played once they're back.
+	 */
 	readonly away: boolean;
 }
 
@@ -45,8 +48,9 @@ export interface Members {
 	 */
 	set(id: string, member: PlazaMember): void;
 	/**
-	 * Moves member `id` as `walk` says, a walk that began `since` seconds ago, on the next step. Only
-	 * the latest walk counts. A member who isn't there is left alone.
+	 * Moves member `id` as `walk` says, a walk that began `since` seconds ago, on the next step, or
+	 * once they're back if they're away. Only the latest walk counts. A member who isn't there is
+	 * left alone.
 	 */
 	move(id: string, walk: Walk, since?: number): void;
 	/** Takes member `id` out of the plaza: their avatar shrinks away where it is. */
@@ -335,6 +339,13 @@ export function createMembers(options: MembersOptions): Members {
 			if (r.away !== member.away) {
 				r.away = member.away;
 				avatars.dim(r.avatar, member.away);
+				// Gone away, they stop where they are: whatever walk was moving them is over.
+				if (member.away) {
+					r.steering = null;
+					r.catching = null;
+					crowd.stop(r.avatar);
+					crowd.setPace(r.avatar, 1);
+				}
 			}
 		},
 		move(id, walk, since = 0) {
@@ -358,7 +369,8 @@ export function createMembers(options: MembersOptions): Members {
 			clock += dt;
 			for (const r of records.values()) {
 				const a = crowd.find(r.avatar);
-				if (!a) continue;
+				// Away, they hold still where they were, and the latest walk waits until they're back.
+				if (!a || (r.placed && r.away)) continue;
 				const word = r.word;
 				r.word = null;
 				if (!r.placed) {

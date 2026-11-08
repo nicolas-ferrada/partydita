@@ -120,9 +120,10 @@ export interface Plaza {
 	onWalk(listener: (walk: Walk) => void): () => void;
 	/**
 	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, and
-	 * whether they're away, which dims them where they last were. Their look comes from their id, so
-	 * the same player looks the same on every screen. A new member shows once placed, by their first
-	 * walk, or at the plaza's entrance on the next frame drawn without one.
+	 * whether they're away, which dims them and holds them still where they were, until a walk that
+	 * came meanwhile is played once they're back. Their look comes from their id, so the same player
+	 * looks the same on every screen. A new member shows once placed, by their first walk, or at the
+	 * plaza's entrance on the next frame drawn without one.
 	 */
 	setMember(id: string, member: PlazaMember): void;
 	/**

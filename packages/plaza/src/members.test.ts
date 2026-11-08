@@ -179,6 +179,39 @@ describe('createMembers', () => {
 		expect(dimmed.get(ana.id)).toBe(false);
 	});
 
+	it('holds a member who goes away still where they were, mid-walk and mid-steer', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const from = { x: 8, z: -2 };
+		placed('ana', EAST);
+		placed('beto', from);
+		members.move('ana', walking(EAST, FURTHER_EAST));
+		members.move('beto', steered(from, 90));
+		run(0.5);
+		members.set('ana', { name: 'ana', away: true });
+		members.set('beto', { name: 'beto', away: true });
+		const ana = { x: avatarOf('ana').x, z: avatarOf('ana').z };
+		const beto = { x: avatarOf('beto').x, z: avatarOf('beto').z };
+		expect(distance(ana, EAST)).toBeGreaterThan(0.3);
+		expect(distance(beto, from)).toBeGreaterThan(0.3);
+		run(3);
+		expect(distance(avatarOf('ana'), ana)).toBeLessThan(0.01);
+		expect(distance(avatarOf('beto'), beto)).toBeLessThan(0.01);
+	});
+
+	it("plays the walk that came while a member was away once they're back", () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		members.set('ana', { name: 'ana', away: true });
+		const there = { x: 6, z: 3 };
+		expect(grid.isFree(there.x, there.z)).toBe(true);
+		members.move('ana', walking(EAST, there));
+		run(1);
+		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
+		members.set('ana', { name: 'ana', away: false });
+		run(4);
+		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
+	});
+
 	it('takes a member out, who leaves with their name, and ignores walks for whoever is not in', () => {
 		const { members, placed, viewOf, left, run } = setUp();
 		const ana = placed('ana', EAST);
