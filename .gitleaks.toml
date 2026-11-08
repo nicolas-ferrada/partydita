@@ -1,0 +1,11 @@
+# gitleaks' own rules (AGENTS.md, hard rule 12), plus the public values it takes for secrets.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public values that the client ships in its build"
+regexes = [
+  # The dev environment's error-tracker key (apps/client/.env.test). It's public: every report
+  # the page sends carries it.
+  '''d13a01828e3f380f7ec3367a8c334bd4''',
+]

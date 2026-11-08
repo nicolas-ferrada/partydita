@@ -1,5 +1,6 @@
 // The test build's Worker, which `npm run deploy:test` publishes: the client's build as static
-// files, with the headers of tools/deploy/headers.ts, on its workers.dev URL.
+// files, with the headers of tools/deploy/headers.ts. The dev origin, https://dev.partydita.com,
+// serves it, on the API's own origin as the client needs.
 //
 // No account id here: wrangler takes it from CLOUDFLARE_ACCOUNT_ID in the environment.
 {
@@ -8,7 +9,8 @@
 	"main": "tools/deploy/worker.ts",
 	// Pinned, so the runtime's behavior can't change under a deployed build.
 	"compatibility_date": "2026-10-20",
-	"workers_dev": true,
+	// No URL of its own: the API isn't there, so a copy of the build there couldn't sign in.
+	"workers_dev": false,
 	"assets": {
 		"directory": "apps/client/dist",
 		"binding": "ASSETS",
