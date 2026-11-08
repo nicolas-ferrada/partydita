@@ -1,10 +1,17 @@
-// The player's own nickname and avatar in the room they're in: once a profile change is saved, and
-// the session it answers is kept, the room is told the new name and the new avatar's key, each only
-// when it changed. A room that doesn't take one says so in the room's panel, with "Try again" where
-// that can work, until the next change, or the next stay. A player the room put in its audience has
-// no name in it to change.
+// The player's own nickname, avatar and 3D character in the room they're in: once a profile change
+// is saved, and the session it answers is kept, the room is told the new name, the new avatar's key
+// and the new character's key, each only when it changed. A new character changes the avatar's key
+// too while the portrait is the character, and then both go. A room that doesn't take one says so in
+// the room's panel, with "Try again" where that can work, until the next change, or the next stay. A
+// player the room put in its audience has no name in it to change.
 import type { ActionOutcome, MessageKey, RoomConnection, Session } from '@partydita/core';
-import { renameInRoom, setRoomAvatar, type PublicUser } from '@partydita/protocol';
+import {
+	renameInRoom,
+	setRoomAvatar,
+	setRoomCharacter,
+	type Action,
+	type PublicUser,
+} from '@partydita/protocol';
 import { isMember } from './roomMembers';
 import type { Rooms } from './rooms';
 
@@ -29,15 +36,22 @@ export interface RoomProfileOptions {
 }
 
 /** A part of the profile that changed. */
-type Part = 'name' | 'avatar';
+type Part = 'name' | 'avatar' | 'character';
 
 /** Tells the room one part, and settles with how it went, or null when there's no one to tell. */
 type Telling = () => Promise<ActionOutcome | null>;
 
 const BLOCKED = 'blocked_word';
 
+/** The action that tells the room each part, as the player's session carries it. */
+const ACTIONS: Readonly<Record<Part, (user: PublicUser) => Action<string>>> = {
+	name: (user) => renameInRoom(user.name),
+	avatar: (user) => setRoomAvatar(user.avatar),
+	character: (user) => setRoomCharacter(user.character),
+};
+
 const tell = (connection: Pick<RoomConnection, 'act'>, user: PublicUser, part: Part) =>
-	connection.act(part === 'name' ? renameInRoom(user.name) : setRoomAvatar(user.avatar));
+	connection.act(ACTIONS[part](user));
 
 /** For as long as the page lives. */
 export function followProfile({ session, rooms }: RoomProfileOptions): RoomProfile {
@@ -105,6 +119,7 @@ export function followProfile({ session, rooms }: RoomProfileOptions): RoomProfi
 		const parts: Part[] = [];
 		if (user.name !== before.name) parts.push('name');
 		if (user.avatar !== before.avatar) parts.push('avatar');
+		if (user.character !== before.character) parts.push('character');
 		if (parts.length === 0) return;
 		void send(parts.map((part) => [part, () => tell(connection, user, part)] as const));
 	});

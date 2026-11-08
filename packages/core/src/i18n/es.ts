@@ -190,7 +190,7 @@ export const es: Messages = {
 	'room.hideMembers': 'Ocultar quién está en la sala',
 	'room.hostIs': '{name} es el anfitrión.',
 	'room.youHost': 'Eres el anfitrión.',
-	'room.profileNotShown': 'Tu nuevo apodo o avatar no llegó a la sala.',
+	'room.profileNotShown': 'Tu nuevo apodo, avatar o personaje no llegó a la sala.',
 	'room.nameBlocked': 'Esta sala no puede mostrar ese apodo.',
 	'room.gameOn': 'Ahora se juega: {game}',
 	'room.youWatch': 'Estás mirando. Vas a entrar cuando el juego te lo permita.',

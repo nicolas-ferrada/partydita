@@ -234,7 +234,7 @@ export const en = {
 	'room.hostIs': '{name} is the host.',
 	'room.youHost': 'You’re the host.',
 	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
-	'room.profileNotShown': 'Your new nickname or avatar didn’t reach the room.',
+	'room.profileNotShown': 'Your new nickname, avatar or character didn’t reach the room.',
 	'room.nameBlocked': 'This room can’t show that nickname.',
 	// While a game runs: which one, and, to a player who only watches it, that the game lets them in.
 	'room.gameOn': 'Now playing: {game}',
