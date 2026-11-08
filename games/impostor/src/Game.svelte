@@ -4,7 +4,8 @@
 	// host's controls show only to the host, and the server says no to anyone else. While the room
 	// opens again, the screen says so and nothing goes out; one who watches is told they'll play the
 	// next round. Under a phase that doesn't show the scores itself, a button opens them in place.
-	// The strip over it points, marks whose turn it is and reacts as the game goes.
+	// The strip over it points, marks whose turn it is and reacts as the game goes, and as a round's
+	// result comes, its moment moves in on the impostor, which the scoreboard waits for.
 	import type { GameContext, Timers } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -12,6 +13,7 @@
 	import { fade } from 'svelte/transition';
 	import { createAsks, type AskKind } from './asks';
 	import { cueStrip } from './cues';
+	import { followMoments, OUTCOME_TEXTS } from './moment';
 	import Bar from './parts/Bar.svelte';
 	import Confirm from './parts/Confirm.svelte';
 	import Note from './parts/Note.svelte';
@@ -74,6 +76,20 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
+	// While the round's moment plays over the screen, its result holds the scoreboard back, so that
+	// it rises into place as the moment gives the screen back. Asked before the screen draws the
+	// result, so that the scoreboard never shows first.
+	let held = $state(false);
+	const moments = followMoments(
+		given.strip,
+		({ impostor, outcome }) => ({
+			title: given.t('result.impostor', { name: play.nameOf(impostor) }),
+			detail: given.t(OUTCOME_TEXTS[outcome]),
+		}),
+		(on) => (held = on),
+	);
+	$effect.pre(() => moments(game, screen.deadline));
+
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
@@ -118,7 +134,7 @@
 	{:else if game.phase === 'impostor_guess'}
 		<Guess view={game.view} {screen} {play} sending={waiting('guess')} {note} />
 	{:else if game.phase === 'round_result'}
-		<RoundResult view={game.view} {screen} {play} sending={waiting('next')} {note} />
+		<RoundResult view={game.view} {screen} {play} board={!held} sending={waiting('next')} {note} />
 	{:else}
 		<Podium view={game.view} {screen} {play} sending={waiting('finish')} {note} />
 	{/if}
