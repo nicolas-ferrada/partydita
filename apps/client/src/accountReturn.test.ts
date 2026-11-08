@@ -1,22 +1,30 @@
 import type { SessionState } from '@partydita/core';
 import { describe, expect, it } from 'vitest';
 import { reopenAccount } from './accountReturn';
+import { createMenu } from './menu';
 import type { Destination, WebSignInState } from './webSignIn';
 
 /** A sign-in that came back saying `destination`, whose state the test moves. */
 function fakeSignIn(destination: Destination, first: WebSignInState) {
 	let state = first;
 	const runs = new Set<(state: WebSignInState) => void>();
+	const set = (next: WebSignInState) => {
+		state = next;
+		for (const run of [...runs]) run(state);
+	};
 	return {
 		destination,
+		get state() {
+			return state;
+		},
 		subscribe(run: (state: WebSignInState) => void) {
 			runs.add(run);
 			run(state);
 			return () => void runs.delete(run);
 		},
-		set(next: WebSignInState) {
-			state = next;
-			for (const run of [...runs]) run(state);
+		set,
+		dismiss() {
+			if (state.kind === 'failed') set({ kind: 'idle' });
 		},
 	};
 }
@@ -30,9 +38,21 @@ const PLAYER: SessionState = {
 /** Reopens the account screen for `webSignIn`, with a player in or none, counting each opening. */
 function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = PLAYER) {
 	const session = { state: player };
+	const menu = createMenu();
 	let opened = 0;
-	reopenAccount({ webSignIn, session, open: () => void (opened += 1) });
+	const account = {
+		subscribe: menu.subscribe,
+		get open() {
+			return menu.open;
+		},
+		setOpen(open: boolean) {
+			if (open) opened += 1;
+			menu.setOpen(open);
+		},
+	};
+	reopenAccount({ webSignIn, session, account });
 	return {
+		account,
 		opened: () => opened,
 		signOut: () => {
 			session.state = null;
@@ -82,5 +102,38 @@ describe('reopenAccount', () => {
 			webSignIn.set({ kind: 'idle' });
 			expect(opened()).toBe(0);
 		}
+	});
+
+	it('shows why the sign-in failed once: closing the screen clears it', () => {
+		const webSignIn = fakeSignIn(
+			{ open: 'account' },
+			{ kind: 'failed', text: 'signIn.accountInUse' },
+		);
+		const { account } = setup(webSignIn);
+		expect(account.open).toBe(true);
+		expect(webSignIn.state).toEqual({ kind: 'failed', text: 'signIn.accountInUse' });
+		account.setOpen(false);
+		account.setOpen(true);
+		expect(webSignIn.state).toEqual({ kind: 'idle' });
+	});
+
+	it('clears it once the screen closes, whoever opened it', () => {
+		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'signingIn' });
+		const { account, signOut } = setup(webSignIn);
+		signOut();
+		webSignIn.set({ kind: 'failed', text: 'failure.offline', retry: true });
+		expect(account.open).toBe(false);
+		account.setOpen(true);
+		expect(webSignIn.state.kind).toBe('failed');
+		account.setOpen(false);
+		expect(webSignIn.state).toEqual({ kind: 'idle' });
+	});
+
+	it('leaves a failure the screen doesn’t show where the sign-in didn’t come back to it', () => {
+		const webSignIn = fakeSignIn({}, { kind: 'failed', text: 'signIn.expired' });
+		const { account } = setup(webSignIn);
+		account.setOpen(true);
+		account.setOpen(false);
+		expect(webSignIn.state).toEqual({ kind: 'failed', text: 'signIn.expired' });
 	});
 });

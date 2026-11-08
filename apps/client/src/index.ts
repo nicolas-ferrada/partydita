@@ -88,8 +88,9 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
-// One that came back to the account screen opens it again once the player is in.
-if (webSignIn) reopenAccount({ webSignIn, session, open: () => account.setOpen(true) });
+// One that came back to the account screen opens it again once the player is in, and why it failed
+// shows there until the screen closes.
+if (webSignIn) reopenAccount({ webSignIn, session, account });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
 // "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
 // the account screen, only the note under the bar says so: the player came for their account.
