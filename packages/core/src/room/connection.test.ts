@@ -1,12 +1,20 @@
 import {
+	ACTION_ID_MIN_LENGTH,
+	ACTION_TIMEOUT_MS,
 	CLOSE_CODES,
 	CONSENT_VERSION,
 	HEARTBEAT_ANSWER_MS,
 	HEARTBEAT_INTERVAL_MS,
 	OPENING_STEP_MS,
+	OVERDUE_NUDGE,
 	RECONNECT_BACKOFF,
+	renameInRoom,
+	reportPlayer,
 	roomSocketPath,
+	transferHost,
+	type ActMessage,
 	type CloseCode,
+	type GameState,
 	type RoomRef,
 	type RoomView,
 	type ServerMessage,
@@ -16,6 +24,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient, type Fetch } from '../api/client';
 import { createSession, type SessionOptions } from '../session/session';
 import type { Timers } from '../timers';
+import type { ActionOutcome } from './actions';
+import { CLOCK_PINGS } from './clock';
 import { createRoomConnection, RESOLVE_AFTER_FAILURES } from './connection';
 import type { OpenSocket } from './socket';
 import type { RoomConnectionState } from './state';
@@ -301,9 +311,32 @@ async function setUp({
 	};
 }
 
-/** The messages a socket sent. */
+/** The text of each frame a socket sent, but the clock's pings, which follow every welcome. */
+const framesOf = (socket: { readonly frames: readonly string[] }): string[] =>
+	socket.frames.filter((frame) => !frame.startsWith('{"t":"ping"'));
+
+/** The messages a socket sent, but the clock's pings. */
 const sent = (socket: { readonly frames: readonly string[] }): unknown[] =>
-	socket.frames.map((frame) => JSON.parse(frame));
+	framesOf(socket).map((frame) => JSON.parse(frame));
+
+/** The actions a socket sent. */
+const acts = (socket: { readonly frames: readonly string[] }): ActMessage[] =>
+	sent(socket).filter((message): message is ActMessage => (message as ActMessage).t === 'act');
+
+/** Follows an action: `outcome` is how it went, once it has settled. */
+function follow(action: Promise<ActionOutcome>) {
+	const seen: { outcome?: ActionOutcome } = {};
+	void action.then((outcome) => {
+		seen.outcome = outcome;
+	});
+	return seen;
+}
+
+/** The retry of an action that got no answer. */
+function retryOf(outcome: ActionOutcome): () => Promise<ActionOutcome> {
+	if (outcome.ok || outcome.why === 'refused') throw new Error('Only an unanswered action retries');
+	return outcome.retry;
+}
 
 describe('createRoomConnection', () => {
 	describe('opening', () => {
@@ -493,7 +526,7 @@ describe('createRoomConnection', () => {
 			const { sockets, connection, advance, enter } = await setUp();
 			enter();
 			await advance(HEARTBEAT_INTERVAL_MS);
-			expect(sockets.last().frames).toEqual(['{"t":"hb"}']);
+			expect(framesOf(sockets.last())).toEqual(['{"t":"hb"}']);
 			sockets.last().receive({ t: 'hb_ack' });
 			await advance(HEARTBEAT_ANSWER_MS);
 			expect(connection.state.phase).toBe('in');
@@ -520,7 +553,7 @@ describe('createRoomConnection', () => {
 			clock.sleep(5 * 60_000);
 			await advance(0);
 			expect(connection.state.phase).toBe('in');
-			expect(sockets.last().frames).toEqual(['{"t":"hb"}', '{"t":"hb"}']);
+			expect(framesOf(sockets.last())).toEqual(['{"t":"hb"}', '{"t":"hb"}']);
 			await advance(HEARTBEAT_ANSWER_MS);
 			expect(connection.state.phase).toBe('reconnecting');
 		});
@@ -774,7 +807,7 @@ describe('createRoomConnection', () => {
 			const { server, sockets, connection, advance, enter } = await setUp();
 			enter();
 			connection.leave();
-			expect(sockets.last().frames).toEqual(['{"t":"act","type":"room.leave"}']);
+			expect(framesOf(sockets.last())).toEqual(['{"t":"act","type":"room.leave"}']);
 			expect(sockets.last().closedWith).toBe(1000);
 			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
 			sockets.last().close(1000, 'left');
@@ -816,6 +849,325 @@ describe('createRoomConnection', () => {
 			await advance(60_000);
 			expect(server.callsTo(TICKET)).toBe(1);
 			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		});
+	});
+
+	describe('actions', () => {
+		it('sends each action with an id of its own, and the step it acted on when given', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter();
+			void connection.act(renameInRoom('Lu'));
+			void connection.act(transferHost(SOL), { atStep: 3 });
+			const [rename, transfer] = acts(sockets.last());
+			expect(rename).toEqual({
+				t: 'act',
+				cid: expect.any(String),
+				type: 'room.rename',
+				payload: { name: 'Lu' },
+			});
+			expect(transfer).toEqual({
+				t: 'act',
+				cid: expect.any(String),
+				at_step: 3,
+				type: 'room.transfer_host',
+				payload: { to: SOL },
+			});
+			expect(rename?.cid?.length).toBeGreaterThanOrEqual(ACTION_ID_MIN_LENGTH);
+			expect(rename?.cid).not.toBe(transfer?.cid);
+		});
+
+		it('settles on the first answer with its id: an err, a state, an fx or an ack', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter();
+			const refused = follow(connection.act(renameInRoom('Lu')));
+			const changed = follow(connection.act(transferHost(SOL)));
+			const shown = follow(connection.act({ type: 'game.mark', errors: [] }));
+			const acked = follow(connection.act(reportPlayer(SOL, 'name')));
+			const [a, b, c, d] = acts(sockets.last()).map((act) => act.cid);
+			// Answers to others' actions, or to none, settle nothing.
+			sockets.last().receive({ t: 'ack', cid: 'another-1' });
+			sockets.last().receive({ t: 'fx', cid: null, by: null, events: [] });
+			sockets.last().receive({ ...state(6), cid: 'another-2', by: SOL });
+			await settle();
+			expect([refused, changed, shown, acked].map((action) => action.outcome)).toEqual([
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+			]);
+
+			const transferred = { ...state(7, { hostId: SOL }), cid: b, by: LUNA };
+			const marked = { t: 'fx', cid: c, by: LUNA, events: [{ type: 'mark' }] };
+			sockets.last().receive({ t: 'err', cid: a, code: 'blocked_word' });
+			sockets.last().receive(transferred);
+			sockets.last().receive(marked);
+			sockets.last().receive({ t: 'ack', cid: d });
+			await settle();
+			expect(refused.outcome).toEqual({ ok: false, why: 'refused', code: 'blocked_word' });
+			expect(changed.outcome).toEqual({ ok: true, answer: transferred });
+			expect(shown.outcome).toEqual({ ok: true, answer: marked });
+			expect(acked.outcome).toEqual({ ok: true, answer: { t: 'ack', cid: d } });
+		});
+
+		it('settles once, on the err, when a state with the same id follows it', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter();
+			const outcome = connection.act({ type: 'game.vote', errors: [] }, { atStep: 0 });
+			const [cid] = acts(sockets.last()).map((act) => act.cid);
+			sockets.last().receive({ t: 'err', cid, code: 'too_late' });
+			// The same message closed an overdue phase.
+			sockets.last().receive({ ...state(6, { step: 1 }), cid, by: LUNA });
+			expect(await outcome).toEqual({ ok: false, why: 'refused', code: 'too_late' });
+			expect(connection.state).toMatchObject({ phase: 'in', room: { seq: 6 } });
+		});
+
+		it('settles once the room has its answer, even when the player leaves on hearing it', async () => {
+			const kept = await setUp();
+			kept.enter();
+			const seq = kept.connection
+				.act(transferHost(SOL))
+				.then(() => (kept.connection.state.phase === 'in' ? kept.connection.state.room.seq : 0));
+			const [cid] = acts(kept.sockets.last()).map((act) => act.cid);
+			kept.sockets.last().receive({ ...state(6, { hostId: SOL }), cid, by: LUNA });
+			expect(await seq).toBe(6);
+
+			const left = await setUp();
+			left.enter();
+			const outcome = left.connection.act(transferHost(SOL));
+			const [leftCid] = acts(left.sockets.last()).map((act) => act.cid);
+			left.connection.subscribe((value) => {
+				if (value.phase === 'in' && value.room.seq === 6) left.connection.leave();
+			});
+			left.sockets.last().receive({ ...state(6, { hostId: SOL }), cid: leftCid, by: LUNA });
+			expect(await outcome).toMatchObject({ ok: true });
+			expect(left.connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		});
+
+		it("fails as timed out with no answer in time, and checks the socket with the heartbeat's own answer", async () => {
+			const unanswered = await setUp();
+			unanswered.enter();
+			const outcome = follow(unanswered.connection.act(renameInRoom('Lu')));
+			await unanswered.advance(ACTION_TIMEOUT_MS - 1);
+			expect(outcome.outcome).toBeUndefined();
+			expect(sent(unanswered.sockets.last())).not.toContainEqual({ t: 'hb' });
+			await unanswered.advance(1);
+			expect(outcome.outcome).toEqual({ ok: false, why: 'timed_out', retry: expect.any(Function) });
+			expect(sent(unanswered.sockets.last()).at(-1)).toEqual({ t: 'hb' });
+			// Others' news keeps coming, but no answer to the heartbeat itself.
+			unanswered.sockets.last().receive(state(6));
+			await unanswered.advance(HEARTBEAT_ANSWER_MS);
+			expect(unanswered.connection.state.phase).toBe('reconnecting');
+
+			const answered = await setUp();
+			answered.enter();
+			void answered.connection.act(renameInRoom('Lu'));
+			await answered.advance(ACTION_TIMEOUT_MS);
+			answered.sockets.last().receive({ t: 'hb_ack' });
+			await answered.advance(HEARTBEAT_ANSWER_MS);
+			expect(answered.connection.state.phase).toBe('in');
+			expect(answered.sockets.opened).toHaveLength(1);
+		});
+
+		it('ignores an answer that comes after the action timed out', async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter();
+			const outcome = follow(connection.act(renameInRoom('Lu')));
+			const [cid] = acts(sockets.last()).map((act) => act.cid);
+			await advance(ACTION_TIMEOUT_MS);
+			sockets.last().receive({ t: 'err', cid, code: 'blocked_word' });
+			await settle();
+			expect(outcome.outcome).toMatchObject({ ok: false, why: 'timed_out' });
+		});
+
+		it('fails at once when the socket drops, and a retry goes again with the same id once back in', async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter();
+			const first = connection.act(transferHost(SOL), { atStep: 4 });
+			const [act] = acts(sockets.last());
+			sockets.last().close(1006);
+			const outcome = await first;
+			expect(outcome).toEqual({ ok: false, why: 'offline', retry: expect.any(Function) });
+			await advance(firstMs);
+			enter(welcome(7));
+			const again = retryOf(outcome)();
+			expect(acts(sockets.last())).toEqual([act]);
+			sockets.last().receive({ t: 'ack', cid: act?.cid });
+			expect(await again).toEqual({ ok: true, answer: { t: 'ack', cid: act?.cid } });
+		});
+
+		it('fails as offline outside the room without sending, and a retry while one waits shares it', async () => {
+			const { sockets, connection } = await setUp();
+			const outcome = await connection.act(renameInRoom('Lu'));
+			expect(outcome).toEqual({ ok: false, why: 'offline', retry: expect.any(Function) });
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(await retryOf(outcome)()).toMatchObject({ ok: false, why: 'offline' });
+			expect(sent(sockets.last())).toEqual([]);
+			sockets.last().receive(welcome());
+			const again = retryOf(outcome)();
+			const twice = retryOf(outcome)();
+			const sentActs = acts(sockets.last());
+			expect(sentActs).toHaveLength(1);
+			sockets.last().receive({ t: 'ack', cid: sentActs[0]?.cid });
+			expect(await twice).toEqual(await again);
+			expect(await again).toMatchObject({ ok: true });
+		});
+
+		it('fails every action still waiting when the player leaves', async () => {
+			const { connection, enter } = await setUp();
+			enter();
+			const outcome = connection.act(renameInRoom('Lu'));
+			connection.leave();
+			expect(await outcome).toMatchObject({ ok: false, why: 'offline' });
+		});
+	});
+
+	describe("the server's clock", () => {
+		const SERVER = 1_793_551_000_000;
+
+		/** The pings a socket sent. */
+		const pings = (socket: { readonly frames: readonly string[] }) =>
+			socket.frames
+				.map((frame) => JSON.parse(frame) as { t: string; cid: string })
+				.filter((message) => message.t === 'ping');
+
+		it("has no time before the first welcome, then the welcome's own until the pings answer", async () => {
+			const { clock, connection, enter } = await setUp();
+			expect(connection.clock.now()).toBeNull();
+			clock.advance(1_000);
+			enter(welcome(5, { serverTime: SERVER }));
+			expect(connection.clock.now()).toBe(SERVER);
+			clock.advance(250);
+			expect(connection.clock.now()).toBe(SERVER + 250);
+		});
+
+		it('pings after the welcome, one at a time, and takes the median of their estimates', async () => {
+			const { clock, sockets, connection, enter } = await setUp();
+			// The server's clock is this far ahead of the device's.
+			const ahead = SERVER;
+			enter(welcome(5, { serverTime: SERVER }));
+			// Each round trip's estimate is off by this much, one by a lot, as when its way back was slow.
+			const errors = [40, -20, 900, 0, 10];
+			expect(errors).toHaveLength(CLOCK_PINGS);
+			for (const [index, error] of errors.entries()) {
+				expect(pings(sockets.last())).toHaveLength(index + 1);
+				const ping = pings(sockets.last()).at(-1);
+				const sentAt = clock.now();
+				clock.advance(200 + index * 30);
+				// A pong for no ping of this socket's changes nothing.
+				sockets.last().receive({ t: 'pong', cid: 'not-a-ping', now: 0 });
+				const halfway = (sentAt + clock.now()) / 2;
+				sockets.last().receive({ t: 'pong', cid: ping?.cid, now: halfway + ahead + error });
+			}
+			expect(pings(sockets.last())).toHaveLength(CLOCK_PINGS);
+			expect(connection.clock.now()).toBe(clock.now() + ahead + 10);
+			const cids = pings(sockets.last()).map((ping) => ping.cid);
+			expect(new Set(cids).size).toBe(CLOCK_PINGS);
+			for (const cid of cids) expect(cid.length).toBeGreaterThanOrEqual(ACTION_ID_MIN_LENGTH);
+		});
+
+		it('starts over after each welcome, and keeps its estimate while the room opens again', async () => {
+			const { clock, sockets, connection, advance, enter } = await setUp();
+			enter(welcome(5, { serverTime: SERVER }));
+			const [ping] = pings(sockets.last());
+			clock.advance(100);
+			sockets.last().receive({ t: 'pong', cid: ping?.cid, now: SERVER + 50 + 30 });
+			expect(connection.clock.now()).toBe(SERVER + 100 + 30);
+
+			sockets.last().receive(welcome(9, { serverTime: SERVER + 5_000 }));
+			expect(connection.clock.now()).toBe(SERVER + 5_000);
+			expect(pings(sockets.last())).toHaveLength(3);
+			// The answer to the ping before that welcome comes too late to count.
+			sockets.last().receive({ t: 'pong', cid: pings(sockets.last())[1]?.cid, now: 0 });
+			expect(connection.clock.now()).toBe(SERVER + 5_000);
+
+			sockets.last().close(1006);
+			expect(connection.clock.now()).toBe(SERVER + 5_000);
+			await advance(firstMs);
+			expect(connection.clock.now()).toBe(SERVER + 5_000 + firstMs);
+		});
+	});
+
+	describe('the overdue nudge', () => {
+		const SERVER = 1_793_551_000_000;
+		const { afterMs, jitterMs } = OVERDUE_NUDGE;
+
+		const game = (deadline: number | null): GameState => ({
+			id: 'impostor',
+			phase: 'vote',
+			deadline,
+			view: {},
+		});
+
+		/** In a room whose phase at `step` closes `inMs` after the welcome, on the server's clock. */
+		async function inPhase(step: number, inMs: number, random = () => 0.5) {
+			const setup = await setUp({ random });
+			setup.enter(
+				welcome(5, { serverTime: SERVER, view: view(5, { step, game: game(SERVER + inMs) }) }),
+			);
+			/** The nudges the socket sent. */
+			const nudges = () => acts(setup.sockets.last()).filter((act) => act.type === 'room.advance');
+			/** Answers each nudge as a room whose own clock says the phase isn't due would. */
+			const refuse = () => {
+				for (const nudge of nudges()) {
+					setup.sockets.last().receive({ t: 'err', cid: nudge.cid, code: 'not_due' });
+				}
+			};
+			return { ...setup, nudges, refuse };
+		}
+
+		it('sends room.advance once the deadline is past by the margin, and again with a random spread while the phase stays', async () => {
+			const { clock, sockets, nudges, refuse } = await inPhase(3, 1_000);
+			clock.advance(1_000 + afterMs + jitterMs / 2 - 1);
+			expect(nudges()).toEqual([]);
+			clock.advance(1);
+			expect(nudges()).toEqual([{ t: 'act', cid: expect.any(String), type: 'room.advance' }]);
+			refuse();
+			// A change that leaves the phase as it was doesn't stop it.
+			sockets.last().receive(state(6, { step: 3, game: game(SERVER + 1_000), hostId: SOL }));
+			clock.advance(afterMs + jitterMs / 2 - 1);
+			expect(nudges()).toHaveLength(1);
+			clock.advance(1);
+			expect(nudges()).toHaveLength(2);
+			refuse();
+			clock.advance(afterMs + jitterMs / 2);
+			expect(nudges()).toHaveLength(3);
+			expect(new Set(nudges().map((nudge) => nudge.cid)).size).toBe(3);
+		});
+
+		it('spreads each wait by a random part', async () => {
+			const { clock, nudges } = await inPhase(3, 1_000, () => 0.9);
+			clock.advance(1_000 + afterMs + jitterMs * 0.9 - 1);
+			expect(nudges()).toHaveLength(0);
+			clock.advance(1);
+			expect(nudges()).toHaveLength(1);
+		});
+
+		it('stops when a new state moves the phase on, and follows the next deadline', async () => {
+			const { clock, sockets, nudges, refuse } = await inPhase(3, 1_000);
+			clock.advance(1_000 + afterMs + jitterMs / 2);
+			expect(nudges()).toHaveLength(1);
+			refuse();
+			sockets.last().receive(state(6, { step: 4, game: game(SERVER + 9_000) }));
+			clock.advance(9_000 + afterMs + jitterMs / 2 - clock.now() - 1);
+			expect(nudges()).toHaveLength(1);
+			clock.advance(1);
+			expect(nudges()).toHaveLength(2);
+			refuse();
+			sockets.last().receive(state(7, { step: 5, game: null }));
+			clock.advance(10_000);
+			expect(nudges()).toHaveLength(2);
+		});
+
+		it('nudges at once in a room it comes into overdue, and never in a phase with no deadline', async () => {
+			const overdue = await inPhase(3, -60_000);
+			overdue.clock.advance(0);
+			expect(overdue.nudges()).toHaveLength(1);
+
+			const open = await setUp();
+			open.enter(welcome(5, { serverTime: SERVER, view: view(5, { step: 3, game: game(null) }) }));
+			open.clock.advance(20_000);
+			expect(acts(open.sockets.last())).toEqual([]);
 		});
 	});
 
