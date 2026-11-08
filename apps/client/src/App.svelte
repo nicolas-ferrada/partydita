@@ -486,8 +486,9 @@
 			{session}
 			signInWith={webSignIn?.signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
-				? back.text
+				? back
 				: undefined}
+			pickUpAgain={webSignIn?.pickUpAgain}
 			onClose={() => account.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>

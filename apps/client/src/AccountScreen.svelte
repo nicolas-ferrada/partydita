@@ -15,13 +15,14 @@
 	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
 	import NicknameForm from './NicknameForm.svelte';
-	import type { Departure, WebSignInFailure } from './webSignIn';
+	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
 		i18n,
 		session,
 		signInWith,
 		signInFailure,
+		pickUpAgain,
 		onClose,
 		onMaintenance,
 	}: {
@@ -32,7 +33,9 @@
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
 		/** Why the sign-in that came back to this screen failed, if it did. */
-		signInFailure: WebSignInFailure | undefined;
+		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
+		/** Its "Try again", where it offers one: picks up the session the sign-in left once more. */
+		pickUpAgain: (() => Promise<void>) | undefined;
 		onClose: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
@@ -135,6 +138,7 @@
 			{me}
 			{signInWith}
 			{signInFailure}
+			{pickUpAgain}
 			onAccountsChanged={() => void load()}
 			{onMaintenance}
 		/>

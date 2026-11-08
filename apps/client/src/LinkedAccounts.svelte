@@ -5,8 +5,8 @@
 	// for Discord, that its Activity would create a new account. Linking and signing in send the
 	// whole page to the provider, and come back to this screen. Where the page can't leave, the
 	// linked accounts are only listed. Why a press couldn't, or why the sign-in that came back
-	// failed, shows under them.
-	import type { Session } from '@partydita/core';
+	// failed, shows under them, with "Try again" where picking up its session may still work.
+	import type { Failure, Session } from '@partydita/core';
 	import type { Me, OAuthStart, Provider, WebSignInProvider } from '@partydita/protocol';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
@@ -14,7 +14,7 @@
 	import { accountsOffer, LINK_START, SIGN_IN_START } from './linkedAccounts';
 	import type { Step } from './maintenance';
 	import { PROVIDER_NAMES } from './providers';
-	import type { Departure, WebSignInFailure } from './webSignIn';
+	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
 		i18n,
@@ -22,6 +22,7 @@
 		me,
 		signInWith,
 		signInFailure,
+		pickUpAgain,
 		onAccountsChanged,
 		onMaintenance,
 	}: {
@@ -32,8 +33,10 @@
 		/** Sends the page to a provider and back, where the platform can: none, nothing to press. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
-		/** Why the sign-in that came back failed, if it did. */
-		signInFailure: WebSignInFailure | undefined;
+		/** Why the sign-in that came back failed, if it did, and whether it offers "Try again". */
+		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
+		/** That "Try again": picks up the session the sign-in left once more. */
+		pickUpAgain: (() => Promise<void>) | undefined;
 		/** The linked accounts changed, or may have: one was unlinked, or the list was out of date. */
 		onAccountsChanged: () => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -63,6 +66,10 @@
 		| { readonly kind: 'unlinked'; readonly provider: Provider }
 	>();
 	let section = $state<HTMLElement>();
+	// Why picking up the session that came back failed, where that offers "Try again".
+	const notPickedUp = $derived<Extract<Failure, { kind: 'note' }> | undefined>(
+		signInFailure?.retry ? { kind: 'note', text: signInFailure.text, retry: true } : undefined,
+	);
 
 	const providerName = (provider: Provider): string => i18n.t(PROVIDER_NAMES[provider]);
 
@@ -217,8 +224,10 @@
 		<p class="failed" role="alert">{i18n.t(said.unlinked.text)}</p>
 	{:else if said?.kind === 'unlinked'}
 		<p role="status">{i18n.t('account.unlinked', { provider: providerName(said.provider) })}</p>
+	{:else if notPickedUp}
+		<FailureNote {i18n} note={notPickedUp} onRetry={() => void pickUpAgain?.()} />
 	{:else if signInFailure}
-		<p class="failed" role="alert">{i18n.t(signInFailure)}</p>
+		<p class="failed" role="alert">{i18n.t(signInFailure.text)}</p>
 	{/if}
 </section>
 
