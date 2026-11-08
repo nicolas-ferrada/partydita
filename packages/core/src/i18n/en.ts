@@ -297,6 +297,15 @@ export const en = {
 	'graphics.off': 'Off: the 2D plaza',
 	'graphics.close': 'Close',
 
+	// The volume of the games' sounds, and its levels: off is the mute.
+	'sound.title': 'Sound',
+	'sound.off': 'Off',
+	'sound.veryLow': 'Very low',
+	'sound.low': 'Low',
+	'sound.medium': 'Medium',
+	'sound.high': 'High',
+	'sound.close': 'Close',
+
 	// The plaza's tables, each named after its game.
 	'table.impostor': 'Impostor',
 	'table.tutti': 'Tutti Frutti',

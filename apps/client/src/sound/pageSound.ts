@@ -1,0 +1,148 @@
+// The page's sound, which plays the games' effects: one audio context for the page, created on the
+// player's first press, since browsers and Discord's web views start one only from a press, and
+// suspended while the page is hidden. A file is fetched once a game asks for it, from wherever the
+// game names it, and decoded once the context is there. A sound plays now or never: one that can't
+// start at once, as its file is still on its way or the context still starting, is dropped after a
+// moment, so that nothing that waited ever plays late or in a burst. A sound that fails is silence.
+import type { GameSound } from '@partydita/game-kit';
+
+/** How long after it's asked for a sound may still start, in milliseconds. */
+export const LATE_SOUND_MS = 250;
+
+/** The page's audio context, as far as the sounds need it. */
+export interface PageAudio<Buffer> {
+	/** `running` while it plays. Anything else, such as `suspended`, plays nothing yet. */
+	readonly state: string;
+	resume(): Promise<void>;
+	suspend(): Promise<void>;
+	decode(data: ArrayBuffer): Promise<Buffer>;
+	/** Starts a decoded sound now, at `gain`, from 0 to 1. */
+	start(buffer: Buffer, gain: number): void;
+}
+
+/** The page, which says whether it shows. */
+export type Page = EventTarget & { readonly visibilityState: DocumentVisibilityState };
+
+export interface PageSoundOptions<Buffer> {
+	/** The page's window, whose presses let the audio start. */
+	readonly window: EventTarget;
+	readonly document: Page;
+	/** Whether the browser counts the press now as one that may start audio, where it says. */
+	readonly activated: () => boolean;
+	/** Creates the page's audio context, or undefined where the browser has none. */
+	readonly createAudio: () => PageAudio<Buffer> | undefined;
+	/** Fetches a file's bytes. */
+	readonly fetchFile: (url: string) => Promise<ArrayBuffer>;
+	/** The player's volume now, from 0, silence, to 1. */
+	readonly volume: () => number;
+	/** A clock in milliseconds that never goes back, such as `performance.now()`. */
+	readonly now: () => number;
+}
+
+// Each of them comes before a click, and a key, a mouse button going down or a finger lifting is
+// what lets a browser start audio. A controller's press reaches the page as a click on a control.
+const PRESSES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const;
+
+/** For as long as the page lives. */
+export function createPageSound<Buffer>({
+	window,
+	document,
+	activated,
+	createAudio,
+	fetchFile,
+	volume,
+	now,
+}: PageSoundOptions<Buffer>): GameSound {
+	let audio: PageAudio<Buffer> | undefined;
+	// The browser has no audio context, or couldn't make one: nothing plays on this page.
+	let mute = false;
+	// The latest start of the context, which a sound asked for meanwhile waits for.
+	let starting: Promise<void> = Promise.resolve();
+	const files = new Map<string, Promise<ArrayBuffer>>();
+	const buffers = new Map<string, Promise<Buffer>>();
+
+	const shows = (): boolean => document.visibilityState === 'visible';
+
+	const fetched = (url: string): Promise<ArrayBuffer> => {
+		let file = files.get(url);
+		if (!file) {
+			file = fetchFile(url);
+			files.set(url, file);
+		}
+		return file;
+	};
+
+	/** The sound at `url`, decoded: one that failed is fetched again the next time it's asked for. */
+	const decoded = (context: PageAudio<Buffer>, url: string): Promise<Buffer> => {
+		let buffer = buffers.get(url);
+		if (!buffer) {
+			buffer = fetched(url).then((data) => context.decode(data));
+			buffers.set(url, buffer);
+			// Decoding hands the bytes over, so they're kept no longer either way.
+			buffer.then(
+				() => files.delete(url),
+				() => {
+					files.delete(url);
+					buffers.delete(url);
+				},
+			);
+		}
+		return buffer;
+	};
+
+	const start = (context: PageAudio<Buffer>): void => {
+		if (context.state !== 'running') starting = context.resume().catch(() => {});
+	};
+
+	const press = (): void => {
+		if (mute || !shows()) return;
+		if (!audio) {
+			if (!activated()) return;
+			try {
+				audio = createAudio();
+			} catch {
+				audio = undefined;
+			}
+			if (!audio) {
+				mute = true;
+				return;
+			}
+			// Those fetched before the first press are decoded now.
+			for (const url of files.keys()) void decoded(audio, url).catch(() => {});
+		}
+		start(audio);
+	};
+
+	for (const type of PRESSES)
+		window.addEventListener(type, press, { capture: true, passive: true });
+	// A hidden page plays nothing, and a phone needn't keep its audio running for it.
+	document.addEventListener('visibilitychange', () => {
+		if (!audio) return;
+		if (shows()) start(audio);
+		else void audio.suspend().catch(() => {});
+	});
+
+	return {
+		load(urls) {
+			if (mute) return;
+			for (const url of urls) {
+				if (audio) void decoded(audio, url).catch(() => {});
+				else void fetched(url).catch(() => files.delete(url));
+			}
+		},
+		play(url) {
+			const context = audio;
+			if (!context || !shows() || volume() <= 0) return;
+			const asked = now();
+			start(context);
+			Promise.all([decoded(context, url), starting]).then(
+				([buffer]) => {
+					const gain = volume();
+					if (now() - asked > LATE_SOUND_MS || !shows() || gain <= 0) return;
+					if (context.state === 'running') context.start(buffer, gain);
+				},
+				() => {},
+			);
+		},
+	};
+}

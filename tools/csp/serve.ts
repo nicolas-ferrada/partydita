@@ -18,6 +18,7 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
 	png: 'image/png',
 	webp: 'image/webp',
 	woff2: 'font/woff2',
+	mp3: 'audio/mpeg',
 };
 
 /** The media type of a built file, by its extension. */

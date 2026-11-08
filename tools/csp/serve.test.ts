@@ -9,6 +9,7 @@ describe('contentType', () => {
 		expect(contentType('index.html')).toBe('text/html; charset=utf-8');
 		expect(contentType('assets/index-a1.js')).toBe('text/javascript; charset=utf-8');
 		expect(contentType('assets/index-a1.CSS')).toBe('text/css; charset=utf-8');
+		expect(contentType('assets/tick-a1.mp3')).toBe('audio/mpeg');
 	});
 
 	it('falls back to bytes for an extension it does not know', () => {
