@@ -1,6 +1,6 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
-// game-kit's, the server's clock, who's who, the way to ask the room for something, and Back for a
-// question.
+// game-kit's, the server's clock, who's who, the way to ask the room for something, Back for a
+// question, and the sound of what the player does.
 import type {
 	ActionOutcome,
 	ActOptions,
@@ -8,6 +8,7 @@ import type {
 	GameTranslate,
 	KitTranslate,
 	ServerClock,
+	Sounds,
 	Timers,
 } from '@partydita/game-kit';
 import type { Action } from '@partydita/protocol';
@@ -38,4 +39,6 @@ export interface Play {
 	act(action: Action<string>, options: ActOptions): Promise<ActionOutcome>;
 	/** Takes Back while a layer of the screen's own shows, such as a question. */
 	claimBack(onBack: () => void): () => void;
+	/** Plays an effect for what the player does, such as casting a vote. */
+	readonly sound: Sounds;
 }

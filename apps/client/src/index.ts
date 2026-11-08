@@ -2,9 +2,9 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the views, the menus, the maintenance screen's store and the controls that drive them,
-// the characters' portraits every avatar shows, and mounts the first screen. Error reports start
-// before it all.
+// setting, the games' sounds and their volume, the views, the menus, the maintenance screen's store
+// and the controls that drive them, the characters' portraits every avatar shows, and mounts the
+// first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -47,6 +47,10 @@ import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
+import { createPageSound } from './sound/pageSound';
+import { VOLUME_GAINS } from './sound/volume';
+import { createVolumeSetting } from './sound/volumeSetting.svelte';
+import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { testMemberNames } from './testMembers';
@@ -89,6 +93,19 @@ session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt);
 const menu = createMenu();
+// The games' sounds, at the volume the player picks from the sound menu, through one audio context
+// for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
+const volume = createVolumeSetting(platform.storage);
+const soundMenu = createMenu();
+const sound = createPageSound({
+	window,
+	document,
+	activated: () => activatedNow(navigator),
+	createAudio: () => webAudio(window),
+	fetchFile: fetchSound((url) => window.fetch(url)),
+	volume: () => VOLUME_GAINS[volume.current],
+	now: () => performance.now(),
+});
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
@@ -200,6 +217,7 @@ const host = createGameHost({
 	onEnd: () => version.check(),
 	report: reportGame,
 	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+	sound,
 });
 // A game's lobby, where it's launched from, in the language on screen.
 const launchLobby = lobbyLauncher({ locale: () => i18n.locale, report: reportGame });
@@ -255,6 +273,7 @@ function plazaCovered(): boolean {
 	return (
 		maintenance.state.shown ||
 		menu.open ||
+		soundMenu.open ||
 		account.open ||
 		leaving.open ||
 		members.open ||
@@ -267,16 +286,16 @@ function plazaCovered(): boolean {
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the graphics menu, the account screen, the dialog that asks to
-// confirm leaving the room or a member's menu open, B and Escape close it, or cancel the
-// confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
+// who's in the room away. With the graphics menu, the sound menu, the account screen, the dialog
+// that asks to confirm leaving the room or a member's menu open, B and Escape close it, or cancel
+// the confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again. Over the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
-	if (menu.back() || account.back() || leaving.back() || members.back()) return;
+	if (menu.back() || soundMenu.back() || account.back() || leaving.back() || members.back()) return;
 	const { view } = views.state;
 	if (view.kind === 'table' && host.back(view.table)) return;
 	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
@@ -322,6 +341,8 @@ mount(App, {
 		views,
 		graphics,
 		menu,
+		volume,
+		soundMenu,
 		account,
 		maintenance,
 		version,

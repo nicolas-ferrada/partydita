@@ -243,6 +243,14 @@ export const es: Messages = {
 	'graphics.off': 'Apagado: plaza en 2D',
 	'graphics.close': 'Cerrar',
 
+	'sound.title': 'Sonido',
+	'sound.off': 'Apagado',
+	'sound.veryLow': 'Muy bajo',
+	'sound.low': 'Bajo',
+	'sound.medium': 'Medio',
+	'sound.high': 'Alto',
+	'sound.close': 'Cerrar',
+
 	'table.impostor': 'Impostor',
 	'table.tutti': 'Tutti Frutti',
 	'table.trivia': 'Trivia',
