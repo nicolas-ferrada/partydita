@@ -133,6 +133,10 @@ export function createRoomConnection({
 		for (const run of [...runs]) run(state);
 	};
 
+	// Read after `set`, whose subscribers may have moved it on: a plain read would keep the narrowed
+	// type from before.
+	const phase = (): RoomConnectionState['phase'] => state.phase;
+
 	const transmit = (message: ClientMessage): boolean => {
 		if (!current?.open) return false;
 		current.socket.send(writeClientMessage(message));
@@ -191,6 +195,8 @@ export function createRoomConnection({
 		} else if (state.phase !== 'reconnecting') {
 			set({ phase: 'reconnecting', room: snapshot });
 		}
+		// A subscriber may have ended the stay as it heard, as the player leaving does.
+		if (phase() === 'out') return;
 		retryTimer = timers.setTimeout(
 			() => {
 				retryTimer = undefined;
@@ -368,7 +374,8 @@ export function createRoomConnection({
 		retry() {
 			if (state.phase !== 'out') return;
 			set({ phase: 'connecting' });
-			void attempt();
+			// A subscriber may have ended the stay again as it heard.
+			if (phase() === 'connecting') void attempt();
 		},
 		leave() {
 			if (state.phase === 'out') return;

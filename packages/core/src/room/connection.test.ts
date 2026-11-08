@@ -792,6 +792,31 @@ describe('createRoomConnection', () => {
 			expect(server.callsTo(TICKET)).toBe(1);
 			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
 		});
+
+		it('stops trying when the player leaves as soon as they hear it opens again', async () => {
+			const { server, sockets, connection, advance, enter } = await setUp();
+			enter();
+			connection.subscribe((value) => {
+				if (value.phase === 'reconnecting') connection.leave();
+			});
+			sockets.last().close(1006);
+			await advance(60_000);
+			expect(server.callsTo(TICKET)).toBe(1);
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		});
+
+		it('stops trying when the player leaves as soon as they hear a retry starts', async () => {
+			const { server, sockets, connection, advance, enter } = await setUp();
+			enter();
+			sockets.last().close(4009, 'replaced');
+			connection.subscribe((value) => {
+				if (value.phase === 'connecting') connection.leave();
+			});
+			connection.retry();
+			await advance(60_000);
+			expect(server.callsTo(TICKET)).toBe(1);
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+		});
 	});
 
 	describe('privacy', () => {
