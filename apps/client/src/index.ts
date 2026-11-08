@@ -1,6 +1,6 @@
 // The client's entry: picks the platform, starts the translations, the player's session, the
-// graphics setting, the views and the controls that drive them, and mounts the first screen. Error
-// reports start before it all.
+// graphics setting, the views, the maintenance screen's store and the controls that drive them, and
+// mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
@@ -8,6 +8,7 @@ import { createGamepadNavigation, createI18n, createKeyActions } from '@partydit
 import { mount } from 'svelte';
 import App from './App.svelte';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
@@ -31,15 +32,19 @@ session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews();
 const menu = createMenu();
+const maintenance = createMaintenance();
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu open,
-// B and Escape close it, and A and Enter only press what has the focus.
+// B and Escape close it, and A and Enter only press what has the focus. Over the maintenance
+// screen, B and Escape do nothing, and A and Enter try again.
 const back = (): void => {
+	if (maintenance.state.shown) return;
 	if (!menu.back()) views.back();
 };
 const action = (): void => {
-	if (!menu.open) views.action();
+	if (maintenance.state.shown) void maintenance.retry();
+	else if (!menu.open) views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });
@@ -65,5 +70,6 @@ mount(App, {
 		views,
 		graphics,
 		menu,
+		maintenance,
 	},
 });
