@@ -45,6 +45,37 @@ describe('createFollowCamera', () => {
 		expect(last.x).toBeCloseTo(goal.x, 2);
 	});
 
+	it('frames the player below what covers the screen at once on its first frame', () => {
+		const player = { x: -1, z: BOUNDS.z0 + 0.2 };
+		expect(createFollowCamera().update(DT, player, PHONE, 0.37).target).toEqual(
+			followShot(player, PHONE, 0.37).target,
+		);
+	});
+
+	it('eases to a new cover without a jump, even on a screen that changes shape every frame', () => {
+		// At the back of the plaza, where a panel unfolding moves where it looks the most.
+		const player = { x: -1, z: BOUNDS.z0 + 0.2 };
+		const from = followShot(player, PHONE).target;
+		const to = followShot(player, PHONE, 0.37).target;
+		const whole = Math.hypot(to.x - from.x, to.z - from.z);
+		expect(whole).toBeGreaterThan(3);
+		for (const reshaped of [false, true]) {
+			const follow = createFollowCamera();
+			let last = follow.update(DT, player, PHONE).target;
+			let largestMove = 0;
+			for (let frame = 0; frame < 2 / DT; frame++) {
+				// A shape that changes by a hair frames the player at once, as a host that grows does.
+				const aspect = reshaped && frame % 2 === 0 ? PHONE * (1 + 1e-9) : PHONE;
+				const target = follow.update(DT, player, aspect, 0.37).target;
+				largestMove = Math.max(largestMove, Math.hypot(target.x - last.x, target.z - last.z));
+				last = target;
+			}
+			expect(largestMove, `reshaped: ${reshaped}`).toBeLessThan(0.1 * whole);
+			expect(last.x).toBeCloseTo(to.x, 2);
+			expect(last.z).toBeCloseTo(to.z, 2);
+		}
+	});
+
 	// A tour of the plaza by every way of walking: steered into the fountain and along the edges,
 	// let go, and sent by taps to its far corners.
 	const TOUR: readonly (
@@ -65,9 +96,13 @@ describe('createFollowCamera', () => {
 		{ tap: [BOUNDS.x1 - 0.3, BOUNDS.z1 - 0.3], seconds: 8 },
 	];
 
-	for (const [name, aspect] of [
-		['a phone in portrait', PHONE],
-		['a wide PC screen', PC],
+	// The bar and the room's panel unfolded cover the top 37% of a 360×640 phone in portrait, and 30%
+	// of a 1440×900 screen, where who's in the room takes more than one line.
+	for (const [name, aspect, cover] of [
+		['a phone in portrait', PHONE, 0],
+		["a phone in portrait, under the room's panel", PHONE, 0.37],
+		['a wide PC screen', PC, 0],
+		["a wide PC screen, under the room's panel", PC, 0.3],
 	] as const) {
 		it(`keeps the player on ${name}, and never jumps, all over the plaza`, () => {
 			const crowd = createCrowd({
@@ -83,7 +118,7 @@ describe('createFollowCamera', () => {
 			if (!player) throw new Error('no player');
 			const follow = createFollowCamera();
 			const camera = new PerspectiveCamera();
-			let shot: Shot = follow.update(DT, player, aspect);
+			let shot: Shot = follow.update(DT, player, aspect, cover);
 			let time = 0;
 			let largestMove = 0;
 			for (const leg of TOUR) {
@@ -97,7 +132,7 @@ describe('createFollowCamera', () => {
 					}
 					time += DT;
 					crowd.step(DT, time);
-					const next = follow.update(DT, player, aspect);
+					const next = follow.update(DT, player, aspect, cover);
 					largestMove = Math.max(
 						largestMove,
 						Math.hypot(next.target.x - shot.target.x, next.target.z - shot.target.z),
@@ -111,7 +146,8 @@ describe('createFollowCamera', () => {
 					const where = `${player.x.toFixed(2)}, ${player.z.toFixed(2)} at ${time.toFixed(2)} s`;
 					expect(Math.abs(feet.x), where).toBeLessThan(0.92);
 					expect(feet.y, where).toBeGreaterThan(-0.92);
-					expect(head.y, where).toBeLessThan(0.95);
+					// Below what covers the top of the screen, if anything does.
+					expect(head.y, where).toBeLessThan(0.95 - 2 * cover);
 				}
 			}
 			// It never moves faster than the player walks: no jump, starting, stopping or turning.

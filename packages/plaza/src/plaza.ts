@@ -172,6 +172,12 @@ export interface Plaza {
 	 * where it is. At a table they don't walk anyway.
 	 */
 	setWalking(on: boolean): void;
+	/**
+	 * How many CSS pixels at the top of the host something covers, such as the page's bar and panels
+	 * over the plaza: the plaza view keeps the player within the rest, and eases there as it changes.
+	 * None until it's set. A table's strip frames the table as it always does.
+	 */
+	setTopInset(pixels: number): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -271,11 +277,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const clock = createClock();
 		const meter = createFrameMeter();
 		const follow = createFollowCamera();
+		// How many pixels at the top of the host the page covers, which the plaza view keeps the
+		// player below. Taken as a share of the host's height on each frame, as the host resizes.
+		let topInset = 0;
+		const cover = (): number => topInset / height;
 		// The plaza view: where the follow camera looks on this frame, framed for the canvas's shape
 		// now. The director moves from it and back to it while it goes on following the player, so
 		// a move starts and ends wherever that is.
 		let plazaShot: Shot | undefined;
-		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect));
+		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect, cover()));
 		const director = createDirector(plazaView);
 		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView);
 		const nearTable = createListeners<TableId | null>();
@@ -330,7 +340,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let reframe = true;
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
-			plazaShot = follow.update(dt, player, width / height);
+			plazaShot = follow.update(dt, player, width / height, cover());
 			const moving = !director.settled;
 			director.step(dt);
 			if (moving && director.settled) reframe = true;
@@ -507,6 +517,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				// A walk a tap set off stops too: nothing walks the player behind what covers the
 				// plaza. At a table, the walk is to its seat, which goes on.
 				if (!on && visit.table === null) avatars.crowd.stop(LOCAL_PLAYER);
+			},
+			setTopInset: (pixels) => {
+				topInset = pixels;
 			},
 			dispose: () => {
 				if (disposed) return;
