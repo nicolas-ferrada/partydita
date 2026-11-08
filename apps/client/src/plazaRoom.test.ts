@@ -1,8 +1,9 @@
 import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type { SeatRef, Walk } from '@partydita/plaza';
-import { seatPlaces } from '@partydita/plaza/seats';
+import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import {
 	WALK_INTERVAL_MS,
+	type GameState,
 	type RoomPlayer,
 	type RoomRef,
 	type ServerMessage,
@@ -11,6 +12,7 @@ import {
 	type Welcome,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import type { GameRegistry } from './gameHost/registry';
 import { createPlazaRoom, type RoomPlaza } from './plazaRoom';
 import type { Roster } from './roster';
 import type { RoomsState } from './rooms';
@@ -60,10 +62,16 @@ const player = (id: string): RoomPlayer => ({
 	id,
 	name: id[0]!.toUpperCase() + id.slice(1),
 	role: 'player',
-	platform: 'web',
+	platform: id.startsWith('@bot') ? 'bot' : 'web',
 	avatar: null,
 	level: 1,
 });
+
+/** The games the app has: the Impostor, at its table. Nothing here loads it. */
+const GAMES: GameRegistry = { impostor: { load: () => new Promise(() => {}), table: 'impostor' } };
+
+/** The Impostor running, as the room's view has it. */
+const IMPOSTOR: GameState = { id: 'impostor', phase: 'role_reveal', deadline: null, view: {} };
 
 interface WelcomeOptions {
 	readonly you?: string;
@@ -71,6 +79,7 @@ interface WelcomeOptions {
 	readonly online?: readonly string[];
 	readonly walks?: Record<string, TimedWalk>;
 	readonly audience?: true;
+	readonly game?: GameState;
 }
 
 function welcome({
@@ -79,6 +88,7 @@ function welcome({
 	online = players,
 	walks,
 	audience,
+	game,
 }: WelcomeOptions = {}): Welcome {
 	return {
 		t: 'welcome',
@@ -94,7 +104,7 @@ function welcome({
 			players: players.map(player),
 			contentLocale: 'en',
 			selectedGame: null,
-			game: null,
+			game: game ?? null,
 			lastResult: null,
 			audience: { count: 0 },
 		},
@@ -173,6 +183,12 @@ function fakeConnection() {
 			const view = { ...room.view, seq: room.seq + 1, players: players.map(player) };
 			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
 		},
+		/** A `state` with `game` running, or none. */
+		game(game: GameState | null) {
+			if (!room) throw new Error('Not in the room');
+			const view = { ...room.view, seq: room.seq + 1, game };
+			receive({ t: 'state', seq: room.seq + 1, cid: null, by: null, events: [], view });
+		},
 		/** Another member's walk, as the room passes it on. */
 		walk(id: string, walk: RoomWalk) {
 			receive({ t: 'walk', id, ...walk });
@@ -211,9 +227,11 @@ function fakeRooms() {
 	};
 }
 
+type Move = readonly ['move', string, Walk, number | undefined];
+
 type Call =
 	| readonly ['set', string, string, boolean]
-	| readonly ['move', string, Walk, number | undefined]
+	| Move
 	| readonly ['remove', string]
 	| readonly ['changeSeat'];
 
@@ -252,7 +270,7 @@ function fakePlaza(start: Walk = STANDING) {
 function setup() {
 	const clock = fakeClock();
 	const rooms = fakeRooms();
-	const plazaRoom = createPlazaRoom({ rooms, timers: clock.timers, now: clock.now });
+	const plazaRoom = createPlazaRoom({ rooms, timers: clock.timers, now: clock.now, games: GAMES });
 	const rosters: Roster[] = [];
 	plazaRoom.subscribe((roster) => rosters.push(roster));
 	/** The player gets into a room: its connection, still opening. */
@@ -654,6 +672,96 @@ describe('createPlazaRoom: a seat taken twice', () => {
 	});
 });
 
+describe('createPlazaRoom: a game’s table', () => {
+	const seatedAt = (seat: number): Walk => ({
+		kind: 'sitting',
+		at: { x: 0, z: 0 },
+		seat: { table: 'impostor', seat },
+	});
+
+	it('seats each bot playing a game in its seat at the game’s table, as the game starts', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		plaza.take();
+		room.game(IMPOSTOR);
+		const moves = plaza.take().filter((call): call is Move => call[0] === 'move');
+		expect(moves.map(([, id, walk]) => [id, walk])).toEqual([
+			['@bot:1', seatedAt(1)],
+			['@bot:2', seatedAt(3)],
+		]);
+		// Drawn there already, or walked there from close by: their walk began long ago.
+		for (const [, , , since] of moves) expect(since).toBeGreaterThan(3600);
+		expect(
+			plazaRoom.roster.filter(({ table }) => table === 'impostor').map(({ id }) => id),
+		).toEqual(['@bot:1', '@bot:2']);
+	});
+
+	it('places a bot first seen in a running game in its seat, and keeps it there', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
+		expect(plaza.take().filter(([kind, id]) => kind === 'move' && id === '@bot:1')).toEqual([
+			['move', '@bot:1', seatedAt(1), expect.any(Number)],
+		]);
+		room.receive({ t: 'presence', online: ['ana'] });
+		room.game(null);
+		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([]);
+	});
+
+	it('moves a bot to its new seat as the seats change', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
+		plaza.take();
+		room.members(['@bot:1', 'beto']);
+		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([
+			['move', '@bot:1', seatedAt(0), expect.any(Number)],
+		]);
+	});
+
+	it('keeps the player in their seat at the game’s table, whoever else sits there', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ game: IMPOSTOR }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		// Beto is second in the room, and the game seats him in the impostor table's seat 1.
+		plaza.report(sitting(OTHER_SEAT));
+		room.walk('ana', { pos: [1, 1], sit: { table: 'impostor', seat: 1 } });
+		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+
+	it('moves the player at the game’s table to no other seat, even one a member earlier holds', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ game: IMPOSTOR }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		// On the way to the seat the game gives Beto, he passes through Ana's.
+		plaza.report(sitting(SEAT));
+		room.walk('ana', { pos: [1, 1], sit: { table: 'impostor', seat: 0 } });
+		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+
+	it('moves the player out of another seat a member earlier sits in, game or not', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ game: IMPOSTOR }));
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plaza.report(sitting({ table: 'trivia', seat: 0 }));
+		room.walk('ana', { pos: [1, 1], sit: { table: 'trivia', seat: 0 } });
+		expect(plaza.take().filter(([kind]) => kind === 'changeSeat')).toHaveLength(1);
+	});
+});
+
 describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 	it('lists each member and the table they sit at, told only when that changes', () => {
 		const { enter, rosters } = setup();
@@ -962,5 +1070,57 @@ describe('createPlazaRoom: a seat taken twice, by a player in the 2D plaza', () 
 		const twentyOne = (seat: number): SeatRef => ({ table: 'twentyOne', seat });
 		expect(ana.room.sent).toEqual([flatSitWalk(twentyOne(0))]);
 		expect(beto.room.sent).toEqual([flatSitWalk(twentyOne(0)), flatSitWalk(twentyOne(1))]);
+	});
+});
+
+describe('createPlazaRoom: the 2D plaza at a game’s table', () => {
+	it('sits the player in their seat at the game’s table, whoever is drawn there', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		// The game seats Beto, second in the room, in seat 1, where Ana's walk still has her.
+		room.receive(welcome({ game: IMPOSTOR, walks: { ana: timed(flatSitWalk(impostor(1)), 0) } }));
+		plazaRoom.setFlat('impostor');
+		expect(room.sent).toEqual([flatSitWalk(impostor(1))]);
+	});
+
+	it('moves the player to their seat as a game starts at the table they sit at', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		room.receive(welcome());
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		room.game(IMPOSTOR);
+		clock.advance(WALK_INTERVAL_MS);
+		expect(room.sent).toEqual([flatSitWalk(impostor(0)), flatSitWalk(impostor(1))]);
+	});
+});
+
+describe('createPlazaRoom: the 2D plaza past a game’s seats', () => {
+	// Six play before Beto: the Impostor's table has a seat for each of them, and none for him.
+	const SIX = ['ana', 'cata', 'dani', 'eli', 'fede', 'gabi'];
+
+	it.each([
+		['seventh to play', [...SIX, 'beto']],
+		['watching after six who play', ['ana', 'beto', 'cata', 'dani', 'eli', 'fede', 'gabi']],
+	])('stands the player %s by the table, in no seat the game gives another', (_, players) => {
+		const { plazaRoom, enter, clock } = setup();
+		const room = enter();
+		const welcomed = welcome({ players, game: IMPOSTOR });
+		const view = {
+			...welcomed.view,
+			players: welcomed.view.players.map((member) =>
+				member.id === 'beto' && players[1] === 'beto'
+					? { ...member, role: 'spectator' as const }
+					: member,
+			),
+		};
+		room.receive({ ...welcomed, view });
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		// Ana sits in her seat, which a player with no seat must never take, nor yield to.
+		room.walk('ana', flatSitWalk(impostor(0)));
+		clock.advance(WALK_INTERVAL_MS);
+		const { x, z } = standPlace('impostor');
+		expect(room.sent).toEqual([{ pos: [x, z] }]);
 	});
 });

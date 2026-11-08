@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { seatPlaces } from './seatPlaces';
+import { createPlazaGrid } from './nav/walkable';
+import { distanceTo, REACH } from './reach';
+import { seatPlaces, standPlace } from './seatPlaces';
 import { TABLES } from './tables';
 
 // The client's entry loads this module without the plaza, so Three.js must never be among what it
@@ -13,6 +15,13 @@ describe('seatPlaces', () => {
 		for (const table of TABLES) {
 			expect(seatPlaces(table.id)).toEqual(table.seats.map(({ x, z }) => ({ x, z })));
 		}
+	});
+
+	it.each(TABLES)('stands one with no seat at $id on free ground, within reach of it', (table) => {
+		const place = standPlace(table.id);
+		expect(createPlazaGrid().isFree(place.x, place.z)).toBe(true);
+		expect(distanceTo(table.footprint, place.x, place.z)).toBeLessThan(REACH);
+		expect(standPlace(table.id)).toBe(place);
 	});
 
 	it('loads without Three.js', async () => {

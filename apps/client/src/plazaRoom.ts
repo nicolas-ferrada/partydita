@@ -1,17 +1,21 @@
 // The plaza follows the room the player is in: the room's members are drawn in it, moved by the
 // walks the room passes on, and the player's own walks go out to the room as the plaza tells them,
 // or, while the 2D plaza shows in its place, as that one seats them. A seat two members sit in is
-// kept by the one earlier in the room's order. The room is followed with no plaza drawn too, for
-// the 2D plaza's list of who's there, and for a plaza drawn later. A player the room put in its
-// audience isn't in it: their plaza is their own.
+// kept by the one earlier in the room's order, but at a game's table, where every screen seats each
+// member the same, the player keeps their own, and bots, which walk nowhere, are seated by every
+// screen. The room is followed with no plaza drawn too, for the 2D plaza's list of who's there, and
+// for a plaza drawn later. A player the room put in its audience isn't in it: their plaza is their
+// own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import type { Walk as RoomWalk, ServerMessage } from '@partydita/protocol';
-import { flatSit, flatStand } from './flatSeat';
-import { isMember } from './roomMembers';
+import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
+import { gameSeat } from './gameHost/seating';
+import type { GameRegistry } from './gameHost/registry';
+import { isMember, membersOf } from './roomMembers';
 import type { Rooms } from './rooms';
 import { rosterOf, sameRoster, type Roster } from './roster';
-import { seatOf, yieldsSeat } from './seats';
+import { sameSeat, seatOf, yieldsSeat } from './seats';
 import { createWalkSender } from './walkSender';
 import { fromRoomWalk, toRoomWalk } from './walkWire';
 
@@ -51,6 +55,8 @@ export interface PlazaRoomOptions {
 	readonly timers: Timers;
 	/** A clock in milliseconds that never goes back, such as `performance.now()`. */
 	readonly now: () => number;
+	/** The games this app has, at whose tables the members sit while one runs. */
+	readonly games: GameRegistry;
 }
 
 /** A member's latest walk, and when it began, on `now`'s clock. */
@@ -59,7 +65,27 @@ interface Seen {
 	readonly began: number;
 }
 
-export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): PlazaRoom {
+/** Whether `walk` already has the player where `next` would: in the same seat, or standing there. */
+function samePlace(walk: Walk | undefined, next: Walk): boolean {
+	if (walk?.kind === 'sitting' && next.kind === 'sitting') return sameSeat(walk.seat, next.seat);
+	return (
+		walk?.kind === 'standing' &&
+		next.kind === 'standing' &&
+		walk.at.x === next.at.x &&
+		walk.at.z === next.at.z
+	);
+}
+
+/** Where a bot is as it sits, which nothing reads once it's there. */
+const NOWHERE = { x: 0, z: 0 };
+
+/**
+ * When a bot began walking to its seat: so long ago that every screen draws it there already, or
+ * walks it there from close by.
+ */
+const LONG_AGO = Number.MIN_SAFE_INTEGER;
+
+export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions): PlazaRoom {
 	let connection: RoomConnection | undefined;
 	let unfollow: (() => void) | undefined;
 	// The room as it is, or as it last was while it opens again. None outside it, nor in its
@@ -149,6 +175,8 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 	const keepSeats = (): void => {
 		const seat = seatOf(mine);
 		if (!room || !seat || (!flat && (!plaza || reseating))) return;
+		// At a game's table, where each one is is the game's, by the rule every screen follows.
+		if (gameSeat(room.view, games, room.you)?.table === seat.table) return;
 		const order = room.view.players.map((player) => player.id);
 		if (!yieldsSeat(order, room.you, seat, (id) => seatOf(seen.get(id)?.walk))) return;
 		if (flat) {
@@ -162,14 +190,46 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 		}
 	};
 
+	/**
+	 * Puts the player where a game gives them at its table where the 2D plaza has them, in their seat
+	 * or standing by the table past its seats, as the 3D plaza would, and says whether a game does.
+	 */
+	const keepGameSeat = (): boolean => {
+		if (!flat?.table || !room) return false;
+		const own = gameSeat(room.view, games, room.you);
+		if (own?.table !== flat.table) return false;
+		// Past the table's seats, they stand by it, never in a seat the game gives another.
+		const next = flatSitIn(own) ?? flatStandBy(own.table);
+		if (!samePlace(mine, next)) place(next);
+		return true;
+	};
+
+	/** Seats the bots playing a game in their seats at its table, where nothing else would. */
+	const seatBots = (): void => {
+		if (!room) return;
+		for (const { id, bot } of membersOf(room)) {
+			const seat = bot ? gameSeat(room.view, games, id) : undefined;
+			const was = seen.get(id)?.walk;
+			if (!seat || (was?.kind === 'sitting' && sameSeat(was.seat, seat))) continue;
+			const walk: Seen = {
+				walk: { kind: 'sitting', at: was?.at ?? NOWHERE, seat },
+				began: LONG_AGO,
+			};
+			seen.set(id, walk);
+			if (drawn.has(id)) plaza?.moveMember(id, walk.walk, age(walk));
+		}
+	};
+
 	const see = (next: RoomSnapshot | undefined): void => {
 		if (next === room) return;
 		room = next;
 		// Members who left take their walks with them.
 		const here = new Set(next?.view.players.map((player) => player.id));
 		for (const id of seen.keys()) if (!here.has(id)) seen.delete(id);
+		seatBots();
 		tell();
 		draw();
+		keepGameSeat();
 		keepSeats();
 	};
 
@@ -279,6 +339,7 @@ export function createPlazaRoom({ rooms, timers, now }: PlazaRoomOptions): Plaza
 				if (stand) place(stand);
 				return;
 			}
+			if (keepGameSeat()) return;
 			// The seat the room has the player in, if it's at this table, as a plaza that lost its
 			// context there leaves them.
 			const sit = flatSit(table, held(), seat ?? seatOf(told));

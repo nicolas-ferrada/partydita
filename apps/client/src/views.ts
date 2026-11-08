@@ -1,6 +1,7 @@
 // What the player looks at: the plaza, or a table with the plaza shown as a strip above it or
 // hidden, and the moves between them, passed on to the plaza while one is drawn. No table opens
-// while something covers the plaza.
+// while something covers the plaza, but the one a game starts at, which the player sits at in
+// their seat there.
 import type { Plaza, TableId } from '@partydita/plaza';
 
 export type View =
@@ -22,6 +23,13 @@ export interface Views {
 	 * something covers the plaza.
 	 */
 	sit(table: TableId): void;
+	/**
+	 * As a game starts at `table`, or runs there as the player comes into its room, takes the player
+	 * there from wherever they look, whatever covers the plaza, to sit in `seat`, by its place among
+	 * the table's seats. At that table already, they move to it. A plaza the player hid at a table
+	 * stays hidden.
+	 */
+	seatAt(table: TableId, seat: number): void;
 	/** The screen's own action (Enter, or A with no control focused): sits at the table near. */
 	action(): void;
 	/** Back (Escape, B, or the button): from a table, to the plaza, the player standing up. */
@@ -39,9 +47,13 @@ const PLAZA: View = { kind: 'plaza' };
 
 /**
  * `covered` says whether something covers the plaza, such as a menu or the entry, which covers it
- * until the player has entered.
+ * until the player has entered. `seatFor` says the player's seat at a table where a game runs, by
+ * its place among the table's seats: elsewhere, they sit at a free one.
  */
-export function createViews(covered: () => boolean): Views {
+export function createViews(
+	covered: () => boolean,
+	seatFor: (table: TableId) => number | undefined = () => undefined,
+): Views {
 	let state: ViewState = { view: PLAZA, near: null };
 	let plaza: Plaza | undefined;
 	const runs = new Set<(state: ViewState) => void>();
@@ -55,7 +67,7 @@ export function createViews(covered: () => boolean): Views {
 	// to know what covers the plaza, nor count on a covered button being out of reach.
 	const sit = (table: TableId): void => {
 		if (state.view.kind !== 'plaza' || covered()) return;
-		plaza?.sitAt(table);
+		plaza?.sitAt(table, seatFor(table));
 		set({ view: { kind: 'table', table, plazaHidden: false } });
 	};
 
@@ -73,6 +85,14 @@ export function createViews(covered: () => boolean): Views {
 			return state;
 		},
 		sit,
+		seatAt(table, seat) {
+			const { view } = state;
+			plaza?.sitAt(table, seat);
+			if (view.kind === 'table' && view.table === table) return;
+			set({
+				view: { kind: 'table', table, plazaHidden: view.kind === 'table' && view.plazaHidden },
+			});
+		},
 		action() {
 			if (state.near !== null) sit(state.near);
 		},
@@ -95,7 +115,7 @@ export function createViews(covered: () => boolean): Views {
 			// A table opened while no plaza was drawn is sat at now.
 			const { view } = state;
 			if (view.kind === 'table') {
-				connected.sitAt(view.table);
+				connected.sitAt(view.table, seatFor(view.table));
 				if (view.plazaHidden) connected.stop();
 			}
 			const unwatch = connected.watchNearTable((near) => set({ near }));

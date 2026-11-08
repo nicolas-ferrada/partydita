@@ -1,0 +1,93 @@
+// What a game gets from the app while it runs: the room as far as the game needs it, its actions,
+// the server's clock, its texts and the plaza's strip over it. All of it is injected: a game looks
+// nothing up, and never sees the connection, the platform or the plaza itself.
+import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
+import type { Action } from '@partydita/protocol';
+import type { GameTexts, GameTranslate } from './texts';
+
+/** A seat at the game: one of the room's members who plays it. */
+export interface GameSeat {
+	readonly id: string;
+	/** Their name in this room. */
+	readonly name: string;
+	/** Their avatar key, or null for the initial. */
+	readonly avatar: string | null;
+	readonly bot: boolean;
+	/** Not connected now: their seat stays. */
+	readonly away: boolean;
+}
+
+/** The room as a game draws it: a snapshot, replaced whole by the next one, never changed. */
+export interface GameSnapshot {
+	/** The game's phase, in its own words, for its own reader. */
+	readonly phase: string;
+	/**
+	 * When the phase closes, on the server's clock, or null. The server closes it by itself: a
+	 * countdown only shows it.
+	 */
+	readonly deadline: number | null;
+	/** The room's `step`, which an action on this phase carries (`atStep`), so that a late one is refused. */
+	readonly step: number;
+	/** The game's public view, the same for everyone, in its own shape, for its own reader. */
+	readonly view: unknown;
+	/**
+	 * The player's private view, in the game's own shape, or null. Drawn only on this screen, and
+	 * only to this player.
+	 */
+	readonly private: unknown;
+	/** Who plays the game, in the room's order. */
+	readonly seats: readonly GameSeat[];
+	/** The player's own id. */
+	readonly you: string;
+	/** The player only watches the game, until it lets them in. */
+	readonly watching: boolean;
+	/**
+	 * Whether the room is live. While it opens again, the snapshot is the room as it last was, and
+	 * an action fails as offline. Coming back, a game sends again what the server may have lost
+	 * with the socket.
+	 */
+	readonly live: boolean;
+}
+
+/** A store's subscribe and the value now, as a Svelte component reads it with `fromStore`. */
+export interface Readable<Value> {
+	/** Calls `run` with the value now and on every change. Returns the function that stops it. */
+	subscribe(run: (value: Value) => void): () => void;
+	readonly state: Value;
+}
+
+/** What the plaza's strip over the game shows. */
+export interface StripState {
+	/**
+	 * Whether the strip shows over the game: not without the 3D plaza, nor with it hidden. Whatever
+	 * it shows, the game says in 2D too.
+	 */
+	readonly shown: boolean;
+	/**
+	 * Who the strip shows at the game's table, from its left to its right, by id: those in its seats,
+	 * so that the game can line its own players up under them. Empty while it doesn't show.
+	 */
+	readonly atTable: readonly string[];
+}
+
+/**
+ * The plaza's strip over the game, as narrow as the game needs it. The app draws it from the
+ * plaza; a game never imports the plaza or Three.js.
+ */
+export type GameStrip = Readable<StripState>;
+
+export interface GameContext<English extends GameTexts = GameTexts> {
+	/** The room as the game draws it, now and on every change. */
+	readonly room: Readable<GameSnapshot>;
+	/**
+	 * Sends one of the game's actions, with the `step` of the snapshot the player acted on, and
+	 * settles with how it went, never with a rejection. A refused one changed nothing; one that came
+	 * too late (`STALE_ERROR_CODES`) is ignored, with nothing to tell the player.
+	 */
+	act(action: Action<string>, options?: ActOptions): Promise<ActionOutcome>;
+	/** The server's clock, which every countdown runs on, never the device's. */
+	readonly clock: ServerClock;
+	/** The game's own texts, in the language on screen. */
+	readonly t: GameTranslate<English>;
+	readonly strip: GameStrip;
+}

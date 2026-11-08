@@ -1,21 +1,24 @@
-// The local player's visit to a table: sitting down at a free seat while the camera moves to the
-// strip's view of the table, moving to another when someone who keeps theirs sat there too, and
-// standing up while the camera moves back to the plaza view. Its parts are the crowd's and the
-// director's: this only says when.
+// The local player's visit to a table: sitting down at a free seat, or at the one they're given,
+// while the camera moves to the strip's view of the table, moving to another when someone who keeps
+// theirs sat there too, and standing up while the camera moves back to the plaza view. Its parts
+// are the crowd's and the director's: this only says when.
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
 import { stripView } from './camera/strip';
+import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
 export interface TableVisit {
 	/** The table the player sits at, or is on the way to, if any. */
 	readonly table: TableId | null;
 	/**
-	 * Walks the player to the best framed free seat at `table` and sits there, while the camera
-	 * moves to the strip's view of it.
+	 * Walks the player to `seat` at `table`, by its place among the table's seats, and sits there,
+	 * or past the table's seats, stands by the table. Left out, it's the best framed seat that no one
+	 * else holds. The camera moves to the strip's view of the table, and stays there when the player
+	 * is at the table already: given a seat, they move to it.
 	 */
-	sitAt(table: TableId): void;
+	sitAt(table: TableId, seat?: number): void;
 	/** Stands the player up where they are, while the camera moves back to the plaza view. */
 	standUp(): void;
 	/**
@@ -39,24 +42,34 @@ export function createTableVisit(
 	const strips = new Map(tables.map((table) => [table.id, stripView(table)]));
 	const taken = (seat: Seat): boolean =>
 		crowd.avatars.some((avatar) => avatar.id !== LOCAL_PLAYER && avatar.seat === seat);
+	/** Sits the player in `seat`, or with none, stands them by `table`. */
+	const take = (table: Table, seat: Seat | undefined): void => {
+		if (!seat) {
+			const { x, z } = standPlace(table.id);
+			crowd.walkTo(LOCAL_PLAYER, x, z);
+		} else if (crowd.find(LOCAL_PLAYER)?.seat !== seat) crowd.sit(LOCAL_PLAYER, seat);
+	};
 	/** Walks the player to the best framed seat at `table` that's free besides `leaving`. */
 	const sitFree = (table: Table, leaving: Seat | null): void => {
-		// The seats come best framed first.
-		const seat = table.seats.find((s) => s !== leaving && !taken(s));
-		// With every seat taken, the player stands by the table instead.
-		if (seat) crowd.sit(LOCAL_PLAYER, seat);
-		else crowd.walkTo(LOCAL_PLAYER, table.at.x, table.at.z);
+		// The seats come best framed first, and with every one taken, the player stands by the table.
+		const free = table.seats.find((s) => s !== leaving && !taken(s));
+		take(table, free);
 	};
 	let at: TableId | null = null;
 	return {
 		get table() {
 			return at;
 		},
-		sitAt(id) {
+		sitAt(id, seat) {
 			const table = tables.find((t) => t.id === id);
 			const strip = strips.get(id);
-			if (at === id || !table || !strip) return;
-			sitFree(table, null);
+			if (!table || !strip) return;
+			if (at === id) {
+				if (seat !== undefined) take(table, table.seats[seat]);
+				return;
+			}
+			if (seat === undefined) sitFree(table, null);
+			else take(table, table.seats[seat]);
 			at = id;
 			director.go(strip);
 		},

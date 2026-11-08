@@ -1,0 +1,71 @@
+import type { RoomSnapshot } from '@partydita/core';
+import type { PlayerRole, RoomPlayer } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { gameSnapshot } from './snapshot';
+
+const member = (id: string, role: PlayerRole = 'player'): RoomPlayer => ({
+	id,
+	name: id.toUpperCase(),
+	role,
+	platform: id.startsWith('@bot') ? 'bot' : 'web',
+	avatar: id === 'ana' ? 'preset:fox' : null,
+	level: 1,
+});
+
+function roomOf(you: string, players: readonly RoomPlayer[], online: readonly string[]) {
+	const room: RoomSnapshot = {
+		you,
+		seq: 8,
+		view: {
+			id: 'room-1',
+			code: 'KMRT',
+			seq: 8,
+			step: 5,
+			hostId: 'ana',
+			contentLocale: 'en',
+			players,
+			selectedGame: null,
+			game: { id: 'impostor', phase: 'vote', deadline: 60_000, view: { round: 2 } },
+			lastResult: null,
+			audience: { count: 0 },
+		},
+		private: { round: 2, role: 'civilian' },
+		online,
+	};
+	return room;
+}
+
+describe('gameSnapshot', () => {
+	it('gives the game its phase, deadline, views and step, and who plays it', () => {
+		const players = [member('ana'), member('zoe', 'spectator'), member('beto'), member('@bot:1')];
+		expect(gameSnapshot(roomOf('beto', players, ['ana', 'beto']), true)).toEqual({
+			phase: 'vote',
+			deadline: 60_000,
+			step: 5,
+			view: { round: 2 },
+			private: { round: 2, role: 'civilian' },
+			seats: [
+				{ id: 'ana', name: 'ANA', avatar: 'preset:fox', bot: false, away: false },
+				{ id: 'beto', name: 'BETO', avatar: null, bot: false, away: false },
+				{ id: '@bot:1', name: '@BOT:1', avatar: null, bot: true, away: false },
+			],
+			you: 'beto',
+			watching: false,
+			live: true,
+		});
+	});
+
+	it('says the player only watches, and an away member is away', () => {
+		const players = [member('ana'), member('zoe', 'spectator')];
+		const snapshot = gameSnapshot(roomOf('zoe', players, ['zoe']), false);
+		expect(snapshot).toMatchObject({ watching: true, live: false });
+		expect(snapshot?.seats).toEqual([
+			{ id: 'ana', name: 'ANA', avatar: 'preset:fox', bot: false, away: true },
+		]);
+	});
+
+	it('gives nothing in the lobby', () => {
+		const room = roomOf('ana', [member('ana')], ['ana']);
+		expect(gameSnapshot({ ...room, view: { ...room.view, game: null } }, true)).toBeUndefined();
+	});
+});

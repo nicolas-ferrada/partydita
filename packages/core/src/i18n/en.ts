@@ -437,6 +437,13 @@ export const en = {
 	'game.awards': 'Tonight’s Awards',
 	'game.unknown': 'a game',
 
+	// A game's screen at its table while its game loads, and when it couldn't, and the card that says
+	// a game running in the room isn't in this version of the app.
+	'game.loading': 'Loading the game…',
+	'game.loadFailed': 'Couldn’t load the game. Check your connection.',
+	'game.missing': 'This game isn’t in this version yet',
+	'game.missingBody': 'The room goes on, and you can play the next game.',
+
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} frames drawn',

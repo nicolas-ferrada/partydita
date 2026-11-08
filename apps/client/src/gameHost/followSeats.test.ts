@@ -1,0 +1,172 @@
+import type { RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
+import type { TableId } from '@partydita/plaza';
+import type { GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import type { RoomsState } from '../rooms';
+import type { View } from '../views';
+import { seatAtGames } from './followSeats';
+import type { GameRegistry } from './registry';
+
+const ROOM: RoomRef = { roomId: 'c4'.repeat(32), code: 'KMRT' };
+const GAMES: GameRegistry = { impostor: { load: () => new Promise(() => {}), table: 'impostor' } };
+const IMPOSTOR: GameState = { id: 'impostor', phase: 'role_reveal', deadline: null, view: {} };
+
+const member = (id: string, role: PlayerRole = 'player'): RoomPlayer => ({
+	id,
+	name: id,
+	role,
+	platform: 'web',
+	avatar: null,
+	level: 1,
+});
+
+interface RoomOptions {
+	readonly game?: GameState | null;
+	readonly players?: readonly RoomPlayer[];
+	readonly audience?: true;
+}
+
+/** Ana, Beto (the player) and Cata, with `game` running. */
+function roomWith({
+	game = IMPOSTOR,
+	players = [member('ana'), member('beto'), member('cata')],
+	audience,
+}: RoomOptions = {}): RoomSnapshot {
+	return {
+		you: 'beto',
+		seq: 1,
+		view: {
+			id: 'room-1',
+			code: ROOM.code,
+			seq: 1,
+			step: 1,
+			hostId: 'ana',
+			contentLocale: 'en',
+			players,
+			selectedGame: null,
+			game,
+			lastResult: null,
+			audience: { count: 0 },
+		},
+		private: null,
+		online: players.map(({ id }) => id),
+		...(audience ? { audience: { points: 0 } } : {}),
+	};
+}
+
+function setUp() {
+	let roomsState: RoomsState = { kind: 'none' };
+	const roomRuns = new Set<(state: RoomsState) => void>();
+	const rooms = {
+		subscribe(run: (state: RoomsState) => void) {
+			roomRuns.add(run);
+			run(roomsState);
+			return () => void roomRuns.delete(run);
+		},
+	};
+	const seated: string[] = [];
+	let view: View = { kind: 'plaza' };
+	const views = {
+		get state() {
+			return { view, near: null };
+		},
+		seatAt(table: TableId, seat: number) {
+			seated.push(`${table} ${seat}`);
+			view = { kind: 'table', table, plazaHidden: false };
+		},
+	};
+	seatAtGames(rooms, GAMES, views);
+	/** The player gets into the room: a stay the test moves from one state to the next. */
+	const enter = () => {
+		let state: RoomConnectionState = { phase: 'connecting' };
+		const runs = new Set<(state: RoomConnectionState) => void>();
+		const connection = {
+			subscribe(run: (state: RoomConnectionState) => void) {
+				runs.add(run);
+				run(state);
+				return () => void runs.delete(run);
+			},
+		} as RoomConnection;
+		roomsState = { kind: 'room', room: ROOM, way: 'code', connection };
+		for (const run of [...roomRuns]) run(roomsState);
+		const set = (next: RoomConnectionState): void => {
+			state = next;
+			for (const run of [...runs]) run(state);
+		};
+		return {
+			in: (room: RoomSnapshot) => set({ phase: 'in', room }),
+			reconnecting: (room: RoomSnapshot) => set({ phase: 'reconnecting', room }),
+			out: () => set({ phase: 'out', exit: { why: 'left' } }),
+		};
+	};
+	return {
+		seated,
+		enter,
+		/** The player goes back to the plaza. */
+		back: () => void (view = { kind: 'plaza' }),
+	};
+}
+
+describe('seatAtGames', () => {
+	it('seats the player in their seat at the game’s table as a game starts', () => {
+		const { seated, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		expect(seated).toEqual([]);
+		stay.in(roomWith());
+		expect(seated).toEqual(['impostor 1']);
+	});
+
+	it('seats the player as they come into a room where a game runs', () => {
+		const { seated, enter } = setUp();
+		enter().in(roomWith());
+		expect(seated).toEqual(['impostor 1']);
+	});
+
+	it('seats one who only watches in the seats after those who play', () => {
+		const { seated, enter } = setUp();
+		const players = [member('beto', 'spectator'), member('ana'), member('cata')];
+		enter().in(roomWith({ players }));
+		expect(seated).toEqual(['impostor 2']);
+	});
+
+	it('seats the player once, through the room’s changes and its reconnections', () => {
+		const { seated, enter, back } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		back();
+		stay.in(roomWith({ game: { ...IMPOSTOR, phase: 'clues' } }));
+		stay.reconnecting(roomWith());
+		stay.in(roomWith());
+		expect(seated).toEqual(['impostor 1']);
+	});
+
+	it('moves the player at the game’s table as their seat changes, and not elsewhere', () => {
+		const { seated, enter, back } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		stay.in(roomWith({ players: [member('beto'), member('cata')] }));
+		expect(seated).toEqual(['impostor 1', 'impostor 0']);
+		back();
+		stay.in(roomWith());
+		expect(seated).toEqual(['impostor 1', 'impostor 0']);
+	});
+
+	it('seats the player again as the next game starts, and as a stay starts again', () => {
+		const { seated, enter } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		stay.in(roomWith({ game: null }));
+		stay.in(roomWith());
+		stay.out();
+		stay.in(roomWith());
+		expect(seated).toEqual(['impostor 1', 'impostor 1', 'impostor 1']);
+	});
+
+	it('seats nobody for a game this app doesn’t have, nor in the room’s audience', () => {
+		const { seated, enter } = setUp();
+		enter().in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
+		enter().in(roomWith({ audience: true }));
+		expect(seated).toEqual([]);
+	});
+});

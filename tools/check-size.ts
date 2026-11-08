@@ -1,15 +1,27 @@
-// The size check: fails if the client's entry or its plaza is over its budget, listing every built
-// file's size.
-import { resolve } from 'node:path';
+// The size check: fails if the client's entry or its plaza is over its budget, or if a game loads
+// with the entry rather than as a chunk of its own, listing every built file's size.
+import { existsSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { ENTRY_BUDGET, PLAZA_BUDGET } from './size/budget.ts';
 import { readBuild } from './size/build.ts';
-import { PAGE, PLAZA } from './size/client.ts';
-import { entryFiles, lazyFiles } from './size/entry.ts';
+import { gameModule, PAGE, PLAZA } from './size/client.ts';
+import { entryFiles, gamesInEntry, lazyFiles } from './size/entry.ts';
 import { measure } from './size/measure.ts';
 import { formatTable, formatVerdict, judge, overBudget } from './size/report.ts';
 
+const root = resolve(import.meta.dirname, '..');
+// Every game in the workspace, by its folder.
+const games = existsSync(join(root, 'games'))
+	? readdirSync(join(root, 'games'), { withFileTypes: true })
+			.filter(
+				(entry) =>
+					entry.isDirectory() && existsSync(join(root, 'games', entry.name, 'package.json')),
+			)
+			.map((entry) => gameModule(entry.name))
+	: [];
+
 console.log('Building the client...');
-const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
+const { manifest, files } = readBuild(root);
 const entry = entryFiles(manifest, PAGE);
 const report = judge(
 	files.map(({ path, bytes }) => measure(path, bytes)),
@@ -30,8 +42,13 @@ const report = judge(
 );
 
 for (const line of formatTable(report)) console.log(line);
-const verdict = formatVerdict(report).join('\n');
-if (overBudget(report)) {
+const misplaced = gamesInEntry(manifest, PAGE, games);
+const verdict = [
+	...formatVerdict(report),
+	...misplaced,
+	`Games, each a chunk of its own outside the entry: ${games.length - misplaced.length} of ${games.length}.`,
+].join('\n');
+if (overBudget(report) || misplaced.length > 0) {
 	console.error(`\nThe size check failed.\n${verdict}`);
 	process.exitCode = 1;
 } else {

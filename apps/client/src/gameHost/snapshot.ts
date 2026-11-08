@@ -1,0 +1,29 @@
+// The room as a game draws it: the running game's phase, deadline and views, the step an action
+// on its phase carries, who plays it, and who the player is, from the room's snapshot.
+import type { RoomSnapshot } from '@partydita/core';
+import type { GameSnapshot } from '@partydita/game-kit';
+import { membersOf } from '../roomMembers';
+
+/**
+ * The game running in `room`, as the game draws it, or none in the lobby. `live` says whether the
+ * room is live, rather than as it last was while it opens again.
+ */
+export function gameSnapshot(room: RoomSnapshot, live: boolean): GameSnapshot | undefined {
+	const { game } = room.view;
+	if (!game) return undefined;
+	const members = membersOf(room);
+	return {
+		phase: game.phase,
+		deadline: game.deadline,
+		step: room.view.step,
+		view: game.view,
+		// The player's own, which only their screen ever has.
+		private: room.private,
+		seats: members
+			.filter(({ watching }) => !watching)
+			.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot, away })),
+		you: room.you,
+		watching: members.some(({ you, watching }) => you && watching),
+		live,
+	};
+}

@@ -1,12 +1,13 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
-// the room's panel needs and what follows the stay as it goes, the graphics setting, the views, the
-// menus, the maintenance screen's store and the controls that drive them, and mounts the first
-// screen. Error reports start before it all.
+// the room's panel needs and what follows the stay as it goes, the game running there, the graphics
+// setting, the views, the menus, the maintenance screen's store and the controls that drive them,
+// and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
+import type { TableId } from '@partydita/plaza';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
@@ -15,6 +16,10 @@ import App from './App.svelte';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
 import { checkStayOnForeground } from './foreground';
+import { seatAtGames } from './gameHost/followSeats';
+import { createGameHost } from './gameHost/host';
+import { GAMES } from './gameHost/registry';
+import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
 import { createMaintenance } from './maintenance';
@@ -26,6 +31,7 @@ import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomLinker } from './roomLinks';
+import { isMember } from './roomMembers';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
@@ -51,7 +57,7 @@ errorReports.setPlatform(platform.id);
 const linked = roomInAddress(window.location.search);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
-// For as long as the page lives. The room's reconnecting calls its check(), and a game's end will.
+// For as long as the page lives. The room's reconnecting and a game's end call its check().
 const version = createVersionWatch({
 	build: __BUILD_NUMBER__,
 	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
@@ -70,7 +76,7 @@ const session = createSession({
 // went reads the failure from start(). Until someone does, it isn't an unhandled one.
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
-const views = createViews(plazaCovered);
+const views = createViews(plazaCovered, gameSeatAt);
 const menu = createMenu();
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
@@ -159,7 +165,28 @@ const rooms = createRooms({
 });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
 // room. The 2D plaza lists them instead.
-const plazaRoom = createPlazaRoom({ rooms, timers: window, now: () => performance.now() });
+const plazaRoom = createPlazaRoom({
+	rooms,
+	timers: window,
+	now: () => performance.now(),
+	games: GAMES,
+});
+// The game running in the room, while it's one this app has: its module loads as it starts, and it
+// plays under the strip until it ends, when the version watch checks for a newer build. As it
+// starts, the player sits at its table, in their seat there.
+const host = createGameHost({
+	rooms,
+	registry: GAMES,
+	locale: () => i18n.locale,
+	timers: window,
+	onEnd: () => version.check(),
+	// Thrown apart, so that the error reports catch it as any uncaught error, and the room goes on.
+	report: (error) =>
+		queueMicrotask(() => {
+			throw error;
+		}),
+});
+seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, and no member's menu.
 rooms.subscribe((state) => {
@@ -194,6 +221,15 @@ const signInWith: WebSignIn['signInWith'] | undefined =
 	webSignIn &&
 	((provider, start = {}) =>
 		webSignIn.signInWith(provider, startWithRoom(start, addressedRoom(rooms.state))));
+
+// The player's seat at `table`, where a game this app has runs there and they're one of the room's
+// members, for a table they sit at by themselves. A declaration, as the one below.
+function gameSeatAt(table: TableId): number | undefined {
+	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
+	const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
+	const seat = room && gameSeat(room.view, GAMES, room.you);
+	return seat?.table === table ? seat.seat : undefined;
+}
 
 // Whether something covers the plaza, the entry until the player has entered included: no table
 // opens then, whatever asks for it. A declaration, so that the views above can take it: they call
@@ -267,6 +303,7 @@ mount(App, {
 		reconnecting,
 		leaving,
 		inRoom: { unfolded, members, invite, profile, lastRoom },
+		host,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
 	},
 });

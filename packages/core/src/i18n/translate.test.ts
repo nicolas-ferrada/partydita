@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { es } from './es';
-import { localeName, translator } from './translate';
+import { fillText, localeName, translator } from './translate';
 
 // The Spanish expectations are read from the Spanish dictionary, so Spanish text stays in it alone.
 describe('translator', () => {
@@ -30,6 +30,21 @@ describe('translator', () => {
 		expect(translator('en')('home.runningInOn', { platform: 'Discord' })).toBe(
 			'Running in Discord ({device})',
 		);
+	});
+});
+
+describe('fillText', () => {
+	const numbers = new Intl.NumberFormat('en');
+
+	it('fills in each parameter, a number the given way', () => {
+		expect(fillText('{who} has {points} points', { who: 'Ana', points: 1200 }, numbers)).toBe(
+			'Ana has 1,200 points',
+		);
+	});
+
+	it('leaves a parameter without a value as it is written', () => {
+		expect(fillText('{who} wins', undefined, numbers)).toBe('{who} wins');
+		expect(fillText('{who} wins', { other: 'x' }, numbers)).toBe('{who} wins');
 	});
 });
 

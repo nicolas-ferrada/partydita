@@ -14,8 +14,9 @@ import {
 } from './members';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
+import { distanceTo, REACH } from './reach';
 import { tableOf } from './tables';
-import { TABLES } from './tables';
+import { TABLES, type TableId } from './tables';
 import type { Place, Walk } from './walk';
 
 const DT = 1 / 60;
@@ -296,13 +297,28 @@ describe('createMembers', () => {
 		expect(distance(avatarOf('ana'), seat)).toBeLessThan(0.01);
 	});
 
-	it('stands a member where they are when told of a seat the plaza does not have', () => {
+	it('stands a member by the table when told of a seat past its seats', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		const table = tableOf('impostor');
+		placed('ana', EAST);
+		members.move('ana', {
+			kind: 'sitting',
+			at: EAST,
+			seat: { table: 'impostor', seat: table.seats.length },
+		});
+		run(10);
+		expect(avatarOf('ana').seat).toBeNull();
+		expect(distanceTo(table.footprint, avatarOf('ana').x, avatarOf('ana').z)).toBeLessThan(REACH);
+	});
+
+	it('stands a member where they are when told of a table the plaza does not have', () => {
 		const { members, placed, run, avatarOf } = setUp();
 		placed('ana', EAST);
 		members.move('ana', {
 			kind: 'sitting',
 			at: EAST,
-			seat: { table: 'impostor', seat: 99 },
+			// As a newer app's table may be.
+			seat: { table: 'stage' as TableId, seat: 0 },
 		});
 		run(1);
 		expect(avatarOf('ana').seat).toBeNull();

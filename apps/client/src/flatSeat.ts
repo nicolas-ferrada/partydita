@@ -3,7 +3,7 @@
 // seat's place, from the 3D plaza's own layout, so that the others' plazas draw them in the seat,
 // or hurry them there, rather than walk them from wherever they were last seen.
 import type { SeatRef, TableId, Walk } from '@partydita/plaza';
-import { seatPlaces } from '@partydita/plaza/seats';
+import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import { sameSeat } from './seats';
 
 /**
@@ -31,4 +31,21 @@ export function flatSit(
 export function flatStand(seat: SeatRef): Extract<Walk, { kind: 'standing' }> | undefined {
 	const at = seatPlaces(seat.table)[seat.seat];
 	return at && { kind: 'standing', at };
+}
+
+/**
+ * Sitting in `seat`, at its place, whoever else sits there, as in the seat a game gives the player.
+ * None past the table's seats, or at a table the plaza doesn't have.
+ */
+export function flatSitIn(seat: SeatRef): Extract<Walk, { kind: 'sitting' }> | undefined {
+	const at = seatPlaces(seat.table)[seat.seat];
+	return at && { kind: 'sitting', at, seat };
+}
+
+/**
+ * Standing by `table` with no seat there, as past the seats a game gives: where every plaza, 3D or
+ * 2D, stands one with no seat there.
+ */
+export function flatStandBy(table: TableId): Extract<Walk, { kind: 'standing' }> {
+	return { kind: 'standing', at: standPlace(table) };
 }

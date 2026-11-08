@@ -21,7 +21,15 @@ export {
 } from './i18n/locale';
 export type { MessageKey, Messages } from './i18n/messages';
 export { saveLocale, savedLocale } from './i18n/preference';
-export { localeName, translator, type Translate, type TranslateArgs } from './i18n/translate';
+export {
+	fillText,
+	localeName,
+	translator,
+	type TextArgs,
+	type TextParams,
+	type Translate,
+	type TranslateArgs,
+} from './i18n/translate';
 export {
 	identityStorage,
 	type Authorization,

@@ -25,7 +25,9 @@
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. While the server is in maintenance, its screen covers everything.
+	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
+	// a card under the room's panel says when the app doesn't have the game. While the server is in
+	// maintenance, its screen covers everything.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -37,6 +39,9 @@
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
 	import { hasEntry, showsEntry } from './entry';
+	import GameScreen from './gameHost/GameScreen.svelte';
+	import type { GameHost } from './gameHost/host';
+	import MissingGame from './gameHost/MissingGame.svelte';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -93,6 +98,7 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		host,
 		openPage,
 	}: {
 		platform: Platform;
@@ -145,6 +151,8 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** The game running in the room, mounted under the strip while it's one this app has. */
+		host: GameHost;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
 	} = $props();
@@ -300,6 +308,17 @@
 	const panelTable = $derived.by(() => {
 		if (view.kind === 'table') lastTable = view.table;
 		return lastTable;
+	});
+	const hostState = $derived(fromStore(host));
+	const hosted = $derived(hostState.current);
+	// The table of the game this app has running, where its screen takes the table panel's place.
+	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
+	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+
+	// The strip over the game, while it shows: the game lines its players up with it.
+	$effect(() => {
+		const strip = view.kind === 'table' && view.table === gameTable && !plazaHidden && shown;
+		host.showStrip(strip && plaza.kind === 'drawn' ? plaza.plaza.seatsFromLeft(view.table) : null);
 	});
 
 	/**
@@ -521,6 +540,9 @@
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
 			/>
+			{#if hosted.kind === 'missing'}
+				<MissingGame {i18n} />
+			{/if}
 		{:else if roomsNow.kind !== 'waiting'}
 			<JoinRoom
 				{i18n}
@@ -600,7 +622,18 @@
 	{@attach inertWhile(!atTable || covered || asking)}
 	{@attach giveUpFocus(!atTable)}
 >
-	{#if panelTable}
+	<GameScreen
+		{i18n}
+		{host}
+		state={hosted}
+		shown={gameShown}
+		canHide={shown}
+		{plazaHidden}
+		tooSlow={tooSlowAtTable}
+		onBack={views.back}
+		onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+	/>
+	{#if panelTable && !gameShown}
 		<TablePanel
 			table={panelTable}
 			{i18n}
