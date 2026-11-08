@@ -71,6 +71,18 @@ export function impostorOptionsOf(room: RoomSnapshot): ImpostorOptions | undefin
 	}
 }
 
+/** Whether the room holds the Impostor with every option `change` names as it names it. */
+export function holdsImpostor(
+	room: RoomSnapshot | undefined,
+	change: Partial<ImpostorOptions>,
+): boolean {
+	const held = room && impostorOptionsOf(room);
+	return (
+		held !== undefined &&
+		Object.entries(change).every(([key, value]) => held[key as keyof ImpostorOptions] === value)
+	);
+}
+
 /**
  * Picks the Impostor with `change` over the options the room holds, or over the defaults while it
  * holds none. Null when an option is out of the range the server takes.

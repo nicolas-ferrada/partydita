@@ -15,7 +15,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { createLobbyRequests, refusalOf, type LobbyState } from './lobbyRequests';
-import { changeImpostor, IMPOSTOR } from './tableLobby';
+import { changeImpostor, holdsImpostor, IMPOSTOR } from './tableLobby';
 
 type Ask = 'options' | 'locale' | 'bots' | 'start';
 
@@ -71,6 +71,69 @@ function setUp() {
 	};
 }
 
+/** The Impostor's options as a room might hold them, defaults filled in. */
+const HELD: ImpostorOptions = {
+	category: 'mix',
+	region: '',
+	rounds: 0,
+	laps: 0,
+	turnSec: 0,
+	discussionSec: 60,
+	voteSec: 30,
+	timeScale: 1,
+	hideWord: 'auto',
+	gamer: false,
+};
+
+/**
+ * A room holding the Impostor with `held`, which takes each pick once the test says so: its next
+ * view holds the options as sent, before the answer, as the room's `state` comes before its
+ * outcome.
+ */
+function impostorRoom(held: ImpostorOptions = HELD) {
+	const roomView: RoomView = {
+		id: 'room-8c1f2e',
+		code: 'QX7P',
+		seq: 7,
+		step: 0,
+		hostId: SOL,
+		contentLocale: 'es',
+		players: [],
+		selectedGame: { id: IMPOSTOR, options: held },
+		game: null,
+		lastResult: null,
+		audience: { count: 0 },
+	};
+	let room: RoomSnapshot = { you: SOL, seq: 7, view: roomView, private: null, online: [SOL] };
+	const sent: Action<string>[] = [];
+	const takes: (() => void)[] = [];
+	const requests = createLobbyRequests<Ask>((action) => {
+		sent.push(action);
+		return new Promise((resolve) =>
+			takes.push(() => {
+				const { options } = action.payload as { readonly options: ImpostorOptions };
+				room = {
+					...room,
+					view: { ...room.view, selectedGame: { id: IMPOSTOR, options: { ...HELD, ...options } } },
+				};
+				resolve(DONE);
+			}),
+		);
+	});
+	return {
+		requests,
+		sent,
+		room: () => room,
+		/** The room takes the oldest pick still waiting, and the requests take its answer in. */
+		async take() {
+			const next = takes.shift();
+			if (!next) throw new Error('No pick waits for the room');
+			next();
+			await settle();
+		},
+	};
+}
+
 describe('a lobby’s requests', () => {
 	it('send each ask to the room, and say what’s on its way until it’s answered', async () => {
 		const { requests, sent, answer } = setUp();
@@ -82,69 +145,55 @@ describe('a lobby’s requests', () => {
 	});
 
 	it('send a quick run of asks one at a time, in order, each over the room the one before left', async () => {
-		const held: ImpostorOptions = {
-			category: 'mix',
-			region: '',
-			rounds: 0,
-			laps: 0,
-			turnSec: 0,
-			discussionSec: 60,
-			voteSec: 30,
-			timeScale: 1,
-			hideWord: 'auto',
-			gamer: false,
-		};
-		const roomView: RoomView = {
-			id: 'room-8c1f2e',
-			code: 'QX7P',
-			seq: 7,
-			step: 0,
-			hostId: SOL,
-			contentLocale: 'es',
-			players: [],
-			selectedGame: { id: IMPOSTOR, options: held },
-			game: null,
-			lastResult: null,
-			audience: { count: 0 },
-		};
-		let room: RoomSnapshot = { you: SOL, seq: 7, view: roomView, private: null, online: [SOL] };
-		const sent: Action<string>[] = [];
-		const takes: (() => void)[] = [];
-		// The room takes each pick: its next view holds the options as sent, before the answer.
-		const requests = createLobbyRequests<Ask>((action) => {
-			sent.push(action);
-			return new Promise((resolve) =>
-				takes.push(() => {
-					const { options } = action.payload as { readonly options: ImpostorOptions };
-					room = {
-						...room,
-						view: {
-							...room.view,
-							selectedGame: { id: IMPOSTOR, options: { ...held, ...options } },
-						},
-					};
-					resolve(DONE);
-				}),
-			);
-		});
-
-		requests.send('options', () => changeImpostor(room, { category: 'animals' }));
-		requests.send('options', () => changeImpostor(room, { region: 'AR' }));
+		const { requests, sent, take, room } = impostorRoom();
+		requests.send('options', () => changeImpostor(room(), { category: 'animals' }));
+		requests.send('options', () => changeImpostor(room(), { region: 'AR' }));
 		// The second waits for the first's answer.
 		expect(sent).toHaveLength(1);
 		expect(requests.state.waiting).toEqual(['options', 'options']);
 
-		takes.shift()?.();
-		await settle();
+		await take();
 		expect(sent).toHaveLength(2);
 		expect(sent[1]?.payload).toEqual({
 			gameId: IMPOSTOR,
-			options: { ...held, category: 'animals', region: 'AR' },
+			options: { ...HELD, category: 'animals', region: 'AR' },
 		});
 
-		takes.shift()?.();
+		await take();
+		expect(room().view.selectedGame?.options).toEqual({
+			...HELD,
+			category: 'animals',
+			region: 'AR',
+		});
+		expect(requests.state.waiting).toEqual([]);
+	});
+
+	it('let the last pick win, even one back to what the room held before the others', async () => {
+		const { requests, take, room } = impostorRoom({ ...HELD, rounds: 2 });
+		const pick = (rounds: number) =>
+			requests.pick(
+				'options',
+				() => holdsImpostor(room(), { rounds }),
+				() => changeImpostor(room(), { rounds }),
+			);
+		// Quick is held: Long, then Quick again before the room answers.
+		pick(5);
+		pick(2);
+		await take();
+		await take();
+		expect(room().view.selectedGame?.options).toEqual({ ...HELD, rounds: 2 });
+		expect(requests.state.waiting).toEqual([]);
+	});
+
+	it('send nothing for a pick the room already holds, while nothing is on its way', async () => {
+		const { requests, sent, room } = impostorRoom({ ...HELD, rounds: 2 });
+		requests.pick(
+			'options',
+			() => holdsImpostor(room(), { rounds: 2 }),
+			() => changeImpostor(room(), { rounds: 2 }),
+		);
 		await settle();
-		expect(room.view.selectedGame?.options).toEqual({ ...held, category: 'animals', region: 'AR' });
+		expect(sent).toEqual([]);
 		expect(requests.state.waiting).toEqual([]);
 	});
 

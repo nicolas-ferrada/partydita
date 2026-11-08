@@ -74,6 +74,12 @@ export interface LobbyRequests<Ask extends string> {
 	 * What the lobby said of an earlier ask goes.
 	 */
 	send(ask: Ask, build: () => Action<string> | null): void;
+	/**
+	 * Sends a choice as `send` does, unless the room already holds it, as `holds` says, and nothing
+	 * is on its way: one on its way may change what the room holds by the time this one's turn
+	 * comes, and the last pick must win.
+	 */
+	pick(ask: Ask, holds: () => boolean, build: () => Action<string> | null): void;
 	/** Sends again, with the same id, the last ask, which got no answer. */
 	retry(): void;
 }
@@ -130,6 +136,16 @@ export function createLobbyRequests<Ask extends string>(
 		void goOn();
 	};
 
+	const send = (ask: Ask, build: () => Action<string> | null): void => {
+		enqueue({
+			ask,
+			go: () => {
+				const action = build();
+				return action && act(action);
+			},
+		});
+	};
+
 	return {
 		subscribe(run) {
 			// Its own entry, so that subscribing the same function twice ends only one of them.
@@ -143,14 +159,10 @@ export function createLobbyRequests<Ask extends string>(
 		get state() {
 			return state;
 		},
-		send(ask, build) {
-			enqueue({
-				ask,
-				go: () => {
-					const action = build();
-					return action && act(action);
-				},
-			});
+		send,
+		pick(ask, holds, build) {
+			if (queue.length === 0 && holds()) return;
+			send(ask, build);
 		},
 		retry() {
 			if (again === undefined || state.note?.kind !== 'unanswered') return;

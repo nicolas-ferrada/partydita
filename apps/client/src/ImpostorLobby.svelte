@@ -16,6 +16,7 @@
 		removeBot,
 		setRoomLocale,
 		startGame,
+		type ContentLocale,
 		type ImpostorOptions,
 	} from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
@@ -46,7 +47,13 @@
 	import { createLobbyRequests } from './lobbyRequests';
 	import MemberFace from './MemberFace.svelte';
 	import { tagsOf } from './roomMembers';
-	import { changeImpostor, IMPOSTOR, impostorOptionsOf, lobbyOf } from './tableLobby';
+	import {
+		changeImpostor,
+		holdsImpostor,
+		IMPOSTOR,
+		impostorOptionsOf,
+		lobbyOf,
+	} from './tableLobby';
 
 	let {
 		i18n,
@@ -106,7 +113,19 @@
 	};
 
 	const change = (option: Partial<ImpostorOptions>): void => {
-		requests.send('options', () => changeImpostor(latest(), option));
+		requests.pick(
+			'options',
+			() => holdsImpostor(latest(), option),
+			() => changeImpostor(latest(), option),
+		);
+	};
+
+	const changeLocale = (locale: ContentLocale): void => {
+		requests.pick(
+			'locale',
+			() => latest()?.view.contentLocale === locale,
+			() => setRoomLocale(locale),
+		);
 	};
 
 	const start = (): void => {
@@ -252,7 +271,7 @@
 					current={locale}
 					name={localeName}
 					lang={(choice) => choice}
-					onpick={(choice) => requests.send('locale', () => setRoomLocale(choice))}
+					onpick={changeLocale}
 				/>
 				<ChoiceGroup
 					label={i18n.t('impostor.category')}

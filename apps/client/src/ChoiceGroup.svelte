@@ -1,6 +1,7 @@
 <script lang="ts" generics="Value extends string | number | boolean">
 	// A labeled row of choices, each a finger-sized pill, with the one the room holds pressed. A press
-	// on another asks for it, and the room decides: the pressed one moves only once the room says so.
+	// asks for its choice, the pressed one's too, since a pick still on its way may change what the
+	// room holds. The room decides: the pressed one moves only once the room says so.
 	// Buttons rather than a list box, since a gamepad's d-pad reaches each one, and the choices wrap
 	// onto as many lines as they need.
 
@@ -23,7 +24,7 @@
 		detail?: ((value: Value) => string) | undefined;
 		/** The language a choice's name is in, where it isn't the page's. */
 		lang?: ((value: Value) => string) | undefined;
-		/** Asks for another choice: the one pressed isn't asked for again. */
+		/** Asks for a choice: whoever asks leaves out one the room holds with nothing on its way. */
 		onpick: (value: Value) => void;
 	} = $props();
 
@@ -38,9 +39,7 @@
 				type="button"
 				aria-pressed={choice === current}
 				lang={lang?.(choice)}
-				onclick={() => {
-					if (choice !== current) onpick(choice);
-				}}
+				onclick={() => onpick(choice)}
 			>
 				<span class="name">{name(choice)}</span>
 				{#if detail}

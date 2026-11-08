@@ -1,7 +1,7 @@
 import type { RoomSnapshot } from '@partydita/core';
 import type { ImpostorOptions, RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { changeImpostor, IMPOSTOR, impostorOptionsOf, lobbyOf } from './tableLobby';
+import { changeImpostor, holdsImpostor, IMPOSTOR, impostorOptionsOf, lobbyOf } from './tableLobby';
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
@@ -127,6 +127,20 @@ describe('the Impostor’s options', () => {
 	it('are none when they’re off the API’s shape', () => {
 		const broken = view({ selectedGame: { id: IMPOSTOR, options: { category: 3 } } });
 		expect(impostorOptionsOf(snapshot(LUNA, broken))).toBeUndefined();
+	});
+});
+
+describe('whether the room holds a change already', () => {
+	it('is so when it holds the Impostor with every option the change names', () => {
+		expect(holdsImpostor(snapshot(SOL), { rounds: 0, category: 'mix' })).toBe(true);
+		expect(holdsImpostor(snapshot(SOL), { rounds: 2 })).toBe(false);
+		expect(holdsImpostor(snapshot(SOL), { rounds: 0, category: 'animals' })).toBe(false);
+	});
+
+	it('isn’t so while it holds another game, or none', () => {
+		const quiz = view({ selectedGame: { id: 'quiz', options: {} } });
+		expect(holdsImpostor(snapshot(SOL, quiz), { rounds: 0 })).toBe(false);
+		expect(holdsImpostor(undefined, { rounds: 0 })).toBe(false);
 	});
 });
 
