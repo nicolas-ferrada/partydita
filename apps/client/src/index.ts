@@ -32,6 +32,7 @@ import { keepLastRoom } from './lastRoom';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { afterPaintIdle } from './paint';
+import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
@@ -91,10 +92,10 @@ const account = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
-// menu, from their row. It starts unfolded on every screen, however short: the plaza view keeps the
-// player below it.
+// menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
+// as the screen turns.
 const unfolded = createMenu();
-unfolded.setOpen(true);
+foldForShape(window, unfolded);
 const members = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.

@@ -37,7 +37,7 @@ function roomOf(you: string, players: readonly RoomPlayer[], online: readonly st
 }
 
 describe('gameSnapshot', () => {
-	it('gives the game its phase, deadline, views and step, and who plays it', () => {
+	it('gives the game its phase, deadline, views and step, who plays it and who hosts', () => {
 		const players = [member('ana'), member('zoe', 'spectator'), member('beto'), member('@bot:1')];
 		expect(gameSnapshot(roomOf('beto', players, ['ana', 'beto']), true)).toEqual({
 			phase: 'vote',
@@ -51,6 +51,7 @@ describe('gameSnapshot', () => {
 				{ id: '@bot:1', name: '@BOT:1', avatar: null, bot: true, away: false },
 			],
 			you: 'beto',
+			host: 'ana',
 			watching: false,
 			live: true,
 		});

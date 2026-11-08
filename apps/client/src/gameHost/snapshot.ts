@@ -1,5 +1,5 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
-// on its phase carries, who plays it, and who the player is, from the room's snapshot.
+// on its phase carries, who plays it, who the player is and who hosts, from the room's snapshot.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
 import { membersOf } from '../roomMembers';
@@ -23,6 +23,7 @@ export function gameSnapshot(room: RoomSnapshot, live: boolean): GameSnapshot | 
 			.filter(({ watching }) => !watching)
 			.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot, away })),
 		you: room.you,
+		host: room.view.hostId,
 		watching: members.some(({ you, watching }) => you && watching),
 		live,
 	};

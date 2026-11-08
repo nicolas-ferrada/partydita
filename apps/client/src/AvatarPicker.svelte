@@ -135,7 +135,13 @@
 			onkeydown={moveFocus}
 		/>
 		<span class="picture">
-			<Avatar {i18n} id={playerId} {nickname} avatar={option.key} size={44} />
+			<Avatar
+				id={playerId}
+				{nickname}
+				avatar={option.key}
+				size={44}
+				label={i18n.t('avatar.label', { name: nickname })}
+			/>
 		</span>
 		<span class={captioned ? 'caption' : 'hidden'}>{name(option)}</span>
 	</label>

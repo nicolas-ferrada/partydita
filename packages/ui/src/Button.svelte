@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A button for what a screen offers: a finger-sized pill, filled for the main choice, outlined
 	// for a lesser one and red for one that can't be undone, ringed when the keyboard or a gamepad
-	// reaches it.
+	// reaches it, and dimmed while it can't be pressed.
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -10,6 +10,7 @@
 		quiet = false,
 		big = false,
 		danger = false,
+		disabled = false,
 		describedby,
 	}: {
 		onclick: () => void;
@@ -20,12 +21,23 @@
 		big?: boolean;
 		/** A choice that can't be undone, such as deleting an account: filled in red. */
 		danger?: boolean;
+		/**
+		 * Can't be pressed now, as while the room opens again: dimmed, and out of the keyboard's and a
+		 * gamepad's reach.
+		 */
+		disabled?: boolean;
 		/** The id of a text that says more about the choice, such as what pressing it confirms. */
 		describedby?: string;
 	} = $props();
 </script>
 
-<button type="button" class={{ quiet, big, danger }} aria-describedby={describedby} {onclick}>
+<button
+	type="button"
+	class={{ quiet, big, danger }}
+	aria-describedby={describedby}
+	{disabled}
+	{onclick}
+>
 	{@render children()}
 </button>
 
@@ -66,21 +78,26 @@
 	}
 
 	@media (hover: hover) {
-		button:hover {
+		button:hover:not(:disabled) {
 			background: #6a4bd6;
 		}
 
-		button.quiet:hover {
+		button.quiet:hover:not(:disabled) {
 			background: rgb(127 127 127 / 20%);
 		}
 
-		button.danger:hover {
+		button.danger:hover:not(:disabled) {
 			background: #c93a30;
 		}
 	}
 
-	button:active {
+	button:active:not(:disabled) {
 		transform: scale(0.97);
+	}
+
+	button:disabled {
+		cursor: default;
+		opacity: 0.5;
 	}
 
 	button:focus {
