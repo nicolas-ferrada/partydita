@@ -46,7 +46,7 @@ It is what each platform offers. Any capability can come back as "unavailable", 
     - `503 maintenance` shows the maintenance screen over everything. The step that met it hands it its retry (`report`, on the store the client creates), and "Try again", or A and Enter, runs each such step again, once per press. The screen stays while they run, and goes unless one meets it again.
     - Any `too_many_*`, an endpoint's own included, asks the player to wait a moment, where the action was.
     - No connection, and an unexpected failure (`internal`, another generic code, a code the app doesn't know, or an answer off the API's shape), each say so where the action was, with "Try again".
-    - Nothing calls the server again by itself, ever: no timer and no loop. The exceptions are the session's renewal after a generic `401`, above, the Activity's sign-in asking for a second code when Discord refused the first, below, and the web sign-in's start renewing a session it says no longer works, below.
+    - Nothing calls the server again by itself, ever: no timer and no loop. The exceptions are the session's renewal after a generic `401`, above, the Activity's sign-in asking for a second code when Discord refused the first, below, the web sign-in's start renewing a session it says no longer works, below, and the room connection opening its room again (§ 3.5).
   - **The entry screen** shows where the platform has one and there's no session, under the screen's bar and its notices, over the plaza, which loads behind it and holds still. A session kept on the device counts from the first screen: the plaza shows at once, the renewal runs behind it, and the entry comes back only once the session is forgotten, the player standing up first if they sat at a table.
     - The nickname comes already written, one of the client's suggestions (`apps/client/src/nicknames.ts`), in the language on screen until the player types. The field says and keeps the nickname's limit (`NICKNAME_MAX_LENGTH`).
     - Above it, the consent (`Consent.svelte`, for every screen that asks for the terms): what Partydita stores, the terms and the privacy policy in the language on screen (`/terms?lang=…` and `/privacy?lang=…`, on the page's own origin, each in a new tab, or outside the app where the platform opens them, below), and that accepting confirms the player is 14 or older and accepts both.
@@ -122,7 +122,7 @@ A game declares:
   - A field that may be missing (`?`) and one that may be null (`| null`) stay apart in the types.
 - **Calls:** each endpoint is a function that describes one call to it (`ApiRequest`): its method and path, whether it sends the session, its body, the parser of what a success answers, and the error codes it answers besides the generic ones. Nothing in protocol sends it: the API client does.
 - **Error codes:** each endpoint's are a string union, so a code it never answers doesn't type-check as one. A code arrives as a string, since the server may send one the app doesn't know, and `isErrorCode` narrows it to an endpoint's.
-- **The room's socket:** JSON messages both ways, read and written in protocol, sent and received by the room connection.
+- **The room's socket:** JSON messages both ways, read and written in protocol, sent and received by the room connection (§ 3.5).
   - `readServerMessage` reads a frame's text whole, and throws the same `ProtocolError` when it isn't JSON or a message is off-shape. A message of a type the app doesn't know reads as `null`, to ignore, never as a failure, since the server may add types at any time.
   - What a game owns, its public and private views, its options and its events' data, is kept as it came, for the game to check.
   - The room's own events are read one at a time (`readRoomEvent`), so an off-shape one can be skipped while the view, which is the truth, still applies.
@@ -184,6 +184,31 @@ The 3D plaza, behind one function and the handle it returns:
   On automatic, a plaza that draws on the CPU starts on the low tier (§ 5). Nothing about the renderer is logged.
 - **`stats()`:** the frames drawn since it was created, and in the last second, the screen's refresh rate as measured, and the tier and the pixel ratio it draws at. The canvas also carries the tier as `data-tier`, for the CSP check and a tester looking at the page.
 - **`dispose()`:** stops it, removes its canvas and frees every GPU resource it holds. All of a plaza's state lives in that plaza, so one created afterwards starts the same.
+
+### 3.5 The room connection (in `core`)
+
+A player's stay in a room lives in one connection (`createRoomConnection`), which starts opening the room as it's created. The client gives it the room (a `RoomRef`, from creating one, finding one by its code or the Activity's), the session, where the player plays (`RoomPlatform`), and what core can't reach by itself: the socket's opener, which puts the page's `wss:` (or `ws:`) origin before the socket's path, the timers, a clock that never goes back, and randomness. Tests drive all of them with fakes.
+
+- **Opening:** it asks for a ticket, renewing the session first when its `exp` is near (§ 3.1), and opens the room's socket with the ticket and the platform. Getting the ticket, the socket opening and its first message each get `OPENING_STEP_MS`, and a step past it is a failed try.
+  - The first message is a `welcome`, and the player is in. At the door of a room where someone streams, it's `live` instead: the player comes in by sending `join`, once they said yes.
+- **Where it stands,** a store the screens read as `$state.raw`, replaced whole on each change: opening (`connecting`), at the door (`door`), in the room with the room as it is (`in`), opening again with the room as it last was (`reconnecting`), or out and why (`out`).
+- **The room** as the screens draw it: the view and its `seq`, the player's private view, who is online, and the audience's and a stream screen's parts.
+  - A `welcome` replaces it whole. A `state` applies when its `seq` is newer. One that skips a `seq` still applies, since its view is the truth, and a `hello` asks for a fresh `welcome`, once until it comes. A message off the API's shape asks for one too, and is left out.
+  - Where each other member is in the plaza (`walks`), by id: the `welcome`'s, then each `walk` as it comes. A member who goes is dropped. It's kept apart from the store, since walks come several times a second, and each would make every screen that reads the room draw again.
+  - Every message goes to whoever listens (`onMessage`), in order, once the connection took it in: the plaza takes the walks from there, and the games their events.
+- **Sending:** `send` sends a message in the room or at its door, and `walk` the player's walk in the room's shape (`buildWalk`). How often walks go out is the caller's (`WALK_INTERVAL_MS`). After a `welcome`, the room has no walk of the player's until the next one goes out.
+- **Staying connected:**
+  - A heartbeat every `HEARTBEAT_INTERVAL_MS`, and any message within `HEARTBEAT_ANSWER_MS` answers it. With none, the socket is dead: it's let go, and the room opens again. A wait whose timer fired late (`LATE_TIMER_MS`), as after the device slept, beats once more before deciding, since an answer may still be waiting to be read.
+  - The client tells it when the app comes back to the foreground (`checkNow`): it beats at once and asks for a fresh `welcome`, and while it waits to open the room again, it tries at once.
+  - A socket that closes, goes dead or doesn't open opens the room again by itself, with a new ticket each time, after `RECONNECT_BACKOFF`'s wait: its first one, doubling with each failed try up to its most, plus a random part. A `welcome` starts it over.
+  - After every few failed tries in a row (`RESOLVE_AFTER_FAILURES`), a try first asks whether the room's code still finds it. No room, or another one, means the room is gone. Anything else says nothing, and the try goes on.
+- **The end of a stay** (`out`), after which nothing opens the room again but `retry`, as "Play here" or "Try again" will:
+  - the player leaves (`leave`): `room.leave` goes out, and the socket closes normally. While it's opening, the room isn't told;
+  - a close, or an `err` without an action's id before it, says not to come back by itself (`CLOSE_CODES`, `SOCKET_ERROR_CODES`), with its reason. A room closed as expired is gone, and the server's maintenance shows the maintenance screen;
+  - the room is gone;
+  - there's no session for the ticket, or it turned out dead;
+  - a ticket the server refuses in a way a timer mustn't try again, shown as any failed call is (`describeFailure`): too many tickets waits for the player, maintenance shows its screen, and anything else is unexpected. No connection, a server error and an answer off the API's shape try again with the backoff.
+- **Privacy:** it logs nothing, and no state it tells holds the ticket. What a refused socket throws, which can hold its address and so the ticket, goes no further.
 
 ## 4. Loading
 
