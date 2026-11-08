@@ -20,6 +20,7 @@ import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
+import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
@@ -157,6 +158,7 @@ mount(App, {
 		plazaLoader: browserLoader({
 			window,
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
+			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
 		}),
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1',

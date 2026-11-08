@@ -13,8 +13,13 @@ interface ImportMetaEnv {
 	readonly VITE_SITE_ORIGIN?: string;
 	/** 1 shows a readout of how the plaza draws, for a manual test: the test build sets it. */
 	readonly VITE_PLAZA_READOUT?: string;
-	/** How many local walkers stroll the plaza, for checking its budget by hand: the test build's 30. */
+	/** How many local walkers stroll the plaza, for checking its budget by hand. */
 	readonly VITE_PLAZA_TEST_WALKERS?: string;
+	/**
+	 * How many members the plaza walks itself as if a room passed their walks on, for checking the
+	 * room's members by hand.
+	 */
+	readonly VITE_PLAZA_TEST_MEMBERS?: string;
 	/** The error tracker project's public key. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_KEY?: string;
 	/** The error tracker project's number. Without it, no error is reported. */

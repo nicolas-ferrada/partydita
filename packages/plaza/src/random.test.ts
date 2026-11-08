@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { between, createRandom, pick } from './random';
+import { between, createRandom, pick, seedFrom } from './random';
+
+describe('seedFrom', () => {
+	it('gives the same text the same seed, and other texts others', () => {
+		expect(seedFrom('test-1')).toBe(seedFrom('test-1'));
+		expect(seedFrom('test-1')).not.toBe(seedFrom('test-2'));
+		expect(seedFrom('')).not.toBe(seedFrom('a'));
+	});
+
+	it('gives a whole number that fits a seed', () => {
+		for (const text of ['', 'a', 'ñandú', '5b0f3c2e-8d1a-4c6b-9e7f-1a2b3c4d5e6f']) {
+			const seed = seedFrom(text);
+			expect(Number.isInteger(seed)).toBe(true);
+			expect(seed).toBeGreaterThanOrEqual(0);
+			expect(seed).toBeLessThan(2 ** 32);
+		}
+	});
+});
 
 describe('createRandom', () => {
 	it('gives the same sequence for the same seed', () => {

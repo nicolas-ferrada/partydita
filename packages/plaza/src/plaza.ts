@@ -1,9 +1,10 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
-// player's walking, the loop that draws it and the quality it draws at, the watch on its WebGL
-// context, and freeing all of it again.
+// player's walking and the walk it tells, the room's members and their names, the loop that draws
+// it and the quality it draws at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import * as THREE from 'three';
-import { buildAvatars, LOCAL_PLAYER } from './avatars/avatars';
+import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
+import { NAME_HEIGHT } from './avatars/body';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { createClock } from './clock';
@@ -12,10 +13,12 @@ import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
+import { createLabels } from './labels';
 import { loadLateTextures } from './lateTextures';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { buildMarker } from './marker';
+import { createMembers, type PlazaMember } from './members';
 import { createOutline } from './outline';
 import { CAP_FPS, createPacer } from './pace';
 import type { QualitySetting } from './quality/ladder';
@@ -30,8 +33,11 @@ import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './softwa
 import { TABLES, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
 import { createTableVisit } from './tableVisit';
+import { createTestRoom } from './testRoom';
 import { thickFor } from './thickness';
+import type { Walk } from './walk';
 import { createWalking } from './walking';
+import { createWalkReport } from './walkReport';
 import { buildWorld } from './world';
 
 export interface PlazaOptions {
@@ -45,6 +51,11 @@ export interface PlazaOptions {
 	readonly reducedMotion?: boolean;
 	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
 	readonly walkers?: number;
+	/**
+	 * The names of members the plaza adds and walks itself, as if a room passed their walks on, to
+	 * check the room's members by hand. None when left out.
+	 */
+	readonly testMembers?: readonly string[];
 	/**
 	 * The kind of device it runs on: a strip is capped at 30 fps on a phone and at 60 on a
 	 * computer, and the quality starts on the device's first tier, unless it draws on the CPU. A
@@ -93,6 +104,39 @@ export interface Plaza {
 	sitAt(table: TableId): void;
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
 	standUp(): void;
+	/**
+	 * Walks the player, sitting at a table or on the way to a seat there, to another seat there that
+	 * no member holds, or with none free, to stand by the table: for when a member who keeps the
+	 * seat sat there too. `onWalk` tells the new seat.
+	 */
+	changeSeat(): void;
+	/**
+	 * Calls `listener` with the player's walk now, and then with each change of where they go: a
+	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest;
+	 * sitting at a seat, which the plaza picks free of members; and standing up. Each carries where
+	 * the player is. While steered, it also tells the walk again at least once a second, with where
+	 * they are then. It tells every change: how often it goes anywhere is the caller's.
+	 */
+	onWalk(listener: (walk: Walk) => void): () => void;
+	/**
+	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, and
+	 * whether they're away, which dims them and holds them still where they were, until a walk that
+	 * came meanwhile is played once they're back. Their look comes from their id, so the same player
+	 * looks the same on every screen. A new member shows once placed, by their first walk, or at the
+	 * plaza's entrance on the next frame drawn without one.
+	 */
+	setMember(id: string, member: PlazaMember): void;
+	/**
+	 * Moves member `id` as `walk` says, from wherever they're drawn: along the plaza's paths, or
+	 * steered on at walking pace until the next walk, or to their seat, which the plaza draws as the
+	 * walk says, even one someone else holds. Far from it, they walk there quickly, and very far,
+	 * they appear there. `since` says how long ago the walk began, in seconds, when that's known: a
+	 * member placed for the first time with a walk that began long ago appears where it ends. A
+	 * member not in the plaza is left alone.
+	 */
+	moveMember(id: string, walk: Walk, since?: number): void;
+	/** Takes member `id` out of the plaza: they shrink away where they are. */
+	removeMember(id: string): void;
 	/**
 	 * Calls `listener` with the table the player stands next to, or null, now and whenever that
 	 * changes. Returns the function that stops it.
@@ -155,6 +199,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const canvas = renderer.domElement;
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
+	let removeLabels: (() => void) | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -170,6 +215,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const free = (): void => {
 		disposed = true;
 		stopWalking?.();
+		removeLabels?.();
 		// Before the context is let go below, which the watch would take for a loss.
 		stopWatching();
 		lost.clear();
@@ -247,6 +293,32 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			walks: () => walkingOn && visit.table === null,
 		});
 		stopWalking = walking.dispose;
+		const walks = createListeners<Walk>();
+		const report = createWalkReport(avatars.crowd, LOCAL_PLAYER, TABLES, walks.emit);
+		const members = createMembers({
+			avatars,
+			grid: avatars.grid,
+			tables: TABLES,
+			entrance: PLAYER_START,
+			now: () => performance.now() / 1000,
+		});
+		const testRoom = options.testMembers?.length
+			? createTestRoom({
+					members,
+					names: options.testMembers,
+					tables: TABLES,
+					taken: (seat) => avatars.crowd.avatars.some((a) => a.seat === seat),
+				})
+			: null;
+		// Only the members drawn have their name shown, over wherever they are.
+		const labels = createLabels(host, (show) =>
+			members.each(({ avatar, name, away }) => {
+				const a = avatars.crowd.find(avatar);
+				if (a && avatars.drawn(avatar))
+					show(avatar, name, away, a.x, a.height.value + NAME_HEIGHT, a.z);
+			}),
+		);
+		removeLabels = labels.dispose;
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
@@ -306,9 +378,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const draw = (now: number): void => {
 			const { dt, time } = clock.tick(now);
 			walking.update();
+			// The members' walks are played before the crowd moves, and the player's told after.
+			testRoom?.step(dt);
+			members.step(dt);
 			for (const ticker of tickers) ticker(dt, time);
+			report.update(dt);
 			aim();
 			renderer.render(scene, camera);
+			labels.update(camera, width, height);
 			meter.record(now);
 		};
 		/**
@@ -329,8 +406,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		resize();
 		aim();
 		// Compiled before the first frame, so the lights are set up before the first shadow pass:
-		// otherwise three.js compiles the shadow programs twice.
-		renderer.compile(scene, camera);
+		// otherwise three.js compiles the shadow programs twice. Every avatar part is shown for it,
+		// so that a member who comes wearing one nobody wore yet stalls no frame.
+		avatars.whileAllShown(() => renderer.compile(scene, camera));
 		draw(performance.now());
 		await nextFrame();
 
@@ -364,7 +442,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			// While uploading them may stall a frame or two anyway, the programs of the other tiers
 			// are compiled, in the background where the browser can.
 			if (warmsOtherTiers(software))
-				tiers.warm(() => void renderer.compileAsync(scene, camera).catch(() => {}));
+				tiers.warm(() =>
+					avatars.whileAllShown(() => void renderer.compileAsync(scene, camera).catch(() => {})),
+				);
 			quality.settle();
 		});
 
@@ -395,6 +475,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			sitAt: (table) => visit.sitAt(table),
 			standUp: () => visit.standUp(),
+			changeSeat: () => visit.changeSeat(),
+			onWalk: (listener) => {
+				listener(report.now());
+				return walks.add(listener);
+			},
+			setMember: (id, member) => members.set(id, member),
+			moveMember: (id, walk, since) => members.move(id, walk, since),
+			removeMember: (id) => members.remove(id),
 			watchNearTable: (listener) => {
 				listener(near);
 				return nearTable.add(listener);
@@ -428,6 +516,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				nearTable.clear();
 				tableTaps.clear();
 				tooSlow.clear();
+				walks.clear();
 				free();
 			},
 		};

@@ -5,6 +5,7 @@ import { PLAYER } from './avatars/design';
 import { createDirector, type View } from './camera/director';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
+import { tableNear } from './reach';
 import { TABLES, tableOf } from './tables';
 import { createTableVisit } from './tableVisit';
 
@@ -99,6 +100,56 @@ describe('createTableVisit', () => {
 		visit.sitAt('impostor');
 		run(10);
 		expect(player?.seat).toBe(next);
+	});
+
+	it('moves the player to another free seat when someone sits in theirs too', () => {
+		const [best, next, third] = tableOf('impostor').seats;
+		const { crowd, director, visit, run, player } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			playerAt(-4, 0),
+			playerAt(-3, 1),
+		]);
+		visit.sitAt('impostor');
+		run(10);
+		expect(player?.seat).toBe(best);
+		// Two members come: one takes the next seat, the other the player's.
+		if (next) crowd.sit(2, next);
+		if (best) crowd.sit(1, best);
+		visit.changeSeat();
+		run(10);
+		expect(player?.seat).toBe(third);
+		expect(player?.sit.value).toBeCloseTo(1, 2);
+		expect(visit.table).toBe('impostor');
+		expect(director.view).not.toBe(plazaView);
+	});
+
+	it('stands the player by the table when no other seat is free', () => {
+		const trivia = tableOf('trivia');
+		const others = trivia.seats.map((_, i) => playerAt(1 + i, 0));
+		const { crowd, visit, run, player } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			...others,
+		]);
+		visit.sitAt('trivia');
+		run(10);
+		const mine = player?.seat;
+		// A member in each other seat, and one more in the player's.
+		let member = 1;
+		for (const seat of trivia.seats) if (seat !== mine) crowd.sit(member++, seat);
+		if (mine) crowd.sit(member, mine);
+		visit.changeSeat();
+		run(10);
+		expect(player?.seat).toBeNull();
+		expect(player?.sit.value).toBeCloseTo(0, 2);
+		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
+	});
+
+	it('changes no seat when the player sits nowhere', () => {
+		const { visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.changeSeat();
+		run(1);
+		expect(player?.seat).toBeNull();
+		expect(player?.x).toBe(PLAYER_START.x);
 	});
 
 	it('does nothing to stand up from when the player sits nowhere', () => {

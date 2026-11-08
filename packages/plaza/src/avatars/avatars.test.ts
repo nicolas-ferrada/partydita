@@ -5,7 +5,23 @@ import { createPlazaGrid } from '../nav/walkable';
 import { createOutline } from '../outline';
 import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
-import { PLAYER } from './design';
+import { designFor, PLAYER } from './design';
+
+/** The body's instanced mesh: the first part of all. */
+const bodyOf = (parent: THREE.Object3D): THREE.InstancedMesh | undefined => {
+	let body: THREE.InstancedMesh | undefined;
+	parent.traverse((o) => {
+		if (!body && o instanceof THREE.InstancedMesh) body = o;
+	});
+	return body;
+};
+
+/** The matrix of the `i`th body drawn. */
+const matrixOf = (parent: THREE.Object3D, i: number): THREE.Matrix4 => {
+	const m = new THREE.Matrix4();
+	bodyOf(parent)?.getMatrixAt(i, m);
+	return m;
+};
 
 function build(walkers: number, reducedMotion: boolean, parent = new THREE.Group()) {
 	const tickers: Ticker[] = [];
@@ -66,6 +82,70 @@ describe('buildAvatars', () => {
 		camera.fov = 30;
 		avatars.frame(camera, 270);
 		expect(avatars.detail).toBe('near');
+	});
+
+	it("draws the room's members after the player and before the walkers, the first as allowed", () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(5, false, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		run(1);
+		avatars.drawAtMost(2);
+		expect(avatars.drawn(LOCAL_PLAYER)).toBe(true);
+		expect(avatars.drawn(member)).toBe(true);
+		const walkers = avatars.crowd.avatars.filter((a) => a.wanders);
+		expect(walkers).toHaveLength(5);
+		for (const w of walkers) expect(avatars.drawn(w.id)).toBe(false);
+		// The second body drawn is the member's.
+		const at = new THREE.Vector3().setFromMatrixPosition(matrixOf(parent, 1));
+		expect(at.x).toBeCloseTo(6, 1);
+		expect(at.z).toBeCloseTo(-1, 1);
+	});
+
+	it('grows a member in as they appear and shrinks them away as they leave, with no jump', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		const sizes: number[] = [];
+		const size = new THREE.Vector3();
+		const measure = (seconds: number): void => {
+			for (let t = 0; t < seconds; t += 1 / 30) {
+				run(1 / 30);
+				if (avatars.crowd.find(member)) sizes.push(size.setFromMatrixScale(matrixOf(parent, 1)).x);
+			}
+		};
+		measure(1);
+		const full = sizes.at(-1) ?? 0;
+		expect(sizes[0]).toBeLessThan(full / 2);
+		avatars.leave(member);
+		expect(avatars.drawn(member)).toBe(false);
+		measure(1);
+		expect(avatars.crowd.find(member)).toBeUndefined();
+		for (let i = 1; i < sizes.length; i++)
+			expect(Math.abs((sizes[i] ?? 0) - (sizes[i - 1] ?? 0))).toBeLessThan(full * 0.5);
+	});
+
+	it('shows and takes members out at once when the player asked for less motion', () => {
+		const { avatars, run } = build(0, true);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		avatars.leave(member);
+		run(1 / 30);
+		expect(avatars.crowd.find(member)).toBeUndefined();
+	});
+
+	it('dims a member who is away, and brings them back', () => {
+		const parent = new THREE.Group();
+		const { avatars } = build(0, false, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		const body = bodyOf(parent);
+		const color = new THREE.Color();
+		avatars.dim(member, true);
+		expect(body?.getColorAt(1, color).r).toBeLessThan(0.5);
+		expect(body?.getColorAt(0, color).r).toBe(1);
+		avatars.dim(member, false);
+		expect(body?.getColorAt(1, color).r).toBe(1);
 	});
 
 	it('always draws the local player, however few avatars it may draw', () => {

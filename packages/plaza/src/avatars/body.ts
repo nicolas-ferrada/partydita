@@ -1,5 +1,5 @@
 // The avatar's body as numbers: the outline its round body is turned from, and its size in the
-// plaza, which both its meshes and the choice of their detail read.
+// plaza, which its meshes, the choice of their detail and the name over it read.
 
 /** The body's outline, as (radius, height) pairs from its bottom to its top, in its own units. */
 export const BODY_PROFILE: readonly (readonly [number, number])[] = [
@@ -20,3 +20,9 @@ export const SCALE = 1.3;
 
 /** The body's widest radius in the plaza, in metres. */
 export const BODY_RADIUS = Math.max(...BODY_PROFILE.map(([r]) => r)) * SCALE;
+
+/**
+ * How high over an avatar's feet its name hangs, in metres: clear of the tallest of the hats, a top
+ * hat, whose crown stands about 1.27 m up.
+ */
+export const NAME_HEIGHT = 1.4;

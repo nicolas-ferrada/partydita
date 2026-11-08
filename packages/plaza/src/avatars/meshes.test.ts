@@ -4,20 +4,41 @@ import { createMaterials } from '../kit/materials';
 import { createOutline } from '../outline';
 import { createRandom } from '../random';
 import { MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
-import { createAvatarMeshes } from './meshes';
+import { createAvatarMeshes, type Appearance } from './meshes';
 import { PARTS } from './parts';
 import { restPose } from './pose';
 
 const kit = () => ({ materials: createMaterials(), outline: createOutline() });
 const crowd = (walkers: number): Design[] => [PLAYER, ...walkerDesigns(walkers, createRandom(5))];
-const instanced = (group: THREE.Group): THREE.InstancedMesh[] =>
-	group.children.filter((c): c is THREE.InstancedMesh => c instanceof THREE.InstancedMesh);
+const shown = (designs: readonly Design[], dimmed = false): Appearance[] =>
+	designs.map((design) => ({ design, dimmed }));
+const instanced = (group: THREE.Object3D): THREE.InstancedMesh[] => {
+	const found: THREE.InstancedMesh[] = [];
+	group.traverse((o) => {
+		if (o instanceof THREE.InstancedMesh) found.push(o);
+	});
+	return found;
+};
+/** The meshes and hulls the renderer would draw: those under nothing hidden. */
+const drawn = (group: THREE.Object3D): THREE.InstancedMesh[] => {
+	const found: THREE.InstancedMesh[] = [];
+	group.traverseVisible((o) => {
+		if (o instanceof THREE.InstancedMesh) found.push(o);
+	});
+	return found;
+};
+/** The meshes built with these designs assigned. */
+function meshesFor(designs: readonly Design[]) {
+	const meshes = createAvatarMeshes(kit(), 'far');
+	meshes.assign(shown(designs));
+	return meshes;
+}
 
 describe('createAvatarMeshes', () => {
 	it('draws each part as one instanced mesh, and its hull, however many avatars wear it', () => {
-		const some = createAvatarMeshes(kit(), crowd(30), 'far');
-		const more = createAvatarMeshes(kit(), crowd(60), 'far');
-		// Between them, the 30 wear every part: the 60 add instances, not meshes.
+		const some = meshesFor(crowd(30));
+		const more = meshesFor(crowd(60));
+		// Every part is there, worn or not: the 60 add instances, not meshes.
 		const parts = PARTS.length;
 		const hulls = PARTS.filter((p) => p.outline).length;
 		expect(instanced(some.group)).toHaveLength(parts + hulls);
@@ -28,44 +49,66 @@ describe('createAvatarMeshes', () => {
 
 	it('gives a part only to the avatars that wear it', () => {
 		const designs = crowd(30);
-		const meshes = createAvatarMeshes(kit(), designs, 'far');
+		const meshes = meshesFor(designs);
 		const bows = designs.filter((d) => d.accessory === 'bow').length;
 		const counts = instanced(meshes.group).map((m) => m.count);
 		expect(counts).toContain(bows);
 		expect(counts).toContain(designs.length * 2);
 	});
 
+	it('hides a part nobody wears, which then costs no draw, and shows it while compiling', () => {
+		const meshes = meshesFor([PLAYER]);
+		const worn = PARTS.filter((p) => p.wornBy(PLAYER)).length;
+		const wornHulls = PARTS.filter((p) => p.wornBy(PLAYER) && p.outline).length;
+		expect(drawn(meshes.group)).toHaveLength(worn + wornHulls);
+		let compiled = 0;
+		meshes.whileAllShown(() => (compiled = drawn(meshes.group).length));
+		expect(compiled).toBe(instanced(meshes.group).length);
+		expect(drawn(meshes.group)).toHaveLength(worn + wornHulls);
+	});
+
 	it('shows each avatar the mouth of its mood', () => {
 		const designs = crowd(12);
-		const meshes = createAvatarMeshes(kit(), designs, 'far');
+		const meshes = meshesFor(designs);
 		const mouth = instanced(meshes.group).find(
 			(m) => m.geometry.hasAttribute('iVariant') && !m.geometry.hasAttribute('iCol0'),
 		);
-		const picks = Array.from(mouth?.geometry.getAttribute('iVariant').array ?? []);
+		const picks = Array.from(mouth?.geometry.getAttribute('iVariant').array ?? []).slice(
+			0,
+			designs.length,
+		);
 		expect(picks).toEqual(designs.map((d) => MOUTHS.indexOf(mouthOf(d.mood))));
 	});
 
-	it('places each avatar where its pose says', () => {
-		const meshes = createAvatarMeshes(kit(), crowd(2), 'far');
+	it('places each avatar where its pose says, at the size it says', () => {
+		const meshes = meshesFor(crowd(2));
 		const poses = [restPose(), restPose(), restPose()];
 		poses.forEach((p, i) => {
 			p.x = i * 2;
 			p.z = -i;
 		});
+		const [, , third] = poses;
+		if (third) third.scale = 0.5;
 		meshes.update(poses);
 		const body = instanced(meshes.group)[0];
 		const at = new THREE.Matrix4();
 		const where = new THREE.Vector3();
+		const size = new THREE.Vector3();
 		for (let i = 0; i < 3; i++) {
 			body?.getMatrixAt(i, at);
 			where.setFromMatrixPosition(at);
 			expect(where.x).toBeCloseTo(i * 2);
 			expect(where.z).toBeCloseTo(-i);
 		}
+		const scaleOf = (i: number): number => {
+			body?.getMatrixAt(i, at);
+			return size.setFromMatrixScale(at).x;
+		};
+		expect(scaleOf(2) / scaleOf(0)).toBeCloseTo(0.5, 2);
 	});
 
 	it('swaps to the other set of parts with every instance where it was', () => {
-		const meshes = createAvatarMeshes(kit(), crowd(30), 'far');
+		const meshes = meshesFor(crowd(30));
 		const poses = crowd(30).map((_, i) => ({ ...restPose(), x: i * 0.3, facing: i }));
 		meshes.update(poses);
 		const [body, hull] = instanced(meshes.group);
@@ -80,9 +123,24 @@ describe('createAvatarMeshes', () => {
 		expect(body?.geometry.hasAttribute('iCol0')).toBe(true);
 	});
 
+	it('builds a part nobody wears in the other set only once someone comes wearing it', () => {
+		const meshes = meshesFor([PLAYER]);
+		const hatted: Design = { ...PLAYER, accessory: 'tophat' };
+		// Each part's mesh comes first in its own holder, in the parts' order.
+		const holder = meshes.group.children[PARTS.findIndex((p) => p.key === 'tophat')];
+		const [hat] = holder ? instanced(holder) : [];
+		const far = hat?.geometry;
+		meshes.setDetail('near');
+		expect(hat?.geometry).toBe(far);
+		meshes.assign(shown([PLAYER, hatted]));
+		expect(hat?.geometry).not.toBe(far);
+		const near = hat?.geometry.getAttribute('position').count ?? 0;
+		expect(near).toBeGreaterThan(far?.getAttribute('position').count ?? 0);
+	});
+
 	it('draws the first avatars only, each part and its hull, and all of them again', () => {
 		const designs = crowd(30);
-		const meshes = createAvatarMeshes(kit(), designs, 'far');
+		const meshes = meshesFor(designs);
 		const poses = designs.map((_, i) => ({ ...restPose(), x: i * 0.3 }));
 		meshes.update(poses);
 		const all = instanced(meshes.group).map((m) => m.count);
@@ -104,5 +162,57 @@ describe('createAvatarMeshes', () => {
 		expect(body?.count).toBe(1);
 		meshes.drawFirst(Number.POSITIVE_INFINITY);
 		expect(instanced(meshes.group).map((m) => m.count)).toEqual(all);
+	});
+
+	it('gives the instances out again as avatars come and go, keeping the draws it limits to', () => {
+		const designs = crowd(3);
+		const meshes = createAvatarMeshes(kit(), 'far');
+		meshes.drawFirst(2);
+		meshes.assign(shown(designs));
+		const [body] = instanced(meshes.group);
+		expect(body?.count).toBe(2);
+		meshes.assign(shown(designs.slice(0, 1)));
+		expect(body?.count).toBe(1);
+		// The same objects all along, as the quality's switches keep them.
+		expect(instanced(meshes.group)[0]).toBe(body);
+	});
+
+	it('grows to hold more avatars than it first had room for, with every mesh kept', () => {
+		const meshes = meshesFor(crowd(3));
+		const before = instanced(meshes.group);
+		const [body, hull] = before;
+		const designs = crowd(40);
+		meshes.assign(shown(designs));
+		expect(instanced(meshes.group)).toEqual(before);
+		expect(body?.count).toBe(41);
+		expect(hull?.count).toBe(41);
+		expect(hull?.instanceMatrix).toBe(body?.instanceMatrix);
+		expect(hull?.geometry).toBe(body?.geometry);
+		const poses = designs.map((_, i) => ({ ...restPose(), x: i * 0.25 }));
+		meshes.update(poses);
+		const at = new THREE.Matrix4();
+		body?.getMatrixAt(40, at);
+		expect(new THREE.Vector3().setFromMatrixPosition(at).x).toBeCloseTo(40 * 0.25);
+	});
+
+	it("dims an away avatar's every part, and only its", () => {
+		const designs = [PLAYER, PLAYER, PLAYER];
+		const meshes = createAvatarMeshes(kit(), 'far');
+		meshes.assign(designs.map((design, i) => ({ design, dimmed: i === 1 })));
+		const color = new THREE.Color();
+		const brightness = (mesh: THREE.InstancedMesh, avatar: number): number => {
+			mesh.getColorAt(avatar * (mesh.count / designs.length), color);
+			return color.r;
+		};
+		const worn = drawn(meshes.group).filter((m) => m.instanceColor);
+		expect(worn).toHaveLength(PARTS.filter((p) => p.wornBy(PLAYER)).length);
+		for (const mesh of worn) {
+			expect(brightness(mesh, 0)).toBe(1);
+			expect(brightness(mesh, 1)).toBeLessThan(0.5);
+			expect(brightness(mesh, 2)).toBe(1);
+		}
+		// Back, it's as bright as the others.
+		meshes.assign(shown(designs));
+		for (const mesh of worn) expect(brightness(mesh, 1)).toBe(1);
 	});
 });

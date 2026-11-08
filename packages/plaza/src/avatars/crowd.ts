@@ -34,7 +34,9 @@ const BRAKE = 4;
  */
 const SEARCHES_PER_FRAME = 2;
 /** Two standing avatars closer than this, in metres, ease apart. */
-const PERSONAL_SPACE = 0.71;
+export const PERSONAL_SPACE = 0.71;
+/** A turn, in radians, that spreads the multiples of it evenly around the circle. */
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 /** A walker that has barely moved for this long gives up on its goal, in seconds. */
 const STUCK = 1.5;
 /** How long a walker idles between strolls, in seconds. */
@@ -60,14 +62,25 @@ export interface Member {
 	readonly wanders: boolean;
 	/** How fast it walks, in metres per second, and how fast its legs cycle at that pace. */
 	readonly gait: { readonly speed: number; readonly cadence: number };
+	/**
+	 * Whether it steps aside for whoever stands too close even while it stands still, as the room's
+	 * members do: where the room says one stands still holds a step away, and two told to stand on
+	 * one spot would otherwise stay one inside the other.
+	 */
+	readonly yields?: boolean;
 }
 
 /** An avatar's state, which only the crowd changes. */
 export interface Avatar {
+	/** Its id in the crowd, which it keeps for as long as it's there. */
+	readonly id: number;
 	readonly design: Design;
 	readonly wanders: boolean;
+	readonly yields: boolean;
 	readonly cruise: number;
 	readonly cadence: number;
+	/** How many times its usual pace it walks at: more than 1 while it catches up. */
+	pace: number;
 	x: number;
 	z: number;
 	readonly height: Blend;
@@ -120,7 +133,29 @@ export interface CrowdOptions {
 }
 
 export interface Crowd {
+	/** Every avatar, in the order they came: those it was created with first. */
 	readonly avatars: readonly AvatarView[];
+	/** The avatar of `id`, if it's in the crowd. */
+	find(id: number): AvatarView | undefined;
+	/** Adds an avatar standing where `member` says, and returns it. */
+	add(member: Member): AvatarView;
+	/** Takes avatar `id` out of the crowd. */
+	remove(id: number): void;
+	/**
+	 * Puts avatar `id` at (x, z) at once, standing still, or seated at `seat` when given, as one who
+	 * appears there rather than walks: whatever it was doing stops, and nothing eases.
+	 */
+	place(id: number, x: number, z: number, seat?: Seat): void;
+	/**
+	 * Walks avatar `id` at `pace` times its usual pace, to catch up, until it arrives where it's
+	 * going or its pace is set again. Its speed eases to the new pace, and its stride keeps up.
+	 */
+	setPace(id: number, pace: number): void;
+	/**
+	 * Where avatar `id` comes to rest if nothing moves it again: the end of its path, or as far on
+	 * as it slides once let go, or where it stands.
+	 */
+	restsAt(id: number): Point;
 	/**
 	 * Walks avatar `id` to the free point nearest (x, z), around whatever is in the way, standing
 	 * up first if it sits, and returns that point. `onArrive` is called once it gets there, and
@@ -146,14 +181,18 @@ export interface Crowd {
 }
 
 export function createCrowd({ members, grid, ground, random, wander }: CrowdOptions): Crowd {
-	const avatars: Avatar[] = members.map((m) => {
+	let nextId = 0;
+	const create = (m: Member): Avatar => {
 		const arms = m.design.arms ?? [ARM.down, ARM.down];
 		const nextBlink = between(random, ...BLINKS);
 		return {
+			id: nextId++,
 			design: m.design,
 			wanders: m.wanders,
+			yields: m.yields ?? false,
 			cruise: m.gait.speed,
 			cadence: m.gait.cadence,
+			pace: 1,
 			x: m.x,
 			z: m.z,
 			height: blendAt(ground(m.x, m.z)),
@@ -177,11 +216,13 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 			nextBlink,
 			phase: between(random, 0, Math.PI * 2),
 		};
-	});
+	};
+	const avatars: Avatar[] = members.map(create);
+	const byId = new Map(avatars.map((a) => [a.id, a]));
 	const queue: Avatar[] = [];
 
 	const avatar = (id: number): Avatar => {
-		const a = avatars[id];
+		const a = byId.get(id);
 		if (!a) throw new Error(`No avatar ${id} in the plaza`);
 		return a;
 	};
@@ -239,8 +280,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 	 */
 	const steerOn = (a: Avatar, steer: Point, dt: number): void => {
 		const [vx, vz] = a.drift;
-		vx.goal = steer.x * a.cruise;
-		vz.goal = steer.z * a.cruise;
+		vx.goal = steer.x * a.cruise * a.pace;
+		vz.goal = steer.z * a.cruise * a.pace;
 		stepBlend(vx, RATE.steer, dt);
 		stepBlend(vz, RATE.steer, dt);
 		const to = slide(grid, a, vx.value * dt, vz.value * dt);
@@ -257,6 +298,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 
 	const arrive = (a: Avatar): void => {
 		a.path = [];
+		a.pace = 1;
 		if (a.seat) {
 			a.facing.goal = a.seat.facing;
 			a.sit.goal = 1;
@@ -274,7 +316,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		const dz = target.z - a.z;
 		const distance = Math.hypot(dx, dz);
 		const last = a.path.length === 1;
-		a.speed.goal = last ? Math.min(a.cruise, BRAKE * distance) : a.cruise;
+		const cruise = a.cruise * a.pace;
+		a.speed.goal = last ? Math.min(cruise, BRAKE * distance) : cruise;
 		stepBlend(a.speed, RATE.speed, dt);
 		const move = Math.min(distance, Math.max(0, a.speed.value) * dt);
 		// Faces where it goes, unless it's nearly there and the direction is mere rounding.
@@ -335,8 +378,8 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				}
 			}
 		}
-		const gait = Math.min(1, Math.max(0, a.speed.value / a.cruise));
-		a.stride += dt * a.cadence * gait;
+		// Faster than its usual pace, its legs cycle faster too, rather than glide.
+		a.stride += dt * a.cadence * Math.max(0, a.speed.value / a.cruise);
 		const walking = isWalking(a) || isSteered(a);
 		const rest = a.design.arms ?? [ARM.down, ARM.down];
 		a.arms[0].goal = walking ? ARM.down : rest[0];
@@ -354,11 +397,32 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 	};
 
+	const yields = (a: Avatar): boolean => isWalking(a) || a.steer !== null || a.wanders || a.yields;
+
+	/**
+	 * The way `b` steps off `a` when one stands right on the other, which has no way of its own:
+	 * one each pair takes from its ids, the same on every frame, so they part rather than stay one
+	 * inside the other. Where that way is blocked for whichever of them steps `push` metres, the
+	 * opposite one, or else one across it.
+	 */
+	const wayApart = (a: Avatar, b: Avatar, push: number): readonly [number, number] => {
+		const base = (a.id * 31 + b.id) * GOLDEN_ANGLE;
+		const steps = (turn: number): boolean => {
+			const x = Math.cos(base + turn) * push;
+			const z = Math.sin(base + turn) * push;
+			return (
+				(!yields(a) || grid.isFree(a.x - x, a.z - z)) &&
+				(!yields(b) || grid.isFree(b.x + x, b.z + z))
+			);
+		};
+		const turn = [0, Math.PI, Math.PI / 2, -Math.PI / 2].find(steps) ?? 0;
+		return [Math.cos(base + turn), Math.sin(base + turn)];
+	};
+
 	/** Eases apart any two that stand too close, unless one sits or stands still on purpose. */
 	const separate = (dt: number): void => {
 		const pull = Math.min(1, dt * 10) * 0.5;
 		const movable = (a: Avatar): boolean => !isSeated(a) && a.sit.value < 0.01;
-		const yields = (a: Avatar): boolean => isWalking(a) || a.steer !== null || a.wanders;
 		for (let i = 0; i < avatars.length; i++) {
 			const a = avatars[i];
 			if (!a || !movable(a)) continue;
@@ -368,10 +432,9 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 				const dx = b.x - a.x;
 				const dz = b.z - a.z;
 				const d = Math.hypot(dx, dz);
-				if (d >= PERSONAL_SPACE || d < 1e-6) continue;
+				if (d >= PERSONAL_SPACE) continue;
 				const push = (PERSONAL_SPACE - d) * pull;
-				const ux = dx / d;
-				const uz = dz / d;
+				const [ux, uz] = d < 1e-6 ? wayApart(a, b, push) : [dx / d, dz / d];
 				if (yields(a) && grid.isFree(a.x - ux * push, a.z - uz * push)) {
 					a.x -= ux * push;
 					a.z -= uz * push;
@@ -384,8 +447,58 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		}
 	};
 
+	const settle = (b: Blend, value: number): void => {
+		b.value = b.goal = value;
+		b.velocity = 0;
+	};
+
 	return {
 		avatars,
+		find: (id) => byId.get(id),
+		add(member) {
+			const a = create(member);
+			avatars.push(a);
+			byId.set(a.id, a);
+			return a;
+		},
+		remove(id) {
+			const a = byId.get(id);
+			if (!a) return;
+			byId.delete(id);
+			avatars.splice(avatars.indexOf(a), 1);
+			const queued = queue.indexOf(a);
+			if (queued >= 0) queue.splice(queued, 1);
+		},
+		place(id, x, z, seat) {
+			const a = avatar(id);
+			endSteering(a);
+			a.path = [];
+			a.pending = null;
+			a.onArrive = null;
+			a.pace = 1;
+			a.stuck = 0;
+			a.seat = seat ?? null;
+			a.x = a.lastX = seat ? seat.x : x;
+			a.z = a.lastZ = seat ? seat.z : z;
+			settle(a.speed, 0);
+			settle(a.lean, 0);
+			settle(a.sit, seat ? 1 : 0);
+			settle(a.height, seat ? seat.height : ground(a.x, a.z));
+			if (seat) settle(a.facing, seat.facing);
+		},
+		setPace(id, pace) {
+			avatar(id).pace = pace;
+		},
+		restsAt(id) {
+			const a = avatar(id);
+			const end = a.pending ?? a.path[a.path.length - 1];
+			if (end) return end;
+			if (!a.steer) return { x: a.x, z: a.z };
+			// Let go, its speed eases to nothing on a critically damped spring, from rest, which covers
+			// twice the speed it had over the spring's rate.
+			const k = 2 / RATE.steer;
+			return slide(grid, a, a.drift[0].value * k, a.drift[1].value * k);
+		},
 		walkTo(id, x, z, onArrive) {
 			return walkTo(avatar(id), x, z, onArrive ?? null);
 		},
@@ -448,6 +561,7 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 					// Nowhere to go: it stays standing where it is.
 					a.onArrive = null;
 					a.seat = null;
+					a.pace = 1;
 				}
 			}
 			for (const a of avatars) step(a, dt, time);

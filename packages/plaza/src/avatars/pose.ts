@@ -23,6 +23,8 @@ export interface Pose {
 	readonly arms: [number, number];
 	/** How far each foot is ahead of where it stands, in metres: left, then right. */
 	readonly feet: [number, number];
+	/** How big it stands, from nothing (0) to its full size (1): it grows in as it appears. */
+	scale: number;
 }
 
 export const restPose = (): Pose => ({
@@ -37,6 +39,7 @@ export const restPose = (): Pose => ({
 	eyes: 1,
 	arms: [0, 0],
 	feet: [0, 0],
+	scale: 1,
 });
 
 /** How long a blink takes, in seconds, and how open the eyes are at its middle. */
