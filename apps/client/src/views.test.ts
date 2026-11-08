@@ -14,6 +14,11 @@ function fakePlaza() {
 		stop: () => void calls.push('stop'),
 		sitAt: (table) => void calls.push(`sitAt ${table}`),
 		standUp: () => void calls.push('standUp'),
+		changeSeat: () => {},
+		onWalk: () => () => {},
+		setMember: () => {},
+		moveMember: () => {},
+		removeMember: () => {},
 		watchNearTable(listener) {
 			near = listener;
 			listener(null);
