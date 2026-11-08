@@ -7,15 +7,20 @@ import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 const styleNonce = crypto.randomUUID();
 
 /**
- * The client calls the server's API on the page's own origin, as relative /api/… paths. The dev
- * server forwards them, the room socket included, to the API's origin in .env.development. The
- * setting has no VITE_ prefix, so it's never bundled into the client.
+ * The client calls the server's API on the page's own origin, as relative /api/… paths, and links
+ * to the terms and the privacy policy there. The dev server forwards them, the room socket
+ * included, to the API's origin in .env.development. The setting has no VITE_ prefix, so it's
+ * never bundled into the client.
  */
 function apiProxy(mode: string): Record<string, ProxyOptions> {
 	const target = loadEnv(mode, import.meta.dirname, '').API_PROXY_TARGET;
+	if (!target) return {};
 	// changeOrigin names the API's host in the forwarded request: the API refuses one that names
 	// the dev server's.
-	return target ? { '/api/': { target, changeOrigin: true, ws: true } } : {};
+	return {
+		'/api/': { target, changeOrigin: true, ws: true },
+		'^/(terms|privacy)(\\?|$)': { target, changeOrigin: true },
+	};
 }
 
 export default defineConfig(({ command, mode }) => ({
