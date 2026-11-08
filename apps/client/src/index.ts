@@ -28,6 +28,7 @@ import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSessionConsent } from './sessionConsent';
 import { pageOpener } from './siteLinks';
+import { standUpWhenStayEnds } from './standUpOnEnd';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { hearOutdated } from './version/outdated';
@@ -165,6 +166,8 @@ rooms.subscribe((state) => {
 		members.setOpen(false);
 	}
 });
+// Taken out of the room at a table, the player stands up, for the panel to say why.
+standUpWhenStayEnds(rooms, views);
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room,
