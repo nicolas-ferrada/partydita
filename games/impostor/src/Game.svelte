@@ -1,24 +1,37 @@
 <script lang="ts">
-	// The Impostor's screen: the phase the room is in, drawn from its public view and the player's
-	// own private one alone, under a bar with the round, its category and the phase's countdown. The
-	// host's controls show only to the host, and the server says no to anyone else. While the room
-	// opens again, the screen says so and nothing goes out; one who watches is told they'll play the
-	// next round. Under a phase that doesn't show the scores itself, a button opens them in place.
-	// The strip over it points, marks whose turn it is and reacts as the game goes, and as a round's
-	// result comes, its moment moves in on the impostor, which the scoreboard waits for. Its sounds
-	// play as the room's news comes.
-	import type { GameContext, Timers } from '@partydita/game-kit';
+	// The Impostor's screen, as the production client's: in its frame, under a header with the
+	// phase's title, the round, its category, the player's points, the timer and the rules, the phase
+	// the room is in, drawn from its public view and the player's own private one alone, coming in as
+	// it changes. The host ends the game from the header, asked first. While the room opens again, a
+	// banner says so and nothing goes out. A game that started while the player was in the room shows
+	// its line over its first phase. The strip over it points, marks whose turn it is and reacts as
+	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
+	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows.
+	import {
+		Dialog,
+		Frame,
+		GameButton,
+		Header,
+		Icon,
+		IconButton,
+		ICONS,
+		nameOf,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		standingsOf,
+		type GameContext,
+		type Timers,
+	} from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { createAsks, type AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { followMoments, OUTCOME_TEXTS } from './moment';
-	import Bar from './parts/Bar.svelte';
-	import Confirm from './parts/Confirm.svelte';
+	import { categoryIcon } from './lobby/choices';
+	import { followMoments, outcomeText } from './moment';
 	import Note from './parts/Note.svelte';
-	import Scores from './parts/Scores.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -28,22 +41,23 @@
 	import Vote from './phases/Vote.svelte';
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
+	import { rankedOf } from './ranked';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
+	import { sawResultCome, verdictAt, type Seen } from './verdict';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
 	// The game's for as long as it's mounted.
 	const given = untrack(() => context);
+	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const strip = fromStore(given.strip);
 	const asks = createAsks(given.act);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
-	const atTable = $derived(strip.current.atTable);
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -62,8 +76,8 @@
 	};
 
 	const play: Play = {
-		t: given.t,
-		kit: given.kit,
+		t,
+		kit,
 		clock: given.clock,
 		timers,
 		get you() {
@@ -74,32 +88,99 @@
 		},
 		seatOf: (id) => screen.seats.get(id),
 		nameOf: (id) =>
-			id === AUDIENCE_SEAT
-				? given.t('name.audience')
-				: (screen.seats.get(id)?.name ?? given.t('name.gone')),
+			id === AUDIENCE_SEAT ? t('name.audience') : (screen.seats.get(id)?.name ?? t('name.gone')),
+		labelOf: (id) =>
+			nameOf(kit, play.nameOf(id), {
+				you: id === screen.you,
+				away: screen.seats.get(id)?.away === true,
+			}),
 		send(kind, action) {
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},
 		act: (action, options) => given.act(action, options),
 		claimBack: (onBack) => given.claimBack(onBack),
 		sound: sounds,
+		memory: given.memory,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
-	// While the round's moment plays over the screen, its result holds the scoreboard back, so that
-	// it rises into place as the moment gives the screen back. Asked before the screen draws the
-	// result, so that the scoreboard never shows first.
+	// While the round's moment plays over the screen, its result holds the ranking back, so that it
+	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
+	// so that the ranking never shows first.
 	let held = $state(false);
 	const moments = followMoments(
 		given.strip,
-		({ impostor, outcome }) => ({
-			title: given.t('result.impostor', { name: play.nameOf(impostor) }),
-			detail: given.t(OUTCOME_TEXTS[outcome]),
+		({ impostor, outcome, guess }) => ({
+			title: t('round.impostorWas', { name: play.nameOf(impostor) }),
+			detail: outcomeText(t, guess === undefined ? { outcome } : { outcome, guess }),
 		}),
 		(on) => (held = on),
 	);
 	$effect.pre(() => moments(game, screen.deadline));
+
+	// When the vote's verdict shows: after its suspense, where this screen saw the result come.
+	let seen: Seen | null = null;
+	let revealAt = $state<number | null>(null);
+	$effect.pre(() => {
+		const now: Seen = {
+			phase: game?.phase ?? null,
+			round: game?.view.round ?? null,
+			runoff: game?.view.runoff ?? false,
+			live: screen.live,
+		};
+		if (game?.phase === 'vote_result' && sawResultCome(seen, now)) {
+			revealAt = verdictAt({
+				seenAt: given.clock.now(),
+				deadline: screen.deadline,
+				timeScale: game.view.options.timeScale,
+			});
+		} else if (game?.phase !== 'vote_result') {
+			revealAt = null;
+		}
+		seen = now;
+	});
+
+	// The game's line as it starts, where the room said it started while the player was in it: it
+	// shows once, for its few seconds, and the game stays mounted for the rest of it.
+	const startLine = $derived(room.current.started);
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	const title = $derived.by(() => {
+		if (game === null) return '';
+		if (game.phase === 'vote' && game.view.runoff) return t('phase.runoff');
+		return t(`phase.${game.phase}`);
+	});
+
+	// The player's total, as the server counts it: one who watches has none. While the round's moment
+	// plays, the total from before it, so that it counts up as the screen comes back.
+	const total = $derived.by(() => {
+		if (game === null || screen.watching) return null;
+		const now = game.view.scores[screen.you] ?? 0;
+		const gained =
+			game.phase === 'round_result' && held ? (game.view.result.points[screen.you] ?? 0) : 0;
+		return now - gained;
+	});
+
+	const sheet = $derived.by(() => {
+		if (game === null) return [];
+		const ids = rankedOf(game.view);
+		return standingsOf(
+			Object.fromEntries(ids.map((id) => [id, game.view.scores[id] ?? 0])),
+			ids,
+		).map(({ id, total }) => ({
+			id,
+			seat: play.seatOf(id),
+			name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+			total,
+		}));
+	});
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
@@ -111,119 +192,150 @@
 {/snippet}
 
 <div class="impostor" out:fade={{ duration: exit() }}>
-	{#if game}
-		<Bar view={game.view} deadline={screen.deadline} {play} />
-	{/if}
-	{#if !screen.live}
-		<p class="held" role="status">{play.t('bar.reconnecting')}</p>
-	{/if}
-	{#if screen.watching && game?.phase !== 'game_over'}
-		<p class="watching">{play.t('bar.watching')}</p>
-	{/if}
+	<Frame
+		{kit}
+		live={screen.live}
+		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				{title}
+				aside={game ? t('round', { round: game.view.round, total: game.view.totalRounds }) : ''}
+				deadline={screen.deadline}
+				clock={play.clock}
+			>
+				{#snippet detail()}
+					{#if game && game.view.category.id !== ''}
+						<Icon icon={categoryIcon(game.view.category.id)} size={16} />
+						<span class="category">{game.view.category.name}</span>
+					{/if}
+				{/snippet}
+				{#snippet score()}
+					{#if game}
+						<ScoreChip
+							{kit}
+							{total}
+							expanded={layer === 'scores'}
+							onopen={() => (layer = 'scores')}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<GameButton
+							text
+							narrow
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						>
+							{t('host.endGame')}
+						</GameButton>
+					{/if}
+				{/snippet}
+			</Header>
+		{/snippet}
 
-	{#if game === null}
-		<p class="unknown">{play.t('unknown')}</p>
-	{:else if game.phase === 'role_reveal'}
-		<RoleReveal view={game.view} {screen} {play} waiting={waiting('ack')} />
-		{@render note()}
-	{:else if game.phase === 'clues'}
-		<Clues view={game.view} {screen} {play} sending={waiting('clue')} {note} />
-	{:else if game.phase === 'discussion'}
-		<Discussion
-			view={game.view}
-			{screen}
-			{play}
-			{atTable}
-			waiting={{ mark: waiting('mark'), ready: waiting('ready') }}
-			{note}
-		/>
-	{:else if game.phase === 'vote'}
-		<Vote view={game.view} {screen} {play} {atTable} sending={waiting('vote')} {note} />
-	{:else if game.phase === 'vote_result'}
-		<VoteResult view={game.view} {play} />
-		{@render note()}
-	{:else if game.phase === 'impostor_guess'}
-		<Guess view={game.view} {screen} {play} sending={waiting('guess')} {note} />
-	{:else if game.phase === 'round_result'}
-		<RoundResult view={game.view} {screen} {play} board={!held} sending={waiting('next')} {note} />
-	{:else}
-		<Podium view={game.view} {screen} {play} sending={waiting('finish')} {note} />
-	{/if}
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<Dialog claimBack={play.claimBack} onclose={close}>
+					{t('host.endAsk')}
+					{#snippet actions()}
+						<GameButton text narrow onclick={close}>{t('host.cancel')}</GameButton>
+						<GameButton
+							narrow
+							disabled={!screen.live}
+							onclick={() => {
+								close();
+								play.send('end', endGame());
+							}}
+						>
+							{t('host.endGame')}
+						</GameButton>
+					{/snippet}
+				</Dialog>
+			{:else if layer === 'scores'}
+				<ScoreSheet {kit} rows={sheet} claimBack={play.claimBack} onclose={close} />
+			{/if}
+		{/snippet}
 
-	{#if game !== null && game.phase !== 'round_result' && game.phase !== 'game_over'}
-		<Scores view={game.view} {play} />
-	{/if}
-
-	{#if screen.hosting && game !== null && game.phase !== 'game_over'}
-		<section class="host">
-			<h2>{play.t('host.title')}</h2>
-			<Confirm
-				label={play.t('host.endGame')}
-				question={play.t('host.endGameAsk')}
-				confirm={play.t('host.endGame')}
-				cancel={play.t('ask.cancel')}
-				danger
-				disabled={!screen.live || waiting('end')}
-				claimBack={play.claimBack}
-				onconfirm={() => play.send('end', endGame())}
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'role_reveal'}
+			<RoleReveal view={game.view} {screen} {play} waiting={waiting('ack')} />
+			{@render note()}
+		{:else if game.phase === 'clues'}
+			<Clues
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('clue')}
+				said={asked.current.note}
+				{note}
 			/>
-		</section>
-	{/if}
+		{:else if game.phase === 'discussion'}
+			<Discussion
+				view={game.view}
+				{screen}
+				{play}
+				waiting={{ mark: waiting('mark'), ready: waiting('ready') }}
+				{note}
+			/>
+		{:else if game.phase === 'vote'}
+			<Vote view={game.view} {screen} {play} {note} />
+		{:else if game.phase === 'vote_result'}
+			<VoteResult view={game.view} {play} {revealAt} onreveal={() => sounds.verdict(screen)} />
+			{@render note()}
+		{:else if game.phase === 'impostor_guess'}
+			<Guess view={game.view} {screen} {play} sending={waiting('guess')} {note} />
+		{:else if game.phase === 'round_result'}
+			<RoundResult
+				view={game.view}
+				{screen}
+				{play}
+				board={!held}
+				sending={waiting('next')}
+				{note}
+			/>
+		{:else}
+			<Podium view={game.view} {screen} {play} sending={waiting('finish')} {note} />
+		{/if}
+	</Frame>
 </div>
 
 <style>
-	/* A column as wide as a phone, and no wider than reads well on a computer, under the strip. */
+	/* The game's whole place under the strip, which its frame fills. */
 	.impostor {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-		width: 100%;
-		max-width: 640px;
-		margin: 0 auto;
-		padding: 4px 16px 32px;
-		white-space: normal;
+		height: 100%;
 	}
 
-	p {
-		margin: 0;
-	}
-
-	.held,
-	.watching {
-		padding: 8px 12px;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 10%);
-		font-size: 0.9375rem;
-		text-align: center;
-	}
-
-	.held {
-		background: rgb(255 209 102 / 20%);
+	.category {
+		min-width: 0;
+		overflow: hidden;
+		color: rgb(255 255 255 / 70%);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.unknown {
+		margin: 0;
 		padding: 24px 0;
 		text-align: center;
 		opacity: 0.85;
-	}
-
-	.host {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 8px;
-		margin-top: 8px;
-		padding-top: 16px;
-		border-top: 1px solid rgb(255 255 255 / 15%);
-	}
-
-	.host h2 {
-		margin: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
-		letter-spacing: 0.04em;
-		opacity: 0.75;
-		text-transform: uppercase;
 	}
 </style>

@@ -1,15 +1,25 @@
 <script lang="ts">
-	// The round's result, as the server tells it: what happened, the word, now public, who the
-	// impostor was, the caught impostor's wrong pick, and the scoreboard, everyone's totals with the
-	// round's points beside them, which rises into place as it's drawn, once the round's moment gives
-	// the screen back. The host moves on to the next round, or to the podium after the last; everyone
-	// else waits for it.
-	import { Button, Scoreboard } from '@partydita/game-kit';
+	// The round's result, as the production client tells it: how it went, the word, now public, and
+	// who the impostor was, then everyone ranked by their points, sliding from how they stood before
+	// the round to how they stand now while the points count up, each with their clues and what they
+	// gained. The ranking and the impostor's beat wait for the round's moment to give the screen back.
+	// The host moves on to the next round.
+	import {
+		Face,
+		GameButton,
+		Panel,
+		Pop,
+		pointsOf,
+		RankedList,
+		ScoreRow,
+	} from '@partydita/game-kit';
 	import { impostorNextRound, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import { OUTCOME_TEXTS } from '../moment';
+	import { outcomeText } from '../moment';
 	import type { Play } from '../play';
+	import { rankedOf } from '../ranked';
 	import type { Screen } from '../screen';
+	import { cluesLine } from '../words';
 
 	let {
 		view,
@@ -22,65 +32,61 @@
 		view: ImpostorPhaseViews['round_result'];
 		screen: Screen;
 		play: Play;
-		/** Whether the scoreboard shows: not while the round's moment plays over the screen. */
+		/** Whether the ranking shows: not while the round's moment plays over the screen. */
 		board?: boolean;
 		/** "Next round" is on its way. */
 		sending: boolean;
 		note: Snippet;
 	} = $props();
 
-	const REASONS = {
-		impostor_left: 'round.impostorLeft',
-		not_enough_players: 'round.notEnough',
-	} as const;
-
 	const result = $derived(view.result);
-	const last = $derived(view.round >= view.totalRounds);
-	// A round cut short already says it gave no points.
-	const noPoints = $derived(
-		result.outcome !== 'aborted' && Object.keys(result.points).length === 0,
+	const ids = $derived(rankedOf(view));
+	const before = $derived(
+		Object.fromEntries(ids.map((id) => [id, (view.scores[id] ?? 0) - (result.points[id] ?? 0)])),
 	);
 </script>
 
 <div class="phase">
-	<div class="headline" role="status">
-		<p class="big">{play.t(OUTCOME_TEXTS[result.outcome])}</p>
-		{#if result.reason}
-			<p>{play.t(REASONS[result.reason])}</p>
-		{/if}
-	</div>
+	<p class="outcome" role="status">{outcomeText(play.t, result)}</p>
 	<div class="reveal">
-		<p class="label">{play.t('round.wordWas')}</p>
-		<p class="word">{result.word}</p>
-		<p class="label">{play.t('round.impostorWas', { name: play.nameOf(result.impostorId) })}</p>
-		{#if result.guess !== undefined}
-			<p>{play.t('round.guess', { name: play.nameOf(result.impostorId), guess: result.guess })}</p>
-		{/if}
+		<Panel>
+			<div class="word">
+				<span class="muted">{play.t('round.wordWas')}</span>
+				<span class="secret">{result.word}</span>
+				<Pop trigger={board} to={1.2}>
+					<span class="impostor">
+						<Face seat={play.seatOf(result.impostorId)} size={32} />
+						<span class="name">
+							{play.t('round.impostorWas', { name: play.nameOf(result.impostorId) })}
+						</span>
+					</span>
+				</Pop>
+			</div>
+		</Panel>
 	</div>
-	{#if noPoints}
-		<p class="none">{play.t('round.noPoints')}</p>
-	{/if}
 	{#if board}
-		<Scoreboard
-			t={play.kit}
-			totals={view.scores}
-			points={result.points}
-			seats={play.seats}
-			you={play.you}
-		/>
+		<RankedList {ids} {before} after={view.scores}>
+			{#snippet row(id, points)}
+				{@const gained = result.points[id] ?? 0}
+				<ScoreRow
+					seat={play.seatOf(id)}
+					name={play.labelOf(id)}
+					detail={cluesLine(view, id, play.t('noClue'))}
+					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
+					points={pointsOf(play.kit, points)}
+				/>
+			{/snippet}
+		</RankedList>
 	{/if}
 	{#if screen.hosting}
-		<div class="go">
-			<Button
-				big
+		<div class="next">
+			<GameButton
 				disabled={!screen.live || sending}
 				onclick={() => play.send('next', impostorNextRound(view.round))}
 			>
-				{play.t(last ? 'round.toPodium' : 'round.next')}
-			</Button>
+				{play.t('round.next')}
+			</GameButton>
 		</div>
-	{:else}
-		<p class="wait">{play.t(last ? 'round.waitPodium' : 'round.waitNext')}</p>
 	{/if}
 	{@render note()}
 </div>
@@ -89,57 +95,61 @@
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
 	}
 
 	p {
 		margin: 0;
 	}
 
-	.headline,
-	.reveal {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 6px;
+	.outcome {
+		font-size: 22px;
+		font-weight: 900;
+		line-height: 1.27;
 		text-align: center;
 	}
 
-	.big {
-		font-size: 1.375rem;
-		font-weight: 800;
-	}
-
 	.reveal {
-		padding: 16px;
-		border-radius: 18px;
-		background: #fff6dc;
-		color: #1d1440;
-	}
-
-	.label {
-		font-size: 0.9375rem;
-		font-weight: 600;
-		opacity: 0.8;
+		margin: 12px 0;
 	}
 
 	.word {
-		font-size: 2rem;
-		font-weight: 800;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		text-align: center;
+	}
+
+	.muted {
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.secret {
+		margin-bottom: 4px;
+		color: var(--kit-yellow);
+		font-size: 30px;
+		font-weight: 900;
+		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
 
-	.none {
-		text-align: center;
-		opacity: 0.85;
-	}
-
-	.go {
+	.impostor {
 		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
 	}
 
-	.wait {
-		text-align: center;
-		opacity: 0.85;
+	.name {
+		display: -webkit-box;
+		overflow: hidden;
+		font-weight: 700;
+		text-align: start;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+	}
+
+	.next {
+		margin-top: 12px;
 	}
 </style>

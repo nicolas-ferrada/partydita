@@ -1,9 +1,10 @@
 import type { StripMoment } from '@partydita/game-kit';
 import type { ImpostorPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { DANI, snapshotOf, VIEWS } from './fixtures';
-import { followMoments, roundMomentBetween, type RoundMoment } from './moment';
+import { DANI, englishOf, snapshotOf, VIEWS } from './fixtures';
+import { followMoments, outcomeText, roundMomentBetween, type RoundMoment } from './moment';
 import { screenOf } from './screen';
+import { en } from './texts/en';
 
 /** The game as the screen reads it, in `phase`, with its view changed by `change`. */
 const gameIn = (phase: ImpostorPhase, change: object = {}) =>
@@ -23,6 +24,7 @@ describe('roundMomentBetween', () => {
 				round: 2,
 				impostor: DANI,
 				outcome,
+				guess: 'pear',
 			});
 		expect(roundMomentBetween(gameIn('vote_result'), resultOf('escaped'))?.outcome).toBe('escaped');
 	});
@@ -107,5 +109,27 @@ describe('followMoments', () => {
 		gives.shift()?.();
 		await settled();
 		expect(held).toEqual([true, true, false]);
+	});
+});
+
+describe('outcomeText', () => {
+	const t = englishOf(en);
+
+	it('says how a round went as the production client does, the wrong pick included', () => {
+		expect(outcomeText(t, { outcome: 'escaped' })).toBe(en['round.escaped']);
+		expect(outcomeText(t, { outcome: 'caught_guessed' })).toBe(en['round.caughtGuessed']);
+		expect(outcomeText(t, { outcome: 'caught' })).toBe(en['round.caught']);
+		expect(outcomeText(t, { outcome: 'caught', guess: 'pear' })).toBe(
+			'Caught, and they guessed wrong: “pear”',
+		);
+	});
+
+	it('says why a round was cut short', () => {
+		expect(outcomeText(t, { outcome: 'aborted', reason: 'impostor_left' })).toBe(
+			en['round.aborted'],
+		);
+		expect(outcomeText(t, { outcome: 'aborted', reason: 'not_enough_players' })).toBe(
+			en['round.abortedFew'],
+		);
 	});
 });

@@ -4,9 +4,8 @@
 // stretch. While the room opens again nothing goes, and back on the same turn it goes again, since
 // the server may have lost it with the socket. Only the latest draft's answer says whether it was too
 // long, since an older one can answer after it.
-import type { ActionOutcome, ServerClock, Timers } from '@partydita/game-kit';
+import { msLeft, type ActionOutcome, type ServerClock, type Timers } from '@partydita/game-kit';
 import { IMPOSTOR_CLUE_DRAFT } from '@partydita/protocol';
-import { msLeft } from './countdown';
 
 /** The turn as the draft follows it, from each snapshot. */
 export interface DraftTurn {

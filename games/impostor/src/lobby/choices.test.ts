@@ -1,78 +1,117 @@
 import {
+	IMPOSTOR_AUTO,
 	IMPOSTOR_CATEGORIES,
+	IMPOSTOR_DISCUSSION_SECONDS,
 	IMPOSTOR_MIX,
+	IMPOSTOR_PRESETS,
+	IMPOSTOR_RANGES,
+	IMPOSTOR_TIME_SCALES,
 	NEUTRAL_REGION,
 	selectImpostor,
 	type ImpostorOptions,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { CATEGORY_ICONS, OTHER_CATEGORY } from '../icons';
+import { en } from '../texts/en';
+import { es } from '../texts/es';
 import {
+	CATEGORY_CHOICES,
+	CATEGORY_ORDER,
+	categoryIcon,
 	categoryName,
 	DISCUSSION_CHOICES,
-	LAP_CHOICES,
-	PACK_CATEGORIES,
-	presetOf,
-	presetRounds,
-	PRESETS,
+	paceChange,
+	paceDefaultsOf,
+	paceOf,
+	readPaceDefaults,
 	regionName,
 	regionPlayed,
 	regionsOf,
 	ROUND_CHOICES,
 	SCALE_CHOICES,
-	TURN_CHOICES,
+	SCALE_NAMES,
 	VOTE_CHOICES,
 	withHeld,
 } from './choices';
-import { en } from '../texts/en';
-import { es } from '../texts/es';
 
-/** The Impostor's options as a room might hold them, defaults filled in. */
+/** The Impostor's options as a room might hold them after a pace, defaults filled in. */
 const HELD: ImpostorOptions = {
 	category: IMPOSTOR_MIX,
-	region: NEUTRAL_REGION,
+	region: 'AR',
 	rounds: 0,
 	laps: 0,
 	turnSec: 0,
-	discussionSec: 60,
+	discussionSec: 0,
 	voteSec: 30,
 	timeScale: 1,
 	hideWord: 'auto',
-	gamer: false,
+	gamer: true,
 };
 
-describe('the Impostor’s presets', () => {
-	it('are offered quick, normal and long, each with the rounds it plays', () => {
-		expect(PRESETS).toEqual(['quick', 'normal', 'long']);
-		expect(PRESETS.map(presetRounds)).toEqual([2, 0, 5]);
+describe('a pace', () => {
+	it('sends its rounds, keeping the words’ region and the gamer categories as the room holds them', () => {
+		expect(paceChange('long', HELD)).toEqual({ rounds: 5, region: 'AR', gamer: true });
+		expect(paceChange('quick', undefined)).toEqual({ rounds: 2 });
+		expect(selectImpostor(paceChange('normal', HELD))).not.toBeNull();
 	});
 
-	it('show as picked by the rounds the room holds, whatever else it holds', () => {
-		expect(presetOf({ ...HELD, rounds: 2 })).toBe('quick');
-		expect(presetOf({ ...HELD, rounds: 0, category: 'animals' })).toBe('normal');
-		expect(presetOf({ ...HELD, rounds: 5 })).toBe('long');
-		expect(presetOf({ ...HELD, rounds: 3 })).toBeUndefined();
+	it('shows as picked by the rounds the room holds, without what the last pace left', () => {
+		expect(paceOf(HELD, undefined)).toBe('normal');
+		expect(paceOf({ ...HELD, rounds: 5, discussionSec: 90 }, undefined)).toBe('long');
+		expect(paceOf({ ...HELD, rounds: 3 }, undefined)).toBeNull();
+	});
+
+	it('is "Custom" once an option a pace sets differs from what the last pace left', () => {
+		const defaults = paceDefaultsOf(HELD);
+		expect(paceOf(HELD, defaults)).toBe('normal');
+		expect(paceOf({ ...HELD, rounds: IMPOSTOR_PRESETS.quick.rounds }, defaults)).toBe('quick');
+		for (const change of [
+			{ discussionSec: 60 },
+			{ voteSec: 45 },
+			{ timeScale: 1.5 },
+			{ category: 'animals' },
+		])
+			expect(paceOf({ ...HELD, ...change }, defaults), JSON.stringify(change)).toBeNull();
+	});
+
+	it('keeps its pace when only the words’ region or the gamer categories change', () => {
+		const defaults = paceDefaultsOf(HELD);
+		expect(paceOf({ ...HELD, region: NEUTRAL_REGION, gamer: false }, defaults)).toBe('normal');
+	});
+
+	it('reads what this device kept, and nothing from what doesn’t read', () => {
+		const defaults = paceDefaultsOf(HELD);
+		expect(readPaceDefaults(JSON.stringify(defaults))).toEqual(defaults);
+		for (const kept of [undefined, '', 'not json', '42', 'null', '{"voteSec":30}'])
+			expect(readPaceDefaults(kept), String(kept)).toBeUndefined();
 	});
 });
 
 describe('the Impostor’s categories', () => {
-	it('each have a name of their own in the game, the mix included', () => {
-		const ids = [IMPOSTOR_MIX, ...Object.values(IMPOSTOR_CATEGORIES).flat()];
-		for (const id of ids) expect(categoryName(id), id).not.toBe('category.other');
-		expect(new Set(ids.map(categoryName)).size).toBe(ids.length);
+	it('list every category the API has, once each, after the mix', () => {
+		const every = Object.values(IMPOSTOR_CATEGORIES).flat();
+		expect([...CATEGORY_ORDER].sort()).toEqual([...every].sort());
+		expect(CATEGORY_CHOICES[0]).toBe(IMPOSTOR_MIX);
 	});
 
-	it('name one this app doesn’t know as another category', () => {
-		expect(categoryName('volcanoes')).toBe('category.other');
-		expect(categoryName('constructor')).toBe('category.other');
+	it('each have a name of their own in both languages, and an icon', () => {
+		for (const id of CATEGORY_CHOICES) {
+			expect(categoryName(id), id).not.toBe('category.other');
+			expect(es[categoryName(id)], id).toBeTruthy();
+		}
+		for (const id of CATEGORY_ORDER) expect(categoryIcon(id), id).toBe(CATEGORY_ICONS[id]);
 	});
 
-	it('are listed by pack, as the API groups them', () => {
-		expect(PACK_CATEGORIES).toEqual(IMPOSTOR_CATEGORIES);
+	it('name and draw one this app doesn’t know as another category', () => {
+		for (const id of ['a_newer_one', 'constructor', 'other']) {
+			expect(categoryName(id), id).toBe('category.other');
+			expect(categoryIcon(id), id).toBe(OTHER_CATEGORY);
+		}
 	});
 
-	it('name each one in the player’s language', () => {
-		expect(en[categoryName('fruits_vegetables')]).toBe('Fruits and vegetables');
-		expect(es[categoryName('fruits_vegetables')]).toBe('Frutas y verduras');
+	it('use the production client’s names', () => {
+		expect(en['category.fruits_vegetables']).toBe('Fruits & vegetables');
+		expect(es['category.gaming_gear']).toBe('Consolas y setup gamer');
 	});
 });
 
@@ -83,67 +122,55 @@ describe('the Impostor’s regional words', () => {
 	});
 
 	it('play as the neutral ones in another content language', () => {
-		expect(regionPlayed('AR', 'en')).toBe(NEUTRAL_REGION);
 		expect(regionPlayed('UK', 'es')).toBe(NEUTRAL_REGION);
 		expect(regionPlayed('AR', 'es')).toBe('AR');
-		expect(regionPlayed(NEUTRAL_REGION, 'en')).toBe(NEUTRAL_REGION);
+		expect(regionPlayed('XX', 'es')).toBe('XX');
 	});
 
-	it('keep one this app doesn’t know as the room holds it', () => {
-		expect(regionPlayed('VE', 'es')).toBe('VE');
-		expect(regionName('VE', 'es')).toBe('region.other');
-	});
-
-	it('name the neutral ones by the room’s content language', () => {
-		expect(regionName(NEUTRAL_REGION, 'es')).toBe('region.neutralEs');
-		expect(regionName(NEUTRAL_REGION, 'en')).toBe('region.neutralEn');
-		expect(regionName('MX', 'es')).toBe('region.mx');
-		expect(regionName('constructor', 'es')).toBe('region.other');
+	it('name the neutral ones by the room’s content language, and others by their country', () => {
+		expect(en[regionName(NEUTRAL_REGION, 'es')]).toBe('Neutral');
+		expect(en[regionName(NEUTRAL_REGION, 'en')]).toBe('US');
+		expect(es[regionName('UK', 'en')]).toBe('Reino Unido');
+		expect(regionName('XX', 'es')).toBe('region.other');
 	});
 });
 
-describe('the Impostor’s timers and counts', () => {
+describe('the Impostor’s advanced options', () => {
 	it('offer only values the room takes', () => {
-		const offered: readonly [keyof ImpostorOptions, readonly number[]][] = [
-			['rounds', ROUND_CHOICES],
-			['laps', LAP_CHOICES],
-			['turnSec', TURN_CHOICES],
-			['voteSec', VOTE_CHOICES],
-			['discussionSec', DISCUSSION_CHOICES],
-			['timeScale', SCALE_CHOICES],
-		];
-		for (const [key, choices] of offered) {
-			for (const value of choices) expect(selectImpostor({ [key]: value }), key).not.toBeNull();
-		}
+		for (const rounds of ROUND_CHOICES)
+			expect(selectImpostor({ rounds }), String(rounds)).not.toBeNull();
+		for (const discussionSec of DISCUSSION_CHOICES)
+			expect(selectImpostor({ discussionSec })).not.toBeNull();
+		for (const voteSec of VOTE_CHOICES) expect(selectImpostor({ voteSec })).not.toBeNull();
+		for (const timeScale of SCALE_CHOICES) expect(selectImpostor({ timeScale })).not.toBeNull();
 	});
 
-	it('offer auto where the room picks by how many are seated, first', () => {
-		expect(ROUND_CHOICES[0]).toBe(0);
-		expect(LAP_CHOICES[0]).toBe(0);
-		expect(TURN_CHOICES[0]).toBe(0);
-		expect(VOTE_CHOICES).not.toContain(0);
+	it('step the rounds from the server’s own pick through each count the room takes', () => {
+		expect(ROUND_CHOICES[0]).toBe(IMPOSTOR_AUTO);
+		expect(ROUND_CHOICES.slice(1)).toEqual(
+			Array.from({ length: IMPOSTOR_RANGES.rounds.max }, (_, i) => i + 1),
+		);
 	});
 
-	it('reach from the least the room takes to the most', () => {
-		expect(ROUND_CHOICES).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-		expect(LAP_CHOICES).toEqual([0, 1, 2, 3]);
-		expect(TURN_CHOICES).toEqual([0, 10, 20, 30, 40, 50, 60]);
-		expect(VOTE_CHOICES).toEqual([20, 30, 40, 50, 60]);
+	it('offer the production client’s discussion, vote and timers', () => {
+		expect(DISCUSSION_CHOICES).toEqual(IMPOSTOR_DISCUSSION_SECONDS);
+		expect(VOTE_CHOICES).toEqual([20, 30, 45, 60]);
+		expect(SCALE_CHOICES).toEqual(IMPOSTOR_TIME_SCALES);
+		expect(SCALE_CHOICES.map((scale) => en[SCALE_NAMES[scale] ?? 'option.auto'])).toEqual([
+			'Normal',
+			'×1,5',
+			'×2',
+		]);
 	});
 });
 
 describe('the choices with the value the room holds', () => {
 	it('are the same when it’s one of them, or there’s none', () => {
-		expect(withHeld(VOTE_CHOICES, 30)).toBe(VOTE_CHOICES);
-		expect(withHeld(VOTE_CHOICES, undefined)).toBe(VOTE_CHOICES);
+		expect(withHeld(['a', 'b'], 'a')).toEqual(['a', 'b']);
+		expect(withHeld(['a', 'b'], undefined)).toEqual(['a', 'b']);
 	});
 
-	it('take one between two steps in its order, so that it shows as picked', () => {
-		expect(withHeld(VOTE_CHOICES, 45)).toEqual([20, 30, 40, 45, 50, 60]);
-		expect(withHeld(TURN_CHOICES, 15)).toEqual([0, 10, 15, 20, 30, 40, 50, 60]);
-	});
-
-	it('take a name at the end', () => {
-		expect(withHeld([IMPOSTOR_MIX], 'volcanoes')).toEqual([IMPOSTOR_MIX, 'volcanoes']);
+	it('take one a newer server holds at the end, so that it shows as picked', () => {
+		expect(withHeld(['a', 'b'], 'c')).toEqual(['a', 'b', 'c']);
 	});
 });

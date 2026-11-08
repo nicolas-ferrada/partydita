@@ -1,25 +1,33 @@
-// The Impostor's lobby drawn to HTML from fake snapshots of the room's lobby: the host picks how
-// long it plays and starts it, everyone else sees what the room holds and waits for the host, and
-// everyone sees who's in the room, as the room's lobby says.
-import type { LobbyContext, LobbyMember, LobbySnapshot } from '@partydita/game-kit';
+// The Impostor's lobby drawn to HTML from fake snapshots of the room's lobby, as the production
+// client lays it out: the host picks the pace, where the words are from, the gamer categories and
+// the words' language, with the advanced options closed, and starts it from the foot; everyone else
+// reads the pace and the words' language and waits for the host; everyone sees who's in the room.
+import {
+	FORGETFUL,
+	type GameMemory,
+	type LobbyContext,
+	type LobbyMember,
+	type LobbySnapshot,
+} from '@partydita/game-kit';
 import type { ImpostorOptions } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { englishOf, kit } from '../fixtures';
 import { en } from '../texts/en';
+import { paceDefaultsOf } from './choices';
 import Lobby from './Lobby.svelte';
 import { IMPOSTOR } from './options';
 
 const t = englishOf(en);
 
-/** The Impostor's options as the room holds them, defaults filled in. */
+/** The Impostor's options as the room holds them after the normal pace, from Argentina. */
 const HELD: ImpostorOptions = {
-	category: 'animals',
+	category: 'mix',
 	region: 'AR',
 	rounds: 0,
 	laps: 0,
 	turnSec: 0,
-	discussionSec: 60,
+	discussionSec: 0,
 	voteSec: 30,
 	timeScale: 1,
 	hideWord: 'auto',
@@ -55,7 +63,7 @@ function lobbyOf(
 }
 
 /** The lobby's context, with the room fixed at `lobby`, sending nothing anywhere. */
-function contextOf(lobby: LobbySnapshot): LobbyContext<typeof en> {
+function contextOf(lobby: LobbySnapshot, memory: GameMemory = FORGETFUL): LobbyContext<typeof en> {
 	return {
 		room: {
 			subscribe(run) {
@@ -67,86 +75,93 @@ function contextOf(lobby: LobbySnapshot): LobbyContext<typeof en> {
 		act: () => new Promise(() => {}),
 		t,
 		kit,
+		memory,
+		claimBack: () => () => {},
 	};
 }
 
 /** The lobby's HTML, without the markers Svelte leaves for hydration. */
-const draw = (lobby: LobbySnapshot): string =>
-	render(Lobby, { props: { context: contextOf(lobby) } }).body.replace(/<!--.*?-->/g, '');
+const draw = (lobby: LobbySnapshot, memory?: GameMemory): string =>
+	render(Lobby, { props: { context: contextOf(lobby, memory) } }).body.replace(/<!--.*?-->/g, '');
 
-/** The choices pressed, by their names, as the room holds them. */
-const pressed = (html: string): string[] =>
-	[...html.matchAll(/aria-pressed="true"[^>]*>\s*<span class="name[^"]*">([^<]*)</g)].map(
-		([, name]) => name ?? '',
-	);
-
-/** What the room holds, as everyone but the host editing it reads it: each option over its value. */
-const heldOf = (html: string): [string, string][] =>
-	[...html.matchAll(/<dt[^>]*>([^<]*)<\/dt>\s*<dd[^>]*>([^<]*)<\/dd>/g)].map(([, label, value]) => [
-		label ?? '',
-		value ?? '',
-	]);
+/** A memory that holds what a pace left the room holding, as this device kept it. */
+const keeping = (defaults: object): GameMemory => ({
+	get: (key) => (key === 'pace' ? JSON.stringify(defaults) : undefined),
+	set() {},
+});
 
 describe('the Impostor’s lobby', () => {
-	it('lets the host pick how long it plays, with the one the room holds pressed, and start', () => {
+	it('lets the host pick the pace, the one the room holds pressed, and start it from the foot', () => {
 		const html = draw(lobbyOf('p-sol'));
-		expect(html).toContain(t('lobby.length'));
-		expect(pressed(html)).toEqual([t('lobby.normal')]);
-		expect(html).toContain(t('lobby.presetRounds', { rounds: 2 }));
-		expect(html).toContain(t('lobby.roundsAuto'));
-		expect(html).toContain(t('lobby.start'));
+		expect(html).toContain(kit('kit.pace'));
+		expect(html).toMatch(/aria-pressed="true"[^>]*>\s*<span class="name[^"]*">kit\.normal</);
+		expect(html).toContain(kit('kit.minutes', { minutes: 8 }));
+		expect(html).not.toContain(kit('kit.custom'));
+		expect(html).toContain(kit('kit.start'));
+		expect(html).not.toContain(t('lobby.pickGame'));
 	});
 
-	it('asks the host to pick how long it plays first, with no start, until the room holds it', () => {
-		const html = draw(lobbyOf('p-sol', { selected: { id: 'quiz', options: {} } }));
-		expect(html).toContain(t('lobby.pickFirst'));
-		expect(pressed(html)).toEqual([]);
-		expect(html).not.toContain(t('lobby.start'));
+	it('offers where the words are from, the gamer categories and the words’ language outside the pace', () => {
+		const html = draw(lobbyOf('p-sol'));
+		expect(html).toContain(t('lobby.wordsFrom'));
+		expect(html).toContain(t('region.ar'));
+		expect(html).toContain(t('lobby.gamer'));
+		expect(html).toContain(t('lobby.gamerHint'));
+		expect(html).toContain('role="switch" aria-checked="false"');
+		expect(html).toContain(kit('kit.gameLanguage'));
+		expect(html).toContain('Español');
 	});
 
-	it('shows everyone else the options the room holds, in the player’s words, and the host to wait for', () => {
+	it('keeps the advanced options closed until the host opens them', () => {
+		const html = draw(lobbyOf('p-sol'));
+		expect(html).toContain(kit('kit.advanced'));
+		expect(html).toContain('aria-expanded="false"');
+		expect(html).not.toContain(t('option.discussion'));
+	});
+
+	it('says "Custom" once an option a pace sets differs from what the last pace left', () => {
+		const changed = lobbyOf('p-sol', {
+			selected: { id: IMPOSTOR, options: { ...HELD, discussionSec: 60 } },
+		});
+		const defaults = paceDefaultsOf(HELD);
+		const html = draw(changed, keeping(defaults));
+		expect(html).toContain(kit('kit.custom'));
+		expect(html).not.toMatch(/aria-pressed="true"[^>]*>\s*<span class="name/);
+		// The words' region is outside the pace: changing it keeps the pace.
+		const region = lobbyOf('p-sol', {
+			selected: { id: IMPOSTOR, options: { ...HELD, region: '' } },
+		});
+		expect(draw(region, keeping(defaults))).not.toContain(kit('kit.custom'));
+	});
+
+	it('asks the host to pick the game first, with "Start" off, until the room holds it', () => {
+		const html = draw(lobbyOf('p-sol', { selected: null }));
+		expect(html).toContain(t('lobby.pickGame'));
+		expect(html).not.toContain(kit('kit.custom'));
+		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
+	});
+
+	it('shows everyone else the pace and the words’ language, and who starts it', () => {
 		const html = draw(lobbyOf('p-luna'));
-		expect(html).toContain(t('lobby.waitHost', { name: 'Sol' }));
-		expect(html).not.toContain(t('lobby.length'));
-		expect(html).not.toContain(t('lobby.start'));
-		// The language of the words, in its own name.
-		expect(html).toMatch(/<dd lang="es"[^>]*>Español<\/dd>/);
-		expect(heldOf(html)).toEqual([
-			[t('lobby.language'), 'Español'],
-			[t('option.category'), t('category.animals')],
-			[t('option.region'), t('region.ar')],
-			[t('option.rounds'), t('option.auto')],
-			[t('option.laps'), t('option.auto')],
-			[t('option.turn'), t('option.auto')],
-			[t('option.discussion'), t('option.seconds', { seconds: 60 })],
-			[t('option.vote'), t('option.seconds', { seconds: 30 })],
-			[t('option.timeScale'), t('option.scale', { scale: 1 })],
-			[t('option.hideWord'), t('option.hideAuto')],
-		]);
+		expect(html).toContain(
+			kit('kit.paceIs', { pace: kit('kit.normal'), length: kit('kit.minutes', { minutes: 8 }) }),
+		);
+		expect(html).toContain(kit('kit.gameInEs'));
+		expect(html).toContain(kit('kit.waitHost', { name: 'Sol' }));
+		expect(html).not.toContain(kit('kit.start'));
+		expect(html).not.toContain(t('lobby.wordsFrom'));
+		expect(html).not.toContain(kit('kit.advanced'));
 	});
 
-	it('tells everyone else the host has yet to pick the game', () => {
-		const html = draw(lobbyOf('p-luna', { selected: null }));
-		expect(html).toContain(t('lobby.waitPick', { name: 'Sol' }));
-		expect(heldOf(html)).toEqual([[t('lobby.language'), 'Español']]);
-	});
-
-	it('names a category a newer server offers as another one, and says whether the mix has gamer ones', () => {
-		const held = (category: string) =>
-			heldOf(
-				draw(lobbyOf('p-luna', { selected: { id: IMPOSTOR, options: { ...HELD, category } } })),
-			);
-		expect(held('volcanoes')[1]).toEqual([t('option.category'), t('category.other')]);
-		expect(held('mix').slice(1, 3)).toEqual([
-			[t('option.category'), t('category.mix')],
-			[t('option.gamer'), t('option.no')],
-		]);
+	it('says the game’s line, with its rules behind the "?"', () => {
+		const html = draw(lobbyOf('p-luna'));
+		expect(html).toContain(t('description'));
+		expect(html).toContain(`aria-label="${kit('kit.rules')}"`);
 	});
 
 	it('lists who’s in the room, with the host’s way to change the bots', () => {
 		const hosting = draw(lobbyOf('p-sol'));
-		expect(hosting).toContain(kit('lobby.players'));
-		expect(hosting).toContain('Robotina');
+		expect(hosting).toContain(kit('lobby.players', { count: 3 }));
 		expect(hosting).toContain(kit('member.removeBot', { name: 'Robotina' }));
 		expect(hosting).toContain(kit('lobby.addBot'));
 		const waiting = draw(lobbyOf('p-luna'));

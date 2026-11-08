@@ -1,13 +1,20 @@
-// The game's screen drawn to HTML, in every phase, as a civilian, the impostor and one who watches:
-// each phase draws from the views alone, the word shows only on a civilian's own screen until the
-// round's result makes it public, and the scores are the server's, as they are.
+// The game's screen drawn to HTML, in every phase, as a civilian, the impostor and one who watches,
+// as the production client lays it out: each phase draws from the views alone, the word shows only
+// on a civilian's own screen until the round's result makes it public, and the points are the
+// server's, as they are.
 import type { GameSnapshot } from '@partydita/game-kit';
-import { AUDIENCE_SEAT, IMPOSTOR_PHASES, type ImpostorPhase } from '@partydita/protocol';
+import {
+	AUDIENCE_SEAT,
+	IMPOSTOR_CLUE_WORDS,
+	IMPOSTOR_PHASES,
+	type ImpostorPhase,
+} from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
 	BETO,
+	CARO,
 	contextOf,
 	DANI,
 	englishOf,
@@ -28,13 +35,12 @@ const t = englishOf(en);
 const draw = (room: GameSnapshot): string =>
 	render(Game, { props: { context: contextOf(room, t) } }).body.replace(/<!--.*?-->/g, '');
 
-/**
- * Each row of the scoreboard, top to bottom, as a screen reader reads it: what's hidden from it is
- * left out, as each number on screen, which it hears in words.
- */
-function scoreRows(html: string): string[] {
-	const board = /<section class="scoreboard[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
-	return [...board.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => {
+/** The words a list's rows say, each row's text apart by single spaces. */
+function rowsOf(html: string, list: string): string[] {
+	const found = new RegExp(`<(?:ol|ul) class="${list}[^"]*"[^>]*>([\\s\\S]*?)</(?:ol|ul)>`).exec(
+		html,
+	)?.[1];
+	return [...(found ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => {
 		let said = row ?? '';
 		// Innermost first, until none is left, as an avatar holds its own hidden initial.
 		for (let before = ''; before !== said;) {
@@ -54,16 +60,28 @@ const hidden = (phase: ImpostorPhase): object => ({
 	options: { hideWord: 'on', rounds: 3, region: '', timeScale: 1 },
 });
 
+/** Each phase's title in the header. */
+const TITLES: { readonly [Phase in ImpostorPhase]: string } = {
+	role_reveal: t('phase.role_reveal'),
+	clues: t('phase.clues'),
+	discussion: t('phase.discussion'),
+	vote: t('phase.vote'),
+	vote_result: t('phase.vote_result'),
+	impostor_guess: t('phase.impostor_guess'),
+	round_result: t('phase.round_result'),
+	game_over: t('phase.game_over'),
+};
+
 /** Each phase, by a text only it shows to Beto, who plays it and doesn't host. */
 const SAYS: { readonly [Phase in ImpostorPhase]: string } = {
 	role_reveal: t('reveal.gotIt'),
 	clues: t('clues.yourTurn'),
-	discussion: t('discussion.ready'),
+	discussion: t('discussion.ready', { ready: 1, total: 4 }),
 	vote: t('vote.title'),
-	vote_result: t('result.tie', { names: 'Ana, Dani' }),
+	vote_result: t('result.tie'),
 	impostor_guess: t('guess.theirs', { name: 'Dani' }),
-	round_result: t('round.caught'),
-	game_over: t('podium.tie', { names: 'Ana, Caro' }),
+	round_result: t('round.caughtMissed', { guess: 'pear' }),
+	game_over: t('over.wonMany', { names: 'Ana and Caro' }),
 };
 
 // Until the round's result, where the word is public. The caught impostor's options hold it too,
@@ -77,24 +95,40 @@ const SECRET_PHASES: readonly ImpostorPhase[] = [
 ];
 
 describe('Game', () => {
-	it('draws each phase from its views', () => {
+	it('draws each phase from its views, under its title, the round and the category', () => {
 		for (const phase of IMPOSTOR_PHASES) {
 			const own = SEATED_PHASES.includes(phase) ? PRIVATE.civilian() : null;
-			expect(draw(snapshotOf(phase, { own })), phase).toContain(SAYS[phase]);
+			const html = draw(snapshotOf(phase, { own }));
+			expect(html, phase).toContain(SAYS[phase]);
+			expect(html, phase).toContain(`>${TITLES[phase]}</h2>`);
+			expect(html, phase).toContain(t('round', { round: phase === 'game_over' ? 3 : 2, total: 3 }));
+			expect(html, phase).toContain('Fruits &amp; vegetables');
 		}
 	});
 
+	it('titles the runoff as one', () => {
+		const html = draw(snapshotOf('vote', { view: VIEWS.impostor_guess, own: PRIVATE.civilian() }));
+		expect(html).toContain(`>${t('phase.runoff')}</h2>`);
+		expect(html).toContain(t('vote.runoff', { names: 'Ana and Dani' }));
+	});
+
 	it('shows a civilian their word where their card shows', () => {
-		for (const phase of ['role_reveal', 'clues', 'discussion', 'vote'] as const) {
+		for (const phase of ['role_reveal', 'clues', 'discussion'] as const) {
 			expect(draw(snapshotOf(phase, { own: PRIVATE.civilian() })), phase).toContain(WORD);
 		}
 	});
 
+	it('shows no card in the vote, as the production client', () => {
+		const html = draw(snapshotOf('vote', { own: PRIVATE.civilian() }));
+		expect(html).not.toContain(WORD);
+		expect(html).not.toContain(t('card.word'));
+	});
+
 	it('keeps the card face down until tapped where the options hide it', () => {
-		for (const phase of ['role_reveal', 'clues', 'discussion', 'vote'] as const) {
+		for (const phase of ['role_reveal', 'clues', 'discussion'] as const) {
 			const html = draw(snapshotOf(phase, { view: hidden(phase), own: PRIVATE.civilian() }));
 			expect(html, phase).not.toContain(WORD);
-			expect(html, phase).toContain(t('card.show'));
+			expect(html, phase).toContain(t('card.tapToSee'));
 		}
 	});
 
@@ -107,128 +141,198 @@ describe('Game', () => {
 			);
 			expect(watching, phase).not.toContain(WORD);
 		}
-		expect(draw(snapshotOf('role_reveal', { own: PRIVATE.impostor() }))).toContain(
-			t('card.impostor'),
+		const impostor = draw(snapshotOf('role_reveal', { own: PRIVATE.impostor() }));
+		expect(impostor).toContain(t('card.impostor'));
+		expect(impostor).toContain(
+			t('card.category', { name: 'Fruits & vegetables' }).replace('&', '&amp;'),
 		);
 	});
 
 	it('never shows a word that lags from the round before', () => {
 		const html = draw(snapshotOf('role_reveal', { own: PRIVATE.civilian(1) }));
 		expect(html).not.toContain(WORD);
-		expect(html).toContain(t('card.waiting'));
+		expect(html).toContain(t('card.tapToSee'));
+	});
+
+	it('keeps "Got it" once said, dimmed, over how many are ready', () => {
+		const said = { ...VIEWS.role_reveal, acks: [ANA, BETO] };
+		const html = draw(snapshotOf('role_reveal', { view: said, own: PRIVATE.civilian() }));
+		expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>\\s*${t('reveal.gotIt')}`));
+		expect(html).toContain(t('reveal.ready', { ready: 2, total: 4 }));
 	});
 
 	it('tells one who watches they’ll play the next round, with nothing to press for the game', () => {
-		for (const phase of IMPOSTOR_PHASES.filter((phase) => phase !== 'game_over')) {
+		for (const phase of ['role_reveal', 'clues', 'discussion', 'vote'] as const) {
 			const html = draw(snapshotOf(phase, { you: ZOE, watching: true, own: null }));
-			expect(html, phase).toContain(t('bar.watching'));
+			expect(html, phase).toContain(t('watching').replace(/’/g, '’'));
 			expect(html, phase).not.toContain(t('reveal.gotIt'));
 			expect(html, phase).not.toContain(t('clues.send'));
-			expect(html, phase).not.toContain(t('discussion.ready'));
+			expect(html, phase).not.toContain('Ready to vote');
 		}
 	});
 
-	it('shows the clue’s field only on the player’s own turn', () => {
-		const theirs = { ...VIEWS.clues, currentTurn: DANI, turn: 1 };
-		expect(draw(snapshotOf('clues', { view: theirs, own: PRIVATE.civilian() }))).not.toContain(
-			t('clues.field'),
+	it('lists every player in the room’s order with their clues inline, whose turn it is in pink', () => {
+		const html = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
+		expect(rowsOf(html, 'rows')).toEqual(['Ana', kit('kit.you', { name: 'Beto' }), 'Caro', 'Dani']);
+		// Each row says its clues once, as a whole, and shows them inline.
+		expect(html).toContain('aria-label="Ana, no clue"');
+		expect(html).toContain('aria-label="Caro, red"');
+		expect(html).toMatch(/class="clue missed[^"]*"[^>]*>s*no clue/);
+		expect(html).toContain(t('clues.lap', { lap: 1, laps: 2 }));
+		expect(html).toMatch(
+			new RegExp(`class="panel[^"]*highlight[^"]*"[\\s\\S]*?${kit('kit.you', { name: 'Beto' })}`),
 		);
-		expect(draw(snapshotOf('clues', { own: PRIVATE.civilian() }))).toContain(t('clues.field'));
 	});
 
-	it('gives the caught impostor the options to pick from, and everyone else none', () => {
+	it('shows the clue’s field only on the player’s own turn, with the words a clue takes', () => {
+		const theirs = { ...VIEWS.clues, currentTurn: DANI, turn: 1 };
+		const other = draw(snapshotOf('clues', { view: theirs, own: PRIVATE.civilian() }));
+		expect(other).not.toContain(t('clues.send'));
+		expect(other).toContain(t('clues.theirTurn', { name: 'Dani' }).replace('’', '’'));
+		const mine = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
+		expect(mine).toContain(t('clues.field', { words: IMPOSTOR_CLUE_WORDS }));
+		expect(mine).toContain(t('clues.autoSend').replace('’', '’'));
+	});
+
+	it('counts how many point at each player in the discussion, never who', () => {
+		const html = draw(snapshotOf('discussion', { own: PRIVATE.civilian() }));
+		expect(html).toContain(t('discussion.suspicions', { count: 2 }));
+		expect(html).not.toContain('Suspected');
+		expect(html).toContain(t('discussion.startsIn'));
+	});
+
+	it('offers a big choice for each player but the player, with their clues', () => {
+		const html = draw(snapshotOf('vote', { own: PRIVATE.civilian() }));
+		expect(html).toContain('aria-label="Ana: no clue · …"'.replace(' · …', ''));
+		expect(html).toContain('aria-label="Caro: red"');
+		expect(html).not.toContain('aria-label="Beto');
+		expect(html).toContain(t('vote.count', { voted: 2, total: 4 }));
+		expect(html).toContain(t('vote.changeable'));
+	});
+
+	it('falls every ballot in as who voted for whom, with no count of votes', () => {
+		const html = draw(snapshotOf('vote_result', { own: PRIVATE.civilian() }));
+		expect(html).toContain(
+			`aria-label="${t('result.votedFor', { voter: 'Ana', target: 'Dani' })}"`,
+		);
+		expect(html).not.toContain('Votes:');
+		expect(html).toContain(t('vote.runoff', { names: 'Ana and Dani' }));
+	});
+
+	it('shows the verdict at once on a screen that came in on the result', () => {
+		const caught = {
+			...VIEWS.vote_result,
+			reveal: {
+				...(VIEWS.vote_result as { reveal: object }).reveal,
+				accusedId: DANI,
+				tiedIds: [],
+				accusedIsImpostor: true,
+			},
+		};
+		const html = draw(snapshotOf('vote_result', { view: caught, own: PRIVATE.civilian() }));
+		expect(html).toContain(t('result.accused', { name: 'Dani' }));
+		expect(html).toContain(t('result.impostor'));
+	});
+
+	it('gives the caught impostor the options to pick from, and everyone else dimmed ones', () => {
 		const view = VIEWS.impostor_guess;
 		const caught = draw(snapshotOf('impostor_guess', { you: DANI, view, own: PRIVATE.impostor() }));
 		expect(caught).toContain(t('guess.yours'));
-		expect(caught).toMatch(/<button[^>]*>\s*plum\s*<\/button>/);
+		expect(caught).toContain(t('guess.oneTry'));
+		expect(caught).toMatch(/<button[^>]*class="chip[^"]*"[^>]*>\s*plum\s*<\/button>/);
+		expect(caught).toMatch(/<button[^>]*disabled[^>]*>\s*pear\s*<\/button>/);
 		const other = draw(snapshotOf('impostor_guess', { view, own: PRIVATE.civilian() }));
-		expect(other).not.toMatch(/<button[^>]*>\s*plum\s*<\/button>/);
+		expect(other).toMatch(/<button[^>]*disabled[^>]*>\s*plum\s*<\/button>/);
+		expect(other).not.toContain(t('guess.oneTry'));
 	});
 
-	it('gives the host their controls, and nobody else', () => {
-		const host = draw(snapshotOf('clues', { host: BETO, own: PRIVATE.civilian() }));
+	it('gives the host their controls, with no question but the game’s end, and nobody else', () => {
+		const host = draw(
+			snapshotOf('clues', {
+				host: BETO,
+				view: { ...VIEWS.clues, currentTurn: DANI },
+				own: PRIVATE.civilian(),
+			}),
+		);
 		expect(host).toContain(t('host.endGame'));
 		expect(host).toContain(t('clues.skip'));
 		const other = draw(snapshotOf('clues', { host: ANA, own: PRIVATE.civilian() }));
 		expect(other).not.toContain(t('host.endGame'));
 		expect(other).not.toContain(t('clues.skip'));
-		expect(draw(snapshotOf('discussion', { host: BETO }))).toContain(t('discussion.startVote'));
+		expect(draw(snapshotOf('discussion', { host: BETO }))).toContain(t('discussion.voteNow'));
 		expect(draw(snapshotOf('round_result', { host: BETO }))).toContain(t('round.next'));
-		expect(draw(snapshotOf('game_over', { host: BETO }))).toContain(t('podium.finish'));
-		expect(draw(snapshotOf('game_over', { host: ANA }))).not.toContain(t('podium.finish'));
+		const back = new RegExp(`<button[^>]*>\\s*${t('over.toLobby')}\\s*</button>`);
+		expect(draw(snapshotOf('game_over', { host: BETO }))).toMatch(back);
+		expect(draw(snapshotOf('game_over', { host: ANA }))).not.toMatch(back);
 	});
 
-	it('holds what the player could press while the room opens again, and says so', () => {
+	it('holds what the player could press while the room opens again, under its banner', () => {
 		const html = draw(snapshotOf('role_reveal', { live: false, own: PRIVATE.civilian() }));
-		expect(html).toContain(t('bar.reconnecting'));
+		expect(html).toContain(kit('kit.reconnecting'));
 		expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>\\s*${t('reveal.gotIt')}`));
 	});
 
-	it('shows the round’s result with the scoreboard: the server’s totals as they are, and the round’s points', () => {
-		// The fixture's totals leave the round's points out: the board shows them as they come.
-		expect(scoreRows(draw(snapshotOf('round_result')))).toEqual([
-			`${kit('scoreboard.place', { place: 1 })} Beto ${kit('scoreboard.you')} ${kit('scoreboard.round', { points: 2 })} ${kit('scoreboard.total', { points: 2 })}`,
-			`${kit('scoreboard.place', { place: 2 })} Ana ${kit('scoreboard.round', { points: 2 })} ${kit('scoreboard.total', { points: 1 })}`,
-			`${kit('scoreboard.tied', { place: 3 })} Caro ${kit('scoreboard.round', { points: 2 })} ${kit('scoreboard.total', { points: 0 })}`,
-			`${kit('scoreboard.tied', { place: 3 })} Dani ${kit('scoreboard.total', { points: 0 })}`,
+	it('shows the round’s result: how it went, the word, the impostor, and everyone ranked', () => {
+		const view = {
+			...VIEWS.round_result,
+			scores: { [ANA]: 3, [BETO]: 4, [CARO]: 2, [DANI]: 0 },
+		};
+		const html = draw(snapshotOf('round_result', { view }));
+		expect(html).toContain(WORD);
+		expect(html).toContain(t('round.impostorWas', { name: 'Dani' }));
+		// Drawn as they stood before the round, which the ranking moves from as it shows, in the
+		// room's order, each moved to its place.
+		expect(rowsOf(html, 'ranked')).toEqual([
+			`Ana no clue ${kit('kit.gained', { points: 2 })} ${kit('kit.point')}`,
+			`${kit('kit.you', { name: 'Beto' })} pie filling ${kit('kit.gained', { points: 2 })} ${kit('kit.points', { count: 2 })}`,
+			`Caro red ${kit('kit.gained', { points: 2 })} ${kit('kit.points', { count: 0 })}`,
+			`Dani crunchy ${kit('kit.points', { count: 0 })}`,
 		]);
+		expect(html).toContain('style="height: 46px; transform: translateY(46px);"');
 	});
 
-	it('says nobody scored a round that gave no points, unless it says it was cut short', () => {
-		const view = VIEWS.round_result as { readonly result: object };
-		const none = { ...view, result: { ...view.result, outcome: 'escaped', points: {} } };
-		expect(draw(snapshotOf('round_result', { view: none }))).toContain(t('round.noPoints'));
-		const cut = { ...view, result: { ...view.result, outcome: 'aborted', points: {} } };
-		expect(draw(snapshotOf('round_result', { view: cut }))).not.toContain(t('round.noPoints'));
-		expect(draw(snapshotOf('round_result'))).not.toContain(t('round.noPoints'));
-	});
-
-	it('shows the podium with the winners the server names, those who left keeping their points', () => {
+	it('shows the podium, the winners the server names and everyone’s place', () => {
 		const view = {
 			...VIEWS.game_over,
-			scores: { [ANA]: 5, [BETO]: 4, 'p-gone': 6, [AUDIENCE_SEAT]: 1 },
+			scores: { [ANA]: 5, [BETO]: 4, [DANI]: 2, 'p-gone': 6, [AUDIENCE_SEAT]: 1 },
 			winners: [ANA],
 		};
 		const html = draw(snapshotOf('game_over', { view }));
-		expect(html).toContain(t('podium.winner', { name: 'Ana' }));
-		expect(scoreRows(html)).toEqual([
-			`${kit('scoreboard.place', { place: 1 })} ${kit('scoreboard.gone')} ${kit('scoreboard.total', { points: 6 })}`,
-			`${kit('scoreboard.place', { place: 2 })} Ana ${kit('scoreboard.winner')} ${kit('scoreboard.total', { points: 5 })}`,
-			`${kit('scoreboard.place', { place: 3 })} Beto ${kit('scoreboard.you')} ${kit('scoreboard.total', { points: 4 })}`,
-			`${kit('scoreboard.place', { place: 4 })} ${kit('scoreboard.audience')} ${kit('scoreboard.total', { points: 1 })}`,
+		expect(html).toContain(t('over.won', { names: 'Ana' }));
+		expect(rowsOf(html, 'rows')).toEqual([
+			`1. Ana ${kit('kit.points', { count: 5 })}`,
+			`2. ${kit('kit.you', { name: 'Beto' })} ${kit('kit.points', { count: 4 })}`,
+			`3. Dani ${kit('kit.points', { count: 2 })}`,
+			`4. ${t('name.audience')} ${kit('kit.point')}`,
+			`5. Caro ${kit('kit.points', { count: 0 })}`,
 		]);
+		expect(html).toContain(t('over.lobbyIn', { seconds: 60 }));
 	});
 
 	it('names everyone tied at the top, as the server does', () => {
 		const html = draw(snapshotOf('game_over'));
-		expect(html).toContain(t('podium.tie', { names: 'Ana, Caro' }));
-		const rows = scoreRows(html);
-		expect(rows.filter((row) => row.includes(kit('scoreboard.winner')))).toEqual([
-			`${kit('scoreboard.tied', { place: 1 })} Ana ${kit('scoreboard.winner')} ${kit('scoreboard.total', { points: 5 })}`,
-			`${kit('scoreboard.tied', { place: 1 })} Caro ${kit('scoreboard.winner')} ${kit('scoreboard.total', { points: 5 })}`,
-		]);
+		expect(html).toContain(t('over.wonMany', { names: 'Ana and Caro' }));
 	});
 
-	it('offers the scores, closed, under a phase that doesn’t show them itself', () => {
+	it('says a game ended for too few players, with no podium', () => {
+		const view = { ...VIEWS.game_over, endReason: 'not_enough_players' };
+		const html = draw(snapshotOf('game_over', { view }));
+		expect(html).toContain(t('over.notEnough'));
+		expect(html).not.toContain('class="podium');
+	});
+
+	it('offers everyone’s points from the header’s chip in every phase', () => {
 		for (const phase of IMPOSTOR_PHASES) {
-			for (const room of [
-				snapshotOf(phase, { own: PRIVATE.civilian() }),
-				snapshotOf(phase, { you: ZOE, watching: true, own: null }),
-			]) {
-				const html = draw(room);
-				const offered = html.includes(kit('scoreboard.show'));
-				expect(offered, phase).toBe(phase !== 'round_result' && phase !== 'game_over');
-				if (offered) {
-					expect(html, phase).toMatch(/<button[^>]*aria-expanded="false"/);
-					expect(scoreRows(html), phase).toEqual([]);
-				}
-			}
+			const html = draw(snapshotOf(phase, { own: PRIVATE.civilian() }));
+			expect(html, phase).toMatch(/class="chip[^"]*"[^>]*aria-haspopup="dialog"/);
+			const watching = draw(snapshotOf(phase, { you: ZOE, watching: true, own: null }));
+			expect(watching, phase).toContain(kit('kit.scores'));
 		}
 	});
 
 	it('says a phase this version doesn’t know doesn’t show, and draws nothing of it', () => {
 		const html = draw(snapshotOf('encore', { view: VIEWS.clues, own: PRIVATE.civilian() }));
-		expect(html).toContain(t('unknown'));
+		expect(html).toContain(t('unknown').replace(/’/g, '’'));
 		expect(html).not.toContain(WORD);
 	});
 });

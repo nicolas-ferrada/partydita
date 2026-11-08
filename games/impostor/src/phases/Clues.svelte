@@ -1,17 +1,18 @@
 <script lang="ts">
-	// The clues, one turn each, in the round's order: whose turn it is, the player's field on their
-	// own, their card to look at again, and everyone's clues as they come, missed ones marked. The
-	// host may skip the turn on now, asked first.
+	// The clues, one turn each, as the production client lists them: the player's card, the lap, every
+	// player in the room's order with their clues so far, whose turn it is in pink, and under them the
+	// player's field on their own turn, or whose turn it is. The host may skip someone else's turn.
+	import { GameButton, Panel } from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
 		impostorSubmitClue,
 		type ImpostorPhaseViews,
 	} from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import Card from '../parts/Card.svelte';
+	import type { AskNote } from '../asks';
+	import ClueRow from '../parts/ClueRow.svelte';
 	import Composer from '../parts/Composer.svelte';
-	import Confirm from '../parts/Confirm.svelte';
-	import Turns from '../parts/Turns.svelte';
+	import SecretCard from '../parts/SecretCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -20,6 +21,7 @@
 		screen,
 		play,
 		sending,
+		said,
 		note,
 	}: {
 		view: ImpostorPhaseViews['clues'];
@@ -28,13 +30,30 @@
 		/** The player's clue is on its way. */
 		sending: boolean;
 		/** What the room said of the player's last action. */
+		said: AskNote | undefined;
 		note: Snippet;
 	} = $props();
 
 	const mine = $derived(!screen.watching && view.currentTurn === screen.you);
+	const refused = $derived(
+		said?.kind === 'refused' && said.ask === 'clue' && said.step === screen.step ? said : undefined,
+	);
 </script>
 
 <div class="phase">
+	{#if screen.watching}
+		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+	{:else}
+		<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} />
+	{/if}
+	<p class="lap">
+		{play.t('clues.lap', { lap: Math.min(Math.max(view.lap, 1), view.laps), laps: view.laps })}
+	</p>
+	<ul class="rows">
+		{#each view.players as id (id)}
+			<li><ClueRow {id} {view} {play} highlight={id === view.currentTurn} /></li>
+		{/each}
+	</ul>
 	{#if mine}
 		{#key `${view.round}:${view.turn}`}
 			<Composer
@@ -44,6 +63,7 @@
 				deadline={screen.deadline}
 				live={screen.live}
 				{sending}
+				{refused}
 				{play}
 				onsend={(text) => play.send('clue', impostorSubmitClue(view.round, view.turn, text))}
 			>
@@ -51,25 +71,19 @@
 			</Composer>
 		{/key}
 	{:else}
-		<p class="turn">
-			{play.t('clues.theirTurn', { name: play.nameOf(view.currentTurn) })}
-		</p>
+		<p class="turn">{play.t('clues.theirTurn', { name: play.nameOf(view.currentTurn) })}</p>
 		{@render note()}
-	{/if}
-	{#if !screen.watching}
-		<Card card={screen.card} hideWord={view.options.hideWord} {play} small />
-	{/if}
-	<Turns {view} now={view.turn} {play} />
-	{#if screen.hosting}
-		<Confirm
-			label={play.t('clues.skip')}
-			question={play.t('clues.skipAsk', { name: play.nameOf(view.currentTurn) })}
-			confirm={play.t('clues.skip')}
-			cancel={play.t('ask.cancel')}
-			disabled={!screen.live}
-			claimBack={play.claimBack}
-			onconfirm={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
-		/>
+		{#if screen.hosting}
+			<div class="skip">
+				<GameButton
+					text
+					disabled={!screen.live}
+					onclick={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
+				>
+					{play.t('clues.skip')}
+				</GameButton>
+			</div>
+		{/if}
 	{/if}
 </div>
 
@@ -77,16 +91,38 @@
 	.phase {
 		display: flex;
 		flex-direction: column;
-		gap: 14px;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.watching {
+		font-weight: 700;
+		text-align: center;
+	}
+
+	.lap {
+		margin-top: 12px;
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.rows {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin: 6px 0 18px;
+		padding: 0;
+		list-style: none;
 	}
 
 	.turn {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 10px;
-		margin: 0;
-		font-size: 1.125rem;
+		font-size: 16px;
 		font-weight: 700;
+		text-align: center;
+	}
+
+	.skip {
+		margin-top: 8px;
 	}
 </style>
