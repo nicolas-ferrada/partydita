@@ -61,7 +61,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 ## 2026-11-06 · How the games look from the plaza [D]
 
 - **Decision:**
-  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes.
+  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a computer, replaced on 2026-11-08: the strip goes on the side.)
   - **The strip informs instead of decorating:**
     - each avatar points at whoever they voted for;
     - it marks who is speaking on the call;
@@ -143,6 +143,26 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - The next threshold starts only when the test passes.
 - **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
 - **Production** keeps the current client until Threshold 10, the switch.
+
+## 2026-11-08 · The games play as they do in the production client [D]
+
+- **Decision:** each game keeps the production client's experience: its screens' layout, its texts, its flow from phase to phase, its timers, its animations and its sounds. A game is ported, not redesigned.
+  - **What changes is only what the new client adds around the game:** the plaza, the strip with its cues, the end-of-round moment, the 3D character and portrait.
+  - Where the two clash, the game's own screen follows the production client, and the new pieces fit around it.
+- **Why:** the games' feel was tuned with players over many nights. The first port of the Impostor changed it too much, and every game built after it would copy those changes.
+- **How:** each game's port starts from a side-by-side review of the production client's screens, and its PR lists what differs and why.
+
+## 2026-11-08 · On a computer, the strip goes on the side [D]
+
+- **Decision:** during play, on a computer, the plaza's strip sits on one side of the screen, with the game beside it. On a phone, it stays on top.
+  - **Replaces** part of "How the games look from the plaza" (2026-11-06): the same layout on PC and on phones, with the strip on top.
+- **Why:** on a computer's wide screen, a strip on top takes height the game needs, and the game had to scroll for no reason. The side has room to spare.
+- **What stays:** the strip informs and is never frozen, it can be hidden, the end-of-round moment grows from it, and without 3D the game fills the screen.
+
+## 2026-11-08 · A game brings its own lobby, and can be launched from anywhere [D]
+
+- **Decision:** a game's module brings everything about it, its lobby too (its options and how it starts), so that adding, changing or locking a game never touches the core. Where a game is launched from (a table in the plaza today, a house or a menu later) is the client's, and which games can be played is data.
+- **Why:** games may be locked later, or played outside the plaza, in a player's house. The first Impostor's lobby lived in the client, against `AGENTS.md` rule 6.
 
 ## Open
 
