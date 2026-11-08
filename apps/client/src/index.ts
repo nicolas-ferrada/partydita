@@ -7,6 +7,7 @@ import { createApiClient, createSession } from '@partydita/core';
 import { createGamepadNavigation, createI18n, createKeyActions } from '@partydita/ui';
 import { mount } from 'svelte';
 import App from './App.svelte';
+import { showsEntry } from './entry';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
@@ -33,18 +34,23 @@ const graphics = createGraphicsSetting(platform.storage);
 const views = createViews();
 const menu = createMenu();
 const maintenance = createMaintenance();
+// A session forgotten at a table brings the entry back over the plaza, with the player standing.
+session.subscribe((state) => {
+	if (showsEntry(platform.identity, state)) views.back();
+});
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza. With the graphics menu open,
 // B and Escape close it, and A and Enter only press what has the focus. Over the maintenance
-// screen, B and Escape do nothing, and A and Enter try again.
+// screen, B and Escape do nothing, and A and Enter try again. Over the entry, A and Enter only
+// press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
 	if (!menu.back()) views.back();
 };
 const action = (): void => {
 	if (maintenance.state.shown) void maintenance.retry();
-	else if (!menu.open) views.action();
+	else if (!menu.open && !showsEntry(platform.identity, session.state)) views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
 createKeyActions({ window, onAction: action, onBack: back });
@@ -71,5 +77,6 @@ mount(App, {
 		graphics,
 		menu,
 		maintenance,
+		session,
 	},
 });
