@@ -2,12 +2,15 @@
 	// The vote, secret, for who the impostor is, and the runoff among the tied, as the production
 	// client's: a big choice for each player the player may vote for, in the room's order, with their
 	// clues under the name, the player's pick in pink with a check. A tap votes, and drops its sound,
-	// at once; another changes it until the phase closes. How many have voted shows, never for whom.
-	// The first time, a tip over the choices says whom to vote for.
+	// at once, until the room says otherwise: a change it refused, or that got no answer, shows the
+	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
+	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
+	// vote for.
 	import { Choice, takeTip, Tip } from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
-	import { ballotOf } from '../ballot';
+	import type { AskNote } from '../asks';
+	import { ballotOf, shownVote, type VoteTap } from '../ballot';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { cluesLine, namesList } from '../words';
@@ -16,24 +19,36 @@
 		view,
 		screen,
 		play,
+		said,
+		heard,
 		note,
 	}: {
 		view: ImpostorPhaseViews['vote'];
 		screen: Screen;
 		play: Play;
+		/** What the room said of the player's last action that didn't go through. */
+		said: AskNote | undefined;
+		/** The player's private view as it came, to tell a newer one. */
+		heard: unknown;
 		note: Snippet;
 	} = $props();
 
 	const choices = $derived(ballotOf(view, screen.you));
-	// The one tapped last shows as the pick at once, until the private view says otherwise.
-	let tapped = $state<string | null>(null);
+	const ballot = $derived(`${view.round}:${view.runoff}`);
+	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
+	let tapped = $state.raw<VoteTap | null>(null);
 	const picked = $derived(
-		tapped ?? (screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null),
+		shownVote(tapped, {
+			ballot,
+			heard,
+			failed: said?.ask === 'vote',
+			server: screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null,
+		}),
 	);
 
 	const vote = (id: string): void => {
 		play.sound.play('vote');
-		tapped = id;
+		tapped = { id, ballot, heard };
 		play.send('vote', impostorCastVote(view.round, id));
 	};
 </script>

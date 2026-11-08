@@ -297,7 +297,14 @@
 				{note}
 			/>
 		{:else if game.phase === 'vote'}
-			<Vote view={game.view} {screen} {play} {note} />
+			<Vote
+				view={game.view}
+				{screen}
+				{play}
+				said={asked.current.note}
+				heard={room.current.private}
+				{note}
+			/>
 		{:else if game.phase === 'vote_result'}
 			<VoteResult view={game.view} {play} {revealAt} onreveal={() => sounds.verdict(screen)} />
 			{@render note()}
