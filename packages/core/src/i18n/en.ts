@@ -130,7 +130,7 @@ export const en = {
 	'account.logOut': 'Log out',
 	'account.logOutEverywhere': 'Log out everywhere',
 	'account.logOutEverywhereConfirm':
-		'Log out on all your devices? This one logs out now, and the others within a day.',
+		'Log out on all your devices? This one logs out now, and the others as soon as their session runs out.',
 	'account.loggingOut': 'Logging out…',
 	'account.delete': 'Delete my account',
 	'account.deleteConfirm':

@@ -105,7 +105,7 @@ export const es: Messages = {
 	'account.logOut': 'Cerrar sesión',
 	'account.logOutEverywhere': 'Cerrar sesión en todas partes',
 	'account.logOutEverywhereConfirm':
-		'¿Cerrar sesión en todos tus dispositivos? Este se cierra ahora y los demás, en menos de un día.',
+		'¿Cerrar sesión en todos tus dispositivos? Este se cierra ahora y los demás, en cuanto venza su sesión.',
 	'account.loggingOut': 'Cerrando sesión…',
 	'account.delete': 'Eliminar mi cuenta',
 	'account.deleteConfirm':
