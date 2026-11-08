@@ -41,6 +41,7 @@
 	const voted = $derived(view.voted.filter((id) => view.players.includes(id)));
 
 	const vote = (id: string): void => {
+		play.sound.play('vote');
 		tapped = id;
 		play.send('vote', impostorCastVote(view.round, id));
 	};

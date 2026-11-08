@@ -26,8 +26,9 @@
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
-	// a card under the room's panel says when the app doesn't have the game. The end-of-round moment
-	// a game asks for grows the strip over its screen and back, or shows as a card. While the server
+	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
+	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
+	// asks for grows the strip over its screen and back, or shows as a card. While the server
 	// is in maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the
 	// characters' portraits render, in 3D where the 3D plaza drew on the graphics card, and flat
 	// elsewhere.
@@ -74,6 +75,8 @@
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
+	import SoundMenu from './sound/SoundMenu.svelte';
+	import type { VolumeSetting } from './sound/volumeSetting.svelte';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import TermsNotice from './TermsNotice.svelte';
@@ -92,6 +95,8 @@
 		views,
 		graphics,
 		menu,
+		volume,
+		soundMenu,
 		account,
 		maintenance,
 		version,
@@ -122,6 +127,10 @@
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
 		menu: Menu;
+		/** The player's volume for the games' sounds, off included. */
+		volume: VolumeSetting;
+		/** Whether the sound menu is open. */
+		soundMenu: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
@@ -201,6 +210,8 @@
 	const why: Flat = $derived(!threeD ? 'off' : tooSlow ? 'tooSlow' : 'unavailable');
 	const menuState = $derived(fromStore(menu));
 	const menuOpen = $derived(menuState.current);
+	const soundMenuState = $derived(fromStore(soundMenu));
+	const soundOpen = $derived(soundMenuState.current);
 	const accountState = $derived(fromStore(account));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
@@ -263,10 +274,12 @@
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
 	);
-	// Whether the graphics menu, the account screen, the dialog that asks to confirm leaving the room,
-	// a member's menu or the maintenance screen covers the screen: what's under it is inert, and the
-	// player stands still.
-	const covered = $derived(menuOpen || accountOpen || leavingOpen || memberOpen || down);
+	// Whether the graphics menu, the sound menu, the account screen, the dialog that asks to confirm
+	// leaving the room, a member's menu or the maintenance screen covers the screen: what's under it
+	// is inert, and the player stands still.
+	const covered = $derived(
+		menuOpen || soundOpen || accountOpen || leavingOpen || memberOpen || down,
+	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
@@ -679,8 +692,11 @@
 		canHide={shown}
 		{plazaHidden}
 		tooSlow={tooSlowAtTable}
+		muted={volume.current === 'off'}
+		{soundOpen}
 		onBack={views.back}
 		onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+		onSound={() => soundMenu.setOpen(true)}
 	/>
 	{#if panelTable && !gameShown}
 		<TablePanel
@@ -701,6 +717,10 @@
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+{/if}
+
+{#if soundOpen && !down}
+	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
 {#if leavingOpen && !down}

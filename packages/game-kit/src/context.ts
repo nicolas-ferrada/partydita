@@ -1,9 +1,10 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
-// the server's clock, its texts and game-kit's, the plaza's strip over it, and Back while a layer
-// of its own shows. All of it is injected: a game looks nothing up, and never sees the connection,
-// the platform, the app's menus, the gamepad or the plaza itself.
+// the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
+// its own shows, and the page's sound. All of it is injected: a game looks nothing up, and never
+// sees the connection, the platform, the app's menus, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
+import type { GameSound } from './sound';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** A seat at the game: one of the room's members who plays it. */
@@ -153,4 +154,9 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * calls as it closes. The app's own menus over the game still take Back first.
 	 */
 	claimBack(onBack: () => void): () => void;
+	/**
+	 * Plays the game's sound effects, which it names through game-kit (`soundsOf`), as the room's
+	 * news comes: never ahead of it.
+	 */
+	readonly sound: GameSound;
 }
