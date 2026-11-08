@@ -66,6 +66,11 @@ A game declares:
 - **Content:** the server's API as the app consumes it: the types and the validation of every request, message and error code.
 - **Changes:** an API change is agreed with the server before it lands here.
 - **Validation:** everything that arrives from the server is validated before it is used.
+  - A parser checks a whole value and throws one `ProtocolError` when it's off-shape, which names where, never the value.
+  - Fields the app doesn't know are left out, never refused, since the server may add fields at any time.
+  - A field that may be missing (`?`) and one that may be null (`| null`) stay apart in the types.
+- **Calls:** each endpoint is a function that describes one call to it (`ApiRequest`): its method and path, whether it sends the session, its body, the parser of what a success answers, and the error codes it answers besides the generic ones. Nothing in protocol sends it: the API client does.
+- **Error codes:** each endpoint's are a string union, so a code it never answers doesn't type-check as one. A code arrives as a string, since the server may send one the app doesn't know, and `isErrorCode` narrows it to an endpoint's.
 
 ### 3.4 The plaza (`packages/plaza`)
 

@@ -1,23 +1,32 @@
-// Error reports: the server relays them to the error tracker without the player's IP. The relay
-// takes a Sentry envelope holding one event, which may carry only the fields below.
+// Crash reports, sent through the server's relay, which takes them to the error tracker without the
+// player's IP. The relay speaks Sentry's envelope protocol: an envelope holds one event, which may
+// carry only the fields below. It isn't an ApiRequest: its body is an envelope rather than JSON,
+// and what it answers is the tracker's own, apart from the errors below.
 
 /** The version of the Sentry protocol the envelope is written in. */
 const SENTRY_VERSION = '7';
 
-/** What the relay answers, besides the generic errors, when it doesn't take a report. */
-export type ErrorReportCode =
-	/** Wrong project, or this environment doesn't take reports. */
-	| 'not_found'
-	/** The envelope is too big. */
-	| 'too_large'
-	/** Too many reports from this network for now: they're dropped, never retried. */
-	| 'too_many_reports'
-	/** The tracker didn't answer. */
-	| 'errors_unreachable';
+/**
+ * The relay's errors, besides the tracker's own answers:
+ * - `not_found`: a wrong project, or an environment that takes no reports;
+ * - `too_large`: the envelope is too big;
+ * - `too_many_reports`: too many reports from this network for now. Drop them, never retry;
+ * - `errors_unreachable`: the tracker didn't answer.
+ */
+export const ERROR_REPORT_ERROR_CODES = [
+	'not_found',
+	'too_large',
+	'too_many_reports',
+	'errors_unreachable',
+] as const;
+
+export type ErrorReportErrorCode = (typeof ERROR_REPORT_ERROR_CODES)[number];
 
 /**
- * Where a report is posted, on the page's own origin, with the project's public key as its
- * authentication: `project` is a number and `key` the key, both public build configuration.
+ * Where a report is posted, from the page's own origin, which keeps it on that origin inside the
+ * Activity too, with the project's public key as its authentication. `project` is a number and
+ * `key` the key, both public build configuration. No session is sent: a report can come before a
+ * sign-in.
  */
 export function errorReportUrl(project: string, key: string): string {
 	const auth = new URLSearchParams({ sentry_version: SENTRY_VERSION, sentry_key: key });

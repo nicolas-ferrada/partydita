@@ -1,0 +1,192 @@
+// Signing in by a call of the app's own: as a guest, with Discord in the Activity or a native app,
+// and with Google in a native app. A provider account that hasn't accepted the terms answers
+// `consent_required` with a pending token (`acceptPendingSignIn`).
+import { CONSENT_VERSION } from './consent';
+import { object, parser, string, type Parse } from './parse';
+import type { ApiRequest } from './request';
+import { authResult, parseAuthResult, type AuthResult } from './session';
+
+export interface GuestRequest {
+	/** Cleaned and cut by the server (`NICKNAME_MAX_LENGTH`). */
+	readonly nickname: string;
+	readonly consent: string;
+}
+
+/**
+ * - `bad_nickname`: empty once cleaned. Checked before the consent, so nothing is stored.
+ * - `blocked_word`: a word on the moderation list.
+ * - `consent_required`: the consent was missing or not the current version. Nothing was created.
+ * - `too_many_logins`: too many new guests from this network for now.
+ */
+export const GUEST_ERROR_CODES = [
+	'bad_nickname',
+	'blocked_word',
+	'consent_required',
+	'too_many_logins',
+] as const;
+
+export type GuestErrorCode = (typeof GUEST_ERROR_CODES)[number];
+
+/**
+ * Creates a guest with the nickname the player chose, in the click that accepts the terms. The
+ * session carries the consent.
+ */
+export function signInAsGuest(nickname: string): ApiRequest<AuthResult, GuestErrorCode> {
+	const body: GuestRequest = { nickname, consent: CONSENT_VERSION };
+	return {
+		method: 'POST',
+		path: '/api/auth/guest',
+		session: 'none',
+		body,
+		parse: parseAuthResult,
+		errors: GUEST_ERROR_CODES,
+	};
+}
+
+/** The codes every Discord sign-in may answer. */
+const DISCORD_ERROR_CODES = [
+	'missing_code',
+	'bad_code',
+	'consent_required',
+	'discord_exchange_failed',
+	'discord_rate_limited',
+	'discord_user_failed',
+	'discord_not_configured',
+] as const;
+
+export interface DiscordActivityCode {
+	/** The code from the Embedded App SDK's `authorize`, with the `identify` scope. */
+	readonly code: string;
+}
+
+/** What a sign-in inside the Activity answers. */
+export interface DiscordActivityLogin extends AuthResult {
+	/** Discord's own token, only for the SDK's `authenticate` if the app needs it. Never stored. */
+	readonly discordAccessToken: string;
+}
+
+const discordAccessToken = object((login) => ({
+	discordAccessToken: login.required('discordAccessToken', string),
+}));
+
+export const parseDiscordActivityLogin: Parse<DiscordActivityLogin> = parser((value, at) => ({
+	...authResult(value, at),
+	...discordAccessToken(value, at),
+}));
+
+/**
+ * - `missing_code` and `bad_code`: no code, or not a Discord one.
+ * - `consent_required`: the account hasn't accepted the current terms. The body has `pending`.
+ * - `profile_failed`: the profile couldn't be created. Retry.
+ * - `discord_exchange_failed`: Discord refused the code, expired or used. Authorize again.
+ * - `discord_rate_limited`: Discord is limiting the server. Try again in a minute.
+ * - `discord_user_failed`: Discord didn't say who the player is. Retry.
+ * - `discord_not_configured`: this environment has no Discord sign-in.
+ */
+export const DISCORD_ACTIVITY_ERROR_CODES = [...DISCORD_ERROR_CODES, 'profile_failed'] as const;
+
+export type DiscordActivityErrorCode = (typeof DISCORD_ACTIVITY_ERROR_CODES)[number];
+
+/**
+ * Signs in inside the Activity with the code of Discord's `authorize`. The same Discord account
+ * is the same Partydita account everywhere.
+ */
+export function signInWithDiscordActivity(
+	code: string,
+): ApiRequest<DiscordActivityLogin, DiscordActivityErrorCode> {
+	const body: DiscordActivityCode = { code };
+	return {
+		method: 'POST',
+		path: '/api/auth/discord',
+		session: 'none',
+		body,
+		parse: parseDiscordActivityLogin,
+		errors: DISCORD_ACTIVITY_ERROR_CODES,
+	};
+}
+
+export interface DiscordNativeLogin {
+	readonly code: string;
+	/** The PKCE verifier: 43 to 128 characters of `[A-Za-z0-9._~-]`. */
+	readonly codeVerifier: string;
+	/** Exactly `discord-<client id>:/authorize/callback`. */
+	readonly redirectUri: string;
+}
+
+/**
+ * The Activity's codes except `profile_failed`, and also:
+ * - `bad_verifier` and `bad_redirect`: not a PKCE verifier, or not the app's redirect.
+ * - `unauthorized`: the session sent no longer works. Retry without it, with the same code.
+ * - `too_many_logins`: too many sign-ins from this network for now.
+ */
+export const DISCORD_NATIVE_ERROR_CODES = [
+	...DISCORD_ERROR_CODES,
+	'bad_verifier',
+	'bad_redirect',
+	'unauthorized',
+	'too_many_logins',
+] as const;
+
+export type DiscordNativeErrorCode = (typeof DISCORD_NATIVE_ERROR_CODES)[number];
+
+/**
+ * Signs in from a native app with the code of its own PKCE authorization. A guest's session, sent
+ * along, becomes the account or merges into it; an account's is ignored.
+ */
+export function signInWithDiscordNative(
+	login: DiscordNativeLogin,
+): ApiRequest<AuthResult, DiscordNativeErrorCode> {
+	return {
+		method: 'POST',
+		path: '/api/auth/discord',
+		session: 'optional',
+		body: login,
+		parse: parseAuthResult,
+		errors: DISCORD_NATIVE_ERROR_CODES,
+	};
+}
+
+export interface GoogleNativeLogin {
+	/** The ID token from Android's Credential Manager. */
+	readonly idToken: string;
+	/** The app's own nonce for this sign-in: base64url, 16 to 128 characters. */
+	readonly nonce: string;
+}
+
+/**
+ * - `bad_nonce`: the nonce has the wrong shape.
+ * - `unauthorized`: the session sent no longer works. Retry without it, with the same token.
+ * - `bad_google_token`: the ID token is invalid, expired, for another app or another nonce.
+ * - `consent_required`: the account hasn't accepted the current terms. The body has `pending`.
+ * - `too_many_logins`: too many sign-ins from this network for now.
+ * - `google_failed`: Google couldn't be reached. Retry.
+ * - `google_not_configured`: this environment has no Google sign-in.
+ */
+export const GOOGLE_NATIVE_ERROR_CODES = [
+	'bad_nonce',
+	'unauthorized',
+	'bad_google_token',
+	'consent_required',
+	'too_many_logins',
+	'google_failed',
+	'google_not_configured',
+] as const;
+
+export type GoogleNativeErrorCode = (typeof GOOGLE_NATIVE_ERROR_CODES)[number];
+
+/**
+ * Signs in from a native app with a Google ID token. A guest's session, sent along, becomes the
+ * account or merges into it.
+ */
+export function signInWithGoogleNative(
+	login: GoogleNativeLogin,
+): ApiRequest<AuthResult, GoogleNativeErrorCode> {
+	return {
+		method: 'POST',
+		path: '/api/auth/google',
+		session: 'optional',
+		body: login,
+		parse: parseAuthResult,
+		errors: GOOGLE_NATIVE_ERROR_CODES,
+	};
+}
