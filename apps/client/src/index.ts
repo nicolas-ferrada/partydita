@@ -1,6 +1,6 @@
-// The client's entry: picks the platform, starts the translations, the player's session, the
-// graphics setting, the views, the maintenance screen's store and the controls that drive them, and
-// mounts the first screen. Error reports start before it all.
+// The client's entry: picks the platform, starts the translations, the watch for a newer version,
+// the player's session, the graphics setting, the views, the maintenance screen's store and the
+// controls that drive them, and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createSession } from '@partydita/core';
@@ -12,6 +12,9 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
+import { fetchVersionFile } from './version/file';
+import { hearOutdated } from './version/outdated';
+import { createVersionWatch } from './version/watch';
 import { createViews } from './views';
 import { walkerCount } from './walkers';
 
@@ -22,8 +25,19 @@ const platform = pickPlatform(
 errorReports.setPlatform(platform.id);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
+// For as long as the page lives. The room's reconnecting and a game's end will call its check().
+const version = createVersionWatch({
+	build: __BUILD_NUMBER__,
+	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
+	document,
+	timers: window,
+	now: () => performance.now(),
+});
 const session = createSession({
-	api: createApiClient((path, request) => window.fetch(path, request)),
+	api: hearOutdated(
+		createApiClient((path, request) => window.fetch(path, request)),
+		version.outdated,
+	),
 	identity: platform.identity,
 });
 // Renewed in the background: the first screen never waits for it. Whoever needs to know how it
@@ -71,5 +85,6 @@ mount(App, {
 		graphics,
 		menu,
 		maintenance,
+		version,
 	},
 });

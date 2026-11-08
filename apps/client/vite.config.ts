@@ -1,10 +1,39 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
-import { defineConfig, loadEnv, type ProxyOptions } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
+// By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
+// config, but leaves a package to Node, which can't load core's other files as they're written.
+// This one imports nothing.
+import { VERSION_FILE, versionFile } from '../../packages/core/src/version.ts';
 
 // New each time the dev server starts, so no page can know it ahead.
 const styleNonce = crypto.randomUUID();
+
+// The build's number: the time it was made, in milliseconds. It only grows from one deploy to the
+// next, whichever machine builds it, which a commit's hash doesn't.
+const buildNumber = Date.now();
+
+/**
+ * Writes the version file at the build's root, for an open page to compare with its own number.
+ * The dev server serves it too, so that a page there reads it as a deployed one does.
+ */
+function writeVersionFile(build: number): Plugin {
+	const contents = versionFile(build);
+	return {
+		name: 'partydita:version-file',
+		generateBundle() {
+			this.emitFile({ type: 'asset', fileName: VERSION_FILE, source: contents });
+		},
+		configureServer(server) {
+			server.middlewares.use(`/${VERSION_FILE}`, (_request, response) => {
+				response.setHeader('Content-Type', 'application/json');
+				response.setHeader('Cache-Control', 'no-store');
+				response.end(contents);
+			});
+		},
+	};
+}
 
 /**
  * The client calls the server's API on the page's own origin, as relative /api/… paths. The dev
@@ -20,9 +49,12 @@ function apiProxy(mode: string): Record<string, ProxyOptions> {
 
 export default defineConfig(({ command, mode }) => ({
 	// The Svelte config is shared by every package with components, so it lives at the repo root.
-	plugins: [svelte({ configFile: '../../svelte.config.js' })],
-	// Read once, when Vite starts. The dev server keeps it until it restarts.
-	define: { __BUILD_COMMIT__: JSON.stringify(buildCommit()) },
+	plugins: [svelte({ configFile: '../../svelte.config.js' }), writeVersionFile(buildNumber)],
+	// Read once, when Vite starts. The dev server keeps them until it restarts.
+	define: {
+		__BUILD_COMMIT__: JSON.stringify(buildCommit()),
+		__BUILD_NUMBER__: JSON.stringify(buildNumber),
+	},
 	// Vite's dev client puts this nonce on the <style> elements it injects. The build links its
 	// stylesheets instead, so it carries no nonce.
 	...(command === 'serve' ? { html: { cspNonce: styleNonce } } : {}),

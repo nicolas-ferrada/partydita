@@ -77,6 +77,13 @@ export const en = {
 	'softwareNotice.title': 'The plaza may run slowly without hardware acceleration',
 	'softwareNotice.dismiss': 'Got it',
 
+	// The notice that a new version of the app is out, and its button, as the platform offers it.
+	'newVersion.title': 'A new version is ready',
+	'newVersion.reload': 'Reload',
+	'newVersion.closeActivity': 'Close the activity',
+	// What Discord is told as the Activity closes for the new version.
+	'newVersion.openAgain': 'A new version of Partydita is ready. Open the activity again to play.',
+
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;

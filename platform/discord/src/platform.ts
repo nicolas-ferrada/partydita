@@ -15,6 +15,7 @@ interface Sdk {
 		event: 'THERMAL_STATE_UPDATE',
 		listener: (event: { readonly thermal_state: unknown }) => unknown,
 	): Promise<unknown>;
+	close(code: number, message: string): void;
 }
 
 /** The SDK's options this platform sets. */
@@ -22,7 +23,17 @@ interface SdkOptions {
 	readonly disableConsoleLogOverride: boolean;
 }
 
-type LoadSdk = () => Promise<{ DiscordSDK: new (clientId: string, options?: SdkOptions) => Sdk }>;
+/** The part of the SDK's module this platform uses. */
+interface SdkModule {
+	readonly DiscordSDK: new (clientId: string, options?: SdkOptions) => Sdk;
+	/** The codes an Activity closes with, the normal one among them. */
+	readonly RPCCloseCodes: { readonly CLOSE_NORMAL: number };
+}
+
+type LoadSdk = () => Promise<SdkModule>;
+
+/** Closes the Activity, with a message for the player. */
+type Close = (message: string) => void;
 
 export interface DiscordOptions {
 	/** The Discord app's client id, or undefined when the build has none: the SDK then can't start. */
@@ -46,7 +57,8 @@ export function createDiscordPlatform({
 	loadSdk = importSdk,
 }: DiscordOptions): Platform {
 	const { thermal, report } = createThermalReports();
-	const ready = start(clientId, loadSdk, report);
+	const started = start(clientId, loadSdk, report);
+	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
 	return {
@@ -60,6 +72,17 @@ export function createDiscordPlatform({
 		invite: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },
+		// Discord sends its ready signal once per Activity, so a reloaded page would never get it.
+		// Closing the Activity is the way out, and the player opens it again on the new version.
+		relaunch: {
+			available: true,
+			label: 'newVersion.closeActivity',
+			run: (t) => {
+				const message = t('newVersion.openAgain');
+				// Without the SDK ready, there's nothing to close the Activity with.
+				started.then((close) => close(message)).catch(() => {});
+			},
+		},
 		keyboard: UNAVAILABLE,
 		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
 		thermal: { available: true, subscribe: thermal.subscribe },
@@ -67,19 +90,21 @@ export function createDiscordPlatform({
 	};
 }
 
+/** Starts the SDK, and settles once it's ready with the way to close the Activity. */
 async function start(
 	clientId: string | undefined,
 	loadSdk: LoadSdk,
 	reportThermal: (value: unknown) => void,
-): Promise<void> {
+): Promise<Close> {
 	if (!clientId) throw new Error('The build has no Discord client id');
-	const { DiscordSDK } = await loadSdk();
+	const { DiscordSDK, RPCCloseCodes } = await loadSdk();
 	// By default the SDK forwards every console message to the Discord client. Logs stay on the
 	// device instead, so nothing the app ever logs can leave it that way.
 	const sdk = new DiscordSDK(clientId, { disableConsoleLogOverride: true });
 	await sdk.ready();
 	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
 	void followThermal(sdk, reportThermal);
+	return (message) => sdk.close(RPCCloseCodes.CLOSE_NORMAL, message);
 }
 
 /**

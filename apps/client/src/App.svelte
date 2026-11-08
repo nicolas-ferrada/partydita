@@ -5,8 +5,9 @@
 	// the top, or hides, and the table's panel takes the rest. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
-	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. While
-	// the server is in maintenance, its screen covers everything.
+	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
+	// newer version is out, a notice there says so in the plaza, never at a table. While the server
+	// is in maintenance, its screen covers everything.
 	import type { Device, MessageKey, Platform } from '@partydita/core';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Button, LanguageSwitch, type I18n } from '@partydita/ui';
@@ -27,6 +28,8 @@
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import { capWhileHot } from './thermal';
+	import type { VersionWatch } from './version/watch';
+	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
 
 	let {
@@ -39,6 +42,7 @@
 		graphics,
 		menu,
 		maintenance,
+		version,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -55,6 +59,8 @@
 		menu: Menu;
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
+		/** Whether a newer version of the app is out. */
+		version: VersionWatch;
 	} = $props();
 
 	const DEVICES = {
@@ -114,7 +120,10 @@
 			!softwareDismissed &&
 			!noticeDismissed(platform.storage),
 	);
-	// The notice's height, which the 2D plaza leaves clear under the bar while it shows.
+	const versionState = $derived(fromStore(version));
+	// Not at a table, where a game will be played.
+	const versionNotice = $derived(versionState.current && !atTable);
+	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	const dismissSoftware = () => {
 		softwareDismissed = true;
@@ -272,6 +281,9 @@
 	inert={covered}
 	bind:clientHeight={noticeHeight}
 >
+	{#if versionNotice}
+		<VersionNotice {i18n} relaunch={platform.relaunch} />
+	{/if}
 	{#if softwareNotice}
 		<SoftwareNotice {i18n} help={platform.hardwareAccelerationHelp} onDismiss={dismissSoftware} />
 	{/if}

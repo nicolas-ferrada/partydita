@@ -16,6 +16,8 @@ export function createWebPlatform(): Platform {
 		storage: preferenceStorage(() => window.localStorage),
 		// A page has nothing to wait for before it runs, and nothing needs pause and return yet.
 		lifecycle: UNAVAILABLE,
+		// A reload asks for the page anew, and the newest page names the newest build's files.
+		relaunch: { available: true, label: 'newVersion.reload', run: () => window.location.reload() },
 		keyboard: UNAVAILABLE,
 		thermal: UNAVAILABLE,
 		purchases: UNAVAILABLE,
