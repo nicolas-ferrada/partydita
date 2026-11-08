@@ -22,6 +22,6 @@ declare const __BUILD_COMMIT__: string;
 
 /**
  * The build's number, which only grows from one deploy to the next: the one its version file
- * holds (`src/version/file.ts`).
+ * holds (`versionFile` in `@partydita/core`).
  */
 declare const __BUILD_NUMBER__: number;

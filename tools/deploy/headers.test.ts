@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VERSION_FILE } from '../../apps/client/src/version/file.ts';
+import { VERSION_FILE } from '@partydita/core';
 import { DISCORD_CSP_HEADER } from '../csp/policy.ts';
 import {
 	LONG_CACHE,

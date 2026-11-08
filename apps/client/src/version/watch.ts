@@ -1,7 +1,7 @@
 // Watches for a newer build of the app than the page's own, and says once one is out: from the
 // deployed build's version file, checked about once a minute while the page shows, or at once when
 // the server's API says this app is out of date.
-import { isNewer } from './file';
+import { isNewer } from '@partydita/core';
 
 /** How long after a check the next one is due: about a minute. Checks never come more often. */
 export const CHECK_INTERVAL_MS = 60_000;

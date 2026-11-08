@@ -2,7 +2,10 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
-import { VERSION_FILE, versionFile } from './src/version/file.ts';
+// By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
+// config, but leaves a package to Node, which can't load core's other files as they're written.
+// This one imports nothing.
+import { VERSION_FILE, versionFile } from '../../packages/core/src/version.ts';
 
 // New each time the dev server starts, so no page can know it ahead.
 const styleNonce = crypto.randomUUID();

@@ -1,4 +1,5 @@
-// The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface.
+// The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
+// and the version file.
 export {
 	createApiClient,
 	type ApiClient,
@@ -32,3 +33,4 @@ export {
 export type { SignedIn } from './session/signedIn';
 export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
+export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';
