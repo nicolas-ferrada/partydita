@@ -16,6 +16,10 @@ function fakeStrip() {
 		point: (pointing) => void asked.push(['point', pointing]),
 		turn: (id) => void asked.push(['turn', id]),
 		react: (ids, reaction) => void asked.push(['react', ids, reaction]),
+		moment: (moment) => {
+			asked.push(['moment', moment]);
+			return Promise.resolve();
+		},
 	};
 	return { strip, asked };
 }

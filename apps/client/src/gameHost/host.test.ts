@@ -6,9 +6,10 @@ import {
 	type RoomSnapshot,
 	type Timers,
 } from '@partydita/core';
-import type { GameContext, GameModule } from '@partydita/game-kit';
+import type { GameContext, GameModule, StripMoment } from '@partydita/game-kit';
 import type { Action, GameState, PlayerRole, RoomPlayer, RoomRef } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
+import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
 import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
 import type { GameRegistry } from './registry';
@@ -234,6 +235,7 @@ function fakeDrawer() {
 	const drawer: CueDrawer = {
 		setCues: (cues) => void drawn.push(['cues', cues]),
 		react: (ids, reaction) => void drawn.push(['react', ids, reaction]),
+		closeUp: (id) => void drawn.push(['closeUp', id]),
 	};
 	return { drawer, drawn };
 }
@@ -251,6 +253,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	const clock = fakeTimers();
 	let locale: Locale = 'en';
 	let ends = 0;
+	let reduced = false;
 	const reported: unknown[] = [];
 	const host = createGameHost({
 		rooms,
@@ -259,6 +262,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
 		report: (error) => void reported.push(error),
+		reducedMotion: () => reduced,
 	});
 	const states: HostState[] = [];
 	host.subscribe((state) => states.push(state));
@@ -288,6 +292,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		reported,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
+		setReducedMotion: (on: boolean) => void (reduced = on),
 	};
 }
 
@@ -727,5 +732,157 @@ describe('createGameHost: a game that fails to mount', () => {
 		await settled();
 		expect(host.back('impostor')).toBe(false);
 		expect(onBack).not.toHaveBeenCalled();
+	});
+});
+
+describe('createGameHost: the end-of-round moment', () => {
+	/** The server's clock as the fake connection keeps it. */
+	const NOW = 1_234;
+	const moment = (until: number | null): StripMoment => ({
+		focus: 'ana',
+		title: 'Ana was the impostor!',
+		detail: 'The impostor was caught!',
+		until,
+	});
+
+	/** At the game's table, with the strip over it, and the game mounted. */
+	async function atTheTable() {
+		const set = setUp();
+		const stay = set.enter();
+		stay.in(roomWith());
+		await set.loaded();
+		const strip = fakeDrawer();
+		set.host.showGame(true);
+		set.host.showStrip({ fromLeft: [1, 0, 2], cues: strip.drawer });
+		const { context } = mountedOf(set);
+		/** Asks for a moment, and keeps whether it has given the screen back. */
+		const ask = (until: number | null) => {
+			const out = { back: false };
+			void context.strip.moment(moment(until)).then(() => (out.back = true));
+			return out;
+		};
+		return { ...set, stay, strip, context, ask };
+	}
+
+	const closeUps = (drawn: readonly unknown[]) =>
+		drawn.filter((entry) => Array.isArray(entry) && entry[0] === 'closeUp');
+
+	it('grows the strip over the game, moving in on whom it’s about, and ends before the phase that follows', async () => {
+		const { host, clock, strip, ask } = await atTheTable();
+		const deadline = NOW + 6_000;
+		const out = ask(deadline);
+		expect(host.moment.state).toEqual({
+			grow: true,
+			title: 'Ana was the impostor!',
+			detail: 'The impostor was caught!',
+		});
+		expect(closeUps(strip.drawn)).toEqual([['closeUp', 'ana']]);
+		// Its time runs on the server's clock: by the time the strip has shrunk back, the phase is
+		// still on, by a margin.
+		let spent = 0;
+		while (host.moment.state !== null && spent < 10_000) {
+			clock.advance(100);
+			spent += 100;
+		}
+		await settled();
+		expect(out.back).toBe(true);
+		expect(closeUps(strip.drawn)).toEqual([
+			['closeUp', 'ana'],
+			['closeUp', null],
+		]);
+		expect(NOW + spent + MOVE_MS).toBeLessThan(deadline);
+	});
+
+	it('plays shorter as less of the phase is left, then as a card, then not at all', async () => {
+		const { host, clock, strip, ask } = await atTheTable();
+		ask(NOW + 2_500);
+		expect(host.moment.state).toMatchObject({ grow: false });
+		expect(closeUps(strip.drawn)).toEqual([]);
+		clock.advance(2_000);
+		expect(host.moment.state).toBeNull();
+		const out = ask(NOW + 1_000);
+		await settled();
+		expect(host.moment.state).toBeNull();
+		expect(out.back).toBe(true);
+	});
+
+	it('shows a card, and grows nothing, with less motion or without the strip', async () => {
+		const { host, strip, ask, setReducedMotion } = await atTheTable();
+		setReducedMotion(true);
+		ask(null);
+		expect(host.moment.state).toMatchObject({ grow: false });
+		expect(closeUps(strip.drawn)).toEqual([]);
+		setReducedMotion(false);
+		host.showStrip(null);
+		ask(null);
+		expect(host.moment.state).toMatchObject({ grow: false });
+		expect(closeUps(strip.drawn)).toEqual([]);
+	});
+
+	it('ends as the phase moves on, and goes on as the room opens again on the same phase', async () => {
+		const { host, stay, strip, ask } = await atTheTable();
+		const out = ask(null);
+		stay.reconnecting(roomWith());
+		stay.in(roomWith());
+		await settled();
+		expect(host.moment.state).not.toBeNull();
+		expect(out.back).toBe(false);
+		stay.in(roomWith({ step: 4 }));
+		await settled();
+		expect(host.moment.state).toBeNull();
+		expect(out.back).toBe(true);
+		expect(closeUps(strip.drawn).at(-1)).toEqual(['closeUp', null]);
+	});
+
+	it('skips at once on Back at its table, before the game’s own layers, and on a tap, A or Enter', async () => {
+		const { host, context, ask } = await atTheTable();
+		const onBack = vi.fn();
+		context.claimBack(onBack);
+		const first = ask(null);
+		// Not from another table.
+		expect(host.back('trivia')).toBe(false);
+		expect(host.moment.state).not.toBeNull();
+		expect(host.back('impostor')).toBe(true);
+		await settled();
+		expect(host.moment.state).toBeNull();
+		expect(first.back).toBe(true);
+		expect(onBack).not.toHaveBeenCalled();
+		const second = ask(null);
+		expect(host.skipMoment()).toBe(true);
+		await settled();
+		expect(second.back).toBe(true);
+		expect(host.skipMoment()).toBe(false);
+		// With none playing, Back goes to the game's layer again.
+		expect(host.back('impostor')).toBe(true);
+		expect(onBack).toHaveBeenCalledTimes(1);
+	});
+
+	it('plays nothing while the player looks elsewhere, and ends as they look away', async () => {
+		const { host, ask } = await atTheTable();
+		const playing = ask(null);
+		host.showGame(false);
+		await settled();
+		expect(host.moment.state).toBeNull();
+		expect(playing.back).toBe(true);
+		const away = ask(null);
+		await settled();
+		expect(host.moment.state).toBeNull();
+		expect(away.back).toBe(true);
+	});
+
+	it('ends as the strip goes, or the game does, and a game that ended asks for none', async () => {
+		const { host, stay, strip, context, ask } = await atTheTable();
+		ask(null);
+		host.showStrip(null);
+		expect(host.moment.state).toBeNull();
+		expect(closeUps(strip.drawn)).toEqual([
+			['closeUp', 'ana'],
+			['closeUp', null],
+		]);
+		ask(null);
+		stay.in(roomWith({ game: null }));
+		expect(host.moment.state).toBeNull();
+		void context.strip.moment(moment(null));
+		expect(host.moment.state).toBeNull();
 	});
 });

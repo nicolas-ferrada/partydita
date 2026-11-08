@@ -11,6 +11,7 @@ export type {
 	GameStrip,
 	Readable,
 	StripCues,
+	StripMoment,
 	StripReaction,
 	StripState,
 } from './context';

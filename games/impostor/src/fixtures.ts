@@ -229,7 +229,13 @@ export function contextOf(
 		clock: { now: () => 0 },
 		t,
 		kit,
-		strip: { ...fixed({ shown: false, atTable: [] }), point() {}, turn() {}, react() {} },
+		strip: {
+			...fixed({ shown: false, atTable: [] }),
+			point() {},
+			turn() {},
+			react() {},
+			moment: () => Promise.resolve(),
+		},
 		claimBack: () => () => {},
 	};
 }
