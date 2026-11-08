@@ -1,6 +1,7 @@
 // Loads the plaza once the first screen is up, and says how it's going: loading, drawn, or the 2D
 // plaza where the 3D one can't draw.
 import type { Plaza, PlazaOptions, QualitySetting } from '@partydita/plaza';
+import { afterPaint } from './paint';
 import { hasWebGL2 } from './webgl2';
 
 export type PlazaState =
@@ -87,11 +88,7 @@ export function loadPlaza(
 
 /** The browser's loader, which creates the plaza with `options`. */
 export const browserLoader = (options: PlazaOptions): PlazaLoader => ({
-	// A frame, then a task: the browser paints in between.
-	afterPaint: () =>
-		new Promise((resolve) => {
-			requestAnimationFrame(() => setTimeout(resolve, 0));
-		}),
+	afterPaint,
 	// Asked after the first paint, which creating a context could hold up.
 	canDraw: () => hasWebGL2(document),
 	// A chunk of its own, so the plaza adds nothing to the entry but this loader.
