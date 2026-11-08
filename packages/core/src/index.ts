@@ -1,4 +1,12 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface.
+export {
+	createApiClient,
+	type ApiClient,
+	type Fetch,
+	type HttpRequest,
+	type HttpResponse,
+} from './api/client';
+export { ApiError, NetworkError } from './api/errors';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {
