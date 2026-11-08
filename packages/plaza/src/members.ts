@@ -8,6 +8,7 @@ import { blendAt, stepBlend, type Blend } from './blend';
 import { designFor, type Design } from './avatars/design';
 import { slide } from './avatars/slide';
 import type { NavGrid, Point } from './nav/grid';
+import { standPlace } from './seatPlaces';
 import type { Table } from './tables';
 import { headingWay, type Place, type SeatRef, type Walk } from './walk';
 
@@ -163,7 +164,7 @@ export function createMembers(options: MembersOptions): Members {
 	/** Where a member stands by the table of `ref`, or null at a table the plaza doesn't have. */
 	const byTable = (ref: SeatRef): Point | null => {
 		const table = tables.find((t) => t.id === ref.table);
-		return table ? grid.nearestFree(table.at.x, table.at.z) : null;
+		return table ? standPlace(table.id) : null;
 	};
 
 	/** Puts the member at `at`, or in `seat`, at once, growing in there. */

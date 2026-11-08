@@ -6,6 +6,7 @@ import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
 import { stripView } from './camera/strip';
+import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
 export interface TableVisit {
@@ -43,8 +44,10 @@ export function createTableVisit(
 		crowd.avatars.some((avatar) => avatar.id !== LOCAL_PLAYER && avatar.seat === seat);
 	/** Sits the player in `seat`, or with none, stands them by `table`. */
 	const take = (table: Table, seat: Seat | undefined): void => {
-		if (!seat) crowd.walkTo(LOCAL_PLAYER, table.at.x, table.at.z);
-		else if (crowd.find(LOCAL_PLAYER)?.seat !== seat) crowd.sit(LOCAL_PLAYER, seat);
+		if (!seat) {
+			const { x, z } = standPlace(table.id);
+			crowd.walkTo(LOCAL_PLAYER, x, z);
+		} else if (crowd.find(LOCAL_PLAYER)?.seat !== seat) crowd.sit(LOCAL_PLAYER, seat);
 	};
 	/** Walks the player to the best framed seat at `table` that's free besides `leaving`. */
 	const sitFree = (table: Table, leaving: Seat | null): void => {
