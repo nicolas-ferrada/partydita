@@ -1,6 +1,6 @@
 // Who's in the room, as its panel lists them: the room's view in its own order, each member with
-// whether they host it, are away, only watch the game running or are the player themselves, from
-// the view and who is online. And whether the player is one of them at all.
+// whether they host it, are away, only watch the game running, are a bot or are the player
+// themselves, from the view and who is online. And whether the player is one of them at all.
 import type { MessageKey, RoomSnapshot } from '@partydita/core';
 
 /** A member as the panel shows them. */
@@ -56,13 +56,14 @@ export function isMember(room: RoomSnapshot): boolean {
 /** What a member's row says under their name, in words, so that no mark is told by its look alone. */
 export type Tag = Extract<
 	MessageKey,
-	'member.you' | 'member.host' | 'member.away' | 'member.watching'
+	'member.you' | 'member.host' | 'member.bot' | 'member.away' | 'member.watching'
 >;
 
 export function tagsOf(member: Member): readonly Tag[] {
 	const tags: Tag[] = [];
 	if (member.you) tags.push('member.you');
 	if (member.host) tags.push('member.host');
+	if (member.bot) tags.push('member.bot');
 	if (member.watching) tags.push('member.watching');
 	if (member.away) tags.push('member.away');
 	return tags;

@@ -4,21 +4,25 @@
 	// room, which the player folds away and brings back: each member in the room's order, with their
 	// avatar, their name, and whether they host it, are away, only watch the game running or are the
 	// player, as the room's view and who's online say on every change. Another person's row opens
-	// their menu. While a game runs, it says which, and tells a player who only watches it that the
-	// game lets them in. Until the room lets the player in, it says they're getting in, and a room
-	// that put them in its audience instead says it's full, with "Leave" alone, which leaves at once.
+	// their menu. A bot's row says it's a bot, and in the lobby, the host's ends in a button that
+	// takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
+	// a player who only watches it that the game lets them in. Until the room lets the player in, it
+	// says they're getting in, and a room that put them in its audience instead says it's full, with
+	// "Leave" alone, which leaves at once.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
 	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
 	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
-	import type { RoomRef } from '@partydita/protocol';
+	import { removeBot, type RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
+	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import MemberFace from './MemberFace.svelte';
 	import { choicesFor } from './memberMenu';
 	import type { LastRoom } from './lastRoom';
+	import { createLobbyRequests } from './lobbyRequests';
 	import type { Menu } from './menu';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
@@ -78,6 +82,16 @@
 	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
 	const game = $derived(audience ? undefined : runningGame(snapshot));
 	const host = $derived(members.find((member) => member.host));
+	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
+	const dropsBots = $derived(
+		host?.you === true && stay.current.phase === 'in' && snapshot?.view.bots !== undefined,
+	);
+	// Taking a bot out, which the room decides on, and why it didn't, until the next one.
+	const botRequests = untrack(() =>
+		createLobbyRequests<'bots'>((action) => connection.act(action)),
+	);
+	const botAsk = fromStore(botRequests);
+	const botNote = $derived(botAsk.current.note);
 	const hostText = $derived(
 		host === undefined
 			? ''
@@ -193,11 +207,31 @@
 						{@render who()}
 					</button>
 				{:else}
-					<span class={{ member: true, away: member.away }}>{@render who()}</span>
+					<span class={{ member: true, away: member.away, removable: member.bot && dropsBots }}>
+						{@render who()}
+						{#if member.bot && dropsBots}
+							<button
+								type="button"
+								class="drop"
+								aria-label={i18n.t('member.removeBot', { name: member.name })}
+								onclick={() => botRequests.send('bots', () => removeBot(member.id))}
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+							</button>
+						{/if}
+					</span>
 				{/if}
 			</li>
 		{/each}
 	</ul>
+	{#if botNote}
+		<div class="note" role="alert">
+			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
+			{#if botNote.kind === 'unanswered'}
+				<Button quiet onclick={botRequests.retry}>{i18n.t('failure.retry')}</Button>
+			{/if}
+		</div>
+	{/if}
 	{#if note.current}
 		<div class="note" role="alert">
 			<p>{i18n.t(note.current.text)}</p>
@@ -470,6 +504,53 @@
 
 	.member.away .name {
 		opacity: 0.7;
+	}
+
+	/* A bot the host may take out: its pill ends in the round button that does. */
+	.member.removable {
+		padding-right: 0;
+	}
+
+	.drop {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin: -4px 0;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: inherit;
+		cursor: pointer;
+		/* No double-tap zoom, so a tap acts at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	@media (hover: hover) {
+		.drop:hover {
+			background: rgb(255 255 255 / 22%);
+		}
+	}
+
+	.drop:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 2px;
+	}
+
+	:global(html:not([data-gamepad])) .drop:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.drop svg {
+		width: 16px;
+		height: 16px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.5;
+		stroke-linecap: round;
 	}
 
 	.tags {

@@ -126,7 +126,7 @@ describe('whether the player is a member', () => {
 });
 
 describe('a member’s tags', () => {
-	it('say in words who the player is, who hosts, who only watches and who’s away', () => {
+	it('say in words who the player is, who hosts, who’s a bot, who only watches and who’s away', () => {
 		const base: Member = {
 			id: LUNA,
 			name: 'Luna',
@@ -145,5 +145,6 @@ describe('a member’s tags', () => {
 			'member.watching',
 			'member.away',
 		]);
+		expect(tagsOf({ ...base, bot: true })).toEqual(['member.bot']);
 	});
 });
