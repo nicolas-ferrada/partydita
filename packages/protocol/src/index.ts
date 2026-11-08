@@ -83,6 +83,24 @@ export {
 	type StaleErrorCode,
 } from './games';
 export { checkHealth, parseHealth, type Health } from './health';
+export {
+	HIDE_WORD_MODES,
+	IMPOSTOR_AUTO,
+	IMPOSTOR_CATEGORIES,
+	IMPOSTOR_DISCUSSION_SECONDS,
+	IMPOSTOR_MIX,
+	IMPOSTOR_PRESETS,
+	IMPOSTOR_RANGES,
+	IMPOSTOR_REGIONS,
+	IMPOSTOR_TIME_SCALES,
+	NEUTRAL_REGION,
+	readImpostorOptions,
+	selectImpostor,
+	type HideWordMode,
+	type ImpostorCategoryId,
+	type ImpostorOptions,
+	type ImpostorPreset,
+} from './impostorOptions';
 export { CONTENT_LOCALES, type ContentLocale } from './locales';
 export {
 	LOGIN_ERROR_CODES,
