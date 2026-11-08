@@ -64,6 +64,7 @@ export {
 	type GenericErrorCode,
 } from './errors';
 export { checkHealth, parseHealth, type Health } from './health';
+export { CONTENT_LOCALES, type ContentLocale } from './locales';
 export {
 	LOGIN_ERROR_CODES,
 	LOGIN_RETURN_PARAMS,
@@ -80,6 +81,27 @@ export {
 	type WebSignInProvider,
 } from './providers';
 export { noContent, type ApiRequest, type SessionUse } from './request';
+export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
+export {
+	ACTIVITY_ROOM_ERROR_CODES,
+	CREATE_ROOM_ERROR_CODES,
+	createRoom,
+	findRoomByCode,
+	getActivityRoom,
+	getRoomTicket,
+	parseRoomRef,
+	parseRoomTicket,
+	ROOM_BY_CODE_ERROR_CODES,
+	ROOM_TICKET_ERROR_CODES,
+	type ActivityInstance,
+	type ActivityRoomErrorCode,
+	type CreateRoomErrorCode,
+	type NewRoom,
+	type RoomByCodeErrorCode,
+	type RoomRef,
+	type RoomTicket,
+	type RoomTicketErrorCode,
+} from './rooms';
 export {
 	parseAuthResult,
 	REFRESH_ERROR_CODES,
