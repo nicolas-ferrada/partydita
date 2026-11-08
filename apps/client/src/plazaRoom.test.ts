@@ -653,14 +653,14 @@ describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 		expect(rosters).toEqual([
 			[],
 			[
-				{ id: 'ana', name: 'Ana', away: false, you: false, table: null },
-				{ id: 'beto', name: 'Beto', away: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: null },
+				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
+				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
 			],
 			[
-				{ id: 'ana', name: 'Ana', away: false, you: false, table: 'trivia' },
-				{ id: 'beto', name: 'Beto', away: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, you: false, table: null },
+				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'trivia' },
+				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
+				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
 			],
 		]);
 	});

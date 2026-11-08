@@ -9,7 +9,17 @@ const SOL = 'p-c71d2a90';
 const BOT = '@bot:1';
 
 function member(id: string, extra: Partial<Member> = {}): Member {
-	return { id, name: id, avatar: null, host: false, away: false, you: false, bot: false, ...extra };
+	return {
+		id,
+		name: id,
+		avatar: null,
+		host: false,
+		away: false,
+		watching: false,
+		you: false,
+		bot: false,
+		...extra,
+	};
 }
 
 const ACK: AckMessage = { t: 'ack', cid: 'cid-1' };

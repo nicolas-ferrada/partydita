@@ -2,12 +2,13 @@
 	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
 	// loud, "Invite" where the platform can, and "Leave", which asks first. Under them, who's in the
 	// room, which the player folds away and brings back: each member in the room's order, with their
-	// avatar, their name, and whether they host it, are away or are the player, as the room's view and
-	// who's online say on every change. Another person's row opens their menu. Until the room lets
-	// the player in, it says they're getting in. An invite says when it copied the room's link, and
-	// shows the code to tell when it couldn't. A nickname or avatar the room didn't take says so,
-	// with "Try again" where that can work. A screen reader reads each of them as it changes, and who
-	// the host is, as it changes too.
+	// avatar, their name, and whether they host it, are away, only watch the game running or are the
+	// player, as the room's view and who's online say on every change. Another person's row opens
+	// their menu. While a game runs, it says which, and tells a player who only watches it that the
+	// game lets them in. Until the room lets the player in, it says they're getting in. An invite
+	// says when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
+	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
+	// reads each of them as it changes, and who the host is, as it changes too.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import type { RoomRef } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
@@ -17,6 +18,7 @@
 	import type { Menu } from './menu';
 	import { membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
+	import { runningGame } from './runningGame';
 
 	let {
 		i18n,
@@ -54,6 +56,7 @@
 	const connecting = $derived(stay.current.phase === 'connecting');
 	const snapshot = $derived('room' in stay.current ? stay.current.room : undefined);
 	const members = $derived(snapshot ? membersOf(snapshot) : []);
+	const game = $derived(runningGame(snapshot));
 	const host = $derived(members.find((member) => member.host));
 	const hostText = $derived(
 		host === undefined
@@ -123,6 +126,14 @@
 	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
 	<p class={{ status: true, said: connecting }} role="status">
 		{connecting ? i18n.t('room.connecting') : ''}
+	</p>
+	<p class={{ status: true, said: game !== undefined }} role="status">
+		{#if game}
+			<span class="game">{i18n.t('room.gameOn', { game: i18n.t(game.name) })}</span>
+			{#if game.watching}
+				<span class="watch">{i18n.t('room.youWatch')}</span>
+			{/if}
+		{/if}
 	</p>
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 	<p class="hidden" role="status">{hostText}</p>
@@ -321,6 +332,16 @@
 
 	.status.said {
 		margin-top: 4px;
+	}
+
+	/* The game running, and under it, to a player who only watches, when they'll join. */
+	.status .game,
+	.status .watch {
+		display: block;
+	}
+
+	.status .game {
+		font-weight: 600;
 	}
 
 	.members {
