@@ -34,7 +34,11 @@ It is what each platform offers. Any capability can come back as "unavailable", 
 - **What it reports,** when it knows it:
   - the player's preferred locale. Discord gives it only once the player authorizes the app, at sign-in;
   - the kind of device, phone or computer. Discord names it when it opens the Activity.
-- **Identity:** the login and the session token for the server.
+- **Identity:** the session token for the server, kept on the device apart from the preferences, and later the sign-ins the platform offers. The web and Discord keep it in the browser's storage. Where the device can't store it, a session lasts as long as the page.
+  - **The session** lives in `core` (`createSession`), which the client assembles: the signed-in player, the session's claims and whether they carry the current terms' acceptance, or none, as a store that the screens read as `$state.raw`. The token itself never leaves it.
+  - **It's renewed** at every start, in the background; before a room ticket, when less than `TICKET_RENEWAL_MARGIN_MS` is left before its `exp`; and after a generic `401 unauthorized` on a call that sent it, once, and the call is retried once. Calls answered that way together share one renewal. An endpoint that gives `unauthorized` a meaning of its own leaves it to its caller.
+  - **It's forgotten** when a renewal answers a code that says it's dead (`REFRESH_ERROR_CODES`), and when the player logs out on this device. A renewal or a new session that comes back after that logout is dropped, and so is a renewal of a session that another one replaced meanwhile, as a sign-in's.
+  - **The API client** (`createApiClient`, in `core`) sends each call that protocol describes to its `/api/…` path, relative to the page: the app is served from the server's own origin, or through Discord's proxy. Its `fetch` is injected. A call fails with an `ApiError`, which carries the status and the server's code, generic ones included; a `NetworkError`; or protocol's `ProtocolError`, for an answer off the API's shape. No error's message carries the session or a player's data.
 - **Invite and share.**
 - **Local storage** on the device, for preferences only.
 - **Lifecycle:** getting ready (in Discord, the SDK's handshake, which the first screen never waits for), pause, return to the foreground and close.
