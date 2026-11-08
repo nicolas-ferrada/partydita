@@ -21,6 +21,7 @@
 		session,
 		top,
 		onMaintenance,
+		onOutdated,
 	}: {
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
@@ -29,6 +30,8 @@
 		top: number;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
+		/** The server says this version is out of date, which the new-version notice then says too. */
+		onOutdated: () => void;
 	} = $props();
 
 	const id = $props.id();
@@ -57,7 +60,10 @@
 			refused = entered.text;
 			field?.focus();
 			field?.select();
-		} else if (entered.kind !== 'in') failure = entered;
+		} else if (entered.kind !== 'in') {
+			failure = entered;
+			if (entered.kind === 'outdated') onOutdated();
+		}
 	};
 
 	// A phone's keyboard covers the bottom of the screen without resizing the page. The entry fits

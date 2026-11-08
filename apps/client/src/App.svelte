@@ -314,6 +314,7 @@
 			{session}
 			top={barHeight + noticeHeight}
 			onMaintenance={(step) => maintenance.report(step)}
+			onOutdated={() => version.outdated()}
 		/>
 	</div>
 {/if}
