@@ -6,3 +6,6 @@ export const PAGE = 'index.html';
 
 /** The plaza's module, as the manifest keys it: from the client's folder, where Vite's root is. */
 export const PLAZA = '../../packages/plaza/src/index.ts';
+
+/** A game's module, as the manifest keys it, by the game's folder in `games/`. */
+export const gameModule = (folder: string): string => `../../games/${folder}/src/index.ts`;
