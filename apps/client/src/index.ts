@@ -1,9 +1,9 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
-// the terms a signed-in session lacks, the player's way into a room, the plaza following it and what
-// the room's panel needs, the graphics setting, the views, the menus, the maintenance screen's store
-// and the controls that
-// drive them, and mounts the first screen. Error reports start before it all.
+// the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
+// the room's panel needs and what follows the stay as it goes, the graphics setting, the views, the
+// menus, the maintenance screen's store and the controls that drive them, and mounts the first
+// screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -33,6 +33,7 @@ import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
+import { checkVersionOnReconnect } from './version/onReconnect';
 import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
 import { createViews } from './views';
@@ -49,7 +50,7 @@ errorReports.setPlatform(platform.id);
 const linked = roomInAddress(window.location.search);
 // Some web views list no languages and only name one.
 const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
-// For as long as the page lives. The room's reconnecting and a game's end will call its check().
+// For as long as the page lives. The room's reconnecting calls its check(), and a game's end will.
 const version = createVersionWatch({
 	build: __BUILD_NUMBER__,
 	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
@@ -174,6 +175,8 @@ standUpWhenStayEnds(rooms, views);
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
+// A room that reconnects may follow a deploy: the version watch checks for a newer build.
+checkVersionOnReconnect(rooms, version);
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room,
