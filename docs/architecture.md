@@ -14,6 +14,7 @@
   - Electron for Steam (Windows and, later, Linux and Steam Deck).
 - **The server** is authoritative and lives elsewhere. The app knows only its API, over HTTPS and a WebSocket with JSON messages, as defined in `packages/protocol` (`AGENTS.md`, rule 2).
   - **In local development,** the dev server forwards the page's `/api/…` calls, the room socket included, and the terms and the privacy policy that the consent links to, to the API's origin (`apps/client/.env.development`), so the page reaches the API on its own origin from `localhost` or a phone on the same network. That origin is the dev server's setting only and never in the build. The web sign-in by redirect works only on the API's own origin, so not locally.
+  - **The test build** is served from the dev origin, https://dev.partydita.com, the API's own, as production will be served from partydita.com after the switch (`plan.md`, Threshold 10). Inside Discord, the dev environment's Discord app opens it.
 
 ## 2. Layers
 
