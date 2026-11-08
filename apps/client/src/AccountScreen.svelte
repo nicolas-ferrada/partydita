@@ -44,7 +44,7 @@
 		session: Pick<Session, 'send' | 'replaceWith' | 'logOut'>;
 		/** Whether the platform has an entry, where a player with no session signs in. */
 		entry: boolean;
-		/** Whether the character's preview may draw in 3D: not where the plaza is off or fell back to 2D. */
+		/** Whether the character's preview may draw in 3D: not with the plaza off or fallen back to 2D. */
 		threeD: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, nothing to link. */
 		signInWith:
