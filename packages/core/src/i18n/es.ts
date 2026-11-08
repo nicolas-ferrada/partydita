@@ -16,6 +16,14 @@ export const es: Messages = {
 	'status.ready': 'Conectado a {platform}',
 	'status.error': 'No se pudo conectar con {platform}',
 
+	'failure.unexpected': 'Algo salió mal.',
+	'failure.offline': 'No se pudo conectar. Revisa tu conexión.',
+	'failure.wait': 'Demasiados intentos por ahora. Espera un momento y vuelve a intentarlo.',
+	'failure.retry': 'Reintentar',
+	'maintenance.title': 'Estamos en mantenimiento',
+	'maintenance.body': 'Partydita vuelve pronto. Inténtalo de nuevo en un rato.',
+	'maintenance.trying': 'Intentando…',
+
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.unavailable': 'La plaza en 3D no está disponible en este dispositivo.',
 	'plaza.pickTable': 'Elige una mesa para jugar',
