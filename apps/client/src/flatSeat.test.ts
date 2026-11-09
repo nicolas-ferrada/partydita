@@ -38,6 +38,24 @@ describe('flatSit', () => {
 		expect(flatSit('trivia', every)).toBeUndefined();
 		expect(flatSit('trivia', every, trivia(1))).toBeUndefined();
 	});
+
+	it('takes a seat one who gives it up holds only once none is free: the worst framed', () => {
+		// Seat 0 held by a person, 1 and 2 by those who give theirs up.
+		expect(flatSit('trivia', [trivia(0)], undefined, [trivia(1), trivia(2)])).toEqual({
+			kind: 'sitting',
+			at: placeOf(trivia(2)),
+			seat: trivia(2),
+		});
+		expect(flatSit('trivia', [trivia(0)], undefined, [trivia(1)])?.seat).toEqual(trivia(2));
+		// Held by a person too, it's not given up.
+		expect(
+			flatSit('trivia', [trivia(0), trivia(2)], undefined, [trivia(1), trivia(2)])?.seat,
+		).toEqual(trivia(1));
+		// The player's own seat, held by one who gives it up, stays theirs.
+		expect(flatSit('trivia', [trivia(0)], trivia(1), [trivia(1), trivia(2)])?.seat).toEqual(
+			trivia(1),
+		);
+	});
 });
 
 describe('flatStand', () => {

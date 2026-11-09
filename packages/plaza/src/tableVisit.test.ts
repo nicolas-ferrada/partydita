@@ -21,7 +21,8 @@ const plazaView: View = () => ({
 	shift: [0, 0],
 });
 
-function visitOf(members: readonly Member[]) {
+/** A visit, where those of the crowd's avatars `givesUp` names give their seat up to the player. */
+function visitOf(members: readonly Member[], givesUp: readonly number[] = []) {
 	const crowd = createCrowd({
 		members,
 		grid: createPlazaGrid(),
@@ -30,7 +31,9 @@ function visitOf(members: readonly Member[]) {
 		wander: false,
 	});
 	const director = createDirector(plazaView);
-	const visit = createTableVisit(crowd, director, TABLES, plazaView);
+	const visit = createTableVisit(crowd, director, TABLES, plazaView, (avatar) =>
+		givesUp.includes(avatar),
+	);
 	let time = 0;
 	const run = (seconds: number): void => {
 		for (let t = 0; t < seconds; t += DT) {
@@ -142,6 +145,43 @@ describe('createTableVisit', () => {
 		expect(player?.seat).toBeNull();
 		expect(player?.sit.value).toBeCloseTo(0, 2);
 		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
+	});
+
+	it('sits the player at a full table in the worst framed seat of one who gives it up', () => {
+		const seats = tableOf('impostor').seats;
+		const others = seats.map((_, i) => playerAt(1 + i * 0.6, 4));
+		// The last two seated give their seats up, as a room's bots do.
+		const giving = [seats.length - 1, seats.length];
+		const { crowd, visit, run, player } = visitOf(
+			[playerAt(PLAYER_START.x, PLAYER_START.z), ...others],
+			giving,
+		);
+		for (const [i, seat] of seats.entries()) crowd.sit(i + 1, seat);
+		run(10);
+		visit.sitAt('impostor');
+		run(10);
+		expect(player?.seat).toBe(seats.at(-1));
+		expect(player?.sit.value).toBeCloseTo(1, 2);
+	});
+
+	it('moves the player to the seat of one who gives it up when a member keeps theirs', () => {
+		const trivia = tableOf('trivia');
+		const others = trivia.seats.map((_, i) => playerAt(1 + i, 0));
+		const { crowd, visit, run, player } = visitOf(
+			[playerAt(PLAYER_START.x, PLAYER_START.z), ...others],
+			[1],
+		);
+		visit.sitAt('trivia');
+		run(10);
+		const mine = player?.seat;
+		// A member who gives up their seat in one, and others in the rest, the player's included.
+		let member = 1;
+		for (const seat of trivia.seats) if (seat !== mine) crowd.sit(member++, seat);
+		if (mine) crowd.sit(member, mine);
+		visit.changeSeat();
+		run(10);
+		expect(player?.seat).toBe(crowd.find(1)?.seat);
+		expect(player?.seat).not.toBe(mine);
 	});
 
 	it('changes no seat when the player sits nowhere', () => {

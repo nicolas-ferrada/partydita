@@ -275,6 +275,8 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	// Each member's character, as the plaza was last told it.
 	const characters = new Map<string, Character | null>();
 	const latest = new Map<string, Moved>();
+	// Whether each member gives their seat up to the player, as the plaza was last told it.
+	const givesUp = new Map<string, boolean | undefined>();
 	let walk = start;
 	const listeners = new Set<(walk: Walk) => void>();
 	const plaza: RoomPlaza = {
@@ -283,9 +285,10 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
 		},
-		setMember: (id, { name, away, character }) => {
+		setMember: (id, { name, away, character, givesUpSeat }) => {
 			calls.push(['set', id, name, away]);
 			characters.set(id, character);
+			givesUp.set(id, givesUpSeat);
 		},
 		moveMember: (id, moved, since) => {
 			calls.push(['move', id, moved, since]);
@@ -299,6 +302,7 @@ function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 		calls,
 		characters,
 		latest,
+		givesUp,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -1467,6 +1471,39 @@ describe('createPlazaRoom: the room’s bots', () => {
 		plaza.take();
 		clock.advance(120_000);
 		expect(plaza.take()).toEqual([]);
+	});
+
+	it('tells the plaza that each bot, and nobody else, gives its seat up to the player', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', 'cata'] }));
+		expect(Object.fromEntries(plaza.givesUp)).toEqual({ ana: false, '@bot:1': true, cata: false });
+	});
+
+	it('sits a person at a lobby table full of people and bots in a bot’s seat, and moves the bot on', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const people = ['ana', 'cata', 'dani'];
+		const walks = Object.fromEntries(
+			people.map((id, seat) => [id, timed(flatSitWalk(impostor(seat)), 0)]),
+		);
+		const room = enter();
+		// A 3D plaza hidden behind the 2D one, which draws the room all the same.
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		plazaRoom.setFlat(null);
+		room.receive(welcome({ players: [...people, 'beto', '@bot:1', '@bot:2', '@bot:3'], walks }));
+		const seats = seatPlaces('impostor').length;
+		// Ana hosts and sits: the bots take the three seats left.
+		expect(sittingAt(plaza.latest.get('@bot:3'))?.seat).toEqual(impostor(seats - 1));
+		plazaRoom.setFlat('impostor');
+		clock.advance(WALK_INTERVAL_MS);
+		// Beto takes the worst framed seat, the last bot's, which stands by the table instead.
+		expect(room.sent.at(-1)).toEqual(flatSitWalk(impostor(seats - 1)));
+		expect(sittingAt(plaza.latest.get('@bot:3'))?.seat).toEqual(impostor(seats));
+		expect(sittingAt(plaza.latest.get('@bot:2'))?.seat).toEqual(impostor(seats - 2));
+		expect(plazaRoom.roster.find(({ you }) => you)?.table).toBe('impostor');
 	});
 
 	it('lists each bot in the plaza while it strolls and at the table while it sits, with no 3D', () => {

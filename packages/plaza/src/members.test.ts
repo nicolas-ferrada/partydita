@@ -221,6 +221,18 @@ describe('createMembers', () => {
 		expect(worn.get(ana.id)).toEqual(designFor('ana'));
 	});
 
+	it('says whether a member gives their seat up to the player, by their avatar', () => {
+		const { members } = setUp();
+		members.set('bot', { name: 'Bot', away: false, character: null, givesUpSeat: true });
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		const bot = members.avatarOf('bot') ?? -1;
+		expect(members.givesUpSeat(bot)).toBe(true);
+		expect(members.givesUpSeat(members.avatarOf('ana') ?? -1)).toBe(false);
+		members.set('bot', { name: 'Bot', away: false, character: null, givesUpSeat: false });
+		expect(members.givesUpSeat(bot)).toBe(false);
+		expect(members.givesUpSeat(-1)).toBe(false);
+	});
+
 	it('updates the name, and dims a member who is away, where they are, until they are back', () => {
 		const { members, placed, viewOf, dimmed, run } = setUp();
 		const ana = placed('ana', EAST);

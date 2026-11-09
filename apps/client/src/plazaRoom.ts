@@ -132,10 +132,12 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		if (!plaza) return;
 		const members = new Map<string, PlazaMember>();
 		const characters = new Map(room?.view.players.map((player) => [player.id, player.character]));
+		const isBot = new Set(room ? membersOf(room).flatMap(({ id, bot }) => (bot ? [id] : [])) : []);
 		for (const { id, name, away, you } of roster) {
 			// A key this app can't draw counts as none: the member wears their id's.
 			const character = readCharacterKey(characters.get(id) ?? null);
-			if (!you) members.set(id, { name, away, character });
+			// A bot gives its seat up to a person, and every screen then moves it on.
+			if (!you) members.set(id, { name, away, character, givesUpSeat: isBot.has(id) });
 		}
 		for (const id of drawn.keys()) {
 			if (members.has(id)) continue;
@@ -147,6 +149,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			if (
 				was?.name === member.name &&
 				was.away === member.away &&
+				was.givesUpSeat === member.givesUpSeat &&
 				sameCharacter(was.character, member.character)
 			)
 				continue;
@@ -158,12 +161,15 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		}
 	};
 
-	/** The seats the room's other members sit in, or are on their way to. */
-	const held = (): SeatRef[] => {
+	/**
+	 * The seats the room's other people sit in, or are on their way to, or with `ofBots`, the bots'
+	 * seats, which a person may take when no other is free.
+	 */
+	const held = (ofBots = false): SeatRef[] => {
 		const seats: SeatRef[] = [];
-		for (const { walk } of seen.values()) {
+		for (const [id, { walk }] of seen) {
 			const seat = seatOf(walk);
-			if (seat) seats.push(seat);
+			if (seat && bots.has(id) === ofBots) seats.push(seat);
 		}
 		return seats;
 	};
@@ -188,9 +194,9 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		const order = room.view.players.map((player) => player.id);
 		if (!yieldsSeat(order, room.you, seat, (id) => seatOf(seen.get(id)?.walk))) return;
 		if (flat) {
-			// The 2D plaza has no plaza to ask: it takes another seat free there itself, or, with
-			// every seat held, stands the player up where they sat.
-			const next = flatSit(seat.table, held()) ?? flatStand(seat);
+			// The 2D plaza has no plaza to ask: it takes another seat free there itself, or one a
+			// bot holds, or, with every seat held by people, stands the player up where they sat.
+			const next = flatSit(seat.table, held(), undefined, held(true)) ?? flatStand(seat);
 			if (next) place(next);
 		} else if (plaza) {
 			reseating = true;
@@ -371,7 +377,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 			if (keepGameSeat()) return;
 			// The seat the room has the player in, if it's at this table, as a plaza that lost its
 			// context there leaves them.
-			const sit = flatSit(table, held(), seat ?? seatOf(told));
+			const sit = flatSit(table, held(), seat ?? seatOf(told), held(true));
 			if (sit) place(sit);
 		},
 	};

@@ -29,6 +29,11 @@ export interface PlazaMember {
 	 * shows where they are, as they move.
 	 */
 	readonly character: Character | null;
+	/**
+	 * Whether they give their seat up to the player who finds none free at its table, as a room's
+	 * bots do, which every screen then moves on. Left out, they don't.
+	 */
+	readonly givesUpSeat?: boolean;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
@@ -69,6 +74,8 @@ export interface Members {
 	each(visit: (member: MemberView) => void): void;
 	/** The avatar of member `id` in the crowd, if they're in the plaza. */
 	avatarOf(id: string): number | undefined;
+	/** Whether the member drawn as `avatar` in the crowd gives their seat up to the player. */
+	givesUpSeat(avatar: number): boolean;
 	/** Plays the walks that came, and moves the members on by `dt` seconds: before the crowd steps. */
 	step(dt: number): void;
 }
@@ -144,6 +151,7 @@ interface Record {
 	name: string;
 	away: boolean;
 	character: Character | null;
+	givesUpSeat: boolean;
 	placed: boolean;
 	word: Word | null;
 	steering: Steering | null;
@@ -352,6 +360,7 @@ export function createMembers(options: MembersOptions): Members {
 					name: member.name,
 					away: member.away,
 					character: member.character,
+					givesUpSeat: member.givesUpSeat ?? false,
 					placed: false,
 					word: null,
 					steering: null,
@@ -362,6 +371,7 @@ export function createMembers(options: MembersOptions): Members {
 				return;
 			}
 			r.name = member.name;
+			r.givesUpSeat = member.givesUpSeat ?? false;
 			if (!sameCharacter(r.character, member.character)) {
 				r.character = member.character;
 				avatars.redress(r.avatar, designFor(id, member.character));
@@ -396,6 +406,10 @@ export function createMembers(options: MembersOptions): Members {
 			}
 		},
 		avatarOf: (id) => records.get(id)?.avatar,
+		givesUpSeat(avatar) {
+			for (const r of records.values()) if (r.avatar === avatar) return r.givesUpSeat;
+			return false;
+		},
 		step(dt) {
 			clock += dt;
 			for (const r of records.values()) {
