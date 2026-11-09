@@ -164,6 +164,14 @@ export const bandNameRoom = (rows: number): number =>
 	(rows * nameTall(BAND_NAME_SIZE) + (rows - 1) * NAME_GAP + 1) / BAND;
 
 /**
+ * How much further apart than a long name needs, as a share of it, neighbours on the band stand
+ * before it leaves the room of one row fewer: closer, it leaves some of that row's room too, the
+ * more the closer they stand, so that a band growing to the whole screen and back, as for the round's
+ * moment, never jumps from one room to the other.
+ */
+const ROWS_EASE = 0.2;
+
+/**
  * The band's view of `table`, framing `seats` of it, all of them when left out: the faces of those
  * seated, from the side and as high as its strip looks from, with the strip's own lens across, so
  * that a band of any width bends them as little as the strip does. It aims at the middle of the
@@ -226,12 +234,15 @@ export function bandView(table: Table, seats: readonly Seat[] = table.seats): Vi
 				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
 			);
 		// As few rows of names as keep a long one clear of its neighbours': a narrow band of many
-		// seats needs more, and every row it leaves them shows those seated smaller.
+		// seats needs more, and every row it leaves them shows those seated smaller. Just past what
+		// a row fewer needs, it eases from that row's room to the fewer's.
 		let room = bandNameRoom(BAND_ROWS);
 		for (let rows = 1; rows < BAND_ROWS; rows++) {
 			const pixels = (BAND * apart) / (2 * tanHalf * back(bandNameRoom(rows)));
-			if (rows * pixels >= LONG_NAME) {
-				room = bandNameRoom(rows);
+			const past = (rows * pixels) / LONG_NAME - 1;
+			if (past >= 0) {
+				const k = Math.min(1, past / ROWS_EASE);
+				room = bandNameRoom(rows + 1) + (bandNameRoom(rows) - bandNameRoom(rows + 1)) * k;
 				break;
 			}
 		}

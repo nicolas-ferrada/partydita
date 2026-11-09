@@ -542,6 +542,25 @@ describe('the views of a party at the table', () => {
 	);
 
 	it.each(TABLES)(
+		'never jumps as the band changes shape, with any party at $id, as it grows to the screen and back',
+		(table) => {
+			for (let count = 1; count <= table.seats.length; count++) {
+				const view = bandView(table, party(table, count));
+				// From a phone's whole screen in portrait to a band wider than a phone's turned sideways,
+				// a small step at a time: as the host grows and shrinks for the round's moment.
+				let last = view(0.4);
+				for (let aspect = 0.4; aspect < 8; aspect *= 1.002) {
+					const shot = view(aspect);
+					const at = `${count} seated, ${aspect.toFixed(3)}`;
+					expect(Math.abs(Math.log(shot.dist / last.dist)), at).toBeLessThan(0.01);
+					expect(Math.abs(shot.shift[1] - last.shift[1]), at).toBeLessThan(0.01);
+					last = shot;
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)(
 		'frames every party at $id whole beside a game, centered in the space left of its column',
 		(table) => {
 			const across = acrossOf(table);
