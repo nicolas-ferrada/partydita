@@ -5,6 +5,8 @@ import {
 	TUTTI_FRUTTI_BASTA_ERROR_CODES,
 	TUTTI_FRUTTI_CATEGORY_ERROR_CODES,
 	TUTTI_FRUTTI_CATEGORY_NAME,
+	TUTTI_FRUTTI_HOST_ERROR_CODES,
+	TUTTI_FRUTTI_READY_ERROR_CODES,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { translatorOf } from './fixtures';
@@ -37,6 +39,15 @@ describe('refusalOf', () => {
 		];
 		for (const code of codes)
 			expect(isErrorCode(TUTTI_FRUTTI_BASTA_ERROR_CODES, code), code).toBe(true);
+		const texts = codes.map(refusalOf);
+		expect(texts).not.toContain('refused.unexpected');
+		expect(new Set(texts).size).toBe(codes.length);
+	});
+
+	it('says each code the result’s Ready and the host’s way back may be refused with in its own words', () => {
+		const codes = [
+			...new Set([...TUTTI_FRUTTI_READY_ERROR_CODES, ...TUTTI_FRUTTI_HOST_ERROR_CODES]),
+		].filter((code) => !isStale(code));
 		const texts = codes.map(refusalOf);
 		expect(texts).not.toContain('refused.unexpected');
 		expect(new Set(texts).size).toBe(codes.length);

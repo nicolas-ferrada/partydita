@@ -9,6 +9,7 @@ export type RefusalText = Extract<keyof typeof en, `refused.${string}`>;
 
 const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	not_in_game: 'refused.notInGame',
+	wrong_phase: 'refused.wrongPhase',
 	spectator: 'refused.watching',
 	not_host: 'refused.notHost',
 	no_game: 'refused.noGame',
