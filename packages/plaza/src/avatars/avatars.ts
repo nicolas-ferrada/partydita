@@ -2,7 +2,7 @@
 // their designs to the meshes on screen, moved on with every frame.
 import type * as THREE from 'three';
 import { blendAt, stepBlend, type Blend } from '../blend';
-import { FOUNTAIN } from '../layout';
+import { TABLE } from '../layout';
 import type { NavGrid, Point } from '../nav/grid';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { between, createRandom, type Random } from '../random';
@@ -19,10 +19,10 @@ import { poseAt, restPose, type Pose } from './pose';
 export const LOCAL_PLAYER = 0;
 
 /**
- * Where the local player stands when the plaza opens: before the fountain, facing the camera, and
- * far enough in for the overview to show it whole on a wide screen.
+ * Where the local player stands when the plaza opens: before the table's open side, facing the
+ * camera, and far enough in for the overview to show it whole on a wide screen.
  */
-export const PLAYER_START = { x: FOUNTAIN.x, z: 2.0, facing: 0 } as const;
+export const PLAYER_START = { x: TABLE.centre.x, z: 3.2, facing: 0 } as const;
 
 /** Any fixed number: the walkers' looks, places and strolls replay the same in every plaza. */
 const SEED = 37;

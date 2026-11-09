@@ -3,30 +3,41 @@ import { PLAYER_START } from './avatars/avatars';
 import { BODY_RADIUS } from './avatars/body';
 import { createCrowd } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
-import { onPlank } from './benches';
+import { createNavGrid, fromArc } from './nav/grid';
 import { cameraPosition } from './shot';
-import { createNavGrid } from './nav/grid';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
-import { TABLES, tableOf } from './tables';
+import { SEATS, TABLES, tableOf } from './tables';
 
 const DT = 1 / 30;
 
+/** How far the way a seat faces turns from the strip's camera, in degrees. */
+function turnFromCamera(
+	seat: { x: number; z: number; facing: number },
+	camera: { x: number; z: number },
+) {
+	const ahead = { x: Math.sin(seat.facing), z: Math.cos(seat.facing) };
+	const toCamera = { x: camera.x - seat.x, z: camera.z - seat.z };
+	const cos = (ahead.x * toCamera.x + ahead.z * toCamera.z) / Math.hypot(toCamera.x, toCamera.z);
+	return (Math.acos(Math.min(1, cos)) * 180) / Math.PI;
+}
+
 describe('TABLES', () => {
-	it('has the four tables, each once', () => {
-		expect(TABLES.map((t) => t.id).sort()).toEqual(['impostor', 'trivia', 'tutti', 'twentyOne']);
+	it('has one table, where every game is played', () => {
+		expect(TABLES.map((t) => t.id)).toEqual(['games']);
 		for (const table of TABLES) expect(tableOf(table.id)).toBe(table);
 	});
 
 	it("keeps walking off every table's footprint", () => {
 		const grid = createPlazaGrid();
-		for (const { footprint } of TABLES) expect(grid.isFree(footprint.x, footprint.z)).toBe(false);
+		for (const { at } of TABLES) expect(grid.isFree(at.x, at.z)).toBe(false);
 	});
 
 	describe.each(TABLES)('$id', (table) => {
-		it('seats its players apart, each facing the table', () => {
-			expect(table.seats.length).toBeGreaterThanOrEqual(3);
+		it('seats as many as a game seats, apart, each facing the table', () => {
+			expect(table.seats).toHaveLength(SEATS);
+			expect(SEATS).toBe(12);
 			table.seats.forEach((seat, i) => {
 				const ahead = { x: Math.sin(seat.facing), z: Math.cos(seat.facing) };
 				const toTable = { x: table.at.x - seat.x, z: table.at.z - seat.z };
@@ -38,60 +49,52 @@ describe('TABLES', () => {
 			});
 		});
 
-		it('seats its back row after those nearest it, higher, and behind those before it', () => {
-			const front = table.seats.slice(0, table.seats.length - table.backRow.length);
-			expect(table.seats.slice(front.length)).toEqual(table.backRow);
-			expect(front.length).toBeGreaterThan(0);
-			expect(table.backRow.length).toBeGreaterThan(0);
+		it('seats them in one row, on the ground, none behind another as the strip sees them', () => {
 			const camera = cameraPosition(table.strip);
 			const az = (table.strip.az * Math.PI) / 180;
 			const across = ({ x, z }: { x: number; z: number }): number =>
-				(x - camera.x) * Math.sin(az) - (z - camera.z) * Math.cos(az);
-			const away = ({ x, z }: { x: number; z: number }): number =>
+				((x - camera.x) * Math.sin(az) - (z - camera.z) * Math.cos(az)) /
 				Math.hypot(x - camera.x, z - camera.z);
-			for (const [i, seat] of table.backRow.entries()) {
-				for (const before of front) {
-					expect(seat.height, `back seat ${i}`).toBeGreaterThan(before.height);
-					// Those before them on the strip, an avatar's width or less across from them, are
-					// nearer the camera.
-					if (Math.abs(across(seat) - across(before)) < 2 * BODY_RADIUS)
-						expect(away(seat), `back seat ${i}`).toBeGreaterThan(away(before));
+			for (const [i, seat] of table.seats.entries()) {
+				expect(seat.height, `seat ${i}`).toBe(0);
+				// Each one three quarters of an avatar's width or more across from every other, seen from
+				// the camera: side by side, at most brushing, never one behind another.
+				for (const other of table.seats.slice(i + 1)) {
+					const apart =
+						Math.abs(across(seat) - across(other)) *
+						Math.hypot(seat.x - camera.x, seat.z - camera.z);
+					expect(apart, `seat ${i}`).toBeGreaterThan(1.5 * BODY_RADIUS);
 				}
 			}
 		});
 
-		it("seats them clear of everything but the table's own footprint and benches", () => {
-			const own = new Set([table.footprint, ...table.benches]);
-			const others = OBSTACLES.filter((o) => !own.has(o));
+		it("seats them clear of everything but the table's own footprint", () => {
+			const others = OBSTACLES.filter((o) => o !== table.footprint);
 			const grid = createNavGrid(BOUNDS, others, CLEARANCE, 0.05);
 			for (const [i, seat] of table.seats.entries())
 				expect(grid.isFree(seat.x, seat.z), `seat ${i}`).toBe(true);
 		});
 
-		it("leaves no walkable ground on its back row's benches", () => {
+		it('walks to each seat from across the plaza, its last step in crossing nothing', () => {
 			const grid = createPlazaGrid();
-			for (const [i, plank] of table.planks.entries())
-				for (let x = plank.x - 0.6; x <= plank.x + 0.6; x += 0.02)
-					for (let z = plank.z - 0.6; z <= plank.z + 0.6; z += 0.02)
-						if (onPlank(plank, x, z)) expect(grid.isFree(x, z), `plank ${i}`).toBe(false);
-		});
-
-		it('walks to each seat from across the plaza, and into it past no other bench', () => {
-			const grid = createPlazaGrid();
-			const far = grid.nearestFree(BOUNDS.x1 - 0.5, BOUNDS.z1 - 0.5);
-			const planks = TABLES.flatMap((t) => t.planks);
+			const corners = [
+				grid.nearestFree(BOUNDS.x1 - 0.5, BOUNDS.z1 - 0.5),
+				grid.nearestFree(BOUNDS.x0 + 0.5, BOUNDS.z1 - 0.5),
+				grid.nearestFree(BOUNDS.x0 + 0.5, BOUNDS.z0 + 0.5),
+				grid.nearestFree(BOUNDS.x1 - 2, BOUNDS.z0 + 2.5),
+			];
+			const others = OBSTACLES.filter((o) => o !== table.footprint);
 			for (const [i, seat] of table.seats.entries()) {
 				// As the crowd walks to a seat: to the free ground nearest it, then straight in.
 				const last = grid.nearestFree(seat.x, seat.z);
-				expect(grid.findPath(far, last).length, `seat ${i}`).toBeGreaterThan(0);
-				const others = planks.filter((plank) => plank.x !== seat.x || plank.z !== seat.z);
+				for (const from of corners)
+					expect(grid.findPath(from, last).length, `seat ${i}`).toBeGreaterThan(0);
 				for (let k = 0; k <= 100; k++) {
 					const x = last.x + ((seat.x - last.x) * k) / 100;
 					const z = last.z + ((seat.z - last.z) * k) / 100;
-					expect(
-						others.some((plank) => onPlank(plank, x, z)),
-						`seat ${i}`,
-					).toBe(false);
+					// Into no prop, and short of the table's top by an avatar's front.
+					for (const o of others) expect(distanceTo(o, x, z), `seat ${i}`).toBeGreaterThan(0);
+					expect(distanceTo(table.footprint, x, z), `seat ${i}`).toBeGreaterThan(0.1);
 				}
 			}
 		});
@@ -104,26 +107,41 @@ describe('TABLES', () => {
 		it("lists the seat nearest the middle of the strip's view first, then outward", () => {
 			// How far off the camera's line of sight each seat is, seen from above.
 			const camera = cameraPosition(table.strip);
-			const look = { x: table.at.x - camera.x, z: table.at.z - camera.z };
+			const look = { x: table.strip.target.x - camera.x, z: table.strip.target.z - camera.z };
 			const length = Math.hypot(look.x, look.z);
 			const off = table.seats.map((seat) =>
 				Math.abs(((seat.x - camera.x) * look.z - (seat.z - camera.z) * look.x) / length),
 			);
-			// With an even number of seats, two share the middle.
-			const [first] = off;
-			const secondNearest = [...off].sort((a, b) => a - b)[1];
-			if (first === undefined || secondNearest === undefined) throw new Error('too few seats');
-			expect(first).toBeLessThanOrEqual(secondNearest);
-			expect(off.at(-1)).toBeGreaterThan(first);
+			for (let i = 1; i < off.length; i++)
+				expect(off[i], `seat ${i}`).toBeGreaterThanOrEqual((off[i - 1] ?? 0) - 1e-9);
+			// A party of four sits in the middle: two each side of it.
+			const [a = 0, b = 0, c = 0, d = 0] = table.seats.map(({ x }) => x - table.strip.target.x);
+			expect([a, c].every((x) => x < 0) && [b, d].every((x) => x > 0)).toBe(true);
 		});
 
-		it("seats them facing the strip's camera, never with their backs to it", () => {
+		it("seats them facing the strip's camera, the outer ones turned from it no more than a third", () => {
 			const camera = cameraPosition(table.strip);
-			for (const [i, seat] of table.seats.entries()) {
-				const ahead = { x: Math.sin(seat.facing), z: Math.cos(seat.facing) };
-				const toCamera = { x: camera.x - seat.x, z: camera.z - seat.z };
-				expect(ahead.x * toCamera.x + ahead.z * toCamera.z, `seat ${i}`).toBeGreaterThan(0);
-			}
+			for (const [i, seat] of table.seats.entries())
+				expect(turnFromCamera(seat, camera), `seat ${i}`).toBeLessThan(30);
+		});
+
+		it('takes its top in whole, and nothing on it stands past its edge', () => {
+			const { footprint } = table;
+			if (footprint.kind !== 'arc') throw new Error('The table is a crescent');
+			for (const { x, z, hx, hz, turn = 0 } of table.blockers)
+				for (const [sx, sz] of [
+					[-1, -1],
+					[-1, 1],
+					[1, -1],
+					[1, 1],
+				] as const) {
+					const lx = sx * hx;
+					const lz = sz * hz;
+					const cx = x + lx * Math.cos(turn) + lz * Math.sin(turn);
+					const cz = z - lx * Math.sin(turn) + lz * Math.cos(turn);
+					// Each blocker's corners within a few centimetres of the top, round ends included.
+					expect(fromArc(footprint, cx, cz)).toBeLessThan(0.16);
+				}
 		});
 
 		it('lets the player walk to each seat, sit, and walk away again', () => {

@@ -33,6 +33,7 @@ import {
 import { followStay } from '../followStay';
 import { isMember } from '../roomMembers';
 import type { Rooms } from '../rooms';
+import { TABLE } from '../tables';
 import type { GameMemories } from './memory';
 import { createMomentPlayer, type MomentShown } from './moment';
 import { gameEntry, type GameEntry, type GameRegistry } from './registry';
@@ -449,7 +450,7 @@ export function createGameHost({
 		heardStart = undefined;
 		const hosted: Hosted = {
 			id,
-			table: entry.table,
+			table: TABLE,
 			entry,
 			connection,
 			room: createStore({ ...snapshot, started }),

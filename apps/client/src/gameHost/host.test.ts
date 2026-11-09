@@ -7,6 +7,7 @@ import {
 	type Timers,
 } from '@partydita/core';
 import type { GameContext, GameModule, GameName, StripMoment } from '@partydita/game-kit';
+import type { TableId } from '@partydita/plaza';
 import type {
 	Action,
 	GameState,
@@ -23,6 +24,9 @@ import { gameMemories } from './memory';
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
+
+/** A table other than the game's, as an older app's. */
+const ELSEWHERE = 'impostor' as TableId;
 
 /** The game's name, which the host doesn't show. */
 const NAME: GameName = { en: 'A game', es: '[es] A game' };
@@ -276,7 +280,6 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	const registry: GameRegistry = registryOf?.(game) ?? {
 		impostor: {
 			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
-			table: 'impostor',
 			name: NAME,
 			available: true,
 		},
@@ -367,10 +370,10 @@ describe('createGameHost: loading and mounting', () => {
 		stay.in(roomWith({ game: null }));
 		stay.in(roomWith());
 		expect(loads).toHaveLength(1);
-		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'loading', table: 'games' });
 		expect(game.mounts).toHaveLength(0);
 		await loaded();
-		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
 		expect(stage.children).toEqual([mountedOf({ game }).target]);
 	});
@@ -411,12 +414,12 @@ describe('createGameHost: loading and mounting', () => {
 		enter().in(roomWith());
 		loads.shift()?.reject(new Error('offline'));
 		await settled();
-		expect(host.state).toEqual({ kind: 'failed', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'failed', table: 'games' });
 		host.retry();
-		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'loading', table: 'games' });
 		expect(loads).toHaveLength(1);
 		await loaded();
-		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 		expect(game.mounts).toHaveLength(1);
 	});
 
@@ -579,7 +582,7 @@ describe('createGameHost: the end', () => {
 		const { target } = mountedOf({ game });
 		stay.in(roomWith({ game: null }));
 		expect(game.unmounted()).toBe(1);
-		expect(host.state).toEqual({ kind: 'ending', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'ending', table: 'games' });
 		expect(target.removed).toBe(false);
 		expect(ends()).toBe(1);
 		game.exit();
@@ -656,14 +659,14 @@ describe('createGameHost: the end', () => {
 		await loaded();
 		stay.in(roomWith({ game: null }));
 		stay.in(roomWith({ step: 7 }));
-		expect(host.state).toEqual({ kind: 'loading', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'loading', table: 'games' });
 		await loaded();
 		expect(game.mounts).toHaveLength(2);
 		expect(stage.children).toHaveLength(2);
 		game.exit();
 		await settled();
 		expect(stage.children).toEqual([mountedOf({ game }).target]);
-		expect(host.state).toEqual({ kind: 'playing', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 	});
 });
 
@@ -677,29 +680,29 @@ describe('createGameHost: Back', () => {
 		const second = vi.fn();
 		const releaseFirst = context.claimBack(first);
 		const releaseSecond = context.claimBack(second);
-		expect(host.back('impostor')).toBe(true);
+		expect(host.back('games')).toBe(true);
 		expect(second).toHaveBeenCalledTimes(1);
 		expect(first).not.toHaveBeenCalled();
 		releaseSecond();
 		releaseSecond();
-		expect(host.back('impostor')).toBe(true);
+		expect(host.back('games')).toBe(true);
 		expect(first).toHaveBeenCalledTimes(1);
 		releaseFirst();
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		expect(first).toHaveBeenCalledTimes(1);
 		expect(second).toHaveBeenCalledTimes(1);
 	});
 
 	it('leaves Back to the screen while no layer of the game claims it, or with no game', async () => {
 		const { host, game, enter, loaded } = setUp();
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		enter().in(roomWith());
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		await loaded();
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		const onBack = vi.fn();
 		mountedOf({ game }).context.claimBack(onBack);
-		expect(host.back('trivia')).toBe(false);
+		expect(host.back(ELSEWHERE)).toBe(false);
 		expect(onBack).not.toHaveBeenCalled();
 	});
 
@@ -712,7 +715,7 @@ describe('createGameHost: Back', () => {
 		const release = context.claimBack(onBack);
 		context.claimBack(onBack);
 		release();
-		expect(host.back('impostor')).toBe(true);
+		expect(host.back('games')).toBe(true);
 		expect(onBack).toHaveBeenCalledTimes(1);
 	});
 
@@ -724,10 +727,10 @@ describe('createGameHost: Back', () => {
 		const onBack = vi.fn();
 		mountedOf({ game }).context.claimBack(onBack);
 		stay.in(roomWith({ game: null }));
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		stay.in(roomWith({ step: 7 }));
 		await loaded();
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		expect(onBack).not.toHaveBeenCalled();
 	});
 });
@@ -827,7 +830,6 @@ describe('createGameHost: a game that fails to mount', () => {
 	it('says so, removes what it was given, and reports why', async () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
-				table: 'impostor',
 				name: NAME,
 				available: true,
 				load: () =>
@@ -842,7 +844,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const { host, stage, enter, reported } = setUp(failing);
 		enter().in(roomWith());
 		await settled();
-		expect(host.state).toEqual({ kind: 'failed', table: 'impostor' });
+		expect(host.state).toEqual({ kind: 'failed', table: 'games' });
 		expect(stage.children).toEqual([]);
 		expect(reported).toEqual([new Error('broken')]);
 	});
@@ -851,7 +853,6 @@ describe('createGameHost: a game that fails to mount', () => {
 		const onBack = vi.fn();
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
-				table: 'impostor',
 				name: NAME,
 				available: true,
 				load: () =>
@@ -867,14 +868,13 @@ describe('createGameHost: a game that fails to mount', () => {
 		const { host, enter } = setUp(failing);
 		enter().in(roomWith());
 		await settled();
-		expect(host.back('impostor')).toBe(false);
+		expect(host.back('games')).toBe(false);
 		expect(onBack).not.toHaveBeenCalled();
 	});
 
 	it('gives the screen its height back even if it asked for it before it failed', async () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
-				table: 'impostor',
 				name: NAME,
 				available: true,
 				load: () =>
@@ -999,9 +999,9 @@ describe('createGameHost: the end-of-round moment', () => {
 		context.claimBack(onBack);
 		const first = ask(null);
 		// Not from another table.
-		expect(host.back('trivia')).toBe(false);
+		expect(host.back(ELSEWHERE)).toBe(false);
 		expect(host.moment.state).not.toBeNull();
-		expect(host.back('impostor')).toBe(true);
+		expect(host.back('games')).toBe(true);
 		await settled();
 		expect(host.moment.state).toBeNull();
 		expect(first.back).toBe(true);
@@ -1012,7 +1012,7 @@ describe('createGameHost: the end-of-round moment', () => {
 		expect(second.back).toBe(true);
 		expect(host.skipMoment()).toBe(false);
 		// With none playing, Back goes to the game's layer again.
-		expect(host.back('impostor')).toBe(true);
+		expect(host.back('games')).toBe(true);
 		expect(onBack).toHaveBeenCalledTimes(1);
 	});
 

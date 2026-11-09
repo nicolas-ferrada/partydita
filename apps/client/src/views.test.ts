@@ -74,169 +74,171 @@ describe('createViews', () => {
 
 	it('follows the table the player stands next to', () => {
 		const { views, walkTo } = setUp();
-		walkTo('trivia');
-		expect(views.state.near).toBe('trivia');
+		walkTo('games');
+		expect(views.state.near).toBe('games');
 		walkTo(null);
 		expect(views.state.near).toBeNull();
 	});
 
 	it('sits at a tapped table, opening its view', () => {
 		const { views, calls, tap } = setUp();
-		tap('tutti');
-		expect(views.state.view).toEqual({ kind: 'table', table: 'tutti', plazaHidden: false });
-		expect(calls).toEqual(['sitAt tutti']);
+		tap('games');
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games']);
 	});
 
 	it('sits at the table near on the action, and does nothing next to none', () => {
 		const { views, calls, walkTo } = setUp();
 		views.action();
 		expect(views.state.view.kind).toBe('plaza');
-		walkTo('impostor');
+		walkTo('games');
 		views.action();
-		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: false });
-		expect(calls).toEqual(['sitAt impostor']);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games']);
 	});
 
 	it('ignores taps, the action and other tables while at a table', () => {
 		const { views, calls, walkTo, tap } = setUp();
-		views.sit('trivia');
-		walkTo('trivia');
-		tap('impostor');
+		views.sit('games');
+		walkTo('games');
+		tap('games');
 		views.action();
-		views.sit('tutti');
-		expect(views.state.view).toEqual({ kind: 'table', table: 'trivia', plazaHidden: false });
-		expect(calls).toEqual(['sitAt trivia']);
+		views.sit('games');
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games']);
 	});
 
 	it('opens no table while something covers the plaza, whatever asks, and does once it goes', () => {
 		const { views, calls, walkTo, tap, cover } = setUp();
-		walkTo('trivia');
+		walkTo('games');
 		cover(true);
-		tap('tutti');
-		views.sit('impostor');
+		tap('games');
+		views.sit('games');
 		views.action();
 		expect(views.state.view).toEqual({ kind: 'plaza' });
 		expect(calls).toEqual([]);
 		cover(false);
 		views.action();
-		expect(views.state.view).toEqual({ kind: 'table', table: 'trivia', plazaHidden: false });
-		expect(calls).toEqual(['sitAt trivia']);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games']);
 	});
 
 	it('opens no table while something covers the plaza with no plaza drawn', () => {
 		const views = createViews(() => true);
-		views.sit('tutti');
+		views.sit('games');
 		expect(views.state.view).toEqual({ kind: 'plaza' });
 	});
 
 	it('goes back to the plaza, standing the player up', () => {
 		const { views, calls } = setUp();
-		views.sit('twentyOne');
+		views.sit('games');
 		views.back();
 		expect(views.state.view).toEqual({ kind: 'plaza' });
-		expect(calls).toEqual(['sitAt twentyOne', 'standUp']);
+		expect(calls).toEqual(['sitAt games', 'standUp']);
 		views.back();
-		expect(calls).toEqual(['sitAt twentyOne', 'standUp']);
+		expect(calls).toEqual(['sitAt games', 'standUp']);
 	});
 
 	it('hides the plaza and shows it again, only at a table', () => {
 		const { views, calls } = setUp();
 		views.setPlazaHidden(true);
 		expect(calls).toEqual([]);
-		views.sit('impostor');
+		views.sit('games');
 		views.setPlazaHidden(true);
 		views.setPlazaHidden(true);
-		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: true });
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: true });
 		views.setPlazaHidden(false);
-		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: false });
-		expect(calls).toEqual(['sitAt impostor', 'stop', 'start']);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games', 'stop', 'start']);
 	});
 
 	it('shows a hidden plaza again on the way back', () => {
 		const { views, calls } = setUp();
-		views.sit('impostor');
+		views.sit('games');
 		views.setPlazaHidden(true);
 		views.back();
-		expect(calls).toEqual(['sitAt impostor', 'stop', 'start', 'standUp']);
+		expect(calls).toEqual(['sitAt games', 'stop', 'start', 'standUp']);
 	});
 
 	it('opens a table with no plaza drawn, and sits there once one is', () => {
 		const views = createViews(uncovered);
-		views.sit('tutti');
+		views.sit('games');
 		views.setPlazaHidden(true);
-		expect(views.state.view).toEqual({ kind: 'table', table: 'tutti', plazaHidden: true });
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: true });
 		const { plaza, calls } = fakePlaza();
 		views.connect(plaza);
-		expect(calls).toEqual(['sitAt tutti', 'stop']);
+		expect(calls).toEqual(['sitAt games', 'stop']);
 	});
 
 	it('lets the plaza go, forgetting the table near', () => {
 		const { views, calls, walkTo, tap, disconnect } = setUp();
-		walkTo('trivia');
+		walkTo('games');
 		disconnect();
 		expect(views.state.near).toBeNull();
-		tap('impostor');
-		walkTo('impostor');
+		tap('games');
+		walkTo('games');
 		expect(views.state).toEqual({ view: { kind: 'plaza' }, near: null });
-		views.sit('trivia');
+		views.sit('games');
 		views.back();
 		expect(calls).toEqual([]);
 	});
 
-	it('sits the player in their seat at a table where a game runs, and a free one elsewhere', () => {
-		const { views, calls, tap } = setUp((table) => (table === 'impostor' ? 4 : undefined));
-		tap('impostor');
+	it('sits the player in their seat at the table while a game runs there, and a free one otherwise', () => {
+		let running = true;
+		const { views, calls, tap } = setUp(() => (running ? 4 : undefined));
+		tap('games');
 		views.back();
-		tap('trivia');
-		expect(calls).toEqual(['sitAt impostor 4', 'standUp', 'sitAt trivia']);
+		running = false;
+		tap('games');
+		expect(calls).toEqual(['sitAt games 4', 'standUp', 'sitAt games']);
 	});
 
 	it("sits the player in their seat at a game's table from the plaza, whatever covers it", () => {
 		const { views, calls, cover } = setUp();
 		cover(true);
-		views.seatAt('impostor', 2);
-		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: false });
-		expect(calls).toEqual(['sitAt impostor 2']);
+		views.seatAt('games', 2);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: false });
+		expect(calls).toEqual(['sitAt games 2']);
 	});
 
 	it("takes the player from another table to the game's, the plaza staying as they left it", () => {
 		const { views, calls } = setUp();
-		views.sit('trivia');
+		views.sit('games');
 		views.setPlazaHidden(true);
-		views.seatAt('impostor', 0);
-		expect(views.state.view).toEqual({ kind: 'table', table: 'impostor', plazaHidden: true });
-		expect(calls).toEqual(['sitAt trivia', 'stop', 'sitAt impostor 0']);
+		views.seatAt('games', 0);
+		expect(views.state.view).toEqual({ kind: 'table', table: 'games', plazaHidden: true });
+		expect(calls).toEqual(['sitAt games', 'stop', 'sitAt games 0']);
 	});
 
 	it("moves the player at the game's table to their seat, the view staying", () => {
 		const { views, calls } = setUp();
-		views.seatAt('impostor', 0);
+		views.seatAt('games', 0);
 		const { view } = views.state;
-		views.seatAt('impostor', 3);
+		views.seatAt('games', 3);
 		expect(views.state.view).toBe(view);
-		expect(calls).toEqual(['sitAt impostor 0', 'sitAt impostor 3']);
+		expect(calls).toEqual(['sitAt games 0', 'sitAt games 3']);
 	});
 
 	it("sits the player in their seat once a plaza is drawn at a game's table", () => {
 		const views = createViews(uncovered, () => 1);
-		views.seatAt('impostor', 1);
+		views.seatAt('games', 1);
 		const { plaza, calls } = fakePlaza();
 		views.connect(plaza);
-		expect(calls).toEqual(['sitAt impostor 1']);
+		expect(calls).toEqual(['sitAt games 1']);
 	});
 
 	it('tells its subscribers the state now and on every change, until they leave', () => {
 		const { views, walkTo } = setUp();
 		const seen: ViewState[] = [];
 		const leave = views.subscribe((state) => seen.push(state));
-		walkTo('tutti');
+		walkTo('games');
 		views.action();
 		leave();
 		views.back();
 		expect(seen.map((s) => [s.view.kind, s.near])).toEqual([
 			['plaza', null],
-			['plaza', 'tutti'],
-			['table', 'tutti'],
+			['plaza', 'games'],
+			['table', 'games'],
 		]);
 	});
 });

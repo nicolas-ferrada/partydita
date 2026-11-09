@@ -1,19 +1,15 @@
 <script lang="ts">
-	// A table's panel: the table's name, after the family of games it hosts, its games before one
-	// starts, the way back to the plaza and, while the plaza draws, the switch that hides it, with a
-	// note when the plaza hid itself for being too slow. A table with games this app has launches
-	// them from here, the host's pick among several and their lobbies included, and while one runs,
-	// says the game will appear there. The other tables' games are still to come.
+	// The table's panel: its name, its games before one starts, the way back to the plaza and, while
+	// the plaza draws, the switch that hides it, with a note when the plaza hid itself for being too
+	// slow. Every game this app has is launched from here, the host's pick among them and its lobby
+	// included, and while one runs, the panel says the game will appear there.
 	import type { RoomConnection } from '@partydita/core';
-	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
 	import GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
-	import { TABLE_NAMES } from './tables';
 
 	let {
-		table,
 		games,
 		open,
 		i18n,
@@ -25,8 +21,7 @@
 		onBack,
 		onTogglePlaza,
 	}: {
-		table: TableId;
-		/** The games launched from the table, its family, that this app has: none, one or more. */
+		/** The games this app has, one at least, launched from the table. */
 		games: readonly ListedGame[];
 		/** Whether the player is at the table: the panel is kept drawn while it slides away. */
 		open: boolean;
@@ -48,12 +43,8 @@
 </script>
 
 <section class="panel" aria-labelledby="{id}-name">
-	<h2 id="{id}-name">{i18n.t(TABLE_NAMES[table])}</h2>
-	{#if games.length === 0}
-		<p>{i18n.t('table.soon')}</p>
-	{:else}
-		<GameLobby {i18n} {games} {open} {connection} {launch} />
-	{/if}
+	<h2 id="{id}-name">{i18n.t('table.name')}</h2>
+	<GameLobby {i18n} {games} {open} {connection} {launch} />
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}

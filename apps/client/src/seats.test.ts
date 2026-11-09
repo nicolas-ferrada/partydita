@@ -1,8 +1,8 @@
-import type { SeatRef } from '@partydita/plaza';
+import type { SeatRef, TableId } from '@partydita/plaza';
 import { describe, expect, it } from 'vitest';
 import { sameSeat, seatOf, yieldsSeat } from './seats';
 
-const SEAT: SeatRef = { table: 'impostor', seat: 2 };
+const SEAT: SeatRef = { table: 'games', seat: 2 };
 const ORDER = ['ana', 'beto', 'cata'];
 
 /** Each member in `seats` sits there, and the others sit nowhere. */
@@ -21,9 +21,10 @@ describe('seatOf', () => {
 
 describe('sameSeat', () => {
 	it('matches the table and the seat both', () => {
-		expect(sameSeat(SEAT, { table: 'impostor', seat: 2 })).toBe(true);
-		expect(sameSeat(SEAT, { table: 'impostor', seat: 3 })).toBe(false);
-		expect(sameSeat(SEAT, { table: 'trivia', seat: 2 })).toBe(false);
+		expect(sameSeat(SEAT, { table: 'games', seat: 2 })).toBe(true);
+		expect(sameSeat(SEAT, { table: 'games', seat: 3 })).toBe(false);
+		// At a table of an older app's.
+		expect(sameSeat(SEAT, { table: 'impostor' as TableId, seat: 2 })).toBe(false);
 	});
 });
 
@@ -38,7 +39,7 @@ describe('yieldsSeat', () => {
 	});
 
 	it('keeps a seat nobody earlier sits in', () => {
-		const elsewhere = { table: 'impostor', seat: 1 } as const;
+		const elsewhere = { table: 'games', seat: 1 } as const;
 		expect(yieldsSeat(ORDER, 'cata', SEAT, sittingIn({ ana: elsewhere }))).toBe(false);
 		expect(yieldsSeat(ORDER, 'cata', SEAT, sittingIn({}))).toBe(false);
 	});

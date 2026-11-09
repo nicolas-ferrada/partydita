@@ -9,7 +9,7 @@ import { headingOf, headingWay, type Place, type Walk } from './walk';
 import { createWalkReport, STEERED_EVERY } from './walkReport';
 
 const DT = 1 / 60;
-const START = { x: 8, z: -1 };
+const START = { x: 3.5, z: 1.8 };
 
 /** Whether `at` is within a frame's step of `place`. */
 const near = (at: Place | undefined, place: Place): boolean =>
@@ -122,13 +122,13 @@ describe('createWalkReport', () => {
 
 	it('tells sitting at a seat, with the table and the seat, and standing up', () => {
 		const { crowd, told, run, player } = setUp();
-		const table = tableOf('trivia');
+		const table = tableOf('games');
 		const seat = table.seats[2];
 		if (!seat) throw new Error('no seat');
 		crowd.sit(0, seat);
 		run(DT);
 		expect(told).toHaveLength(1);
-		expect(told[0]).toMatchObject({ kind: 'sitting', seat: { table: 'trivia', seat: 2 } });
+		expect(told[0]).toMatchObject({ kind: 'sitting', seat: { table: 'games', seat: 2 } });
 		expect(near(told[0]?.at, START)).toBe(true);
 		// Arriving and sitting down says nothing new.
 		run(6);

@@ -14,6 +14,8 @@ import type { Table, TableId } from './tables';
 export interface TableVisit {
 	/** The table the player sits at, or is on the way to, if any. */
 	readonly table: TableId | null;
+	/** The strip's shape it frames the tables for (setShape). */
+	readonly shape: StripShape;
 	/**
 	 * Walks the player to `seat` at `table`, by its place among the table's seats, and sits there,
 	 * or past the table's seats, stands by the table. Left out, it's the best framed seat that no one
@@ -101,6 +103,9 @@ export function createTableVisit(
 	return {
 		get table() {
 			return at;
+		},
+		get shape() {
+			return shape;
 		},
 		sitAt(id, seat) {
 			const table = tables.find((t) => t.id === id);

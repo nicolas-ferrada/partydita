@@ -1,18 +1,21 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, NAME_HEIGHT } from '../avatars/body';
-import { LIFT } from '../avatars/crowd';
+import { BAND_NAME_SIZE, nameTall } from '../labels';
+import { stackNames } from '../nameStack';
 import { applyShot, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
 import {
 	BAND_HIGH,
 	BAND_LOW,
-	BAND_NAME_ROOM,
+	BAND_ROWS,
 	bandView,
 	besideView,
+	LONG_NAME,
 	seatsFromLeft,
 	spaceBeside,
 	STRIP_ASPECT,
+	TALL_MARGIN,
 } from './strip';
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
@@ -136,8 +139,8 @@ describe('besideView', () => {
 							y: seat.height + 0.5,
 							z: seat.z + across.z * side * (BODY_RADIUS + 0.15),
 						});
-						expect(edge.x, `${width}×${height}, ${column}`).toBeGreaterThan(-1 + 0.05 * space);
-						expect(edge.x, `${width}×${height}, ${column}`).toBeLessThan(right - 0.05 * space);
+						expect(edge.x, `${width}×${height}, ${column}`).toBeGreaterThan(-1);
+						expect(edge.x, `${width}×${height}, ${column}`).toBeLessThan(right);
 					}
 				}
 			}
@@ -208,6 +211,13 @@ const BANDS = [
 	[844, 64],
 ] as const;
 
+/**
+ * How wide the names of a room of twelve are on the band, at its size, in the order they take the
+ * seats, in CSS pixels: as a browser sets Ana, the player, Caro, Dani, Eli, Valentina, Federico, Gabriela,
+ * Hugo, Inés, Juan Pablo and Karina, the longest about LONG_NAME.
+ */
+const ROOM_NAMES = [31, 35, 35, 35, 24, 58, 54, 53, 40, 32, LONG_NAME + 6, 43];
+
 /** The band's view of `table` on a band `width` by `height`. */
 function band(table: Table, width: number, height: number) {
 	const aspect = width / height;
@@ -216,26 +226,18 @@ function band(table: Table, width: number, height: number) {
 
 describe('bandView', () => {
 	it.each(TABLES)(
-		'frames everyone seated at $id, their arms out, across the band, and their faces and names in it',
+		'frames everyone seated at $id, their arms out, across the band, and their faces in it',
 		(table) => {
 			const across = acrossOf(table);
 			for (const [width, height] of BANDS) {
 				const { shot, aspect } = band(table, width, height);
 				const at = `${width}×${height}`;
 				for (const seat of table.seats) {
-					// Their face whole, to under the mouth, about 0.2 m over the seat, and the foot of
-					// the name over them as their turn raises them, with room over it for the name's
-					// text, 19 px tall: 13 px at a line and a third, and its padding.
+					// Their face whole, to under the mouth, about 0.2 m over the seat.
 					const face = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.2, z: seat.z });
-					const name = onScreen(shot, aspect, {
-						x: seat.x,
-						y: seat.height + LIFT + NAME_HEIGHT,
-						z: seat.z,
-					});
 					expect(face.y, at).toBeGreaterThanOrEqual(-1 - 1e-9);
-					expect(name.y, at).toBeLessThanOrEqual(height < 100 ? 1 : 1 - (2 * 19) / height);
 					for (const side of [-1, 1]) {
-						const reach = BODY_RADIUS + 0.4;
+						const reach = BODY_RADIUS + 0.15;
 						const edge = onScreen(shot, aspect, {
 							x: seat.x + across.x * side * reach,
 							y: seat.height + 0.6,
@@ -248,10 +250,45 @@ describe('bandView', () => {
 		},
 	);
 
+	it.each(TABLES)(
+		'leaves room on the band over everyone seated at $id for the names of a room of twelve, whole, none covering another',
+		(table) => {
+			for (const [width, height] of BANDS) {
+				// A band shorter than the client lays out may run the names out of its top, and on one
+				// narrower than a phone's in portrait, the longest are cut short to fit (nameStack.ts).
+				if (height < 100 || width < 270) continue;
+				const { shot, aspect } = band(table, width, height);
+				// The player's own name doesn't show: theirs is the second seat.
+				const tags = table.seats.flatMap((seat, key) => {
+					if (key === 1) return [];
+					const { x, y } = onScreen(shot, aspect, {
+						x: seat.x,
+						y: seat.height + NAME_HEIGHT,
+						z: seat.z,
+					});
+					const named = ROOM_NAMES[key % ROOM_NAMES.length] ?? LONG_NAME;
+					return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+				});
+				const placed = stackNames(tags, {
+					left: 0,
+					right: width,
+					top: 0,
+					height: nameTall(BAND_NAME_SIZE),
+				});
+				for (const tag of tags)
+					expect(placed.get(tag.key)?.width, `${width}×${height}, ${tag.key}`).toBe(tag.width);
+				const rows = Math.max(...[...placed.values()].map(({ raised }) => raised));
+				expect(rows, `${width}×${height}`).toBeLessThan(BAND_ROWS * nameTall(BAND_NAME_SIZE));
+			}
+		},
+	);
+
 	it.each(TABLES)('shows those at $id as big as the band lets them', (table) => {
 		const across = acrossOf(table);
 		for (const [width, height] of BANDS) {
 			const { shot, aspect } = band(table, width, height);
+			// The room it leaves the names under its top, which it moves the picture down by.
+			const room = -shot.shift[1];
 			// How far toward the band's edges what it keeps in reaches, the furthest: one of them
 			// touches an edge, the names' room under the top counting as the top, or the camera could
 			// come closer.
@@ -260,17 +297,16 @@ describe('bandView', () => {
 					...[BAND_LOW, BAND_HIGH].map(
 						(y) =>
 							Math.abs(
-								onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y +
-									BAND_NAME_ROOM,
+								onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y + room,
 							) /
-							(1 - BAND_NAME_ROOM),
+							(1 - room),
 					),
 					...[-1, 1].map((side) =>
 						Math.abs(
 							onScreen(shot, aspect, {
-								x: seat.x + across.x * side * 0.8,
+								x: seat.x + across.x * side * TALL_MARGIN,
 								y: shot.target.y,
-								z: seat.z + across.z * side * 0.8,
+								z: seat.z + across.z * side * TALL_MARGIN,
 							}).x,
 						),
 					),

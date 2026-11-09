@@ -1,14 +1,12 @@
-// 21's table: an oval card table in green felt, with stacks of chips, a hand and the deck.
+// 21's bit on the table: a hand of cards, the deck, and stacks of chips.
 import * as THREE from 'three';
 import { canvasTexture, type Draw } from '../kit/canvasTexture';
-import { noLine } from '../kit/marks';
 import type { Materials } from '../kit/materials';
 import { INK, P } from '../kit/palette';
-import { add, box, cyl, placed } from '../kit/shapes';
-import { CHIP, TWENTY_ONE, TWENTY_ONE_CHIPS } from '../layout';
-import type { SceneKit } from '../sceneKit';
+import { add, box, cyl } from '../kit/shapes';
+import { CHIP } from '../layout';
 
-type Face = 'hearts' | 'diamonds' | 'spades' | 'back';
+export type Face = 'hearts' | 'diamonds' | 'spades' | 'back';
 
 /** Each card face's drawing, around the card's middle at 4.2 times its units. */
 const FACES: Readonly<Record<Face, Draw>> = {
@@ -43,8 +41,11 @@ const FACES: Readonly<Record<Face, Draw>> = {
 	},
 };
 
-/** Lays cards on the table, each face's material made once. */
-function cardDealer(materials: Materials, parent: THREE.Object3D) {
+/**
+ * Lays cards face up, or face down, in `parent`, each face's material made once: a card 0.2 by 0.28 m
+ * at (x, y, z), turned `ry`.
+ */
+export function cardDealer(materials: Materials, parent: THREE.Object3D) {
 	const faces = new Map<Face, THREE.MeshToonMaterial>();
 	const white = materials.toon('#ffffff');
 	const face = (kind: Face): THREE.MeshToonMaterial => {
@@ -69,46 +70,14 @@ function cardDealer(materials: Materials, parent: THREE.Object3D) {
 	};
 }
 
-/** How high the first chip of a stack stands, its middle, in metres: on the felt. */
-const CHIPS_FROM = 0.513;
+/** The chips' colors, a stack each, in turn. */
+const CHIP_COLORS = [P.red, P.sky, P.yellow, P.lilac, P.mint];
 
-function buildCardTable(materials: Materials): THREE.Group {
-	const { toon } = materials;
+/** A stack of `count` chips standing on what's under it, in the `k`-th stack's color. */
+export function buildChips(materials: Materials, count: number, k: number): THREE.Group {
 	const g = new THREE.Group();
-	for (const sx of [-1, 1]) add(cyl(0.08, 0.1, 0.38, 12), toon('#6E3820'), sx * 0.55, 0.19, 0, g);
-	add(cyl(1.32, 1.32, 0.12, 48), toon('#8B4A2B'), 0, 0.42, 0, g, { s: [1, 1, 0.62] });
-	add(cyl(1.12, 1.12, 0.02, 48), toon('#1E9E6A'), 0, 0.485, 0, g, { s: [1, 1, 0.6] });
-	add(
-		new THREE.TorusGeometry(0.75, 0.014, 4, 40, Math.PI),
-		noLine(materials.basic('#7BD9B0')),
-		0,
-		0.497,
-		0,
-		g,
-		{ rx: -Math.PI / 2, s: [1, 0.6, 1], cast: false },
-	);
 	const chip = cyl(CHIP.radius, CHIP.radius, CHIP.step - 0.002, 18);
-	const colors = [P.red, P.sky, P.yellow, P.lilac, P.mint];
-	TWENTY_ONE_CHIPS.forEach(({ at, count }, k) => {
-		const color = colors[k % colors.length] ?? P.red;
-		for (let i = 0; i < count; i++)
-			add(
-				chip,
-				toon(color),
-				at.x - TWENTY_ONE.x,
-				CHIPS_FROM + i * CHIP.step,
-				at.z - TWENTY_ONE.z,
-				g,
-			);
-	});
-	const deal = cardDealer(materials, g);
-	deal('hearts', -0.62, 0.5, 0.15, 0.35);
-	deal('spades', -0.46, 0.502, 0.2, 0.08);
-	deal('diamonds', -0.3, 0.504, 0.18, -0.25);
-	for (let i = 0; i < 3; i++) deal('back', 0.62, 0.5 + i * 0.01, -0.28, 0.1);
+	const color = materials.toon(CHIP_COLORS[k % CHIP_COLORS.length] ?? P.red);
+	for (let i = 0; i < count; i++) add(chip, color, 0, CHIP.step * (i + 0.5), 0, g);
 	return g;
-}
-
-export function buildTwentyOne({ materials }: SceneKit, parent: THREE.Object3D): void {
-	placed(parent, buildCardTable(materials), TWENTY_ONE.x, TWENTY_ONE.z);
 }

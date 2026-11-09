@@ -173,7 +173,7 @@ export const en = {
 	'plaza.loading': 'Loading the plaza…',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
-	'plaza.pickTable': 'Pick a table to play',
+	'plaza.play': 'Play',
 	// Why the 3D plaza doesn't show, where the player can bring it back.
 	'plaza.off': 'The 3D plaza is turned off.',
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
@@ -182,7 +182,7 @@ export const en = {
 	// a table or about the plaza, or away.
 	'plaza.inRoom': 'In the room',
 	'plaza.you': '{name} (you)',
-	'plaza.atTable': 'At the {table} table',
+	'plaza.atTable': 'At the game table',
 	'plaza.about': 'In the plaza',
 	'plaza.away': 'Away',
 	// While a game runs: which one, and who only watches it.
@@ -306,18 +306,14 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
-	// The plaza's tables, each named after the family of games it hosts.
-	'table.impostor': 'Impostor',
-	'table.tutti': 'Words',
-	'table.trivia': 'Trivia',
-	'table.twentyOne': '21',
-	'table.sit': 'Sit at the {table} table',
+	// The plaza's table, where every game is played.
+	'table.name': 'Game table',
+	'table.sit': 'Sit at the game table',
 	'table.placeholder': 'The game will appear here.',
-	// A table whose games aren't here yet, and one the player sits at with no room to play in.
-	'table.soon': 'Its games are coming soon.',
+	// Sitting at the table with no room to play in.
 	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
-	// A table that hosts several games: the host picks one, everyone else waits for the pick, and a
-	// game shows whether it's locked, or the one the room holds while the host changes it.
+	// The table's games: the host picks one, everyone else waits for the pick, and a game shows
+	// whether it's locked, or the one the room holds while the host changes it.
 	'table.pick': 'Pick a game',
 	'table.waitPick': 'Waiting for {name} to pick a game',
 	'table.change': 'Change game',

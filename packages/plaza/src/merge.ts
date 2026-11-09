@@ -119,8 +119,7 @@ export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }
 		const toAtlas = isPlain(material) || map !== null;
 		if (!toAtlas && !isPlainBasic(material)) return false;
 		const flags = `${mesh.castShadow ? '|c' : ''}${mesh.receiveShadow ? '|r' : ''}`;
-		// The unlit flat props cast no shadow: the only caster was the hourglass's thin sand stream,
-		// inside its glass.
+		// The unlit flat props cast no shadow: they're glints and lights, too small or bright for one.
 		const b = toAtlas
 			? bucket(`atlas${flags}`, () => ({
 					material: atlasToon,

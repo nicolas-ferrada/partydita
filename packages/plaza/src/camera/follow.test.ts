@@ -76,7 +76,7 @@ describe('createFollowCamera', () => {
 		}
 	});
 
-	// A tour of the plaza by every way of walking: steered into the fountain and along the edges,
+	// A tour of the plaza by every way of walking: steered into the table and along the edges,
 	// let go, and sent by taps to its far corners.
 	const TOUR: readonly (
 		| { readonly steer: readonly [number, number]; readonly seconds: number }

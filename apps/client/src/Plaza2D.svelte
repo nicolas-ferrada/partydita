@@ -1,8 +1,8 @@
 <script lang="ts" module>
 	// The 2D plaza, where the 3D one doesn't show: in its dusk colors and under its papel picado, the
-	// plaza's name, a note on why it's flat with the way back to 3D where there is one, its tables
-	// as big buttons that sit at them, and, in a room, who's there and where each one is, so that
-	// nobody the 3D plaza would draw is missing here, with the game running and who only watches it.
+	// plaza's name, a note on why it's flat with the way back to 3D where there is one, its table as a
+	// big button that sits at it, and, in a room, who's there and where each one is, so that nobody
+	// the 3D plaza would draw is missing here, with the game running and who only watches it.
 
 	/**
 	 * Why the plaza is flat: the device can't draw the 3D one, the player turned it off, or it was
@@ -16,7 +16,7 @@
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
 	import type { Roster } from './roster';
-	import { TABLE_NAMES, TABLES } from './tables';
+	import { TABLES } from './tables';
 
 	let {
 		i18n,
@@ -65,11 +65,11 @@
 		{#if onShow}
 			<Button quiet onclick={onShow}>{i18n.t('plaza.show')}</Button>
 		{/if}
-		<h2 id="{id}-tables">{i18n.t('plaza.pickTable')}</h2>
+		<h2 id="{id}-tables">{i18n.t('plaza.play')}</h2>
 		<ul class="tables">
 			{#each TABLES as table (table)}
 				<li>
-					<Button big onclick={() => onSit(table)}>{i18n.t(TABLE_NAMES[table])}</Button>
+					<Button big onclick={() => onSit(table)}>{i18n.t('table.sit')}</Button>
 				</li>
 			{/each}
 		</ul>
@@ -85,9 +85,7 @@
 							{member.you ? i18n.t('plaza.you', { name: member.name }) : member.name}
 						</span>
 						<span class="where">
-							{member.table
-								? i18n.t('plaza.atTable', { table: i18n.t(TABLE_NAMES[member.table]) })
-								: i18n.t('plaza.about')}
+							{member.table ? i18n.t('plaza.atTable') : i18n.t('plaza.about')}
 						</span>
 						{#if member.watching}
 							<span class="state">{i18n.t('plaza.watching')}</span>
@@ -220,10 +218,10 @@
 		font-weight: 600;
 	}
 
-	/* Two by two, whatever the screen. */
+	/* One under another, as wide as the list under them. */
 	.tables {
 		display: grid;
-		grid-template-columns: 1fr 1fr;
+		grid-template-columns: 1fr;
 		gap: 12px;
 		width: 100%;
 		margin: 0;

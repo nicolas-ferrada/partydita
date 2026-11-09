@@ -1,37 +1,34 @@
-// A table that hosts a family of games, with games that are fake, which the client knows only
-// through the registry: the host picks one through the room, everyone there sees the room's pick
+// The table's games, fake ones, which the client knows only through the registry: the host picks one through the room, everyone there sees the room's pick
 // and its lobby, and the host may go back to the choice to change it.
 import type { GameModule } from '@partydita/game-kit';
 import type { SelectedGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { choiceShows, createChanging, pickAmong, pickGame } from './choice';
 import { lobbyBack } from './lobby';
-import { gamesAt, type GameEntry, type GameRegistry, type ListedGame } from './registry';
+import { listedGames, type GameEntry, type GameRegistry, type ListedGame } from './registry';
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (en: string, available = true): GameEntry => ({
 	name: { en, es: `[es] ${en}` },
 	load: () => module,
-	table: 'tutti',
 	available,
 });
 
-// Two fake games at the Words table, a locked one with them, and one at another table.
+// Two fake games, and a locked one with them.
 const REGISTRY: GameRegistry = {
 	tutti_frutti: entry('Fruit salad'),
 	hidden_word: entry('Secret word'),
 	quiz: entry('Locked quiz', false),
-	impostor: { ...entry('Elsewhere'), table: 'impostor' },
 };
-const FAMILY = gamesAt(REGISTRY, 'tutti');
+const FAMILY = listedGames(REGISTRY);
 const [FRUIT, SECRET, LOCKED] = FAMILY as [ListedGame, ListedGame, ListedGame];
 
 const picked = (id: string): SelectedGame => ({ id, options: {} });
 const host = { hosting: true, changing: null };
 const guest = { hosting: false, changing: null };
 
-describe('a table’s family', () => {
-	it('is the registry’s games at the table, the locked one included', () => {
+describe('the table’s games', () => {
+	it('are the registry’s games, the locked one included', () => {
 		expect(FAMILY.map(({ id }) => id)).toEqual(['tutti_frutti', 'hidden_word', 'quiz']);
 	});
 });
@@ -54,7 +51,7 @@ describe('the room’s pick at a table', () => {
 	});
 });
 
-describe('what a table with a family of games shows', () => {
+describe('what the table shows', () => {
 	it('shows everyone the choice until the room holds a pick of the table’s', () => {
 		for (const who of [host, guest]) {
 			expect(choiceShows(FAMILY, null, who)).toEqual({ kind: 'choice', picked: undefined });

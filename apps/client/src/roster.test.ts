@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from '@partydita/core';
-import type { Walk } from '@partydita/plaza';
+import type { TableId, Walk } from '@partydita/plaza';
 import type { RoomPlayer } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { membersOf } from './roomMembers';
@@ -35,7 +35,7 @@ const ROOM: RoomSnapshot = {
 	online: ['ana', 'beto'],
 };
 
-const sitting = (table: 'trivia' | 'tutti'): Walk => ({
+const sitting = (table: TableId): Walk => ({
 	kind: 'sitting',
 	at: { x: 0, z: 0 },
 	seat: { table, seat: 0 },
@@ -44,13 +44,13 @@ const sitting = (table: 'trivia' | 'tutti'): Walk => ({
 describe('rosterOf', () => {
 	it('lists the room’s members in its order, who is away, the player, and where each sits', () => {
 		const walks: Record<string, Walk> = {
-			ana: sitting('trivia'),
-			beto: sitting('tutti'),
+			ana: sitting('games'),
+			beto: sitting('games'),
 			cata: { kind: 'standing', at: { x: 1, z: 1 } },
 		};
 		expect(rosterOf(ROOM, (id) => walks[id])).toEqual([
-			{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'trivia' },
-			{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: 'tutti' },
+			{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'games' },
+			{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: 'games' },
 			{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
 		]);
 	});
@@ -92,7 +92,7 @@ describe('sameRoster', () => {
 
 	it('tells a member who sat down, went away, watches, was renamed or left, and a new order', () => {
 		const changes: Roster[] = [
-			[{ ...ana, table: 'trivia' }, beto, cata],
+			[{ ...ana, table: 'games' }, beto, cata],
 			[ana, { ...beto, away: true }, cata],
 			[ana, beto, { ...cata, watching: true }],
 			[ana, beto, { ...cata, name: 'Caro' }],

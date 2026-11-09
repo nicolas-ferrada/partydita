@@ -103,15 +103,16 @@ function lawn(
 
 /** The pairs of flowers on the lawns: where, and the first one's color. */
 const FLOWERS = [
-	[-10.4, 7.6, P.pink],
-	[-9.1, 8.1, P.yellow],
-	[-7.8, 7.8, P.lilac],
-	[9.9, 7.5, P.orange],
-	[8.6, 8.0, P.pink],
-	[7.4, 7.7, P.sky],
+	[-9.2, 9.6, P.pink],
+	[-8.0, 10.1, P.yellow],
+	[-6.8, 9.8, P.lilac],
+	[9.9, 9.5, P.orange],
+	[8.6, 10.0, P.pink],
+	[6.4, 9.7, P.sky],
 	[12.0, -2.0, P.yellow],
 	[11.8, 2.6, P.pink],
-	[-5.4, 9.2, P.sky],
+	[11.9, 6.6, P.lilac],
+	[-5.4, 11.2, P.sky],
 ] as const;
 
 export function buildGround({ materials }: SceneKit, root: THREE.Object3D): void {
@@ -125,13 +126,13 @@ export function buildGround({ materials }: SceneKit, root: THREE.Object3D): void
 		root,
 		FLAT,
 	);
-	const paving = canvasTexture(192, 96, bricks, [21.5 / 0.96, 13.2 / 0.48]);
+	const paving = canvasTexture(192, 96, bricks, [21.5 / 0.96, 15.2 / 0.48]);
 	add(
-		new THREE.PlaneGeometry(21.5, 13.2),
+		new THREE.PlaneGeometry(21.5, 15.2),
 		noLine(materials.toonWith('#ffffff', { map: paving })),
 		0,
 		0,
-		0.3,
+		1.3,
 		root,
 		FLAT,
 	);

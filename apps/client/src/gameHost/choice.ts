@@ -1,4 +1,4 @@
-// Where a family of games is launched from, as a plaza's table that hosts several: the host picks
+// Where the games are launched from, at the plaza's table where every game is played: the host picks
 // one of them through the room, which holds the pick for everyone, and everyone there sees its
 // lobby. The host may go back from that lobby to the choice to change the pick: until the room holds
 // another, the host sees the choice, and everyone else the lobby of the pick the room still holds.

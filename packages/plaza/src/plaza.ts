@@ -12,7 +12,7 @@ import { NAME_HEIGHT } from './avatars/body';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
-import { seatsFromLeft, type StripShape } from './camera/strip';
+import { seatsFromLeft, spaceBeside, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
@@ -20,7 +20,7 @@ import { disposeScene } from './dispose';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
-import { createLabels } from './labels';
+import { createLabels, type NameArea } from './labels';
 import { loadLateTextures } from './lateTextures';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
@@ -421,15 +421,20 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				})
 			: null;
 		// Only the members drawn have their name shown, over wherever they are. In close on someone at
-		// a table, only theirs: the moment is about them, and the names over those in the row before
-		// them would fall on their face.
+		// a table, only theirs: the moment is about them, and the names over their neighbours would
+		// fall by their face. Otherwise, the names of those seated, and at a table everyone's, are
+		// placed so that none covers another, a seated one's hung from their seat, so that it holds
+		// still as they sway or rise on their turn.
 		const labels = createLabels(host, (show) => {
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			members.each(({ avatar, name, away }) => {
 				const a = avatars.crowd.find(avatar);
-				if (a && avatars.drawn(avatar) && (!inClose || avatar === focus))
-					show(avatar, name, away, a.x, a.height.value + NAME_HEIGHT, a.z);
+				if (!a || !avatars.drawn(avatar) || (inClose && avatar !== focus)) return;
+				const seat = !inClose && a.seat && a.sit.value > 0.5 ? a.seat : null;
+				const stack = !inClose && (seat !== null || visit.table !== null);
+				if (seat) show(avatar, name, away, seat.x, seat.height + NAME_HEIGHT, seat.z, stack);
+				else show(avatar, name, away, a.x, a.height.value + NAME_HEIGHT, a.z, stack);
 			});
 		});
 		removeLabels = labels.dispose;
@@ -438,6 +443,23 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			CAP_FPS[options.device ?? 'mobile'],
 			() => visit.table !== null && director.settled,
 		);
+
+		/**
+		 * Where the names at a table show: beside a game, once the camera is there, the space to the
+		 * left of its column, as the rest is under it; else the whole canvas. On the band, they're set
+		 * at its size.
+		 */
+		const nameArea = (): NameArea => {
+			const { shape } = visit;
+			const at = visit.table !== null;
+			const beside = at && director.settled && shape.kind === 'beside';
+			return {
+				left: 0,
+				right: beside ? spaceBeside(width, shape.column) * width : width,
+				top: 0,
+				band: at && shape.kind === 'band',
+			};
+		};
 
 		let near: TableId | null = null;
 		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
@@ -502,7 +524,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			report.update(dt);
 			aim();
 			renderer.render(scene, camera);
-			labels.update(camera, width, height);
+			labels.update(camera, width, height, nameArea());
 			meter.record(now);
 		};
 		/**

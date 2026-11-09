@@ -26,7 +26,7 @@ const DT = 1 / 60;
 const CRUISE = PLAYER_GAIT.speed;
 const grid = createPlazaGrid();
 
-/** Open ground east of the fountain, clear of the stage and the bench. */
+/** Open ground south of the stage, clear of the fountain and the pot by it. */
 const EAST: Place = { x: 6, z: -1 };
 const FURTHER_EAST: Place = { x: 10, z: -1 };
 
@@ -247,7 +247,7 @@ describe('createMembers', () => {
 
 	it('holds a member who goes away still where they were, mid-walk and mid-steer', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const from = { x: 8, z: -2 };
+		const from = { x: 3.5, z: 1.5 };
 		placed('ana', EAST);
 		placed('beto', from);
 		members.move('ana', walking(EAST, FURTHER_EAST));
@@ -268,7 +268,7 @@ describe('createMembers', () => {
 		const { members, placed, run, avatarOf } = setUp();
 		placed('ana', EAST);
 		members.set('ana', { name: 'ana', away: true, character: null });
-		const there = { x: 7.5, z: 1.8 };
+		const there = { x: 8.5, z: -0.6 };
 		expect(grid.isFree(there.x, there.z)).toBe(true);
 		members.move('ana', walking(EAST, there));
 		run(1);
@@ -296,9 +296,9 @@ describe('createMembers', () => {
 		members.move('fresh', walking(EAST, FURTHER_EAST));
 		members.set('old', { name: 'Old', away: false, character: null });
 		members.move('old', walking(EAST, FURTHER_EAST), 30);
-		const seat = tableOf('trivia').seats[1];
+		const seat = tableOf('games').seats[1];
 		members.set('seated', { name: 'Seated', away: false, character: null });
-		members.move('seated', { kind: 'sitting', at: EAST, seat: { table: 'trivia', seat: 1 } }, 30);
+		members.move('seated', { kind: 'sitting', at: EAST, seat: { table: 'games', seat: 1 } }, 30);
 		run(DT);
 		// Each appears, and none walks there from the entrance.
 		expect(appeared).toHaveLength(3);
@@ -311,12 +311,12 @@ describe('createMembers', () => {
 
 	it('places a member first as far along their way as they’d have got, when it began a while ago', () => {
 		const { members, run, avatarOf, appeared } = setUp();
-		const from = { x: -8, z: 6 };
+		const from = { x: -8.5, z: 4.6 };
 		members.set('ana', { name: 'Ana', away: false, character: null });
 		members.move('ana', walking(from, FURTHER_EAST), 3);
 		members.set('beto', { name: 'Beto', away: false, character: null });
-		members.move('beto', { kind: 'sitting', at: from, seat: { table: 'trivia', seat: 1 } }, 2);
-		const seat = tableOf('trivia').seats[1]!;
+		members.move('beto', { kind: 'sitting', at: from, seat: { table: 'games', seat: 1 } }, 2);
+		const seat = tableOf('games').seats[1]!;
 		// Where they'd have got along the plaza's paths at their pace, by the frame they're placed on.
 		const anaThere = pointAlong(grid, from, FURTHER_EAST, CRUISE * (3 + DT));
 		const betoThere = pointAlong(grid, from, seat, CRUISE * (2 + DT));
@@ -336,9 +336,10 @@ describe('createMembers', () => {
 
 	it('places a member on a walk around something as far along the path as they’d have got', () => {
 		const { members, run, avatarOf } = setUp();
-		// A walk whose path goes around something, half as long again as the straight line.
-		const from = { x: -4, z: 0 };
-		const to = { x: -6, z: 6 };
+		// A walk whose path goes round the table's end, from before it to behind it, half as long
+		// again as the straight line.
+		const from = { x: -3, z: 2.8 };
+		const to = { x: -3.5, z: -2.6 };
 		const metres = 7;
 		expect(distance(from, to)).toBeLessThan(metres);
 		expect(pathLength(grid, from, to)).toBeGreaterThan(metres + 2);
@@ -352,7 +353,7 @@ describe('createMembers', () => {
 
 	it('walks a member on from where they’re drawn when a walk that began a while ago comes again', () => {
 		const { members, placed, run, avatarOf, appeared } = setUp();
-		const from = { x: -8, z: 6 };
+		const from = { x: -8.5, z: 4.6 };
 		const ana = placed('ana', from);
 		members.move('ana', walking(from, FURTHER_EAST));
 		const poses = run(4, 'ana');
@@ -366,7 +367,7 @@ describe('createMembers', () => {
 
 	it('walks a member along the plaza paths to where a tap sent them, at their pace', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		// Across the fountain, which the path goes around.
+		// Across the table, which the path goes round.
 		const from = { x: -1.6, z: 2.4 };
 		const to = { x: -1.6, z: -2.8 };
 		placed('ana', from);
@@ -398,12 +399,12 @@ describe('createMembers', () => {
 
 	it('sits a member in the seat the walk names, and stands them up where they sit', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const table = tableOf('twentyOne');
+		const table = tableOf('games');
 		const seat = table.seats[0];
 		if (!seat) throw new Error('no seat');
 		const from = { x: 2.1, z: 6 };
 		placed('ana', from);
-		members.move('ana', { kind: 'sitting', at: from, seat: { table: 'twentyOne', seat: 0 } });
+		members.move('ana', { kind: 'sitting', at: from, seat: { table: 'games', seat: 0 } });
 		const poses = run(10, 'ana');
 		expectNoSnap(poses, CRUISE);
 		const ana = avatarOf('ana');
@@ -420,12 +421,12 @@ describe('createMembers', () => {
 
 	it('stands a member by the table when told of a seat past its seats', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const table = tableOf('impostor');
+		const table = tableOf('games');
 		placed('ana', EAST);
 		members.move('ana', {
 			kind: 'sitting',
 			at: EAST,
-			seat: { table: 'impostor', seat: table.seats.length },
+			seat: { table: 'games', seat: table.seats.length },
 		});
 		run(10);
 		expect(avatarOf('ana').seat).toBeNull();
@@ -444,6 +445,21 @@ describe('createMembers', () => {
 		run(1);
 		expect(avatarOf('ana').seat).toBeNull();
 		expect(distance(avatarOf('ana'), EAST)).toBeLessThan(0.01);
+	});
+
+	it('walks a member drawn elsewhere to where their walk at a table it does not have says', () => {
+		const { members, placed, run, avatarOf } = setUp();
+		placed('ana', EAST);
+		// As an older app's table may be, where the walk says they were as they headed there.
+		members.move('ana', {
+			kind: 'sitting',
+			at: FURTHER_EAST,
+			seat: { table: 'impostor' as TableId, seat: 2 },
+		});
+		run(4);
+		expect(avatarOf('ana').seat).toBeNull();
+		expect(avatarOf('ana').sit.value).toBeCloseTo(0, 2);
+		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.05);
 	});
 
 	it('bends a near correction into their walk, with no jump and at their own pace', () => {
@@ -477,7 +493,7 @@ describe('createMembers', () => {
 
 	it('makes a member appear at a very far correction, rather than walk all that way', () => {
 		const { members, placed, run, avatarOf, appeared } = setUp();
-		const ana = placed('ana', { x: -8, z: 6 });
+		const ana = placed('ana', { x: -8.5, z: 4.6 });
 		members.move('ana', standing(FURTHER_EAST));
 		run(DT);
 		expect(distance(avatarOf('ana'), FURTHER_EAST)).toBeLessThan(0.01);
@@ -486,7 +502,7 @@ describe('createMembers', () => {
 
 	it('catches a steered member up with where their walks put them, with no jump', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const from = { x: 8, z: -2 };
+		const from = { x: 3.5, z: 1.5 };
 		placed('ana', from);
 		// Toward +z, once a second, and the second word says they're ahead of where they're drawn.
 		members.move('ana', steered(from, 90));
@@ -501,7 +517,7 @@ describe('createMembers', () => {
 
 	it("follows a steered member's own pace, as a half-tilted stick walks", () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const from = { x: -9, z: -1 };
+		const from = { x: -9, z: 4.6 };
 		placed('ana', from);
 		const half = CRUISE / 2;
 		for (let s = 0; s < 4; s++) {
@@ -515,7 +531,7 @@ describe('createMembers', () => {
 
 	it('stops a steered member where their walk put them once not heard from for long', () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const from = { x: 8, z: -2 };
+		const from = { x: 3.5, z: 1.5 };
 		placed('ana', from);
 		members.move('ana', steered(from, 90));
 		run(STEERED_SILENCE + 2);
@@ -527,7 +543,7 @@ describe('createMembers', () => {
 
 	it('plays a walk that came while the plaza held still as having aged meanwhile', () => {
 		const { members, placed, run, avatarOf, clock } = setUp();
-		const from = { x: -8, z: 6 };
+		const from = { x: -8.5, z: 4.6 };
 		placed('ana', from);
 		members.move('ana', walking(from, FURTHER_EAST));
 		// The page goes on for a minute while the plaza draws nothing.

@@ -7,7 +7,6 @@ const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
 		load: () => new Promise(() => {}),
-		table: 'impostor',
 		available: true,
 	},
 };
@@ -56,14 +55,14 @@ describe('tableOrder', () => {
 describe('gameSeat', () => {
 	it('seats each member by their place in the table’s order, at the game’s table', () => {
 		const view = viewOf([member('ana'), member('zoe', 'spectator'), member('beto')]);
-		expect(gameSeat(view, GAMES, 'ana')).toEqual({ table: 'impostor', seat: 0 });
-		expect(gameSeat(view, GAMES, 'beto')).toEqual({ table: 'impostor', seat: 1 });
-		expect(gameSeat(view, GAMES, 'zoe')).toEqual({ table: 'impostor', seat: 2 });
+		expect(gameSeat(view, GAMES, 'ana')).toEqual({ table: 'games', seat: 0 });
+		expect(gameSeat(view, GAMES, 'beto')).toEqual({ table: 'games', seat: 1 });
+		expect(gameSeat(view, GAMES, 'zoe')).toEqual({ table: 'games', seat: 2 });
 	});
 
 	it('moves those after a member who leaves one seat in', () => {
 		const view = viewOf([member('beto'), member('cata')]);
-		expect(gameSeat(view, GAMES, 'cata')).toEqual({ table: 'impostor', seat: 1 });
+		expect(gameSeat(view, GAMES, 'cata')).toEqual({ table: 'games', seat: 1 });
 	});
 
 	it('seats nobody in the lobby, at a game this app doesn’t have, or out of the room', () => {
@@ -72,7 +71,7 @@ describe('gameSeat', () => {
 		expect(gameSeat(viewOf(players, { ...IMPOSTOR, id: 'quiz' }), GAMES, 'ana')).toBeUndefined();
 		expect(gameSeat(viewOf(players), GAMES, 'nobody')).toBeUndefined();
 		expect(gameTable(viewOf(players, { ...IMPOSTOR, id: 'quiz' }), GAMES)).toBeUndefined();
-		expect(gameTable(viewOf(players), GAMES)).toBe('impostor');
+		expect(gameTable(viewOf(players), GAMES)).toBe('games');
 	});
 });
 

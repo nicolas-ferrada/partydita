@@ -41,6 +41,23 @@ describe('createNavGrid', () => {
 		expect(grid.isFree(1, 1)).toBe(true);
 	});
 
+	it('blocks a curved band of ground, round at its ends, grown by the clearance', () => {
+		// A quarter of a ring 4 m round (5, 1), on its +z side, 1 m wide, from 45° to 135°.
+		const curve: Obstacle = { kind: 'arc', x: 5, z: 1, r: 4, half: 0.5, middle: 90, sweep: 45 };
+		const grid = createNavGrid(BOX, [curve], 0.25, 0.05);
+		// Along its middle, and across it, up to the clearance.
+		expect(grid.isFree(5.025, 5.025)).toBe(false);
+		expect(grid.isFree(5.025, 5.675)).toBe(false);
+		expect(grid.isFree(5.025, 5.875)).toBe(true);
+		expect(grid.isFree(5.025, 4.325)).toBe(false);
+		expect(grid.isFree(5.025, 4.125)).toBe(true);
+		// Its hollow, and past its ends, which are round.
+		expect(grid.isFree(5.025, 2.025)).toBe(true);
+		const end = { x: 5 + 4 * Math.cos(Math.PI / 4), z: 1 + 4 * Math.sin(Math.PI / 4) };
+		expect(grid.isFree(end.x + 0.45, end.z - 0.45)).toBe(false);
+		expect(grid.isFree(end.x + 0.65, end.z - 0.65)).toBe(true);
+	});
+
 	it('takes nothing outside its bounds as free', () => {
 		const grid = createNavGrid(BOX, [], 0, CELL);
 		expect(grid.isFree(-0.1, 5)).toBe(false);

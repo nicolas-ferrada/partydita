@@ -189,6 +189,8 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 
 ## 2026-11-08 · A table hosts a family of games [D]
 
+_Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every game"._
+
 - **Decision:** each of the plaza's four tables hosts a family of games, and the host picks one of them at the table, through the room, as a game is picked in the lobby: Words (Tutti Frutti and Hidden Word), Trivia (Quiz, Rate and Dilemma), 21 (Twenty-one, and Doubt when it comes) and the Impostor. Which table hosts which games is data: each game's line in the registry names its table, and a table is named after its family. A table with one game goes straight to its lobby, as before.
   - **Everyone at the table** sees the host's pick, which the room holds, and its lobby. The host may go back from that lobby to the table's choice to change it.
   - **A locked game** shows in its family as locked, and can't be picked.
@@ -238,6 +240,8 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 
 ## 2026-11-09 · Every table seats twelve, in two rows [D]
 
+_Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every game"._
+
 - **Decision:** each of the plaza's four tables seats twelve, as many as a game seats, in two rows on the side the strip shows: the six nearest the table where they sat before, and six behind them, staggered between them, on benches of their own a little higher, so that their faces show over the heads before them. The strip's shapes frame both rows from the seats as before, and the strip along the top is framed tall enough for them on a phone turned sideways or a narrow window.
   - **The close-up** of someone in the back row looks over the row before them, rising up to 40° rather than turning far round them, and while it's in close, only their name shows. It keeps what stands at the table off their face too, as the Words table's letter tiles and fruit bowl before those on its bench.
   - **The plaza** moves to make room. The benches are in the way of walking, as the tables are, so the Words table and Twenty-one's stand about a metre further from the fountain, and Trivia's turns a little away from it, so that their benches leave the walk around it open. The Words table's picnic is a little longer, Trivia's podium stands 1 m further from the stage, with its sign behind its back row, and the hourglass, the Impostor's lamp post, a street lamp, two park benches, a flower pot, a tree, a palm and a mast move aside.
@@ -248,6 +252,23 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Stools under the back row:** empty, they scatter the plaza with small mushrooms; a row's benches read as one piece of furniture.
   - **The tables where they stood, their back rows cut short on the fountain's side:** lopsided rows, which the strip frames off its middle. Whole, where they stood, the benches closed the walk around the fountain, so that from in front of it a player went around the tables to reach anything behind it.
 - **What it costs:** framed for every seat, taken or not, the band and the view beside a game show a party of six smaller than with six seats: 30 to 35 px a metre on the band, where six seats showed at 41 to 55, and 48 at 1440×900 beside the game, where they showed at 58.
+
+## 2026-11-09 · One table in the middle of the plaza hosts every game [D]
+
+- **Decision:** the plaza has one table, in its middle where the fountain stood, and every game is launched from it and played at it. It replaces the four tables, their families of games (2026-11-08) and their back rows (2026-11-09).
+  - **The table** is a crescent, its open side toward the plaza's front, where the plaza view and the strip look from. Its twelve seats, as many as a game seats, stand in one row along its far side, each facing the middle of its curve, so that the strip sees every face: the middle ones straight on, the outer ones turned from it by 13° at most. They're listed from the middle outward, so a party of four sits in the middle. On its top stands a bit of each game, from the props the tables had: the Impostor's mask and envelopes, the word games' letter tiles, laid flat, Trivia's buzzer, and 21's cards and chips.
+  - **Its choice** lists every game this app has, and the host picks one through the room, as at a table of several before. The registry no longer names a table, and the screens call it the game table.
+  - **A tap or a click opens it only on its top and what stands on it,** as the camera sees them, so that one on the ground behind or beside it walks there.
+  - **What only the four tables had goes:** their benches, the Impostor's lamp and its light, the hourglass and the big leaning tile, Trivia's podium and its sign, and the picnic. The fountain moves beside the table, south of the stage, where nothing of it stands between the plaza view and the table or before the seats in any view of them; the freed ground gets two trees and four pots, and the park benches, the masts and the lawns' trees and palms move with the plaza's new edge.
+  - **The plaza grows 2 m toward its front,** 15%: the walkable ground, the paving and the lawns. The plaza view rests 0.8 m further that way, and follows the player onto the rest.
+  - **Twelve names over one row** stand closer on a phone than they're wide, so the names of those at the table are placed so that none covers another: each where it hangs if it fits, or moved across as far as keeps it over its seat, or raised onto the names under it. On the band, where the faces show small, they're set at 11 px rather than 13, and the band leaves them as many rows as its seats' spacing needs, three on a phone in portrait. Where a room's names are too long to fit even so, the longest are cut short, as little as lets them all fit.
+  - **The table's id is `games`.** The room knows nothing of the plaza's map, so nothing changes on the server; a walk naming any other table, as an older app's, shows that member standing where it says.
+- **Why:** the founder's test of Threshold 5 found the back rows' benches taking much of the plaza and catching walkers, the plaza a little small, taps near a table opening it, as its pick box stood 1.3 m tall over its footprint and covered the ground behind it from the plaza view, and changing games meant walking to another table. One table answers all four.
+- **Rejected alternatives:**
+  - **Four tables with a tighter pick target:** the accidental opens go, but the benches, the crowding and the walk between tables to change games stay.
+  - **A confirmation before a table opens:** a step more on every table opened on purpose, to undo a tap the player didn't mean, where a target that hugs the table keeps the mistake from happening.
+  - **Two rows of seats:** the back row's benches are what took the plaza's room and caught walkers, and on a phone the back row's names fell on the front row's.
+- **What it costs:** one row of twelve is about twice as wide as two rows of six, so the views that frame every seat show those seated smaller: 31 px a metre in the strip on a phone in portrait, where two rows showed 41; 33 on a phone turned sideways, where they showed 44; 23 on the band, where they showed 30 to 35; and 29 beside a game at 1440×900, where they showed 48.
 
 ## Open
 
