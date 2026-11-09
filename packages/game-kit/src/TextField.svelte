@@ -94,7 +94,8 @@
 		if (field.value.length <= max) return;
 		const at = field.selectionStart;
 		field.value = fitText(field.value, max);
-		if (at !== null) field.setSelectionRange(Math.min(at, max), Math.min(at, max));
+		const caret = Math.min(at ?? field.value.length, field.value.length);
+		field.setSelectionRange(caret, caret);
 	};
 
 	// What the game puts in it, as a draft it brings back or a field it empties, goes in at once,
@@ -108,6 +109,8 @@
 
 	const typed = (event: Event & { currentTarget: HTMLInputElement }): void => {
 		const field = event.currentTarget;
+		// The game changed it while a word was being composed: that word goes as it ends.
+		if (composing && value !== handed) return;
 		if (!(event instanceof InputEvent && event.isComposing)) fit(field);
 		handOn(field.value);
 	};
@@ -136,7 +139,7 @@
 <div class={{ field: true, sky, disabled, wrong: error !== undefined }}>
 	<label class={{ box: true, risen: value !== '' }}>
 		{#if lead}
-			<span class="icon"><Icon icon={lead} size={20} /></span>
+			<span class="side"><Icon icon={lead} size={20} /></span>
 		{/if}
 		<span
 			class={{
@@ -170,7 +173,7 @@
 			/>
 		</span>
 		{#if mark}
-			<span class="icon mark"><Icon icon={mark} /></span>
+			<span class="side mark"><Icon icon={mark} /></span>
 		{/if}
 	</label>
 	{#if said !== undefined}
@@ -297,7 +300,7 @@
 		transform: translateY(-8px) scale(0.75);
 	}
 
-	.icon {
+	.side {
 		display: flex;
 		flex: none;
 		align-items: center;
@@ -308,12 +311,12 @@
 	}
 
 	.sky .label,
-	.sky .icon:not(.mark) {
+	.sky .side:not(.mark) {
 		color: var(--kit-sky);
 	}
 
 	.disabled .mark,
-	.disabled:not(.sky) .icon {
+	.disabled:not(.sky) .side {
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 	}
 
