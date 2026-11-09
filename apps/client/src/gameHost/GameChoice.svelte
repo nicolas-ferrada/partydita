@@ -1,7 +1,9 @@
 <script lang="ts">
-	// The games where they're launched from, as the plaza's table where every game is played: the
-	// host picks one through the room, which holds the pick for everyone, and everyone there then sees
-	// its lobby; until then, everyone else reads that the host picks. A locked game says so and can't be
+	// The games where they're launched from, as the plaza's table where every game is played: a grid
+	// of their tiles, the modes first as wide banners, two to a row on a phone held upright, four on
+	// a computer and as many as fit on a phone turned sideways. The host picks one through the room,
+	// which holds the pick for everyone, and everyone there then sees its lobby; until then, everyone
+	// else reads the tiles as the host's choice to wait for. A locked game says so and can't be
 	// picked. From the pick's lobby, the host may go back to the choice to change it.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
@@ -9,7 +11,8 @@
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { choiceShows, createChanging, pickGame } from './choice';
+	import { choiceShows, createChanging, pickGame, tileOrder } from './choice';
+	import GameTile from './GameTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
@@ -101,17 +104,18 @@
 			<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 		{/if}
 		<ul {@attach focusPick}>
-			{#each games as game (game.id)}
-				{@const locked = !game.entry.available}
+			{#each tileOrder(games) as game (game.id)}
 				{@const picked = game === shows.picked}
-				<li class={{ picked, locked }}>
-					{#if hosting}
-						<Button big disabled={locked || !live} onclick={() => pick(game)}>
-							{@render named(game, locked, picked)}
-						</Button>
-					{:else}
-						<span class="game">{@render named(game, locked, picked)}</span>
-					{/if}
+				{@const locked = game.entry.available ? undefined : i18n.t('table.soon')}
+				<li class={{ picked, banner: game.entry.mode === true }}>
+					<GameTile
+						{i18n}
+						{game}
+						{picked}
+						{locked}
+						disabled={!live}
+						onpick={hosting ? () => pick(game) : undefined}
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -125,15 +129,6 @@
 		{/if}
 	</div>
 {/if}
-
-{#snippet named(game: ListedGame, locked: boolean, picked: boolean)}
-	<span class="name">{nameOf(game)}</span>
-	{#if locked}
-		<span class="tag">{i18n.t('table.locked')}</span>
-	{:else if picked}
-		<span class="tag">{i18n.t('table.picked')}</span>
-	{/if}
-{/snippet}
 
 <style>
 	h3 {
@@ -162,12 +157,14 @@
 		gap: 16px;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 400px;
+		max-width: 820px;
 	}
 
+	/* The tiles: square, two to a row, and a mode's banner across the row, 2.5 times as wide as
+	   tall. */
 	ul {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 12px;
 		width: 100%;
 		margin: 0;
@@ -175,31 +172,56 @@
 		list-style: none;
 	}
 
-	/* A game's name, and under it whether it's locked or the room's pick, in words. */
-	.name,
-	.tag {
-		display: block;
+	li {
+		min-width: 0;
+		aspect-ratio: 1 / 1;
 	}
 
-	.tag {
-		font-size: 0.875rem;
-		font-weight: 400;
-		opacity: 0.85;
+	li.banner {
+		grid-column: 1 / -1;
+		aspect-ratio: 2.5 / 1;
 	}
 
-	/* As everyone else reads the choice: the games, on a faint card rather than a button's pill,
-	   since they have nothing to press. */
-	.game {
-		display: block;
-		padding: 10px 16px;
-		border-radius: 12px;
-		background: rgb(127 127 127 / 15%);
-		font-size: 1.125rem;
-		font-weight: 600;
+	/* On a computer, or a tablet: four to a row, under a banner 150 px tall. */
+	@media (min-width: 600px) {
+		ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 16px;
+		}
+
+		li.banner {
+			height: 150px;
+			aspect-ratio: auto;
+		}
 	}
 
-	.locked .game {
-		opacity: 0.5;
+	/* On a phone turned sideways, under the strip: as many to a row as fit at 120 px or more, six of
+	   them at 844 px, shorter than wide, under a tighter heading, so that every game fits with little
+	   scrolling; a mode's banner two tiles wide. */
+	@media (max-height: 500px) {
+		.choice {
+			gap: 10px;
+		}
+
+		h3 {
+			font-size: 1.0625rem;
+		}
+
+		ul {
+			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+			grid-auto-rows: 104px;
+			gap: 10px;
+		}
+
+		li,
+		li.banner {
+			height: auto;
+			aspect-ratio: auto;
+		}
+
+		li.banner {
+			grid-column: span 2;
+		}
 	}
 
 	.note {

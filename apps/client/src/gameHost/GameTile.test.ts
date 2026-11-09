@@ -1,0 +1,122 @@
+// A game's tile at the table's choice, drawn to HTML from a fake game's registry line: its scene,
+// its name and line, the room's pick and a locked game as they read on screen and to a screen
+// reader, the host's to press and everyone else's to read, a mode as a wide banner, in English and
+// Spanish. The choice's code names no game: whatever the registry lists draws the same way.
+/// <reference types="node" />
+import { GAME_IDS } from '@partydita/protocol';
+import { translator, type Locale } from '@partydita/core';
+import { PALETTE } from '@partydita/game-kit/palette';
+import type { I18n } from '@partydita/ui';
+import { readFileSync } from 'node:fs';
+import type { ComponentProps } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import { fakeCard } from './fakeCard';
+import GameTile from './GameTile.svelte';
+import type { ListedGame } from './registry';
+
+const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+
+const SCENE =
+	'<rect x="10" y="10" width="30" height="30" fill="#fff"/><text x="60" y="60">B</text>';
+
+/** A fake game, as the registry lists it: all the tile learns of it. */
+const game = (mode = false): ListedGame => ({
+	id: 'tutti_frutti',
+	entry: {
+		name: { en: 'Fruit salad', es: 'Ensalada de frutas' },
+		card: { ...fakeCard('Pick a fruit, fast'), color: 'orange', scene: SCENE },
+		load: () => new Promise(() => {}),
+		available: true,
+		...(mode ? { mode } : {}),
+	},
+});
+
+type Props = ComponentProps<typeof GameTile>;
+
+function draw(props: Partial<Props> = {}, locale: Locale = 'en'): string {
+	return render(GameTile, { props: { i18n: i18nIn(locale), game: game(), ...props } }).body.replace(
+		/<!--.*?-->/gs,
+		'',
+	);
+}
+
+/** What a screen reader hears of `html`: its words, without what's hidden from it. */
+const heard = (html: string): string =>
+	html
+		.replace(/<(svg|span)[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/g, ' ')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+const pick = () => {};
+
+describe('a game’s tile', () => {
+	it('draws its card’s scene over its color, hidden from screen readers', () => {
+		const html = draw({ onpick: pick });
+		expect(html).toMatch(/<span class="art[^"]*" aria-hidden="true"/);
+		expect(html).toContain(SCENE);
+		expect(html).toContain(PALETTE.orange);
+		expect(heard(html)).not.toContain('B');
+	});
+
+	it('is a button for the host, which says the game’s name and its line', () => {
+		const html = draw({ onpick: pick });
+		expect(html).toMatch(/^<button type="button" class="tile[^"]*"/);
+		expect(html).not.toMatch(/<button[^>]*disabled/);
+		expect(heard(html)).toBe('Fruit salad Pick a fruit, fast');
+	});
+
+	it('says the same with nothing to press for everyone else', () => {
+		const html = draw();
+		expect(html).not.toContain('<button');
+		expect(heard(html)).toBe('Fruit salad Pick a fruit, fast');
+	});
+
+	it('waits, dimmed, while the room opens again', () => {
+		expect(draw({ onpick: pick, disabled: true })).toMatch(/<button[^>]*disabled/);
+	});
+
+	it('marks the room’s pick, on screen and in words', () => {
+		const html = draw({ onpick: pick, picked: true });
+		expect(html).toMatch(/class="tile[^"]*\bpicked\b/);
+		expect(heard(html)).toBe('Fruit salad Pick a fruit, fast Picked');
+		expect(heard(draw({ onpick: pick }))).not.toContain('Picked');
+	});
+
+	it('greys a locked game, tapes it “Locked”, says why in place of its line, and can’t be pressed', () => {
+		const html = draw({ onpick: pick, locked: 'Coming soon' });
+		expect(html).toMatch(/class="tile[^"]*\blocked\b/);
+		expect(html).toMatch(/<button[^>]*disabled/);
+		expect(heard(html)).toBe('Fruit salad Coming soon Locked');
+		expect(html).not.toContain('Pick a fruit, fast');
+		expect(heard(draw({ locked: 'Coming soon' }))).toBe('Fruit salad Coming soon Locked');
+	});
+
+	it('draws a mode as a wide banner, its scene at its end', () => {
+		const html = draw({ game: game(true), onpick: pick });
+		expect(html).toMatch(/class="tile[^"]*\bbanner\b/);
+		expect(html).toContain('preserveAspectRatio="xMaxYMid meet"');
+		expect(draw({ onpick: pick })).toContain('preserveAspectRatio="xMidYMid slice"');
+	});
+
+	it('speaks the language on screen', () => {
+		expect(heard(draw({ onpick: pick, picked: true }, 'es'))).toBe(
+			'Ensalada de frutas [es] Pick a fruit, fast Elegido',
+		);
+		expect(heard(draw({ onpick: pick, locked: 'Muy pronto' }, 'es'))).toBe(
+			'Ensalada de frutas Muy pronto Bloqueado',
+		);
+	});
+});
+
+describe('the table’s choice', () => {
+	it('names no game in its code: each game’s tile is its registry line and its own card', () => {
+		const dir = new URL('.', import.meta.url);
+		for (const file of ['GameChoice.svelte', 'GameTile.svelte']) {
+			const source = readFileSync(new URL(file, dir), 'utf8');
+			for (const id of GAME_IDS)
+				expect(source, `${file}: ${id}`).not.toMatch(new RegExp(`['"\`]${id}['"\`]`));
+		}
+	});
+});

@@ -117,6 +117,14 @@ A game is a module in `games/<id>/` (`AGENTS.md`, rule 6), which its package exp
 
 Its name, in every language the app ships (`GameName`), it ships apart, from its own folder (`games/<id>/src/name/`, a locale file each, exported as `@partydita/<id>/name`), so that the app names a game that runs, or ran, without loading the game: the registry imports only that part with the entry. A game this app doesn't have, as a newer server's, is "a game". The names live with each game, rather than in the core's dictionaries or in the registry's code, so that a new game touches nothing of the core, and its Spanish stays in Spanish locale files. A game a Zapping match can play a round of ships its line on the wheel beside its name, for the same reasons (`WheelLine`).
 
+Its card, which the table's choice draws as its tile (§ 3.8), it ships beside its name, the same way (`games/<id>/src/card/`, exported as `@partydita/<id>/card`), as data (game-kit's `GameCard`, `@partydita/game-kit/card`):
+
+- **Its line:** what the game is, in a few words, in the production client's voice, a locale file each.
+- **Its color,** one of the palette's, which fills its tile.
+- **Its scene:** flat SVG shapes on a 120-unit square, in the palette's colors with the plaza's ink outline, drawn with game-kit's pieces (`inked`, `sparkle`, `letters`, and `PROP` for the props' colors the palette has none for). The page draws it as it is, so it holds shapes alone: no style attribute, which Discord's policy refuses, nothing that runs or loads, and no id, which would be the page's, nor a reference to one (`sceneProblems`, which a test runs on every listed game's card).
+
+The registry imports the cards with the names, into the entry: the six weigh about 2 KB brotli together, with game-kit's pieces and its palette (`@partydita/game-kit/palette`), so the tiles show at once [M: § 7.20].
+
 The lobby's context (`LobbyContext`) gives the lobby everything it uses, injected, and the lobby looks nothing up, nor knows where it shows, a table in the plaza or anywhere else:
 
 - **The room's lobby** (`room`), a store of snapshots (`LobbySnapshot`), each replaced whole by the next: the game the room picked, this one or another, with its options in the game's own shape for its own reader (§ 3.3); the language of the games' words; who's in the room, in its order, bots included, each with whether they host it, are the player, a bot, away or watching; and the room's bots, while the room tells them: whether one more fits, and whether bots only watch this game. While the room opens again, it's as it last was.
@@ -493,6 +501,12 @@ The client follows the player's stay in a room (§ 3.6) from its start, whether 
 At the table (§ 3.4), its panel takes the screen under the strip, or the table centered on a wide screen (§ 3.2), or all of a narrow screen with no strip, and the 2D plaza's button opens the same one. It names the table, the game table, as the plaza's "Sit at the game table" and the 2D plaza do (`decisions.md`, 2026-11-09). It has the way back to the plaza and, while the plaza draws, the switch that hides it. Before a game:
 
 - **Every game this app has** is launched from there (§ 3.2, `GameLobby.svelte`), as the registry lists them (`listedGames`): with one, its lobby, the game's own, the Impostor's as § 3.9 tells, Hidden Word's as § 3.12, Tutti Frutti's as § 3.13, Rate's as § 3.14, Trivia's as § 3.15 and Dilemma's as § 3.16 do, or that it's locked; with several, the host's pick among them, and the pick's lobby (§ 3.2), in 3D and in the 2D plaza alike.
+- **The pick** is a grid of the games' tiles (`GameChoice.svelte`, `GameTile.svelte`, `decisions.md`, 2026-11-09), each drawn from its game's card (§ 3.2) and its registry line alone, so that the grid's code names no game:
+  - **A tile:** its scene filling it over its color, and its name and line over a dark fade at its foot. A game the registry marks as a mode (`mode`), as the Zapping, is a wide banner over the rest (`tileOrder`), its scene at its end.
+  - **The grid:** two to a row on a phone held upright, four from 600 px wide, as on a computer, where it's centered over the plaza, and on a short screen, under 500 px tall, as on a phone turned sideways, as many as fit at 120 px or more, 104 px tall.
+  - **For the host,** each tile is a button, which a tap, a click, Enter, Space and a controller's A press, and which Tab and the d-pad reach. The keyboard's and a controller's place is a thick yellow ring, and the tile grows by 4%, not with less motion. The room's pick, as the host comes back to change it, has a pink border, "Picked", and the focus. A locked game (`available: false`) is greyed, with "Locked" taped across its corner and "Coming soon" in place of its line, and can't be pressed.
+  - **For everyone else,** the same tiles with nothing to press, as the host's choice to wait for.
+  - **Screen readers** hear each tile's name, its line or why it's locked, and "Picked" or "Locked", and none of its scene.
 - **While a game runs,** a game this app has takes the panel's place with its own screen (§ 3.2), and for any other the panel says the game would appear there.
 
 ### 3.9 The Impostor's screens (`games/impostor`)
@@ -1267,3 +1281,23 @@ The most a name that showed moved in one frame, in CSS pixels, those seated thro
 - **The time it takes:** placing the names took 5 to 10 µs a placement with four to six at the table and 26 to 31 µs with twelve on this PC's processor, where main's took 5 to 10 and 18 to 32: the placements recorded above, replayed through each build's placement. In the page, on the integrated GPU, as people sat down and got up by four and by eleven seated, the main thread's time in the plaza's frame callbacks a frame drawn, over two runs, was 0.36 to 0.56 ms on average, and at most 1.4 ms, where main's was 0.37 to 0.58 ms, and at most 1.6.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** by hand on the test build, and a real room; the reference devices, a PC without a dedicated GPU among them; Discord on any device; Safari; a real game asking for the band.
+
+### 7.20 The table's choice as tiles (2026-11-09)
+
+The production build, served under Discord's CSP, in headless Chromium on the PC of § 7.2 drawing through Direct3D 11, with the room faked in the page: the player, another person and three bots, the player hosting or the other person hosting, and the machine's own controller hidden. At 390×844 and 844×390 (phones at 3×, touch) and 1440×900, in English and Spanish, with the 3D plaza and without WebGL2 [M]:
+
+- **The tiles:** on a phone in portrait, squares of 173 px, two to a row, under the strip in 3D, with 159 px to scroll to the panel's last button. At 1440×900, squares of 181 px, four to a row in the table centered over the plaza, with nothing to scroll. On a phone turned sideways, 127 by 104 px, all six in one row under the strip, with 28 px to scroll to the buttons' foot; five to a row, as in the concept, left the sixth game alone on a second row, with 152 px to scroll.
+- **The host's inputs,** at each size, from a simulated controller, the keyboard, a tap and a click:
+  - the d-pad, pressed each way from every control it reached and once more from where it landed, reached every visible control, the six tiles included;
+  - A on each tile, Enter, Space, a tap and a click each picked that tile's game through the room;
+  - Tab went through the tiles in their order, then the panel's buttons;
+  - B left the table.
+- **The focus:** a 4 px solid ring in the palette's yellow, the tile scaled 1.04. The host back from the Impostor's lobby to change it: the Impostor ringed in pink, "Picked", and the focus there.
+- **A scratch build** with a stand-in mode and Trivia locked, never committed:
+  - the mode came first as a banner, across the row on a phone, 150 px tall on a computer, and two tiles wide sideways;
+  - Trivia showed greyed, taped "Locked" ("Bloqueado"), and "Coming soon" ("Muy pronto") under its name;
+  - neither Tab nor the d-pad reached Trivia, and A on it picked nothing.
+- **To a screen reader,** as the browser's accessibility tree read it: each tile a button named by its name and its line, the pick ending in "Picked", a locked one `button "Trivia Coming soon Locked" [disabled]`, and for everyone else, list items with the same words; no scene.
+- **The entry** went from 97.82 to 101.44 KB brotli on the main this was cut from: the cards, with game-kit's pieces and its palette, about 2.1 KB of it, and the tiles the rest. A tile drawn as one `<svelte:element>` would have added 1.7 KB of Svelte's runtime more, so the host's is a button and everyone else's a plain element.
+- **No CSP violation, console error or uncaught exception.**
+- **Not tested:** a real screen reader, controller or room; the reference devices; Discord on any device; Safari.

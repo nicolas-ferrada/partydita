@@ -15,6 +15,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { botPlace } from './botWalks';
+import { fakeCard } from './gameHost/fakeCard';
 import type { GameRegistry } from './gameHost/registry';
 import { createPlazaRoom, type RoomPlaza } from './plazaRoom';
 import type { Roster } from './roster';
@@ -75,6 +76,7 @@ const player = (id: string): RoomPlayer => ({
 const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
+		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,
 	},

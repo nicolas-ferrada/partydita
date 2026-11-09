@@ -1,6 +1,7 @@
 import type { Locale } from '@partydita/core';
 import type { GameModule } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './fakeCard';
 import { otherGames } from './otherGames';
 import type { GameEntry, GameRegistry } from './registry';
 
@@ -15,12 +16,14 @@ const load = (): Promise<GameModule> => {
 
 const quiz: GameEntry = {
 	name: { en: 'Trivia night', es: '[es] Trivia night' },
+	card: fakeCard(),
 	wheel: { en: 'Answer fast', es: '[es] Answer fast' },
 	load,
 	available: true,
 };
 const rate: GameEntry = {
 	name: { en: 'Rate it', es: '[es] Rate it' },
+	card: fakeCard(),
 	wheel: { en: 'Read the table', es: '[es] Read the table' },
 	load,
 	available: true,
@@ -28,6 +31,7 @@ const rate: GameEntry = {
 // A game a match can't play a round of: it has no line on the wheel.
 const awards: GameEntry = {
 	name: { en: 'The big night', es: '[es] The big night' },
+	card: fakeCard(),
 	load,
 	available: true,
 };
