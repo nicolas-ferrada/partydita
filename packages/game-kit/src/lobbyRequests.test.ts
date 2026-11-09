@@ -2,6 +2,7 @@ import type { ActionOutcome } from '@partydita/core';
 import {
 	ADD_BOT_ERROR_CODES,
 	addBot,
+	OPEN_AWARDS_ERROR_CODES,
 	REMOVE_BOT_ERROR_CODES,
 	removeBot,
 	SELECT_GAME_ERROR_CODES,
@@ -238,6 +239,7 @@ describe('why the room refused a lobby’s ask', () => {
 			...START_GAME_ERROR_CODES,
 			...ADD_BOT_ERROR_CODES,
 			...REMOVE_BOT_ERROR_CODES,
+			...OPEN_AWARDS_ERROR_CODES,
 		]),
 	];
 
@@ -257,6 +259,7 @@ describe('why the room refused a lobby’s ask', () => {
 		expect(refusalOf('not_host')).toBe('lobby.notHost');
 		expect(refusalOf('in_game')).toBe('lobby.inGame');
 		expect(refusalOf('bad_options')).toBe('lobby.badOptions');
+		expect(refusalOf('no_awards_yet')).toBe('lobby.noAwardsYet');
 	});
 
 	it('asks to wait after too many asks', () => {
