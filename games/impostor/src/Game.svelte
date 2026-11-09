@@ -8,6 +8,7 @@
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
 	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows.
 	import {
+		categoryIcon,
 		Dialog,
 		Frame,
 		GameButton,
@@ -29,7 +30,6 @@
 	import { fade } from 'svelte/transition';
 	import { createAsks, type AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { categoryIcon } from './lobby/choices';
 	import { followMoments, outcomeText } from './moment';
 	import Note from './parts/Note.svelte';
 	import Clues from './phases/Clues.svelte';

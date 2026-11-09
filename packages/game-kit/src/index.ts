@@ -11,6 +11,7 @@ export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/
 export { Avatar, inertWhile } from '@partydita/ui';
 export { default as BigCountdown } from './BigCountdown.svelte';
 export { default as Card } from './Card.svelte';
+export { CATEGORY_NAMES, categoryIcon, categoryName, type CategoryKey } from './categories';
 export { default as Choice } from './Choice.svelte';
 export { default as Confetti } from './Confetti.svelte';
 export type {
