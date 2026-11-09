@@ -196,10 +196,12 @@ describe('closeUpView', () => {
 							const x = camera.x + (point.x - camera.x) * t;
 							const y = camera.y + (point.y - camera.y) * t;
 							const z = camera.z + (point.z - camera.z) * t;
-							const b = table.blockers.findIndex(
-								(box) =>
-									y < box.high && Math.abs(x - box.x) < box.hx && Math.abs(z - box.z) < box.hz,
-							);
+							// In each box's own frame, where it isn't turned.
+							const b = table.blockers.findIndex(({ x: bx, z: bz, hx, hz, high, turn = 0 }) => {
+								const across = (x - bx) * Math.cos(turn) - (z - bz) * Math.sin(turn);
+								const along = (x - bx) * Math.sin(turn) + (z - bz) * Math.cos(turn);
+								return y < high && Math.abs(across) < hx && Math.abs(along) < hz;
+							});
 							if (b >= 0) {
 								covered.push(`${table.id}, seat ${s}, by what stands at it, ${b}`);
 								break;
@@ -239,14 +241,20 @@ describe('closeUpView', () => {
 	});
 
 	it('keeps the angles it looks from where they were first found, as they move to another seat', () => {
-		const [middle, behindBuzzer] = [TABLE.seats[0], TABLE.seats[1]];
-		if (!middle || !behindBuzzer) throw new Error('no seat');
-		let at: Point = { x: behindBuzzer.x, y: 0, z: behindBuzzer.z };
+		const angles = (seat: { x: number; z: number }) =>
+			closeUpView(TABLE, () => ({ x: seat.x, y: 0, z: seat.z }))(1.6);
+		// The best framed seat, which it looks at straight from the strip's side, and one where it
+		// turns or rises round those seated nearer the camera, or what stands on the table.
+		const [middle] = TABLE.seats;
+		const turned = TABLE.seats.find((seat) => {
+			const { az, el } = angles(seat);
+			return az !== TABLE.strip.az || el !== 10;
+		});
+		if (!middle || !turned) throw new Error('no seat');
+		expect(angles(middle)).toMatchObject({ az: TABLE.strip.az, el: 10 });
+		let at: Point = { x: turned.x, y: 0, z: turned.z };
 		const view = closeUpView(TABLE, () => at);
 		const first = view(1.6);
-		// At the seat behind the buzzer, it rises over it, which the seat beside it doesn't need.
-		const fresh = closeUpView(TABLE, () => ({ x: middle.x, y: 0, z: middle.z }))(1.6);
-		expect(fresh.el).toBeLessThan(first.el);
 		at = { x: middle.x, y: 0, z: middle.z };
 		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
 	});
@@ -398,35 +406,38 @@ describe.each(
 				};
 				const apart = (i: number, j: number): number => gap(where(i), where(j));
 				const way = apart(start - 1, arrived - 1);
-				// Each leg's longest step in a frame, and how far the camera goes along it.
+				// Each leg's longest step in a frame, the most its pace changes from one frame to the
+				// next, and how far the camera goes along it.
 				const legs = [
-					{ step: 0, path: 0, from: start, to: arrived },
-					{ step: 0, path: 0, from: arrived, to: shots.length },
+					{ step: 0, lurch: 0, path: 0, from: start, to: arrived },
+					{ step: 0, lurch: 0, path: 0, from: arrived, to: shots.length },
 				];
-				let lurch = 0;
 				for (const leg of legs)
 					for (let i = leg.from; i < leg.to; i++) {
 						leg.step = Math.max(leg.step, apart(i - 1, i));
 						leg.path += apart(i - 1, i);
-						if (i > start) lurch = Math.max(lurch, Math.abs(apart(i - 1, i) - apart(i - 2, i - 1)));
+						if (i > start)
+							leg.lurch = Math.max(leg.lurch, Math.abs(apart(i - 1, i) - apart(i - 2, i - 1)));
 					}
 				// A cut would take the whole way in one frame. Back out, the strip's view refit to the
 				// host as it shrinks steps back while the host is still tall, and comes in again: a
 				// frame takes no more of the way the camera goes than of the way between the two.
 				for (const leg of legs) expect(leg.step).toBeLessThan(Math.max(way, leg.path) / 8);
-				// Nor does its pace change much from one frame to the next: by a share of the way, which
+				// Nor does its pace change much from one frame to the next: by a share of that way, which
 				// is longer from as far back as the table's row of seats is framed beside a game, or by
 				// 25 cm on a short way.
-				expect(lurch).toBeLessThan(Math.max(0.25, way / 28));
+				for (const leg of legs)
+					expect(leg.lurch).toBeLessThan(Math.max(0.25, Math.max(way, leg.path) / 28));
 				// On the way in, it never swings out: it only ever comes closer to them. The band, and on a
 				// phone in portrait the strip of the pair seated here, look at their face from about as
-				// near as the close-up does, or nearer, with a wider angle: from there, the camera stays
-				// about as far, no more than 4% further than the further of where it starts and where it
-				// ends, as it turns round them.
+				// near as the close-up does, or nearer, with a wider angle, the nearer the further round
+				// the table's curve toward the camera they sit: from there, the camera stays about as far,
+				// no more than 4% further than the further of where it starts and where it ends, as it
+				// turns round them.
 				const seen = { x: them.x, y: them.height.value + 0.7, z: them.z };
 				const from = gap(where(start - 1), seen);
 				const to = gap(where(arrived - 1), seen);
-				const near = shape === 'band' || from < 1.25 * to;
+				const near = shape === 'band' || from < 1.3 * to;
 				for (let i = start + 1; i < arrived; i++)
 					expect(gap(where(i), seen), `frame ${i - start}`).toBeLessThanOrEqual(
 						near ? 1.04 * Math.max(from, to) : gap(where(i - 1), seen) + 1e-6,

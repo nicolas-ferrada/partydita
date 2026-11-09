@@ -58,6 +58,41 @@ describe('createNavGrid', () => {
 		expect(grid.isFree(end.x + 0.65, end.z - 0.65)).toBe(true);
 	});
 
+	it('blocks what any part of a union covers, grown by the clearance, and nothing between them', () => {
+		// A horseshoe: a half ring 3 m round (5, 4), on its -z side, and two arms on toward +z.
+		const shoe: Obstacle = {
+			kind: 'union',
+			parts: [
+				{ kind: 'arc', x: 5, z: 4, r: 3, half: 0.5, middle: 270, sweep: 90 },
+				{ kind: 'rect', x: 2, z: 5, hx: 0.5, hz: 1 },
+				{ kind: 'rect', x: 8, z: 5, hx: 0.5, hz: 1 },
+			],
+		};
+		const grid = createNavGrid(BOX, [shoe], 0.25, 0.05);
+		// Its curve, its arms to their ends, and up to the clearance past them.
+		expect(grid.isFree(5.025, 1.025)).toBe(false);
+		expect(grid.isFree(2.025, 5.925)).toBe(false);
+		expect(grid.isFree(8.025, 6.175)).toBe(false);
+		expect(grid.isFree(8.025, 6.325)).toBe(true);
+		expect(grid.isFree(8.725, 5.025)).toBe(false);
+		expect(grid.isFree(8.825, 5.025)).toBe(true);
+		// Its hollow between the arms.
+		expect(grid.isFree(5.025, 5.025)).toBe(true);
+		expect(grid.isFree(3.025, 5.025)).toBe(true);
+	});
+
+	it('keeps the cell under each of its open spots free, however near an obstacle, and no other', () => {
+		const post: Obstacle = { kind: 'circle', x: 5, z: 5, r: 1 };
+		// Within the clearance, on a cell whose middle is nearer the post still.
+		const seat = { x: 6.45, z: 5.1 };
+		const shut = createNavGrid(BOX, [post], 0.5, CELL);
+		expect(shut.isFree(seat.x, seat.z)).toBe(false);
+		const open = createNavGrid(BOX, [post], 0.5, CELL, [seat]);
+		expect(open.isFree(seat.x, seat.z)).toBe(true);
+		expect(open.isFree(6.45, 4.9)).toBe(false);
+		expect(open.findPath({ x: 9, z: 9 }, seat).at(-1)).toEqual(seat);
+	});
+
 	it('takes nothing outside its bounds as free', () => {
 		const grid = createNavGrid(BOX, [], 0, CELL);
 		expect(grid.isFree(-0.1, 5)).toBe(false);

@@ -1,19 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { FOUNTAIN, LAWN_HEIGHT, onTable, PROPS, STAGE, TABLE } from '../layout';
+import { FOUNTAIN, LAWN_HEIGHT, onArm, onTable, PROPS, STAGE, TABLE } from '../layout';
 import { distanceTo } from '../reach';
 import { TABLES } from '../tables';
 import { pathLength } from './along';
-import { BOUNDS, createPlazaGrid, groundHeight, OBSTACLES } from './walkable';
+import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './walkable';
 
 describe("the plaza's walkable ground", () => {
 	const grid = createPlazaGrid();
 
 	it('keeps avatars off the fountain, the table and the stage', () => {
 		expect(grid.isFree(FOUNTAIN.x, FOUNTAIN.z)).toBe(false);
-		for (const round of [-TABLE.sweep, -20, 0, 20, TABLE.sweep]) {
+		for (const round of [-TABLE.sweep, -60, -20, 0, 20, 60, TABLE.sweep]) {
 			const { x, z } = onTable({ round, out: 0 });
 			expect(grid.isFree(x, z), `${round}°`).toBe(false);
 		}
+		for (const side of [-1, 1] as const)
+			for (const along of [0.1, TABLE.arm / 2, TABLE.arm - 0.05]) {
+				const { x, z } = onArm(side, along);
+				expect(grid.isFree(x, z), `arm ${side}, ${along} m`).toBe(false);
+			}
 		expect(grid.isFree(STAGE.cx, STAGE.zf + 0.2)).toBe(false);
 	});
 
@@ -46,8 +51,11 @@ describe("the plaza's walkable ground", () => {
 		expect(inside).toEqual([]);
 	});
 
-	it('leaves the open paving free: before the table, behind it, round the fountain', () => {
+	it('leaves the open paving free: before the table, within it, behind it, round the fountain', () => {
 		expect(grid.isFree(TABLE.centre.x, 3)).toBe(true);
+		// Between its arms, within its curve.
+		expect(grid.isFree(TABLE.centre.x, TABLE.centre.z)).toBe(true);
+		expect(grid.isFree(TABLE.centre.x, TABLE.centre.z - 1.2)).toBe(true);
 		expect(grid.isFree(TABLE.centre.x, 8)).toBe(true);
 		expect(grid.isFree(TABLE.centre.x, -3.5)).toBe(true);
 		expect(grid.isFree(FOUNTAIN.x, FOUNTAIN.z - 2.3)).toBe(true);
@@ -65,14 +73,20 @@ describe("the plaza's walkable ground", () => {
 			expect(grid.findPath(from, grid.nearestFree(to.x, to.z)).length).toBeGreaterThan(0);
 	});
 
-	it('keeps the walk round the table open: from before it to behind it, round either end', () => {
+	it('keeps the walk round the table open: from before it to behind it, round an arm', () => {
 		// Before the middle of its open side, and behind the middle of its row of seats.
 		const before = { x: TABLE.centre.x, z: 2.5 };
 		const behind = grid.nearestFree(TABLE.centre.x, onTable({ round: 0, out: 2.2 }).z);
 		const length = pathLength(grid, before, behind);
-		// Round an end of the table and its seats: half the way round it, and hardly more.
-		const end = onTable({ round: TABLE.sweep, out: 0 });
-		const round = 2 * (Math.hypot(end.x - before.x, end.z - before.z) + TABLE.half + 1.4);
+		// Round an arm's end, along it and a quarter of the way round its curve, a step out from its
+		// edge, and on to behind it: half the way round it, and hardly more.
+		const hug = TABLE.radius + TABLE.half + CLEARANCE + 0.3;
+		const corner = { x: TABLE.centre.x + hug, z: TABLE.centre.z + TABLE.arm + CLEARANCE };
+		const round =
+			Math.hypot(corner.x - before.x, corner.z - before.z) +
+			(corner.z - TABLE.centre.z) +
+			(Math.PI / 2) * hug +
+			Math.abs(behind.z - (TABLE.centre.z - hug));
 		expect(length).toBeGreaterThan(0);
 		expect(length).toBeLessThan(round);
 	});
