@@ -2,7 +2,8 @@
 // moved over its member's head on every frame drawn. The page sets text sharply at any size and on
 // any screen, in the player's own font, and a name costs the GPU nothing: a texture of it would
 // cost a draw each, blur when the camera comes close and need drawing again for each density. The
-// names of those at a table are placed so that none covers another (nameStack.ts).
+// names of those at a table are placed so that none covers another (nameStack.ts), and each glides
+// to a new place rather than jump there.
 import { Vector3, type Camera } from 'three';
 import { stackNames, type NameTag, type Placed } from './nameStack';
 
@@ -74,9 +75,9 @@ export interface Labels {
 	/**
 	 * Shows the names that `each` gives, and only those, each over its spot as `camera` sees it on
 	 * a canvas `width` × `height` CSS pixels, those placed at a table within `area`, the whole canvas
-	 * when left out.
+	 * when left out. `dt` is the frame's step, in seconds, by which a name glides to a new place.
 	 */
-	update(camera: Camera, width: number, height: number, area?: NameArea): void;
+	update(camera: Camera, width: number, height: number, dt: number, area?: NameArea): void;
 	/** Takes the names off the page. */
 	dispose(): void;
 }
@@ -86,6 +87,12 @@ const AWAY_OPACITY = '0.6';
 
 /** The widest a name's text goes. */
 const WIDEST = '10em';
+
+/**
+ * How fast a name at a table glides to a new place, in CSS pixels a second: a row in about a sixth
+ * of a second, a few pixels a frame.
+ */
+const GLIDE = 120;
 
 interface Tag {
 	readonly element: HTMLElement;
@@ -98,6 +105,16 @@ interface Tag {
 	width: number;
 	/** How wide it was cut short to, or NaN while whole. */
 	cut: number;
+	/**
+	 * Where it shows, gliding to where it's placed; the spot it hung from last, and where it was
+	 * placed last: each NaN while hidden.
+	 */
+	shownX: number;
+	shownY: number;
+	spotX: number;
+	spotY: number;
+	toX: number;
+	toY: number;
 	/** The update that last showed it. */
 	seen: number;
 }
@@ -105,9 +122,13 @@ interface Tag {
 /**
  * The names over the avatars, in a layer over the canvas in `host`, which is positioned: each name
  * that `each` calls back with. The layer lets every tap through to the canvas, and screen readers
- * skip it.
+ * skip it. With `reducedMotion`, a name goes to a new place at once rather than glide there.
  */
-export function createLabels(host: HTMLElement, each: (show: ShowName) => void): Labels {
+export function createLabels(
+	host: HTMLElement,
+	reducedMotion: boolean,
+	each: (show: ShowName) => void,
+): Labels {
 	const page = host.ownerDocument;
 	const layer = page.createElement('div');
 	layer.setAttribute('aria-hidden', 'true');
@@ -167,6 +188,12 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 			y: Number.NaN,
 			width: Number.NaN,
 			cut: Number.NaN,
+			shownX: Number.NaN,
+			shownY: Number.NaN,
+			spotX: Number.NaN,
+			spotY: Number.NaN,
+			toX: Number.NaN,
+			toY: Number.NaN,
 			seen: 0,
 		};
 		tags.set(key, tag);
@@ -193,8 +220,36 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 		tag.element.style.maxWidth = Number.isNaN(cut) ? WIDEST : `${cut - 2 * PAD}px`;
 	};
 
+	/**
+	 * Moves where `tag` shows toward where it's placed, `to`, and puts it there: at once where it
+	 * shows anew, as after being hidden, or with less motion; else by GLIDE a second, besides as far
+	 * as both its spot, now (`x`, `y`), and its place moved, so that it keeps up with them as they
+	 * move on, as with someone walking by or a name held at the space's side, but never jumps with
+	 * its place.
+	 */
+	const glide = (tag: Tag, to: Placed, x: number, y: number, dt: number): void => {
+		const along = Math.min(
+			Math.hypot(x - tag.spotX, y - tag.spotY),
+			Math.hypot(to.x - tag.toX, to.y - tag.toY),
+		);
+		const by = GLIDE * dt + along;
+		const off = Math.hypot(to.x - tag.shownX, to.y - tag.shownY);
+		if (!(off > by) || Number.isNaN(tag.x) || reducedMotion) {
+			tag.shownX = to.x;
+			tag.shownY = to.y;
+		} else {
+			tag.shownX += ((to.x - tag.shownX) / off) * by;
+			tag.shownY += ((to.y - tag.shownY) / off) * by;
+		}
+		tag.spotX = x;
+		tag.spotY = y;
+		tag.toX = to.x;
+		tag.toY = to.y;
+		put(tag, tag.shownX, tag.shownY);
+	};
+
 	return {
-		update(camera, width, height, area = { left: 0, right: width, top: 0, band: false }) {
+		update(camera, width, height, dt, area = { left: 0, right: width, top: 0, band: false }) {
 			updates++;
 			if (area.band !== band) {
 				band = area.band;
@@ -219,11 +274,14 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 				if (!screenSpot(camera, at.set(x, y, z), width, height, spot)) {
 					if (!Number.isNaN(tag.x)) tag.element.style.display = 'none';
 					tag.x = tag.y = Number.NaN;
+					tag.shownX = tag.shownY = tag.spotX = tag.spotY = tag.toX = tag.toY = Number.NaN;
 					return;
 				}
 				if (stack) atTable.push({ key, x: spot.x, y: spot.y, width: 0, tag });
 				else {
 					cutTo(tag, Infinity);
+					tag.shownX = tag.spotX = tag.toX = spot.x;
+					tag.shownY = tag.spotY = tag.toY = spot.y;
 					put(tag, spot.x, spot.y);
 				}
 			});
@@ -250,11 +308,11 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 						stacked,
 					);
 				}
-				for (const { key, tag } of atTable) {
+				for (const { key, x, y, tag } of atTable) {
 					const placed = stacked.get(key);
 					if (!placed) continue;
 					cutTo(tag, placed.width);
-					put(tag, placed.x, placed.y);
+					glide(tag, placed, x, y, dt);
 				}
 			}
 			for (const [key, tag] of tags) {

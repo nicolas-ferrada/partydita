@@ -59,12 +59,15 @@ class FakeElement {
 	}
 }
 
-function setUp() {
+/** A frame's step at a phone's cap, in seconds. */
+const FRAME = 1 / 30;
+
+function setUp(reducedMotion = false) {
 	const host = new FakeElement();
 	const camera = new PerspectiveCamera();
 	applyShot(camera, OVERVIEW, WIDTH / HEIGHT);
 	let names: Parameters<ShowName>[] = [];
-	const labels = createLabels(host as unknown as HTMLElement, (show) => {
+	const labels = createLabels(host as unknown as HTMLElement, reducedMotion, (show) => {
 		for (const name of names) show(...name);
 	});
 	const layer = host.children[0];
@@ -74,7 +77,7 @@ function setUp() {
 		space = { left: 0, right: WIDTH, top: 0, band: false },
 	): void => {
 		names = next;
-		labels.update(camera, WIDTH, HEIGHT, space);
+		labels.update(camera, WIDTH, HEIGHT, FRAME, space);
 	};
 	return { host, layer, labels, tags, update, camera };
 }
@@ -229,6 +232,68 @@ describe('createLabels', () => {
 		expect(stackNames).toHaveBeenCalledTimes(1);
 		update(names(0.5));
 		expect(stackNames).toHaveBeenCalledTimes(2);
+	});
+
+	it('glides a name at a table to a new place, a few pixels a frame, rather than jump there', () => {
+		const { tags, update } = setUp();
+		const ana: Parameters<ShowName> = [1, 'Ana', false, 0, 1.4, 0, true];
+		const beto: Parameters<ShowName> = [2, 'Beto', false, 0, 1.4, 0, true];
+		update([ana, beto]);
+		const [first, second] = tags();
+		const low = spotOf(first);
+		let at = spotOf(second);
+		expect(at.y).toBeLessThan(low.y - 15);
+		// Ana goes: Beto's name comes down to where hers was.
+		const steps: number[] = [];
+		for (let frame = 0; frame < 30; frame++) {
+			update([beto]);
+			const next = spotOf(second);
+			steps.push(Math.hypot(next.x - at.x, next.y - at.y));
+			at = next;
+		}
+		expect(at).toEqual(low);
+		expect(Math.max(...steps)).toBeLessThanOrEqual(5);
+		expect(steps.filter((step) => step > 0).length).toBeGreaterThan(3);
+	});
+
+	it('keeps a name held at the space’s side there as its spot moves on, rather than lag', () => {
+		const { tags, update, camera } = setUp();
+		const space = { left: WIDTH - 60, right: WIDTH, top: 0, band: false };
+		const { x, y, z } = OVERVIEW.target;
+		const out = { x: 0, y: 0 };
+		for (let frame = 0; frame < 10; frame++) {
+			// Someone walking toward the space, fast, still to its left.
+			const along = x - 1 + 0.08 * frame;
+			expect(screenSpot(camera, new Vector3(along, y + 1.4, z), WIDTH, HEIGHT, out)).toBe(true);
+			expect(out.x).toBeLessThan(space.left - 40);
+			update([[1, 'Ana', false, along, y + 1.4, z, true]], space);
+			const [ana] = tags();
+			expect(spotOf(ana).x, `${frame}`).toBe(Math.round(space.left + (ana?.offsetWidth ?? 0) / 2));
+		}
+	});
+
+	it('keeps a name at a table over its spot as its spot moves fast, rather than lag', () => {
+		const { tags, update, camera } = setUp();
+		const { x, y, z } = OVERVIEW.target;
+		const out = { x: 0, y: 0 };
+		for (let frame = 0; frame < 10; frame++) {
+			const along = x - 0.5 + 0.1 * frame;
+			update([[1, 'Ana', false, along, y + 1.4, z, true]]);
+			screenSpot(camera, new Vector3(along, y + 1.4, z), WIDTH, HEIGHT, out);
+			expect(spotOf(tags()[0]), `${frame}`).toEqual({ x: Math.round(out.x), y: Math.round(out.y) });
+		}
+	});
+
+	it('puts a name at a table in its new place at once with less motion', () => {
+		const { tags, update } = setUp(true);
+		update([
+			[1, 'Ana', false, 0, 1.4, 0, true],
+			[2, 'Beto', false, 0, 1.4, 0, true],
+		]);
+		const [first, second] = tags();
+		const low = spotOf(first);
+		update([[2, 'Beto', false, 0, 1.4, 0, true]]);
+		expect(spotOf(second)).toEqual(low);
 	});
 
 	it('takes every name off the page when disposed of', () => {
