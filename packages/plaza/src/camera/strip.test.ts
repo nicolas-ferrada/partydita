@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { BODY_RADIUS, NAME_HEIGHT } from '../avatars/body';
+import { BODY_PROFILE, BODY_RADIUS, NAME_HEIGHT, SCALE } from '../avatars/body';
 import type { Seat } from '../avatars/crowd';
 import { BAND_NAME_SIZE, NAME_SIZE, nameTall } from '../labels';
 import { stackNames } from '../nameStack';
@@ -221,6 +221,21 @@ const BANDS = [
  */
 const ROOM_NAMES = [31, 35, 35, 35, 24, 58, 54, 53, 40, 32, LONG_NAME + 6, 43];
 
+/**
+ * How many seated the band and the strip show the names of a room over whole. Past that, the
+ * table's row has come so far round toward the camera at its ends that the band, deep enough for
+ * its near ends and its far middle, shows them smaller, and the longest names are cut short to fit,
+ * none covering another.
+ */
+const WHOLE_UP_TO = 10;
+
+/**
+ * Whether a name placed `placed` CSS pixels wide shows as it should with `count` seated: whole up
+ * to WHOLE_UP_TO, and past that, at least half of it.
+ */
+const shows = (placed: number | undefined, width: number, count: number): boolean =>
+	placed !== undefined && (count <= WHOLE_UP_TO ? placed === width : placed >= width / 2);
+
 /** The band's view of `table` on a band `width` by `height`. */
 function band(table: Table, width: number, height: number) {
 	const aspect = width / height;
@@ -254,7 +269,7 @@ describe('bandView', () => {
 	);
 
 	it.each(TABLES)(
-		'leaves room on the band over everyone seated at $id for the names of a room of twelve, whole, none covering another',
+		'leaves room on the band over everyone seated at $id for the names of a room of twelve, none covering another',
 		(table) => {
 			for (const [width, height] of BANDS) {
 				// A band shorter than the client lays out may run the names out of its top, and on one
@@ -279,7 +294,10 @@ describe('bandView', () => {
 					height: nameTall(BAND_NAME_SIZE),
 				});
 				for (const tag of tags)
-					expect(placed.get(tag.key)?.width, `${width}×${height}, ${tag.key}`).toBe(tag.width);
+					expect(
+						shows(placed.get(tag.key)?.width, tag.width, table.seats.length),
+						`${width}×${height}, ${tag.key}`,
+					).toBe(true);
 				const rows = Math.max(...[...placed.values()].map(({ raised }) => raised));
 				expect(rows, `${width}×${height}`).toBeLessThan(BAND_ROWS * nameTall(BAND_NAME_SIZE));
 			}
@@ -435,7 +453,7 @@ describe('the views of a party at the table', () => {
 	});
 
 	it.each(TABLES)(
-		'frames every party at $id whole on the strip, the names over them whole, none covering another',
+		'frames every party at $id whole on the strip, the names over them none covering another',
 		(table) => {
 			const across = acrossOf(table);
 			for (let count = 1; count <= table.seats.length; count++) {
@@ -480,14 +498,15 @@ describe('the views of a party at the table', () => {
 						top: 0,
 						height: nameTall(NAME_SIZE),
 					});
-					for (const tag of tags) expect(placed.get(tag.key)?.width, at).toBe(tag.width);
+					for (const tag of tags)
+						expect(shows(placed.get(tag.key)?.width, tag.width, count), at).toBe(true);
 				}
 			}
 		},
 	);
 
 	it.each(TABLES)(
-		'frames every party at $id on the band, their names whole, as big as the band lets them',
+		'frames every party at $id on the band, their names none covering another, as big as the band lets them',
 		(table) => {
 			const across = acrossOf(table);
 			for (let count = 1; count < table.seats.length; count++) {
@@ -535,7 +554,8 @@ describe('the views of a party at the table', () => {
 						top: 0,
 						height: nameTall(BAND_NAME_SIZE),
 					});
-					for (const tag of tags) expect(placed.get(tag.key)?.width, at).toBe(tag.width);
+					for (const tag of tags)
+						expect(shows(placed.get(tag.key)?.width, tag.width, count), at).toBe(true);
 				}
 			}
 		},
@@ -599,6 +619,118 @@ describe('the views of a party at the table', () => {
 					expect(Math.abs(left - (1 - rightmost)), at).toBeLessThan(0.08);
 				}
 			}
+		},
+	);
+});
+
+/** A point on a screen, in CSS pixels from its top left corner. */
+interface Pixel {
+	readonly x: number;
+	readonly y: number;
+}
+
+/** The convex outline of `points`, counterclockwise on the screen. */
+function hull(points: readonly Pixel[]): Pixel[] {
+	const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+	const cross = (o: Pixel, a: Pixel, b: Pixel): number =>
+		(a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+	const half = (list: readonly Pixel[]): Pixel[] => {
+		const out: Pixel[] = [];
+		for (const p of list) {
+			while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, p) <= 0)
+				out.pop();
+			out.push(p);
+		}
+		out.pop();
+		return out;
+	};
+	return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/** Whether `point` is inside the convex outline `shape`. */
+function inside(shape: readonly Pixel[], point: Pixel): boolean {
+	return shape.every((a, i) => {
+		const b = shape[(i + 1) % shape.length]!;
+		return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
+	});
+}
+
+/**
+ * Which seats' faces, framed by `shot` on a screen `width` × `height`, anyone seated nearer the
+ * camera covers: the middle of their eyes and the corners and foot of their mouth, turned to the
+ * camera, against the outline of a nearer one's round body and of the tallest hat, a top hat.
+ */
+function facesCovered(table: Table, shot: Shot, width: number, height: number): string[] {
+	const camera = new PerspectiveCamera();
+	applyShot(camera, shot, width / height);
+	const toPixels = (x: number, y: number, z: number): Pixel => {
+		const p = new Vector3(x, y, z).project(camera);
+		return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+	};
+	const eye = camera.position;
+	const away = (seat: Seat): number => Math.hypot(seat.x - eye.x, seat.z - eye.z);
+	const covered: string[] = [];
+	table.seats.forEach((seat, s) => {
+		const ahead = { x: (eye.x - seat.x) / away(seat), z: (eye.z - seat.z) / away(seat) };
+		const side = { x: -ahead.z, z: ahead.x };
+		const face = (
+			[
+				[-0.115, 0.43, 0.27],
+				[0.115, 0.43, 0.27],
+				[-0.065, 0.31, 0.3],
+				[0.065, 0.31, 0.3],
+				[0, 0.26, 0.3],
+			] as const
+		).map(([across, up, forward]) =>
+			toPixels(
+				seat.x + (side.x * across + ahead.x * forward) * SCALE,
+				seat.height + up * SCALE,
+				seat.z + (side.z * across + ahead.z * forward) * SCALE,
+			),
+		);
+		table.seats.forEach((other, o) => {
+			if (o === s || away(other) >= away(seat)) return;
+			const ring = (radius: number, y: number): Pixel[] =>
+				Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).map((a) =>
+					toPixels(
+						other.x + Math.cos(a) * radius,
+						other.height + y,
+						other.z + Math.sin(a) * radius,
+					),
+				);
+			const shapes = [
+				hull(BODY_PROFILE.flatMap(([radius, y]) => ring(radius * SCALE, y * SCALE))),
+				hull([0.615, 0.645].flatMap((y) => ring(0.3 * SCALE, y * SCALE))),
+				hull([0.64, 0.98].flatMap((y) => ring(0.205 * SCALE, y * SCALE))),
+			];
+			if (face.some((point) => shapes.some((shape) => inside(shape, point))))
+				covered.push(`seat ${s} by seat ${o}`);
+		});
+	});
+	return covered;
+}
+
+describe('the views of a full table', () => {
+	it.each(TABLES)(
+		'show every face at $id, none covered by anyone seated nearer the camera',
+		(table) => {
+			const covered: string[] = [];
+			for (const [width, height] of STRIPS) {
+				const shot = stripView(table)(width / height);
+				for (const c of facesCovered(table, shot, width, height))
+					covered.push(`strip ${width}×${height}: ${c}`);
+			}
+			for (const [width, height] of BANDS) {
+				const shot = bandView(table)(width / height);
+				for (const c of facesCovered(table, shot, width, height))
+					covered.push(`band ${width}×${height}: ${c}`);
+			}
+			for (const [width, height, column] of SCREENS) {
+				const { shot } = beside(table, width, height, column);
+				for (const c of facesCovered(table, shot, width, height))
+					covered.push(`beside ${width}×${height}, ${column}: ${c}`);
+			}
+			expect(covered).toEqual([]);
 		},
 	);
 });
