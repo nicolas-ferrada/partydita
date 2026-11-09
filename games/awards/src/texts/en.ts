@@ -10,4 +10,14 @@ export const en = {
 	introTitle: 'Tonight’s Awards!',
 	awardOf: 'Award {n} of {total}',
 	tableTitle: 'Tonight’s table',
+	// Under the title card's title: how many games the night played, Zapping rounds counting one
+	// each, and for how long, as one of the two lengths under it.
+	introSummaryOne: '1 game in {time}',
+	introSummary: '{games} games in {time}',
+	durationMinutes: '{m} min',
+	durationHours: '{h} h {m} min',
+	// The title card of a ceremony with no award, which goes straight to the night's table.
+	introNone: 'No awards this time: play a little more.',
+	// The host's way on, under the title card and each award.
+	next: 'Next',
 } as const;

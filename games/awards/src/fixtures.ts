@@ -65,7 +65,10 @@ export const SEATS: readonly GameSeat[] = [
 	seat(DANI, 'Dani'),
 ];
 
-/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+/**
+ * The room as the game gets it: Beto's screen in `phase`, unless told otherwise. One who `watching`
+ * isn't seated in the ceremony, as one who became host while watching.
+ */
 export function snapshotOf(
 	phase: string,
 	{
@@ -73,7 +76,14 @@ export function snapshotOf(
 		you = BETO,
 		host = ANA,
 		live = true,
-	}: { view?: unknown; you?: string; host?: string | null; live?: boolean } = {},
+		watching = false,
+	}: {
+		view?: unknown;
+		you?: string;
+		host?: string | null;
+		live?: boolean;
+		watching?: boolean;
+	} = {},
 ): GameSnapshot {
 	return {
 		phase,
@@ -81,10 +91,10 @@ export function snapshotOf(
 		step: 7,
 		view,
 		private: null,
-		seats: SEATS,
+		seats: watching ? SEATS.filter(({ id }) => id !== you) : SEATS,
 		you,
 		host,
-		watching: false,
+		watching,
 		live,
 		started: false,
 	};
@@ -107,8 +117,15 @@ export function translatorOf(
 export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
 
-/** A context with the room fixed at `room`, whose actions are never answered. */
-export function contextOf(room: GameSnapshot, t: GameTranslate<typeof en>): GameContext<typeof en> {
+/**
+ * A context with the room fixed at `room`, whose actions are never answered, and the server's clock
+ * stopped at `now`.
+ */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	now: number | null = 0,
+): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
 			run(value);
@@ -119,7 +136,7 @@ export function contextOf(room: GameSnapshot, t: GameTranslate<typeof en>): Game
 	return {
 		room: fixed(room),
 		act: () => new Promise(() => {}),
-		clock: { now: () => 0 },
+		clock: { now: () => now },
 		t,
 		kit,
 		strip: {

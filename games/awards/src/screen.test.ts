@@ -14,6 +14,12 @@ describe('screenOf', () => {
 		expect(screenOf(snapshotOf('intro', { you: ANA })).hosting).toBe(true);
 	});
 
+	it('says whether the player only watches the ceremony, as the room says', () => {
+		expect(screenOf(snapshotOf('intro')).watching).toBe(false);
+		expect(screenOf(snapshotOf('intro', { watching: true })).watching).toBe(true);
+		expect(screenOf(snapshotOf('encore', { you: ANA, watching: true })).watching).toBe(true);
+	});
+
 	it('has nothing to draw for a phase this app doesn’t know, or a view off the API’s shape', () => {
 		expect(screenOf(snapshotOf('encore')).game).toBeNull();
 		expect(screenOf(snapshotOf('award', { view: VIEWS.intro })).game).toBeNull();
