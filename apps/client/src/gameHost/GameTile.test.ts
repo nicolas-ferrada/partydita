@@ -24,7 +24,7 @@ const SCENE =
 const game = (mode = false): ListedGame => ({
 	id: 'tutti_frutti',
 	entry: {
-		name: { en: 'Fruit salad', es: 'Ensalada de frutas' },
+		name: { en: 'Fruit salad', es: '[es] Fruit salad' },
 		card: { ...fakeCard('Pick a fruit, fast'), color: 'orange', scene: SCENE },
 		load: () => new Promise(() => {}),
 		available: true,
@@ -100,12 +100,18 @@ describe('a game’s tile', () => {
 		expect(draw({ onpick: pick })).toContain('preserveAspectRatio="xMidYMid slice"');
 	});
 
-	it('speaks the language on screen', () => {
+	it('speaks the language on screen, its labels the Spanish locale’s own', () => {
+		const en = translator('en');
+		const es = translator('es');
+		// Each label reads otherwise in Spanish, so that a tile that says one in English fails here.
+		for (const key of ['table.picked', 'table.locked', 'table.soon'] as const) {
+			expect(es(key), key).not.toBe(en(key));
+		}
 		expect(heard(draw({ onpick: pick, picked: true }, 'es'))).toBe(
-			'Ensalada de frutas [es] Pick a fruit, fast Elegido',
+			`[es] Fruit salad [es] Pick a fruit, fast ${es('table.picked')}`,
 		);
-		expect(heard(draw({ onpick: pick, locked: 'Muy pronto' }, 'es'))).toBe(
-			'Ensalada de frutas Muy pronto Bloqueado',
+		expect(heard(draw({ onpick: pick, locked: es('table.soon') }, 'es'))).toBe(
+			`[es] Fruit salad ${es('table.soon')} ${es('table.locked')}`,
 		);
 	});
 });
