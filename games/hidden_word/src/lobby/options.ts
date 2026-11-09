@@ -2,7 +2,7 @@
 // an action. What the host changes goes to the room built from the options the room holds, since
 // one left out would take its default. A pace sets every option the lobby offers, so the options
 // the room holds alone say which pace they match, or "Custom".
-import type { LobbySnapshot, Pace } from '@partydita/game-kit';
+import { matchingPace, type LobbySnapshot, type Pace } from '@partydita/game-kit';
 import {
 	HIDDEN_WORD_PRESET_MINUTES,
 	HIDDEN_WORD_PRESETS,
@@ -64,11 +64,5 @@ export function setPace(lobby: LobbySnapshot, pace: Pace): Action<SelectGameErro
 
 /** The pace every option of which the room holds, or null for "Custom". */
 export function paceOf(options: HiddenWordOptions): Pace | null {
-	return (
-		(Object.keys(HIDDEN_WORD_PRESETS) as Pace[]).find((pace) =>
-			Object.entries(HIDDEN_WORD_PRESETS[pace]).every(
-				([key, value]) => options[key as keyof HiddenWordOptions] === value,
-			),
-		) ?? null
-	);
+	return matchingPace(HIDDEN_WORD_PRESETS, options);
 }

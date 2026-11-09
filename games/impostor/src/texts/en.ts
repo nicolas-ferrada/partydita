@@ -99,10 +99,9 @@ export const en = {
 	'over.won': '{names} won!',
 	'over.wonMany': '{names} won!',
 
-	// Why the room didn't take something, by its code.
-	'refused.notInGame': 'You don’t have a seat in this game.',
+	// Why the room didn't take something, by the game's own codes: game-kit says those every game
+	// says alike.
 	'refused.wrongPhase': 'That can’t be done now.',
-	'refused.notHost': 'Only the host can do that.',
 	'refused.notYourTurn': 'It’s not your turn.',
 	'refused.clueEmpty': 'Type a clue.',
 	'refused.clueTooLong': 'Too long: {words} words at most.',
@@ -111,15 +110,11 @@ export const en = {
 	'refused.clueContainsWord': 'You can’t say the word.',
 	'refused.selfTarget': 'You can’t point at yourself.',
 	'refused.invalidTarget': 'That player can’t be picked.',
-	'refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'refused.selfVote': 'You can’t vote for yourself.',
 	'refused.notImpostor': 'Only the caught impostor picks the word.',
 	'refused.invalidOption': 'That option isn’t there anymore.',
 	'refused.noAttempts': 'No tries left.',
 	'refused.alreadyTried': 'That one was tried already.',
-	'refused.watching': 'You’re watching this round.',
-	'refused.noGame': 'The game is over.',
-	'refused.unexpected': 'Something went wrong.',
 
 	// The lobby: the options outside the pace, and the advanced ones, which the pace sets too.
 	'lobby.wordsFrom': 'Words from',

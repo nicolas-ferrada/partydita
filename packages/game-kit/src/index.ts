@@ -6,8 +6,8 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
-// the host's end of the game, the game's end, who's ready, its end-of-round moments, the word
-// categories, and what its screen reads of the room.
+// the host's end of the game, the game's end, its ranking, who's ready, its end-of-round moments,
+// the word categories, and what its screen reads of the room.
 // Its text field too, the way a field stays in sight over a phone's keyboard, and its palette, for
 // what a game paints in its colors.
 export { localeName } from '@partydita/core';
@@ -76,18 +76,20 @@ export { FORGETFUL, type GameMemory } from './memory';
 export type { GameModule, MountedGame } from './module';
 export { followMoments, type Moment, type MomentWords } from './moments';
 export { lessMotion } from './motion';
-export { paceName, paceSummary, PACES, type Pace } from './pace';
+export { matchingPace, paceName, paceSummary, PACES, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { namesList } from './names';
 export { PALETTE } from './palette';
 export { default as Panel } from './Panel.svelte';
 export { default as PlayerRow } from './PlayerRow.svelte';
-export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';
+export { nameOf, pointsOf, sheetOf, type PointsFormat, type SheetRow, type Who } from './points';
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
+export { podiumShows, rankedOf, standingsIn, type PointsView, type Ranking } from './ranking';
 export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
+export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
 export { default as RulesDialog } from './RulesDialog.svelte';

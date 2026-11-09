@@ -10,6 +10,7 @@
 		Panel,
 		Pop,
 		pointsOf,
+		rankedOf,
 		RankedList,
 		ScoreRow,
 	} from '@partydita/game-kit';
@@ -17,7 +18,7 @@
 	import type { Snippet } from 'svelte';
 	import { outcomeText } from '../moment';
 	import type { Play } from '../play';
-	import { rankedOf } from '../ranked';
+	import { RANKING } from '../ranked';
 	import type { Screen } from '../screen';
 	import { cluesLine } from '../words';
 
@@ -40,7 +41,7 @@
 	} = $props();
 
 	const result = $derived(view.result);
-	const ids = $derived(rankedOf(view));
+	const ids = $derived(rankedOf(view, RANKING));
 	const before = $derived(
 		Object.fromEntries(ids.map((id) => [id, (view.scores[id] ?? 0) - (result.points[id] ?? 0)])),
 	);
