@@ -116,7 +116,7 @@ describe('the round’s result', () => {
 				`${texts('result.missed')} ${texts('result.quote', { text: 'tips the waiter in coins', name: 'Beto' })} ${texts('result.missedDetail', { target: 7, average: 3.5 })}`,
 			]);
 		}
-		expect(LANGUAGES.es('result.quote', { text: 'ronca', name: 'Caro' })).toBe('«ronca» · Caro');
+		expect(LANGUAGES.es('result.quote', { text: 'snores', name: 'Caro' })).toBe('«snores» · Caro');
 	});
 
 	it('shows each highlight’s numbers as the view gives them', () => {

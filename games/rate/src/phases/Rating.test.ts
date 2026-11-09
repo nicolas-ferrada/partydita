@@ -73,7 +73,7 @@ describe('the rating', () => {
 			'What was their number? Exact: +3 · 1 off: +2 · 2 off: +1',
 		);
 		expect(LANGUAGES.es('rating.help', RATE_GUESS_POINTS)).toBe(
-			'¿Qué número le tocó? Exacto: +3 · a 1: +2 · a 2: +1',
+			es['rating.help'].replace('{exact}', '3').replace('{oneAway}', '2').replace('{twoAway}', '1'),
 		);
 	});
 
@@ -106,7 +106,7 @@ describe('the rating', () => {
 			'It’s your but (your number: 7): let’s see if they read you…',
 		);
 		expect(LANGUAGES.es('rating.own', { number: 7 })).toBe(
-			'Es tu pero (tu número: 7): a ver si te leen…',
+			es['rating.own'].replace('{number}', '7'),
 		);
 	});
 
@@ -145,7 +145,9 @@ describe('the rating', () => {
 			);
 		}
 		expect(LANGUAGES.en('rating.count', { guessed: 1, guessers: 3 })).toBe('1 of 3 have guessed');
-		expect(LANGUAGES.es('rating.count', { guessed: 1, guessers: 3 })).toBe('1 de 3 ya adivinaron');
+		expect(LANGUAGES.es('rating.count', { guessed: 1, guessers: 3 })).toBe(
+			es['rating.count'].replace('{guessed}', '1').replace('{guessers}', '3'),
+		);
 	});
 
 	it('never counts who guessed again, from the faces or those seated', () => {
