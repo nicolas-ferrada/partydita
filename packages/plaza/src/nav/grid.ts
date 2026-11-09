@@ -15,9 +15,10 @@ export interface Bounds {
 }
 
 /**
- * What an obstacle covers on the ground: a circle, a rectangle by its half sizes, or a curved band,
+ * What an obstacle covers on the ground: a circle, a rectangle by its half sizes, a curved band,
  * round at its ends: the ground within `half` of the arc `r` round (x, z), `sweep` degrees to either
- * side of `middle` degrees, as a shot's azimuth counts them (0 toward +x, 90 toward +z).
+ * side of `middle` degrees, as a shot's azimuth counts them (0 toward +x, 90 toward +z); or what
+ * any of its `parts` covers.
  */
 export type Obstacle =
 	| { readonly kind: 'circle'; readonly x: number; readonly z: number; readonly r: number }
@@ -36,7 +37,8 @@ export type Obstacle =
 			readonly half: number;
 			readonly middle: number;
 			readonly sweep: number;
-	  };
+	  }
+	| { readonly kind: 'union'; readonly parts: readonly Obstacle[] };
 
 const DEG = Math.PI / 180;
 
@@ -81,6 +83,7 @@ const DIAGONAL = Math.SQRT2;
 function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
 	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
 	if (o.kind === 'arc') return fromArc(o, x, z) < clearance;
+	if (o.kind === 'union') return o.parts.some((part) => covers(part, x, z, clearance));
 	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
 }
 
@@ -130,13 +133,16 @@ function createHeap(score: Float64Array) {
 
 /**
  * The grid over `bounds` in cells `cell` metres wide. A cell is blocked when its middle lies within
- * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one.
+ * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one. The
+ * cells under the `open` spots stay free whatever stands near: a seat stands closer to its table
+ * than walking keeps, and its cell's middle can stand closer still, so a walk there ends on it.
  */
 export function createNavGrid(
 	bounds: Bounds,
 	obstacles: readonly Obstacle[],
 	clearance: number,
 	cell: number,
+	open: readonly Point[] = [],
 ): NavGrid {
 	const columns = Math.ceil((bounds.x1 - bounds.x0) / cell);
 	const rows = Math.ceil((bounds.z1 - bounds.z0) / cell);
@@ -151,6 +157,11 @@ export function createNavGrid(
 			if (outside || obstacles.some((o) => covers(o, x, z, clearance)))
 				blocked[j * columns + i] = 1;
 		}
+	}
+	for (const { x, z } of open) {
+		const i = Math.floor((x - bounds.x0) / cell);
+		const j = Math.floor((z - bounds.z0) / cell);
+		if (i >= 0 && j >= 0 && i < columns && j < rows) blocked[j * columns + i] = 0;
 	}
 
 	const column = (x: number): number =>

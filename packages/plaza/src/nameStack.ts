@@ -268,6 +268,26 @@ export function stackNames(
 		const afresh = layout(tags, space, new Map(), Infinity);
 		if (afresh.fits) return afresh.placed;
 	}
+	const kept = cutShort(tags, space, was);
+	// Where they were may also hold them cut far shorter than placing them afresh would, as after
+	// their spots were squeezed together and spread out again: then placed afresh, once clearly
+	// wider, so that they don't move for a pixel or two.
+	if (was.size > 0) {
+		const afresh = cutShort(tags, space, new Map());
+		if (afresh.widest > kept.widest + SETTLE) return afresh.placed;
+	}
+	return kept.placed;
+}
+
+/**
+ * `tags` placed with the longest cut short to the widest that lets them all fit, SHORTEST at the
+ * least, from where `was` placed them, and that widest.
+ */
+function cutShort(
+	tags: readonly NameTag[],
+	space: NameSpace,
+	was: ReadonlyMap<number, Placed>,
+): { readonly placed: Map<number, Placed>; readonly widest: number } {
 	let fitting = SHORTEST;
 	let failing = Math.max(SHORTEST, ...tags.map(({ width }) => width));
 	let best: Map<number, Placed> | null = null;
@@ -279,5 +299,5 @@ export function stackNames(
 			best = tried.placed;
 		} else failing = widest;
 	}
-	return best ?? layout(tags, space, was, SHORTEST).placed;
+	return { placed: best ?? layout(tags, space, was, SHORTEST).placed, widest: fitting };
 }
