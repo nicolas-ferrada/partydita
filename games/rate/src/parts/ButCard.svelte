@@ -36,6 +36,7 @@
 		padding: 18px 16px;
 	}
 
+	/* Lines nearly as tight as the production client's, under the body's own. */
 	p {
 		margin: 0;
 		text-align: center;
@@ -45,16 +46,19 @@
 	.prompt {
 		font-size: 24px;
 		font-weight: 800;
+		line-height: 1.25;
 	}
 
 	.over {
 		color: rgb(255 255 255 / 75%);
 		font-size: 16px;
+		line-height: 1.3;
 	}
 
 	.but {
 		margin-top: 8px;
 		font-size: 26px;
 		font-weight: 900;
+		line-height: 1.2;
 	}
 </style>

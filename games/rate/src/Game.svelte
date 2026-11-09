@@ -179,7 +179,7 @@
 				heard={room.current.private}
 			/>
 		{:else if game.phase === 'reveal'}
-			<Reveal />
+			<Reveal view={game.view} {play} />
 		{:else if game.phase === 'round_result'}
 			<RoundResult />
 		{:else}

@@ -24,6 +24,11 @@ export const es: GameTranslation<typeof en> = {
 	'rating.help': '¿Qué número le tocó? Exacto: +{exact} · a 1: +{oneAway} · a 2: +{twoAway}',
 	'rating.own': 'Es tu pero (tu número: {number}): a ver si te leen…',
 	'rating.count': '{guessed} de {guessers} ya adivinaron',
+	'reveal.wasA': 'Era un',
+	'reveal.average': 'La mesa le puso {average} en promedio',
+	'reveal.nobody': 'Nadie adivinó',
+	'reveal.writtenBy': 'Lo escribió {name}',
+	you: 'tú',
 
 	'refused.badBut': 'Escribe entre {min} y {max} caracteres, sin enlaces.',
 	'refused.noNumbers': 'Sin números: que lo adivinen por el pero.',

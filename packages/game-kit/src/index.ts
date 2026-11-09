@@ -144,5 +144,6 @@ export type {
 export { default as TextField } from './TextField.svelte';
 export { TILE_LETTERS, type TileLook } from './tile';
 export { default as Theme } from './Theme.svelte';
+export { default as Timer } from './Timer.svelte';
 export { takeTip } from './tips';
 export { default as Tip } from './Tip.svelte';
