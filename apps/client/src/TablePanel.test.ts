@@ -14,7 +14,7 @@ import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
-import { gamesAt, type GameEntry, type GameRegistry } from './gameHost/registry';
+import { gamesAt, type GameEntry, type GameRegistry, type ListedGame } from './gameHost/registry';
 import TablePanel from './TablePanel.svelte';
 
 const t = translator('en');
@@ -99,22 +99,26 @@ const WORDS: GameRegistry = {
 
 function draw(registry: GameRegistry, connection: RoomConnection | undefined, table: TableId) {
 	const launches: string[] = [];
-	const launch: LobbyLauncher = (game): LaunchedLobby => {
-		launches.push(game.id);
-		return {
-			subscribe(run) {
-				run('loading');
-				return () => {};
-			},
-			state: 'loading',
-			attach: () => () => {},
-			retry() {},
-		};
-	};
+	const launch: LobbyLauncher = Object.assign(
+		(game: ListedGame): LaunchedLobby => {
+			launches.push(game.id);
+			return {
+				subscribe(run) {
+					run('loading');
+					return () => {};
+				},
+				state: 'loading',
+				attach: () => () => {},
+				retry() {},
+			};
+		},
+		{ claimBack: () => () => {} },
+	);
 	const html = render(TablePanel, {
 		props: {
 			table,
 			games: gamesAt(registry, table),
+			open: true,
 			i18n,
 			connection,
 			launch,

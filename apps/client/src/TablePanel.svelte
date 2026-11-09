@@ -15,6 +15,7 @@
 	let {
 		table,
 		games,
+		open,
 		i18n,
 		connection,
 		launch,
@@ -27,6 +28,8 @@
 		table: TableId;
 		/** The games launched from the table, its family, that this app has: none, one or more. */
 		games: readonly ListedGame[];
+		/** Whether the player is at the table: the panel is kept drawn while it slides away. */
+		open: boolean;
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
@@ -49,7 +52,7 @@
 	{#if games.length === 0}
 		<p>{i18n.t('table.soon')}</p>
 	{:else}
-		<GameLobby {i18n} {games} {connection} {launch} />
+		<GameLobby {i18n} {games} {open} {connection} {launch} />
 	{/if}
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>

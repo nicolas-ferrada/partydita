@@ -9,6 +9,8 @@ import {
 	type SelectGameErrorCode,
 } from '@partydita/protocol';
 import type { ListedGame } from './registry';
+import { createStore } from './store';
+import type { Readable } from '@partydita/game-kit';
 
 /** The game the room picked, if it's one of `games` and can be played here. */
 export function pickAmong(
@@ -46,4 +48,35 @@ export function choiceShows(
 export function pickGame(game: ListedGame): Action<SelectGameErrorCode> | null {
 	// The awards aren't picked: the host starts them.
 	return game.id === 'awards' ? null : selectGame(game.id);
+}
+
+/** The host going back to the choice to change the pick, which takes Back while it is open. */
+export interface Changing extends Readable<string | null> {
+	/** Goes back to the choice from `game`'s lobby. Nothing happens while it is already open. */
+	start(game: string): void;
+	/** Closes it, back to the lobby, and gives Back up. */
+	stop(): void;
+}
+
+/** `claimBack` is a layer's way to take Back (Escape, B), so that the first press only closes it. */
+export function createChanging(claimBack: (onBack: () => void) => () => void): Changing {
+	const state = createStore<string | null>(null);
+	let release: (() => void) | undefined;
+	const stop = (): void => {
+		release?.();
+		release = undefined;
+		state.set(null);
+	};
+	return {
+		subscribe: state.subscribe,
+		get state() {
+			return state.state;
+		},
+		start(game) {
+			if (state.state !== null) return;
+			release = claimBack(stop);
+			state.set(game);
+		},
+		stop,
+	};
 }
