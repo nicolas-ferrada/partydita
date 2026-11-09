@@ -538,6 +538,49 @@ export {
 	type RefreshErrorCode,
 } from './session';
 export {
+	SHUFFLE_FINISH_ERROR_CODES,
+	SHUFFLE_PLACE_POINTS,
+	SHUFFLE_SKIP_AFTER_MS,
+	SHUFFLE_SKIP_ERROR_CODES,
+	shuffleFinish,
+	shuffleSkip,
+	type ShuffleFinishErrorCode,
+	type ShuffleSkipErrorCode,
+} from './shuffleActions';
+export {
+	readShuffleEvent,
+	type KnownShuffleEvent,
+	type ShuffleEventData,
+	type ShuffleEventType,
+} from './shuffleEvents';
+export {
+	readShuffleOptions,
+	selectShuffle,
+	SHUFFLE_PRESET_MINUTES,
+	SHUFFLE_PRESETS,
+	SHUFFLE_RANGES,
+	SHUFFLE_WHEEL,
+	type ShuffleOptions,
+	type ShufflePreset,
+	type ShuffleWheelGame,
+} from './shuffleOptions';
+export {
+	readShuffleGame,
+	SHUFFLE_END_REASONS,
+	SHUFFLE_PHASES,
+	SHUFFLE_TIEBREAKS,
+	shuffleRoundPhase,
+	type ShuffleEndReason,
+	type ShuffleGame,
+	type ShufflePhase,
+	type ShufflePhaseViews,
+	type ShuffleRound,
+	type ShuffleRoundPhase,
+	type ShuffleRoundResult,
+	type ShuffleTiebreak,
+	type ShuffleView,
+} from './shuffleView';
+export {
 	DISCORD_ACTIVITY_ERROR_CODES,
 	DISCORD_NATIVE_ERROR_CODES,
 	GOOGLE_NATIVE_ERROR_CODES,
