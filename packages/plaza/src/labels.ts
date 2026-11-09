@@ -1,8 +1,10 @@
 // The names over the room's members: a layer of the page's own text over the canvas, each name
 // moved over its member's head on every frame drawn. The page sets text sharply at any size and on
 // any screen, in the player's own font, and a name costs the GPU nothing: a texture of it would
-// cost a draw each, blur when the camera comes close and need drawing again for each density.
+// cost a draw each, blur when the camera comes close and need drawing again for each density. The
+// names of those at a table are placed so that none covers another (nameStack.ts).
 import { Vector3, type Camera } from 'three';
+import { stackNames, type NameTag, type Placed } from './nameStack';
 
 /** Where a name goes on the canvas, in CSS pixels from its top left corner. */
 export interface ScreenSpot {
@@ -28,7 +30,10 @@ export function screenSpot(
 	return true;
 }
 
-/** Shows one name: an avatar's id, its name, whether it's away, and the spot over its head. */
+/**
+ * Shows one name: an avatar's id, its name, whether it's away, the spot over its head, and whether
+ * it's placed with the others at a table so that none covers another, rather than where it hangs.
+ */
 export type ShowName = (
 	key: number,
 	name: string,
@@ -36,20 +41,51 @@ export type ShowName = (
 	x: number,
 	y: number,
 	z: number,
+	stack: boolean,
 ) => void;
+
+/**
+ * The part of the canvas the names placed at a table show in, in CSS pixels, and whether they're set
+ * at the band's size there.
+ */
+export interface NameArea {
+	readonly left: number;
+	readonly right: number;
+	readonly top: number;
+	readonly band: boolean;
+}
+
+/**
+ * How big a name is set, in CSS pixels: on the page, and on the band a game shrinks the strip to,
+ * where those seated show small and twelve names stack over them in three rows.
+ */
+export const NAME_SIZE = 13;
+export const BAND_NAME_SIZE = 11;
+
+/** How a name's line is spaced, and how far its text keeps from its top and foot, its sides. */
+const LINE = 1.3;
+const PAD_Y = 1;
+const PAD = 7;
+
+/** How tall a name set `size` CSS pixels big is, in CSS pixels. */
+export const nameTall = (size: number): number => size * LINE + 2 * PAD_Y;
 
 export interface Labels {
 	/**
 	 * Shows the names that `each` gives, and only those, each over its spot as `camera` sees it on
-	 * a canvas `width` × `height` CSS pixels.
+	 * a canvas `width` × `height` CSS pixels, those placed at a table within `area`, the whole canvas
+	 * when left out.
 	 */
-	update(camera: Camera, width: number, height: number): void;
+	update(camera: Camera, width: number, height: number, area?: NameArea): void;
 	/** Takes the names off the page. */
 	dispose(): void;
 }
 
 /** How far an away member's name fades, as they dim. */
 const AWAY_OPACITY = '0.6';
+
+/** The widest a name's text goes. */
+const WIDEST = '10em';
 
 interface Tag {
 	readonly element: HTMLElement;
@@ -58,6 +94,10 @@ interface Tag {
 	/** Where it was last put, rounded to the pixel, or NaN while hidden. */
 	x: number;
 	y: number;
+	/** How wide it is whole, as the page set it, or NaN until it's measured. */
+	width: number;
+	/** How wide it was cut short to, or NaN while whole. */
+	cut: number;
 	/** The update that last showed it. */
 	seen: number;
 }
@@ -79,13 +119,20 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 		height: '100%',
 		overflow: 'hidden',
 		pointerEvents: 'none',
+		fontSize: `${NAME_SIZE}px`,
 	});
+	let band = false;
 	host.append(layer);
 
 	const tags = new Map<number, Tag>();
 	const at = new Vector3();
 	const spot: ScreenSpot = { x: 0, y: 0 };
 	let updates = 0;
+
+	// Where the names at a table were placed last, which they keep while it still fits.
+	let stacked = new Map<number, Placed>();
+	// What they were placed by last, to the pixel.
+	let placedBy = '';
 
 	const tagFor = (key: number): Tag => {
 		let tag = tags.get(key);
@@ -98,35 +145,72 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 			left: '0',
 			top: '0',
 			display: 'none',
-			maxWidth: '10em',
-			padding: '1px 7px',
+			maxWidth: WIDEST,
+			padding: `${PAD_Y}px ${PAD}px`,
 			borderRadius: '8px',
 			background: 'rgba(29, 20, 64, 0.72)',
 			color: '#fff',
-			fontSize: '13px',
+			fontSize: '1em',
 			fontWeight: '600',
-			lineHeight: '1.3',
+			lineHeight: String(LINE),
 			whiteSpace: 'nowrap',
 			overflow: 'hidden',
 			textOverflow: 'ellipsis',
 			willChange: 'transform',
 		});
 		layer.append(element);
-		tag = { element, name: '', away: false, x: Number.NaN, y: Number.NaN, seen: 0 };
+		tag = {
+			element,
+			name: '',
+			away: false,
+			x: Number.NaN,
+			y: Number.NaN,
+			width: Number.NaN,
+			cut: Number.NaN,
+			seen: 0,
+		};
 		tags.set(key, tag);
 		return tag;
 	};
 
+	/** Puts `tag` with its foot's middle at (x, y), showing it if it was hidden. */
+	const put = (tag: Tag, x: number, y: number): void => {
+		// Whole pixels keep the text sharp, and a name standing still costs no style change.
+		const px = Math.round(x);
+		const py = Math.round(y);
+		if (px === tag.x && py === tag.y) return;
+		if (Number.isNaN(tag.x)) tag.element.style.display = '';
+		tag.x = px;
+		tag.y = py;
+		tag.element.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
+	};
+
+	/** Cuts `tag` short to `width` in all, or lets it be whole again. */
+	const cutTo = (tag: Tag, width: number): void => {
+		const cut = width < tag.width ? Math.floor(width) : Number.NaN;
+		if (cut === tag.cut || (Number.isNaN(cut) && Number.isNaN(tag.cut))) return;
+		tag.cut = cut;
+		tag.element.style.maxWidth = Number.isNaN(cut) ? WIDEST : `${cut - 2 * PAD}px`;
+	};
+
 	return {
-		update(camera, width, height) {
+		update(camera, width, height, area = { left: 0, right: width, top: 0, band: false }) {
 			updates++;
-			each((key, name, away, x, y, z) => {
+			if (area.band !== band) {
+				band = area.band;
+				layer.style.fontSize = `${band ? BAND_NAME_SIZE : NAME_SIZE}px`;
+				// Every name is measured again at its new size.
+				for (const tag of tags.values()) tag.width = Number.NaN;
+			}
+			const atTable: (NameTag & { readonly tag: Tag })[] = [];
+			each((key, name, away, x, y, z, stack) => {
 				const tag = tagFor(key);
 				tag.seen = updates;
 				if (tag.name !== name) {
 					tag.name = name;
 					// Text, never markup: a name is whatever the player typed.
 					tag.element.textContent = name;
+					tag.width = Number.NaN;
 				}
 				if (tag.away !== away) {
 					tag.away = away;
@@ -137,15 +221,42 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 					tag.x = tag.y = Number.NaN;
 					return;
 				}
-				// Whole pixels keep the text sharp, and a name standing still costs no style change.
-				const px = Math.round(spot.x);
-				const py = Math.round(spot.y);
-				if (px === tag.x && py === tag.y) return;
-				if (Number.isNaN(tag.x)) tag.element.style.display = '';
-				tag.x = px;
-				tag.y = py;
-				tag.element.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
+				if (stack) atTable.push({ key, x: spot.x, y: spot.y, width: 0, tag });
+				else {
+					cutTo(tag, Infinity);
+					put(tag, spot.x, spot.y);
+				}
 			});
+			if (atTable.length > 0) {
+				// Each name is measured once, whole, as it's first placed at a table with that name.
+				for (const { tag } of atTable) {
+					if (!Number.isNaN(tag.width)) continue;
+					cutTo(tag, Infinity);
+					tag.element.style.display = '';
+					tag.width = tag.element.offsetWidth;
+					if (Number.isNaN(tag.x)) tag.element.style.display = 'none';
+				}
+				// Placed again only once something they're placed by has moved a pixel: at a table, the
+				// seats they hang from hold still while the camera rests.
+				const by = [area.left, area.right, area.top, Number(band)]
+					.concat(atTable.flatMap(({ key, x, y, tag }) => [key, x, y, tag.width]))
+					.map(Math.round)
+					.join(' ');
+				if (by !== placedBy) {
+					placedBy = by;
+					stacked = stackNames(
+						atTable.map(({ key, x, y, tag }) => ({ key, x, y, width: tag.width })),
+						{ ...area, height: nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) },
+						stacked,
+					);
+				}
+				for (const { key, tag } of atTable) {
+					const placed = stacked.get(key);
+					if (!placed) continue;
+					cutTo(tag, placed.width);
+					put(tag, placed.x, placed.y);
+				}
+			}
 			for (const [key, tag] of tags) {
 				if (tag.seen === updates) continue;
 				tag.element.remove();

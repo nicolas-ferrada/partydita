@@ -102,7 +102,7 @@ function nearestTo(
 
 /**
  * Whether the line from `from` to `to` on the ground, between `start` and `end` of the way along
- * it, crosses `box`, as wide again as `margin` to each side.
+ * it, crosses `box`, as wide again as `margin` to each side, turned as it stands.
  */
 function crosses(
 	box: Blocker,
@@ -112,11 +112,19 @@ function crosses(
 	start: number,
 	end: number,
 ): boolean {
+	// In the box's own frame, where it isn't turned.
+	const turn = box.turn ?? 0;
+	const local = ({ x, z }: Point): { x: number; z: number } => ({
+		x: (x - box.x) * Math.cos(turn) - (z - box.z) * Math.sin(turn),
+		z: (x - box.x) * Math.sin(turn) + (z - box.z) * Math.cos(turn),
+	});
+	const a0 = local(from);
+	const a1 = local(to);
 	let low = start;
 	let high = end;
 	for (const [p, d, lo, hi] of [
-		[from.x, to.x - from.x, box.x - box.hx - margin, box.x + box.hx + margin],
-		[from.z, to.z - from.z, box.z - box.hz - margin, box.z + box.hz + margin],
+		[a0.x, a1.x - a0.x, -box.hx - margin, box.hx + margin],
+		[a0.z, a1.z - a0.z, -box.hz - margin, box.hz + margin],
 	] as const) {
 		if (d === 0) {
 			if (p < lo || p > hi) return false;

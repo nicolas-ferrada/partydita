@@ -25,10 +25,10 @@ describe('toRoomWalk', () => {
 	});
 
 	it('sends the seat with where the player is as they head there', () => {
-		const seat = { table: 'trivia', seat: 3 } as const;
+		const seat = { table: 'games', seat: 3 } as const;
 		expect(toRoomWalk({ kind: 'sitting', at: AT, seat })).toEqual({
 			pos: [1.234, -5.678],
-			sit: { table: 'trivia', seat: 3 },
+			sit: { table: 'games', seat: 3 },
 		});
 	});
 
@@ -37,7 +37,7 @@ describe('toRoomWalk', () => {
 			{ kind: 'standing', at: AT },
 			{ kind: 'walking', at: AT, to: { x: 3, z: 4 } },
 			{ kind: 'steered', at: AT, heading: 359.7 },
-			{ kind: 'sitting', at: AT, seat: { table: 'twentyOne', seat: 0 } },
+			{ kind: 'sitting', at: AT, seat: { table: 'games', seat: 0 } },
 		];
 		for (const walk of walks) expect(buildWalk(toRoomWalk(walk))).not.toBeNull();
 	});
@@ -56,18 +56,20 @@ describe('fromRoomWalk', () => {
 			at: { x: 1, z: 2 },
 			heading: 90,
 		});
-		expect(fromRoomWalk({ pos: [1, 2], sit: { table: 'impostor', seat: 5 } })).toEqual({
+		expect(fromRoomWalk({ pos: [1, 2], sit: { table: 'games', seat: 5 } })).toEqual({
 			kind: 'sitting',
 			at: { x: 1, z: 2 },
-			seat: { table: 'impostor', seat: 5 },
+			seat: { table: 'games', seat: 5 },
 		});
 	});
 
 	it('leaves a member at a table this app does not have standing where they are', () => {
-		expect(fromRoomWalk({ pos: [1, 2], sit: { table: 'bingo', seat: 0 } })).toEqual({
-			kind: 'standing',
-			at: { x: 1, z: 2 },
-		});
+		// A newer app's, and an older app's, from before every game was played at one table.
+		for (const table of ['bingo', 'impostor', 'tutti', 'trivia', 'twentyOne'])
+			expect(fromRoomWalk({ pos: [1, 2], sit: { table, seat: 0 } }), table).toEqual({
+				kind: 'standing',
+				at: { x: 1, z: 2 },
+			});
 	});
 
 	it('ignores what a message carries besides the walk', () => {
@@ -80,7 +82,7 @@ describe('fromRoomWalk', () => {
 	});
 
 	it('reads back what it sent', () => {
-		const walk: Walk = { kind: 'sitting', at: AT, seat: { table: 'tutti', seat: 2 } };
+		const walk: Walk = { kind: 'sitting', at: AT, seat: { table: 'games', seat: 2 } };
 		expect(fromRoomWalk(toRoomWalk(walk))).toEqual(walk);
 	});
 });

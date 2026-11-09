@@ -1,12 +1,12 @@
 // Where the room's bots are, which every screen works out alone, since bots send no walks: seated at
-// a game's table while that game runs there, or while the host sits at that table in its lobby, and
+// the table while a game runs there, or while the host sits there in a game's lobby, and
 // otherwise strolling the plaza, each on the stroll its id and the server's clock give. Every
 // screen has the same room, walks and clock, so each draws every bot in the same place.
 import type { RoomSnapshot } from '@partydita/core';
 import type { Place, SeatRef, Walk } from '@partydita/plaza';
 import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import { strollAt, walkedTo, walkTime, type StrollStep } from '@partydita/plaza/stroll';
-import { gamesAt, type GameRegistry } from './gameHost/registry';
+import { listedGames, type GameRegistry } from './gameHost/registry';
 import { gameSeat } from './gameHost/seating';
 import { membersOf } from './roomMembers';
 import { sameSeat, seatOf } from './seats';
@@ -31,10 +31,10 @@ export const LONG_AGO = Number.MIN_SAFE_INTEGER;
 
 /**
  * Where each of the room's bots sits, by id, while one does: while a game this app has runs, the
- * seat it gives each bot at its table; in the lobby, while the host sits at the table of a game
- * this app has, or is on their way there, as `walkOf` tells each member's walk, the seats there no
- * person holds, from the best framed outward, in the room's order, and past the table's seats,
- * by it. A person's seat is never a bot's: where both sit, the bot moves on.
+ * seat it gives each bot at its table; in the lobby, while the host sits at the table, where every
+ * game this app has is played, or is on their way there, as `walkOf` tells each member's walk, the
+ * seats there no person holds, from the best framed outward, in the room's order, and past the
+ * table's seats, by it. A person's seat is never a bot's: where both sit, the bot moves on.
  */
 export function botSeats(
 	room: RoomSnapshot,
@@ -53,7 +53,7 @@ export function botSeats(
 	}
 	const { hostId } = room.view;
 	const table = hostId === null ? undefined : seatOf(walkOf(hostId))?.table;
-	if (table === undefined || gamesAt(registry, table).length === 0) return seats;
+	if (table === undefined || listedGames(registry).length === 0) return seats;
 	const held = new Set<number>();
 	for (const { id, bot } of members) {
 		const seat = bot ? undefined : seatOf(walkOf(id));

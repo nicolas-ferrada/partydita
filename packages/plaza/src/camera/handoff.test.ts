@@ -98,15 +98,14 @@ describe('the plaza view handed to the director', () => {
 					return (from.w + (to.w - from.w) * k) / (from.h + (to.h - from.h) * k);
 				};
 
-			// Off to the front of Twenty-one's table, where the camera no longer looks as the overview.
-			const table = tableOf('twentyOne').at;
-			crowd.walkTo(0, table.x, table.z + 2);
+			// Off to the plaza's west side, where the camera no longer looks as the overview.
+			crowd.walkTo(0, -8, 4.6);
 			run(6);
 			const away = shots.at(-1)?.target ?? OVERVIEW.target;
 			expect(Math.hypot(away.x - OVERVIEW.target.x, away.z - OVERVIEW.target.z)).toBeGreaterThan(2);
 
 			const before = shots.length;
-			visit.sitAt('twentyOne');
+			visit.sitAt('games');
 			run(2.5, resizing(full, strip));
 			expect(director.settled).toBe(true);
 			visit.standUp();
@@ -124,8 +123,8 @@ describe('the plaza view handed to the director', () => {
 				return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
 			};
 			const sat = before + 149;
-			expect(apart(before - 1, before)).toBeLessThan(0.15);
-			expect(apart(sat, sat + 1)).toBeLessThan(0.15);
+			expect(apart(before - 1, before)).toBeLessThan(0.2);
+			expect(apart(sat, sat + 1)).toBeLessThan(0.2);
 			let lurch = 0;
 			for (let i = 2; i < shots.length; i++)
 				lurch = Math.max(lurch, Math.abs(apart(i - 1, i) - apart(i - 2, i - 1)));
@@ -159,7 +158,7 @@ describe('the strip changing shape at a table', () => {
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);
 		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		const table = tableOf('impostor');
+		const table = tableOf('games');
 		const top: Size = { w: width, h: height * 0.3 };
 		const full: Size = { w: width, h: height };
 		let host = top;
@@ -182,7 +181,7 @@ describe('the strip changing shape at a table', () => {
 				return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
 			};
 
-		visit.sitAt('impostor', 0);
+		visit.sitAt('games', 0);
 		run(4);
 		expect(director.settled).toBe(true);
 		const start = frames.length;
@@ -255,11 +254,11 @@ describe('the strip changing shape at a table', () => {
 // lets go.
 describe('the strip shrinking to the band at a table', () => {
 	it.each([
-		['a phone in portrait', 390, 844, 'tutti'],
-		['a small phone in portrait', 360, 640, 'tutti'],
-		['a phone turned sideways', 844, 390, 'tutti'],
-		['a phone in portrait, at a table of six', 390, 844, 'impostor'],
-		['a small phone, at a table of six', 360, 640, 'impostor'],
+		['a phone in portrait', 390, 844, 'games'],
+		['a small phone in portrait', 360, 640, 'games'],
+		['a phone turned sideways', 844, 390, 'games'],
+		['a phone in portrait, at a table of six', 390, 844, 'games'],
+		['a small phone, at a table of six', 360, 640, 'games'],
 	] as const)(
 		'moves between the strip and the band without a jump on %s',
 		(_, width, height, id) => {

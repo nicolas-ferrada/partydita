@@ -12,7 +12,6 @@ const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
 		load: () => new Promise(() => {}),
-		table: 'impostor',
 		available: true,
 	},
 };
@@ -122,20 +121,20 @@ describe('seatAtGames', () => {
 		stay.in(roomWith({ game: null }));
 		expect(seated).toEqual([]);
 		stay.in(roomWith());
-		expect(seated).toEqual(['impostor 1']);
+		expect(seated).toEqual(['games 1']);
 	});
 
 	it('seats the player as they come into a room where a game runs', () => {
 		const { seated, enter } = setUp();
 		enter().in(roomWith());
-		expect(seated).toEqual(['impostor 1']);
+		expect(seated).toEqual(['games 1']);
 	});
 
 	it('seats one who only watches in the seats after those who play', () => {
 		const { seated, enter } = setUp();
 		const players = [member('beto', 'spectator'), member('ana'), member('cata')];
 		enter().in(roomWith({ players }));
-		expect(seated).toEqual(['impostor 2']);
+		expect(seated).toEqual(['games 2']);
 	});
 
 	it('seats the player once, through the room’s changes and its reconnections', () => {
@@ -146,7 +145,7 @@ describe('seatAtGames', () => {
 		stay.in(roomWith({ game: { ...IMPOSTOR, phase: 'clues' } }));
 		stay.reconnecting(roomWith());
 		stay.in(roomWith());
-		expect(seated).toEqual(['impostor 1']);
+		expect(seated).toEqual(['games 1']);
 	});
 
 	it('moves the player at the game’s table as their seat changes, and not elsewhere', () => {
@@ -154,10 +153,10 @@ describe('seatAtGames', () => {
 		const stay = enter();
 		stay.in(roomWith());
 		stay.in(roomWith({ players: [member('beto'), member('cata')] }));
-		expect(seated).toEqual(['impostor 1', 'impostor 0']);
+		expect(seated).toEqual(['games 1', 'games 0']);
 		back();
 		stay.in(roomWith());
-		expect(seated).toEqual(['impostor 1', 'impostor 0']);
+		expect(seated).toEqual(['games 1', 'games 0']);
 	});
 
 	it('seats the player again as the next game starts, and as a stay starts again', () => {
@@ -168,7 +167,7 @@ describe('seatAtGames', () => {
 		stay.in(roomWith());
 		stay.out();
 		stay.in(roomWith());
-		expect(seated).toEqual(['impostor 1', 'impostor 1', 'impostor 1']);
+		expect(seated).toEqual(['games 1', 'games 1', 'games 1']);
 	});
 
 	it('seats nobody for a game this app doesn’t have, nor in the room’s audience', () => {

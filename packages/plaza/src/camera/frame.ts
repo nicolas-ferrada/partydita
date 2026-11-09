@@ -31,7 +31,7 @@ export const SLACK = { across: 0.35, upDown: 0.5 } as const;
  * edge, even where keeping the view over the plaza would take them further: they stay whole on
  * screen, with room for the camera to catch up as they walk. Up and down, as SLACK.
  */
-export const KEEP = { across: 0.65, upDown: 0.8 } as const;
+export const KEEP = { across: 0.6, upDown: 0.8 } as const;
 
 /**
  * The most of the screen's height, from its top, that the plaza view leaves to what covers it:

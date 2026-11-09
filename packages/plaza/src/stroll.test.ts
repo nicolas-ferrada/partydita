@@ -58,9 +58,9 @@ describe('strollAt', () => {
 });
 
 describe('walkedTo', () => {
-	// Either side of the fountain, whose basin the way goes around.
-	const WEST: Place = { x: -5, z: -0.2 };
-	const EAST: Place = { x: 2, z: -0.2 };
+	// Before the table's left end and behind its seats there, the way going round its end.
+	const WEST: Place = { x: -7.5, z: 2.5 };
+	const EAST: Place = { x: -4.5, z: -2.6 };
 
 	it('is where the walk set off at first, and where it goes once there', () => {
 		expect(walkedTo(WEST, EAST, 0)).toEqual(WEST);

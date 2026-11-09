@@ -1,44 +1,12 @@
-// The Impostor's table: a round purple table with a mask and three sealed envelopes on it, under
-// its lamp.
+// The Impostor's bits on the table: its mask and its sealed envelopes.
 import * as THREE from 'three';
 import { canvasTexture } from '../kit/canvasTexture';
-import type { Materials } from '../kit/materials';
 import { INK, P } from '../kit/palette';
-import { add, box, cyl, placed, shapeFromPath } from '../kit/shapes';
-import { IMPOSTOR } from '../layout';
+import { add, box, shapeFromPath } from '../kit/shapes';
 import type { SceneKit } from '../sceneKit';
-import { buildImpostorLamp, type ImpostorLight } from './impostorLamp';
 
-/**
- * What the lamp's light adds to the props on the table, as a gain on their colors: its light is
- * baked rather than lit, and this was measured against a lit render (the envelope's paper went
- * from 213,165,148 to 238,210,184).
- */
-const LAMP_GAIN = [1.26, 1.65, 1.62] as const;
-
-/** A toon of its own under the lamp's light: plain, unless it has a drawing. */
-function underLamp(
-	materials: Materials,
-	color: string,
-	parameters?: THREE.MeshToonMaterialParameters,
-): THREE.MeshToonMaterial {
-	const material = parameters ? materials.toonWith(color, parameters) : materials.plainToon(color);
-	material.color.setRGB(
-		material.color.r * LAMP_GAIN[0],
-		material.color.g * LAMP_GAIN[1],
-		material.color.b * LAMP_GAIN[2],
-	);
-	return material;
-}
-
-function buildRoundTable({ materials }: SceneKit): THREE.Group {
-	const g = new THREE.Group();
-	add(cyl(0.9, 0.98, 0.36, 32), materials.toon('#3D2577'), 0, 0.2, 0, g);
-	add(cyl(0.93, 0.93, 0.07, 32), materials.toon('#4E3192'), 0, 0.41, 0, g);
-	return g;
-}
-
-function buildMask({ materials }: SceneKit): THREE.Group {
+/** The mask, lying face up and tilted a little toward the camera, about 0.65 m wide. */
+export function buildMask({ materials }: SceneKit): THREE.Group {
 	const k = 0.0085;
 	const face = shapeFromPath(
 		[
@@ -60,7 +28,7 @@ function buildMask({ materials }: SceneKit): THREE.Group {
 	const g = new THREE.Group();
 	add(
 		new THREE.ExtrudeGeometry(face, { depth: 0.03, bevelEnabled: false, curveSegments: 10 }),
-		underLamp(materials, '#FFF7EA'),
+		materials.toon('#FFF7EA'),
 		0,
 		0,
 		0,
@@ -76,7 +44,7 @@ function buildMask({ materials }: SceneKit): THREE.Group {
 	);
 	add(
 		new THREE.ExtrudeGeometry(feather, { depth: 0.02, bevelEnabled: false }),
-		underLamp(materials, P.pink),
+		materials.toon(P.pink),
 		0,
 		0,
 		0.01,
@@ -108,25 +76,11 @@ function envelopeTop(): THREE.CanvasTexture {
 	});
 }
 
-export function buildImpostor(kit: SceneKit, parent: THREE.Object3D): ImpostorLight {
-	const { materials } = kit;
-	placed(parent, buildRoundTable(kit), IMPOSTOR.x, IMPOSTOR.z);
-	const mask = buildMask(kit);
-	mask.position.set(IMPOSTOR.x - 0.22, 0.47, IMPOSTOR.z + 0.12);
-	mask.rotation.set(-Math.PI / 2 + 0.45, 0, 0.12);
-	parent.add(mask);
-	const paper = underLamp(materials, '#FFF1D6');
-	const top = underLamp(materials, '#ffffff', { map: envelopeTop() });
-	for (const [dx, dz, ry] of [
-		[0.36, -0.12, 0.3],
-		[0.5, 0.25, -0.2],
-		[-0.45, 0.4, -0.5],
-	] as const) {
-		const envelope = new THREE.Group();
-		add(box(0.36, 0.02, 0.25), [paper, paper, top, paper, paper, paper], 0, 0, 0, envelope);
-		envelope.position.set(IMPOSTOR.x + dx, 0.46, IMPOSTOR.z + dz);
-		envelope.rotation.y = ry;
-		parent.add(envelope);
-	}
-	return buildImpostorLamp(kit, parent);
+/** A sealed envelope lying on its back, 0.36 by 0.25 m, its flap and seal on top. */
+export function buildEnvelope({ materials }: SceneKit): THREE.Group {
+	const paper = materials.toon('#FFF1D6');
+	const top = materials.toonWith('#ffffff', { map: envelopeTop() });
+	const envelope = new THREE.Group();
+	add(box(0.36, 0.02, 0.25), [paper, paper, top, paper, paper, paper], 0, 0.01, 0, envelope);
+	return envelope;
 }

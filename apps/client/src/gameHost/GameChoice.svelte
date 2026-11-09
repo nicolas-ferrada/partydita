@@ -1,7 +1,7 @@
 <script lang="ts">
-	// A family of games where they're launched from, as a plaza's table that hosts several: the host
-	// picks one through the room, which holds the pick for everyone, and everyone there then sees its
-	// lobby; until then, everyone else reads that the host picks. A locked game says so and can't be
+	// The games where they're launched from, as the plaza's table where every game is played: the
+	// host picks one through the room, which holds the pick for everyone, and everyone there then sees
+	// its lobby; until then, everyone else reads that the host picks. A locked game says so and can't be
 	// picked. From the pick's lobby, the host may go back to the choice to change it.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.

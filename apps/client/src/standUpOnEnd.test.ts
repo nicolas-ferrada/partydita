@@ -68,7 +68,7 @@ function seated() {
 	const rooms = store<RoomsState>(inRoom);
 	const views = createViews(() => false);
 	standUpWhenStayEnds(rooms, views);
-	views.sit('trivia');
+	views.sit('games');
 	expect(views.state.view.kind).toBe('table');
 	return { rooms, stay, inRoom, views };
 }
@@ -110,7 +110,7 @@ describe('a stay that ends without the player leaving', () => {
 		const rooms = store<RoomsState>({ kind: 'finding', way: 'activity' });
 		const views = createViews(() => false);
 		standUpWhenStayEnds(rooms, views);
-		views.sit('tutti');
+		views.sit('games');
 		rooms.set({ kind: 'none', failure: 'room.activityUnreachable' });
 		expect(views.state.view.kind).toBe('table');
 	});

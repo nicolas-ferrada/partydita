@@ -6,7 +6,9 @@
 // those in front, and the rest of the screen shows the plaza around the table.
 import { MathUtils } from 'three';
 import { NAME_HEIGHT } from '../avatars/body';
-import { LIFT, type Seat } from '../avatars/crowd';
+import type { Seat } from '../avatars/crowd';
+import { BAND_NAME_SIZE, nameTall } from '../labels';
+import { NAME_GAP } from '../nameStack';
 import { cameraPosition, fit, type Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
@@ -22,9 +24,9 @@ export type StripShape =
 	| { readonly kind: 'beside'; readonly column: number };
 
 /**
- * The tables' strip shots are framed for a strip this shape, 1440 by 400 pixels: as much of the
- * plaza across as a PC's strip, 1440 by 260, showed, and tall enough for a table's two rows of seats
- * and the names over the back one, which a strip wider than this shape keeps.
+ * The tables' strip shots are framed for a strip this shape, 1440 by 400 pixels: tall enough for
+ * those seated and the names stacked over them, which a strip wider than this shape keeps, as a
+ * phone turned sideways.
  */
 export const STRIP_ASPECT = 1440 / 400;
 
@@ -49,10 +51,11 @@ const TALL_HALF_HEIGHT = 1.5;
 const TALL_LIFT = 8;
 
 /**
- * How far past the outermost seats the tall shot shows, to each side, in metres: half an avatar
- * with an arm out to point, and room for the name over it.
+ * How far past the outermost seats the band and the tall shot show, to each side, in metres: half
+ * an avatar with an arm out to point. The names over them are kept within the picture as they're
+ * placed (nameStack.ts).
  */
-const TALL_MARGIN = 0.8;
+export const TALL_MARGIN = 0.6;
 
 /** How high the tall shot aims, in metres: about the middle of a seated avatar and its name. */
 const TALL_AIM = 0.9;
@@ -72,16 +75,30 @@ export const BAND_LOW = 0.15;
 
 /**
  * How high over their seat the band shows those seated up to, in metres: the foot of the name over
- * whoever's turn it is, raised as they stand out.
+ * them, which hangs from their seat, and stays as they rise on their turn.
  */
-export const BAND_HIGH = NAME_HEIGHT + LIFT;
+export const BAND_HIGH = NAME_HEIGHT;
+
+/** How tall the band the client lays out is, in CSS pixels. */
+const BAND = 100;
+
+/** The most names the band stacks over a face. */
+export const BAND_ROWS = 3;
 
 /**
- * The share of the band's height it leaves over the highest name's foot, for the name's text, which
- * the page sets 19 px tall, on the band the client lays out, 100 px tall. A share rather than
- * metres: a band of two rows of seats shows them smaller, and the text takes more of a metre there.
+ * How wide a long name is on the band, in CSS pixels, at the size it's set there, as "Juan Pablo"
+ * or "Valentina": the band stacks names enough rows high that one this wide covers none of its
+ * neighbours' over seats as far apart as the band shows them.
  */
-export const BAND_NAME_ROOM = 19 / 100;
+export const LONG_NAME = 60;
+
+/**
+ * The share of the band's height it leaves over the highest name's foot for `rows` of names, set
+ * at the band's size, stacked so that none covers another (nameStack.ts). A share rather than
+ * metres: a band of many seats shows them smaller, and the names take more of a metre there.
+ */
+export const bandNameRoom = (rows: number): number =>
+	(rows * nameTall(BAND_NAME_SIZE) + (rows - 1) * NAME_GAP + 1) / BAND;
 
 /**
  * The band's view of `table`: the faces of those seated, from the side and as high as its strip
@@ -133,21 +150,35 @@ export function bandView(table: Table): View {
 	// The strip's lens across: as wide an angle as its shot takes on the strip it's framed for.
 	const lens = Math.tan(MathUtils.degToRad(table.strip.fov) / 2) * STRIP_ASPECT;
 	const widest = Math.tan(MathUtils.degToRad(MAX_FOV) / 2);
-	// The share of the band's half height that what it frames takes, the names' room aside.
-	const tallShare = 1 - BAND_NAME_ROOM;
+	// How far apart neighbouring seats stand across the camera's view, the nearest two, in metres.
+	const sorted = [...across].sort((p, q) => p - q);
+	const apart = Math.min(...sorted.slice(1).map((value, i) => value - (sorted[i] ?? value)));
 	return (aspect) => {
 		const tanHalf = Math.min(widest, lens / aspect);
+		/** How far back it stands with `room` of its height left over them for the names. */
+		const back = (room: number): number =>
+			Math.max(
+				...tall.map(({ up: y, nearer }) => Math.abs(y) / (tanHalf * (1 - room)) + nearer),
+				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
+			);
+		// As few rows of names as keep a long one clear of its neighbours': a narrow band of many
+		// seats needs more, and every row it leaves them shows those seated smaller.
+		let room = bandNameRoom(BAND_ROWS);
+		for (let rows = 1; rows < BAND_ROWS; rows++) {
+			const pixels = (BAND * apart) / (2 * tanHalf * back(bandNameRoom(rows)));
+			if (rows * pixels >= LONG_NAME) {
+				room = bandNameRoom(rows);
+				break;
+			}
+		}
 		return {
 			az: table.strip.az,
 			el: table.strip.el,
-			dist: Math.max(
-				...tall.map(({ up: y, nearer }) => Math.abs(y) / (tanHalf * tallShare) + nearer),
-				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
-			),
+			dist: back(room),
 			fov: MathUtils.radToDeg(2 * Math.atan(tanHalf)),
 			target,
-			// Down by the room for the names' text, which the picture keeps over what it frames.
-			shift: [0, -BAND_NAME_ROOM],
+			// Down by the room for the names, which the picture keeps over what it frames.
+			shift: [0, -room],
 		};
 	};
 }

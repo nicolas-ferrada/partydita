@@ -68,18 +68,18 @@ const playerAt = (x: number, z: number): Member => ({
 describe('createTableVisit', () => {
 	it('sits the player at the best framed free seat, and frames the table', () => {
 		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('impostor');
-		expect(visit.table).toBe('impostor');
+		visit.sitAt('games');
+		expect(visit.table).toBe('games');
 		expect(director.view).not.toBe(plazaView);
 		run(10);
-		expect(player?.seat).toBe(tableOf('impostor').seats[0]);
+		expect(player?.seat).toBe(tableOf('games').seats[0]);
 		expect(player?.sit.value).toBeCloseTo(1, 2);
 		expect(director.settled).toBe(true);
 	});
 
 	it('stands the player up where they sit, and frames the plaza again', () => {
 		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('twentyOne');
+		visit.sitAt('games');
 		run(10);
 		const seat = player?.seat;
 		visit.standUp();
@@ -93,7 +93,7 @@ describe('createTableVisit', () => {
 
 	it('stops the player where they are when they stand up on the way', () => {
 		const { visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('trivia');
+		visit.sitAt('games');
 		run(0.5);
 		visit.standUp();
 		const x = player?.x ?? NaN;
@@ -104,26 +104,26 @@ describe('createTableVisit', () => {
 	});
 
 	it('passes over a seat someone else has taken', () => {
-		const [best, next] = tableOf('impostor').seats;
+		const [best, next] = tableOf('games').seats;
 		const { crowd, visit, run, player } = visitOf([
 			playerAt(PLAYER_START.x, PLAYER_START.z),
-			playerAt(-4, 0),
+			playerAt(-4, 2.5),
 		]);
 		if (best) crowd.sit(1, best);
 		run(5);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		expect(player?.seat).toBe(next);
 	});
 
 	it('moves the player to another free seat when someone sits in theirs too', () => {
-		const [best, next, third] = tableOf('impostor').seats;
+		const [best, next, third] = tableOf('games').seats;
 		const { crowd, director, visit, run, player } = visitOf([
 			playerAt(PLAYER_START.x, PLAYER_START.z),
-			playerAt(-4, 0),
-			playerAt(-3, 1),
+			playerAt(-4, 2.5),
+			playerAt(-3, 3),
 		]);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		expect(player?.seat).toBe(best);
 		// Two members come: one takes the next seat, the other the player's.
@@ -133,34 +133,34 @@ describe('createTableVisit', () => {
 		run(10);
 		expect(player?.seat).toBe(third);
 		expect(player?.sit.value).toBeCloseTo(1, 2);
-		expect(visit.table).toBe('impostor');
+		expect(visit.table).toBe('games');
 		expect(director.view).not.toBe(plazaView);
 	});
 
 	it('stands the player by the table when no other seat is free', () => {
-		const trivia = tableOf('trivia');
-		const others = trivia.seats.map((_, i) => playerAt(1 + i, 0));
+		const table = tableOf('games');
+		const others = table.seats.map((_, i) => playerAt(-3 + i * 0.6, 7.5));
 		const { crowd, visit, run, player } = visitOf([
 			playerAt(PLAYER_START.x, PLAYER_START.z),
 			...others,
 		]);
-		visit.sitAt('trivia');
+		visit.sitAt('games');
 		run(10);
 		const mine = player?.seat;
 		// A member in each other seat, and one more in the player's.
 		let member = 1;
-		for (const seat of trivia.seats) if (seat !== mine) crowd.sit(member++, seat);
+		for (const seat of table.seats) if (seat !== mine) crowd.sit(member++, seat);
 		if (mine) crowd.sit(member, mine);
 		visit.changeSeat();
 		run(10);
 		expect(player?.seat).toBeNull();
 		expect(player?.sit.value).toBeCloseTo(0, 2);
-		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
+		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('games');
 	});
 
 	it('sits the player at a full table in the worst framed seat of one who gives it up', () => {
-		const seats = tableOf('impostor').seats;
-		const others = seats.map((_, i) => playerAt(1 + i * 0.6, 4));
+		const seats = tableOf('games').seats;
+		const others = seats.map((_, i) => playerAt(-3 + i * 0.6, 7.5));
 		// The last two seated give their seats up, as a room's bots do.
 		const giving = [seats.length - 1, seats.length];
 		const { crowd, visit, run, player } = visitOf(
@@ -169,25 +169,25 @@ describe('createTableVisit', () => {
 		);
 		for (const [i, seat] of seats.entries()) crowd.sit(i + 1, seat);
 		run(10);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		expect(player?.seat).toBe(seats.at(-1));
 		expect(player?.sit.value).toBeCloseTo(1, 2);
 	});
 
 	it('moves the player to the seat of one who gives it up when a member keeps theirs', () => {
-		const trivia = tableOf('trivia');
-		const others = trivia.seats.map((_, i) => playerAt(1 + i, 0));
+		const table = tableOf('games');
+		const others = table.seats.map((_, i) => playerAt(-3 + i * 0.6, 7.5));
 		const { crowd, visit, run, player } = visitOf(
 			[playerAt(PLAYER_START.x, PLAYER_START.z), ...others],
 			[1],
 		);
-		visit.sitAt('trivia');
+		visit.sitAt('games');
 		run(10);
 		const mine = player?.seat;
 		// A member who gives up their seat in one, and others in the rest, the player's included.
 		let member = 1;
-		for (const seat of trivia.seats) if (seat !== mine) crowd.sit(member++, seat);
+		for (const seat of table.seats) if (seat !== mine) crowd.sit(member++, seat);
 		if (mine) crowd.sit(member, mine);
 		visit.changeSeat();
 		run(10);
@@ -204,13 +204,14 @@ describe('createTableVisit', () => {
 	});
 
 	it('sits the player at the seat they are given, even one a member holds', () => {
-		const seats = tableOf('impostor').seats;
+		const seats = tableOf('games').seats;
+		// The member just behind the seat, so that they sit down well before the player gets there.
 		const { crowd, director, visit, run, player } = visitOf([
 			playerAt(PLAYER_START.x, PLAYER_START.z),
-			playerAt(-4, 0),
+			playerAt(seats[3]?.x ?? 0, (seats[3]?.z ?? 0) - 1.2),
 		]);
 		if (seats[3]) crowd.sit(1, seats[3]);
-		visit.sitAt('impostor', 3);
+		visit.sitAt('games', 3);
 		expect(director.view).not.toBe(plazaView);
 		run(10);
 		expect(player?.seat).toBe(seats[3]);
@@ -218,27 +219,27 @@ describe('createTableVisit', () => {
 	});
 
 	it('moves the player at the table to the seat they are given, the camera staying', () => {
-		const seats = tableOf('impostor').seats;
+		const seats = tableOf('games').seats;
 		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		expect(player?.seat).toBe(seats[0]);
 		const strip = director.view;
-		visit.sitAt('impostor', 2);
+		visit.sitAt('games', 2);
 		expect(director.view).toBe(strip);
 		run(10);
 		expect(player?.seat).toBe(seats[2]);
 		expect(player?.sit.value).toBeCloseTo(1, 2);
-		expect(visit.table).toBe('impostor');
+		expect(visit.table).toBe('games');
 	});
 
 	it('leaves the player where they sit when given that seat again, or no seat', () => {
-		const seats = tableOf('trivia').seats;
+		const seats = tableOf('games').seats;
 		const { visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('trivia', 1);
+		visit.sitAt('games', 1);
 		run(10);
-		visit.sitAt('trivia', 1);
-		visit.sitAt('trivia');
+		visit.sitAt('games', 1);
+		visit.sitAt('games');
 		run(1);
 		expect(player?.seat).toBe(seats[1]);
 		expect(player?.sit.value).toBeCloseTo(1, 2);
@@ -246,17 +247,17 @@ describe('createTableVisit', () => {
 
 	it('stands the player by the table when given a seat past its seats', () => {
 		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('trivia', tableOf('trivia').seats.length);
-		expect(visit.table).toBe('trivia');
+		visit.sitAt('games', tableOf('games').seats.length);
+		expect(visit.table).toBe('games');
 		expect(director.view).not.toBe(plazaView);
 		run(10);
 		expect(player?.seat).toBeNull();
-		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('trivia');
+		expect(tableNear(TABLES, player?.x ?? 0, player?.z ?? 0)).toBe('games');
 	});
 
 	it('moves the camera in close at the table, and back to its strip, the player staying', () => {
 		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		const strip = director.view;
 		const close: View = () => ({ ...plazaView(1), dist: 4 });
@@ -265,16 +266,16 @@ describe('createTableVisit', () => {
 		run(3);
 		visit.closeUp(null, 1);
 		expect(director.view).toBe(strip);
-		expect(visit.table).toBe('impostor');
-		expect(player?.seat).toBe(tableOf('impostor').seats[0]);
+		expect(visit.table).toBe('games');
+		expect(player?.seat).toBe(tableOf('games').seats[0]);
 	});
 
 	it('frames the table for the strip’s shape, from the sit on', () => {
 		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		const beside = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		beside.visit.setShape(BESIDE);
-		wide.visit.sitAt('impostor');
-		beside.visit.sitAt('impostor');
+		wide.visit.sitAt('games');
+		beside.visit.sitAt('games');
 		expect(beside.director.view).not.toBe(wide.director.view);
 		wide.run(10);
 		beside.run(10);
@@ -298,7 +299,7 @@ describe('createTableVisit', () => {
 		const director = createDirector(plazaView);
 		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
 		visit.setShape(BESIDE);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		for (let t = 0; t < 10; t += DT) director.step(DT);
 		expect(director.shot(1.6).shift[0]).toBeCloseTo(440 / 1440 - 1, 6);
 		width = 1280;
@@ -317,7 +318,7 @@ describe('createTableVisit', () => {
 		const director = createDirector(plazaView);
 		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
 		visit.setShape({ kind: 'beside', column: 840 });
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		for (let t = 0; t < 10; t += DT) director.step(DT);
 		const view = director.view;
 		expect(director.shot(1440 / 900).shift[0]).toBeCloseTo(300 / 1440 - 1, 6);
@@ -331,7 +332,7 @@ describe('createTableVisit', () => {
 
 	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
 		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		const wide = director.view;
 		visit.setShape(BESIDE);
@@ -352,7 +353,7 @@ describe('createTableVisit', () => {
 
 	it('moves the camera from the strip to the band and back, as a game needs the height', () => {
 		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('tutti');
+		visit.sitAt('games');
 		run(10);
 		const wide = director.view;
 		visit.setShape(BAND);
@@ -373,8 +374,8 @@ describe('createTableVisit', () => {
 		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		const band = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		band.visit.setShape(BAND);
-		wide.visit.sitAt('tutti');
-		band.visit.sitAt('tutti');
+		wide.visit.sitAt('games');
+		band.visit.sitAt('games');
 		expect(band.director.view).not.toBe(wide.director.view);
 		band.run(10);
 		expect(band.director.settled).toBe(true);
@@ -382,7 +383,7 @@ describe('createTableVisit', () => {
 
 	it('stays in close as the strip changes shape, and comes back to the new one', () => {
 		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.sitAt('impostor');
+		visit.sitAt('games');
 		run(10);
 		const wide = director.view;
 		const close: View = () => ({ ...plazaView(1), dist: 4 });

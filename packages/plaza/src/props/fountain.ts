@@ -1,4 +1,4 @@
-// The fountain in the middle of the plaza: its stone basins, rippling water, jets and droplets.
+// The plaza's fountain: its stone basins, rippling water, jets and droplets.
 import * as THREE from 'three';
 import { canvasTexture } from '../kit/canvasTexture';
 import { shade } from '../kit/color';

@@ -11,7 +11,7 @@ const SOL = 'p-c71d2a90';
 const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
 
 const GAMES: GameRegistry = {
-	quiz: { name: QUIZ, load: () => new Promise(() => {}), table: 'trivia', available: true },
+	quiz: { name: QUIZ, load: () => new Promise(() => {}), available: true },
 };
 
 function player(id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer {
