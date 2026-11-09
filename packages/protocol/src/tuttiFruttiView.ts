@@ -357,10 +357,10 @@ const PHASES: { readonly [Phase in TuttiFruttiPhase]: PhaseCheck<Phase> } = {
 };
 
 /**
- * A view with a `rules` field is from an earlier version of the game's review, which only a game
+ * A view with a `rules` field is from the game's earlier rules for its review, which only a game
  * started before the server's update may still carry.
  */
-function earlierVersion(view: unknown): boolean {
+function earlierRules(view: unknown): boolean {
 	return (
 		typeof view === 'object' && view !== null && Object.prototype.hasOwnProperty.call(view, 'rules')
 	);
@@ -368,15 +368,15 @@ function earlierVersion(view: unknown): boolean {
 
 /**
  * Reads the running Tutti Frutti's phase and its public view, checked for that phase. Null for a
- * phase this app doesn't know, as a newer server's, or a view of an earlier version of the game,
- * which this app doesn't draw: no failure, and the room goes on. Throws a ProtocolError when the
- * view is off-shape for its phase.
+ * phase this app doesn't know, as a newer server's, or a view of the game's earlier rules, which
+ * this app doesn't draw: no failure, and the room goes on. Throws a ProtocolError when the view is
+ * off-shape for its phase.
  */
 export function readTuttiFruttiGame(
 	game: Pick<GameState, 'phase' | 'view'>,
 ): TuttiFruttiGame | null {
 	if (!(TUTTI_FRUTTI_PHASES as readonly string[]).includes(game.phase)) return null;
-	if (earlierVersion(game.view)) return null;
+	if (earlierRules(game.view)) return null;
 	const phase = game.phase as TuttiFruttiPhase;
 	const at = 'game.view';
 	const check = PHASES[phase] as PhaseCheck<TuttiFruttiPhase>;
