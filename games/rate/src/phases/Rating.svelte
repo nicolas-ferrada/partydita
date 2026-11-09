@@ -1,12 +1,13 @@
 <script lang="ts">
 	// Each but on screen in turn, whose number everyone but its author guesses, as the production
 	// client's: which but of how many, the card with the but, then what a guess scores, as the API
-	// documents it, over the numbers. A tap guesses, picked in yellow at once, then as the room holds
-	// it: a guess it refused, or that got no answer, shows the one it holds, as their view of the but
-	// coming again does. Another tap changes it until the reveal. Its author is told it's theirs,
-	// with their number, and has nothing to pick, and so has one who watches or has no number this
-	// round, who is told they play from the next. How many of those who may guess it did shows for
-	// everyone, as the view counts them: the author is secret, so it's never counted here.
+	// documents it, over the numbers. A tap guesses, with the tap's sound, picked in yellow at once,
+	// then as the room holds it: a guess it refused, or that got no answer, shows the one it holds, as
+	// their view of the but coming again does. Another tap changes it until the reveal. Its author is
+	// told it's theirs, with their number, and has nothing to pick, and so has one who watches or has
+	// no number this round, who is told they play from the next. How many of those who may guess it
+	// did shows for everyone, as the view counts them: the author is secret, so it's never counted
+	// here.
 	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
@@ -43,6 +44,7 @@
 		const action = rateGuess(view, value);
 		if (action === null) return;
 		tapped = guessTap(view, value, heard);
+		play.sound.play('tap');
 		play.send('guess', action);
 	};
 </script>

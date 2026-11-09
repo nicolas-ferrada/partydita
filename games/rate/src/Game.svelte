@@ -4,11 +4,16 @@
 	// public view and the player's own private one alone, coming in as the phase, the round or the but
 	// on screen changes. The host ends the game from the header, asked first. While the room opens
 	// again, a banner says so and nothing goes out. A game that started while the player was in the
-	// room shows its line over its first phase. What the room refused says why under the phase.
+	// room shows its line over its first phase. What the room refused says why under the phase. From
+	// the writing to each but's reveal, the screen needs its height. The strip over it stands out each
+	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
+	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
+	// the room's news comes.
 	import {
 		ActionNote,
 		EndGameButton,
 		EndGameDialog,
+		followMoments,
 		Frame,
 		Header,
 		IconButton,
@@ -28,7 +33,10 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { createRateAsks, type AskKind } from './asks';
+	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
+	import { needsHeight } from './height';
+	import { momentWords, roundMomentBetween } from './moment';
 	import GameOver from './phases/GameOver.svelte';
 	import Rating from './phases/Rating.svelte';
 	import Reveal from './phases/Reveal.svelte';
@@ -37,6 +45,7 @@
 	import type { Play } from './play';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { rateSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -51,6 +60,22 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const heading = $derived(game && headerOf(game, screen.deadline));
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
+
+	// As the room's news comes, and the countdown's last seconds a few times a second.
+	const sounds = rateSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
+	});
+
+	// The field and the phone's keyboard, the numbers and the reveal's tiles need the screen's height,
+	// asked once from the writing to the round's last reveal.
+	const tall = $derived(needsHeight(game));
+	$effect(() => (tall ? given.claimHeight() : undefined));
 
 	const timers: Timers = {
 		setTimeout: (run, ms) => window.setTimeout(run, ms),
@@ -73,11 +98,24 @@
 		},
 		act: (action) => given.act(action, { atStep: screen.step }),
 		claimBack: (onBack) => given.claimBack(onBack),
-		claimHeight: () => given.claimHeight(),
+		sound: sounds,
 		memory: given.memory,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// While the round's moment plays over the screen, its result holds the ranking back, so that it
+	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
+	// so that the ranking never shows first. The player's points aren't held: they came with each
+	// reveal, before the round's result.
+	let held = $state(false);
+	const moments = followMoments(
+		roundMomentBetween,
+		given.strip,
+		(moment) => momentWords(t, play.nameOf, moment),
+		(on) => (held = on),
+	);
+	$effect.pre(() => moments(game, screen.deadline));
 
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
@@ -197,7 +235,7 @@
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {play} />
 		{:else if game.phase === 'round_result'}
-			<RoundResult view={game.view} {screen} {play} sending={waiting('ready')} />
+			<RoundResult view={game.view} {screen} {play} board={!held} sending={waiting('ready')} />
 		{:else}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
