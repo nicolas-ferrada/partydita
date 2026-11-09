@@ -78,6 +78,7 @@ function roomWith({
 			selectedGame: null,
 			game,
 			lastResult: null,
+			session: { played: 0, since: null, awardsFrom: 5 },
 			audience: { count: 0 },
 		},
 		private: own,

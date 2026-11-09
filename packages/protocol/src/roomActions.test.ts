@@ -6,6 +6,7 @@ import {
 	blockPlayer,
 	endGame,
 	leaveRoom,
+	openAwards,
 	removeBot,
 	removePlayer,
 	renameInRoom,
@@ -17,6 +18,7 @@ import {
 	setRoomLocale,
 	startGame,
 	transferHost,
+	type OpenAwardsErrorCode,
 	type RemovePlayerErrorCode,
 	type ReportReason,
 	type StartGameErrorCode,
@@ -89,6 +91,7 @@ describe('the room’s actions for games', () => {
 		});
 		expect(startGame()).toMatchObject({ type: 'room.start' });
 		expect(endGame()).toMatchObject({ type: 'room.end_game' });
+		expect(openAwards()).toMatchObject({ type: 'room.awards' });
 		expect(addBot()).toMatchObject({ type: 'room.add_bot' });
 		expect(removeBot('@bot:2')).toMatchObject({
 			type: 'room.remove_bot',
@@ -103,7 +106,7 @@ describe('the room’s actions for games', () => {
 	});
 
 	it('send no payload where the action takes none', () => {
-		for (const action of [startGame(), endGame(), addBot()])
+		for (const action of [startGame(), endGame(), addBot(), openAwards()])
 			expect('payload' in action).toBe(false);
 	});
 
@@ -124,5 +127,11 @@ describe('the room’s actions for games', () => {
 		expect(startGame().errors).toContain(code);
 		expect(startGame().errors).toContain('no_game_selected');
 		expect(startGame().errors).not.toContain(other);
+		expect(openAwards().errors).toEqual(['not_host', 'in_game', 'unknown_game', 'no_awards_yet']);
+		const early: OpenAwardsErrorCode = 'no_awards_yet';
+		// @ts-expect-error: opening the awards never answers it, as it starts nothing picked.
+		const unpicked: OpenAwardsErrorCode = 'no_game_selected';
+		expect(openAwards().errors).toContain(early);
+		expect(openAwards().errors).not.toContain(unpicked);
 	});
 });

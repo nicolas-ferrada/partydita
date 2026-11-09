@@ -87,6 +87,19 @@ export interface RoomAudience {
 	readonly count: number;
 }
 
+/**
+ * The night so far, since the room opened or since the last awards, for the host to start the
+ * awards (`openAwards`) once enough was played.
+ */
+export interface RoomSession {
+	/** The games, and the Zapping's rounds, played tonight. The awards themselves don't count. */
+	readonly played: number;
+	/** When the night began, on the server's clock in ms, or null. */
+	readonly since: number | null;
+	/** The awards may start once `played` reaches it. */
+	readonly awardsFrom: number;
+}
+
 /** What everyone in the room may see. Parts no screen reads yet are left out. */
 export interface RoomView {
 	/** The room's id. */
@@ -116,6 +129,7 @@ export interface RoomView {
 	/** Null in the lobby. */
 	readonly game: GameState | null;
 	readonly lastResult: LastResult | null;
+	readonly session: RoomSession;
 	readonly audience: RoomAudience;
 	/** Only in the lobby. */
 	readonly bots?: RoomBots;
@@ -157,6 +171,12 @@ const lastResult: Reader<LastResult> = object((result) => ({
 	...result.optional('names', recordOf(string)),
 }));
 
+const roomSession: Reader<RoomSession> = object((session) => ({
+	played: session.required('played', number),
+	since: session.required('since', nullable(number)),
+	awardsFrom: session.required('awardsFrom', number),
+}));
+
 export const roomView: Reader<RoomView> = object((view) => ({
 	id: view.required('id', string),
 	code: view.required('code', nullable(string)),
@@ -168,6 +188,7 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	selectedGame: view.required('selectedGame', nullable(selectedGame)),
 	game: view.required('game', nullable(gameState)),
 	lastResult: view.required('lastResult', nullable(lastResult)),
+	session: view.required('session', roomSession),
 	audience: view.required(
 		'audience',
 		object((audience) => ({ count: audience.required('count', number) })),

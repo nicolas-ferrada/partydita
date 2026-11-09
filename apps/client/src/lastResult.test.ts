@@ -46,6 +46,7 @@ function roomWith(
 		selectedGame: null,
 		game: running ? { id: 'quiz', phase: 'question', deadline: null, view: {} } : null,
 		lastResult,
+		session: { played: 0, since: null, awardsFrom: 5 },
 		audience: { count: 0 },
 	};
 	return { you: LUNA, seq: 9, view, private: null, online: [SOL, LUNA] };

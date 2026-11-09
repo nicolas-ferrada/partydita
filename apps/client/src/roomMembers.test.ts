@@ -33,6 +33,7 @@ function view(players: readonly RoomPlayer[], hostId: string | null, seq = 1): R
 		selectedGame: null,
 		game: null,
 		lastResult: null,
+		session: { played: 0, since: null, awardsFrom: 5 },
 		audience: { count: 0 },
 	};
 }

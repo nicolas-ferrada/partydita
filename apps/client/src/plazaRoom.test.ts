@@ -116,6 +116,7 @@ function welcome({
 			selectedGame: null,
 			game: game ?? null,
 			lastResult: null,
+			session: { played: 0, since: null, awardsFrom: 5 },
 			audience: { count: 0 },
 		},
 		private: null,
