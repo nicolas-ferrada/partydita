@@ -1411,9 +1411,11 @@
 	   in the plaza's look, drawn as rings that follow its rounded corners: an outline in the ink, the
 	   wood's top with the light along its outer edge, and its inner lip in shade, down to the top.
 	   The game's column (game-kit's --kit-column) fills it, with room on both sides that grows with
-	   the screen, up to the widest it reads well. */
+	   the screen (--kit-room, what's left for the column, which a game's phase that asks to be wider
+	   grows within), up to the widest it reads well. */
 	.table.centered .region {
-		--kit-column: min(100% - 2 * clamp(0px, 2.5vw - 16px, 32px), var(--wide-column));
+		--kit-room: calc(100% - 2 * clamp(0px, 2.5vw - 16px, 32px));
+		--kit-column: min(var(--kit-room), var(--wide-column));
 		max-width: calc(var(--column) - 2 * var(--table-rim));
 		height: calc(100% - 2 * (var(--table-edge) + var(--table-rim)));
 		margin: calc(var(--table-edge) + var(--table-rim)) auto;
