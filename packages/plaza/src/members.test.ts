@@ -14,7 +14,7 @@ import {
 	VERY_FAR,
 	type MemberAvatars,
 } from './members';
-import { pointAlong } from './nav/along';
+import { pathLength, pointAlong } from './nav/along';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
@@ -332,6 +332,22 @@ describe('createMembers', () => {
 		expect(distance(beto, from)).toBeGreaterThan(CRUISE);
 		expect(beto.seat).toBe(seat);
 		expect(beto.sit.value).toBe(0);
+	});
+
+	it('places a member on a walk around something as far along the path as they’d have got', () => {
+		const { members, run, avatarOf } = setUp();
+		// A walk whose path goes around something, half as long again as the straight line.
+		const from = { x: -4, z: 0 };
+		const to = { x: -8, z: 4 };
+		const metres = 7;
+		expect(distance(from, to)).toBeLessThan(metres);
+		expect(pathLength(grid, from, to)).toBeGreaterThan(metres + 2);
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		members.move('ana', walking(from, to), metres / CRUISE);
+		run(DT);
+		const there = pointAlong(grid, from, to, metres + CRUISE * DT);
+		expect(distance(avatarOf('ana'), there)).toBeLessThan(0.05);
+		expect(distance(avatarOf('ana'), to)).toBeGreaterThan(1);
 	});
 
 	it('walks a member on from where they’re drawn when a walk that began a while ago comes again', () => {
