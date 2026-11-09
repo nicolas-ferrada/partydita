@@ -366,6 +366,74 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Five to a row on a phone turned sideways,** as the concept: with six games, the sixth goes alone to a second row, mostly under the fold.
 - **What it costs:** the entry grows by about 3.6 KB brotli, the cards about 2 KB of it. Turned sideways, a tile is about 127 px wide, so some lines take two lines over its scene.
 
+## 2026-11-09 · How 21's port meets the production client [D]
+
+- **Decision:** 21 plays as the production client's duel: hand after hand, everyone against a rival at their table, the closest to 21 without going over winning the hand; its lobby, its texts, its header, its table, its cards and their deal, the hands turning face up, its sounds and its podium. Where it differs, or where the new client had to say how:
+  - **Only the duel is ported,** the rules the API's contract documents (`rules: "v2"`). The production client's earlier version, against a dealer, isn't: a view of other rules says that part doesn't show in this version, and the game waits for the lobby.
+  - **What a hand is worth,** its total, both totals of a soft hand ("6 / 16"), what a first card shows ("1 / 11"), the winner's total in the verdict and a 21 of two cards, is a pure function in the protocol, of the card values the API documents, as Tutti Frutti's letter check is. It's only shown: every outcome, point, total and winner is the view's.
+  - **Every hand turns face up** at the moment the API documents, the result's start (`revealAt`) and its pause of 600 ms, one constant in the protocol, on the server's clock: the same moment for everyone, after a reconnection too. Until then nothing tells how the hand went, the points included.
+  - **No end-of-round moment.** The result lasts a few seconds and comes after every hand: a moment would cover the turn and the verdict, five to fifteen times a game. The strip reacts only at the turn, never before it: the table is glad for those who won or tied at their table, surprised for those who went over, and glad for the game's winners. Nothing of a player's own cards reaches it.
+  - **The height on a phone:** the game asks for the screen's height as one ask, from the first hand to the podium, through every hand and its result, and lets go at the podium, so that under the band Hit and Stand show on a phone 360×640 in portrait, and the strip doesn't shrink and grow back every few seconds.
+  - **Points read "1 point" and "N points",** as the production client's duel words them, game-kit's own words, rather than "pts".
+  - **The timer** is the production client's: the hand's own clock while it's played, then the phase's deadline, urgent in its last 5 seconds in every phase, the result's and the podium's included. Its seconds tick only while the player's hand is still open.
+  - **No game keys,** as the production client has none: Hit and Stand are buttons, which a finger, the mouse, the keyboard and a controller reach. On the next hand, the one in the place of the one that had the focus takes it back (game-kit's focus that comes back to its place), so that a controller keeps its place.
+  - **The refusals every game says alike** are game-kit's, and 21 keeps its own line for one who watches: "You're watching this hand.". A hit or a stand that came too late, for a hand already done, or a podium that's over say nothing, as in the production client.
+  - **A 21 on the deal is celebrated only as news:** its words, its confetti and its sound play once a hand, within 3 seconds of the deal on the server's clock, as the production client's do; a screen that comes later in the hand, as a reconnection, shows the 21 without them.
+  - **The hands the lobby offers,** 5, 10 and 15, are the presets' own, which the API documents, taken from them rather than typed again; the time to decide offers every value the API takes.
+  - **Cards fly in only for a hand this screen saw dealt,** and the game's first hand where it started on this screen. A screen that comes in mid-hand, as a reconnection, shows them in place, as the production client's own rule for motion says: its cards flew in again on every mount.
+  - **The playing card stays in the game,** not in game-kit: 21 is the only game with cards. Its hearts and diamonds are the plaza's red, rather than the production client's own, a shade darker, so that the game has one red, its tile's.
+  - **Its tile at the table's choice** is the founder's concept's, an ace and a king with chips, on the plaza's red, as the concept draws it. Game-kit's palette gains that red for the tile and the cards: the production client's has none.
+- **Why:** the games play as they do in the production client (2026-11-08). The server decides every outcome and number (`AGENTS.md`, rules 1 and 2), and the API documents the card values and the pause before the hands turn for its clients to follow. Every action has to be within reach of a controller (rule 14).
+- **Rejected alternatives:**
+  - **The server sending each hand's value and the moment the hands turn,** in its views: a change on the server for what the API already documents for clients to mirror.
+  - **A moment on the last hand alone:** one result unlike the others, right before the podium's own.
+  - **The height only while the player's hand is open:** the strip would shrink and grow back every few seconds.
+  - **A timer never urgent outside the hand,** as Trivia's and Dilemma's: the production client's 21 turns it urgent in every phase.
+  - **Cards flying in on every mount,** as the production client's: a reconnection dealt the hand again.
+  - **Keys, as H and S, or 1 and 2:** the production client has none, and its two buttons already answer every input.
+  - **The tile on coral,** the palette's nearest to the concept's red without one: it was Hidden Word's color too, the two tiles one over the other on a phone held upright.
+  - **The production client's own red for the hearts and diamonds:** two reds a shade apart, on the tile and on the cards.
+
+## 2026-11-09 · How the awards' port meets the production client [D]
+
+- **Decision:** the night's awards ("Tonight's Awards", "Premios de la noche", the production client's names) play as the production client's ceremony: its title card, one award at a time with its drumroll and its reveal, and the night's table, its texts, its looks and its sounds. Where it differs, or where the new client had to say how:
+  - **A game at the plaza's one table,** played there as every game, with everyone seated and the strip watching, rather than a card in the lobby. It has its own tile in the table's choice, the last one, locked until the room's night reaches its mark: until the view's `session.played` reaches its `session.awardsFrom`, it says how many more games it waits for, "Opens in 2 more games", the concept's words, with the production client's word for a game in Spanish, as the line once it's open; from then on, the host's tile says how many the night played, "5 games played", and opens the ceremony at a press with the room's own action, never a pick, while everyone else reads that the host can open the awards, both in the production client's words. Every number is the view's, and a start the room finds early still says why, "No awards yet: play a little more.". How a game starts, picked or by an action of the room's own, and whether the room keeps it locked until the night's mark, are its registry line's data, so that the table's code names no game. A locked awards tile is a locked tile as any other: greyed, taped, and out of a controller's and the keyboard's way. Its tile is lilac, the palette's nearest to the deep violet of its concept.
+  - **One end-of-round moment, at the MVP's reveal,** on its first winner at the table, in the game's words; none when no winner is at the table.
+  - **The strip's cues:** nothing through the drumrolls, since who takes an award is the server's until it's revealed. At each reveal, the winners at the table are glad for an award to be proud of, and surprised for one that teases; at the night's table, the MVP's winners are glad.
+  - **The height on a phone:** the game asks for it from the title card through the last award, one ask, and lets go at the night's table.
+  - **The table's award icons and "+N"** are one button on each row, which unfolds the names of the awards it took in place, and a second press folds them, where the production client named them only on hover (`AGENTS.md`, rule 14).
+  - **The drum's beats** are the production client's, as fractions of the view's own drumroll, from when an award shows to when it's revealed, so that no server number is copied.
+  - **The host's controls:** "Next" and "Back to the lobby" show only to a host who's seated, since the room refuses them from one who only watches; "End game" shows to any host, and stays through the ceremony.
+  - **"Next" during the drumroll** is dimmed but still within reach, a press doing nothing until the reveal, and it's the same button from award to award, so that a controller keeps its place.
+  - **Places on the night's table** are each row's position in the server's order, 1 to n.
+  - **An award or a game this version doesn't know** reads generically: "A new award" / "Un premio nuevo", with the view's number as its line, and "Another game" / "Otro juego" over it, where the production client showed their raw ids.
+  - **Widths:** an award's card keeps game-kit's card width, the production client's 560 px, and the night's table grows with the column.
+  - **The audience's seat** reads "The audience" everywhere, never as the view names it.
+  - **The audience's and the stream's parts** come with Threshold 9.
+- **Why:** the games play as they do in the production client (2026-11-08), and every game is launched from and played at the plaza's one table (2026-11-09), so the night ends there too, with everyone seated and the strip for its reactions. The server decides every award, number and order (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14). Ten moments of about four seconds would cover most of each award's five-second reveal, and the MVP is the night's peak. On a phone, an award's card with a quote, a long title or several winners doesn't fit under the strip.
+- **Rejected alternatives:**
+  - **The production client's card above the choice,** for everyone at the table, as a lobby of the awards' own: the choice already shows every game as a tile, and a card over it would push the tiles down on a phone.
+  - **The ceremony on the plaza's stage:** a new 3D view, left for later with the audience.
+  - **A moment at every reveal:** it would cover each reveal, ten times a ceremony.
+  - **The drum's beats in the production client's milliseconds:** a copy of the server's drumroll's length.
+  - **"Next" and "Back to the lobby" for a host who only watches,** as the production client showed them: the room refuses them, and the refusal would say something went wrong.
+  - **An unknown award's or game's raw id on screen,** as the production client showed it.
+
+## 2026-11-09 · Every game plays as a round of the Zapping as in the production client [D]
+
+- **Decision:** each of the seven games the Zapping's wheel can land on plays a round as the production client's: as on its own, under the match's banner. Where the new client had to say how:
+  - **Its line on the wheel** is the production client's own, in English and Spanish, in the game's folder beside its name and its card (`wheelLine/`), which the registry carries without loading the game. 21's is its duel's line, the rules it plays. Some lines name a round's short hand, "One question", "Three tough calls", "One hand" and "One round, 4 categories", which the API's contract documents for a Zapping round, so a line changes when its short hand does.
+  - **In a round, the header shows neither the game's count of rounds nor the player's points,** and so no sheet of everyone's: the match's banner holds them. Where the title is the count, as Trivia's question, Dilemma's dilemma and 21's hand, the header has no title at all, as the production client's, and the category's chip keeps to the row's end; Dilemma's tight header in one row loses its title too. game-kit's header takes a title of none for it, which drops the title's row when nothing else is in it.
+  - **Everything else shows as on its own,** the timer, the rules' "?", the category, the letter, and the host's "End game", which ends the whole match.
+  - **The line as the game starts** follows the round's snapshot, which never says it started, so a game reads nothing more for it.
+  - **On its own,** every game's header is as it was: a game reads the round from its snapshot, false or left out on its own.
+- **Why:** the games play as they do in the production client (2026-11-08). In a round, "Round 1/1" and the game's own points say nothing, and the wheel has already said the game's line.
+- **Rejected alternatives:**
+  - **The line in the name's folder:** a file that holds the name and the line has two jobs, and a folder named `wheel` would sit beside Tutti Frutti's own wheel, its category draw.
+  - **A start line hidden by the round as well:** two sources for one rule, when the round's snapshot already says the game didn't start on its own.
+  - **An empty title kept in a round:** an empty heading a screen reader may announce, and a row with nothing in it over 21's points.
+  - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
+- **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
 ## Open
 

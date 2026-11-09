@@ -1,16 +1,20 @@
 import { LOCALES } from '@partydita/core';
-import type { GameModule } from '@partydita/game-kit';
+import type { GameModule, RoundsModule } from '@partydita/game-kit';
 import { sceneProblems } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
-import { describe, expect, it } from 'vitest';
+import { openAwards, SHUFFLE_WHEEL } from '@partydita/protocol';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { fakeCard } from './fakeCard';
 import {
 	gameEntry,
 	gameNameOf,
 	GAMES,
 	listedGames,
+	loadGame,
+	roundEntry,
 	type GameEntry,
 	type GameRegistry,
+	type PlainEntry,
 } from './registry';
 import { textProblems } from './texts';
 
@@ -26,11 +30,30 @@ describe('GAMES', () => {
 			'dilemma',
 			'hidden_word',
 			'quiz',
+			'twenty_one',
+			'awards',
 		]);
 	});
 
 	it('offers Trivia at the table, where it can be picked and started', () => {
 		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
+	});
+
+	it('offers 21 at the table, where it can be picked and started', () => {
+		expect(gameEntry(GAMES, 'twenty_one')?.available).toBe(true);
+	});
+
+	it('opens the night’s awards with the room’s own action, once the night has played enough', () => {
+		const awards = gameEntry(GAMES, 'awards');
+		expect(awards?.available).toBe(true);
+		expect(awards?.opens?.action()).toEqual(openAwards());
+		expect(awards?.opens?.waitsForNight).toBe(true);
+	});
+
+	it('has the host pick every other game through the room', () => {
+		for (const { id, entry } of listedGames(GAMES)) {
+			if (id !== 'awards') expect(entry.opens, id).toBeUndefined();
+		}
 	});
 
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
@@ -52,6 +75,21 @@ describe('GAMES', () => {
 		for (const [id, entry] of Object.entries(GAMES)) {
 			for (const locale of LOCALES) {
 				expect(entry.name[locale].trim(), `${id} ${locale}`).not.toBe('');
+			}
+		}
+	});
+
+	it('gives the games a Zapping match can play a round of, as the API’s contract lists them, their line on the wheel', () => {
+		const rounds = listedGames(GAMES).filter(({ entry }) => entry.wheel !== undefined);
+		expect(rounds.map(({ id }) => id)).toEqual(SHUFFLE_WHEEL);
+	});
+
+	it('says each line on the wheel in every language, and in no other', () => {
+		for (const [id, { wheel }] of Object.entries(GAMES)) {
+			if (wheel === undefined) continue;
+			expect(Object.keys(wheel).sort(), id).toEqual([...LOCALES].sort());
+			for (const locale of LOCALES) {
+				expect(wheel[locale].trim(), `${id} ${locale}`).not.toBe('');
 			}
 		}
 	});
@@ -112,5 +150,50 @@ describe('the registry', () => {
 			{ id: 'quiz', entry: quiz },
 		]);
 		expect(listedGames({})).toEqual([]);
+	});
+});
+
+describe('the game that plays rounds of the others', () => {
+	const game: GameModule = {
+		id: 'quiz',
+		texts: { en: {}, es: {} },
+		mountLobby: () => ({ unmount() {} }),
+		mount: () => ({ unmount: () => Promise.resolve() }),
+	};
+	const match: RoundsModule = { ...game, id: 'shuffle' };
+	const quiz: GameEntry = {
+		name: { en: 'Trivia night', es: '[es] Trivia night' },
+		card: fakeCard(),
+		load: () => Promise.resolve(game),
+		available: true,
+	};
+	const shuffle: GameEntry = {
+		...quiz,
+		name: { en: 'A match', es: '[es] A match' },
+		playsRounds: true,
+		load: () => Promise.resolve(match),
+	};
+	const registry: GameRegistry = { quiz, shuffle };
+
+	it('is told apart by its mark as its module loads', async () => {
+		await expect(loadGame(shuffle)).resolves.toEqual({ playsRounds: true, module: match });
+		await expect(loadGame(quiz)).resolves.toEqual({ playsRounds: false, module: game });
+	});
+
+	it('can’t be listed as a game the host mounts with a game’s context alone', () => {
+		const listings = (): GameEntry[] => [
+			// @ts-expect-error: its module needs the way to play a round, which only its mark gets.
+			{ ...quiz, load: () => Promise.resolve(match) },
+			// @ts-expect-error: and so does its mark, with nothing else.
+			{ ...quiz, playsRounds: false, load: () => Promise.resolve(match) },
+		];
+		expect(listings).toBeTypeOf('function');
+		expectTypeOf<PlainEntry['load']>().returns.resolves.not.toEqualTypeOf<RoundsModule>();
+	});
+
+	it('is never played as a round, and every other game it lists may be', () => {
+		expect(roundEntry(registry, 'quiz')).toBe(quiz);
+		expect(roundEntry(registry, 'shuffle')).toBeUndefined();
+		for (const id of ['rate', 'a_newer_game']) expect(roundEntry(registry, id), id).toBeUndefined();
 	});
 });

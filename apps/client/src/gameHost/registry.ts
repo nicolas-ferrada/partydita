@@ -1,25 +1,54 @@
 // The games this app has, the one place that lists them: each game's name and card, its line on the
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
-// and whether it's a mode of the others. Every one is launched from and played at the plaza's one
+// whether it's a mode of the others, the mark of the game that plays rounds of the others, and how
+// the room starts one it never picks. Every one is launched from and played at the plaza's one
 // table, so that a game joins it with its one line.
+import { card as awardsCard } from '@partydita/awards/card';
+import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
-import type { GameModule, GameName, WheelLine } from '@partydita/game-kit';
+import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
+import type {
+	GameContext,
+	GameModule,
+	GameName,
+	MountedGame,
+	RoundsModule,
+	WheelLine,
+} from '@partydita/game-kit';
 import type { GameCard } from '@partydita/game-kit/card';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
+import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
 import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
-import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { wheelLine as impostorWheel } from '@partydita/impostor/wheelLine';
+import { GAME_IDS, openAwards, readGameId, type Action, type GameId } from '@partydita/protocol';
 import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
+import { wheelLine as quizWheel } from '@partydita/quiz/wheelLine';
 import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
+import { wheelLine as rateWheel } from '@partydita/rate/wheelLine';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { wheelLine as tuttiFruttiWheel } from '@partydita/tutti_frutti/wheelLine';
+import { card as twentyOneCard } from '@partydita/twenty_one/card';
+import { name as twentyOneName } from '@partydita/twenty_one/name';
+import { wheelLine as twentyOneWheel } from '@partydita/twenty_one/wheelLine';
 
-export interface GameEntry {
+/**
+ * A game's module that the host mounts with a game's context alone. Its `mount` is typed as a
+ * function rather than a method, which TypeScript checks strictly, so that a module whose `mount`
+ * needs more, as one that plays rounds of the others, can't pass for one.
+ */
+export type PlainModule = Omit<GameModule, 'mount'> & {
+	readonly mount: (target: HTMLElement, context: GameContext) => MountedGame;
+};
+
+/** What the registry says of any game it lists. */
+interface Listing {
 	/** Its name in every language, which the screens show without loading the game. */
 	readonly name: GameName;
 	/** Its card, which the table's choice draws as its tile without loading the game. */
@@ -30,11 +59,6 @@ export interface GameEntry {
 	 */
 	readonly wheel?: WheelLine;
 	/**
-	 * Fetches the game's module. Always a deferred `import()` of the game's package, so that no game
-	 * weighs on the entry.
-	 */
-	readonly load: () => Promise<GameModule>;
-	/**
 	 * Whether it can be picked and started here. A locked one says so where it's launched from, and
 	 * its lobby never loads; one the room runs anyway still plays, since the server seats who plays.
 	 */
@@ -44,7 +68,47 @@ export interface GameEntry {
 	 * table's choice draws it as a wide banner over the rest. Not a mode when left out.
 	 */
 	readonly mode?: boolean;
+	/**
+	 * How the room starts it, where the host never picks it: the host's press on its tile sends
+	 * the room's own action, and it starts at once, with no lobby. Left out, the host picks it
+	 * through the room, and its lobby shows.
+	 */
+	readonly opens?: GameOpening;
 }
+
+/** How the room starts a game it never picks, as the night's awards. */
+export interface GameOpening {
+	/** The room's action that starts it. */
+	readonly action: () => Action<string>;
+	/**
+	 * Whether the room keeps it locked until the night, the games played since the room opened or
+	 * the last time it ran, reaches the room's mark, as the room's view tells them (`session`).
+	 */
+	readonly waitsForNight: boolean;
+}
+
+/** A game the host mounts with a game's context, played on its own or as a round of a match. */
+export interface PlainEntry extends Listing {
+	readonly playsRounds?: false;
+	/**
+	 * Fetches the game's module. Always a deferred `import()` of the game's package, so that no game
+	 * weighs on the entry.
+	 */
+	readonly load: () => Promise<PlainModule>;
+}
+
+/**
+ * The game that plays rounds of the others, as the Zapping, marked as such: the host mounts it with
+ * the way to play a round of another inside its own screen (`RoundsContext`), which no other game
+ * gets. It's never played as a round itself.
+ */
+export interface RoundsEntry extends Listing {
+	readonly playsRounds: true;
+	/** Fetches the game's module, a deferred `import()` as any game's. */
+	readonly load: () => Promise<RoundsModule>;
+}
+
+export type GameEntry = PlainEntry | RoundsEntry;
 
 export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
 
@@ -53,38 +117,58 @@ export const GAMES: GameRegistry = {
 	impostor: {
 		name: impostorName,
 		card: impostorCard,
+		wheel: impostorWheel,
 		load: async () => (await import('@partydita/impostor')).default,
 		available: true,
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
 		card: tuttiFruttiCard,
+		wheel: tuttiFruttiWheel,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
 		available: true,
 	},
 	rate: {
 		name: rateName,
 		card: rateCard,
+		wheel: rateWheel,
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 	},
 	dilemma: {
 		name: dilemmaName,
 		card: dilemmaCard,
+		wheel: dilemmaWheel,
 		load: async () => (await import('@partydita/dilemma')).default,
 		available: true,
 	},
 	hidden_word: {
 		name: hiddenWordName,
 		card: hiddenWordCard,
+		wheel: hiddenWordWheel,
 		load: async () => (await import('@partydita/hidden_word')).default,
 		available: true,
 	},
 	quiz: {
 		name: quizName,
 		card: quizCard,
+		wheel: quizWheel,
 		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
+	},
+	twenty_one: {
+		name: twentyOneName,
+		card: twentyOneCard,
+		wheel: twentyOneWheel,
+		load: async () => (await import('@partydita/twenty_one')).default,
+		available: true,
+	},
+	awards: {
+		name: awardsName,
+		card: awardsCard,
+		load: async () => (await import('@partydita/awards')).default,
+		available: true,
+		opens: { action: openAwards, waitsForNight: true },
 	},
 };
 
@@ -111,4 +195,25 @@ export function listedGames(registry: GameRegistry): readonly ListedGame[] {
 /** The name of the game the room names by `id`, or null for one this app doesn't have. */
 export function gameNameOf(registry: GameRegistry, id: string): GameName | null {
 	return gameEntry(registry, id)?.name ?? null;
+}
+
+/** A game's module as it loaded, with whether it plays rounds of the others, as its entry says. */
+export type LoadedGame =
+	| { readonly playsRounds: false; readonly module: PlainModule }
+	| { readonly playsRounds: true; readonly module: RoundsModule };
+
+/** Fetches the module of the game `entry` lists, told apart by its mark. */
+export function loadGame(entry: GameEntry): Promise<LoadedGame> {
+	return entry.playsRounds
+		? entry.load().then((module) => ({ playsRounds: true, module }))
+		: entry.load().then((module) => ({ playsRounds: false, module }));
+}
+
+/**
+ * The entry of the game the room names by `id`, for a round of a match: any game this app has but
+ * the one that plays rounds of the others.
+ */
+export function roundEntry(registry: GameRegistry, id: string): PlainEntry | undefined {
+	const entry = gameEntry(registry, id);
+	return entry?.playsRounds ? undefined : entry;
 }

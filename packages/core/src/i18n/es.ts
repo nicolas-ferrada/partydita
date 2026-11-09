@@ -261,6 +261,11 @@ export const es: Messages = {
 	'table.locked': 'Bloqueado',
 	'table.soon': 'Muy pronto',
 	'table.picked': 'Elegido',
+	'table.nightSoon': 'Se abre en {count} partidas más',
+	'table.nightSoonOne': 'Se abre en 1 partida más',
+	'table.nightPlayed': '{count} partidas jugadas',
+	'table.nightPlayedOne': '1 partida jugada',
+	'table.nightHost': '{name} puede abrir los premios',
 
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',
@@ -291,6 +296,8 @@ export const es: Messages = {
 	'game.locked': 'Este juego está bloqueado por ahora.',
 	'game.missing': 'Este juego todavía no está en esta versión',
 	'game.missingBody': 'La sala sigue, y puedes jugar el próximo juego.',
+	'game.roundMissing':
+		'Tu versión no tiene este juego: abre la nueva versión para jugar esta ronda (vuelves a la misma partida).',
 	'moment.skip': 'Saltar',
 
 	'kit.reconnecting': 'Reconectando…',

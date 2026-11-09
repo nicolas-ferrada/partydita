@@ -1,0 +1,198 @@
+<script lang="ts">
+	// 21's screen, as the production client's: in its frame, under a header with the hand's number, or
+	// that the game is over, the player's points as its duel words them, which open everyone's, the
+	// timer and the rules, the phase the room is in, drawn from its public view, coming in again as
+	// each hand is dealt and on the podium, never at a hand's result. The timer counts the hand down
+	// to its own clock while it's played, and the result and the podium to the phase's deadline,
+	// urgent in its last seconds in every phase. The host ends the game from the header, asked first.
+	// While the room opens again, a banner says so and nothing goes out. A game that started while the
+	// player was in the room shows its line over its first phase. A refusal says why under the phase.
+	// The game asks for the screen's height from the first hand to the podium.
+	import {
+		ActionNote,
+		EndGameButton,
+		EndGameDialog,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		namesOf,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		sheetOf,
+		standingsIn,
+		TICK_UNDER_SECONDS,
+		type GameContext,
+	} from '@partydita/game-kit';
+	import { endGame } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import { askTwentyOne, type AskKind } from './asks';
+	import { countdownOf, enterOf, needsHeight, titleOf } from './header';
+	import GameOver from './phases/GameOver.svelte';
+	import Hand from './phases/Hand.svelte';
+	import type { Play } from './play';
+	import { sayRefusal } from './refusals';
+	import { screenOf } from './screen';
+	import type { en } from './texts/en';
+
+	let { context }: { context: GameContext<typeof en> } = $props();
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit } = given;
+	const room = fromStore(given.room);
+	const asks = askTwentyOne(given.act);
+	const asked = fromStore(asks);
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+	const countdown = $derived(game && countdownOf(game, screen.deadline));
+
+	// On a phone, the hand's actions show under the strip only as its band: one ask from the first
+	// hand to the podium, through every hand and its result.
+	const tall = $derived(needsHeight(game));
+	$effect(() => (tall ? given.claimHeight() : undefined));
+
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		...namesOf(kit, () => screen),
+		send(kind, action) {
+			if (!screen.live) return;
+			void asks.send(kind, action, screen.step);
+		},
+		claimBack: (onBack) => given.claimBack(onBack),
+	};
+
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// The game's line as it starts, where the room said it started while the player was in it: it
+	// shows once, for its few seconds, and the game stays mounted for the rest of it.
+	const startLine = $derived(room.current.started);
+
+	// As a round of a match, whose banner over it says which round and holds the match's points, the
+	// header shows neither the hand's number nor the points.
+	const asRound = $derived(room.current.asRound ?? false);
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	// The player's total, as the server counts it: one who watches has none.
+	const total = $derived(
+		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+	);
+
+	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+<div class="twenty-one" out:fade={{ duration: exit() }}>
+	<Frame
+		{kit}
+		live={screen.live}
+		enter={game ? enterOf(game) : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				title={game === null ? '' : titleOf(t, game, asRound)}
+				deadline={countdown?.deadline ?? null}
+				urgentUnder={countdown?.urgentUnder ?? TICK_UNDER_SECONDS}
+				clock={play.clock}
+			>
+				{#snippet score()}
+					{#if game && !asRound}
+						<ScoreChip
+							{kit}
+							{total}
+							expanded={layer === 'scores'}
+							onopen={() => (layer = 'scores')}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<EndGameButton
+							{kit}
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						/>
+					{/if}
+				{/snippet}
+			</Header>
+		{/snippet}
+
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
+			{:else if layer === 'scores'}
+				<ScoreSheet {kit} rows={sheet} claimBack={play.claimBack} onclose={close} />
+			{/if}
+		{/snippet}
+
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'game_over'}
+			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
+		{:else}
+			<Hand {play} />
+		{/if}
+		<ActionNote
+			{kit}
+			note={asked.current.note}
+			step={screen.step}
+			say={(refusal) => sayRefusal(t, kit, refusal)}
+			onretry={asks.retry}
+		/>
+	</Frame>
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame fills. */
+	.twenty-one {
+		height: 100%;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: 24px 0;
+		text-align: center;
+		opacity: 0.85;
+	}
+</style>

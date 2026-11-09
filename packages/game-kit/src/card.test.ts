@@ -44,7 +44,7 @@ describe('a card’s scene', () => {
 	});
 
 	it('paints the props the palette has no color for as the plaza does', () => {
-		expect(PROP).toEqual({ wood: '#C98042', cream: '#FFF6E8', red: '#F23A4E' });
+		expect(PROP).toEqual({ wood: '#C98042', cream: '#FFF6E8' });
 	});
 
 	it('draws its pieces as shapes alone', () => {

@@ -1,0 +1,22 @@
+// What the night's awards' screen draws, read from the room's snapshot alone: the phase and its public
+// view, the same for everyone in the room, and who's who.
+import { orNull, screenRoomOf, type GameSnapshot, type ScreenRoom } from '@partydita/game-kit';
+import { readAwardsGame, type AwardsGame } from '@partydita/protocol';
+
+/** A snapshot, replaced whole by the next one. */
+export interface Screen extends ScreenRoom {
+	/**
+	 * The phase and its public view, or null while there's nothing to draw: a phase this app doesn't
+	 * know, as a newer server's, or a view off the API's shape. The next one it can read draws again.
+	 */
+	readonly game: AwardsGame | null;
+}
+
+export function screenOf(snapshot: GameSnapshot): Screen {
+	return { ...screenRoomOf(snapshot), game: orNull(() => readAwardsGame(snapshot)) };
+}
+
+/** What the phase comes in again on: the phase, and the award on screen. */
+export function enterOf(game: AwardsGame | null): string {
+	return game === null ? '' : `${game.phase}:${game.view.index}`;
+}

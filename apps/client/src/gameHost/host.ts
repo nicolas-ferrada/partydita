@@ -8,14 +8,16 @@
 // height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
 // what it needs on the device, and it's told the other games by name. Whether it started while the
 // player was in the room, the room's news says, and the game is told. A game this app doesn't have is
-// only said to be missing, and the room goes on.
+// only said to be missing, and the room goes on. The game the registry marks as playing rounds of the
+// others, and it alone, is given the way to play one inside its own screen: each round is given what
+// a game is, for the round alone, its layers taking Back first and its asks for the height counting
+// with the game's, and all of it goes as the round does, or as the match ends.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
-	GameContext,
-	GameModule,
+	GameLocales,
 	GameSnapshot,
 	GameSound,
-	GameStrip,
+	GameTexts,
 	MountedGame,
 	Readable,
 	StripMoment,
@@ -34,20 +36,23 @@ import { followStay } from '../followStay';
 import { isMember } from '../roomMembers';
 import type { Rooms } from '../rooms';
 import { TABLE } from '../tables';
+import { layCues, NO_CUES, sameCues } from './cues';
+import { exitThen } from './exit';
 import type { GameMemories } from './memory';
 import { createMomentPlayer, type MomentShown } from './moment';
 import { otherGames } from './otherGames';
-import { gameEntry, type GameEntry, type GameRegistry } from './registry';
+import {
+	gameEntry,
+	loadGame,
+	type GameEntry,
+	type GameRegistry,
+	type LoadedGame,
+} from './registry';
+import { createRounds, type RoundNotes, type Rounds } from './rounds';
+import { createScope, type Scope } from './scope';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
 import { createStore, type Store } from './store';
-import { gameTranslator, kitTranslator } from './texts';
-
-/**
- * The longest a game's exit may play, in milliseconds: one that hasn't settled by then is taken
- * away anyway, so that a game that never settles can't hold its screen.
- */
-export const EXIT_LIMIT_MS = 2_000;
 
 /** What the host shows: a snapshot, replaced whole by the next one. */
 export type HostState =
@@ -93,15 +98,15 @@ export interface GameHost {
 	showStrip(strip: ShownStrip | null): void;
 	/**
 	 * Back (Escape, B) while the player looks at `table`: skips the moment that plays over the game
-	 * played there, or else goes to the last layer of the game that claimed it
-	 * (`GameContext.claimBack`), if any, and says whether either did.
+	 * played there, or else goes to the last layer that claimed it (`GameContext.claimBack`) of the
+	 * round the game plays, if any, or of the game, and says whether either did.
 	 */
 	back(table: TableId): boolean;
 	/** The end-of-round moment that plays over the game's screen, as the screen draws it, or null. */
 	readonly moment: Readable<MomentShown | null>;
 	/**
-	 * Whether the game running needs the screen's height now: an ask of its own holds
-	 * (`GameContext.claimHeight`). The screen decides what that means for its layout.
+	 * Whether the game running needs the screen's height now: an ask of its own, or of the round it
+	 * plays, holds (`GameContext.claimHeight`). The screen decides what that means for its layout.
 	 */
 	readonly height: Readable<boolean>;
 	/**
@@ -136,6 +141,13 @@ export interface GameHostOptions {
 	readonly sound?: GameSound;
 	/** What each game keeps on the device. Nothing is kept when left out. */
 	readonly memory?: GameMemories;
+	/**
+	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
+	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
+	 */
+	readonly roundNotes?: RoundNotes;
+	/** A round of a game this app doesn't have was played: a newer build may have it. */
+	readonly onMissingRound?: () => void;
 }
 
 /** A game this app has, while it runs. */
@@ -146,18 +158,18 @@ interface Hosted {
 	readonly connection: RoomConnection;
 	readonly room: Store<GameSnapshot>;
 	readonly strip: Store<StripState>;
-	/** The game's layers that claimed Back, in the order they did: the last one takes it. */
-	readonly claims: { readonly onBack: () => void }[];
-	/** The game's asks for the screen's height that it hasn't let go. */
-	readonly heights: Set<object>;
-	/** The cues the game asks of the strip, kept for a strip that shows later. */
-	cues: StripCues;
+	/** Whether a layer of a round it plays covers the round's place. */
+	readonly covered: Store<boolean>;
 	view: RoomView;
 	/** The room said it started while the player was in it. */
 	started: boolean;
 	status: 'loading' | 'failed' | 'playing';
-	module?: GameModule;
+	loaded?: LoadedGame;
 	mounted?: Mounted;
+	/** What the game mounted asks of the app. */
+	scope?: Scope;
+	/** The rounds it plays of the other games, for the game that plays them. */
+	rounds?: Rounds;
 }
 
 interface Mounted {
@@ -168,8 +180,8 @@ interface Mounted {
 const NONE: HostState = { kind: 'none' };
 const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
-const NO_CUES: StripCues = { pointing: {}, turn: null };
 const SILENCE: GameSound = { load() {}, play() {} };
+const NO_NOTES: RoundNotes = () => () => {};
 
 /** The game a room's event says started, or undefined for any other event. */
 function startedGame(event: RoomEvent): string | undefined {
@@ -184,15 +196,6 @@ function startedGame(event: RoomEvent): string | undefined {
 
 const sameState = (a: HostState, b: HostState): boolean =>
 	a.kind === b.kind && ('table' in a ? a.table : null) === ('table' in b ? b.table : null);
-
-const sameCues = (a: StripCues, b: StripCues): boolean => {
-	if (a.turn !== b.turn) return false;
-	const ids = Object.keys(a.pointing);
-	return (
-		ids.length === Object.keys(b.pointing).length &&
-		ids.every((id) => a.pointing[id] === b.pointing[id])
-	);
-};
 
 const sameStrip = (a: StripState, b: StripState): boolean =>
 	a.shown === b.shown &&
@@ -210,6 +213,8 @@ export function createGameHost({
 	reducedMotion = () => false,
 	sound = SILENCE,
 	memory = () => FORGETFUL,
+	roundNotes = NO_NOTES,
+	onMissingRound = () => {},
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
@@ -221,16 +226,39 @@ export function createGameHost({
 	let stage: HTMLElement | undefined;
 	let fromLeft: readonly number[] | null = null;
 	let drawer: CueDrawer | null = null;
+	// The cues of the game running and its round, as the strip draws them, kept for a strip that
+	// shows later.
+	let drawn: StripCues = NO_CUES;
 	const moments = createMomentPlayer(timers);
 	let gameShown = false;
-	// The room's step the moment that plays was asked in: it ends as the phase moves on.
+	// The room's step the moment that plays was asked in, which ends it as the phase moves on, and
+	// what asked for it, the game or a round of it, which ends it as it goes.
 	let momentStep: number | undefined;
+	let momentOf: Scope | undefined;
 	// The stay whose news is heard, and a game the room said started before its view came.
 	let listening: { readonly connection: RoomConnection; readonly stop: () => void } | undefined;
 	let heardStart: string | undefined;
 
-	/** Tells whether the game running needs the screen's height: a game that ended needs nothing. */
-	const tellHeight = (): void => height.set(current !== undefined && current.heights.size > 0);
+	/** What the game mounted and each round it plays now ask of the app, the latest round last. */
+	const scopesOf = (hosted: Hosted): readonly Scope[] => [
+		...(hosted.scope ? [hosted.scope] : []),
+		...(hosted.rounds?.scopes() ?? []),
+	];
+
+	/**
+	 * Tells what the game running and its rounds ask for now: whether the screen's height, whether a
+	 * round's layer covers it, and the cues the strip draws. A game that ended needs nothing.
+	 */
+	const refresh = (): void => {
+		const scopes = current ? scopesOf(current) : [];
+		height.set(scopes.some((scope) => scope.height));
+		if (!current) return;
+		current.covered.set(current.rounds?.scopes().some(({ back }) => back !== undefined) ?? false);
+		const next = layCues(scopes.map(({ cues }) => cues));
+		if (sameCues(drawn, next)) return;
+		drawn = next;
+		drawer?.setCues(next);
+	};
 
 	const tell = (): void => {
 		const last = [...leaving].at(-1);
@@ -248,112 +276,104 @@ export function createGameHost({
 	const stripOf = (view: RoomView): StripState =>
 		fromLeft === null ? NO_STRIP : { shown: true, atTable: atTable(view, fromLeft) };
 
-	/** Keeps the cues of the game running, and draws them while the strip shows. */
-	const cue = (hosted: Hosted, next: StripCues): void => {
-		if (current !== hosted || sameCues(hosted.cues, next)) return;
-		hosted.cues = next;
-		drawer?.setCues(next);
-	};
-
 	/**
-	 * Plays the moment the game asks for, in what's left of its phase on the server's clock, while
-	 * the player looks at the game: grown on the strip, or as a card with less motion or no strip.
+	 * Plays the moment a game, or its round, asks for, in what's left of its phase on the server's
+	 * clock, while the player looks at the game: grown on the strip, or as a card with less motion or
+	 * no strip.
 	 */
-	const playMoment = (hosted: Hosted, moment: StripMoment): Promise<void> => {
+	const playMoment = (hosted: Hosted, scope: Scope, moment: StripMoment): Promise<void> => {
 		if (current !== hosted || !gameShown) return Promise.resolve();
 		const now = hosted.connection.clock.now();
 		const left = moment.until === null || now === null ? null : moment.until - now;
-		momentStep = hosted.room.state.step;
+		momentStep = scope.context.room.state.step;
+		momentOf = scope;
 		return moments.play(moment, left, reducedMotion() ? null : drawer);
 	};
 
-	/** The strip as a game gets it: what it shows, and the cues it takes, while the game runs. */
-	const stripFor = (hosted: Hosted): GameStrip => ({
-		subscribe: hosted.strip.subscribe,
-		get state() {
-			return hosted.strip.state;
-		},
-		point: (pointing) => cue(hosted, { ...hosted.cues, pointing: { ...pointing } }),
-		turn: (id) => cue(hosted, { ...hosted.cues, turn: id }),
-		react: (ids, reaction) => {
-			if (current === hosted) drawer?.react(ids, reaction);
-		},
-		moment: (moment) => playMoment(hosted, moment),
-	});
+	/**
+	 * What a game is given, the game running or a round of it, from the room as it draws it: the
+	 * stay's actions and clock, the table's strip, its own texts and memory, and the page's sound.
+	 */
+	const scopeFor = (
+		hosted: Hosted,
+		id: string,
+		texts: GameLocales<GameTexts>,
+		room: Readable<GameSnapshot>,
+	): Scope => {
+		const scope = createScope({
+			texts,
+			room,
+			connection: hosted.connection,
+			strip: hosted.strip,
+			locale,
+			memory: memory(id),
+			games,
+			sound,
+			changed: () => {
+				if (current === hosted) refresh();
+			},
+			gone: () => {
+				if (current !== hosted) return;
+				refresh();
+				// A round's reactions and moment go with it, and those of the game playing it stay.
+				if (scope.reacted) drawer?.endReactions();
+				if (momentOf === scope) moments.end();
+			},
+			react: (ids, reaction) => {
+				if (current === hosted) drawer?.react(ids, reaction);
+			},
+			moment: (moment) => playMoment(hosted, scope, moment),
+		});
+		return scope;
+	};
 
 	/** Takes a game away once its exit has played, or the limit has passed. */
 	const leave = (table: TableId, { game, target }: Mounted): void => {
 		const exit = { table };
 		leaving.add(exit);
-		let over = false;
-		const finish = (): void => {
-			if (over) return;
-			over = true;
-			timers.clearTimeout(timer);
+		exitThen(game, timers, () => {
 			target.remove();
 			leaving.delete(exit);
 			tell();
-		};
-		const timer = timers.setTimeout(finish, EXIT_LIMIT_MS);
-		try {
-			game.unmount().then(finish, finish);
-		} catch {
-			finish();
-		}
+		});
 	};
 
 	/** Mounts the game whose module is in, once there's a stage. */
 	const mount = (hosted: Hosted): void => {
-		const { module } = hosted;
-		if (!stage || !module || hosted.mounted) return;
+		const { loaded } = hosted;
+		if (!stage || !loaded || hosted.mounted) return;
 		const target = stage.ownerDocument.createElement('div');
 		target.className = 'game';
 		stage.append(target);
-		const context: GameContext = {
-			room: hosted.room,
-			act: (action, options) => hosted.connection.act(action, options),
-			clock: hosted.connection.clock,
-			t: gameTranslator(module.texts, locale),
-			kit: kitTranslator(locale),
-			strip: stripFor(hosted),
-			claimBack(onBack) {
-				// Its own entry, so that claiming with the same function twice gives up only one of them.
-				const claim = { onBack };
-				hosted.claims.push(claim);
-				return () => {
-					const index = hosted.claims.indexOf(claim);
-					if (index >= 0) hosted.claims.splice(index, 1);
-				};
-			},
-			claimHeight() {
-				// Its own entry, so that each ask lets go of itself alone, however often.
-				const ask = {};
-				hosted.heights.add(ask);
-				tellHeight();
-				return () => {
-					if (hosted.heights.delete(ask)) tellHeight();
-				};
-			},
-			memory: memory(hosted.id),
-			games,
-			sound: {
-				load: (urls) => sound.load(urls),
-				// A game that ended plays nothing more, its exit included.
-				play: (url, gain) => {
-					if (current === hosted) sound.play(url, gain);
-				},
-			},
-		};
+		const scope = scopeFor(hosted, hosted.id, loaded.module.texts, hosted.room);
+		hosted.scope = scope;
 		try {
-			hosted.mounted = { game: module.mount(target, context), target };
+			if (loaded.playsRounds) {
+				// The way to play a round goes to the game marked as playing them, and to no other.
+				const rounds = createRounds({
+					registry,
+					timers,
+					scope: (id, module, room) => scopeFor(hosted, id, module.texts, room),
+					notes: roundNotes,
+					missing: onMissingRound,
+					report,
+					covered: hosted.covered,
+				});
+				hosted.rounds = rounds;
+				const context = { ...scope.context, games, rounds: rounds.player };
+				hosted.mounted = { game: loaded.module.mount(target, context), target };
+			} else {
+				hosted.mounted = { game: loaded.module.mount(target, scope.context), target };
+			}
 			hosted.status = 'playing';
 		} catch (error) {
 			target.remove();
 			// A layer of a game that failed to mount never closes, and mustn't keep Back from the screen,
-			// nor an ask of it the screen's height.
-			hosted.claims.length = 0;
-			hosted.heights.clear();
-			tellHeight();
+			// nor an ask of it the screen's height; nor a round it played as it did.
+			hosted.rounds?.end();
+			delete hosted.rounds;
+			delete hosted.scope;
+			scope.letGo();
 			hosted.status = 'failed';
 			report(error);
 		}
@@ -362,10 +382,10 @@ export function createGameHost({
 	const load = (hosted: Hosted): void => {
 		hosted.status = 'loading';
 		tell();
-		hosted.entry.load().then(
-			(module) => {
+		loadGame(hosted.entry).then(
+			(loaded) => {
 				if (current !== hosted) return;
-				hosted.module = module;
+				hosted.loaded = loaded;
 				mount(hosted);
 				tell();
 			},
@@ -377,13 +397,17 @@ export function createGameHost({
 		);
 	};
 
-	/** Lets the game go, if any: its exit plays, and the game's end is told. */
+	/** Lets the game go, if any, and every round of it: its exit plays, and the game's end is told. */
 	const end = (): void => {
 		const ended = current;
 		current = undefined;
 		if (!ended) return;
-		tellHeight();
+		// Whatever the game that plays them does with its rounds.
+		ended.rounds?.end();
+		ended.scope?.letGo();
+		refresh();
 		moments.end();
+		drawn = NO_CUES;
 		drawer?.setCues(NO_CUES);
 		drawer?.endReactions();
 		if (ended.mounted) leave(ended.table, ended.mounted);
@@ -458,9 +482,7 @@ export function createGameHost({
 			connection,
 			room: createStore({ ...snapshot, started }),
 			strip: createStore(stripOf(room.view), sameStrip),
-			claims: [],
-			heights: new Set(),
-			cues: NO_CUES,
+			covered: createStore(false),
 			view: room.view,
 			started,
 			status: 'loading',
@@ -488,7 +510,7 @@ export function createGameHost({
 		},
 		retry() {
 			if (current?.status !== 'failed') return;
-			if (current.module) {
+			if (current.loaded) {
 				mount(current);
 				tell();
 			} else {
@@ -505,16 +527,23 @@ export function createGameHost({
 				// A plaza let go may stop, and would finish a reaction whenever it drew again.
 				drawer?.endReactions();
 				drawer = shown;
-				if (current) drawer?.setCues(current.cues);
+				if (current) drawer?.setCues(drawn);
 			}
 			if (current) current.strip.set(stripOf(current.view));
 		},
 		back(table) {
 			if (current?.table === table && moments.end()) return true;
-			// A game that ended takes no more of it, its exit playing or not.
-			const claim = current?.table === table ? current.claims.at(-1) : undefined;
-			claim?.onBack();
-			return claim !== undefined;
+			// A game that ended takes no more of it, its exit playing or not. A round's layers take it
+			// before the game's that plays it.
+			const onBack =
+				current?.table === table
+					? scopesOf(current).reduceRight<(() => void) | undefined>(
+							(found, { back }) => found ?? back,
+							undefined,
+						)
+					: undefined;
+			onBack?.();
+			return onBack !== undefined;
 		},
 		moment: {
 			subscribe: moments.subscribe,
