@@ -1,7 +1,8 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, a header with no row under its title,
-// the yellow panel, the yellow, the outlined and the paired buttons, the frame's foot, the ranked
-// list's rows at the game's height, the points as a game words them, and the shake.
+// the yellow panel, the yellow, the outlined and the paired buttons, the frame's foot and what stays
+// under the phase, the ranked list's rows at the game's height, the points as a game words them,
+// and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -186,6 +187,22 @@ describe('Frame', () => {
 
 	it('draws no foot where the game has none', () => {
 		expect(hasClass(frame(), 'foot')).toBe(false);
+	});
+
+	it('draws what stays under the phase in what scrolls, outside what comes in again', () => {
+		const html = frame({ after: snippet('<button class="next">Next</button>') });
+		const opening = (name: string): number => html.lastIndexOf('<div', html.indexOf(name));
+		const body = opening('class="body');
+		const enter = opening('class="enter');
+		const next = html.indexOf('class="next"');
+		expect(next).toBeGreaterThan(html.indexOf('class="phase"'));
+		// What comes in again has closed by then: "Next" is its sibling, inside the body.
+		const between = html.slice(enter, next);
+		expect((between.match(/<\/div>/g) ?? []).length).toBe((between.match(/<div/g) ?? []).length);
+		const rest = html.slice(body, next);
+		expect((rest.match(/<\/div>/g) ?? []).length).toBeLessThan((rest.match(/<div/g) ?? []).length);
+		expect(hasClass(html, 'foot')).toBe(false);
+		expect(frame()).not.toContain('class="next"');
 	});
 
 	it('leaves less room under the phase on a short place, as the production client', () => {

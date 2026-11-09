@@ -14,6 +14,8 @@
 	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
 	// and grow wider than the column, up to the production client's widest, within the place, as two
 	// choices side by side, while the header and the foot keep the column's width.
+	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
+	// never comes in again with it, so that the focus stays on it as the phase changes.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -38,6 +40,7 @@
 		fill = false,
 		wide = false,
 		layers,
+		after,
 		children,
 	}: {
 		kit: KitTranslate;
@@ -71,6 +74,11 @@
 		wide?: boolean;
 		/** The game's own layers, over the screen. */
 		layers?: Snippet;
+		/**
+		 * Under the phase, in what scrolls, but drawn once rather than coming in again as the phase
+		 * changes: a control the next phase keeps, which keeps the focus.
+		 */
+		after?: Snippet | undefined;
 		children: Snippet;
 	} = $props();
 
@@ -120,6 +128,7 @@
 					{#key enter}
 						<Enter {fill}>{@render children()}</Enter>
 					{/key}
+					{@render after?.()}
 				</div>
 				{#if foot}
 					<div class="foot" style:max-width={wider ? COLUMN : undefined} bind:clientHeight={room}>
