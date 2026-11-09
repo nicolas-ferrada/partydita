@@ -1,10 +1,11 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
-// the game, the timer urgent from the seconds a phase says, the yellow panel, and the yellow and
-// the outlined buttons.
+// the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow and the
+// outlined buttons, and the frame's foot.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import Frame from './Frame.svelte';
 import GameButton from './GameButton.svelte';
 import Header from './Header.svelte';
 import { ICONS } from './icons';
@@ -98,5 +99,35 @@ describe('GameButton', () => {
 		expect(hasClass(html, 'filled')).toBe(true);
 		expect(hasClass(html, 'yellow')).toBe(false);
 		expect(hasClass(html, 'outlined')).toBe(false);
+	});
+});
+
+describe('Frame', () => {
+	const frame = (extra: Record<string, unknown> = {}) =>
+		draw(Frame as Component<Record<string, unknown>>, {
+			kit,
+			live: true,
+			enter: 'writing:1',
+			header: snippet('<h2>Write!</h2>'),
+			children: snippet('<p class="phase">fields</p>'),
+			...extra,
+		});
+
+	it('keeps the foot under the body, out of what scrolls', () => {
+		const html = frame({ foot: snippet('<div class="bar">STOP!</div>') });
+		const body = html.indexOf('class="body');
+		const foot = html.indexOf('class="foot');
+		expect(body).toBeGreaterThan(-1);
+		expect(foot).toBeGreaterThan(html.indexOf('class="phase"'));
+		// The body closes before the foot opens: the foot is the body's sibling, not inside it.
+		const between = html.slice(body, foot);
+		const opened = (between.match(/<div/g) ?? []).length;
+		const closed = (between.match(/<\/div>/g) ?? []).length;
+		expect(closed).toBe(opened);
+		expect(html.indexOf('class="bar"')).toBeGreaterThan(foot);
+	});
+
+	it('draws no foot where the game has none', () => {
+		expect(hasClass(frame(), 'foot')).toBe(false);
 	});
 });
