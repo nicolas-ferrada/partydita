@@ -97,6 +97,57 @@ export {
 } from './games';
 export { checkHealth, parseHealth, type Health } from './health';
 export {
+	HIDDEN_WORD_ERROR_CODES,
+	HIDDEN_WORD_GUESS_ERROR_CODES,
+	HIDDEN_WORD_HOST_ERROR_CODES,
+	HIDDEN_WORD_LETTER_ERROR_CODES,
+	HIDDEN_WORD_POINTS,
+	hiddenWordFinish,
+	hiddenWordGuess,
+	hiddenWordLetter,
+	hiddenWordSetReady,
+	type HiddenWordErrorCode,
+	type HiddenWordGuessErrorCode,
+	type HiddenWordHostErrorCode,
+	type HiddenWordLetterErrorCode,
+} from './hiddenWordActions';
+export {
+	readHiddenWordEvent,
+	type HiddenWordEventData,
+	type HiddenWordEventType,
+	type KnownHiddenWordEvent,
+} from './hiddenWordEvents';
+export {
+	HIDDEN_WORD_AUTO,
+	HIDDEN_WORD_AUTO_MAX_SECONDS,
+	HIDDEN_WORD_PRESET_MINUTES,
+	HIDDEN_WORD_PRESETS,
+	HIDDEN_WORD_RANGES,
+	HIDDEN_WORD_TURN_SECONDS,
+	readHiddenWordOptions,
+	selectHiddenWord,
+	type HiddenWordOptions,
+	type HiddenWordPreset,
+} from './hiddenWordOptions';
+export {
+	HIDDEN_WORD_END_REASONS,
+	HIDDEN_WORD_OUTCOMES,
+	HIDDEN_WORD_PHASES,
+	readHiddenWordGame,
+	type HiddenWordCategory,
+	type HiddenWordEndReason,
+	type HiddenWordGame,
+	type HiddenWordLast,
+	type HiddenWordOutcome,
+	type HiddenWordPastWord,
+	type HiddenWordPhase,
+	type HiddenWordPhaseViews,
+	type HiddenWordResult,
+	type HiddenWordView,
+	type HiddenWordViewOptions,
+	type HiddenWordWrongWord,
+} from './hiddenWordView';
+export {
 	IMPOSTOR_CLUE_DRAFT,
 	IMPOSTOR_CLUE_WORDS,
 	IMPOSTOR_CLUE_ERROR_CODES,
