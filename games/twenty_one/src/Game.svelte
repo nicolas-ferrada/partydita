@@ -7,7 +7,8 @@
 	// urgent in its last seconds in every phase. The host ends the game from the header, asked first.
 	// While the room opens again, a banner says so and nothing goes out. A game that started while the
 	// player was in the room shows its line over its first phase. A refusal says why under the phase.
-	// The game asks for the screen's height from the first hand to the podium.
+	// The game asks for the screen's height from the first hand to the podium. Every hand turns face up
+	// at its moment on the server's clock, and until then the points stand where they were before it.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -17,13 +18,15 @@
 		IconButton,
 		ICONS,
 		namesOf,
+		readAt,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		serverNow,
 		sheetOf,
-		standingsIn,
 		TICK_UNDER_SECONDS,
 		type GameContext,
+		type Timers,
 	} from '@partydita/game-kit';
 	import { endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -34,9 +37,11 @@
 	import GameOver from './phases/GameOver.svelte';
 	import Hand from './phases/Hand.svelte';
 	import type { Play } from './play';
+	import { pointsShown, standingsShown } from './points';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
 	import type { en } from './texts/en';
+	import { followTurn, turnAwaited } from './turn';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -89,12 +94,38 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none.
+	// Every hand turns face up at its moment, on the server's clock: read a few times a second through
+	// the hand's result, and again right at the moment, rather than at the next of those reads. Once
+	// the hand turned here, it stays so, even as a new estimate moves the clock back.
+	const time = serverNow(given.clock);
+	let reads = $state(0);
+	const readAgain = (): void => {
+		reads += 1;
+	};
+	const turn = followTurn();
+	const turned = $derived.by(() => {
+		void reads;
+		return turn.of(game, turnAwaited(game) === null ? null : time.now);
+	});
+	const timers: Timers = {
+		setTimeout: (run, ms) => window.setTimeout(run, ms),
+		clearTimeout: (id) => window.clearTimeout(id),
+	};
+	$effect(() => {
+		const at = turnAwaited(game);
+		if (at === null || turned) return;
+		return readAt(given.clock, at, readAgain, timers);
+	});
+
+	// The points as the server counts them, but where they stood before the hand until it turned.
+	const shown = $derived(game === null ? null : pointsShown(game, turned));
+
+	// The player's total: one who watches has none.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		shown === null || screen.watching ? null : (shown.scores[screen.you] ?? 0),
 	);
 
-	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
+	const sheet = $derived(shown === null ? [] : sheetOf(standingsShown(shown), play));
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
@@ -171,7 +202,7 @@
 		{:else if game.phase === 'game_over'}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{:else}
-			<Hand {play} />
+			<Hand {game} {screen} {play} {turned} />
 		{/if}
 		<ActionNote
 			{kit}

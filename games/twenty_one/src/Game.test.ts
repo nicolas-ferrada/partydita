@@ -1,8 +1,9 @@
 // The game's screen drawn to HTML, in every phase, in English and Spanish, as one who plays, the
 // host and one who watches, as the production client frames it: the hand's number, or the game's
-// end, the points as its duel words them, the timer and the rules.
+// end, the points as its duel words them, the timer and the rules. A hand's result is drawn once
+// every hand turned, unless a test says otherwise.
 import { pointsOf, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
-import { TWENTY_ONE_PHASES, type TwentyOnePhase } from '@partydita/protocol';
+import { TWENTY_ONE_PHASES, twentyOneTurnAt, type TwentyOnePhase } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import {
@@ -24,9 +25,22 @@ import { es } from './texts/es';
 const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 const t = LANGUAGES.en;
 
-/** The screen's HTML, without the markers Svelte leaves for hydration. */
-const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =>
-	render(Game, { props: { context: contextOf(room, texts) } }).body.replace(/<!--.*?-->/g, '');
+/** The moment the fixtures' hand turns face up, on the server's clock. */
+const TURNED = twentyOneTurnAt(VIEWS.result);
+
+/**
+ * The screen's HTML at `now` on the server's clock, without the markers Svelte leaves for
+ * hydration: by default, at the start of the hand's clock, or once its result turned.
+ */
+const draw = (
+	room: GameSnapshot,
+	texts: GameTranslate<typeof en> = t,
+	now = room.phase === 'result' ? TURNED : 0,
+): string =>
+	render(Game, { props: { context: contextOf(room, texts, undefined, now) } }).body.replace(
+		/<!--.*?-->/g,
+		'',
+	);
 
 /** The header's title as it reads. */
 const titleOf = (html: string): string =>
@@ -83,11 +97,11 @@ describe('Game', () => {
 
 	it('counts the result and the podium down to the phase’s deadline, urgent in their last seconds too', () => {
 		for (const phase of ['result', 'game_over'] as const) {
-			expect(timerOf(draw(snapshotOf(phase))), phase).toEqual({
+			expect(timerOf(draw(snapshotOf(phase), t, 0)), phase).toEqual({
 				seconds: String(DEADLINE / 1000),
 				urgent: false,
 			});
-			expect(timerOf(draw(snapshotOf(phase, { deadline: 3_000 }))), phase).toEqual({
+			expect(timerOf(draw(snapshotOf(phase, { deadline: 3_000 }), t, 0)), phase).toEqual({
 				seconds: '3',
 				urgent: true,
 			});
