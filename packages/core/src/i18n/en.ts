@@ -400,6 +400,12 @@ export const en = {
 	// A game's action the room never answered, which may or may not have gone through.
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
 	'kit.retry': 'Try again',
+	// An option of a question, by its letter on screen, as a screen reader says it, with whether
+	// it's the right answer or the player's own, and how many more picked it than its faces show.
+	'kit.option': 'Option {letter}: {text}',
+	'kit.rightAnswer': 'Right answer',
+	'kit.yourAnswer': 'Your answer',
+	'kit.andMore': '+{count}',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

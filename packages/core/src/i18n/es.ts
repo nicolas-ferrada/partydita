@@ -329,6 +329,10 @@ export const es: Messages = {
 	'kit.notEnough': 'Quedaron muy pocos jugadores',
 	'kit.unanswered': 'La sala no respondió, así que puede que no se haya hecho.',
 	'kit.retry': 'Intentar de nuevo',
+	'kit.option': 'Opción {letter}: {text}',
+	'kit.rightAnswer': 'Respuesta correcta',
+	'kit.yourAnswer': 'Tu respuesta',
+	'kit.andMore': '+{count}',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 
