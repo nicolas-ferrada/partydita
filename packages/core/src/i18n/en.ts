@@ -364,6 +364,10 @@ export const en = {
 	'game.locked': 'This game is locked for now.',
 	'game.missing': 'This game isn’t in this version yet',
 	'game.missingBody': 'The room goes on, and you can play the next game.',
+	// In a round's place, for a round of a game this version doesn't have, over the platform's way to
+	// the new version where it has one.
+	'game.roundMissing':
+		'Your version does not have this game: open the new version to play this round (you come back to the same match).',
 	// The end-of-round moment over a game's screen: what a tap on it, A, Enter, B or Escape do.
 	'moment.skip': 'Skip',
 
