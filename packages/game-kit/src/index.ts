@@ -103,7 +103,14 @@ export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
 export { pageKeys } from './pageKeys';
-export { podiumShows, rankedOf, standingsIn, type PointsView, type Ranking } from './ranking';
+export {
+	podiumShows,
+	rankedOf,
+	standingsIn,
+	totalsBefore,
+	type PointsView,
+	type Ranking,
+} from './ranking';
 export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
