@@ -3,7 +3,8 @@
 	// dark, heavy words, as the call that stops a round, as wide as its column; a lesser one, such as
 	// the host's, as pink words, or as pink words in an outline, as one that opens another way to
 	// play. An icon may stand before its words. Ringed when the keyboard or a gamepad reaches it, and
-	// dimmed while it can't be pressed.
+	// dimmed while it can't be pressed: out of their reach, or within it while it waits, so that the
+	// focus doesn't drop off a button that soon takes a press again.
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { IconShape } from './icons';
@@ -17,6 +18,7 @@
 		icon,
 		narrow = false,
 		disabled = false,
+		waiting = false,
 		describedby,
 	}: {
 		onclick: () => void;
@@ -33,6 +35,12 @@
 		narrow?: boolean;
 		/** Can't be pressed now: dimmed, and out of the keyboard's and a gamepad's reach. */
 		disabled?: boolean;
+		/**
+		 * Can't be pressed yet, as the host's "Next" while an award's drumroll plays: dimmed, and
+		 * unavailable to screen readers, but it keeps the focus and the keyboard's and a gamepad's
+		 * reach, and a press does nothing.
+		 */
+		waiting?: boolean;
 		/** The id of a text that says more about it. */
 		describedby?: string;
 	} = $props();
@@ -50,10 +58,14 @@
 		outlined: outlined && !text,
 		iconed: icon !== undefined,
 		narrow,
+		dimmed: disabled || waiting,
 	}}
 	aria-describedby={describedby}
+	aria-disabled={waiting ? 'true' : undefined}
 	{disabled}
-	{onclick}
+	onclick={() => {
+		if (!waiting) onclick();
+	}}
 >
 	{#if icon}
 		<Icon {icon} size={18} />
@@ -153,46 +165,46 @@
 	}
 
 	@media (hover: hover) {
-		.filled:hover:not(:disabled) {
+		.filled:hover:not(.dimmed) {
 			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
 		}
 
-		.yellow:hover:not(:disabled) {
+		.yellow:hover:not(.dimmed) {
 			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
 		}
 
-		.text:hover:not(:disabled),
-		.outlined:hover:not(:disabled) {
+		.text:hover:not(.dimmed),
+		.outlined:hover:not(.dimmed) {
 			background: rgb(var(--kit-pink-rgb) / 8%);
 		}
 	}
 
-	.filled:active:not(:disabled) {
+	.filled:active:not(.dimmed) {
 		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
 	}
 
-	.yellow:active:not(:disabled) {
+	.yellow:active:not(.dimmed) {
 		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 10%), rgb(var(--kit-ink-rgb) / 10%));
 	}
 
-	.text:active:not(:disabled),
-	.outlined:active:not(:disabled) {
+	.text:active:not(.dimmed),
+	.outlined:active:not(.dimmed) {
 		background: rgb(var(--kit-pink-rgb) / 10%);
 	}
 
-	.filled:disabled {
+	.filled.dimmed {
 		background: rgb(var(--kit-on-surface-rgb) / 12%);
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
 	}
 
-	.text:disabled,
-	.outlined:disabled {
+	.text.dimmed,
+	.outlined.dimmed {
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
 	}
 
-	.outlined:disabled {
+	.outlined.dimmed {
 		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
 	}
 
