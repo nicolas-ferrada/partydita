@@ -1,9 +1,9 @@
 // The games this app has, the one place that lists them: each game's name and card, its line on the
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
-// whether it's a mode of the others, the mark of the game that plays rounds of the others, and how
-// the room starts one it never picks. Every one is launched from and played at the plaza's one
-// table, so that a game joins it with its one line.
+// whether it's a mode of the others, the mark of the game that plays rounds of the others, how the
+// room starts one it never picks, and the mark of one whose end names no winners. Every one is
+// launched from and played at the plaza's one table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
@@ -76,6 +76,12 @@ interface Listing {
 	 * through the room, and its lobby shows.
 	 */
 	readonly opens?: GameOpening;
+	/**
+	 * Marks a game whose end names no winners, as the night's awards, which hand out awards
+	 * instead: back in the lobby, the room's panel says only that it was the last game. Left out,
+	 * the panel names the winners the room's view gives.
+	 */
+	readonly namesWinners?: false;
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -179,6 +185,7 @@ export const GAMES: GameRegistry = {
 		load: async () => (await import('@partydita/awards')).default,
 		available: true,
 		opens: { action: openAwards, waitsForNight: true },
+		namesWinners: false,
 	},
 };
 
