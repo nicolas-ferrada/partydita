@@ -83,6 +83,32 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in HiddenWordPhase]: object };
 
+/** Dani's move on turn 7, as the next turn, Ana's, shows it. */
+const movedOn = (change: object) => ({ ...turn, turn: 8, turnOf: ANA, next: BETO, ...change });
+
+/** The turn's view after each kind of move Dani can make, and after none, as one who left. */
+export const MOVES = {
+	hit: movedOn({
+		guessed: [...turn.guessed, 'p'],
+		hits: [...turn.hits, 'p'],
+		board: ['P', 'O', null, 'A', 'R', ' ', null, 'E', 'A', 'R'],
+		scores: { ...turn.scores, [DANI]: 2 },
+		last: { kind: 'letter', by: DANI, letter: 'p', hits: 1 },
+	}),
+	miss: movedOn({
+		guessed: [...turn.guessed, 'z'],
+		misses: 2,
+		last: { kind: 'letter', by: DANI, letter: 'z', hits: 0 },
+	}),
+	wrongWord: movedOn({
+		misses: 2,
+		wrongWords: [{ by: DANI, text: 'SOLAR BEAR' }],
+		last: { kind: 'guess', by: DANI, text: 'SOLAR BEAR', right: false, points: 0 },
+	}),
+	timeout: movedOn({ misses: 2, last: { kind: 'timeout', by: DANI } }),
+	skipped: movedOn({}),
+} as const;
+
 const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,

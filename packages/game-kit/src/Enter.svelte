@@ -32,7 +32,7 @@
 
 <style>
 	.enter {
-		animation: enter var(--duration) cubic-bezier(0.215, 0.61, 0.355, 1) var(--delay) both;
+		animation: enter var(--duration) cubic-bezier(0.215, 0.61, 0.355, 1) var(--delay) backwards;
 	}
 
 	@keyframes enter {

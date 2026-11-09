@@ -115,7 +115,7 @@
 		background: var(--kit-dialog);
 		color: #fff;
 		text-align: start;
-		animation: open 150ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+		animation: open 150ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
 	}
 
 	@keyframes open {
