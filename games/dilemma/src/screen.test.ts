@@ -31,6 +31,30 @@ describe('what the screen draws from', () => {
 		expect(screenOf(snapshotOf('auction', { you: ZOE })).watching).toBe(false);
 	});
 
+	it('reads the pick the server holds, from the player’s own view of the dilemma on screen', () => {
+		for (const choice of [0, 1, null]) {
+			const own = { index: 3, role: 'player', choice };
+			expect(screenOf(snapshotOf('choose', { own })).pick, String(choice)).toBe(choice);
+		}
+	});
+
+	it('reads no pick from the player’s own view of another dilemma, as the last one’s for a moment', () => {
+		const own = { index: 2, role: 'player', choice: 1 };
+		expect(screenOf(snapshotOf('choose', { own })).pick).toBeNull();
+	});
+
+	it('reads no pick without one: no view of their own, one who watches, or off the API’s shape', () => {
+		for (const own of [
+			null,
+			{ index: 3, role: 'spectator' },
+			{ index: 3, role: 'player', choice: 2 },
+		])
+			expect(screenOf(snapshotOf('choose', { own })).pick, JSON.stringify(own)).toBeNull();
+		expect(
+			screenOf(snapshotOf('auction', { own: { index: 3, role: 'player', choice: 1 } })).pick,
+		).toBeNull();
+	});
+
 	it('has a seated player play, whatever their own view says of their pick', () => {
 		for (const own of [{ index: 3, role: 'player', choice: 1 }, null, { role: 'nonsense' }]) {
 			expect(screenOf(snapshotOf('choose', { own })).watching, JSON.stringify(own)).toBe(false);
