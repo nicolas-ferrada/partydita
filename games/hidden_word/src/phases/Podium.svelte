@@ -3,18 +3,7 @@
 	// after another, or a trophy alone where nobody scored or the game ended early, who won as the
 	// server names them, everyone with their place and points, the words played and who got each,
 	// and when the room goes back to the lobby, by the phase's deadline. The host may go back now.
-	import {
-		Confetti,
-		GameButton,
-		Icon,
-		ICONS as KIT_ICONS,
-		nameOf,
-		namesList,
-		Podium,
-		ScoreRow,
-		secondsLeft,
-		serverNow,
-	} from '@partydita/game-kit';
+	import { GameEnd, Icon, ICONS as KIT_ICONS, nameOf, namesList } from '@partydita/game-kit';
 	import { hiddenWordFinish, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import { ICONS } from '../icons';
 	import { podiumShows } from '../over';
@@ -46,37 +35,23 @@
 		);
 		return play.t(view.winners.length === 1 ? 'over.wins' : 'over.win', { names });
 	});
-	const time = serverNow({ now: () => play.clock.now() });
-	const seconds = $derived(secondsLeft(screen.deadline, time.now));
 </script>
 
-<div class="phase">
-	<Confetti />
-	{#if podiumShows(view)}
-		<Podium
-			top={standings.slice(0, 3).map(({ id, total, place }) => ({
-				id,
-				name: play.nameOf(id),
-				points: points(total),
-				place,
-			}))}
-		/>
-	{:else}
-		<span class="trophy"><Icon icon={KIT_ICONS.trophy} size={56} /></span>
-	{/if}
-	<p class="headline" role="status">{headline}</p>
-	<ol class="rows">
-		{#each standings as { id, total, place } (id)}
-			<li>
-				<ScoreRow
-					{place}
-					seat={play.seatOf(id)}
-					name={nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
-					points={points(total)}
-				/>
-			</li>
-		{/each}
-	</ol>
+<GameEnd
+	kit={play.kit}
+	clock={play.clock}
+	deadline={screen.deadline}
+	{standings}
+	podium={podiumShows(view)}
+	{headline}
+	seatOf={play.seatOf}
+	nameOf={play.nameOf}
+	labelOf={(id) => nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
+	{points}
+	hosting={screen.hosting}
+	disabled={!screen.live || sending}
+	onback={() => play.send('finish', hiddenWordFinish(view.round))}
+>
 	{#if view.history.length > 0}
 		<p class="played">{play.t('over.words')}</p>
 		<ul class="words">
@@ -92,53 +67,11 @@
 			{/each}
 		</ul>
 	{/if}
-	{#if seconds !== null}
-		<p class="lobby">{play.kit('kit.lobbyIn', { seconds })}</p>
-	{/if}
-	{#if screen.hosting}
-		<div class="back">
-			<GameButton
-				disabled={!screen.live || sending}
-				onclick={() => play.send('finish', hiddenWordFinish(view.round))}
-			>
-				{play.kit('kit.toLobby')}
-			</GameButton>
-		</div>
-	{/if}
-</div>
+</GameEnd>
 
 <style>
-	.phase {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-	}
-
-	p {
-		margin: 0;
-	}
-
-	.trophy {
-		display: flex;
-		justify-content: center;
-	}
-
-	.headline {
-		margin-top: 8px;
-		font-size: 24px;
-		font-weight: 900;
-		line-height: 1.33;
-		text-align: center;
-	}
-
-	.rows {
-		margin: 12px 0 0;
-		padding: 0;
-		list-style: none;
-	}
-
 	.played {
-		margin-top: 12px;
+		margin: 12px 0 0;
 		color: rgb(255 255 255 / 70%);
 		font-weight: 700;
 	}
@@ -180,15 +113,5 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-	}
-
-	.lobby {
-		margin-top: 12px;
-		color: rgb(255 255 255 / 70%);
-		text-align: center;
-	}
-
-	.back {
-		margin-top: 12px;
 	}
 </style>

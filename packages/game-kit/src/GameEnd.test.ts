@@ -1,0 +1,140 @@
+// A game's end, drawn to HTML: the podium or a trophy, the game's headline and the line under it,
+// everyone with their place and points, what the game adds under them, when the room goes back to
+// the lobby, and the host's way back now.
+import { translator } from '@partydita/core';
+import { createRawSnippet } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import type { GameSeat } from './context';
+import GameEnd from './GameEnd.svelte';
+import { standingsOf } from './standings';
+
+const kit = translator('en');
+
+const NAMES: Readonly<Record<string, string>> = {
+	'p-ana': 'Ana',
+	'p-beto': 'Beto',
+	'p-caro': 'Caro',
+	'p-dani': 'Dani',
+};
+const IDS = Object.keys(NAMES);
+// A preset's avatar, an icon with no letter in it, so that a row's text is only the list's.
+const SEATS: readonly GameSeat[] = IDS.map((id) => ({
+	id,
+	name: NAMES[id] ?? id,
+	avatar: 'p:rocket',
+	bot: false,
+	away: false,
+}));
+
+const NOW = 1_000_000;
+
+/** Beto's end, Ana and Beto tied at the top, with whatever `extra` changes. */
+const propsOf = (extra: object = {}) => ({
+	kit,
+	clock: { now: () => NOW },
+	deadline: NOW + 17_000,
+	standings: standingsOf({ 'p-ana': 15, 'p-beto': 15, 'p-caro': 6, 'p-dani': 4 }, IDS),
+	podium: true,
+	headline: 'Ana and Beto win!',
+	seatOf: (id: string) => SEATS.find((seat) => seat.id === id),
+	nameOf: (id: string) => NAMES[id] ?? id,
+	labelOf: (id: string) => (id === 'p-beto' ? kit('kit.you', { name: 'Beto' }) : (NAMES[id] ?? id)),
+	hosting: false,
+	disabled: false,
+	onback() {},
+	...extra,
+});
+
+/** The screen's HTML, without the markers Svelte leaves for hydration. */
+const draw = (extra: object = {}): string =>
+	render(GameEnd, { props: propsOf(extra) }).body.replace(/<!--.*?-->/g, '');
+
+const said = (html: string): string =>
+	html
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** Each item of the ranking, as it reads. */
+const rowsOf = (html: string): string[] =>
+	[
+		...(/<ol class="rows[^"]*"[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1] ?? '').matchAll(
+			/<li[^>]*>([\s\S]*?)<\/li>/g,
+		),
+	].map(([, row]) => said(row ?? ''));
+
+/** The podium's steps as they read, second, first and third: name, points and place. */
+const stepsOf = (html: string): string[] =>
+	[...html.matchAll(/<div class="stand[^"]*">([\s\S]*?)<\/span>\s*<\/div>/g)].map(([, step]) =>
+		said(step ?? ''),
+	);
+
+const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
+
+describe('GameEnd', () => {
+	it('stands the top three on the podium by their names, a tie sharing the first place', () => {
+		expect(stepsOf(draw())).toEqual([
+			`Beto ${kit('kit.points', { count: 15 })} 1`,
+			`Ana ${kit('kit.points', { count: 15 })} 1`,
+			`Caro ${kit('kit.points', { count: 6 })} 3`,
+		]);
+	});
+
+	it('ranks everyone with their place, as the list names them, and their points', () => {
+		expect(rowsOf(draw())).toEqual([
+			`1. Ana ${kit('kit.points', { count: 15 })}`,
+			`1. ${kit('kit.you', { name: 'Beto' })} ${kit('kit.points', { count: 15 })}`,
+			`3. Caro ${kit('kit.points', { count: 6 })}`,
+			`4. Dani ${kit('kit.points', { count: 4 })}`,
+		]);
+	});
+
+	it('words the points as the game does', () => {
+		const html = draw({ points: (count: number) => `${count} pts` });
+		expect(stepsOf(html)[0]).toBe('Beto 15 pts 1');
+		expect(rowsOf(html)[3]).toBe('4. Dani 4 pts');
+	});
+
+	it('stands a trophy alone where the game stands no podium', () => {
+		const html = draw({ podium: false });
+		expect(html).not.toContain('class="podium');
+		expect(html).toContain('class="trophy');
+		expect(rowsOf(html)).toHaveLength(4);
+	});
+
+	it('says the game’s headline as a status, and the line under it where the game has one', () => {
+		const html = draw({ detail: 'More unique answers broke the tie' });
+		expect(html).toMatch(/<p class="headline[^"]*" role="status">Ana and Beto win!<\/p>/);
+		expect(html).toMatch(/<p class="detail[^"]*">More unique answers broke the tie<\/p>/);
+		const none = draw({ headline: null });
+		expect(none).not.toContain('role="status"');
+		expect(none).not.toContain('class="detail');
+	});
+
+	it('puts what the game adds under the ranking, and its note at the foot', () => {
+		const html = draw({
+			children: snippet('<p class="words">The words</p>'),
+			note: snippet('<p class="note">Not sent</p>'),
+			hosting: true,
+		});
+		const order = ['class="rows', 'class="words', 'class="lobby', 'class="back', 'class="note'];
+		const at = order.map((mark) => html.indexOf(mark));
+		expect(at.every((index) => index >= 0)).toBe(true);
+		expect(at).toEqual([...at].sort((a, b) => a - b));
+	});
+
+	it('says when the room goes back to the lobby, by the phase’s deadline', () => {
+		expect(draw()).toContain(kit('kit.lobbyIn', { seconds: 17 }));
+		expect(draw({ deadline: null })).not.toContain('class="lobby');
+	});
+
+	it('gives the host “Back to the lobby”, off while it can’t be pressed, and no one else', () => {
+		const back = new RegExp(`<button(?![^>]*disabled)[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
+		expect(draw({ hosting: true })).toMatch(back);
+		expect(draw()).not.toContain('<button');
+		expect(draw({ hosting: true, disabled: true })).toMatch(
+			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.toLobby')}`),
+		);
+	});
+});
