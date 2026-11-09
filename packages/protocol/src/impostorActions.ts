@@ -14,6 +14,12 @@ export const IMPOSTOR_CLUE_DRAFT = { pauseMs: 800, finalMs: 1_500 } as const;
 export const IMPOSTOR_CLUE_WORDS = 3;
 
 /**
+ * A clue's longest length, in characters once its spaces are collapsed and trimmed: more is
+ * `clue_too_long`, so the clue's field holds no more. A draft takes longer ones.
+ */
+export const IMPOSTOR_CLUE_MAX = 32;
+
+/**
  * Codes any of the Impostor's actions may be refused with, besides any action's
  * (`ACTION_ERROR_CODES`):
  * - `not_in_game`: the player has no seat in this game.
