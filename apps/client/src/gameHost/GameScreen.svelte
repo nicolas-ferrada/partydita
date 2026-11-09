@@ -84,6 +84,7 @@
 	// same move, so that it never jumps. By its margin rather than a transform, which would move
 	// whatever the game fixes to the screen, such as a field over the phone's keyboard. Only while the
 	// screen shows: one that shows as the band comes, as the player sits at the table, had no place.
+	// With less motion, the strip changes at once, and so does the game's place.
 	const topOf = (element: HTMLElement | undefined): number | undefined =>
 		element?.getClientRects()[0]?.top;
 	$effect.pre(() => {
@@ -100,7 +101,8 @@
 			const to = topOf(stage);
 			if (!stage || from === undefined || to === undefined) return;
 			const off = from - to;
-			if (Math.abs(off) < 1) return;
+			if (Math.abs(off) < 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+				return;
 			moving = stage.animate([{ marginTop: `${off}px` }, { marginTop: '0px' }], {
 				duration: MOVE_MS,
 				easing: MOVE_EASE,
