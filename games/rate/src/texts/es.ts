@@ -33,6 +33,17 @@ export const es: GameTranslation<typeof en> = {
 	'refused.noIdeasLeft': 'No quedan ideas en esta ronda.',
 	'refused.ownBut': 'Es tu pero: no puedes adivinarlo.',
 
+	'result.clear': 'La pista más clara',
+	'result.missed': 'El más incomprendido',
+	'result.quote': '«{text}» · {name}',
+	'result.clearDetail': 'era un {target} · +{points} para su autor',
+	'result.missedDetail': 'era un {target} · la mesa le puso {average}',
+	'result.ready': 'Listo · {ready}/{total}',
+	'over.wins': '¡Ganó {names}!',
+	'over.win': '¡Ganaron {names}!',
+	'over.nobody': 'Nadie sumó puntos esta vez',
+	and: 'y',
+
 	'lobby.pickGame': 'Elige un juego',
 	'option.rounds': 'Rondas',
 	'option.writeSec': 'Tiempo para escribir',

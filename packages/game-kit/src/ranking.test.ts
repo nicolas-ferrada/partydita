@@ -1,6 +1,13 @@
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { podiumShows, rankedOf, standingsIn, type PointsView, type Ranking } from './ranking';
+import {
+	podiumShows,
+	rankedOf,
+	standingsIn,
+	totalsBefore,
+	type PointsView,
+	type Ranking,
+} from './ranking';
 
 const ANA = 'p-ana';
 const BETO = 'p-beto';
@@ -100,6 +107,36 @@ describe('standingsIn', () => {
 			[ANA, 20, 2],
 			[DANI, 5, 4],
 		]);
+	});
+});
+
+describe('totalsBefore', () => {
+	const ids = [ANA, BETO, CARO, DANI, AUDIENCE_SEAT];
+
+	it('takes what the round gave each one ranked off the server’s totals, the audience’s seat included', () => {
+		const scores = {
+			[ANA]: 31,
+			[BETO]: 47,
+			[CARO]: 9,
+			[DANI]: 0,
+			[AUDIENCE_SEAT]: 13,
+			'p-gone': 8,
+		};
+		const points = { [ANA]: 6, [BETO]: 17, [CARO]: 0, [AUDIENCE_SEAT]: 13, 'p-gone': 8 };
+		expect(totalsBefore(ids, { scores }, { points })).toEqual({
+			[ANA]: 25,
+			[BETO]: 30,
+			[CARO]: 9,
+			[DANI]: 0,
+			[AUDIENCE_SEAT]: 0,
+		});
+	});
+
+	it('counts one the view has no total or points for as none, and never reads Object’s own keys', () => {
+		expect(totalsBefore(['constructor', ANA], { scores: { [ANA]: 4 } }, { points: {} })).toEqual({
+			constructor: 0,
+			[ANA]: 4,
+		});
 	});
 });
 
