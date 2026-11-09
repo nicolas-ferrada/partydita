@@ -6,14 +6,14 @@
 	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
 	// vote for.
-	import { Choice, takeTip, Tip } from '@partydita/game-kit';
+	import { Choice, namesList, takeTip, Tip } from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
 	import { ballotOf, shownVote, type VoteTap } from '../ballot';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
-	import { cluesLine, namesList } from '../words';
+	import { cluesLine } from '../words';
 
 	let {
 		view,

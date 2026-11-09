@@ -3,11 +3,10 @@
 	// votes and their name, dots one at a time, and at the moment the game set, the verdict pops, in
 	// yellow for the impostor; a tie, with whom the runoff is between, or no votes. Then every vote
 	// falls in, one after another, who voted for whom. No count of each one's votes.
-	import { Enter, Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
+	import { Enter, Face, Icon, lessMotion, namesList, Pop } from '@partydita/game-kit';
 	import type { ImpostorPhaseViews } from '@partydita/protocol';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
-	import { namesList } from '../words';
 
 	let {
 		view,

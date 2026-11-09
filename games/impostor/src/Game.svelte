@@ -90,7 +90,9 @@
 		},
 		seatOf: (id) => screen.seats.get(id),
 		nameOf: (id) =>
-			id === AUDIENCE_SEAT ? t('name.audience') : (screen.seats.get(id)?.name ?? t('name.gone')),
+			id === AUDIENCE_SEAT
+				? kit('scoreboard.audience')
+				: (screen.seats.get(id)?.name ?? kit('scoreboard.gone')),
 		labelOf: (id) =>
 			nameOf(kit, play.nameOf(id), {
 				you: id === screen.you,

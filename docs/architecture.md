@@ -490,7 +490,7 @@ The Impostor is a game module (§ 3.2): the server runs it, and its lobby and it
 
   Only what changed since the screen before plays: a screen that comes mid-phase, as the first after joining a game that runs, plays nothing, and the same phase coming back as the room opens again plays nothing either. A phase that moved on while the room was opening again plays its own sound, once [M: headless Chromium, with the room faked in the page, § 7.7].
 - **Touch, mouse, keyboard and controller:** every control is a button or the field, nothing hangs on hover, and the d-pad reaches each one in the lobby and in every phase, A presses it, and B closes the game's own layers and the lobby's rules [M: headless Chromium, with a controller simulated, every control of the host's lobby with its advanced options open and of each phase reached from the first].
-- **Its weight:** a chunk of its own, about 26.6 KB brotli and 2 KB of style, its lobby, its icons and game-kit's pieces included, loaded where it's launched from or as a game starts, and its nine sounds, 50 KB, which MP3 keeps from compressing further, fetched as it mounts. Only its name loads with the entry [M: `npm run check:size`].
+- **Its weight:** a chunk of its own, about 36.3 KB brotli and 5.7 KB of style, its lobby, its icons and game-kit's pieces included, loaded where it's launched from or as a game starts, and its nine sounds, 44 KB, which MP3 keeps from compressing further, fetched as it mounts. Only its name loads with the entry [M: `npm run check:size`].
 
 ### 3.10 Avatars and portraits (`packages/ui/src/avatar/`, `apps/client/src/portraits.ts`)
 
