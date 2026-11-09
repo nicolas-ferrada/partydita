@@ -2,11 +2,39 @@
 // strip's shot of it, all placed from the plaza's layout.
 import type { Seat } from './avatars/crowd';
 import { facing } from './blend';
-import { IMPOSTOR, TRIVIA, TUTTI, TWENTY_ONE, type Spot } from './layout';
+import {
+	CHIP,
+	IMPOSTOR,
+	IMPOSTOR_POST,
+	TRIVIA,
+	TRIVIA_BUTTON,
+	TUTTI,
+	TUTTI_A,
+	TUTTI_BOWL,
+	TUTTI_HOURGLASS,
+	TUTTI_MELON,
+	TUTTI_N,
+	TUTTI_TILE,
+	TWENTY_ONE,
+	TWENTY_ONE_CHIPS,
+	type Spot,
+} from './layout';
 import type { Obstacle } from './nav/grid';
 import type { Point, Shot } from './shot';
 
 export type TableId = 'impostor' | 'tutti' | 'trivia' | 'twentyOne';
+
+/**
+ * Something standing at a table that may come between the camera and a face, as a box from the
+ * ground up to `high`, `hx` by `hz` metres to each side of (x, z), around it whole.
+ */
+export interface Blocker {
+	readonly x: number;
+	readonly z: number;
+	readonly hx: number;
+	readonly hz: number;
+	readonly high: number;
+}
 
 export interface Table {
 	readonly id: TableId;
@@ -22,6 +50,11 @@ export interface Table {
 	readonly seats: readonly Seat[];
 	/** Those of its seats behind the others, on benches of their own (props/backRows.ts). */
 	readonly backRow: readonly Seat[];
+	/**
+	 * What stands at it besides those seated, as its props draw it, which the close-up keeps off the
+	 * face of whom it's on: its top and what stands on it, and anything tall beside it.
+	 */
+	readonly blockers: readonly Blocker[];
 	/** The strip's shot of it, framed for a strip of STRIP_ASPECT (camera/strip.ts). */
 	readonly strip: Shot;
 }
@@ -124,6 +157,28 @@ function bench(at: Spot, dz: number, spacing: number, count: number, height: num
 	}));
 }
 
+/** A blocker `hx` by `hz` metres to each side of `at`, `high` metres high. */
+const blocker = (at: Spot, hx: number, hz: number, high: number): Blocker => ({
+	x: at.x,
+	z: at.z,
+	hx,
+	hz,
+	high,
+});
+
+/**
+ * Blockers around a round or oval top `rx` by `rz` metres around `at`, `high` metres high: three
+ * boxes, one long each way and one square, which take it in whole and little round it, where one
+ * box would put its corners under the faces of those seated round it.
+ */
+const round = (at: Spot, rx: number, rz: number, high: number): Blocker[] => [
+	blocker(at, rx, 0.55 * rz, high),
+	blocker(at, 0.55 * rx, rz, high),
+	blocker(at, 0.84 * rx, 0.84 * rz, high),
+];
+
+const post = (IMPOSTOR_POST.deg * Math.PI) / 180;
+
 /** How high the picnic table's back bench holds those on it, in metres (props/tutti.ts). */
 const TUTTI_BENCH = 0.3;
 
@@ -157,6 +212,19 @@ export const TABLES: readonly Table[] = [
 			arc(IMPOSTOR, 1.75, 1.75, 199.5, 33, 6),
 			backArc(IMPOSTOR, 2.6, 2.6, 199.5, [21, 42, 63]),
 		),
+		// The round table, the mask and the envelopes on it, and the lamp's post.
+		blockers: [
+			...round(IMPOSTOR, 0.93, 0.93, 0.55),
+			blocker(
+				{
+					x: IMPOSTOR.x + Math.cos(post) * IMPOSTOR_POST.r,
+					z: IMPOSTOR.z + Math.sin(post) * IMPOSTOR_POST.r,
+				},
+				0.08,
+				0.08,
+				2.55,
+			),
+		],
 		strip: stripShot(20, { x: IMPOSTOR.x - 0.5, y: 0.8, z: IMPOSTOR.z }),
 	},
 	{
@@ -184,6 +252,17 @@ export const TABLES: readonly Table[] = [
 				BACK_ROW,
 			),
 		]),
+		// The picnic, the letter tiles, the fruit bowl and the melon on it, the big tile leaning
+		// before it, and the hourglass.
+		blockers: [
+			blocker(TUTTI, 1.7, 0.45, 0.5),
+			blocker(TUTTI_A, 0.26, 0.08, 1.04),
+			blocker(TUTTI_N, 0.26, 0.09, 1.04),
+			blocker(TUTTI_BOWL, 0.3, 0.3, 0.97),
+			blocker(TUTTI_MELON, 0.23, 0.06, 0.94),
+			blocker(TUTTI_TILE, 0.33, 0.2, 0.7),
+			blocker(TUTTI_HOURGLASS, 0.4, 0.4, 1.18),
+		],
 		strip: stripShot(90, { x: TUTTI.x, y: 0.8, z: TUTTI.z - 0.9 }, 26),
 	},
 	{
@@ -193,6 +272,8 @@ export const TABLES: readonly Table[] = [
 		// Six behind the podium and six on benches behind them, clear of the stage, and the camera
 		// from the front right.
 		...rows(arc(TRIVIA, 1.55, 1.55, 245, 33, 6), backArc(TRIVIA, 2.4, 2.4, 245, [24, 56, 78])),
+		// The podium and its button.
+		blockers: [blocker(TRIVIA, 0.61, 0.36, 0.51), blocker(TRIVIA_BUTTON, 0.22, 0.22, 0.74)],
 		strip: stripShot(65, { x: TRIVIA.x - 0.3, y: 0.8, z: TRIVIA.z - 0.4 }),
 	},
 	{
@@ -205,6 +286,13 @@ export const TABLES: readonly Table[] = [
 			arc(TWENTY_ONE, 2.0, 1.45, 270, 29, 6),
 			backArc(TWENTY_ONE, 2.85, 2.35, 270, [20, 40, 68]),
 		),
+		// The card table, the cards on it and the chips stacked on it.
+		blockers: [
+			...round(TWENTY_ONE, 1.32, 0.82, 0.51),
+			...TWENTY_ONE_CHIPS.map(({ at, count }) =>
+				blocker(at, CHIP.radius, CHIP.radius, 0.5 + count * CHIP.step),
+			),
+		],
 		strip: stripShot(90, { x: TWENTY_ONE.x, y: 0.8, z: TWENTY_ONE.z - 0.4 }),
 	},
 ];

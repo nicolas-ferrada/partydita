@@ -1,13 +1,13 @@
 // The close-up of one avatar at a table, for the end-of-round moment: the camera moved in on them
 // from the strip's side of the table, turned around them and raised over those before them as
-// little as keeps everyone seated nearer the camera off their face, framing them whole, their name
-// over them included, in the upper part of the screen, so that what the page says over the
-// moment's lower part covers none of them.
+// little as keeps everyone seated nearer the camera, and what stands at the table, off their face,
+// framing them whole, their name over them included, in the upper part of the screen, so that what
+// the page says over the moment's lower part covers none of them.
 import { MathUtils } from 'three';
 import { BODY_PROFILE, BODY_RADIUS, SCALE } from '../avatars/body';
 import { LIFT, type Seat } from '../avatars/crowd';
 import type { Point } from '../shot';
-import type { Table } from '../tables';
+import type { Blocker, Table } from '../tables';
 import type { View } from './director';
 
 /** The vertical field of view, in degrees: no wider than the plaza's views, so nothing bends. */
@@ -35,14 +35,16 @@ const MAX_EL = 40;
 const MAX_TURN = 90;
 
 /**
- * Their face's points, which nobody seated before them may cover: their eyes and their mouth, as
- * how far across from their middle, how high over their feet and how far forward, in metres, about
- * where the avatar's parts draw them.
+ * Their face's points, which nobody seated before them may cover: the middle of each eye, and the
+ * corners and the foot of their mouth, as how far across from their middle, how high over their
+ * feet and how far forward, in metres, about where the avatar's parts draw them.
  */
 const FACE: readonly (readonly [number, number, number])[] = [
 	[-0.15, 0.56, 0.35],
 	[0.15, 0.56, 0.35],
-	[0, 0.41, 0.39],
+	[-0.085, 0.4, 0.39],
+	[0.085, 0.4, 0.39],
+	[0, 0.34, 0.39],
 ];
 
 /**
@@ -62,6 +64,12 @@ const OUTLINE: readonly { readonly low: number; readonly high: number; readonly 
 
 /** How far clear of their face what anyone before them takes up keeps, at the least, in metres. */
 const GRAZE = 0.03;
+
+/**
+ * How far over what stands at the table the line to their face keeps, at the least, in metres: their
+ * breath and the way they lean move their face a little.
+ */
+const OVER = 0.05;
 
 /** How far the camera stands from where it aims, in metres, on a screen of `aspect`. */
 const distance = (aspect: number): number =>
@@ -93,15 +101,46 @@ function nearestTo(
 }
 
 /**
- * Whether anyone seated in `seats` covers the face of whoever stands at `at`, `height` high and
- * turned to the camera, as the camera looks at them from `az` and `el` degrees, as near or as far
- * as it stands on any screen: whether the line from the camera to any point of their face goes
- * through what any of them takes up.
+ * Whether the line from `from` to `to` on the ground, between `start` and `end` of the way along
+ * it, crosses `box`, as wide again as `margin` to each side.
+ */
+function crosses(
+	box: Blocker,
+	margin: number,
+	from: Point,
+	to: Point,
+	start: number,
+	end: number,
+): boolean {
+	let low = start;
+	let high = end;
+	for (const [p, d, lo, hi] of [
+		[from.x, to.x - from.x, box.x - box.hx - margin, box.x + box.hx + margin],
+		[from.z, to.z - from.z, box.z - box.hz - margin, box.z + box.hz + margin],
+	] as const) {
+		if (d === 0) {
+			if (p < lo || p > hi) return false;
+			continue;
+		}
+		const a = (lo - p) / d;
+		const b = (hi - p) / d;
+		low = Math.max(low, Math.min(a, b));
+		high = Math.min(high, Math.max(a, b));
+	}
+	return low < high;
+}
+
+/**
+ * Whether anyone seated in `seats`, or any of `blockers`, covers the face of whoever stands at
+ * `at`, `height` high and turned to the camera, as the camera looks at them from `az` and `el`
+ * degrees, as near or as far as it stands on any screen: whether the line from the camera to any
+ * point of their face goes through what any of them takes up.
  */
 function faceCovered(
 	at: Point,
 	height: number,
 	seats: readonly Seat[],
+	blockers: readonly Blocker[],
 	az: number,
 	el: number,
 ): boolean {
@@ -123,15 +162,21 @@ function faceCovered(
 			};
 			// How far along the line from the camera down to the face it is at a height.
 			const along = (y: number): number => (y - camera.y) / (face.y - camera.y);
-			return seats.some((seat) =>
-				OUTLINE.some(({ low, high, radius }) => {
-					// The part of the line within the slab's heights, short of the face: past it, the
-					// slab would be behind the face.
-					const from = Math.max(0, along(seat.height + high));
-					const to = Math.min(1, along(seat.height + low));
-					if (from >= to) return false;
-					return nearestTo(seat, camera, face, from, to) < radius + GRAZE;
-				}),
+			const blocked = blockers.some((box) =>
+				crosses(box, GRAZE, camera, face, Math.max(0, along(box.high + OVER)), 1),
+			);
+			return (
+				blocked ||
+				seats.some((seat) =>
+					OUTLINE.some(({ low, high, radius }) => {
+						// The part of the line within the slab's heights, short of the face: past it, the
+						// slab would be behind the face.
+						const from = Math.max(0, along(seat.height + high));
+						const to = Math.min(1, along(seat.height + low));
+						if (from >= to) return false;
+						return nearestTo(seat, camera, face, from, to) < radius + GRAZE;
+					}),
+				)
 			);
 		});
 	});
@@ -140,10 +185,11 @@ function faceCovered(
 /**
  * Where the camera looks at whoever is at `at` from, in degrees around and above them: from the
  * strip's side of `table`, turned around them and raised over those before them as little as keeps
- * everyone in its other seats, taken or not, as anyone may sit down meanwhile, off their face, or
- * where nothing does, from as high as it goes: the least turn and rise together, a degree of either
- * counting as much, so that it stays about as low as their eyes where a little turn does, and rises
- * over a row before them rather than swing far round.
+ * everyone in its other seats, taken or not, as anyone may sit down meanwhile, and what stands at
+ * the table (`Table.blockers`), off their face, or where nothing does, from as high as it goes: the
+ * least turn and rise together, a degree of either counting as much, so that it stays about as low
+ * as their eyes where a little turn does, and rises over a row before them, or what stands on the
+ * table, rather than swing far round.
  */
 function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly el: number } {
 	const seat = table.seats.find((s) => Math.hypot(s.x - at.x, s.z - at.z) <= BODY_RADIUS);
@@ -157,7 +203,7 @@ function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly
 			for (const az of turn === 0
 				? [table.strip.az]
 				: [table.strip.az - turn, table.strip.az + turn])
-				if (!faceCovered(at, height, others, az, el)) return { az, el };
+				if (!faceCovered(at, height, others, table.blockers, az, el)) return { az, el };
 		}
 	}
 	return { az: table.strip.az, el: MAX_EL };

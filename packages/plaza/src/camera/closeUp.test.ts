@@ -48,11 +48,11 @@ function pixelsOf(shot: Shot, width: number, height: number) {
 }
 
 /**
- * Where the face of whoever stands at `at`, on the ground with how high they're lifted, shows, as
- * they turn to the camera: their eyes and their mouth, where the avatar's parts draw them.
+ * Where the face of whoever stands at `at`, on the ground with how high they're lifted, is, as they
+ * turn to the camera framed by `shot`: the middle of each eye, and the corners and the foot of their
+ * mouth, where the avatar's parts draw them.
  */
-function facePoints(shot: Shot, width: number, height: number, at: Point): Pixel[] {
-	const toPixels = pixelsOf(shot, width, height);
+function faceAt(shot: Shot, at: Point): Point[] {
 	const camera = cameraPosition(shot);
 	const length = Math.hypot(camera.x - at.x, camera.z - at.z);
 	const ahead = { x: (camera.x - at.x) / length, z: (camera.z - at.z) / length };
@@ -61,15 +61,21 @@ function facePoints(shot: Shot, width: number, height: number, at: Point): Pixel
 		[
 			[-0.115, 0.43, 0.27],
 			[0.115, 0.43, 0.27],
-			[0, 0.31, 0.3],
+			[-0.065, 0.31, 0.3],
+			[0.065, 0.31, 0.3],
+			[0, 0.26, 0.3],
 		] as const
-	).map(([across, up, forward]) =>
-		toPixels(
-			at.x + (side.x * across + ahead.x * forward) * SCALE,
-			at.y + up * SCALE,
-			at.z + (side.z * across + ahead.z * forward) * SCALE,
-		),
-	);
+	).map(([across, up, forward]) => ({
+		x: at.x + (side.x * across + ahead.x * forward) * SCALE,
+		y: at.y + up * SCALE,
+		z: at.z + (side.z * across + ahead.z * forward) * SCALE,
+	}));
+}
+
+/** Where their face shows on a screen `width` × `height` CSS pixels framed by `shot`. */
+function facePoints(shot: Shot, width: number, height: number, at: Point): Pixel[] {
+	const toPixels = pixelsOf(shot, width, height);
+	return faceAt(shot, at).map(({ x, y, z }) => toPixels(x, y, z));
 }
 
 /** The convex outline of `points`, counterclockwise on the screen. */
@@ -157,7 +163,7 @@ describe('closeUpView', () => {
 		['a 16:10 PC', 1440, 900],
 		['a 16:9 PC', 1920, 1080],
 	] as const)(
-		'shows the face of whom it is about with nobody seated before them over it, at every seat of every table, full, on %s',
+		'shows the face of whom it is about with nobody seated before them over it, nor anything standing at the table, at every seat of every table, full, on %s',
 		(_, width, height) => {
 			const covered: string[] = [];
 			for (const table of TABLES) {
@@ -178,6 +184,27 @@ describe('closeUpView', () => {
 						);
 						if (hiding.length) covered.push(`${table.id}, seat ${s}, by seat ${o}`);
 					});
+					// Nor what stands at the table: its top, what stands on it, a post. Every centimetre of
+					// the line from the camera to each point of their face stays out of each.
+					for (const point of faceAt(shot, at)) {
+						const steps = Math.ceil(
+							Math.hypot(point.x - camera.x, point.y - camera.y, point.z - camera.z) * 100,
+						);
+						for (let k = 0; k < steps; k++) {
+							const t = k / steps;
+							const x = camera.x + (point.x - camera.x) * t;
+							const y = camera.y + (point.y - camera.y) * t;
+							const z = camera.z + (point.z - camera.z) * t;
+							const b = table.blockers.findIndex(
+								(box) =>
+									y < box.high && Math.abs(x - box.x) < box.hx && Math.abs(z - box.z) < box.hz,
+							);
+							if (b >= 0) {
+								covered.push(`${table.id}, seat ${s}, by what stands at it, ${b}`);
+								break;
+							}
+						}
+					}
 				});
 			}
 			expect(covered).toEqual([]);

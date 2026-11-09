@@ -13,9 +13,30 @@ export const TUTTI: Spot = { x: -5.6, z: 3.0 };
 export const TRIVIA: Spot = { x: 0.7, z: -3.1 };
 export const TWENTY_ONE: Spot = { x: 2.1, z: 2.8 };
 
+/** What stands on Tutti Frutti's picnic: the letter tiles A and Ñ, the fruit bowl and the melon. */
+export const TUTTI_A: Spot = { x: TUTTI.x - 0.95, z: TUTTI.z - 0.04 };
+export const TUTTI_N: Spot = { x: TUTTI.x - 0.38, z: TUTTI.z - 0.1 };
+export const TUTTI_BOWL: Spot = { x: TUTTI.x + 0.35, z: TUTTI.z + 0.02 };
+export const TUTTI_MELON: Spot = { x: TUTTI.x + 0.98, z: TUTTI.z + 0.12 };
+
 /** Tutti Frutti's hourglass, beside its picnic, and the big letter tile leaning before it. */
 export const TUTTI_HOURGLASS: Spot = { x: TUTTI.x + 3.1, z: TUTTI.z + 0.9 };
 export const TUTTI_TILE: Spot = { x: TUTTI.x - 0.6, z: TUTTI.z + 1.35 };
+
+/** The big red button on Trivia's podium. */
+export const TRIVIA_BUTTON: Spot = { x: TRIVIA.x + 0.26, z: TRIVIA.z + 0.04 };
+
+/** The stacks of chips on 21's table: where each stands, and how many chips it holds. */
+export const TWENTY_ONE_CHIPS: readonly { readonly at: Spot; readonly count: number }[] = [
+	{ at: { x: TWENTY_ONE.x, z: TWENTY_ONE.z - 0.05 }, count: 5 },
+	{ at: { x: TWENTY_ONE.x + 0.25, z: TWENTY_ONE.z + 0.08 }, count: 4 },
+	{ at: { x: TWENTY_ONE.x - 0.1, z: TWENTY_ONE.z + 0.25 }, count: 3 },
+	{ at: { x: TWENTY_ONE.x + 0.55, z: TWENTY_ONE.z - 0.05 }, count: 6 },
+	{ at: { x: TWENTY_ONE.x + 0.35, z: TWENTY_ONE.z + 0.3 }, count: 2 },
+];
+
+/** A chip's radius, and how high each in a stack stands over the one under it, in metres. */
+export const CHIP = { radius: 0.085, step: 0.034 } as const;
 
 /** Trivia's neon question-mark sign, behind its back row, by the stage. */
 export const TRIVIA_SIGN: Spot = { x: TRIVIA.x + 1.5, z: TRIVIA.z - 2.6 };
