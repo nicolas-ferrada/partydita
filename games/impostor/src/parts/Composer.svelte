@@ -145,9 +145,7 @@
 	}
 
 	/* With the phone's keyboard open over the page's foot, it sits right above the keyboard, as wide
-	   as the screen, whatever the game shows behind it. Turned sideways, the keyboard leaves little
-	   height under the strip, so what it answers goes beside the field, on one line, where the screen
-	   is wide enough. */
+	   as the screen, whatever the game shows behind it, the field and "Send" on one line. */
 	.composer:global([data-keyboard]) {
 		position: fixed;
 		z-index: 1;
@@ -173,6 +171,13 @@
 	.composer:global([data-keyboard]) .row {
 		flex: 1 1 260px;
 		margin: 0;
+	}
+
+	/* Cramped, as on a phone turned sideways, with the strip and the header out of the way, what it
+	   answers shows too, beside the field where the screen is wide enough, or over it. */
+	.composer:global([data-cramped]) .prompt {
+		display: block;
+		flex: 0 1 auto;
 	}
 
 	.composer:global([data-keyboard]) .said {
