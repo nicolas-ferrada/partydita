@@ -208,6 +208,18 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Keeping the strip and compacting the game:** each game's screen would part from the production client's on phones, against "The games play as they do in the production client", and at 360×640 no compaction leaves the game enough.
   - **The band with the buttons in their own row under it:** that row takes 60 px, and 112 where its words wrap on a phone 360 px wide, which would leave the band 77 px at most at 390×844, and nothing at 360×640.
 
+## 2026-11-09 · Every table seats twelve, in two rows [D]
+
+- **Decision:** each of the plaza's four tables seats twelve, as many as a game seats, in two rows on the side the strip shows: the six nearest the table where they sat before, and six behind them, staggered between them, on benches of their own a little higher, so that their faces show over the heads before them. The strip's shapes frame both rows from the seats as before, and the strip along the top is framed tall enough for them on a phone turned sideways or a narrow window.
+  - **The close-up** of someone in the back row looks over the row before them, rising up to 40° rather than turning far round them, and while it's in close, only their name shows.
+  - **The plaza** moves a little to make room: the Words table's picnic is a little longer, Trivia's podium stands 1.2 m further from the stage, with its sign behind its back row, and the hourglass, the Impostor's lamp post, a street lamp and two park benches move aside.
+- **Why:** parties of 7 to 12 are common in a night of games, and those past a table's seats stood by it in a crowd that hid who did what, on the strip of a phone most of all. Two rows keep the group as wide as six seats around a table, so the strip on a phone shows them as big as it did. Every face shows, and each row's names stand apart from the other's.
+- **Alternatives:**
+  - **One arc of twelve around each table:** past the table's sides, the seats face away from the strip, and an arc wide enough to keep them facing it puts them metres from the table.
+  - **A strip that frames the crowd standing by the table:** those standing hide each other, and nobody sits as at a table.
+  - **Stools under the back row:** empty, they scatter the plaza with small mushrooms; a row's benches read as one piece of furniture.
+- **What it costs:** framed for every seat, taken or not, the band and the view beside a game show a party of six smaller than with six seats: 30 to 35 px a metre on the band, where six seats showed at 41 to 55, and 48 at 1440×900 beside the game, where they showed at 58.
+
 ## Open
 
 - **The final license,** when the repo opens.
