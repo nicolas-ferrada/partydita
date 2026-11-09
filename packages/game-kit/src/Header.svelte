@@ -25,9 +25,11 @@
 		kit: KitTranslate;
 		/**
 		 * The phase's title: its words, or what the game draws in their place, as whose turn it is,
-		 * with their portrait.
+		 * with their portrait. Null for none, as for a game played as a round whose title is its
+		 * count: the aside then keeps to the row's end, and with neither, the row goes. An empty one
+		 * keeps its place, as while the game can't read its view.
 		 */
-		title: string | Snippet;
+		title: string | Snippet | null;
 		/** At the end of its row: its words, as the round, or what the game draws, as a category's chip. */
 		aside?: string | Snippet;
 		/** When the phase closes, on the server's clock, or null. */
@@ -51,16 +53,20 @@
 		<div class="lead">{@render lead()}</div>
 	{/if}
 	<div class="main">
-		<div class={{ top: true, middle: typeof aside === 'function' }}>
-			<h2 class="title">
-				{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
-			</h2>
-			{#if typeof aside === 'function'}
-				<div class="drawn">{@render aside()}</div>
-			{:else if aside}
-				<span class="aside">{aside}</span>
-			{/if}
-		</div>
+		{#if title !== null || aside}
+			<div class={{ top: true, middle: typeof aside === 'function' }}>
+				{#if title !== null}
+					<h2 class="title">
+						{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
+					</h2>
+				{/if}
+				{#if typeof aside === 'function'}
+					<div class="drawn">{@render aside()}</div>
+				{:else if aside}
+					<span class="aside">{aside}</span>
+				{/if}
+			</div>
+		{/if}
 		{#if detail}
 			<div class="detail">{@render detail()}</div>
 		{/if}
@@ -95,8 +101,10 @@
 		min-width: 0;
 	}
 
+	/* Without a title, the aside keeps to the row's end. */
 	.top {
 		display: flex;
+		justify-content: flex-end;
 		align-items: baseline;
 		gap: 8px;
 	}
@@ -134,7 +142,8 @@
 		min-width: 0;
 	}
 
-	/* The row wraps rather than squeeze the points: the controls that don't fit go to a second line. */
+	/* The row wraps rather than squeeze the points: the controls that don't fit go to a second line.
+	   Alone in the header, it starts at its top. */
 	.tools {
 		display: flex;
 		flex-wrap: wrap;
@@ -142,6 +151,10 @@
 		gap: 0 4px;
 		margin-top: 4px;
 		min-height: 40px;
+	}
+
+	.tools:first-child {
+		margin-top: 0;
 	}
 
 	/* The points keep their whole width; only a row narrower than the chip itself clips them. */

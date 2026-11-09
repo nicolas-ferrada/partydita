@@ -381,8 +381,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 21 on the deal is celebrated only as news:** its words, its confetti and its sound play once a hand, within 3 seconds of the deal on the server's clock, as the production client's do; a screen that comes later in the hand, as a reconnection, shows the 21 without them.
   - **The hands the lobby offers,** 5, 10 and 15, are the presets' own, which the API documents, taken from them rather than typed again; the time to decide offers every value the API takes.
   - **Cards fly in only for a hand this screen saw dealt,** and the game's first hand where it started on this screen. A screen that comes in mid-hand, as a reconnection, shows them in place, as the production client's own rule for motion says: its cards flew in again on every mount.
-  - **The playing card stays in the game,** not in game-kit: 21 is the only game with cards.
-  - **Its tile at the table's choice** is the founder's concept's, an ace and a king with chips, on coral: the concept drew it in a warm red the palette has none of, and coral is the palette's nearest.
+  - **The playing card stays in the game,** not in game-kit: 21 is the only game with cards. Its hearts and diamonds are the plaza's red, rather than the production client's own, a shade darker, so that the game has one red, its tile's.
+  - **Its tile at the table's choice** is the founder's concept's, an ace and a king with chips, on the plaza's red, as the concept draws it. Game-kit's palette gains that red for the tile and the cards: the production client's has none.
 - **Why:** the games play as they do in the production client (2026-11-08). The server decides every outcome and number (`AGENTS.md`, rules 1 and 2), and the API documents the card values and the pause before the hands turn for its clients to follow. Every action has to be within reach of a controller (rule 14).
 - **Rejected alternatives:**
   - **The server sending each hand's value and the moment the hands turn,** in its views: a change on the server for what the API already documents for clients to mirror.
@@ -391,6 +391,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A timer never urgent outside the hand,** as Trivia's and Dilemma's: the production client's 21 turns it urgent in every phase.
   - **Cards flying in on every mount,** as the production client's: a reconnection dealt the hand again.
   - **Keys, as H and S, or 1 and 2:** the production client has none, and its two buttons already answer every input.
+  - **The tile on coral,** the palette's nearest to the concept's red without one: it was Hidden Word's color too, the two tiles one over the other on a phone held upright.
+  - **The production client's own red for the hearts and diamonds:** two reds a shade apart, on the tile and on the cards.
 
 ## 2026-11-09 · How the awards' port meets the production client [D]
 
@@ -417,6 +419,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Next" and "Back to the lobby" for a host who only watches,** as the production client showed them: the room refuses them, and the refusal would say something went wrong.
   - **An unknown award's or game's raw id on screen,** as the production client showed it.
 
+## 2026-11-09 · Every game plays as a round of the Zapping as in the production client [D]
+
+- **Decision:** each of the seven games the Zapping's wheel can land on plays a round as the production client's: as on its own, under the match's banner. Where the new client had to say how:
+  - **Its line on the wheel** is the production client's own, in English and Spanish, in the game's folder beside its name and its card (`wheelLine/`), which the registry carries without loading the game. 21's is its duel's line, the rules it plays. Some lines name a round's short hand, "One question", "Three tough calls", "One hand" and "One round, 4 categories", which the API's contract documents for a Zapping round, so a line changes when its short hand does.
+  - **In a round, the header shows neither the game's count of rounds nor the player's points,** and so no sheet of everyone's: the match's banner holds them. Where the title is the count, as Trivia's question, Dilemma's dilemma and 21's hand, the header has no title at all, as the production client's, and the category's chip keeps to the row's end; Dilemma's tight header in one row loses its title too. game-kit's header takes a title of none for it, which drops the title's row when nothing else is in it.
+  - **Everything else shows as on its own,** the timer, the rules' "?", the category, the letter, and the host's "End game", which ends the whole match.
+  - **The line as the game starts** follows the round's snapshot, which never says it started, so a game reads nothing more for it.
+  - **On its own,** every game's header is as it was: a game reads the round from its snapshot, false or left out on its own.
+- **Why:** the games play as they do in the production client (2026-11-08). In a round, "Round 1/1" and the game's own points say nothing, and the wheel has already said the game's line.
+- **Rejected alternatives:**
+  - **The line in the name's folder:** a file that holds the name and the line has two jobs, and a folder named `wheel` would sit beside Tutti Frutti's own wheel, its category draw.
+  - **A start line hidden by the round as well:** two sources for one rule, when the round's snapshot already says the game didn't start on its own.
+  - **An empty title kept in a round:** an empty heading a screen reader may announce, and a row with nothing in it over 21's points.
+  - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
+- **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
 ## Open
 

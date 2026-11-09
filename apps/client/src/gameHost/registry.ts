@@ -8,6 +8,7 @@ import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
+import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
 import type {
 	GameContext,
 	GameModule,
@@ -19,17 +20,23 @@ import type {
 import type { GameCard } from '@partydita/game-kit/card';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
+import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
 import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
+import { wheelLine as impostorWheel } from '@partydita/impostor/wheelLine';
 import { GAME_IDS, openAwards, readGameId, type Action, type GameId } from '@partydita/protocol';
 import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
+import { wheelLine as quizWheel } from '@partydita/quiz/wheelLine';
 import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
+import { wheelLine as rateWheel } from '@partydita/rate/wheelLine';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { wheelLine as tuttiFruttiWheel } from '@partydita/tutti_frutti/wheelLine';
 import { card as twentyOneCard } from '@partydita/twenty_one/card';
 import { name as twentyOneName } from '@partydita/twenty_one/name';
+import { wheelLine as twentyOneWheel } from '@partydita/twenty_one/wheelLine';
 
 /**
  * A game's module that the host mounts with a game's context alone. Its `mount` is typed as a
@@ -110,42 +117,49 @@ export const GAMES: GameRegistry = {
 	impostor: {
 		name: impostorName,
 		card: impostorCard,
+		wheel: impostorWheel,
 		load: async () => (await import('@partydita/impostor')).default,
 		available: true,
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
 		card: tuttiFruttiCard,
+		wheel: tuttiFruttiWheel,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
 		available: true,
 	},
 	rate: {
 		name: rateName,
 		card: rateCard,
+		wheel: rateWheel,
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 	},
 	dilemma: {
 		name: dilemmaName,
 		card: dilemmaCard,
+		wheel: dilemmaWheel,
 		load: async () => (await import('@partydita/dilemma')).default,
 		available: true,
 	},
 	hidden_word: {
 		name: hiddenWordName,
 		card: hiddenWordCard,
+		wheel: hiddenWordWheel,
 		load: async () => (await import('@partydita/hidden_word')).default,
 		available: true,
 	},
 	quiz: {
 		name: quizName,
 		card: quizCard,
+		wheel: quizWheel,
 		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
 	},
 	twenty_one: {
 		name: twentyOneName,
 		card: twentyOneCard,
+		wheel: twentyOneWheel,
 		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
 	},

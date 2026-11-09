@@ -15,6 +15,11 @@ export const PALETTE = {
 	mint: '#06D6A0',
 	/** The player's wrong answer. */
 	coral: '#FF6B6B',
+	/**
+	 * The plaza's red, which the production client's palette has none of: 21's tile, as its concept
+	 * draws it, a playing card's hearts and diamonds, and a scene's cherries.
+	 */
+	red: '#F23A4E',
 	sky: '#4CC9F0',
 	lilac: '#B388FF',
 	orange: '#FF9F5B',
