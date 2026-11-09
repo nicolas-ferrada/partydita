@@ -321,6 +321,8 @@ export const es: Messages = {
 	'kit.more': 'Más',
 	'kit.start': 'Empezar',
 	'kit.waitHost': 'Esperando a que {name} empiece',
+	'kit.unanswered': 'La sala no respondió, así que puede que no se haya hecho.',
+	'kit.retry': 'Intentar de nuevo',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 

@@ -112,8 +112,6 @@ export const es: GameTranslation<typeof en> = {
 	'refused.watching': 'Estás mirando esta ronda.',
 	'refused.noGame': 'El juego terminó.',
 	'refused.unexpected': 'Algo salió mal.',
-	unanswered: 'La sala no respondió, así que puede que no se haya hecho.',
-	retry: 'Intentar de nuevo',
 
 	'lobby.wordsFrom': 'Palabras de',
 	'lobby.gamer': 'Categorías gamer',

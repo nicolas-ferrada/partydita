@@ -389,6 +389,9 @@ export const en = {
 	'kit.more': 'More',
 	'kit.start': 'Start',
 	'kit.waitHost': 'Waiting for {name} to start',
+	// A game's action the room never answered, which may or may not have gone through.
+	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
+	'kit.retry': 'Try again',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

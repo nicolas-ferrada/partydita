@@ -8,7 +8,9 @@
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
 	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows.
 	import {
+		ActionNote,
 		categoryIcon,
+		createAsks,
 		Dialog,
 		Frame,
 		GameButton,
@@ -28,10 +30,9 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
-	import { createAsks, type AskKind } from './asks';
+	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { followMoments, outcomeText } from './moment';
-	import Note from './parts/Note.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -42,6 +43,7 @@
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
 	import { rankedOf } from './ranked';
+	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
@@ -53,7 +55,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks(given.act);
+	const asks = createAsks<AskKind, RefusalText>(given.act, refusalOf);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -188,7 +190,13 @@
 </script>
 
 {#snippet note()}
-	<Note note={asked.current.note} step={screen.step} {play} onretry={asks.retry} />
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(text) => sayRefusal(t, text)}
+		onretry={asks.retry}
+	/>
 {/snippet}
 
 <div class="impostor" out:fade={{ duration: exit() }}>

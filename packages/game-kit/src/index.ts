@@ -9,6 +9,8 @@
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
+export { default as ActionNote } from './ActionNote.svelte';
+export { createAsks, isStale, type AskNote, type Asks, type AsksState } from './asks';
 export { default as BigCountdown } from './BigCountdown.svelte';
 export { default as Card } from './Card.svelte';
 export { CATEGORY_NAMES, categoryIcon, categoryName, type CategoryKey } from './categories';

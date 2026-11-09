@@ -1,3 +1,4 @@
+import { isStale } from '@partydita/game-kit';
 import {
 	ACTION_ERROR_CODES,
 	END_GAME_ERROR_CODES,
@@ -8,11 +9,10 @@ import {
 	IMPOSTOR_HOST_ERROR_CODES,
 	IMPOSTOR_SUSPECT_ERROR_CODES,
 	IMPOSTOR_VOTE_ERROR_CODES,
-	STALE_ERROR_CODES,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { englishOf } from './fixtures';
-import { isStale, refusalOf, sayRefusal } from './refusals';
+import { refusalOf, sayRefusal } from './refusals';
 import { en } from './texts/en';
 
 // Codes none of the game's actions is refused with for a reason the player can act on: the room's
@@ -42,13 +42,6 @@ describe('refusalOf', () => {
 	it('takes a code it doesn’t know, or one of Object’s own names, as unexpected', () => {
 		expect(refusalOf('a_newer_code')).toBe('refused.unexpected');
 		expect(refusalOf('constructor')).toBe('refused.unexpected');
-	});
-});
-
-describe('isStale', () => {
-	it('tells the codes that say an action came too late', () => {
-		for (const code of STALE_ERROR_CODES) expect(isStale(code)).toBe(true);
-		expect(isStale('wrong_phase')).toBe(false);
 	});
 });
 

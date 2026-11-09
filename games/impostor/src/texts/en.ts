@@ -130,9 +130,6 @@ export const en = {
 	'refused.watching': 'You’re watching this round.',
 	'refused.noGame': 'The game is over.',
 	'refused.unexpected': 'Something went wrong.',
-	// An action the room never answered, which may or may not have gone through.
-	unanswered: 'The room didn’t answer, so it may not have gone through.',
-	retry: 'Try again',
 
 	// The lobby: the options outside the pace, and the advanced ones, which the pace sets too.
 	'lobby.wordsFrom': 'Words from',
