@@ -133,13 +133,16 @@ function createHeap(score: Float64Array) {
 
 /**
  * The grid over `bounds` in cells `cell` metres wide. A cell is blocked when its middle lies within
- * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one.
+ * `clearance` of an obstacle, so whatever walks its free cells keeps that far from every one. The
+ * cells under the `open` spots stay free whatever stands near: a seat stands closer to its table
+ * than walking keeps, and its cell's middle can stand closer still, so a walk there ends on it.
  */
 export function createNavGrid(
 	bounds: Bounds,
 	obstacles: readonly Obstacle[],
 	clearance: number,
 	cell: number,
+	open: readonly Point[] = [],
 ): NavGrid {
 	const columns = Math.ceil((bounds.x1 - bounds.x0) / cell);
 	const rows = Math.ceil((bounds.z1 - bounds.z0) / cell);
@@ -154,6 +157,11 @@ export function createNavGrid(
 			if (outside || obstacles.some((o) => covers(o, x, z, clearance)))
 				blocked[j * columns + i] = 1;
 		}
+	}
+	for (const { x, z } of open) {
+		const i = Math.floor((x - bounds.x0) / cell);
+		const j = Math.floor((z - bounds.z0) / cell);
+		if (i >= 0 && j >= 0 && i < columns && j < rows) blocked[j * columns + i] = 0;
 	}
 
 	const column = (x: number): number =>

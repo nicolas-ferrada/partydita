@@ -81,6 +81,18 @@ describe('createNavGrid', () => {
 		expect(grid.isFree(3.025, 5.025)).toBe(true);
 	});
 
+	it('keeps the cell under each of its open spots free, however near an obstacle, and no other', () => {
+		const post: Obstacle = { kind: 'circle', x: 5, z: 5, r: 1 };
+		// Within the clearance, on a cell whose middle is nearer the post still.
+		const seat = { x: 6.45, z: 5.1 };
+		const shut = createNavGrid(BOX, [post], 0.5, CELL);
+		expect(shut.isFree(seat.x, seat.z)).toBe(false);
+		const open = createNavGrid(BOX, [post], 0.5, CELL, [seat]);
+		expect(open.isFree(seat.x, seat.z)).toBe(true);
+		expect(open.isFree(6.45, 4.9)).toBe(false);
+		expect(open.findPath({ x: 9, z: 9 }, seat).at(-1)).toEqual(seat);
+	});
+
 	it('takes nothing outside its bounds as free', () => {
 		const grid = createNavGrid(BOX, [], 0, CELL);
 		expect(grid.isFree(-0.1, 5)).toBe(false);
