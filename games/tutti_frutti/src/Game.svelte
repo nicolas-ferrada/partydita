@@ -37,7 +37,7 @@
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
 	import { rankedOf } from './ranked';
-	import { refusalOf, type RefusalText } from './refusals';
+	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import type { en } from './texts/en';
 
@@ -115,6 +115,16 @@
 	const exit = (): number =>
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
+
+{#snippet note()}
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(text) => sayRefusal(t, text)}
+		onretry={asks.retry}
+	/>
+{/snippet}
 
 {#snippet letterBox()}
 	{#if heading?.letter}
@@ -199,9 +209,16 @@
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'category_write'}
-			<CategoryWrite {screen} {play} />
+			<CategoryWrite
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('category')}
+				said={asked.current.note}
+				{note}
+			/>
 		{:else if game.phase === 'category_draw'}
-			<CategoryDraw />
+			<CategoryDraw view={game.view} {screen} {play} />
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
 			<Writing {screen} {play} />
 		{:else if game.phase === 'review'}
@@ -211,13 +228,9 @@
 		{:else}
 			<GameOver />
 		{/if}
-		<ActionNote
-			{kit}
-			note={asked.current.note}
-			step={screen.step}
-			say={(text) => t(text)}
-			onretry={asks.retry}
-		/>
+		{#if game?.phase !== 'category_write'}
+			{@render note()}
+		{/if}
 	</Frame>
 </div>
 
