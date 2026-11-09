@@ -70,6 +70,16 @@ describe('followNews', () => {
 		).toEqual([NO_NEWS, BEAT, REVEALED]);
 	});
 
+	it('hears nothing as the award shows on a clock a little behind the server’s', () => {
+		expect(
+			heard([
+				[AWARD, SHOWN - 15],
+				[AWARD, SHOWN],
+				[AWARD, SHOWN + 650],
+			]),
+		).toEqual([NO_NEWS, NO_NEWS, BEAT]);
+	});
+
 	it('hears nothing on a screen that comes in after the reveal', () => {
 		expect(
 			heard([

@@ -35,7 +35,8 @@ export function seenOf(
 	if (game.phase !== 'award') return { game, roll: null, live };
 	if (now === null) return null;
 	const { beats, revealed } = drumrollOf(game.view, now);
-	return { game, roll: { beats, revealed }, live };
+	// The first beat is the award showing, never news, even on a clock a little behind the server's.
+	return { game, roll: { beats: Math.max(beats, 1), revealed }, live };
 }
 
 /** What's news on the screen at one moment. */
