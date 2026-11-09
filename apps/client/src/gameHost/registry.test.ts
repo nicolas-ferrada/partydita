@@ -2,10 +2,10 @@ import { LOCALES } from '@partydita/core';
 import type { GameModule } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import {
-	gameAt,
 	gameEntry,
 	gameNameOf,
 	GAMES,
+	gamesAt,
 	type GameEntry,
 	type GameRegistry,
 } from './registry';
@@ -27,11 +27,6 @@ describe('GAMES', () => {
 			}
 		}
 	});
-
-	it('launches each game from a table of its own', () => {
-		const tables = Object.values(GAMES).map((entry) => entry.table);
-		expect(new Set(tables).size).toBe(tables.length);
-	});
 });
 
 describe('the registry', () => {
@@ -42,7 +37,10 @@ describe('the registry', () => {
 		table: 'trivia',
 		available: true,
 	};
-	const registry: GameRegistry = { quiz };
+	const rate: GameEntry = { ...quiz, name: { en: 'Rate it', es: '[es] Rate it' } };
+	const impostor: GameEntry = { ...quiz, table: 'impostor' };
+	// Written out of the lobby's order, which a table's family follows all the same.
+	const registry: GameRegistry = { quiz, impostor, rate };
 
 	it('finds a game the app has by the id the room names it by', () => {
 		expect(gameEntry(registry, 'quiz')).toBe(quiz);
@@ -50,14 +48,21 @@ describe('the registry', () => {
 	});
 
 	it('finds none for a game the app doesn’t have, known or not', () => {
-		for (const id of ['rate', 'a_newer_game', 'constructor']) {
+		for (const id of ['dilemma', 'a_newer_game', 'constructor']) {
 			expect(gameEntry(registry, id), id).toBeUndefined();
 			expect(gameNameOf(registry, id), id).toBeNull();
 		}
 	});
 
-	it('finds the game launched from a table, by its id, and none at a table without one', () => {
-		expect(gameAt(registry, 'trivia')).toEqual({ id: 'quiz', entry: quiz });
-		expect(gameAt(registry, 'tutti')).toBeUndefined();
+	it('finds the family of games a table hosts, by their ids, in the order the lobby lists them', () => {
+		expect(gamesAt(registry, 'trivia')).toEqual([
+			{ id: 'rate', entry: rate },
+			{ id: 'quiz', entry: quiz },
+		]);
+		expect(gamesAt(registry, 'impostor')).toEqual([{ id: 'impostor', entry: impostor }]);
+	});
+
+	it('finds no game at a table whose games this app doesn’t have yet', () => {
+		expect(gamesAt(registry, 'tutti')).toEqual([]);
 	});
 });

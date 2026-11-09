@@ -1,6 +1,6 @@
 // How game-kit's pieces move, as the production client's games do: nothing waits for a movement,
 // every control works from the first frame, and with less motion asked for, nothing moves. Its
-// curves, as CSS writes them and as a tween reads them.
+// curves, as CSS writes them and as a tween reads them, and its shake.
 
 /** The curves, as CSS writes them. */
 export const EASE = {
@@ -25,6 +25,32 @@ export const COUNT_MS = 700;
  */
 export function countAt(from: number, to: number, elapsed: number): number {
 	return Math.round(from + (to - from) * easeOutCubic(elapsed / COUNT_MS));
+}
+
+/** How long a shake takes, in milliseconds. */
+export const SHAKE_MS = 450;
+
+/** How far a shake's first swing goes, in CSS pixels. */
+const SHAKE_PX = 8;
+
+/** How many steps a shake's keyframes take, each shorter than a frame at 60 a second. */
+const SHAKE_STEPS = 36;
+
+/**
+ * Where a shake is, `t` of the way through it, from 0 to 1, in CSS pixels to the right: three
+ * swings each way, the first to the right, dying down as it goes, as the production client's.
+ */
+export function shakeAt(t: number): number {
+	return Math.sin(t * Math.PI * 6) * SHAKE_PX * (1 - t);
+}
+
+/** A shake as keyframes, evenly spaced, for an element's `animate()`: the graphics card moves it. */
+export function shakeFrames(): { readonly transform: string }[] {
+	return Array.from({ length: SHAKE_STEPS + 1 }, (_, step) => {
+		// To the hundredth of a pixel, and never "-0".
+		const x = Math.round(shakeAt(step / SHAKE_STEPS) * 100) / 100 || 0;
+		return { transform: `translateX(${x}px)` };
+	});
 }
 
 /**

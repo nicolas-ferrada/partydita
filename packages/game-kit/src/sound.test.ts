@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { SOUND_FILES, soundsOf, ticker, type GameSound } from './sound';
+import { SOUND_FILES, SOUND_GAINS, soundsOf, ticker, type GameSound } from './sound';
 
 function fakeSound() {
 	const loaded: string[] = [];
 	const played: string[] = [];
+	const gains: (number | undefined)[] = [];
 	const sound: GameSound = {
 		load: (urls) => void loaded.push(...urls),
-		play: (url) => void played.push(url),
+		play: (url, gain) => {
+			played.push(url);
+			gains.push(gain);
+		},
 	};
-	return { sound, loaded, played };
+	return { sound, loaded, played, gains };
 }
 
 describe('the sound effects', () => {
@@ -25,17 +29,35 @@ describe('the sound effects', () => {
 		sounds.play('flip');
 		expect(played).toEqual([SOUND_FILES.flip]);
 	});
+
+	it('plays an effect with its own gain at it, and every other at the page’s volume alone', () => {
+		const { sound, played, gains } = fakeSound();
+		const sounds = soundsOf(sound, ['pop', 'basta', 'lose', 'yourTurn']);
+		sounds.play('pop');
+		sounds.play('basta');
+		expect(played).toEqual([SOUND_FILES.pop, SOUND_FILES.basta]);
+		expect(gains).toEqual([SOUND_GAINS.pop, undefined]);
+		expect(SOUND_GAINS.pop).toBeGreaterThan(0);
+		expect(SOUND_GAINS.pop).toBeLessThan(1);
+	});
 });
 
 describe('ticker', () => {
-	/** The seconds that ticked, given each count in turn and whether the phase waits on the player. */
-	function ticks(counts: readonly (number | null)[], waits: (seconds: number | null) => boolean) {
+	/**
+	 * The seconds that ticked, given each count in turn, whether the phase waits on the player, and
+	 * the seconds under which it turns urgent, where the phase says.
+	 */
+	function ticks(
+		counts: readonly (number | null)[],
+		waits: (seconds: number | null) => boolean,
+		urgentUnder?: number,
+	) {
 		const ticked: (number | null)[] = [];
 		let now: number | null = null;
 		const tick = ticker(() => ticked.push(now));
 		for (const seconds of counts) {
 			now = seconds;
-			tick(seconds, waits(seconds));
+			tick(seconds, waits(seconds), urgentUnder);
 		}
 		return ticked;
 	}
@@ -43,6 +65,11 @@ describe('ticker', () => {
 	it('ticks once for each of the last seconds, from 4 down, and never at 0', () => {
 		const counts = [7, 6, 5, 5, 4, 4, 4, 3, 2, 2, 1, 0, 0];
 		expect(ticks(counts, () => true)).toEqual([4, 3, 2, 1]);
+	});
+
+	it('ticks from where a phase turns urgent, where it does sooner', () => {
+		const counts = [12, 11, 10, 9, 8, 2, 1, 0];
+		expect(ticks(counts, () => true, 10)).toEqual([9, 8, 2, 1]);
 	});
 
 	it('ticks nothing while the phase waits on someone else', () => {

@@ -12,6 +12,7 @@
 		before,
 		after,
 		row,
+		rowHeight = 46,
 	}: {
 		/** Who's ranked, in the order that breaks a tie, as the room's. */
 		ids: readonly string[];
@@ -21,10 +22,9 @@
 		after: Readonly<Record<string, number>>;
 		/** One row, given its id and the points to show while they count. */
 		row: Snippet<[id: string, points: number]>;
+		/** Each row's height, in CSS pixels, as the game's rows are tall: the rows move by it. */
+		rowHeight?: number;
 	} = $props();
-
-	/** Each row's height, in CSS pixels: the rows move by it. */
-	const ROW_PX = 46;
 
 	const still = lessMotion();
 	let settled = $state(still);
@@ -53,9 +53,12 @@
 	});
 </script>
 
-<ol class="ranked" style:height="{ids.length * ROW_PX}px">
+<ol class="ranked" style:height="{ids.length * rowHeight}px">
 	{#each ids as id (id)}
-		<li style:height="{ROW_PX}px" style:transform="translateY({order.indexOf(id) * ROW_PX}px)">
+		<li
+			style:height="{rowHeight}px"
+			style:transform="translateY({order.indexOf(id) * rowHeight}px)"
+		>
 			{@render row(id, countAt(before[id] ?? 0, after[id] ?? 0, elapsed))}
 		</li>
 	{/each}

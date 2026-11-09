@@ -1,9 +1,10 @@
 // The page's sound, which plays the games' effects: one audio context for the page, created on the
 // player's first press, since browsers and Discord's web views start one only from a press, and
 // suspended while the page is hidden. A file is fetched once a game asks for it, from wherever the
-// game names it, and decoded once the context is there. A sound plays now or never: one that can't
-// start at once, as its file is still on its way or the context still starting, is dropped after a
-// moment, so that nothing that waited ever plays late or in a burst. A sound that fails is silence.
+// game names it, and decoded once the context is there. Each plays at the player's volume, times its
+// own gain where the game gives one. A sound plays now or never: one that can't start at once, as
+// its file is still on its way or the context still starting, is dropped after a moment, so that
+// nothing that waited ever plays late or in a burst. A sound that fails is silence.
 import type { GameSound } from '@partydita/game-kit';
 
 /** How long after it's asked for a sound may still start, in milliseconds. */
@@ -138,16 +139,16 @@ export function createPageSound<Buffer>({
 				else void fetched(url).catch(() => files.delete(url));
 			}
 		},
-		play(url) {
+		play(url, gain = 1) {
 			const context = audio;
-			if (!context || !shows() || volume() <= 0) return;
+			if (!context || !shows() || volume() * gain <= 0) return;
 			const asked = now();
 			start(context);
 			Promise.all([decoded(context, url), starting]).then(
 				([buffer]) => {
-					const gain = volume();
-					if (now() - asked > LATE_SOUND_MS || !shows() || gain <= 0) return;
-					if (context.state === 'running') context.start(buffer, gain);
+					const level = volume() * gain;
+					if (now() - asked > LATE_SOUND_MS || !shows() || level <= 0) return;
+					if (context.state === 'running') context.start(buffer, level);
 				},
 				() => {},
 			);

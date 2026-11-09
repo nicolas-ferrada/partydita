@@ -8,7 +8,7 @@ import {
 	number,
 	object,
 	oneOf,
-	ProtocolError,
+	filled,
 	recordOf,
 	string,
 	type Reader,
@@ -252,12 +252,6 @@ const hiddenWordView: Reader<HiddenWordView> = object((view) => ({
 	endReason: view.required('endReason', nullable(oneOf(HIDDEN_WORD_END_REASONS))),
 	options: view.required('options', viewOptions),
 }));
-
-/** A part the phase always has: null there is off-shape. */
-function filled<T>(value: T | null, at: string, expected: string): T {
-	if (value === null) throw new ProtocolError(at, expected);
-	return value;
-}
 
 type PhaseCheck<Phase extends HiddenWordPhase> = (
 	view: HiddenWordView,

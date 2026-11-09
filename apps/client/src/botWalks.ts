@@ -6,7 +6,7 @@ import type { RoomSnapshot } from '@partydita/core';
 import type { Place, SeatRef, Walk } from '@partydita/plaza';
 import { seatPlaces, standPlace } from '@partydita/plaza/seats';
 import { strollAt, walkedTo, walkTime, type StrollStep } from '@partydita/plaza/stroll';
-import { gameAt, type GameRegistry } from './gameHost/registry';
+import { gamesAt, type GameRegistry } from './gameHost/registry';
 import { gameSeat } from './gameHost/seating';
 import { membersOf } from './roomMembers';
 import { sameSeat, seatOf } from './seats';
@@ -53,7 +53,7 @@ export function botSeats(
 	}
 	const { hostId } = room.view;
 	const table = hostId === null ? undefined : seatOf(walkOf(hostId))?.table;
-	if (table === undefined || !gameAt(registry, table)) return seats;
+	if (table === undefined || gamesAt(registry, table).length === 0) return seats;
 	const held = new Set<number>();
 	for (const { id, bot } of members) {
 		const seat = bot ? undefined : seatOf(walkOf(id));
