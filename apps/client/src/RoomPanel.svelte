@@ -7,7 +7,7 @@
 	// their menu. A bot's row says it's a bot, and in the lobby, the host's ends in a button that
 	// takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
-	// and who had the most points, as the server counted them. Until the room lets the player in, it
+	// and who won, as its podium named them. Until the room lets the player in, it
 	// says they're getting in, and a room that put them in its audience instead says it's full, with
 	// "Leave" alone, which leaves at once.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
@@ -23,7 +23,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
-	import { lastResultOf } from './lastResult';
+	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
 	import type { Menu } from './menu';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
@@ -87,22 +87,7 @@
 	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
 	const game = $derived(audience ? undefined : runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
-	const lastText = $derived.by(() => {
-		const outcome = last?.outcome;
-		if (outcome === undefined) return '';
-		if (outcome.kind === 'ended') return i18n.t('room.lastEnded');
-		if (outcome.kind === 'none') return i18n.t('room.lastNone');
-		const names = outcome.who
-			.map((who) =>
-				'text' in who
-					? i18n.t(who.text)
-					: who.you
-						? i18n.t('room.lastYou', { name: who.name })
-						: who.name,
-			)
-			.join(', ');
-		return i18n.t('room.lastTop', { names, points: outcome.points });
-	});
+	const lastText = $derived(last ? sayOutcome(i18n, last.outcome) : '');
 	const host = $derived(members.find((member) => member.host));
 	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
 	const dropsBots = $derived(
@@ -192,7 +177,9 @@
 			{/if}
 		{:else if last}
 			<span class="game">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
-			<span class="last">{lastText}</span>
+			{#if lastText}
+				<span class="last">{lastText}</span>
+			{/if}
 		{/if}
 	</p>
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
@@ -430,7 +417,7 @@
 	}
 
 	/* The game running, and under it, to a player who only watches, when they'll join; or the last
-	   game, and under it, who had the most points. */
+	   game, and under it, who won. */
 	.status .game,
 	.status .watch,
 	.status .last {

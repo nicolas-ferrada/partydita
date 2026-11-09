@@ -59,6 +59,12 @@ describe('GAMES', () => {
 		}
 	});
 
+	it('marks the night’s awards as naming no winners, and only them', () => {
+		for (const { id, entry } of listedGames(GAMES)) {
+			expect(entry.namesWinners, id).toBe(id === 'awards' ? false : undefined);
+		}
+	});
+
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
 	// compiles its components, and the first also game-kit's, which a machine busy with the other
 	// workspaces' tests takes longer for. One case for them all would grow with every game it lists.
