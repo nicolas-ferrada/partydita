@@ -56,12 +56,18 @@ describe('gameSnapshot', () => {
 			watching: false,
 			live: true,
 			started: false,
+			asRound: false,
 		});
 	});
 
 	it('says the game started while the player was in the room, where the host heard it', () => {
 		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
 		expect(gameSnapshot(room, true, true)?.started).toBe(true);
+	});
+
+	it('says the game the room runs plays on its own, never as a round of another', () => {
+		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
+		expect(gameSnapshot(room, true, true)?.asRound).toBe(false);
 	});
 
 	it('says the player only watches, and an away member is away', () => {
