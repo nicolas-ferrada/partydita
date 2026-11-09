@@ -82,7 +82,16 @@ export { namesList } from './names';
 export { PALETTE } from './palette';
 export { default as Panel } from './Panel.svelte';
 export { default as PlayerRow } from './PlayerRow.svelte';
-export { nameOf, pointsOf, sheetOf, type PointsFormat, type SheetRow, type Who } from './points';
+export {
+	nameOf,
+	namesOf,
+	pointsOf,
+	sheetOf,
+	type Names,
+	type PointsFormat,
+	type SheetRow,
+	type Who,
+} from './points';
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
