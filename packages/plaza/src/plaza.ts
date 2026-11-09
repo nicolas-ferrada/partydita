@@ -425,7 +425,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// fall by their face. Otherwise, the names of those seated, and at a table everyone's, are
 		// placed so that none covers another, a seated one's hung from their seat, so that it holds
 		// still as they sway or rise on their turn.
-		const labels = createLabels(host, (show) => {
+		const labels = createLabels(host, reducedMotion, (show) => {
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			members.each(({ avatar, name, away }) => {
@@ -526,7 +526,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			report.update(dt);
 			aim();
 			renderer.render(scene, camera);
-			labels.update(camera, width, height, nameArea());
+			labels.update(camera, width, height, dt, nameArea());
 			meter.record(now);
 		};
 		/**
