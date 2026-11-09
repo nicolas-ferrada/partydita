@@ -76,7 +76,7 @@ export { FORGETFUL, type GameMemory } from './memory';
 export type { GameModule, MountedGame } from './module';
 export { followMoments, type Moment, type MomentWords } from './moments';
 export { lessMotion } from './motion';
-export { paceName, paceSummary, PACES, type Pace } from './pace';
+export { matchingPace, paceName, paceSummary, PACES, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { namesList } from './names';
 export { PALETTE } from './palette';
