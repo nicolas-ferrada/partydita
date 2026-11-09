@@ -9,6 +9,7 @@ import { RATE, type AvatarView, type Crowd, type Seat } from './avatars/crowd';
 import { blendAt, stepBlend, type Blend } from './blend';
 import type { Design } from './avatars/design';
 import { slide } from './avatars/slide';
+import { pointAlong } from './nav/along';
 import type { NavGrid, Point } from './nav/grid';
 import { standPlace } from './seatPlaces';
 import type { Table } from './tables';
@@ -246,7 +247,12 @@ export function createMembers(options: MembersOptions): Members {
 					return;
 				}
 				const off = distance(a, at);
-				if (appearing || off > VERY_FAR) appearAt(r, at);
+				if (appearing || off > VERY_FAR) {
+					// As far along their way as they'd have got by now. The path is worked out only
+					// here: one drawn near where the walk set off walks it as the crowd finds it.
+					const now = age > 0 ? pointAlong(grid, at, to, age * a.cruise) : at;
+					if (appearing || distance(a, now) > VERY_FAR) appearAt(r, now);
+				}
 				if (seat) crowd.sit(r.avatar, seat);
 				else crowd.walkTo(r.avatar, to.x, to.z);
 				if (!appearing && off > FAR && off <= VERY_FAR) {

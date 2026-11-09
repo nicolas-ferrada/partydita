@@ -14,6 +14,7 @@ import {
 	VERY_FAR,
 	type MemberAvatars,
 } from './members';
+import { pointAlong } from './nav/along';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
@@ -294,6 +295,45 @@ describe('createMembers', () => {
 		expect(distance(avatarOf('old'), FURTHER_EAST)).toBeLessThan(0.01);
 		expect(avatarOf('seated').seat).toBe(seat);
 		expect(avatarOf('seated').sit.value).toBe(1);
+	});
+
+	it('places a member first as far along their way as they’d have got, when it began a while ago', () => {
+		const { members, run, avatarOf, appeared } = setUp();
+		const from = { x: -8, z: 6 };
+		members.set('ana', { name: 'Ana', away: false, character: null });
+		members.move('ana', walking(from, FURTHER_EAST), 3);
+		members.set('beto', { name: 'Beto', away: false, character: null });
+		members.move('beto', { kind: 'sitting', at: from, seat: { table: 'trivia', seat: 1 } }, 2);
+		const seat = tableOf('trivia').seats[1]!;
+		// Where they'd have got along the plaza's paths at their pace, by the frame they're placed on.
+		const anaThere = pointAlong(grid, from, FURTHER_EAST, CRUISE * (3 + DT));
+		const betoThere = pointAlong(grid, from, seat, CRUISE * (2 + DT));
+		run(DT);
+		expect(appeared).toHaveLength(2);
+		const ana = avatarOf('ana');
+		expect(distance(ana, anaThere)).toBeLessThan(0.05);
+		expect(distance(ana, from)).toBeGreaterThan(CRUISE * 2);
+		expect(ana.pending ?? ana.path[0]).toBeTruthy();
+		// On their way on from there, to sit once they get to the seat.
+		const beto = avatarOf('beto');
+		expect(distance(beto, betoThere)).toBeLessThan(0.05);
+		expect(distance(beto, from)).toBeGreaterThan(CRUISE);
+		expect(beto.seat).toBe(seat);
+		expect(beto.sit.value).toBe(0);
+	});
+
+	it('walks a member on from where they’re drawn when a walk that began a while ago comes again', () => {
+		const { members, placed, run, avatarOf, appeared } = setUp();
+		const from = { x: -8, z: 6 };
+		const ana = placed('ana', from);
+		members.move('ana', walking(from, FURTHER_EAST));
+		const poses = run(4, 'ana');
+		expect(distance(avatarOf('ana'), from)).toBeGreaterThan(VERY_FAR);
+		// Told the same walk again, four seconds into it, as a screen that drew them anew does.
+		members.move('ana', walking(from, FURTHER_EAST), 4);
+		run(2, 'ana', poses);
+		expectNoSnap(poses, CRUISE);
+		expect(appeared).toEqual([ana.id]);
 	});
 
 	it('walks a member along the plaza paths to where a tap sent them, at their pace', () => {
