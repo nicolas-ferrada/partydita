@@ -2,10 +2,12 @@
 // where the game is launched from or as a game it plays starts, as a chunk of its own, and whether it
 // can be played here. Every one is launched from and played at the plaza's one table, so that a game
 // joins it with its one line.
+import { name as dilemmaName } from '@partydita/dilemma/name';
 import type { GameModule, GameName } from '@partydita/game-kit';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { name as impostorName } from '@partydita/impostor/name';
 import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { name as quizName } from '@partydita/quiz/name';
 import { name as rateName } from '@partydita/rate/name';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
 
@@ -43,9 +45,19 @@ export const GAMES: GameRegistry = {
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 	},
+	dilemma: {
+		name: dilemmaName,
+		load: async () => (await import('@partydita/dilemma')).default,
+		available: true,
+	},
 	hidden_word: {
 		name: hiddenWordName,
 		load: async () => (await import('@partydita/hidden_word')).default,
+		available: true,
+	},
+	quiz: {
+		name: quizName,
+		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
 	},
 };
