@@ -1,7 +1,7 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
-// the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow and the
-// outlined buttons, the frame's foot, the ranked list's rows at the game's height, the points as a
-// game words them, and the shake.
+// the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow, the
+// outlined and the paired buttons, the frame's foot, the ranked list's rows at the game's height,
+// the points as a game words them, and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -113,6 +113,39 @@ describe('GameButton', () => {
 		expect(hasClass(html, 'filled')).toBe(true);
 		expect(hasClass(html, 'yellow')).toBe(false);
 		expect(hasClass(html, 'outlined')).toBe(false);
+	});
+
+	it('draws two equal actions, filled and outlined, each paired, its words on a line that fits', () => {
+		const filled = draw(GameButton, { onclick, children, paired: true });
+		const outlined = draw(GameButton, { onclick, children, paired: true, outlined: true });
+		for (const html of [filled, outlined]) {
+			expect(html).toMatch(/^<button type="button"/);
+			expect(hasClass(html, 'paired')).toBe(true);
+			// The words in their own line, in the room it measures inside the button.
+			expect(html).toMatch(
+				/<span class="room[^"]*">\s*<span class="fit[^"]*">\s*<span>STOP!<\/span>\s*<\/span>\s*<\/span>\s*<\/button>$/,
+			);
+		}
+		expect(hasClass(filled, 'filled')).toBe(true);
+		expect(hasClass(outlined, 'outlined')).toBe(true);
+	});
+
+	it('keeps a paired action’s icon on the line that fits, before its words', () => {
+		const html = draw(GameButton, { onclick, children, paired: true, icon: ICONS.lightbulb });
+		const fit = html.indexOf('class="fit');
+		expect(fit).toBeGreaterThan(-1);
+		expect(html.indexOf('<svg')).toBeGreaterThan(fit);
+		expect(html.indexOf('<svg')).toBeLessThan(html.indexOf('STOP!'));
+	});
+
+	it('draws an action that isn’t paired as before: its words straight in the button', () => {
+		for (const props of [{}, { outlined: true }, { text: true }, { yellow: true }]) {
+			const html = draw(GameButton, { onclick, children, ...props });
+			expect(hasClass(html, 'paired')).toBe(false);
+			expect(html).not.toContain('class="room');
+			expect(html).not.toContain('class="fit');
+			expect(html).toMatch(/<button[^>]*>\s*<span>STOP!<\/span>\s*<\/button>$/);
+		}
 	});
 });
 
