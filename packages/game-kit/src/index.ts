@@ -6,6 +6,7 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks
 // to the room, what they say, and who's in the room.
+// Its text field too.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -98,6 +99,7 @@ export type {
 	KitKey,
 	KitTranslate,
 } from './texts';
+export { default as TextField } from './TextField.svelte';
 export { default as Theme } from './Theme.svelte';
 export { takeTip } from './tips';
 export { default as Tip } from './Tip.svelte';
