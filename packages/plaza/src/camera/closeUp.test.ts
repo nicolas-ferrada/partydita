@@ -11,6 +11,7 @@ import { tableOf, TABLES } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { closeUpView, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
+import { framedRun, framedSeats } from './framing';
 import { bandView, besideView, spaceBeside, stripView } from './strip';
 
 const DT = 1 / 60;
@@ -272,10 +273,16 @@ const gap = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, a.z
 
 // The moment as the plaza plays it: at the table, the camera moves in on someone seated there while
 // the client grows the strip to the whole screen, holds, and moves back out as it shrinks back.
-// At every seat, since the camera turns around whom it moves in on, further at some than at others.
-describe.each(TABLE.seats.map((_, place) => place))(
-	'the close-up on seat %i handed to the director, with the host growing and shrinking',
-	(place) => {
+// At every seat, since the camera turns around whom it moves in on, further at some than at others;
+// and from the strip of the two of them, near, and of a full table, far.
+describe.each(
+	TABLE.seats.flatMap((_, place) => [
+		[place, 'the two of them'],
+		[place, 'every seat taken'],
+	]),
+)(
+	'the close-up on seat %i handed to the director, with %s, the host growing and shrinking',
+	(place, party) => {
 		// With the game centered, it's as wide as the client gives it there, rim included.
 		it.each([
 			['a phone in portrait', 390, 844, 'wide', 0],
@@ -288,27 +295,31 @@ describe.each(TABLE.seats.map((_, place) => place))(
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
 			(_, width, height, shape, column) => {
+				const seat = TABLE.seats[place];
+				if (!seat) throw new Error('no seat');
+				// With every seat taken, members in all but the best framed one left, the player's.
+				const free = TABLE.seats.find((s) => s !== seat);
+				const others =
+					party === 'every seat taken' ? TABLE.seats.filter((s) => s !== seat && s !== free) : [];
 				const crowd = createCrowd({
 					members: [
 						{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
-						{
+						...[seat, ...others].map(() => ({
 							design: PLAYER,
 							x: TABLE.at.x,
 							z: TABLE.at.z + 3,
 							facing: 0,
 							wanders: false,
 							gait: GAIT,
-						},
+						})),
 					],
 					grid: createPlazaGrid(),
 					ground: groundHeight,
 					random: createRandom(1),
 					wander: false,
 				});
-				const seat = TABLE.seats[place];
-				if (!seat) throw new Error('no seat');
-				// Whom the camera moves in on: already in their seat.
-				crowd.place(1, seat.x, seat.z, seat);
+				// Whom the camera moves in on, and the others: already in their seats.
+				for (const [i, s] of [seat, ...others].entries()) crowd.place(i + 1, s.x, s.z, s);
 				const them = crowd.find(1);
 				if (!them) throw new Error('no member');
 				const plazaView: View = () => ({
@@ -340,6 +351,7 @@ describe.each(TABLE.seats.map((_, place) => place))(
 						aspect = host(t);
 						time += DT;
 						crowd.step(DT, time);
+						visit.step(DT);
 						director.step(DT);
 						shots.push(director.shot(aspect));
 					}
@@ -366,12 +378,17 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
 				const space = spaceBeside(width, column);
+				// The seats framed: theirs, the player's, and the table's middle.
+				const seats = framedSeats(
+					TABLE,
+					framedRun(TABLE, (s) => crowd.avatars.some((a) => a.seat === s)),
+				);
 				const back =
 					shape === 'wide'
-						? stripView(TABLE)
+						? stripView(TABLE, seats)
 						: shape === 'band'
-							? bandView(TABLE)
-							: besideView(TABLE, () => space);
+							? bandView(TABLE, seats)
+							: besideView(TABLE, () => space, seats);
 				expect(shots.at(-1)).toEqual(back(aspect));
 
 				const where = (i: number): Point => {
@@ -401,15 +418,18 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				// is longer from as far back as the table's row of seats is framed beside a game, or by
 				// 25 cm on a short way.
 				expect(lurch).toBeLessThan(Math.max(0.25, way / 28));
-				// On the way in, it never swings out: it only ever comes closer to them. The band looks at
-				// their face from about as near as the close-up does on a phone in portrait, with a wider
-				// angle: from it, the camera stays about as far, no more than 4% further than the further
-				// of where it starts and where it ends, as it turns round them.
+				// On the way in, it never swings out: it only ever comes closer to them. The band, and on a
+				// phone in portrait the strip of the pair seated here, look at their face from about as
+				// near as the close-up does, or nearer, with a wider angle: from there, the camera stays
+				// about as far, no more than 4% further than the further of where it starts and where it
+				// ends, as it turns round them.
 				const seen = { x: them.x, y: them.height.value + 0.7, z: them.z };
-				const far = 1.04 * Math.max(gap(where(start - 1), seen), gap(where(arrived - 1), seen));
+				const from = gap(where(start - 1), seen);
+				const to = gap(where(arrived - 1), seen);
+				const near = shape === 'band' || from < 1.25 * to;
 				for (let i = start + 1; i < arrived; i++)
 					expect(gap(where(i), seen), `frame ${i - start}`).toBeLessThanOrEqual(
-						shape === 'band' ? far : gap(where(i - 1), seen) + 1e-6,
+						near ? 1.04 * Math.max(from, to) : gap(where(i - 1), seen) + 1e-6,
 					);
 			},
 		);

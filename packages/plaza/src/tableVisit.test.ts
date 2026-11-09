@@ -3,6 +3,8 @@ import { PLAYER_START } from './avatars/avatars';
 import { createCrowd, type Member } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import { createDirector, type View } from './camera/director';
+import { framedRun, framedSeats } from './camera/framing';
+import { bandView, besideView, spaceBeside, stripView } from './camera/strip';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { tableNear } from './reach';
@@ -46,10 +48,13 @@ function visitOf(members: readonly Member[], givesUp: readonly number[] = []) {
 		(avatar) => givesUp.includes(avatar),
 	);
 	let time = 0;
+	// As the plaza steps them on each frame: the crowd, who sits where; then the framing; then the
+	// camera.
 	const run = (seconds: number): void => {
 		for (let t = 0; t < seconds; t += DT) {
 			time += DT;
 			crowd.step(DT, time);
+			visit.step(DT);
 			director.step(DT);
 		}
 	};
@@ -411,6 +416,96 @@ describe('createTableVisit', () => {
 		visit.closeUp(null, 1);
 		expect(director.view).toBe(plazaView);
 		expect(director.settled).toBe(true);
+	});
+
+	it('frames the seats taken and the table’s middle, from the sit on', () => {
+		const table = tableOf('games');
+		// Four members already seated in the four best framed seats.
+		const { crowd, director, visit, run } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			...[0, 1, 2, 3].map(() => playerAt(-4, 2.5)),
+		]);
+		for (const [i, seat] of table.seats.slice(0, 4).entries())
+			crowd.place(i + 1, seat.x, seat.z, seat);
+		visit.sitAt('games');
+		// Framed for the player's seat as they set off for it: the camera moves to it once.
+		expect(visit.settled).toBe(true);
+		const five = table.seats.slice(0, 5);
+		const seats = framedSeats(
+			table,
+			framedRun(table, (seat) => five.includes(seat)),
+		);
+		expect(seats).toHaveLength(5);
+		run(10);
+		expect(director.settled).toBe(true);
+		expect(director.shot(390 / 253)).toEqual(stripView(table, seats)(390 / 253));
+	});
+
+	it.each([
+		['the strip', WIDE, 390 / 253],
+		['the band', BAND, 270 / 100],
+		['beside a game', BESIDE, 1440 / 900],
+	] as const)(
+		'eases %s to frame whoever sits down, and back as they get up',
+		(_, shape, aspect) => {
+			const table = tableOf('games');
+			const { crowd, director, visit, run } = visitOf([
+				playerAt(PLAYER_START.x, PLAYER_START.z),
+				playerAt(-4, 2.5),
+			]);
+			visit.setShape(shape);
+			visit.sitAt('games');
+			run(10);
+			const framing = (places: readonly number[]) => {
+				const seats = framedSeats(
+					table,
+					framedRun(table, (seat) => places.some((place) => table.seats[place] === seat)),
+				);
+				if (shape.kind === 'wide') return stripView(table, seats);
+				if (shape.kind === 'band') return bandView(table, seats);
+				return besideView(table, () => spaceBeside(1440, BESIDE.column), seats);
+			};
+			const alone = director.shot(aspect);
+			expect(alone).toEqual(framing([0])(aspect));
+			// A member sits three seats out: the framing eases out to them, the camera's view staying.
+			const view = director.view;
+			const seat = table.seats[6];
+			if (seat) crowd.sit(1, seat);
+			run(DT);
+			expect(visit.settled).toBe(false);
+			expect(director.view).toBe(view);
+			run(10);
+			expect(visit.settled).toBe(true);
+			expect(director.shot(aspect)).toEqual(framing([0, 6])(aspect));
+			expect(director.shot(aspect).dist).toBeGreaterThan(alone.dist);
+			// And back in as they get up.
+			crowd.stand(1);
+			run(10);
+			expect(director.shot(aspect)).toEqual(alone);
+		},
+	);
+
+	it('stays in close as someone sits down, and comes back to who sits there', () => {
+		const table = tableOf('games');
+		const { crowd, director, visit, run } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			playerAt(-4, 2.5),
+		]);
+		visit.sitAt('games');
+		run(10);
+		const close: View = () => ({ ...plazaView(1), dist: 4 });
+		visit.closeUp(close, 5);
+		const seat = table.seats[4];
+		if (seat) crowd.sit(1, seat);
+		run(3);
+		expect(director.view).toBe(close);
+		visit.closeUp(null, 1);
+		run(10);
+		const seats = framedSeats(
+			table,
+			framedRun(table, (s) => s === seat || s === table.seats[0]),
+		);
+		expect(director.shot(1.6)).toEqual(stripView(table, seats)(1.6));
 	});
 
 	it('does nothing to stand up from when the player sits nowhere', () => {

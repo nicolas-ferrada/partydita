@@ -11,9 +11,48 @@ import { TABLES, tableOf } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
+import { framedRun, framedSeats } from './framing';
 import { bandView, besideView, spaceBeside, stripView, type StripShape } from './strip';
 
 const DT = 1 / 60;
+const GAIT = { speed: 2.6, cadence: 13 };
+
+/**
+ * A crowd of the player, at the plaza's entrance, and `others` members seated in the table's best
+ * framed seats after its first, which is left to the player.
+ */
+function crowdWith(others: number) {
+	const seats = tableOf('games').seats.slice(1, others + 1);
+	const crowd = createCrowd({
+		members: [
+			{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
+			...seats.map((seat) => ({
+				design: PLAYER,
+				x: seat.x,
+				z: seat.z,
+				facing: 0,
+				wanders: false,
+				gait: GAIT,
+			})),
+		],
+		grid: createPlazaGrid(),
+		ground: groundHeight,
+		random: createRandom(1),
+		wander: false,
+	});
+	for (const [i, seat] of seats.entries()) crowd.place(i + 1, seat.x, seat.z, seat);
+	return crowd;
+}
+
+/** The seats the table's views frame with a party of `count` in its best framed seats. */
+function partySeats(count: number) {
+	const table = tableOf('games');
+	const seated = table.seats.slice(0, count);
+	return framedSeats(
+		table,
+		framedRun(table, (seat) => seated.includes(seat)),
+	);
+}
 
 /**
  * The strip along the top, or the whole screen beside a game `column` pixels wide, rim included, as
@@ -142,110 +181,108 @@ describe('the plaza view handed to the director', () => {
 // back.
 describe('the strip changing shape at a table', () => {
 	it.each([
-		['a 16:9 window', 1280, 720, 680],
-		['a 16:10 window', 1440, 900, 840],
-		['a big 16:9 window', 1920, 1080, 1152],
-	] as const)('moves between the two strips without a jump on %s', (_, width, height, column) => {
-		const crowd = createCrowd({
-			members: [
-				{ design: PLAYER, ...PLAYER_START, wanders: false, gait: { speed: 2.6, cadence: 13 } },
-			],
-			grid: createPlazaGrid(),
-			ground: groundHeight,
-			random: createRandom(1),
-			wander: false,
-		});
-		const plazaView: View = () => OVERVIEW;
-		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		const table = tableOf('games');
-		const top: Size = { w: width, h: height * 0.3 };
-		const full: Size = { w: width, h: height };
-		let host = top;
-		let time = 0;
-		const frames: { shot: Shot; aspect: number; host: Size }[] = [];
-		const run = (seconds: number, at: (t: number) => Size = () => host): void => {
-			for (let t = 0; t < seconds; t += DT) {
-				host = at(t);
-				time += DT;
-				crowd.step(DT, time);
-				director.step(DT);
-				const aspect = host.w / host.h;
-				frames.push({ shot: director.shot(aspect), aspect, host });
-			}
-		};
-		const resizing =
-			(from: Size, to: Size) =>
-			(t: number): Size => {
-				const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
-				return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+		['a 16:9 window', 1280, 720, 680, 12],
+		['a 16:10 window', 1440, 900, 840, 12],
+		['a big 16:9 window', 1920, 1080, 1152, 12],
+		['a 16:10 window, with a party of four', 1440, 900, 840, 4],
+	] as const)(
+		'moves between the two strips without a jump on %s',
+		(_, width, height, column, count) => {
+			const crowd = crowdWith(count - 1);
+			const plazaView: View = () => OVERVIEW;
+			const director = createDirector(plazaView);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+			const table = tableOf('games');
+			const top: Size = { w: width, h: height * 0.3 };
+			const full: Size = { w: width, h: height };
+			let host = top;
+			let time = 0;
+			const frames: { shot: Shot; aspect: number; host: Size }[] = [];
+			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
+				for (let t = 0; t < seconds; t += DT) {
+					host = at(t);
+					time += DT;
+					crowd.step(DT, time);
+					visit.step(DT);
+					director.step(DT);
+					const aspect = host.w / host.h;
+					frames.push({ shot: director.shot(aspect), aspect, host });
+				}
 			};
+			const resizing =
+				(from: Size, to: Size) =>
+				(t: number): Size => {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+				};
 
-		visit.sitAt('games', 0);
-		run(4);
-		expect(director.settled).toBe(true);
-		const start = frames.length;
-		visit.setShape(shapeOf('beside', column));
-		run(3, resizing(top, full));
-		expect(director.settled).toBe(true);
-		const space = spaceBeside(width, column);
-		expect(frames.at(-1)?.shot).toEqual(besideView(table, () => space)(full.w / full.h));
-		visit.setShape(shapeOf('wide'));
-		run(3, resizing(full, top));
-		expect(director.settled).toBe(true);
-		expect(frames.at(-1)?.shot).toEqual(stripView(table)(top.w / top.h));
+			visit.sitAt('games', 0);
+			run(4);
+			expect(director.settled).toBe(true);
+			const start = frames.length;
+			visit.setShape(shapeOf('beside', column));
+			run(3, resizing(top, full));
+			expect(director.settled).toBe(true);
+			const space = spaceBeside(width, column);
+			const seats = partySeats(count);
+			expect(frames.at(-1)?.shot).toEqual(besideView(table, () => space, seats)(full.w / full.h));
+			visit.setShape(shapeOf('wide'));
+			run(3, resizing(full, top));
+			expect(director.settled).toBe(true);
+			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(top.w / top.h));
 
-		// Where the player, seated in the middle, shows on the host on each frame, in pixels.
-		const seat = table.seats[0];
-		if (!seat) throw new Error('no seat');
-		const head = new Vector3();
-		const camera = new PerspectiveCamera();
-		const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
-			applyShot(camera, shot, aspect);
-			head.set(seat.x, seat.height + 1, seat.z).project(camera);
-			return { x: ((head.x + 1) / 2) * w, y: ((1 - head.y) / 2) * h };
-		});
-		// How wide a view the host shows on each frame, in metres where it aims.
-		const across = frames.map(
-			({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
-		);
-		// Whether every seat at the table, someone seated there, shows on the host on each frame.
-		const seen = frames.map(({ shot, aspect }) => {
-			applyShot(camera, shot, aspect);
-			return table.seats.every(({ x, height, z }) => {
-				head.set(x, height + 0.6, z).project(camera);
-				return Math.abs(head.x) < 1 && Math.abs(head.y) < 1;
+			// Where the player, seated in the middle, shows on the host on each frame, in pixels.
+			const seat = table.seats[0];
+			if (!seat) throw new Error('no seat');
+			const head = new Vector3();
+			const camera = new PerspectiveCamera();
+			const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
+				applyShot(camera, shot, aspect);
+				head.set(seat.x, seat.height + 1, seat.z).project(camera);
+				return { x: ((head.x + 1) / 2) * w, y: ((1 - head.y) / 2) * h };
 			});
-		});
-		// How far the player moves on screen from one frame to the next.
-		const step = (i: number): { x: number; y: number } => {
-			const p = shown[i - 1];
-			const q = shown[i];
-			return p && q ? { x: q.x - p.x, y: q.y - p.y } : { x: 0, y: 0 };
-		};
-		let widens = 0;
-		let moved = 0;
-		let lurch = 0;
-		for (let i = start; i < frames.length; i++) {
-			const a = across[i - 1] ?? Number.NaN;
-			const b = across[i] ?? Number.NaN;
-			widens = Math.max(widens, Math.abs(Math.log(b / a)));
-			const now = step(i);
-			const before = step(i - 1);
-			moved = Math.max(moved, Math.hypot(now.x, now.y));
-			lurch = Math.max(lurch, Math.hypot(now.x - before.x, now.y - before.y));
-		}
-		// What the player sees, rather than where the camera stands: a refit keeps the width it shows
-		// by opening its field of view, then by stepping back, so the camera changes pace where the
-		// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
-		// the player across the strip: here the view changes by a few percent a frame, fastest as the
-		// host's shape does, and the player's pace on screen by a few pixels. Nobody seated at the
-		// table is ever cut off on the way.
-		expect(widens).toBeLessThan(0.1);
-		expect(moved).toBeLessThan(Math.min(width, height) / 12);
-		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
-		for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
-	});
+			// How wide a view the host shows on each frame, in metres where it aims.
+			const across = frames.map(
+				({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
+			);
+			// Whether every seat framed, someone seated there, shows on the host on each frame.
+			const seen = frames.map(({ shot, aspect }) => {
+				applyShot(camera, shot, aspect);
+				return seats.every(({ x, height, z }) => {
+					head.set(x, height + 0.6, z).project(camera);
+					return Math.abs(head.x) < 1 && Math.abs(head.y) < 1;
+				});
+			});
+			// How far the player moves on screen from one frame to the next.
+			const step = (i: number): { x: number; y: number } => {
+				const p = shown[i - 1];
+				const q = shown[i];
+				return p && q ? { x: q.x - p.x, y: q.y - p.y } : { x: 0, y: 0 };
+			};
+			let widens = 0;
+			let moved = 0;
+			let lurch = 0;
+			for (let i = start; i < frames.length; i++) {
+				const a = across[i - 1] ?? Number.NaN;
+				const b = across[i] ?? Number.NaN;
+				widens = Math.max(widens, Math.abs(Math.log(b / a)));
+				const now = step(i);
+				const before = step(i - 1);
+				moved = Math.max(moved, Math.hypot(now.x, now.y));
+				lurch = Math.max(lurch, Math.hypot(now.x - before.x, now.y - before.y));
+			}
+			// What the player sees, rather than where the camera stands: a refit keeps the width it shows
+			// by opening its field of view, then by stepping back, so the camera changes pace where the
+			// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
+			// the player across the strip: here the view changes by a few percent a frame, fastest as the
+			// host's shape does, and the player's pace on screen by a few pixels. Nobody seated at the
+			// table is ever cut off on the way.
+			expect(widens).toBeLessThan(0.1);
+			expect(moved).toBeLessThan(Math.min(width, height) / 12);
+			expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+			for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
+		},
+	);
 });
 
 // A game needing the screen's height on a phone: at its table, the client shrinks the strip along
@@ -254,27 +291,20 @@ describe('the strip changing shape at a table', () => {
 // lets go.
 describe('the strip shrinking to the band at a table', () => {
 	it.each([
-		['a phone in portrait', 390, 844, 'games'],
-		['a small phone in portrait', 360, 640, 'games'],
-		['a phone turned sideways', 844, 390, 'games'],
-		['a phone in portrait, at a table of six', 390, 844, 'games'],
-		['a small phone, at a table of six', 360, 640, 'games'],
+		['a phone in portrait', 390, 844, 12],
+		['a small phone in portrait', 360, 640, 12],
+		['a phone turned sideways', 844, 390, 12],
+		['a phone in portrait, with a party of four', 390, 844, 4],
+		['a small phone, with a party of four', 360, 640, 4],
 	] as const)(
 		'moves between the strip and the band without a jump on %s',
-		(_, width, height, id) => {
-			const crowd = createCrowd({
-				members: [
-					{ design: PLAYER, ...PLAYER_START, wanders: false, gait: { speed: 2.6, cadence: 13 } },
-				],
-				grid: createPlazaGrid(),
-				ground: groundHeight,
-				random: createRandom(1),
-				wander: false,
-			});
+		(_, width, height, count) => {
+			const crowd = crowdWith(count - 1);
 			const plazaView: View = () => OVERVIEW;
 			const director = createDirector(plazaView);
 			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-			const table = tableOf(id);
+			const table = tableOf('games');
+			const seats = partySeats(count);
 			const strip: Size = { w: width, h: height * 0.3 };
 			const band: Size = { w: width - 120, h: 100 };
 			let host = strip;
@@ -297,25 +327,25 @@ describe('the strip shrinking to the band at a table', () => {
 					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
 				};
 
-			visit.sitAt(id, 0);
+			visit.sitAt('games', 0);
 			run(4);
 			expect(director.settled).toBe(true);
 			const start = frames.length;
 			visit.setShape({ kind: 'band' });
 			run(3, resizing(strip, band));
 			expect(director.settled).toBe(true);
-			expect(frames.at(-1)?.shot).toEqual(bandView(table)(band.w / band.h));
+			expect(frames.at(-1)?.shot).toEqual(bandView(table, seats)(band.w / band.h));
 			visit.setShape({ kind: 'wide' });
 			run(3, resizing(band, strip));
 			expect(director.settled).toBe(true);
-			expect(frames.at(-1)?.shot).toEqual(stripView(table)(strip.w / strip.h));
+			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(strip.w / strip.h));
 
 			const camera = new PerspectiveCamera();
 			const head = new Vector3();
-			// Where each seat's sitter shows on the host on each frame, in pixels, and whether they all do.
+			// Where each sitter framed shows on the host on each frame, in pixels, and whether they all do.
 			const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
 				applyShot(camera, shot, aspect);
-				return table.seats.map(({ x, height: y, z }) => {
+				return seats.map(({ x, height: y, z }) => {
 					head.set(x, y + 0.6, z).project(camera);
 					return {
 						x: ((head.x + 1) / 2) * w,
@@ -357,4 +387,156 @@ describe('the strip shrinking to the band at a table', () => {
 			expect(lurch).toBeLessThan(Math.min(width, height) / 60);
 		},
 	);
+});
+
+// A party gathering at the table and breaking up, with the player seated in its middle: members
+// walk in from a step behind their seats and sit, one a quarter of a second after another, so
+// that each comes while the framing still eases to the one before, more come as others get up,
+// and then most go. The table's views ease to frame those seated on the views' move.
+describe('the framing as people sit down and get up at the table', () => {
+	it.each([
+		['the strip on a phone in portrait', 390, 844, 'wide', 0],
+		['the strip on a phone turned sideways', 844, 390, 'wide', 0],
+		['the band on a phone in portrait', 390, 844, 'band', 0],
+		['the band on a small phone', 360, 640, 'band', 0],
+		['the view beside a game at 1440×900', 1440, 900, 'beside', 840],
+		['the view beside a game at 1280×720', 1280, 720, 'beside', 680],
+	] as const)('eases with no jump on %s', (_, width, height, kind, column) => {
+		const table = tableOf('games');
+		const seats = table.seats.slice(1, 9);
+		const crowd = createCrowd({
+			members: [
+				{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
+				...seats.map((seat) => ({
+					design: PLAYER,
+					x: seat.x,
+					z: seat.z - 1.2,
+					facing: 0,
+					wanders: false,
+					gait: GAIT,
+				})),
+			],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const plazaView: View = () => OVERVIEW;
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+		visit.setShape(shapeOf(kind, column));
+		// The strip along the top, 30% of the height; the band there, as wide as the screen less a
+		// side for its buttons on each; or the whole screen beside the game.
+		const host: Size =
+			kind === 'wide'
+				? { w: width, h: height * 0.3 }
+				: kind === 'band'
+					? { w: width - 120, h: 100 }
+					: { w: width, h: height };
+		const aspect = host.w / host.h;
+		let time = 0;
+		const frames: Shot[] = [];
+		// Where each seated sitter shows on the host on each frame, in pixels, and whether they do.
+		const seen: Map<number, { x: number; y: number; in: boolean }>[] = [];
+		const camera = new PerspectiveCamera();
+		const head = new Vector3();
+		/** Runs `seconds`, doing what `cues` says at each time it gives, from the start. */
+		const run = (seconds: number, cues: readonly (readonly [number, () => void])[] = []) => {
+			for (let t = 0; t < seconds; t += DT) {
+				for (const [when, act] of cues) if (Math.abs(t - when) < DT / 2) act();
+				time += DT;
+				crowd.step(DT, time);
+				visit.step(DT);
+				director.step(DT);
+				const shot = director.shot(aspect);
+				frames.push(shot);
+				applyShot(camera, shot, aspect);
+				const shown = new Map<number, { x: number; y: number; in: boolean }>();
+				for (const avatar of crowd.avatars) {
+					if (!avatar.seat || avatar.sit.value < 0.5) continue;
+					head.set(avatar.seat.x, avatar.seat.height + 0.6, avatar.seat.z).project(camera);
+					shown.set(avatar.id, {
+						x: ((head.x + 1) / 2) * host.w,
+						y: ((1 - head.y) / 2) * host.h,
+						in: Math.abs(head.x) < 1 && Math.abs(head.y) < 1,
+					});
+				}
+				seen.push(shown);
+			}
+		};
+		const sit = (member: number) => () => {
+			const seat = seats[member - 1];
+			if (seat) crowd.sit(member, seat);
+		};
+		const stand = (member: number) => () => crowd.stand(member);
+
+		visit.sitAt('games', 0);
+		run(4);
+		expect(director.settled).toBe(true);
+		const start = frames.length;
+		// Five come, a quarter of a second apart.
+		run(4, [
+			[0, sit(1)],
+			[0.25, sit(2)],
+			[0.5, sit(3)],
+			[0.75, sit(4)],
+			[1, sit(5)],
+		]);
+		// Three more come as two get up.
+		run(4, [
+			[0, sit(6)],
+			[0.2, stand(5)],
+			[0.4, sit(7)],
+			[0.6, stand(3)],
+			[0.8, sit(8)],
+		]);
+		const party = framedSeats(
+			table,
+			framedRun(table, (seat) => crowd.avatars.some((a) => a.seat === seat)),
+		);
+		expect(visit.settled).toBe(true);
+		const view =
+			kind === 'wide'
+				? stripView(table, party)
+				: kind === 'band'
+					? bandView(table, party)
+					: besideView(table, () => spaceBeside(width, column), party);
+		expect(frames.at(-1)).toEqual(view(aspect));
+		// And all but one go, one after another.
+		run(
+			4,
+			[1, 2, 4, 6, 7, 8].map((member, i) => [i * 0.3, stand(member)] as const),
+		);
+		expect(visit.settled).toBe(true);
+
+		// How wide a view the host shows on each frame, in metres where it aims.
+		const across = frames.map(
+			(shot) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
+		);
+		let widens = 0;
+		let moved = 0;
+		let lurch = 0;
+		for (let i = start; i < frames.length; i++) {
+			const a = across[i - 1] ?? Number.NaN;
+			const b = across[i] ?? Number.NaN;
+			widens = Math.max(widens, Math.abs(Math.log(b / a)));
+			for (const [id, now] of seen[i] ?? []) {
+				expect(now.in, `frame ${i - start}, ${id}`).toBe(true);
+				const p = seen[i - 1]?.get(id);
+				const q = seen[i - 2]?.get(id);
+				if (!p || !q) continue;
+				const step = { x: now.x - p.x, y: now.y - p.y };
+				const before = { x: p.x - q.x, y: p.y - q.y };
+				moved = Math.max(moved, Math.hypot(step.x, step.y));
+				lurch = Math.max(lurch, Math.hypot(step.x - before.x, step.y - before.y));
+			}
+		}
+		// The view changes by a few percent a frame, and each sitter on screen by a few pixels, their
+		// pace by less, however the party comes and goes: a cut would leap them across the strip in
+		// one frame, and a move set off again from rest would stop them dead. Nobody seated is ever
+		// cut off.
+		expect(widens).toBeLessThan(0.1);
+		expect(moved).toBeLessThan(Math.min(width, height) / 12);
+		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+	});
 });
