@@ -7,7 +7,7 @@
  * Under this, in CSS pixels, the place is short: the production client's short screen, a window
  * under 700 px tall, less its own bar's 56.
  */
-const SHORT_UNDER = 644;
+export const SHORT_UNDER = 644;
 
 /** Under this, in CSS pixels, a place much wider than tall puts its keys beside the rest. */
 const LOW_UNDER = 480;

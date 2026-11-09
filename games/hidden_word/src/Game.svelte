@@ -7,8 +7,8 @@
 	// room opens again, a banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
-	// order out, and on the player's own turn, the game asks for the screen's height. A refusal shakes
-	// as it says why.
+	// order out, and the game asks for the screen's height on the player's own turn, and on every
+	// turn where its place is short. A refusal shakes as it says why.
 	import {
 		ActionNote,
 		createAsks,
@@ -34,6 +34,7 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { tilesOf } from './board';
+	import { nextAsk, NOT_ASKING } from './heightAsk';
 	import { layoutOf } from './layout';
 	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
@@ -112,9 +113,6 @@
 		game?.phase === 'turn' && game.view.turnOf === screen.you && !screen.watching,
 	);
 
-	// The keys need the screen's height on the player's turn, as the production client's had it.
-	$effect(() => (yours ? given.claimHeight() : undefined));
-
 	// The word the player risks on their turn.
 	const risking = createRisking(() => (yours && game?.phase === 'turn' ? game.view : null));
 
@@ -122,6 +120,21 @@
 	let width = $state<number>();
 	let height = $state<number>();
 	const layout = $derived(layoutOf({ width, height }, game?.phase === 'turn'));
+
+	// The screen's height, which the keys need on the player's turn, as the production client had it,
+	// and every turn needs on a place short without the band: asked as the place's measures say,
+	// which the band itself can't turn back.
+	let ask = NOT_ASKING;
+	let letGo: (() => void) | undefined;
+	$effect(() => {
+		ask = nextAsk(ask, { turn: game?.phase === 'turn', mine: yours, height });
+		if (ask.asking && letGo === undefined) letGo = given.claimHeight();
+		if (!ask.asking && letGo !== undefined) {
+			letGo();
+			letGo = undefined;
+		}
+	});
+	$effect(() => () => letGo?.());
 
 	// The player's total, as the server counts it, which grows with each of their moves: one who
 	// watches has none.
