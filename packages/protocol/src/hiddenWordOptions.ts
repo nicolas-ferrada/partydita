@@ -1,6 +1,6 @@
 // Hidden Word's options: what the host may pick for it in the lobby, the presets the app offers,
 // and the options as the room holds them.
-import { number, object, type Reader } from './parse';
+import { among, number, object, type Reader } from './parse';
 import { selectGame, type Action, type SelectGameErrorCode } from './roomActions';
 
 /**
@@ -68,11 +68,6 @@ const hiddenWordOptions: Reader<HiddenWordOptions> = object((options) => ({
 export function readHiddenWordOptions(options: unknown): HiddenWordOptions {
 	return hiddenWordOptions(options, 'options');
 }
-
-const among =
-	(values: readonly unknown[]) =>
-	(value: unknown): boolean =>
-		values.includes(value);
 
 /** Whether each option's value is one `room.select_game` takes. */
 const TAKES: { readonly [Key in keyof HiddenWordOptions]: (value: unknown) => boolean } = {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+	among,
 	arrayOf,
+	filled,
 	nullable,
 	number,
 	object,
@@ -128,5 +130,28 @@ describe('ProtocolError', () => {
 			expect((error as ProtocolError).at).toBe('body.session');
 			expect((error as ProtocolError).message).not.toContain('secret-token');
 		}
+	});
+});
+
+describe('among', () => {
+	it('takes only the values it lists', () => {
+		const takes = among(['a', 4, true]);
+		expect(takes('a')).toBe(true);
+		expect(takes(4)).toBe(true);
+		expect(takes(true)).toBe(true);
+		expect(takes('b')).toBe(false);
+		expect(takes('4')).toBe(false);
+		expect(takes(undefined)).toBe(false);
+	});
+});
+
+describe('filled', () => {
+	it('returns a value that is there, and throws a ProtocolError on null', () => {
+		expect(filled(0, 'at', 'a part')).toBe(0);
+		expect(() => filled(null, 'body.view', 'a part')).toThrow(ProtocolError);
+	});
+
+	it('says where it failed and what was expected', () => {
+		expect(() => filled(null, 'body.view', 'a part')).toThrow('body.view: expected a part');
 	});
 });

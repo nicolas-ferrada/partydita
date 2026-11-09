@@ -8,7 +8,7 @@ import {
 	number,
 	object,
 	oneOf,
-	ProtocolError,
+	filled,
 	recordOf,
 	string,
 	type Reader,
@@ -308,12 +308,6 @@ const impostorView: Reader<ImpostorView> = object((view) => ({
 	endReason: view.required('endReason', nullable(oneOf(IMPOSTOR_END_REASONS))),
 	options: view.required('options', viewOptions),
 }));
-
-/** A part the phase always has: null there is off-shape. */
-function filled<T>(value: T | null, at: string, expected: string): T {
-	if (value === null) throw new ProtocolError(at, expected);
-	return value;
-}
 
 type PhaseCheck<Phase extends ImpostorPhase> = (
 	view: ImpostorView,
