@@ -39,6 +39,7 @@
 	import { categoryIconOf } from './icons';
 	import { layoutOf } from './layout';
 	import Choose from './phases/Choose.svelte';
+	import GameOver from './phases/GameOver.svelte';
 	import Reveal from './phases/Reveal.svelte';
 	import type { Play } from './play';
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
@@ -221,6 +222,8 @@
 			<Choose view={game.view} {play} watching={screen.watching} {layout} />
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {play} {layout} />
+		{:else if game.phase === 'game_over'}
+			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<ActionNote
 			{kit}
