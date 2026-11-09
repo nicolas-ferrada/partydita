@@ -92,7 +92,7 @@ export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
-export { serverNow, type ServerNow } from './serverNow.svelte';
+export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
 	SOUND_GAINS,

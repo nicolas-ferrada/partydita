@@ -2,9 +2,14 @@ import type { ActionOutcome, Timers } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import { createSheet, SAVE_PAUSE_MS, type SheetRound } from './sheet';
 
-/** Timers and a server's clock that move only when the test moves the time on. */
+/**
+ * Timers and a server's clock that move only when the test moves the time on, each timer at its own
+ * time, those set meanwhile included. The server's clock can be corrected, as the pings correct it.
+ */
 function fakeTime(start = 1_000_000) {
 	let now = start;
+	// The server's time minus the device's, as the clock estimates it.
+	let offset = 0;
 	let last = 0;
 	const due = new Map<number, { readonly at: number; readonly run: () => void }>();
 	const timers: Timers = {
@@ -18,16 +23,23 @@ function fakeTime(start = 1_000_000) {
 	};
 	return {
 		timers,
-		clock: { now: () => now },
+		clock: { now: () => now + offset },
 		now: () => now,
 		pending: () => due.size,
+		/** The clock's estimate of the server's time moves by `ms`, the device's time staying. */
+		correct(ms: number) {
+			offset += ms;
+		},
 		advance(ms: number) {
-			now += ms;
-			for (const [id, timer] of [...due].sort(([, a], [, b]) => a.at - b.at)) {
-				if (timer.at > now || !due.has(id)) continue;
-				due.delete(id);
-				timer.run();
+			const end = now + ms;
+			for (;;) {
+				const next = [...due].sort(([, a], [, b]) => a.at - b.at)[0];
+				if (next === undefined || next[1].at > end) break;
+				due.delete(next[0]);
+				now = Math.max(now, next[1].at);
+				next[1].run();
 			}
+			now = end;
 		},
 	};
 }
@@ -186,6 +198,31 @@ describe('createSheet', () => {
 			{ round: 2, answers: sheetOf({ animal: 'Moose' }) },
 			{ round: 2, answers: sheetOf({ animal: 'Moose', color: 'Mauve' }) },
 		]);
+	});
+
+	it('locks as the server’s time runs out, where the clock’s estimate of it moved forward since', () => {
+		const { time, sheet, saves, round } = setUp();
+		sheet.see(round({ writeEndsAt: time.now() + 10_000 }));
+		time.advance(1_000);
+		// The pings say the server is 4 s ahead of what the clock took it for: its time runs out 4 s sooner.
+		time.correct(4_000);
+		time.advance(4_999);
+		expect(sheet.state.locked).toBe(false);
+		time.advance(1);
+		expect(sheet.state.locked).toBe(true);
+		expect(saves).toHaveLength(1);
+	});
+
+	it('never locks before the server’s time runs out, where the clock’s estimate of it moved back', () => {
+		const { time, sheet, saves, round } = setUp();
+		sheet.see(round({ writeEndsAt: time.now() + 10_000 }));
+		time.advance(1_000);
+		time.correct(-4_000);
+		time.advance(12_999);
+		expect(sheet.state.locked).toBe(false);
+		expect(saves).toEqual([]);
+		time.advance(1);
+		expect(sheet.state.locked).toBe(true);
 	});
 
 	it('locks at once on a round whose time already ran out', () => {

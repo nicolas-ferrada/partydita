@@ -6,7 +6,13 @@
 // has. What the server has comes into the fields the player left empty and never typed in, never
 // over what they wrote. The last save says whether it went: sent, too late, or maybe not, which
 // the player can send again. Nothing it holds is ever logged.
-import { isStale, type ActionOutcome, type ServerClock, type Timers } from '@partydita/game-kit';
+import {
+	isStale,
+	READ_EVERY_MS,
+	type ActionOutcome,
+	type ServerClock,
+	type Timers,
+} from '@partydita/game-kit';
 
 /** How long the player stops typing before the sheet goes, as the production client waits. */
 export const SAVE_PAUSE_MS = 1_500;
@@ -187,13 +193,17 @@ export function createSheet({ save, basta, clock, timers }: SheetOptions): Sheet
 		if (filled) set({ texts });
 	};
 
-	// Locks as the writing's time runs out, on the server's clock as it stands now.
-	const timeEnd = (writeEndsAt: number): void => {
+	// Locks as the writing's time runs out on the server's clock. The clock's estimate of the server's
+	// time moves as its pings answer, after a join or a reconnect, and a wait counted once would lock
+	// late or early: the clock is read again as often as a countdown reads it, so that the sheet locks
+	// as the header's timer reaches 0.
+	const watchEnd = (): void => {
 		cancelEnd();
+		if (at === undefined || state.locked) return;
 		const now = clock.now();
-		if (state.locked || now === null) return;
-		if (writeEndsAt <= now) lock();
-		else end = timers.setTimeout(lock, writeEndsAt - now);
+		if (now !== null && at.writeEndsAt <= now) return lock();
+		const left = now === null ? READ_EVERY_MS : at.writeEndsAt - now;
+		end = timers.setTimeout(watchEnd, Math.min(left, READ_EVERY_MS));
 	};
 
 	return {
@@ -215,7 +225,7 @@ export function createSheet({ save, basta, clock, timers }: SheetOptions): Sheet
 			if (other) start(next);
 			at = next;
 			if (!other) refill(next.saved);
-			timeEnd(next.writeEndsAt);
+			watchEnd();
 			if (!next.open) lock();
 			if (!back) return;
 			// The server may have lost what went out with the socket: what it has now says.
