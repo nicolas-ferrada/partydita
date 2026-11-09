@@ -211,7 +211,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 ## 2026-11-09 · Every table seats twelve, in two rows [D]
 
 - **Decision:** each of the plaza's four tables seats twelve, as many as a game seats, in two rows on the side the strip shows: the six nearest the table where they sat before, and six behind them, staggered between them, on benches of their own a little higher, so that their faces show over the heads before them. The strip's shapes frame both rows from the seats as before, and the strip along the top is framed tall enough for them on a phone turned sideways or a narrow window.
-  - **The close-up** of someone in the back row looks over the row before them, rising up to 40° rather than turning far round them, and while it's in close, only their name shows.
+  - **The close-up** of someone in the back row looks over the row before them, rising up to 40° rather than turning far round them, and while it's in close, only their name shows. It keeps what stands at the table off their face too, as the Words table's letter tiles and fruit bowl before those on its bench.
   - **The plaza** moves a little to make room: the Words table's picnic is a little longer, Trivia's podium stands 1.2 m further from the stage, with its sign behind its back row, and the hourglass, the Impostor's lamp post, a street lamp and two park benches move aside.
 - **Why:** parties of 7 to 12 are common in a night of games, and those past a table's seats stood by it in a crowd that hid who did what, on the strip of a phone most of all. Two rows keep the group as wide as six seats around a table, so the strip on a phone shows them as big as it did. Every face shows, and each row's names stand apart from the other's.
 - **Alternatives:**
