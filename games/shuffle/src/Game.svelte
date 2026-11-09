@@ -5,9 +5,11 @@
 	// the match between rounds, each asked first. Between rounds, the banner is the frame's header over
 	// the spin or the standings, which come in again as the phase, the round or the spin changes; on
 	// the podium, the header says the match is over. In a round, the banner stands over the round's
-	// place, which takes the rest of the screen whole, and steps aside while the player types where
-	// the screen is cramped. While the room opens again, nothing goes out. A refusal says why under the
-	// banner. The match's games are named by the app, and one this version doesn't have is "a game".
+	// place, which takes the rest of the screen whole for the round's game, played there by the app,
+	// and steps aside while the player types where the screen is cramped. A round's own layers leave
+	// the banner out of reach, and the match's leave the round. While the room opens again, nothing
+	// goes out. A refusal says why under the banner. The match's games are named by the app, and one
+	// this version doesn't have is "a game".
 	import {
 		ActionNote,
 		EndGameButton,
@@ -52,6 +54,7 @@
 	const given = untrack(() => context);
 	const { t, kit, games } = given;
 	const room = fromStore(given.room);
+	const covered = fromStore(given.rounds.covered);
 	const asks = askShuffle(given.act);
 	const asked = fromStore(asks);
 
@@ -187,11 +190,16 @@
 			<div class={{ match: true, cramped }} {@attach watch}>
 				<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
 				<div class="screen" {@attach inertWhile(layer !== null)}>
-					<header class="head" style:max-width="var(--kit-column, {COLUMN_WIDTH}px)">
+					<!-- The banner, out of reach too while a layer of the round's own covers the round. -->
+					<header
+						class="head"
+						style:max-width="var(--kit-column, {COLUMN_WIDTH}px)"
+						{@attach inertWhile(covered.current)}
+					>
 						{@render bannerOver(banner)}
 					</header>
 					<div class="place">
-						<Round game={nameOf(game.view.current.game)} />
+						<Round rounds={given.rounds} room={given.room} />
 					</div>
 				</div>
 				{@render layers()}
