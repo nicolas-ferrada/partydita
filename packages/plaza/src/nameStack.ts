@@ -2,7 +2,8 @@
 // fits there, or else moved across as far as keeps it over the spot it hangs from, or raised onto
 // the names under it, within the part of the screen that shows them; and where they don't all fit
 // so, the longest cut short, as little as lets them. Twelve seated in a row stand closer on a phone
-// than their names are wide.
+// than their names are wide. Each keeps where it was while that still fits, so that the names of
+// those seated hold still as someone sits down beside them or walks by.
 
 /** A name to place: its key, the spot its foot's middle hangs from, and its width, in CSS pixels. */
 export interface NameTag {
@@ -74,8 +75,9 @@ interface Spot {
 }
 
 /**
- * Each of `tags` placed as it fits, none wider than `widest`: as low as it fits, and there as near
- * its spot as it fits; and whether every one fits under the space's top.
+ * Each of `tags` placed as it fits, none wider than `widest`: where `was` placed it, as it was while
+ * that still fits, or lower where that's clearly free; else as low as it fits, and there as near its
+ * spot as it fits; and whether every one fits under the space's top.
  */
 function layout(
 	tags: readonly NameTag[],
@@ -83,13 +85,18 @@ function layout(
 	was: ReadonlyMap<number, Placed>,
 	widest: number,
 ): { readonly placed: Map<number, Placed>; readonly fits: boolean } {
-	const boxes: Box[] = [];
+	// The boxes of the names placed so far, by key.
+	const boxes = new Map<number, Box>();
 	const placed = new Map<number, Placed>();
 	let all = true;
-	// From left to right, so that the names fill each height as a row.
-	for (const tag of [...tags].sort((a, b) => a.x - b.x || a.key - b.key)) {
+	const step = space.height + NAME_GAP;
+	const row = (raised: number): number => Math.round(raised / step);
+
+	/** Where `tag` may go among the other names placed so far, and how to put it there. */
+	const room = (tag: NameTag) => {
 		const width = Math.min(tag.width, widest);
 		const half = width / 2;
+		const others = [...boxes].filter(([key]) => key !== tag.key).map(([, box]) => box);
 		// Where its middle may go: over its spot, and within the space, which comes first where its
 		// spot is too near the space's side for both.
 		const reach = Math.max(0, half - Math.min(OVER, half));
@@ -109,7 +116,7 @@ function layout(
 			const box = boxAt(spot);
 			return (
 				box.top >= space.top - ROUNDING &&
-				boxes.every(
+				others.every(
 					(other) =>
 						other.right + NAME_GAP + slack <= box.left + ROUNDING ||
 						box.right + NAME_GAP + slack <= other.left + ROUNDING ||
@@ -118,58 +125,124 @@ function layout(
 				)
 			);
 		};
-		const bottoms = [tag.y, ...boxes.map((b) => b.top - NAME_GAP)]
+		const bottoms = [tag.y, ...others.map((b) => b.top - NAME_GAP)]
 			.filter((b) => b <= tag.y)
 			.sort((a, b) => b - a);
-		/**
-		 * The lowest place it fits with `slack` to spare across, there nearest its spot; or given
-		 * `only`, the lowest it fits that far across.
-		 */
-		const lowest = (slack: number, only?: number): Spot | null => {
-			const tries = (
-				only === undefined
-					? [
-							ideal,
-							...boxes.flatMap((b) => [
-								b.right + NAME_GAP + slack + half,
-								b.left - NAME_GAP - slack - half,
-							]),
-						]
-					: [only]
-			)
+		/** Where it may go across at a height: `near`, and a gap from each other name either side. */
+		const across = (slack: number, near: number): number[] =>
+			[
+				near,
+				...others.flatMap((b) => [
+					b.right + NAME_GAP + slack + half,
+					b.left - NAME_GAP - slack - half,
+				]),
+			]
 				.filter((x) => x >= low - ROUNDING && x <= high + ROUNDING)
-				.sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal));
+				.sort((a, b) => Math.abs(a - near) - Math.abs(b - near));
+		/** The lowest place it fits with `slack` to spare across, there nearest its spot. */
+		const lowest = (slack: number): Spot | null => {
+			const tries = across(slack, ideal);
 			for (const bottom of bottoms) {
 				const x = tries.find((t) => fits({ x: t, bottom }, slack));
 				if (x !== undefined) return { x, bottom };
 			}
 			return null;
 		};
-		let at = lowest(SLACK) ?? lowest(0);
-		const last = was.get(tag.key);
-		if (last) {
-			// As far across as it was, as low as it fits there, while that's the row it was in; lower,
-			// only where clearly free.
-			const step = space.height + NAME_GAP;
-			const row = (raised: number): number => Math.round(raised / step);
-			const kept = lowest(0, within(tag.x + last.across));
-			const clearer = lowest(SETTLE);
-			if (kept && row(tag.y - kept.bottom) === row(last.raised)) at = kept;
-			if (clearer && row(tag.y - clearer.bottom) < row(last.raised)) at = clearer;
-		}
-		if (!at) {
-			// No room under the space's top: over every name placed.
-			all = false;
-			at = { x: ideal, bottom: Math.min(tag.y, ...boxes.map((b) => b.top - NAME_GAP)) };
-		}
-		boxes.push(boxAt(at));
-		placed.set(tag.key, {
-			x: at.x,
-			y: at.bottom,
-			raised: tag.y - at.bottom,
-			across: at.x - tag.x,
-			width,
+		/** The place it fits in nearest where `last` put it, in the row it was in. */
+		const nearest = (last: Placed): Spot | null => {
+			const near = within(tag.x + last.across);
+			const tries = across(0, near);
+			let best: Spot | null = null;
+			let off = Infinity;
+			for (const bottom of bottoms) {
+				if (row(tag.y - bottom) !== row(last.raised)) continue;
+				const x = tries.find((t) => fits({ x: t, bottom }, 0));
+				if (x === undefined) continue;
+				const away = Math.hypot(x - near, tag.y - bottom - last.raised);
+				if (away < off) {
+					best = { x, bottom };
+					off = away;
+				}
+			}
+			return best;
+		};
+		/** Over every name placed that it would cover across, at `ideal`. */
+		const over = (): Spot => ({
+			x: ideal,
+			bottom: Math.min(
+				tag.y,
+				...others
+					.filter((b) => b.left < ideal + half + NAME_GAP && ideal - half < b.right + NAME_GAP)
+					.map((b) => b.top - NAME_GAP),
+			),
 		});
+		const put = (at: Spot): void => {
+			boxes.set(tag.key, boxAt(at));
+			placed.set(tag.key, {
+				x: at.x,
+				y: at.bottom,
+				raised: tag.y - at.bottom,
+				across: at.x - tag.x,
+				width,
+			});
+		};
+		return { lowest, nearest, over, put };
+	};
+
+	const fromLeft = (a: NameTag, b: NameTag): number => a.x - b.x || a.key - b.key;
+	// Those placed before, where they were: each after the names under it, which it may rest on,
+	// and those whose spots hold still before those whose spots move, such as someone walking by
+	// or sitting down, so that the one moving is the one that gives way.
+	const held = tags.flatMap((tag) => {
+		const last = was.get(tag.key);
+		if (!last) return [];
+		const x = tag.x + last.across;
+		const half = last.width / 2;
+		const bottom = tag.y - last.raised;
+		const moved = Math.hypot(last.x - last.across - tag.x, last.y + last.raised - tag.y);
+		return [{ tag, last, left: x - half, right: x + half, bottom, moved, under: 0 }];
+	});
+	// How many names stand under each, one over another, each half a row or more lower.
+	held.sort((a, b) => b.bottom - a.bottom);
+	held.forEach((name, i) => {
+		for (const below of held.slice(0, i))
+			if (
+				below.bottom - name.bottom >= step / 2 &&
+				below.left < name.right + NAME_GAP &&
+				name.left < below.right + NAME_GAP
+			)
+				name.under = Math.max(name.under, below.under + 1);
+	});
+	held.sort((a, b) => a.under - b.under || a.moved - b.moved || fromLeft(a.tag, b.tag));
+	// First, each keeps where it was, in the row it was in, as near as it fits to as far across as
+	// it was, before any other moves in.
+	const moving = tags.filter((tag) => !was.has(tag.key));
+	for (const { tag, last } of held) {
+		const { nearest, put } = room(tag);
+		const kept = nearest(last);
+		if (kept) put(kept);
+		else moving.push(tag);
+	}
+	// Then, the lowest first, each moves down where a lower place is clearly free of all of those:
+	// one moving down a row ahead of another that keeps its place there would push that one up.
+	for (const { tag } of held) {
+		const now = placed.get(tag.key);
+		if (!now || row(now.raised) === 0) continue;
+		const { lowest, put } = room(tag);
+		const clearer = lowest(SETTLE);
+		if (clearer && row(tag.y - clearer.bottom) < row(now.raised)) put(clearer);
+	}
+	// Then the rest around them, those new and those whose place was taken, from left to right, so
+	// that they fill each height as a row.
+	for (const tag of moving.sort(fromLeft)) {
+		const { lowest, over, put } = room(tag);
+		let at = lowest(SLACK) ?? lowest(0);
+		if (!at) {
+			// No room under the space's top: over every name it would cover.
+			all = false;
+			at = over();
+		}
+		put(at);
 	}
 	return { placed, fits: all };
 }
@@ -179,7 +252,8 @@ function layout(
  * there as near the spot it hangs from as it fits, never further than keeps it over that spot.
  * Where they don't all fit whole under the space's top, the longest are cut short to the widest
  * that lets them, SHORTEST at the least. Where `was` placed one last, it stays as it was while that
- * still fits, and moves down only once a lower place is clearly free.
+ * still fits, before any other moves in, and moves down only once a lower place is clearly free of
+ * the others; but where only that keeps them from fitting whole, they're placed afresh.
  */
 export function stackNames(
 	tags: readonly NameTag[],
@@ -188,6 +262,12 @@ export function stackNames(
 ): Map<number, Placed> {
 	const whole = layout(tags, space, was, Infinity);
 	if (whole.fits) return whole.placed;
+	// Where they were may hold some where only names cut short fit, as after a squeeze: placed afresh
+	// rather than cut short.
+	if (was.size > 0) {
+		const afresh = layout(tags, space, new Map(), Infinity);
+		if (afresh.fits) return afresh.placed;
+	}
 	let fitting = SHORTEST;
 	let failing = Math.max(SHORTEST, ...tags.map(({ width }) => width));
 	let best: Map<number, Placed> | null = null;
