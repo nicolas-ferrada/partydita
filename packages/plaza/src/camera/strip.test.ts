@@ -425,8 +425,8 @@ describe('the views of a party at the table', () => {
 			expect(px(stripView(table, seats)(844 / 117), 844, 117), `${count}`).toBeGreaterThan(44);
 			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(41);
 			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across:
-			// 300 px show them at 55, where six round a table were 1 m narrower. Even with no room
-			// for their arms, the space would show them at 58 at most.
+			// 300 px show them at 55, where six round a table were 1 m narrower. With room only for
+			// their hands at rest, they'd show at 57: 58 would cut those hands off.
 			expect(
 				px(besideView(table, () => space, seats)(1440 / 900), 1440, 900),
 				`${count}`,
