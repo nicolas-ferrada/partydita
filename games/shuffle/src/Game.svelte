@@ -1,0 +1,328 @@
+<script lang="ts">
+	// The Zapping's screen, as the production client's: the match's banner, one row over every phase
+	// but the podium, with the round, the player's match points, which open everyone's, and between
+	// rounds the timer and the rules; the host skips the wheel's pick, or the round's game, and ends
+	// the match between rounds, each asked first. Between rounds, the banner is the frame's header over
+	// the spin or the standings, which come in again as the phase, the round or the spin changes; on
+	// the podium, the header says the match is over. In a round, the banner stands over the round's
+	// place, which takes the rest of the screen whole, and steps aside while the player types where
+	// the screen is cramped. While the room opens again, nothing goes out. A refusal says why under the
+	// banner. The match's games are named by the app, and one this version doesn't have is "a game".
+	import {
+		ActionNote,
+		EndGameButton,
+		EndGameDialog,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		inertWhile,
+		namesOf,
+		returnFocus,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		sheetOf,
+		standingsIn,
+		Theme,
+		type RoundsContext,
+		type Who,
+	} from '@partydita/game-kit';
+	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import { watchVisible } from '@partydita/game-kit/keyboard';
+	import { endGame, shuffleSkip, type Action } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import { askShuffle, type AskKind } from './asks';
+	import { bannerOf, enterOf, gameNameOf, labelOf, type Banner as Shown } from './banner';
+	import Banner from './parts/Banner.svelte';
+	import SkipDialog from './parts/SkipDialog.svelte';
+	import GameOver from './phases/GameOver.svelte';
+	import Round from './phases/Round.svelte';
+	import Spin from './phases/Spin.svelte';
+	import Standings from './phases/Standings.svelte';
+	import { sayRefusal } from './refusals';
+	import { screenOf } from './screen';
+	import type { en } from './texts/en';
+
+	let { context }: { context: RoundsContext<typeof en> } = $props();
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit, games } = given;
+	const room = fromStore(given.room);
+	const asks = askShuffle(given.act);
+	const asked = fromStore(asks);
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+	const banner = $derived(game && bannerOf(game, screen.hosting));
+	const label = $derived(game === null ? '' : labelOf(t, games, game));
+	const nameOf = (id: string): string => gameNameOf(t, games, id);
+
+	const names = namesOf(kit, () => screen);
+	const who: Who = {
+		kit,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		nameOf: names.nameOf,
+	};
+
+	const send = (kind: AskKind, action: Action<string>, atStep = true): void => {
+		if (!screen.live) return;
+		void asks.send(kind, action, screen.step, { atStep });
+	};
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// A layer of the match's own over its screen: the rules, the skip or the end asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'skip' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+	// In a round, nothing else gives the focus back as a layer goes, as a frame does between rounds.
+	returnFocus(() => layer !== null && game?.phase === 'round');
+
+	// The game the host asked to skip, named as it was at the press, and the round it was for: a skip
+	// never carries over to the next round, which the room refuses as too late.
+	let skipping = $state<{ readonly name: string; readonly stage: number } | null>(null);
+	const askSkip = (skip: string): void => {
+		if (game === null) return;
+		skipping = { name: nameOf(skip), stage: game.view.stage };
+		layer = 'skip';
+	};
+	// Its round guards it, so it goes without the step: a round's game moving to its next phase
+	// meanwhile mustn't lose it.
+	const skip = (): void => {
+		if (skipping !== null) send('skip', shuffleSkip(skipping), false);
+	};
+
+	// The player's match points, as the server counts them: one who isn't in the match has none.
+	const total = $derived(
+		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+	);
+	const points = (count: number): string => t('points', { count });
+	const sheet = $derived(
+		game === null ? [] : sheetOf(standingsIn(game.view, { audience: 'scores' }), who),
+	);
+
+	// While the player types in a round where the screen is cramped (game-kit's keyboard follow), the
+	// banner steps aside, as a frame's header does.
+	let cramped = $state(false);
+	const watch = (node: HTMLElement): (() => void) =>
+		watchVisible(node, (visible) => {
+			cramped = visible.cramped;
+		});
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+{#snippet bannerOver(shown: Shown)}
+	<Banner
+		{t}
+		{kit}
+		clock={given.clock}
+		banner={shown}
+		{label}
+		deadline={screen.deadline}
+		{total}
+		{points}
+		scoresOpen={layer === 'scores'}
+		ending={!screen.live || waiting('end')}
+		onscores={() => (layer = 'scores')}
+		onrules={() => (layer = 'rules')}
+		onskip={() => {
+			if (shown.skip !== null) askSkip(shown.skip);
+		}}
+		onend={() => (layer = 'end')}
+	/>
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(refusal) => sayRefusal(kit, refusal)}
+		onretry={asks.retry}
+	/>
+{/snippet}
+
+{#snippet layers()}
+	{#if layer === 'rules'}
+		<RulesDialog
+			{kit}
+			rules={[t('rule1'), t('rule2'), t('rule3')]}
+			claimBack={given.claimBack}
+			onclose={close}
+		/>
+	{:else if layer === 'skip' && skipping !== null}
+		<SkipDialog
+			{t}
+			{kit}
+			game={skipping.name}
+			disabled={!screen.live}
+			claimBack={given.claimBack}
+			onclose={close}
+			onskip={skip}
+		/>
+	{:else if layer === 'end'}
+		<EndGameDialog
+			{kit}
+			disabled={!screen.live}
+			claimBack={given.claimBack}
+			onclose={close}
+			onend={() => send('end', endGame())}
+		/>
+	{:else if layer === 'scores'}
+		<ScoreSheet {kit} rows={sheet} {points} claimBack={given.claimBack} onclose={close} />
+	{/if}
+{/snippet}
+
+<div class="shuffle" out:fade={{ duration: exit() }}>
+	{#if game?.phase === 'round' && banner}
+		<Theme>
+			<div class={{ match: true, cramped }} {@attach watch}>
+				<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
+				<div class="screen" {@attach inertWhile(layer !== null)}>
+					<header class="head" style:max-width="var(--kit-column, {COLUMN_WIDTH}px)">
+						{@render bannerOver(banner)}
+					</header>
+					<div class="place">
+						<Round game={nameOf(game.view.current.game)} />
+					</div>
+				</div>
+				{@render layers()}
+			</div>
+		</Theme>
+	{:else}
+		<Frame
+			{kit}
+			live={screen.live}
+			enter={game ? enterOf(game) : ''}
+			covered={layer !== null}
+			{layers}
+		>
+			{#snippet header()}
+				{#if banner}
+					{@render bannerOver(banner)}
+				{:else}
+					<Header
+						{kit}
+						title={game === null ? '' : t('phase.game_over')}
+						deadline={screen.deadline}
+						urgentUnder={0}
+						clock={given.clock}
+					>
+						{#snippet score()}
+							{#if game}
+								<ScoreChip
+									{kit}
+									{total}
+									{points}
+									expanded={layer === 'scores'}
+									onopen={() => (layer = 'scores')}
+								/>
+							{/if}
+						{/snippet}
+						{#snippet help()}
+							<IconButton
+								icon={ICONS.help}
+								label={kit('kit.rules')}
+								haspopup="dialog"
+								onclick={() => (layer = 'rules')}
+							/>
+							{#if screen.hosting}
+								<EndGameButton
+									{kit}
+									disabled={!screen.live || waiting('end')}
+									onclick={() => (layer = 'end')}
+								/>
+							{/if}
+						{/snippet}
+					</Header>
+					<ActionNote
+						{kit}
+						note={asked.current.note}
+						step={screen.step}
+						say={(refusal) => sayRefusal(kit, refusal)}
+						onretry={asks.retry}
+					/>
+				{/if}
+			{/snippet}
+
+			{#if game === null}
+				<p class="unknown">{t('unknown')}</p>
+			{:else if game.phase === 'spin'}
+				<Spin {t} next={nameOf(game.view.next)} />
+			{:else if game.phase === 'standings'}
+				<Standings
+					title={t('roundResult', {
+						n: game.view.stage,
+						game: nameOf(game.view.history[game.view.history.length - 1]?.game ?? ''),
+					})}
+				/>
+			{:else if game.phase === 'game_over'}
+				<GameOver />
+			{/if}
+		</Frame>
+	{/if}
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame, or the match and its round, fill. */
+	.shuffle {
+		height: 100%;
+	}
+
+	/* A round: the banner over the round's place, on the background's gradient, whose top the round's
+	   own frame starts on, so that nothing shows where one meets the other. */
+	.match {
+		position: relative;
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		min-height: 0;
+		overflow: hidden;
+		background: linear-gradient(var(--kit-top), var(--kit-bottom));
+		white-space: normal;
+	}
+
+	.screen {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+	}
+
+	.head {
+		box-sizing: border-box;
+		flex: none;
+		width: 100%;
+		margin: 0 auto;
+		padding: 4px 16px;
+	}
+
+	/* The round's place: the rest of the screen, whole, with no room around it, since the round's game
+	   draws its own frame there. */
+	.place {
+		position: relative;
+		flex: 1;
+		min-height: 0;
+	}
+
+	/* Cramped, the banner steps aside, and the round has what the keyboard leaves. */
+	.cramped .head {
+		display: none;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: 24px 0;
+		text-align: center;
+		opacity: 0.85;
+	}
+</style>
