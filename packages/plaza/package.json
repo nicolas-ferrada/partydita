@@ -5,6 +5,7 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./characters": "./src/avatars/character.ts",
+		"./palette": "./src/kit/palette.ts",
 		"./seats": "./src/seatPlaces.ts",
 		"./stroll": "./src/stroll.ts"
 	},

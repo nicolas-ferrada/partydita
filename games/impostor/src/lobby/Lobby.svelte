@@ -326,21 +326,28 @@
 	}
 
 	/* As wide as the production client's lobby, its cards each under the one before, and its start
-	   at the foot. */
+	   at the foot. Where the page gives a game's column more room (game-kit's --kit-column), as a
+	   table on a wide screen does, it's as wide as that column, and its cards sit side by side where
+	   two fit, each about as wide as a phone. */
 	.lobby {
 		display: flex;
 		flex-direction: column;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 460px;
+		max-width: var(--kit-column, 460px);
 		text-align: start;
 	}
 
 	.cards {
 		display: flex;
-		flex-direction: column;
+		flex-flow: row wrap;
 		gap: 16px;
 		padding-bottom: 16px;
+	}
+
+	.cards > :global(*) {
+		flex: 1 1 340px;
+		min-width: 0;
 	}
 
 	p {

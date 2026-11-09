@@ -103,11 +103,17 @@
 		display: none;
 	}
 
+	/* In line with the game's column where the page sets its width (game-kit's --kit-column), as a
+	   table centered on a wide screen does. */
 	.actions {
+		box-sizing: border-box;
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 8px;
+		width: 100%;
+		max-width: var(--kit-column, none);
+		margin: 0 auto;
 		padding: 8px 12px;
 	}
 
