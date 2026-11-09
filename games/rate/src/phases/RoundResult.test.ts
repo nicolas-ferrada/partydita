@@ -1,8 +1,15 @@
 // The round's result drawn to HTML, as the production client's, in English and Spanish: its clearest
 // clues and the but the table missed most, each popping in with its icon, its quote and what it was;
 // everyone ranked from where they stood before the round, with what it gave each where it gave
-// something; and "Ready" with how many of those here are. Every number on it is the view's.
-import type { GameSeat, GameSnapshot, GameTranslate } from '@partydita/game-kit';
+// something, its place kept empty while the round's moment plays; and "Ready" with how many of
+// those here are. Every number on it is the view's.
+import {
+	FORGETFUL,
+	namesOf,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type RatedBut } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -13,6 +20,7 @@ import {
 	contextOf,
 	DANI,
 	kit,
+	NOW,
 	PRIVATE,
 	SEATS,
 	snapshotOf,
@@ -22,8 +30,11 @@ import {
 } from '../fixtures';
 import Game from '../Game.svelte';
 import { ICONS } from '../icons';
+import type { Play } from '../play';
+import { screenOf } from '../screen';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
+import RoundResult from './RoundResult.svelte';
 
 const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 const t = LANGUAGES.en;
@@ -116,7 +127,7 @@ describe('the round’s result', () => {
 				`${texts('result.missed')} ${texts('result.quote', { text: 'tips the waiter in coins', name: 'Beto' })} ${texts('result.missedDetail', { target: 7, average: 3.5 })}`,
 			]);
 		}
-		expect(LANGUAGES.es('result.quote', { text: 'ronca', name: 'Caro' })).toBe('«ronca» · Caro');
+		expect(LANGUAGES.es('result.quote', { text: 'snores', name: 'Caro' })).toBe('«snores» · Caro');
 	});
 
 	it('shows each highlight’s numbers as the view gives them', () => {
@@ -245,5 +256,40 @@ describe('the round’s result', () => {
 		expect(
 			readyButton(draw(at(RESULT, { watching: true }), LANGUAGES.es), LANGUAGES.es),
 		).toBeUndefined();
+	});
+});
+
+describe('while the round’s moment plays', () => {
+	/** Beto's round's result drawn alone, its ranking shown or held back for the moment. */
+	const drawHeld = (board: boolean): string => {
+		const screen = screenOf(at());
+		if (screen.game?.phase !== 'round_result') throw new Error('no round result');
+		const play: Play = {
+			t,
+			kit,
+			clock: { now: () => NOW },
+			timers: { setTimeout: () => 0, clearTimeout() {} },
+			you: BETO,
+			seatOf: (id) => screen.seats.get(id),
+			...namesOf(kit, () => screen),
+			points: (count) => t('points', { count }),
+			send: () => Promise.resolve(null),
+			act: () => new Promise(() => {}),
+			claimBack: () => () => {},
+			sound: { play() {} },
+			memory: FORGETFUL,
+		};
+		return render(RoundResult, {
+			props: { view: screen.game.view, screen, play, board, sending: false },
+		}).body.replace(/<!--.*?-->/g, '');
+	};
+
+	it('keeps the ranking’s place empty, so that nothing under it moves as it comes', () => {
+		const held = drawHeld(false);
+		expect(rowsOf(held, 'ranked')).toEqual([]);
+		expect(held).toContain('style="min-height: 136px;"');
+		expect(highlightsIn(held)).toHaveLength(3);
+		expect(readyButton(held)).toBeDefined();
+		expect(rowsOf(drawHeld(true), 'ranked')).toHaveLength(4);
 	});
 });

@@ -223,10 +223,13 @@ describe('the reveal', () => {
 
 	it('says which but it is, its number and who wrote it, in Spanish', () => {
 		const html = draw(revealing(), LANGUAGES.es);
-		expect(html).toContain('Pero 2 de 4');
-		expect(html).toContain('>Era un</p>');
-		expect(html).toContain('La mesa le puso 7,7 en promedio');
-		expect(authorOf(html)).toBe(`Lo escribió Ana ${gained(2)}`);
+		expect(html).toContain(LANGUAGES.es('butOf', { n: 2, total: 4 }));
+		expect(html).toContain(`>${es['reveal.wasA']}</p>`);
+		// The average as Spanish writes it, whatever the screen hands the texts.
+		expect(html).toContain(es['reveal.average'].replace('{average}', '7,7'));
+		expect(authorOf(html)).toBe(
+			`${LANGUAGES.es('reveal.writtenBy', { name: 'Ana' })} ${gained(2)}`,
+		);
 	});
 
 	it('shows the card with the round’s line and the but', () => {
