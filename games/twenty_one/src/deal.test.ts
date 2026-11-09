@@ -3,6 +3,7 @@
 // screen saw dealt, never on a screen that comes in mid-hand, nor as the room opens again.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { NATURAL_NEWS_MS } from './cheer';
 import {
 	arrivalOf,
 	DEAL_STEP_MS,
@@ -11,6 +12,7 @@ import {
 	dealtSeats,
 	sawDealt,
 	seenOf,
+	startedHere,
 	type DealPlace,
 	type Seen,
 } from './deal';
@@ -184,5 +186,58 @@ describe('a hand this screen saw dealt', () => {
 			live: true,
 			started: false,
 		});
+	});
+});
+
+describe('whether the game started on this screen, for its deal', () => {
+	/** The hand on screen as the game reads it: the first, or the hand `hand`, dealt at `dealtAt`. */
+	const handAt = (dealtAt: number, hand = 1) =>
+		screenOf(snapshotOf('play', { view: { ...VIEWS.play, hand, totalHands: 1, dealtAt } })).game;
+	/** As the room says: a game on its own, and a round of a match, which never says it started. */
+	const ON_ITS_OWN = { started: false };
+	const STARTED = { started: true };
+	const A_ROUND = { started: false, asRound: true };
+
+	it('is what the room said, for a game played on its own, however long ago it was dealt', () => {
+		expect(startedHere(STARTED, handAt(0), 60_000)).toBe(true);
+		expect(startedHere(STARTED, handAt(0), null)).toBe(true);
+		expect(startedHere(ON_ITS_OWN, handAt(0), 0)).toBe(false);
+		expect(startedHere({ ...ON_ITS_OWN, asRound: false }, handAt(0), 0)).toBe(false);
+	});
+
+	it('is a round’s hand dealt moments ago on the server’s clock, as its round starts', () => {
+		expect(startedHere(A_ROUND, handAt(0), 0)).toBe(true);
+		expect(startedHere(A_ROUND, handAt(0), 250)).toBe(true);
+		expect(startedHere(A_ROUND, handAt(0), NATURAL_NEWS_MS)).toBe(true);
+		// A clock a little behind the server's.
+		expect(startedHere(A_ROUND, handAt(400), 0)).toBe(true);
+	});
+
+	it('isn’t a round’s hand dealt longer ago, on a screen that comes in later in the round', () => {
+		expect(startedHere(A_ROUND, handAt(0), NATURAL_NEWS_MS + 1)).toBe(false);
+		expect(startedHere(A_ROUND, handAt(0), 15_000)).toBe(false);
+	});
+
+	it('isn’t a round’s while the server’s clock isn’t known, nor with nothing to draw', () => {
+		expect(startedHere(A_ROUND, handAt(0), null)).toBe(false);
+		expect(startedHere(A_ROUND, null, 0)).toBe(false);
+	});
+
+	it('deals a round’s hand on the screen’s first, as a game that started on it does, never again', () => {
+		const roundAt = (serverNow: number | null, live = true) => {
+			const game = handAt(0);
+			const screen = screenOf(
+				snapshotOf('play', { view: { ...VIEWS.play, hand: 1, dealtAt: 0 }, live }),
+			);
+			return seenOf(screen, startedHere(A_ROUND, game, serverNow));
+		};
+		expect(sawDealt(null, roundAt(120))).toBe(true);
+		expect(sawDealt(roundAt(120), roundAt(900))).toBe(false);
+		// A screen that comes in later in the round, or as the room opens again.
+		expect(sawDealt(null, roundAt(12_000))).toBe(false);
+		expect(sawDealt(null, roundAt(120, false))).toBe(false);
+		// The same hand of a game on its own that didn't start on this screen.
+		const own = seenOf(screenOf(snapshotOf('play', { view: { ...VIEWS.play, hand: 1 } })), false);
+		expect(sawDealt(null, own)).toBe(false);
 	});
 });
