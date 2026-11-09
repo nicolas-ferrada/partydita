@@ -1,10 +1,11 @@
 // What a screen reader hears of 21's cards, and the totals the screen shows, in English and in
 // Spanish: each card by its rank and suit, a row with its total once every card shows, and a soft
-// hand's two totals, as the production client says them.
+// hand's two totals while it's played, as the production client says them, or the one it settled
+// with.
 import { TWENTY_ONE_RANKS, TWENTY_ONE_SUITS, type TwentyOneCard } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { translatorOf } from './fixtures';
-import { cardName, rowLabel, totalText } from './labels';
+import { cardName, rowLabel, rowTotal, totalText } from './labels';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -59,6 +60,41 @@ describe('a hand’s total', () => {
 		expect(totalText(english, ['AS', 'KH'])).toBe('21');
 		expect(totalText(english, ['AS', '6H', '10D'])).toBe('17');
 	});
+
+	it('says only the total a soft hand settled with, once it settled', () => {
+		expect(totalText(english, ['AH', '6S'], true)).toBe('17');
+		expect(totalText(spanish, ['AH', '6S'], true)).toBe('17');
+		expect(totalText(english, ['AS', 'AH'], true)).toBe('12');
+		expect(totalText(english, ['5S', '6H'], true)).toBe('11');
+		expect(totalText(english, ['KD', 'QH', '5C'], true)).toBe('25');
+	});
+});
+
+describe('a row’s total', () => {
+	it('says nothing for a row with no card', () => {
+		expect(rowTotal(english, [], 0, false)).toBe('');
+		expect(rowTotal(english, [], 2, true)).toBe('');
+	});
+
+	it('says both totals of a soft row while its hand is played', () => {
+		expect(rowTotal(english, ['AH', '6S'], 0, false)).toBe('7 / 17');
+		expect(rowTotal(english, ['AH'], 1, false)).toBe('1 / 11');
+	});
+
+	it('says the one total a soft hand settled with, once every card of it shows', () => {
+		expect(rowTotal(english, ['AH', '6S'], 0, true)).toBe('17');
+		expect(rowTotal(spanish, ['AH', '6S'], 0, true)).toBe('17');
+		expect(rowTotal(english, ['5C', '10S', '9D'], 0, true)).toBe('24');
+	});
+
+	it('says what the cards face up are worth while any of a settled hand lies face down', () => {
+		// The ace may count 1 in the hand it settled with: only the cards say which, once they show.
+		expect(rowTotal(english, ['AH'], 1, true)).toBe('1 / 11');
+		expect(rowTotal(spanish, ['AH'], 1, true)).toBe(
+			es['hand.soft'].replace('{low}', '1').replace('{high}', '11'),
+		);
+		expect(rowTotal(english, ['KD'], 1, true)).toBe('10');
+	});
 });
 
 describe('a row’s label', () => {
@@ -83,5 +119,14 @@ describe('a row’s label', () => {
 		const shown: TwentyOneCard[] = ['KD', 'QH'];
 		expect(rowLabel(english, shown, 1)).not.toContain('20');
 		expect(rowLabel(english, shown, 0)).toContain(': 20');
+	});
+
+	it('says only the total a soft hand settled with, once it settled', () => {
+		expect(rowLabel(english, ['AH', '7S'], 0, true)).toBe('Ace of hearts, 7 of spades: 18');
+		const cards = [cardName(spanish, 'AH'), cardName(spanish, '7S')].join(', ');
+		expect(rowLabel(spanish, ['AH', '7S'], 0, true)).toBe(
+			es['card.row'].replace('{cards}', cards).replace('{total}', '18'),
+		);
+		expect(rowLabel(english, ['AH'], 1, true)).toBe('Ace of hearts, face-down card');
 	});
 });

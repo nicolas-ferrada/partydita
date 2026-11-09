@@ -73,6 +73,10 @@ const totalsOf = (html: string): string[] =>
 		([, faded, total]) => `${total ?? ''}${faded ? ' (faded)' : ''}`,
 	);
 
+/** The player's own total. */
+const ownTotalOf = (html: string): string | undefined =>
+	/<p class="total[^"]*">([^<]*)<\/p>/.exec(html)?.[1]?.trim();
+
 /** What the player's own hand says of how it stands, under its cards, or undefined for none. */
 const stateOf = (html: string): string | undefined =>
 	/<p class="state[^"]*">([^<]*)<\/p>/.exec(html)?.[1];
@@ -217,13 +221,30 @@ describe('a hand’s result once every hand turned', () => {
 				`Caro: ${texts('outcome.win')} ${gained} (scored)`,
 				`Dani: ${texts('outcome.bust')} (missed)`,
 			]);
-			expect(totalsOf(html), language).toEqual([
-				'19',
-				texts('hand.soft', { low: 7, high: 17 }),
-				'24',
-			]);
+			expect(totalsOf(html), language).toEqual(['19', '17', '24']);
 			expect(html, language).toContain(`aria-label="${rowLabel(texts, ['5C', '10S', '9D'])}"`);
 			expect(stateOf(html), language).toBeUndefined();
+		}
+	});
+
+	it('says only the total a soft hand settled with, in its row and in the player’s own hand', () => {
+		// Caro stood on her ace and six; Beto on his ace, two and four.
+		const soft = settled({
+			hands: { ...VIEWS.result.hands, [BETO]: { cards: ['AS', '2D', '4H'], done: true } },
+		});
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = draw(soft, TURN, texts);
+			const caros = rowLabel(texts, ['AH', '6S'], 0, true);
+			expect(totalsOf(html), language).toEqual(['19', '17', '24']);
+			expect(caros, language).toMatch(/: 17$/);
+			expect(html, language).toContain(`aria-label="${caros}"`);
+			expect(ownTotalOf(html), language).toBe('17');
+			expect(html, language).toContain(
+				`aria-label="${rowLabel(texts, ['AS', '2D', '4H'], 0, true)}"`,
+			);
+			expect(html, language).not.toContain(texts('hand.soft', { low: 7, high: 17 }));
+			// Before the turn too, the player's own hand says the total it settled with.
+			expect(ownTotalOf(draw(soft, TURN - 1, texts)), language).toBe('17');
 		}
 	});
 
