@@ -56,10 +56,13 @@ export interface Heard extends Shown {
 	readonly cheer: Cheer | null;
 }
 
-/** What `screen` brings, its hand `turned` face up on it or not, as it cheers `cheer`. */
+/**
+ * What `screen` brings, its hand `turned` face up on it or not, as it cheers `cheer`. One who
+ * watches has no hand of their own on it, as the room may say of one the view still deals in.
+ */
 export function heardOf(screen: Screen, turned: boolean, cheer: Cheer | null): Heard {
 	const { game, you, watching, own } = screen;
-	return { game, turned, you, watching, held: heldOf(game, own, you), cheer };
+	return { game, turned, you, watching, held: watching ? null : heldOf(game, own, you), cheer };
 }
 
 /** The cheer's own sound, where `now` cheers what `before` didn't: none where it's the same. */
@@ -79,7 +82,7 @@ const moreCards = (before: Held | null, now: Held | null): boolean =>
  * is news within the deal's first seconds alone, a first screen's too, as its words are.
  */
 export function soundsBetween(before: Heard | null, now: Heard): SoundEffect[] {
-	const cheered = cheerSound(before?.cheer ?? null, now.cheer);
+	const cheered = now.watching ? null : cheerSound(before?.cheer ?? null, now.cheer);
 	const was = before?.game ?? null;
 	const { game } = now;
 	if (before === null || was === null || game === null) return cheered === null ? [] : [cheered];

@@ -322,15 +322,30 @@ describe('soundsBetween', () => {
 			},
 		};
 		const at = twentyOneTurnAt({ revealAt: dealtAt });
-		const steps = (you: string) =>
+		const steps = (options: Options) =>
 			script([
-				[settled({}, { you }), AT + 100],
-				[settled(straight, { you }), dealtAt + 100],
-				[settled(straight, { you }), at],
+				[settled({}, options), AT + 100],
+				[settled(straight, options), dealtAt + 100],
+				[settled(straight, options), at],
 			]);
 		// Beto's own 21 on the deal stands for the deal.
-		expect(steps(BETO)).toEqual([[], ['blackjack'], ['flip', 'reveal']]);
-		expect(steps(ZOE)).toEqual([[], ['deal'], ['flip']]);
+		expect(steps({})).toEqual([[], ['blackjack'], ['flip', 'reveal']]);
+		expect(steps({ you: ZOE })).toEqual([[], ['deal'], ['flip']]);
+		// The room says Beto watches, though the view deals him in: no hand of his own.
+		expect(steps({ watching: true })).toEqual([[], ['deal'], ['flip']]);
+	});
+
+	it('follows no hand of the player’s own where the room says they watch', () => {
+		const watching = { watching: true };
+		expect(
+			script([
+				[dealt({ ...watching, own: null }), DEALT_AT + 100],
+				[played(BETO_HIT, { ...watching, own: null }), DEALT_AT + 2_000],
+				[midHand(watching), 15_000],
+				[settled({}, watching), VIEWS.result.revealAt + 100],
+				[settled({}, watching), AT],
+			]),
+		).toEqual([[], [], [], [], ['flip']]);
 	});
 
 	it('plays the game’s win for its winners, and the reveal for everyone else', () => {
