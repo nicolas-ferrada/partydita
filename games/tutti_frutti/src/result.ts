@@ -43,9 +43,9 @@ export interface ReadyCount {
 }
 
 /**
- * The result waits for the people at the table who are here, never a bot, and moves on once they're
- * all ready. One who's away isn't waited for, unless they said they were ready before they went, so
- * that the count never reads "3/2".
+ * The result, as each step of the review, waits for the people at the table who are here, never a
+ * bot, and moves on once they're all ready. One who's away isn't waited for, unless they said they
+ * were ready before they went, so that the count never reads "3/2".
  */
 export function readyOf(
 	view: Pick<TuttiFruttiView, 'players' | 'ready'>,

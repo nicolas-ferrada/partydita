@@ -70,6 +70,25 @@ export const en = {
 	'draw.help': 'One of your categories is played.',
 	'draw.played': 'Playing “{name}”',
 
+	// The review, one category at a time: its place among those voted, a card per answer with what
+	// it's worth, who wrote it and who objects, and the answers that weren't voted.
+	'review.progress': '{position}/{count}',
+	'review.tap': 'Tap an answer if you think it doesn’t count',
+	'review.worth': '+{points}',
+	'review.rejected': 'Rejected',
+	'review.article': 'Starts with {letter} only because of «{article}»',
+	'review.yourAnswer': 'Your answer',
+	'review.objections': 'Objections: {names}',
+	'review.toReject': '{against} of {need} to reject',
+	'review.label': '{text}, by {authors}. {status}',
+	'review.objecting': 'You objected to this answer',
+	'review.notObjecting': 'Tap to object',
+	'review.wrongLetter': 'Don’t start with {letter}: {answers}',
+	'review.blocked': 'Rejected for words that aren’t allowed: {names}',
+	'review.empty': 'No answer: {names}',
+	// Done with the category under review, or with the round's result: people only.
+	ready: 'Ready · {ready}/{total} ready',
+
 	// The round's result: how the writing closed, the STOP! penalty, the answers nobody else gave,
 	// the player's own round, with a word not allowed hidden and no answer as a dash, and Ready.
 	'result.basta': '{name} called STOP!',
@@ -79,7 +98,6 @@ export const en = {
 	'result.yours': 'Your round',
 	'result.blocked': '•••',
 	'result.none': '—',
-	'result.ready': 'Ready · {ready}/{total} ready',
 	// The game's end: who won, how a tie broke, and who wrote each category, now told.
 	'over.wins': '{names} wins!',
 	'over.win': '{names} win!',

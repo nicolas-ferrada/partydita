@@ -85,6 +85,13 @@ describe('applyMessage', () => {
 		expect(room).toEqual({ ...ROOM, view: view(5, { step: 2 }) });
 	});
 
+	it('takes the fresh view an fx brings with no events, as after who is here changed', () => {
+		const here = applyMessage(ROOM, { t: 'presence', online: [SOL] }).room;
+		const fresh = view(5, { step: 2 });
+		const { room } = applyMessage(here, { t: 'fx', cid: null, by: null, events: [], view: fresh });
+		expect(room).toEqual({ ...ROOM, online: [SOL], view: fresh });
+	});
+
 	it('replaces the private view, who is online, the audience and its points', () => {
 		expect(applyMessage(ROOM, { t: 'private', seq: 6, data: null }).room.private).toBeNull();
 		expect(applyMessage(ROOM, { t: 'presence', online: [SOL] }).room.online).toEqual([SOL]);

@@ -128,14 +128,14 @@ describe('the round’s result', () => {
 			expect(html).toContain(texts('result.yours'));
 			expect(html).toMatch(/<button[^>]*aria-expanded="false"/);
 			expect(html).not.toContain('class="answers');
-			const ready = texts('result.ready', { ready: 2, total: 4 });
+			const ready = texts('ready', { ready: 2, total: 4 });
 			expect(html).toMatch(new RegExp(`<button(?![^>]*disabled)[^>]*>\\s*${ready}`));
 		}
 	});
 
 	it('counts only the people at the table who are here, and dims Ready once said', () => {
 		const html = draw(at({ ready: [BETO] }));
-		const ready = t('result.ready', { ready: 1, total: 4 });
+		const ready = t('ready', { ready: 1, total: 4 });
 		expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>\\s*${ready}`));
 		const away = snapshotOf('round_result', {
 			view: { ...VIEWS.round_result, ready: [ANA] },
@@ -143,19 +143,19 @@ describe('the round’s result', () => {
 		const seats = SEATS.map((seat) =>
 			seat.id === CARO ? { ...seat, bot: true } : seat.id === DANI ? { ...seat, away: true } : seat,
 		);
-		expect(draw({ ...away, seats })).toContain(t('result.ready', { ready: 1, total: 2 }));
+		expect(draw({ ...away, seats })).toContain(t('ready', { ready: 1, total: 2 }));
 	});
 
 	it('gives one who watches neither a round of their own nor Ready', () => {
 		const html = draw(at({}, { you: ZOE }));
 		expect(html).toContain(t('result.basta', { name: 'Beto' }));
 		expect(html).not.toContain(t('result.yours'));
-		expect(html).not.toContain(t('result.ready', { ready: 0, total: 4 }));
+		expect(html).not.toContain(t('ready', { ready: 0, total: 4 }));
 	});
 
 	it('dims Ready while the room opens again', () => {
 		const html = draw(at({}, { live: false }));
-		const ready = t('result.ready', { ready: 0, total: 4 });
+		const ready = t('ready', { ready: 0, total: 4 });
 		expect(html).toMatch(new RegExp(`<button[^>]*disabled[^>]*>\\s*${ready}`));
 	});
 });

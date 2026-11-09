@@ -97,7 +97,7 @@
 				disabled={ready || !screen.live || sending}
 				onclick={() => play.send('ready', tuttiFruttiResultReady(view.round))}
 			>
-				{play.t('result.ready', count)}
+				{play.t('ready', count)}
 			</GameButton>
 		</div>
 	{/if}

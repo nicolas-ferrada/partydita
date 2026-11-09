@@ -259,7 +259,13 @@
 				{note}
 			/>
 		{:else if game.phase === 'review'}
-			<Review />
+			<Review
+				view={game.view}
+				{screen}
+				{play}
+				objecting={waiting('objection')}
+				readying={waiting('ready')}
+			/>
 		{:else if game.phase === 'round_result'}
 			<RoundResult view={game.view} {screen} {play} sending={waiting('ready')} />
 		{:else}
