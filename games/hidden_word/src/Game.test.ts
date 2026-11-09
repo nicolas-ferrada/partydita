@@ -45,7 +45,7 @@ function titleOf(html: string): string {
 
 /** The turn order's seats, each as it reads: its name, and whether it's the turn's or next. */
 function seatsOf(html: string): string[] {
-	const order = /<ol class="seats[^"]*">([\s\S]*?)<\/ol>/.exec(html)?.[1];
+	const order = /<ol class="seats[^"]*"[^>]*>([\s\S]*?)<\/ol>/.exec(html)?.[1];
 	return [...(order ?? '').matchAll(/<li([^>]*)>([\s\S]*?)<\/li>/g)].map(([, attributes, seat]) => {
 		const name = /<span class="name[^"]*">\s*([^<]*?)\s*<\/span>/.exec(seat ?? '')?.[1] ?? '';
 		const marks = [
