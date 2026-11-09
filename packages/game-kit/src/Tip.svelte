@@ -1,11 +1,14 @@
 <script lang="ts">
 	// A first-time tip, as the production client's: a yellow bubble right over the control it's
-	// about, pointing at it, the first time the player can use it on this device. It takes its own
-	// room in the column, so it never covers a control. It goes as the player acts, after its time,
-	// or with a tap on it, and then only fades: its room stays until its moment passes, so nothing
-	// moves under the player's finger while they act.
+	// about, pointing at it, the first time the player can use it on this device, with what the game
+	// puts under its words, as an example. It takes its own room in the column, so it never covers a
+	// control. It goes as the player acts, after its time where it has one, or with a tap on it, and
+	// then only fades: its room stays until its moment passes, so nothing moves under the player's
+	// finger while they act. With no time, it stays while its moment lasts (`tipShow.ts`).
+	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
+	import { createTipShow, type TipLook } from './tipShow';
 
 	let {
 		text,
@@ -14,59 +17,51 @@
 		hold,
 		take,
 		below = false,
+		extra,
 	}: {
 		text: string;
 		/** Its moment: the control it's about is there to use now. */
 		when: boolean;
 		/** The player did it: the tip goes. */
 		done?: boolean;
-		/** How long it stays, in milliseconds. */
-		hold: number;
+		/** How long it stays, in milliseconds; without one, while its moment lasts. */
+		hold?: number;
 		/** Whether it shows at all: once on this device. Asked once, as its moment first comes. */
 		take: () => boolean;
 		/** It sits under its control, pointing up, rather than over it. */
 		below?: boolean;
+		/** What shows under its words, as an example or a scale, in its ink. */
+		extra?: Snippet;
 	} = $props();
 
-	let taken = false;
-	// It takes its room, from when it shows until its moment passes.
-	let room = $state(false);
-	// It can be read: not faded yet.
-	let visible = $state(false);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-
-	const fade = (): void => {
-		clearTimeout(timer);
-		visible = false;
-	};
-
-	$effect(() => {
-		if (room && !when) {
-			fade();
-			room = false;
-			return;
-		}
-		if (visible && done) {
-			fade();
-			return;
-		}
-		if (taken || !when || done) return;
-		taken = true;
-		if (!take()) return;
-		room = true;
-		visible = true;
-		timer = setTimeout(fade, hold);
+	let look = $state.raw<TipLook>({ room: false, visible: false });
+	const tip = createTipShow({
+		hold: () => hold,
+		take: () => take(),
+		timers: {
+			setTimeout: (run, ms) => window.setTimeout(run, ms),
+			clearTimeout: (id) => window.clearTimeout(id),
+		},
+		show: (now) => {
+			look = now;
+		},
 	});
 
-	$effect(() => () => clearTimeout(timer));
+	$effect(() => tip.see({ when, done }));
+	$effect(() => () => tip.stop());
 </script>
 
 <div class={{ tip: true, below }} role="status">
-	{#if room}
-		<div class={{ bubble: true, visible }}>
-			<button type="button" tabindex="-1" class="body" onclick={fade}>
-				<span class="bulb"><Icon icon={ICONS.lightbulb} size={18} /></span>
-				<span class="text">{text}</span>
+	{#if look.room}
+		<div class={{ bubble: true, visible: look.visible }}>
+			<button type="button" tabindex="-1" class="body" onclick={() => tip.fade()}>
+				<span class="line">
+					<span class="bulb"><Icon icon={ICONS.lightbulb} size={18} /></span>
+					<span class="text">{text}</span>
+				</span>
+				{#if extra}
+					<span class="extra">{@render extra()}</span>
+				{/if}
 			</button>
 			<span class="arrow" aria-hidden="true"></span>
 		</div>
@@ -118,8 +113,7 @@
 	.body {
 		box-sizing: border-box;
 		display: flex;
-		align-items: flex-start;
-		gap: 8px;
+		flex-direction: column;
 		width: 100%;
 		margin: 0;
 		padding: 9px 12px 10px;
@@ -135,6 +129,12 @@
 		cursor: pointer;
 	}
 
+	.line {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+	}
+
 	.bulb {
 		display: inline-flex;
 		padding-top: 1px;
@@ -142,6 +142,13 @@
 
 	.text {
 		flex: 1;
+	}
+
+	/* Under the words, as wide as the bubble, in its ink and the plain weight. */
+	.extra {
+		display: block;
+		margin-top: 8px;
+		font-weight: 400;
 	}
 
 	/* The point, toward its control. */

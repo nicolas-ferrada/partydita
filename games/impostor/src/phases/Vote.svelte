@@ -6,11 +6,18 @@
 	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
 	// vote for.
-	import { Choice, namesList, takeTip, Tip } from '@partydita/game-kit';
+	import {
+		Choice,
+		namesList,
+		shownChoice,
+		takeTip,
+		Tip,
+		type ChoiceTap,
+	} from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
-	import { ballotOf, shownVote, type VoteTap } from '../ballot';
+	import { ballotOf } from '../ballot';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { cluesLine } from '../words';
@@ -36,10 +43,10 @@
 	const choices = $derived(ballotOf(view, screen.you));
 	const ballot = $derived(`${view.round}:${view.runoff}`);
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
-	let tapped = $state.raw<VoteTap | null>(null);
+	let tapped = $state.raw<ChoiceTap<string> | null>(null);
 	const picked = $derived(
-		shownVote(tapped, {
-			ballot,
+		shownChoice(tapped, {
+			question: ballot,
 			heard,
 			failed: said?.ask === 'vote',
 			server: screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null,
@@ -48,7 +55,7 @@
 
 	const vote = (id: string): void => {
 		play.sound.play('vote');
-		tapped = { id, ballot, heard };
+		tapped = { choice: id, question: ballot, heard };
 		play.send('vote', impostorCastVote(view.round, id));
 	};
 </script>

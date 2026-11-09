@@ -9,7 +9,7 @@
 	// the nearest that stays. While the word is risked, a physical keyboard types it too, Backspace
 	// erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The phone's keyboard
 	// never opens. A press that asks, types or sends taps.
-	import { GameButton, Icon, ICONS as KIT_ICONS } from '@partydita/game-kit';
+	import { GameButton, Icon, ICONS as KIT_ICONS, pageKeys } from '@partydita/game-kit';
 	import {
 		hiddenWordGuess,
 		hiddenWordLetter,
@@ -84,41 +84,31 @@
 	// Back cancels the word risked, rather than take the player back to the plaza.
 	$effect(() => (risked ? play.claimBack(() => risking.cancel()) : undefined));
 
-	// A physical keyboard, while the word is risked, unless a layer covers the game, which then takes
-	// nothing, or a field has the focus.
-	const physical = (at: HTMLElement): (() => void) | undefined => {
-		if (!risked) return undefined;
-		const page = at.ownerDocument;
-		const onKey = (event: KeyboardEvent): void => {
-			if (event.defaultPrevented || at.closest('[inert], [aria-hidden="true"]') !== null) return;
-			const active = page.activeElement;
-			if (active instanceof HTMLElement && active.matches('input, textarea, select')) return;
-			if (active instanceof HTMLElement && active.isContentEditable) return;
-			const onLetter =
-				active instanceof HTMLElement && at.contains(active) && active.dataset.letter !== undefined;
-			const typed = typedKey(event, {
-				alphabet: view.alphabet,
-				guessed: view.guessed,
-				full,
-				controlFocused: active !== null && active !== page.body && !onLetter,
-			});
-			if (typed === null) return;
-			// Its own: neither the page's Enter nor a focused key's press.
-			event.preventDefault();
-			if (typed.kind === 'letter') press(typed.letter);
-			else if (typed.kind === 'erase') risking.erase();
-			else send();
-		};
-		// On the document, so that it comes before the page's own keys on its window.
-		page.addEventListener('keydown', onKey);
-		return () => page.removeEventListener('keydown', onKey);
+	// A physical keyboard, while the word is risked, through game-kit's page keys, which leave alone
+	// what isn't the game's.
+	const physical = (event: KeyboardEvent, focused: Element | null): boolean => {
+		const onLetter =
+			focused instanceof HTMLElement &&
+			foot?.contains(focused) === true &&
+			focused.dataset.letter !== undefined;
+		const typed = typedKey(event, {
+			alphabet: view.alphabet,
+			guessed: view.guessed,
+			full,
+			controlFocused: focused !== null && focused !== focused.ownerDocument.body && !onLetter,
+		});
+		if (typed === null) return false;
+		if (typed.kind === 'letter') press(typed.letter);
+		else if (typed.kind === 'erase') risking.erase();
+		else send();
+		return true;
 	};
 </script>
 
 <div
 	class={{ keys: true, short }}
 	bind:this={foot}
-	{@attach physical}
+	{@attach risked && pageKeys(physical)}
 	style:--miss={MISS_RED}
 	style:--miss-rgb={channelsOf(MISS_RED).join(' ')}
 >
