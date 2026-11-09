@@ -20,6 +20,13 @@ export const es: GameTranslation<typeof en> = {
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 	watching: 'Estás mirando: juegas desde la próxima ronda.',
 
+	butOf: 'Pero {n} de {total}',
+	'reveal.wasA': 'Era un',
+	'reveal.average': 'La mesa le puso {average} en promedio',
+	'reveal.nobody': 'Nadie adivinó',
+	'reveal.writtenBy': 'Lo escribió {name}',
+	you: 'tú',
+
 	'refused.badBut': 'Escribe entre {min} y {max} caracteres, sin enlaces.',
 	'refused.noNumbers': 'Sin números: que lo adivinen por el pero.',
 	'refused.blockedWord': 'Esa palabra no está permitida. Prueba con otra.',
