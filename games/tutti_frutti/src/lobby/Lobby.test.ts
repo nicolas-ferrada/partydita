@@ -256,16 +256,21 @@ describe('the categories’ picker', () => {
 		expect(most.every(({ on, off }) => on !== off)).toBe(true);
 	});
 
-	it('shows the host’s own, which a press takes out only while one can be, and how many are picked', () => {
+	it('shows the host’s own picked, with an ✕ of its own only while one can go, and how many are picked', () => {
 		const { min, max } = TUTTI_FRUTTI_RANGES.picked;
 		const remove = new RegExp(
-			`<button[^>]*aria-label="${t('option.remove', { name: 'Pizza toppings' })}"[^>]*>`,
+			`<button[^>]*class="remove[^"]*"[^>]*aria-label="${t('option.remove', { name: 'Pizza toppings' })}"[^>]*>`,
 		);
 		const some = picker({ chosen: ['animal', 'color', 'city'], custom: ['Pizza toppings'] });
-		expect(some).toContain('Pizza toppings');
-		expect(remove.exec(some)?.[0]).toContain('disabled');
+		expect(some).toMatch(
+			/<span class="chip on own off[^"]*">[\s\S]*?Pizza toppings<\/span>\s*<\/span>/,
+		);
+		expect(some).not.toMatch(remove);
 		expect(some).toContain(t('option.picked', { count: min, min, max }));
 		const more = picker({ chosen: TUTTI_FRUTTI_CLASSIC, custom: ['Pizza toppings'] });
+		expect(more).toMatch(
+			/<span class="chip on own svelte[^"]*">[\s\S]*?Pizza toppings<\/span>\s*<button/,
+		);
 		expect(remove.exec(more)?.[0]).not.toContain('disabled');
 		expect(more).toContain(t('option.picked', { count: 9, min, max }));
 	});
