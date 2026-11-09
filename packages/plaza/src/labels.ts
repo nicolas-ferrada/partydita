@@ -131,6 +131,8 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 
 	// Where the names at a table were placed last, which they keep while it still fits.
 	let stacked = new Map<number, Placed>();
+	// What they were placed by last, to the pixel.
+	let placedBy = '';
 
 	const tagFor = (key: number): Tag => {
 		let tag = tags.get(key);
@@ -234,11 +236,20 @@ export function createLabels(host: HTMLElement, each: (show: ShowName) => void):
 					tag.width = tag.element.offsetWidth;
 					if (Number.isNaN(tag.x)) tag.element.style.display = 'none';
 				}
-				stacked = stackNames(
-					atTable.map(({ key, x, y, tag }) => ({ key, x, y, width: tag.width })),
-					{ ...area, height: nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) },
-					stacked,
-				);
+				// Placed again only once something they're placed by has moved a pixel: at a table, the
+				// seats they hang from hold still while the camera rests.
+				const by = [area.left, area.right, area.top, Number(band)]
+					.concat(atTable.flatMap(({ key, x, y, tag }) => [key, x, y, tag.width]))
+					.map(Math.round)
+					.join(' ');
+				if (by !== placedBy) {
+					placedBy = by;
+					stacked = stackNames(
+						atTable.map(({ key, x, y, tag }) => ({ key, x, y, width: tag.width })),
+						{ ...area, height: nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) },
+						stacked,
+					);
+				}
 				for (const { key, tag } of atTable) {
 					const placed = stacked.get(key);
 					if (!placed) continue;

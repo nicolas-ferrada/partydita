@@ -1,8 +1,15 @@
 import { PerspectiveCamera, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createLabels, screenSpot, type ShowName } from './labels';
+import { stackNames } from './nameStack';
 import { OVERVIEW } from './overview';
 import { applyShot } from './shot';
+
+// The names' placement as it is, watched for how often it runs.
+vi.mock('./nameStack', async (original) => {
+	const actual = await original<typeof import('./nameStack')>();
+	return { ...actual, stackNames: vi.fn(actual.stackNames) };
+});
 
 const WIDTH = 400;
 const HEIGHT = 800;
@@ -207,6 +214,21 @@ describe('createLabels', () => {
 		const { tags, update } = setUp();
 		for (let frame = 0; frame < 5; frame++) update([[1, 'Ana', false, 0, 1.4, 0, true]]);
 		expect(tags()[0]?.measured).toBe(1);
+	});
+
+	it('places the names at a table again only once a spot they hang from moves a pixel', () => {
+		const { update } = setUp();
+		const names = (x: number): Parameters<ShowName>[] => [
+			[1, 'Ana', false, x, 1.4, 0, true],
+			[2, 'Beto', false, 0.1, 1.4, 0, true],
+		];
+		vi.mocked(stackNames).mockClear();
+		for (let frame = 0; frame < 5; frame++) update(names(0));
+		expect(stackNames).toHaveBeenCalledTimes(1);
+		update(names(0.0001));
+		expect(stackNames).toHaveBeenCalledTimes(1);
+		update(names(0.5));
+		expect(stackNames).toHaveBeenCalledTimes(2);
 	});
 
 	it('takes every name off the page when disposed of', () => {
