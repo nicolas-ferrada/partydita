@@ -96,7 +96,7 @@
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},
 		act: (action, options) => given.act(action, options),
-		claimBack: (onBack) => given.claimBack(onBack),
+		claimBack: (onBack, claim) => given.claimBack(onBack, claim),
 		sound: sounds,
 		memory: given.memory,
 	};

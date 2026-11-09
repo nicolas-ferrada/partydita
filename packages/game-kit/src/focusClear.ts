@@ -41,7 +41,9 @@ export function keepFocusClear(foot: HTMLElement): () => void {
 	fit();
 	const Observer = foot.ownerDocument.defaultView?.ResizeObserver;
 	const observer = Observer === undefined ? undefined : new Observer(fit);
-	observer?.observe(foot);
+	// The bar's own padding changes at a breakpoint while what it holds doesn't: its border box
+	// follows both, as `offsetHeight` does.
+	observer?.observe(foot, { box: 'border-box' });
 	return () => {
 		observer?.disconnect();
 		scroller.style.scrollPaddingBottom = own;
