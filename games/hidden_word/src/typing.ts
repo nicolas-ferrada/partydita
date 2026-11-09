@@ -2,16 +2,12 @@
 // of the alphabet not asked yet goes into the next hidden tile, Backspace erases the last one, and
 // Enter sends the word once every hidden tile is filled. It never asks for a letter: a stray key
 // mustn't. Unlike the production client, an accented key types its plain letter, as the server
-// would read it, and ñ stays ñ where the alphabet has it. Shortcuts and a word being composed are
-// left alone.
+// would read it, and ñ stays ñ where the alphabet has it. Shortcuts and a word being composed never
+// reach it: game-kit's page keys leave them alone.
 
 /** What the screen reads of a key going down. */
 export interface KeyPress {
 	readonly key: string;
-	readonly ctrlKey: boolean;
-	readonly metaKey: boolean;
-	readonly altKey: boolean;
-	readonly isComposing: boolean;
 }
 
 /** What a key does to the word risked. */
@@ -35,9 +31,9 @@ export function foldLetter(alphabet: string, key: string): string | null {
 }
 
 /**
- * What a key does while the word is risked, or null where it does nothing here: a combination with
- * Ctrl, Cmd or Alt, a key of a word being composed, a letter already asked, which no hidden tile can
- * hold, or Enter while tiles are still empty or another control has the focus, which takes it.
+ * What a key does while the word is risked, or null where it does nothing here: a letter already
+ * asked, which no hidden tile can hold, or Enter while tiles are still empty or another control has
+ * the focus, which takes it.
  */
 export function typedKey(
 	press: KeyPress,
@@ -50,7 +46,6 @@ export function typedKey(
 		readonly controlFocused: boolean;
 	},
 ): Typed | null {
-	if (press.ctrlKey || press.metaKey || press.altKey || press.isComposing) return null;
 	if (press.key === 'Backspace') return { kind: 'erase' };
 	if (press.key === 'Enter') return at.full && !at.controlFocused ? { kind: 'send' } : null;
 	const letter = foldLetter(at.alphabet, press.key);

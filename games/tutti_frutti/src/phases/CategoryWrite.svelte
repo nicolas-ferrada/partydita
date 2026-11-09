@@ -7,7 +7,7 @@
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
 	// leaves the field. One who watches is told they'll play from the next round.
-	import { followKeyboard, GameButton, Panel, TextField } from '@partydita/game-kit';
+	import { followKeyboard, GameButton, leaveOnBack, Panel, TextField } from '@partydita/game-kit';
 	import {
 		TUTTI_FRUTTI_CATEGORY_NAME,
 		tuttiFruttiWriteCategory,
@@ -16,7 +16,6 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
 	import { doneOf, progressOf, refilled } from '../categoryWrite';
-	import { leaveOnBack } from '../leaveOnBack';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 

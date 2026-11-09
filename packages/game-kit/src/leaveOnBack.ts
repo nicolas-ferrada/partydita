@@ -4,7 +4,7 @@
 
 /**
  * An attachment for an element that holds fields: while the focus is in it, Back takes the focus
- * out of it, through `claimBack`, the game's own (`Play.claimBack`).
+ * out of it, through the game's `claimBack` (`GameContext.claimBack`).
  */
 export function leaveOnBack(
 	claimBack: (onBack: () => void) => () => void,
