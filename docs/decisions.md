@@ -366,6 +366,32 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Five to a row on a phone turned sideways,** as the concept: with six games, the sixth goes alone to a second row, mostly under the fold.
 - **What it costs:** the entry grows by about 3.6 KB brotli, the cards about 2 KB of it. Turned sideways, a tile is about 127 px wide, so some lines take two lines over its scene.
 
+## 2026-11-09 · How 21's port meets the production client [D]
+
+- **Decision:** 21 plays as the production client's duel: hand after hand, everyone against a rival at their table, the closest to 21 without going over winning the hand; its lobby, its texts, its header, its table, its cards and their deal, the hands turning face up, its sounds and its podium. Where it differs, or where the new client had to say how:
+  - **Only the duel is ported,** the rules the API's contract documents (`rules: "v2"`). The production client's earlier version, against a dealer, isn't: a view of other rules says that part doesn't show in this version, and the game waits for the lobby.
+  - **What a hand is worth,** its total, both totals of a soft hand ("6 / 16"), what a first card shows ("1 / 11"), the winner's total in the verdict and a 21 of two cards, is a pure function in the protocol, of the card values the API documents, as Tutti Frutti's letter check is. It's only shown: every outcome, point, total and winner is the view's.
+  - **Every hand turns face up** at the moment the API documents, the result's start (`revealAt`) and its pause of 600 ms, one constant in the protocol, on the server's clock: the same moment for everyone, after a reconnection too. Until then nothing tells how the hand went, the points included.
+  - **No end-of-round moment.** The result lasts a few seconds and comes after every hand: a moment would cover the turn and the verdict, five to fifteen times a game. The strip reacts only at the turn, never before it: the table is glad for those who won or tied at their table, surprised for those who went over, and glad for the game's winners. Nothing of a player's own cards reaches it.
+  - **The height on a phone:** the game asks for the screen's height as one ask, from the first hand to the podium, through every hand and its result, and lets go at the podium, so that under the band Hit and Stand show on a phone 360×640 in portrait, and the strip doesn't shrink and grow back every few seconds.
+  - **Points read "1 point" and "N points",** as the production client's duel words them, game-kit's own words, rather than "pts".
+  - **The timer** is the production client's: the hand's own clock while it's played, then the phase's deadline, urgent in its last 5 seconds in every phase, the result's and the podium's included. Its seconds tick only while the player's hand is still open.
+  - **No game keys,** as the production client has none: Hit and Stand are buttons, which a finger, the mouse, the keyboard and a controller reach. On the next hand, the one in the place of the one that had the focus takes it back (game-kit's focus that comes back to its place), so that a controller keeps its place.
+  - **The refusals every game says alike** are game-kit's, and 21 keeps its own line for one who watches: "You're watching this hand.". A hit or a stand that came too late, for a hand already done, or a podium that's over say nothing, as in the production client.
+  - **A 21 on the deal is celebrated only as news:** its words, its confetti and its sound play once a hand, within 3 seconds of the deal on the server's clock, as the production client's do; a screen that comes later in the hand, as a reconnection, shows the 21 without them.
+  - **The hands the lobby offers,** 5, 10 and 15, are the presets' own, which the API documents, taken from them rather than typed again; the time to decide offers every value the API takes.
+  - **Cards fly in only for a hand this screen saw dealt,** and the game's first hand where it started on this screen. A screen that comes in mid-hand, as a reconnection, shows them in place, as the production client's own rule for motion says: its cards flew in again on every mount.
+  - **The playing card stays in the game,** not in game-kit: 21 is the only game with cards.
+  - **Its tile at the table's choice** is the founder's concept's, an ace and a king with chips, on coral: the concept drew it in a warm red the palette has none of, and coral is the palette's nearest.
+- **Why:** the games play as they do in the production client (2026-11-08). The server decides every outcome and number (`AGENTS.md`, rules 1 and 2), and the API documents the card values and the pause before the hands turn for its clients to follow. Every action has to be within reach of a controller (rule 14).
+- **Rejected alternatives:**
+  - **The server sending each hand's value and the moment the hands turn,** in its views: a change on the server for what the API already documents for clients to mirror.
+  - **A moment on the last hand alone:** one result unlike the others, right before the podium's own.
+  - **The height only while the player's hand is open:** the strip would shrink and grow back every few seconds.
+  - **A timer never urgent outside the hand,** as Trivia's and Dilemma's: the production client's 21 turns it urgent in every phase.
+  - **Cards flying in on every mount,** as the production client's: a reconnection dealt the hand again.
+  - **Keys, as H and S, or 1 and 2:** the production client has none, and its two buttons already answer every input.
+
 
 ## Open
 
