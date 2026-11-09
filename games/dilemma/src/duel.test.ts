@@ -14,6 +14,8 @@ describe('the duel’s halves', () => {
 	it('are compact side by side where the duel is lower than 170 px', () => {
 		expect(compactOf(170, true)).toBe(false);
 		expect(compactOf(169, true)).toBe(true);
+		// A phone turned sideways under the strip.
+		expect(compactOf(125, true)).toBe(true);
 	});
 
 	it('are full before the duel is measured, or while it isn’t laid out', () => {
@@ -51,6 +53,7 @@ describe('a half’s words', () => {
 		expect(wordsSize({ ...compact, sideBySide: true, room: 89 })).toBe(22);
 		expect(wordsSize({ ...compact, sideBySide: true, room: 90 })).toBeCloseTo(27.2);
 		expect(wordsSize({ ...compact, sideBySide: false, room: 60 })).toBeCloseTo(20.8);
+		expect(wordsSize({ ...compact, sideBySide: true, room: undefined })).toBeCloseTo(27.2);
 	});
 
 	it('are 20 px on a compact half at the reveal, whatever its room', () => {
