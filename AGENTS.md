@@ -49,6 +49,7 @@ If a doc and the code disagree, stop and flag it before changing either.
 2. **The app knows the server only through its API.** The app is deliberately ignorant of the backend: it knows the endpoints, messages and error codes it consumes (`packages/protocol`), and nothing else.
    - Nothing about the backend goes into this repo: not its secrets, architecture, hosting, storage, internal names or deployment, and not its limits or anti-abuse thresholds.
    - When the app needs a server behavior, such as a limit or a timeout, it learns it from the API's responses and error codes, never from a copied number.
+   - The values the API's contract documents for what a client sends, such as a game's options and their ranges, are part of the contract, and the app may use them to offer its choices: the server still refuses what it doesn't take. What stays out is what only the server's inside knows: its acceptance limits beyond the documented ones, its rate limits and its anti-abuse thresholds.
    - Docs say *the server* and describe only the contract.
 3. **Private stays with its owner.**
    - A player's private view is drawn only on their own screen.
