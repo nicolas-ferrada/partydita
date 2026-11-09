@@ -278,7 +278,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The round's moment** moves in on the author of the round's clearest clue, at the round's result, once a round, in the production client's words: "The clearest clue", with the but and its author. A round with no clear but at the table has none.
   - **The strip's cues** never give the author away: nothing while everyone writes nor while a but is guessed, not even who has guessed it, since the one who never does would be its author. As each but is revealed, its author stands out, the table is glad for whoever guessed it exactly, and the author is glad when the table read them, or surprised when it missed them. The round's best and the game's winners are glad too.
   - **The height:** on a phone, the game asks for the screen's height while the player can write, so that the strip shrinks to its band.
-  - **With the phone's keyboard open,** the field that docks over it carries the player's number beside it, which they need while they type, and where the screen is cramped, what they answer, the round's line, shows over it. The production client docked nothing.
+  - **With the phone's keyboard open,** the field that docks over it carries the player's number beside it, which they need while they type, and where the screen is cramped, what they answer, the round's line, shows over it. What the room said of their but goes with the field, under it, as the Impostor's clue and the players' categories take theirs, so that a refusal sent from over the keyboard shows there. The production client docked nothing.
   - **A whole average** reads as the language writes a whole number, "3", rather than with its decimal, "3,0", as the production client's number format writes it; any other keeps its one decimal, "4.7" or "4,7".
   - **The paces** are the production client's, about 3, 5 and 12 minutes, whatever the table's size.
   - **"Another idea" waits, dimmed, while its ask is on its way,** so that one press asks for one idea. The production client spent two on a double tap.
@@ -338,6 +338,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The production client's 680 px:** a computer at 1280×720 would stack the options where the production client put them side by side.
   - **Keeping the duel within game-kit's 800 px column:** on a computer, the halves would be narrower than the production client's.
   - **"Picked" over every seat, as the production client counted:** it may never reach its total while the reveal comes anyway.
+
+## 2026-11-09 · The table's views frame the seats taken [D]
+
+- **Decision:** the strip, its band and the view beside a game frame the seats taken at the table and its two middle seats, with every seat between them, rather than all twelve. As people sit down and get up, the framing eases to the new seats on the camera's own spring, from where it is and at the pace it has.
+  - **The two middle seats** are framed with nobody else there, and with whoever sits off to one side, so the camera never leaves the table's middle, and one or two show as big as two seats do.
+  - **A party of four** shows at 78 px a metre in the strip on a phone in portrait, 48 turned sideways, 51 on the band and 79 beside a game at 1440×900; **a party of six** at 57, 48, 47 and 55. The tables of six showed them at 41, 44, 41 and 58. Twelve show as before.
+- **Why:** what "One table in the middle of the plaza hosts every game" costs: a party of four to six, the usual one, showed at about half the size it did at the old tables.
+- **Rejected alternatives:**
+  - **A move of the camera for each change,** as between views: people sit one after another while it moves, and every move sets off from rest, so the camera would stop and start again with each one.
+  - **At least the six middle seats,** the size of an old table: a party of four would show no bigger than six.
+  - **Less room for the outer arms beside a game,** to show six at 58 there: the 300 px beside a game at 1440×900 show them at 58 only with the outer avatars' hands cut off by the screen's edge and the game's rim, even with their arms at rest.
+- **What it costs:** beside a game at 1440×900, six show at 55 px a metre rather than 58: six in a row are a metre wider than six round a table were. And on a phone in portrait, the strip of a pair is about as near them as the round's close-up, so the move into it backs off a little, as it does from the band.
+
 
 ## Open
 

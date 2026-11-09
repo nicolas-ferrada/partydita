@@ -4,7 +4,8 @@
 	// public view and the player's own private one alone, coming in as the phase, the round or the but
 	// on screen changes. The host ends the game from the header, asked first. While the room opens
 	// again, a banner says so and nothing goes out. A game that started while the player was in the
-	// room shows its line over its first phase. What the room refused says why under the phase.
+	// room shows its line over its first phase. What the room refused says why under the phase, or,
+	// while the player writes, under the field, which takes it along over the phone's keyboard.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -103,6 +104,16 @@
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
 
+{#snippet note()}
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(refusal) => sayRefusal(t, kit, refusal)}
+		onretry={asks.retry}
+	/>
+{/snippet}
+
 <div class="rate" out:fade={{ duration: exit() }}>
 	<Frame
 		{kit}
@@ -185,6 +196,7 @@
 				{play}
 				sending={waiting('write')}
 				said={asked.current.note}
+				{note}
 			/>
 		{:else if game.phase === 'rating'}
 			<Rating
@@ -201,13 +213,10 @@
 		{:else}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
-		<ActionNote
-			{kit}
-			note={asked.current.note}
-			step={screen.step}
-			say={(refusal) => sayRefusal(t, kit, refusal)}
-			onretry={asks.retry}
-		/>
+		<!-- The writing says it where its field is. -->
+		{#if game?.phase !== 'writing'}
+			{@render note()}
+		{/if}
 	</Frame>
 </div>
 
