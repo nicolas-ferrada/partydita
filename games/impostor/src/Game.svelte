@@ -144,6 +144,10 @@
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
 	const startLine = $derived(room.current.started);
 
+	// As a round of a match, whose banner over it says which round and holds the match's points, the
+	// header shows neither the round's number nor the points.
+	const asRound = $derived(room.current.asRound ?? false);
+
 	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
 	// points.
 	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
@@ -196,7 +200,9 @@
 			<Header
 				{kit}
 				{title}
-				aside={game ? t('round', { round: game.view.round, total: game.view.totalRounds }) : ''}
+				aside={game && !asRound
+					? t('round', { round: game.view.round, total: game.view.totalRounds })
+					: ''}
 				deadline={screen.deadline}
 				clock={play.clock}
 			>
@@ -207,7 +213,7 @@
 					{/if}
 				{/snippet}
 				{#snippet score()}
-					{#if game}
+					{#if game && !asRound}
 						<ScoreChip
 							{kit}
 							{total}
