@@ -4,7 +4,8 @@
 // room never does twice. One that came too late says nothing, since the screen has moved on, and
 // neither does one the game keeps quiet, whose why the screen already shows. Only the latest of each
 // kind says how it went: one the player replaced, as a vote they changed, only stops waiting, so
-// that "Try again" never puts back a choice they've moved on from.
+// that "Try again" never puts back a choice they've moved on from. An action its round already
+// guards, which must land across the phase's moves, can go without the step.
 import type { ActionOutcome } from '@partydita/core';
 import { STALE_ERROR_CODES, type Action } from '@partydita/protocol';
 import type { GameContext } from './context';
@@ -29,12 +30,24 @@ export interface AsksState<Kind extends string, Text> {
 	readonly note: AskNote<Kind, Text> | undefined;
 }
 
+/** How an action goes. */
+export interface AskOptions {
+	/**
+	 * Whether it carries the step, as every action does unless the game says otherwise: one its round
+	 * already guards, which must land even as the phase moves on, goes without it.
+	 */
+	readonly atStep?: boolean;
+}
+
 export interface Asks<Kind extends string, Text> {
 	/** A store's subscribe: calls `run` with the state now and on every change. */
 	subscribe(run: (state: AsksState<Kind, Text>) => void): () => void;
 	readonly state: AsksState<Kind, Text>;
-	/** Sends `action` on `step`, and settles once it's answered or failed. */
-	send(kind: Kind, action: Action<string>, step: number): Promise<void>;
+	/**
+	 * Sends `action` on `step`, which what's said of how it went names, and settles once it's
+	 * answered or failed.
+	 */
+	send(kind: Kind, action: Action<string>, step: number, options?: AskOptions): Promise<void>;
 	/** Sends the last unanswered action again, if it's still the last one asked. */
 	retry(): void;
 }
@@ -117,9 +130,9 @@ export function createAsks<Kind extends string, Text>(
 		get state() {
 			return state;
 		},
-		send(kind, action, step) {
+		send(kind, action, step, { atStep = true } = {}) {
 			unanswered = undefined;
-			return go(kind, step, act(action, { atStep: step }));
+			return go(kind, step, act(action, atStep ? { atStep: step } : {}));
 		},
 		retry() {
 			const last = unanswered;

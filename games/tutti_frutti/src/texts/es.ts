@@ -22,6 +22,22 @@ export const es: GameTranslation<typeof en> = {
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 	watching: 'Estás mirando: juegas desde la próxima ronda',
 
+	'writing.letterIs': 'La letra es',
+	'writing.hint': '{letter}…',
+	'writing.wrong': 'No empieza con {letter}',
+	'writing.article': 'Solo el artículo empieza con {letter}: se vota',
+	'writing.filled': '{filled}/{total}',
+	'writing.basta': '¡BASTA!',
+	'writing.leftOne': 'Te falta 1',
+	'writing.leftMany': 'Te faltan {count}',
+	'writing.off': 'Sin ¡Basta!: corta el reloj',
+	'closing.bastaBy': '¡BASTA! Lo cantó {name}',
+	'closing.timeUp': '¡Tiempo!',
+	'closing.sending': 'Enviando tus respuestas…',
+	'closing.sent': 'Respuestas enviadas',
+	'closing.late': 'Tus últimos cambios no llegaron a tiempo',
+	'closing.unsure': 'Puede que tus respuestas no hayan llegado',
+
 	'refused.notInGame': 'No tienes un lugar en este juego.',
 	'refused.wrongPhase': 'Eso no se puede hacer ahora.',
 	'refused.watching': 'Estás mirando esta ronda.',
@@ -32,6 +48,10 @@ export const es: GameTranslation<typeof en> = {
 	'refused.badCategory': 'Escribe una categoría de {min} a {max} caracteres, sin links.',
 	'refused.blockedWord': 'Esa palabra no está permitida. Prueba con otra.',
 	'refused.unexpected': 'Algo salió mal.',
+	'refused.bastaIncomplete': 'Todavía te faltan categorías con la letra.',
+	'refused.bastaOff': 'En este juego nadie puede cantar ¡Basta!',
+	'refused.tooEarly': 'Primero espera la letra.',
+	'refused.answerTooLong': 'Una de tus respuestas es demasiado larga.',
 
 	'category.help':
 		'Escribe una categoría para que la jueguen todos. Nadie sabrá que fue tuya hasta el final.',

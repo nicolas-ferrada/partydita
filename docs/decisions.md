@@ -208,6 +208,21 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Keeping the strip and compacting the game:** each game's screen would part from the production client's on phones, against "The games play as they do in the production client", and at 360×640 no compaction leaves the game enough.
   - **The band with the buttons in their own row under it:** that row takes 60 px, and 112 where its words wrap on a phone 360 px wide, which would leave the band 77 px at most at 390×844, and nothing at 360×640.
 
+## 2026-11-09 · How Tutti Frutti's writing meets the production client [D]
+
+- **Decision:** the writing plays as the production client's: its letter alone as the round opens, the sheet, each answer's mark, the count, STOP!'s bar, the drafts' pause and the lock. Where it differs:
+  - **The answers and STOP! go without the step,** guarded by their round alone, so that the last save lands even as the phase moves to the close.
+  - **The keyboard and a controller reach STOP!:** Tab goes from the fields to it, Ctrl or Cmd with Enter presses it, and the fields show a ring where the focus is. The production client's Tab went round the fields, only Ctrl with Enter called STOP!, and its fields showed no ring.
+  - **With a field focused, B or Escape leaves the field first,** and only the next one the table, so that a player who only meant to stop typing stays at it.
+  - **The last save says when it may not have gone through,** with "Try again", where the production client said it was sent whatever happened but too late.
+  - **The marks follow the letter check as the API documents it,** an ñ written as an n and its tilde included, which the production client's own table of accents took for an n.
+  - **What the server has comes back only into the fields the player left empty and never typed in,** so that a field they emptied stays empty.
+  - **No Ñ key:** a player whose keyboard has none types it as the device lets them, as in the production client.
+- **Why:** the production client's sheet is what players know, and every action has to be within reach of the keyboard and a controller (`AGENTS.md`, rule 14). Nothing a player writes may be lost, and the screen has to say when it couldn't send.
+- **Rejected alternatives:**
+  - **The step on every save,** as on every other action: the save that crosses into the close would be refused as late, and has to be sent again.
+  - **Keeping the production client's Tab and Ctrl+Enter alone:** a controller would never reach STOP!.
+
 ## Open
 
 - **The final license,** when the repo opens.
