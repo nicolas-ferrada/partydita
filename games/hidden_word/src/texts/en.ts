@@ -57,6 +57,7 @@ export const en = {
 	'over.win': '{names} win!',
 	'over.nobody': 'Nobody scored this time',
 	'over.words': 'The words',
+	'over.wordBy': '{word} · {name}',
 
 	// Why the room didn't take something, by its code.
 	'refused.length': 'It has {count} letters',
