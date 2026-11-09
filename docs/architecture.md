@@ -148,7 +148,7 @@ The game's context (`GameContext`) gives the game everything it uses while it ru
 
 **What a game shares of the app's look:** the app's `Avatar`, which game-kit hands on, since a game imports nothing of `ui` (`AGENTS.md`, rule 6), and a language's name in its own language (`localeName`). The avatar takes its words from whoever draws it, a game's own texts included, and without them it's a look beside a name. It draws a 3D character's portrait in a game as on every screen (§ 3.10), with nothing for the game to do. No platform capability yet: one a game needs comes through its context. How many players a game takes is the server's to say, and its refusal to start says so. The audience and stream mode come with their threshold (`plan.md`, Threshold 9).
 
-**The sound effects** (`sound.ts`), one set that every game plays from by name, as the production client's games do: its own files, each with its source and license in `docs/sounds.md`. Only a game's chunk names them, and a game fetches the ones it plays as it mounts (`soundsOf`). The countdown's tick (`ticker`) plays once for each of a phase's last seconds under `TICK_UNDER_SECONDS`, on the server's clock, while the phase waits on the player: everyone it waits on ticks together, and everyone else hears the phase move on instead.
+**The sound effects** (`sound.ts`), one set that every game plays from by name, as the production client's games do: its own files, each with its source and license in `docs/sounds.md`. Only a game's chunk names them, and a game fetches the ones it plays as it mounts (`soundsOf`). Each plays at the player's volume, except an effect the production client plays quieter, which plays at its own gain times the volume (`SOUND_GAINS`). The countdown's tick (`ticker`) plays once for each of a phase's last seconds under `TICK_UNDER_SECONDS`, on the server's clock, while the phase waits on the player: everyone it waits on ticks together, and everyone else hears the phase move on instead.
 
 **The production client's look and pieces,** which every game's screen is made of, so that each game ports onto them (`decisions.md`, 2026-11-08, "The games play as they do in the production client"):
 
@@ -492,7 +492,7 @@ Every avatar (`Avatar`, in `ui`) is drawn from the key the server sends: the ini
 
 ### 3.11 Sound (`apps/client/src/sound/`)
 
-The games' sound effects play through the page's sound (`createPageSound`), which the host hands each game (§ 3.2), at the player's volume, as in the production client.
+The games' sound effects play through the page's sound (`createPageSound`), which the host hands each game (§ 3.2), at the player's volume, as in the production client, times an effect's own gain where the game gives one.
 
 - **One audio context for the page,** in Web Audio (`webAudio.ts`), created on the player's first press: a key, a mouse button going down or a finger lifting, or a click, as a controller's A on a control. Browsers and Discord's web views start audio only from a press, so it's created only while the browser counts the press as one that may (`navigator.userActivation`), where the browser says. Until then there's no context, and nothing plays. Where the browser has none, nothing ever plays.
   - Each press starts it again while it isn't running, as after a call on an iPhone. With each start, a sample of silence plays, which some versions of Safari on an iPhone need before a context plays anything [I].

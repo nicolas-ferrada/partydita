@@ -1,14 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { SOUND_FILES, soundsOf, ticker, type GameSound } from './sound';
+import { SOUND_FILES, SOUND_GAINS, soundsOf, ticker, type GameSound } from './sound';
 
 function fakeSound() {
 	const loaded: string[] = [];
 	const played: string[] = [];
+	const gains: (number | undefined)[] = [];
 	const sound: GameSound = {
 		load: (urls) => void loaded.push(...urls),
-		play: (url) => void played.push(url),
+		play: (url, gain) => {
+			played.push(url);
+			gains.push(gain);
+		},
 	};
-	return { sound, loaded, played };
+	return { sound, loaded, played, gains };
 }
 
 describe('the sound effects', () => {
@@ -24,6 +28,17 @@ describe('the sound effects', () => {
 		expect(loaded).toEqual([SOUND_FILES.tick, SOUND_FILES.flip]);
 		sounds.play('flip');
 		expect(played).toEqual([SOUND_FILES.flip]);
+	});
+
+	it('plays an effect with its own gain at it, and every other at the page’s volume alone', () => {
+		const { sound, played, gains } = fakeSound();
+		const sounds = soundsOf(sound, ['pop', 'basta', 'lose', 'yourTurn']);
+		sounds.play('pop');
+		sounds.play('basta');
+		expect(played).toEqual([SOUND_FILES.pop, SOUND_FILES.basta]);
+		expect(gains).toEqual([SOUND_GAINS.pop, undefined]);
+		expect(SOUND_GAINS.pop).toBeGreaterThan(0);
+		expect(SOUND_GAINS.pop).toBeLessThan(1);
 	});
 });
 

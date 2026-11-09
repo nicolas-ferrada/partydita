@@ -314,8 +314,8 @@ export function createGameHost({
 			sound: {
 				load: (urls) => sound.load(urls),
 				// A game that ended plays nothing more, its exit included.
-				play: (url) => {
-					if (current === hosted) sound.play(url);
+				play: (url, gain) => {
+					if (current === hosted) sound.play(url, gain);
 				},
 			},
 		};

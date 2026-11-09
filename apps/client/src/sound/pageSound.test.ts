@@ -290,6 +290,30 @@ describe('the page sound', () => {
 		expect(audio?.started).toEqual([{ url: 'tick.mp3', gain: 1 }]);
 	});
 
+	it('plays an effect with its own gain at that gain times the volume', async () => {
+		const { page, sound, audio, setVolume } = setUp();
+		page.press();
+		sound.play('pop.mp3', 0.45);
+		await settle();
+		setVolume(1);
+		sound.play('pop.mp3', 0.45);
+		sound.play('tap.mp3');
+		await settle();
+		expect(audio?.started.map(({ url }) => url)).toEqual(['pop.mp3', 'pop.mp3', 'tap.mp3']);
+		expect(audio?.started[0]?.gain).toBeCloseTo(0.35 * 0.45);
+		expect(audio?.started[1]?.gain).toBeCloseTo(0.45);
+		expect(audio?.started[2]?.gain).toBe(1);
+	});
+
+	it('plays nothing at no gain, whatever the volume', async () => {
+		const { page, sound, audio, setVolume } = setUp();
+		page.press();
+		setVolume(1);
+		sound.play('pop.mp3', 0);
+		await settle();
+		expect(audio?.started).toEqual([]);
+	});
+
 	it('stays silent where the browser has no audio', async () => {
 		const { page, sound, created, fetches } = setUp({ browserAudio: false });
 		page.press();

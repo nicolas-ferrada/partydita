@@ -75,6 +75,7 @@ export { default as Segmented } from './Segmented.svelte';
 export { serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
+	SOUND_GAINS,
 	soundsOf,
 	ticker,
 	TICK_UNDER_SECONDS,
