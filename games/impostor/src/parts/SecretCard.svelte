@@ -101,11 +101,13 @@
 		}
 	}
 
+	/* As wide as its column, up to the production client's, and centered in a wider one. */
 	.card {
 		box-sizing: border-box;
 		display: block;
 		width: 100%;
-		margin: 0;
+		max-width: var(--kit-piece);
+		margin: 0 auto;
 		padding: 12px;
 		border: 1px solid rgb(255 255 255 / 18%);
 		border-radius: 20px;

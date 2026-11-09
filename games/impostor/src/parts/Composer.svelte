@@ -141,10 +141,14 @@
 </div>
 
 <style>
+	/* No wider than the production client's column, centered in a wider one. */
 	.composer {
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
 		/* Scrolled into view with the room it needs above the keyboard. */
 		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
 	}
@@ -159,6 +163,7 @@
 		right: 0;
 		bottom: var(--keyboard);
 		left: 0;
+		max-width: none;
 		flex-flow: row wrap;
 		align-items: center;
 		gap: 4px 12px;
