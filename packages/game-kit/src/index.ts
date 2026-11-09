@@ -7,6 +7,7 @@
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
 // the host's end of the game, the word categories, and what its screen reads of the room.
+// Its text field too, and the way a field stays in sight over a phone's keyboard.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -37,6 +38,7 @@ export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
+export { followKeyboard } from './keyboard';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as Header } from './Header.svelte';
@@ -106,6 +108,7 @@ export type {
 	KitKey,
 	KitTranslate,
 } from './texts';
+export { default as TextField } from './TextField.svelte';
 export { default as Theme } from './Theme.svelte';
 export { takeTip } from './tips';
 export { default as Tip } from './Tip.svelte';
