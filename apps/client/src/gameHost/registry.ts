@@ -6,6 +6,7 @@ import type { GameModule, GameName } from '@partydita/game-kit';
 import { name as impostorName } from '@partydita/impostor/name';
 import type { TableId } from '@partydita/plaza';
 import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
 
 export interface GameEntry {
 	/** Its name in every language, which the screens show without loading the game. */
@@ -35,6 +36,12 @@ export const GAMES: GameRegistry = {
 		name: impostorName,
 		load: async () => (await import('@partydita/impostor')).default,
 		table: 'impostor',
+		available: true,
+	},
+	tutti_frutti: {
+		name: tuttiFruttiName,
+		load: async () => (await import('@partydita/tutti_frutti')).default,
+		table: 'tutti',
 		available: true,
 	},
 };
