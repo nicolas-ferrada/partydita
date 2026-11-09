@@ -87,7 +87,7 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in QuizPhase]: object };
 
-const seat = (id: string, name: string): GameSeat => ({
+export const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,
 	avatar: null,
@@ -114,6 +114,7 @@ export function snapshotOf(
 		step = 7,
 		deadline = DEADLINE,
 		seats = SEATS,
+		own = null,
 	}: {
 		view?: unknown;
 		you?: string;
@@ -123,6 +124,8 @@ export function snapshotOf(
 		step?: number;
 		deadline?: number | null;
 		seats?: readonly GameSeat[];
+		/** The player's own private view, as the server sends it. */
+		own?: unknown;
 	} = {},
 ): GameSnapshot {
 	return {
@@ -130,7 +133,7 @@ export function snapshotOf(
 		deadline,
 		step,
 		view,
-		private: null,
+		private: own,
 		seats,
 		you,
 		host,

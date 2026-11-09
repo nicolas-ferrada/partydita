@@ -3,7 +3,7 @@
 // points. Every answer and point is the view's.
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, VIEWS, ZOE } from './fixtures';
-import { displayOrder } from './order';
+import { optionOrder } from './order';
 import { outcomeOf, revealedOptions } from './reveal';
 
 const view = VIEWS.reveal;
@@ -15,7 +15,7 @@ describe('revealedOptions', () => {
 			expect(
 				shown.map(({ option }) => option),
 				you,
-			).toEqual(displayOrder(you, view.index, view.question.options.length));
+			).toEqual(optionOrder(you, view.index, view.question.options.length));
 			expect(
 				shown.map(({ place }) => place),
 				you,

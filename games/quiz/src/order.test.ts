@@ -1,38 +1,45 @@
-// The order each player sees a question's options in, as the production client shuffles them: its
-// own orders for given players and questions, the same every time, and another for another player.
 import { describe, expect, it } from 'vitest';
-import { displayOrder } from './order';
+import { optionOrder } from './order';
 
-describe('displayOrder', () => {
-	it('orders the options as the production client does, for each player and question', () => {
-		const orders: readonly [string, number, readonly number[]][] = [
-			['ana', 0, [2, 1, 0, 3]],
-			['ana', 2, [2, 0, 3, 1]],
-			['ana', 3, [1, 3, 2, 0]],
-			['beto', 2, [1, 0, 2, 3]],
-			['caro', 0, [1, 0, 2, 3]],
-			['dani', 3, [0, 3, 1, 2]],
-			['@publico', 2, [3, 0, 2, 1]],
-			['u_ana', 0, [3, 1, 2, 0]],
-			['ñandú', 2, [3, 2, 1, 0]],
-		];
-		for (const [player, index, order] of orders) {
-			expect(displayOrder(player, index, 4), `${player} ${index}`).toEqual(order);
+describe('optionOrder', () => {
+	// Each player's order of a question's four options, as the production client computes it: by
+	// place on screen, the option's index in the server's order.
+	const VECTORS = [
+		['ana', 0, [2, 1, 0, 3]],
+		['ana', 2, [2, 0, 3, 1]],
+		['ana', 3, [1, 3, 2, 0]],
+		['beto', 2, [1, 0, 2, 3]],
+		['caro', 0, [1, 0, 2, 3]],
+		['dani', 3, [0, 3, 1, 2]],
+		['@publico', 2, [3, 0, 2, 1]],
+		['u_ana', 0, [3, 1, 2, 0]],
+		['p-beto', 3, [1, 0, 3, 2]],
+		['5b0f3c2e-8d1a-4f6b-9c3e-2a7d5e1f0b94', 0, [3, 2, 0, 1]],
+		['5b0f3c2e-8d1a-4f6b-9c3e-2a7d5e1f0b94', 19, [2, 0, 3, 1]],
+	] as const;
+
+	it('is the production client’s, for each player and question', () => {
+		for (const [player, index, order] of VECTORS) {
+			expect(optionOrder(player, index, 4), `${player}:${index}`).toEqual(order);
 		}
 	});
 
-	it('puts every option somewhere, once, whatever their count', () => {
-		for (const count of [0, 1, 2, 3, 4, 5]) {
-			expect([...displayOrder('ana', 7, count)].sort((a, b) => a - b)).toEqual(
-				Array.from({ length: count }, (_, i) => i),
-			);
+	it('reads an id by its UTF-16 units, as the production client does, accents and emoji too', () => {
+		expect(optionOrder('ñandú', 2, 4)).toEqual([3, 2, 1, 0]);
+		expect(optionOrder('😀x', 1, 4)).toEqual([2, 3, 1, 0]);
+	});
+
+	it('places every option once, and the same each time it’s asked', () => {
+		for (const [player, index] of VECTORS) {
+			const order = optionOrder(player, index, 4);
+			expect([...order].sort(), `${player}:${index}`).toEqual([0, 1, 2, 3]);
+			expect(optionOrder(player, index, 4)).toEqual(order);
 		}
 	});
 
-	it('gives the same player the same order for the same question, and another to another', () => {
-		expect(displayOrder('ana', 5, 4)).toEqual(displayOrder('ana', 5, 4));
-		const players = ['ana', 'beto', 'caro', 'dani', 'eli', 'fede'];
-		const orders = new Set(players.map((player) => displayOrder(player, 5, 4).join()));
-		expect(orders.size).toBeGreaterThan(1);
+	it('places as many options as the question has', () => {
+		expect(optionOrder('ana', 0, 1)).toEqual([0]);
+		expect(optionOrder('ana', 0, 0)).toEqual([]);
+		expect([...optionOrder('ana', 0, 6)].sort()).toEqual([0, 1, 2, 3, 4, 5]);
 	});
 });

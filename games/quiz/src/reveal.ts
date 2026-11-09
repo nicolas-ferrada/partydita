@@ -4,7 +4,7 @@
 // server decides every answer and every point: this only reads what it sent.
 import type { TileLook } from '@partydita/game-kit';
 import type { QuizPhaseViews } from '@partydita/protocol';
-import { displayOrder } from './order';
+import { optionOrder } from './order';
 
 type RevealView = Pick<QuizPhaseViews['reveal'], 'index' | 'players' | 'question' | 'correct'> & {
 	readonly result: Pick<QuizPhaseViews['reveal']['result'], 'choices'>;
@@ -30,7 +30,7 @@ function answerOf(view: Pick<RevealView, 'result'>, you: string): number | null 
 export function revealedOptions(view: RevealView, you: string): readonly RevealedOption[] {
 	const mine = answerOf(view, you);
 	const { choices } = view.result;
-	return displayOrder(you, view.index, view.question.options.length).map((option, place) => ({
+	return optionOrder(you, view.index, view.question.options.length).map((option, place) => ({
 		place,
 		option,
 		look: option === view.correct ? 'right' : option === mine ? 'wrong' : 'neutral',

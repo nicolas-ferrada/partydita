@@ -19,7 +19,7 @@ import {
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
-import { displayOrder } from '../order';
+import { optionOrder } from '../order';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 
@@ -85,7 +85,7 @@ describe('a question’s reveal', () => {
 		for (const you of [ANA, BETO, CARO]) {
 			const html = reveal({ you });
 			expect(html, you).toContain(`>${VIEWS.reveal.question.text}</p>`);
-			const order = displayOrder(you, VIEWS.reveal.index, options.length);
+			const order = optionOrder(you, VIEWS.reveal.index, options.length);
 			expect(
 				tilesOf(html).map(({ label }) => label.split('. ')[0]),
 				you,
@@ -154,7 +154,7 @@ describe('a question’s reveal', () => {
 		};
 		const html = draw(snapshotOf('reveal', { you: 'p-0', view, seats }));
 		const byOption = Object.fromEntries(
-			displayOrder('p-0', view.index, 4).map((option, place) => [option, pickersOf(html)[place]]),
+			optionOrder('p-0', view.index, 4).map((option, place) => [option, pickersOf(html)[place]]),
 		);
 		expect(byOption).toEqual({
 			0: { faces: 3, more: '' },
