@@ -15,9 +15,10 @@ export interface Bounds {
 }
 
 /**
- * What an obstacle covers on the ground: a circle, a rectangle by its half sizes, or a curved band,
+ * What an obstacle covers on the ground: a circle, a rectangle by its half sizes, a curved band,
  * round at its ends: the ground within `half` of the arc `r` round (x, z), `sweep` degrees to either
- * side of `middle` degrees, as a shot's azimuth counts them (0 toward +x, 90 toward +z).
+ * side of `middle` degrees, as a shot's azimuth counts them (0 toward +x, 90 toward +z); or what
+ * any of its `parts` covers.
  */
 export type Obstacle =
 	| { readonly kind: 'circle'; readonly x: number; readonly z: number; readonly r: number }
@@ -36,7 +37,8 @@ export type Obstacle =
 			readonly half: number;
 			readonly middle: number;
 			readonly sweep: number;
-	  };
+	  }
+	| { readonly kind: 'union'; readonly parts: readonly Obstacle[] };
 
 const DEG = Math.PI / 180;
 
@@ -81,6 +83,7 @@ const DIAGONAL = Math.SQRT2;
 function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
 	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
 	if (o.kind === 'arc') return fromArc(o, x, z) < clearance;
+	if (o.kind === 'union') return o.parts.some((part) => covers(part, x, z, clearance));
 	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
 }
 

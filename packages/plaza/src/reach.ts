@@ -12,6 +12,7 @@ export const REACH = 1.3;
 export function distanceTo(o: Obstacle, x: number, z: number): number {
 	if (o.kind === 'circle') return Math.max(0, Math.hypot(x - o.x, z - o.z) - o.r);
 	if (o.kind === 'arc') return Math.max(0, fromArc(o, x, z));
+	if (o.kind === 'union') return Math.min(...o.parts.map((part) => distanceTo(part, x, z)));
 	const dx = Math.max(0, Math.abs(x - o.x) - o.hx);
 	const dz = Math.max(0, Math.abs(z - o.z) - o.hz);
 	return Math.hypot(dx, dz);

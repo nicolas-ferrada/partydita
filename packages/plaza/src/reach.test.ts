@@ -28,6 +28,21 @@ describe('distanceTo', () => {
 		expect(distanceTo(curve, end.x + 2, end.z - 2)).toBeCloseTo(Math.hypot(2, 2) - 0.5);
 		expect(distanceTo(curve, -end.x - 2, end.z - 2)).toBeCloseTo(Math.hypot(2, 2) - 0.5);
 	});
+
+	it("is the distance to a union's nearest part, and 0 within any", () => {
+		const union = {
+			kind: 'union',
+			parts: [
+				{ kind: 'circle', x: 0, z: 0, r: 1 },
+				{ kind: 'rect', x: 5, z: 0, hx: 1, hz: 1 },
+			],
+		} as const;
+		expect(distanceTo(union, 2, 0)).toBeCloseTo(1);
+		expect(distanceTo(union, 3.5, 0)).toBeCloseTo(0.5);
+		expect(distanceTo(union, 5, 3)).toBeCloseTo(2);
+		expect(distanceTo(union, 0.5, 0)).toBe(0);
+		expect(distanceTo(union, 5.5, 0.5)).toBe(0);
+	});
 });
 
 describe('tableNear', () => {
