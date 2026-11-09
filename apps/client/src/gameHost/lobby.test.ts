@@ -43,6 +43,7 @@ function roomWith(extra: Partial<RoomView> = {}): RoomSnapshot {
 		selectedGame: { id: 'quiz', options: { rounds: 3 } },
 		game: null,
 		lastResult: null,
+		session: { played: 0, since: null, awardsFrom: 5 },
 		audience: { count: 0 },
 		bots: { max: 2, seats: 0, humansOnly: ['quiz'] },
 		...extra,

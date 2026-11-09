@@ -35,6 +35,34 @@ export {
 	type AvatarPreset,
 } from './avatars';
 export {
+	AWARDS_ERROR_CODES,
+	AWARDS_FINISH_ERROR_CODES,
+	AWARDS_NEXT_ERROR_CODES,
+	awardsFinish,
+	awardsNext,
+	type AwardsErrorCode,
+	type AwardsFinishErrorCode,
+	type AwardsNextErrorCode,
+} from './awardsActions';
+export {
+	readAwardsEvent,
+	type AwardsEventData,
+	type AwardsEventType,
+	type KnownAwardsEvent,
+} from './awardsEvents';
+export {
+	AWARD_IDS,
+	AWARDS_PHASES,
+	readAwardsGame,
+	type Award,
+	type AwardId,
+	type AwardsGame,
+	type AwardsPhase,
+	type AwardsPhaseViews,
+	type AwardsRow,
+	type AwardsView,
+} from './awardsView';
+export {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
@@ -419,6 +447,8 @@ export {
 	END_GAME_ERROR_CODES,
 	endGame,
 	leaveRoom,
+	OPEN_AWARDS_ERROR_CODES,
+	openAwards,
 	REMOVE_BOT_ERROR_CODES,
 	REMOVE_PLAYER_ERROR_CODES,
 	removeBot,
@@ -445,6 +475,7 @@ export {
 	type AddBotErrorCode,
 	type AdvanceErrorCode,
 	type EndGameErrorCode,
+	type OpenAwardsErrorCode,
 	type RemoveBotErrorCode,
 	type RemovePlayerErrorCode,
 	type RenameErrorCode,
@@ -485,6 +516,7 @@ export {
 	type RoomAudience,
 	type RoomBots,
 	type RoomPlayer,
+	type RoomSession,
 	type RoomView,
 	type SelectedGame,
 } from './roomView';
@@ -537,6 +569,49 @@ export {
 	type AuthResult,
 	type RefreshErrorCode,
 } from './session';
+export {
+	SHUFFLE_FINISH_ERROR_CODES,
+	SHUFFLE_PLACE_POINTS,
+	SHUFFLE_SKIP_AFTER_MS,
+	SHUFFLE_SKIP_ERROR_CODES,
+	shuffleFinish,
+	shuffleSkip,
+	type ShuffleFinishErrorCode,
+	type ShuffleSkipErrorCode,
+} from './shuffleActions';
+export {
+	readShuffleEvent,
+	type KnownShuffleEvent,
+	type ShuffleEventData,
+	type ShuffleEventType,
+} from './shuffleEvents';
+export {
+	readShuffleOptions,
+	selectShuffle,
+	SHUFFLE_PRESET_MINUTES,
+	SHUFFLE_PRESETS,
+	SHUFFLE_RANGES,
+	SHUFFLE_WHEEL,
+	type ShuffleOptions,
+	type ShufflePreset,
+	type ShuffleWheelGame,
+} from './shuffleOptions';
+export {
+	readShuffleGame,
+	SHUFFLE_END_REASONS,
+	SHUFFLE_PHASES,
+	SHUFFLE_TIEBREAKS,
+	shuffleRoundPhase,
+	type ShuffleEndReason,
+	type ShuffleGame,
+	type ShufflePhase,
+	type ShufflePhaseViews,
+	type ShuffleRound,
+	type ShuffleRoundPhase,
+	type ShuffleRoundResult,
+	type ShuffleTiebreak,
+	type ShuffleView,
+} from './shuffleView';
 export {
 	DISCORD_ACTIVITY_ERROR_CODES,
 	DISCORD_NATIVE_ERROR_CODES,
@@ -648,6 +723,71 @@ export {
 	type TuttiFruttiViewOptions,
 	type TuttiFruttiWrongLetter,
 } from './tuttiFruttiView';
+export {
+	TWENTY_ONE_DECISION_ERROR_CODES,
+	TWENTY_ONE_ERROR_CODES,
+	TWENTY_ONE_HOST_ERROR_CODES,
+	twentyOneFinish,
+	twentyOneHit,
+	twentyOneStand,
+	type TwentyOneDecisionErrorCode,
+	type TwentyOneErrorCode,
+	type TwentyOneHostErrorCode,
+} from './twentyOneActions';
+export {
+	isTwoCardTwentyOne,
+	TWENTY_ONE_BEST,
+	TWENTY_ONE_RANKS,
+	TWENTY_ONE_SUITS,
+	twentyOneCardRank,
+	twentyOneCardSuit,
+	twentyOneHandValue,
+	type TwentyOneCard,
+	type TwentyOneHandValue,
+	type TwentyOneRank,
+	type TwentyOneSuit,
+} from './twentyOneCards';
+export {
+	readTwentyOneEvent,
+	type KnownTwentyOneEvent,
+	type TwentyOneEventData,
+	type TwentyOneEventType,
+} from './twentyOneEvents';
+export {
+	readTwentyOneOptions,
+	selectTwentyOne,
+	TWENTY_ONE_DECIDE_SECONDS,
+	TWENTY_ONE_HAND_CHOICES,
+	TWENTY_ONE_PRESET_MINUTES,
+	TWENTY_ONE_PRESETS,
+	TWENTY_ONE_RANGES,
+	type TwentyOneOptions,
+	type TwentyOnePreset,
+} from './twentyOneOptions';
+export { readTwentyOnePrivate, type TwentyOnePrivateView } from './twentyOnePrivate';
+export {
+	readTwentyOneGame,
+	TWENTY_ONE_END_REASONS,
+	TWENTY_ONE_OUTCOMES,
+	TWENTY_ONE_PHASES,
+	TWENTY_ONE_RULES,
+	TWENTY_ONE_TIEBREAKS,
+	TWENTY_ONE_TURN_MS,
+	twentyOneTurnAt,
+	type TwentyOneEndReason,
+	type TwentyOneGame,
+	type TwentyOneHand,
+	type TwentyOneHiddenHand,
+	type TwentyOneOutcome,
+	type TwentyOnePhase,
+	type TwentyOnePhaseViews,
+	type TwentyOneResult,
+	type TwentyOneSeatResult,
+	type TwentyOneShownHand,
+	type TwentyOneTiebreak,
+	type TwentyOneView,
+	type TwentyOneViewOptions,
+} from './twentyOneView';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,

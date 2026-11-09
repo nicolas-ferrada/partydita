@@ -35,6 +35,7 @@ function view(players: readonly RoomPlayer[], running: GameState | null, seq = 1
 		selectedGame: null,
 		game: running,
 		lastResult: null,
+		session: { played: 0, since: null, awardsFrom: 5 },
 		audience: { count: 0 },
 	};
 }

@@ -2,9 +2,12 @@
 	// A game's button, as the production client's: the main action filled in pink, or in yellow with
 	// dark, heavy words, as the call that stops a round, as wide as its column; a lesser one, such as
 	// the host's, as pink words, or as pink words in an outline, as one that opens another way to
-	// play. An icon may stand before its words. Ringed when the keyboard or a gamepad reaches it, and
-	// dimmed while it can't be pressed.
+	// play; or one of two equal actions that share a row. An icon may stand before its words. Ringed
+	// when the keyboard or a gamepad reaches it, and dimmed while it can't be pressed: out of their
+	// reach, or within it while it waits, so that the focus doesn't drop off a button that soon takes
+	// a press again.
 	import type { Snippet } from 'svelte';
+	import { fitScale } from './fit';
 	import Icon from './Icon.svelte';
 	import type { IconShape } from './icons';
 
@@ -14,9 +17,11 @@
 		text = false,
 		outlined = false,
 		yellow = false,
+		paired = false,
 		icon,
 		narrow = false,
 		disabled = false,
+		waiting = false,
 		describedby,
 	}: {
 		onclick: () => void;
@@ -27,18 +32,43 @@
 		outlined?: boolean;
 		/** The main action filled in yellow rather than pink, its words dark and heavy. */
 		yellow?: boolean;
+		/**
+		 * One of two equal actions side by side, filled or outlined, as the production client's Hit
+		 * and Stand: an equal share of the row it's in, whichever its look as tall as the filled one,
+		 * its words heavy, on one line that shrinks to fit rather than wraps.
+		 */
+		paired?: boolean;
 		/** Before its words. */
 		icon?: IconShape;
 		/** As wide as its words, as beside a field, rather than as wide as its column. */
 		narrow?: boolean;
 		/** Can't be pressed now: dimmed, and out of the keyboard's and a gamepad's reach. */
 		disabled?: boolean;
+		/**
+		 * Can't be pressed yet, as the host's "Next" while an award's drumroll plays: dimmed, and
+		 * unavailable to screen readers, but it keeps the focus and the keyboard's and a gamepad's
+		 * reach, and a press does nothing.
+		 */
+		waiting?: boolean;
 		/** The id of a text that says more about it. */
 		describedby?: string;
 	} = $props();
 
 	const filled = $derived(!text && !outlined);
+
+	// A paired action's room inside it, and its words' own width, which are drawn smaller to fit it.
+	// That width is a layout width, so the scale drawn on the words never feeds back into it.
+	let room = $state(0);
+	let natural = $state(0);
+	const scale = $derived(fitScale(natural, room));
 </script>
+
+{#snippet content()}
+	{#if icon}
+		<Icon {icon} size={18} />
+	{/if}
+	{@render children()}
+{/snippet}
 
 <button
 	type="button"
@@ -48,17 +78,31 @@
 		yellow: filled && yellow,
 		text,
 		outlined: outlined && !text,
-		iconed: icon !== undefined,
+		iconed: icon !== undefined && !paired,
 		narrow,
+		paired,
+		dimmed: disabled || waiting,
 	}}
 	aria-describedby={describedby}
+	aria-disabled={waiting ? 'true' : undefined}
 	{disabled}
-	{onclick}
+	onclick={() => {
+		if (!waiting) onclick();
+	}}
 >
-	{#if icon}
-		<Icon {icon} size={18} />
+	{#if paired}
+		<span class="room" bind:clientWidth={room}>
+			<span
+				class="fit"
+				bind:offsetWidth={natural}
+				style:transform={scale < 1 ? `scale(${scale})` : undefined}
+			>
+				{@render content()}
+			</span>
+		</span>
+	{:else}
+		{@render content()}
 	{/if}
-	{@render children()}
 </button>
 
 <style>
@@ -140,6 +184,39 @@
 		padding-right: 16px;
 	}
 
+	/* One of two equal actions, as the production client draws Hit and Stand: an equal share of its
+	   row, as tall as the main action whichever its look, 6px at its sides, its words heavy. */
+	.paired {
+		flex: 1 1 0;
+		min-width: 0;
+		min-height: 52px;
+		padding: 0 6px;
+		font-weight: 800;
+	}
+
+	/* Outlined, it's a pill as tall as the filled one, its outline inside its size. */
+	.outlined.paired {
+		padding: 0 5px;
+		border-radius: 26px;
+	}
+
+	/* Its room, the whole of its inside, with the words in its middle. */
+	.room {
+		display: flex;
+		flex: 1 1 0;
+		justify-content: center;
+		min-width: 0;
+	}
+
+	/* The words, after the icon where there is one, on one line, scaled from their middle to fit. */
+	.fit {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 8px;
+		align-items: center;
+		white-space: nowrap;
+	}
+
 	/* As wide as its column, up to the production client's, and centered in a wider one. */
 	.button:not(.narrow) {
 		display: flex;
@@ -153,46 +230,46 @@
 	}
 
 	@media (hover: hover) {
-		.filled:hover:not(:disabled) {
+		.filled:hover:not(.dimmed) {
 			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
 		}
 
-		.yellow:hover:not(:disabled) {
+		.yellow:hover:not(.dimmed) {
 			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
 		}
 
-		.text:hover:not(:disabled),
-		.outlined:hover:not(:disabled) {
+		.text:hover:not(.dimmed),
+		.outlined:hover:not(.dimmed) {
 			background: rgb(var(--kit-pink-rgb) / 8%);
 		}
 	}
 
-	.filled:active:not(:disabled) {
+	.filled:active:not(.dimmed) {
 		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
 	}
 
-	.yellow:active:not(:disabled) {
+	.yellow:active:not(.dimmed) {
 		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 10%), rgb(var(--kit-ink-rgb) / 10%));
 	}
 
-	.text:active:not(:disabled),
-	.outlined:active:not(:disabled) {
+	.text:active:not(.dimmed),
+	.outlined:active:not(.dimmed) {
 		background: rgb(var(--kit-pink-rgb) / 10%);
 	}
 
-	.filled:disabled {
+	.filled.dimmed {
 		background: rgb(var(--kit-on-surface-rgb) / 12%);
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
 	}
 
-	.text:disabled,
-	.outlined:disabled {
+	.text.dimmed,
+	.outlined.dimmed {
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
 	}
 
-	.outlined:disabled {
+	.outlined.dimmed {
 		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
 	}
 

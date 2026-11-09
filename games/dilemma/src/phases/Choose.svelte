@@ -10,11 +10,10 @@
 	// which brings it back after a reconnection too. The player changes it until the pick closes. One
 	// who watches can't press a half, and their halves fade. As a new dilemma comes, the half in the
 	// place of the one that last had the focus takes it.
-	import { DoneRow, Panel, type ChoiceTap } from '@partydita/game-kit';
+	import { DoneRow, Panel, type ChoiceTap, type PlaceFocus } from '@partydita/game-kit';
 	import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
 	import type { AskNote } from '../asks';
 	import { halfLabel } from '../duel';
-	import type { HalfFocus } from '../halfFocus';
 	import type { DuelLayout } from '../layout';
 	import Duel from '../parts/Duel.svelte';
 	import Option from '../parts/Option.svelte';
@@ -42,7 +41,7 @@
 		/** The player's private view as it came, to tell a newer one. */
 		heard: unknown;
 		/** The half that had the focus, which the next dilemma's in its place takes. */
-		focus: HalfFocus;
+		focus: PlaceFocus;
 		/**
 		 * The side shown as the player's, or null, each time that changes. Where the pick's last
 		 * seconds tick until they picked.
@@ -71,15 +70,9 @@
 			? halfLabel(play.kit, side, text, yours)
 			: halfLabel(play.kit, side, text);
 	};
-
-	// Once the halves are drawn, the one in the focus's last place takes it.
-	const restore = (at: HTMLElement): void =>
-		focus.restore(at.ownerDocument, (side) =>
-			at.querySelector<HTMLElement>(`[data-half="${side}"]`),
-		);
 </script>
 
-<div class="phase" {@attach pickKeys(pick, () => !screen.watching)} {@attach restore}>
+<div class="phase" {@attach pickKeys(pick, () => !screen.watching)} {@attach focus.restore}>
 	{#if !layout.tight}
 		<Question text={play.t('question')} {layout} />
 	{/if}

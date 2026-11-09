@@ -19,5 +19,7 @@ Each was converted to mono MP3, which every browser decodes, Safari on an iPhone
 | `pop.mp3` | a soft landing, as a draw's, quieter than the rest | Kenney, [Interface Sounds](https://kenney.nl/assets/interface-sounds): `drop_002` | CC0 1.0 |
 | `lose.mp3` | a loss, as a balloon that popped | Kenney, [Music Jingles](https://kenney.nl/assets/music-jingles): `jingles_PIZZI14` | CC0 1.0 |
 | `your_turn.mp3` | the turn becoming the player's | The production client's own: two rising notes, G and D, 0.55 s, sine tones with an exponential decay, generated with FFmpeg | CC0 1.0 |
+| `deal.mp3` | a card dealt | Kenney, [Casino Audio](https://kenney.nl/assets/casino-audio): `card-slide-1` | CC0 1.0 |
+| `blackjack.mp3` | a 21 on the deal | Kenney, [Music Jingles](https://kenney.nl/assets/music-jingles): `jingles_HIT15` | CC0 1.0 |
 
 The production client has more effects, for the games still to come. Each comes over as the first game here that plays it is built, with its row in this table.
