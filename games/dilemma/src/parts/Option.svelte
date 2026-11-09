@@ -5,8 +5,10 @@
 	// it, never cut; room is left on the side that faces the disc on the seam. The player's pick is
 	// ringed in white inside its edge, with "Your pick" on a white badge at its outer end, or a check
 	// before its words where the half is compact; the other side fades, and at the reveal, the side
-	// fewer picked is washed out, the player's pick too. What a screen reader reads of it is its label.
-	// What leads its words and what follows them, as the reveal's share and faces, are its phase's.
+	// fewer picked is washed out, the player's pick too. While the player may pick it, it's a button,
+	// with a ring inside its edge while it has the focus, since the frame clips what's outside it;
+	// otherwise, what a screen reader reads of it. What leads its words and what follows them, as the
+	// reveal's share and faces, are its phase's.
 	import { Icon, ICONS } from '@partydita/game-kit';
 	import type { DilemmaSide } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
@@ -21,6 +23,8 @@
 		sideBySide,
 		label,
 		yours,
+		onpick,
+		waiting = false,
 		lead,
 		after,
 	}: {
@@ -39,6 +43,10 @@
 		label: string;
 		/** The badge's words on the player's pick. */
 		yours: string;
+		/** The player picks it. Without it, it's no button. */
+		onpick?: (() => void) | undefined;
+		/** The room opens again: a press does nothing meanwhile. */
+		waiting?: boolean;
 		/**
 		 * Over its words, or beside the check where the half is compact, as the reveal's share, which
 		 * draws the words smaller.
@@ -56,23 +64,18 @@
 	const scale = $derived(
 		room !== undefined && natural !== undefined && natural > room && room > 0 ? room / natural : 1,
 	);
+	const transform = $derived(`translateY(-50%)${scale < 1 ? ` scale(${scale})` : ''}`);
+	// A compact half's marks before its words: the player's check, and what leads them.
+	const marked = $derived(mine || lead !== undefined);
 	const size = $derived(wordsSize({ sideBySide, compact, revealed: lead !== undefined, room }));
 </script>
 
-<div
-	class={['half', look, { washed, second: side === 1, wide: sideBySide, compact }]}
-	role="img"
-	aria-label={label}
->
+{#snippet fill()}
 	<span class="room" bind:clientHeight={room}>
-		<span
-			class="fit"
-			bind:offsetHeight={natural}
-			style:transform="translateY(-50%){scale < 1 ? ` scale(${scale})` : ''}"
-		>
+		<span class="fit" bind:offsetHeight={natural} style:transform>
 			{#if compact}
 				<span class={{ line: !sideBySide, column: sideBySide }}>
-					{#if mine || lead}
+					{#if marked}
 						<span class="marks">
 							{#if mine}
 								<Icon icon={ICONS.checkCircle} size={26} />
@@ -80,9 +83,8 @@
 							{@render lead?.(true)}
 						</span>
 					{/if}
-					<span
-						class={{ words: true, start: !sideBySide && (mine || lead !== undefined) }}
-						style:font-size="{size}px">{text}</span
+					<span class={{ words: true, start: !sideBySide && marked }} style:font-size="{size}px"
+						>{text}</span
 					>
 				</span>
 			{:else}
@@ -98,7 +100,31 @@
 			{yours}
 		</span>
 	{/if}
-</div>
+{/snippet}
+
+{#if onpick === undefined}
+	<div
+		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact }]}
+		role="img"
+		aria-label={label}
+	>
+		{@render fill()}
+	</div>
+{:else}
+	<button
+		type="button"
+		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact, waiting }]}
+		data-half={side}
+		aria-label={label}
+		aria-pressed={mine}
+		aria-disabled={waiting}
+		onclick={() => {
+			if (!waiting) onpick();
+		}}
+	>
+		{@render fill()}
+	</button>
+{/if}
 
 <style>
 	/* The production client's half, as tall and wide as its place in the duel. Its padding leaves room
@@ -112,19 +138,22 @@
 		position: relative;
 		box-sizing: border-box;
 		display: flex;
-		flex: 1;
 		width: 100%;
 		height: 100%;
 		min-width: 0;
 		min-height: 0;
+		margin: 0;
 		padding: var(--end) var(--side) var(--toward);
 		overflow: hidden;
+		border: 0;
 		border-radius: 22px;
 		background: var(--kit-sky);
 		color: var(--kit-ink);
+		font: inherit;
 		font-weight: 800;
 		line-height: 1.15;
 		text-align: center;
+		-webkit-tap-highlight-color: transparent;
 	}
 
 	.second {
@@ -252,5 +281,56 @@
 	.second:not(.wide) .badge {
 		top: auto;
 		bottom: 10px;
+	}
+
+	/* The words leave the badge its room, which ends about 35 px from the half's edge, at both ends,
+	   so that they stay in the middle: drawn smaller where they'd reach it, never under it. */
+	.mine:not(.compact) .room {
+		margin: 20px 0;
+	}
+
+	/* Material's state layers, in the half's ink, while a press picks it. */
+	button.half {
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+
+	@media (hover: hover) {
+		button.half:not(.waiting):hover {
+			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+		}
+	}
+
+	button.half:not(.waiting):active {
+		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 12%), rgb(var(--kit-ink-rgb) / 12%));
+	}
+
+	.waiting {
+		cursor: default;
+		opacity: 0.6;
+	}
+
+	/* The focus's ring, inside the half's edge and the pick's white one, in the half's ink, which
+	   shows on both colors. */
+	.half::after {
+		position: absolute;
+		inset: calc(var(--ring) + 3px);
+		display: none;
+		border: 3px solid var(--kit-ink);
+		border-radius: calc(22px - var(--ring) - 3px);
+		content: '';
+		pointer-events: none;
+	}
+
+	.half:focus {
+		outline: none;
+	}
+
+	.half:focus::after {
+		display: block;
+	}
+
+	:global(html:not([data-gamepad])) .half:focus:not(:focus-visible)::after {
+		display: none;
 	}
 </style>
