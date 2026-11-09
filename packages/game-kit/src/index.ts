@@ -45,7 +45,7 @@ export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
-export { followKeyboard } from './keyboard';
+export { followKeyboard, type FollowOptions } from './keyboard';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as Header } from './Header.svelte';
