@@ -11,7 +11,7 @@ import { tableOf, TABLES } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { closeUpView, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
-import { besideView, spaceBeside, stripView } from './strip';
+import { bandView, besideView, spaceBeside, stripView } from './strip';
 
 const DT = 1 / 60;
 
@@ -214,6 +214,8 @@ describe.each(TABLE.seats.map((_, place) => place))(
 		// With the game centered, it's as wide as the client gives it there, rim included.
 		it.each([
 			['a phone in portrait', 390, 844, 'wide', 0],
+			['a phone in portrait, with the band', 390, 844, 'band', 0],
+			['a small phone, with the band', 360, 640, 'band', 0],
 			['a PC', 1440, 900, 'wide', 0],
 			['a PC with the game centered', 1440, 900, 'beside', 840],
 			['a 16:9 PC with the game centered', 1280, 720, 'beside', 680],
@@ -254,11 +256,17 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				});
 				const director = createDirector(plazaView);
 				const visit = createTableVisit(crowd, director, [TABLE], plazaView, () => width);
-				visit.setShape(shape === 'wide' ? { kind: shape } : { kind: shape, column });
-				// The strip along the top, 30% of the height, or the whole screen beside the game,
-				// where the gap the game shows through closes over it instead.
+				visit.setShape(shape === 'beside' ? { kind: shape, column } : { kind: shape });
+				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
+				// for the screen's buttons on each, which grows to the whole screen as the strip does;
+				// or the whole screen beside the game, where the gap the game shows through closes over
+				// it instead.
 				const strip: Size =
-					shape === 'wide' ? { w: width, h: height * 0.3 } : { w: width, h: height };
+					shape === 'wide'
+						? { w: width, h: height * 0.3 }
+						: shape === 'band'
+							? { w: width - 120, h: 100 }
+							: { w: width, h: height };
 				const full: Size = { w: width, h: height };
 				let aspect = strip.w / strip.h;
 				let time = 0;
@@ -294,7 +302,12 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
 				const space = spaceBeside(width, column);
-				const back = shape === 'wide' ? stripView(TABLE) : besideView(TABLE, () => space);
+				const back =
+					shape === 'wide'
+						? stripView(TABLE)
+						: shape === 'band'
+							? bandView(TABLE)
+							: besideView(TABLE, () => space);
 				expect(shots.at(-1)).toEqual(back(aspect));
 
 				const where = (i: number): Point => {
@@ -304,20 +317,32 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				};
 				const apart = (i: number, j: number): number => gap(where(i), where(j));
 				const way = apart(start - 1, arrived - 1);
-				let step = 0;
+				// Each leg's longest step in a frame, and how far the camera goes along it.
+				const legs = [
+					{ step: 0, path: 0, from: start, to: arrived },
+					{ step: 0, path: 0, from: arrived, to: shots.length },
+				];
 				let lurch = 0;
-				for (let i = start; i < shots.length; i++) {
-					step = Math.max(step, apart(i - 1, i));
-					if (i > start) lurch = Math.max(lurch, Math.abs(apart(i - 1, i) - apart(i - 2, i - 1)));
-				}
-				// A cut would take the whole way in one frame.
-				expect(step).toBeLessThan(way / 8);
+				for (const leg of legs)
+					for (let i = leg.from; i < leg.to; i++) {
+						leg.step = Math.max(leg.step, apart(i - 1, i));
+						leg.path += apart(i - 1, i);
+						if (i > start) lurch = Math.max(lurch, Math.abs(apart(i - 1, i) - apart(i - 2, i - 1)));
+					}
+				// A cut would take the whole way in one frame. Back out, the strip's view refit to the
+				// host as it shrinks steps back while the host is still tall, and comes in again: a
+				// frame takes no more of the way the camera goes than of the way between the two.
+				for (const leg of legs) expect(leg.step).toBeLessThan(Math.max(way, leg.path) / 8);
 				expect(lurch).toBeLessThan(0.25);
-				// On the way in, it only ever comes closer to them.
+				// On the way in, it never swings out: it only ever comes closer to them. The band looks at
+				// their face from about as near as the close-up does on a phone in portrait, with a wider
+				// angle: from it, the camera stays about as far, no more than 4% further than the further
+				// of where it starts and where it ends, as it turns round them.
 				const seen = { x: them.x, y: them.height.value + 0.7, z: them.z };
+				const far = 1.04 * Math.max(gap(where(start - 1), seen), gap(where(arrived - 1), seen));
 				for (let i = start + 1; i < arrived; i++)
 					expect(gap(where(i), seen), `frame ${i - start}`).toBeLessThanOrEqual(
-						gap(where(i - 1), seen) + 1e-6,
+						shape === 'band' ? far : gap(where(i - 1), seen) + 1e-6,
 					);
 			},
 		);

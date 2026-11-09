@@ -3,10 +3,14 @@
 	// sounds and, while the plaza draws, the switch that hides it, with a note when the plaza hid
 	// itself for being too slow, over the stage the host
 	// mounts the game in, which takes the rest of the screen, under the strip or without one. While
-	// the game's module loads, it says so, and one that failed to load says why, with "Try again". It
-	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
-	// mounted while they're elsewhere.
+	// the strip is a slim band, its buttons go round, at its sides, the way back on one and the other
+	// two stacked on the other, and the game's place moves up with the strip, never jumping as they
+	// change. While the game's module loads, it says so, and one that failed to load says why, with
+	// "Try again". It stays on the page, hidden while the game isn't what the player looks at, so that
+	// the game stays mounted while they're elsewhere.
 	import { Button, type I18n } from '@partydita/ui';
+	import { untrack } from 'svelte';
+	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
 
 	let {
@@ -14,6 +18,7 @@
 		host,
 		state,
 		shown,
+		band = false,
 		canHide,
 		plazaHidden,
 		tooSlow = false,
@@ -30,6 +35,8 @@
 		state: HostState;
 		/** Whether the player looks at the game's table, where the game shows. */
 		shown: boolean;
+		/** Whether the strip over it is the slim band, whose sides its buttons take. */
+		band?: boolean;
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
@@ -44,11 +51,59 @@
 		/** Opens the sound menu. */
 		onSound: () => void;
 	} = $props();
+
+	// The game's place, where it started from as the band came or went, and its move from there.
+	let stage: HTMLElement | undefined;
+	let from: number | undefined;
+	let moving: Animation | undefined;
+	const keep = (element: HTMLElement) => {
+		stage = element;
+		return () => {
+			stage = undefined;
+		};
+	};
+	// The strip moves on the views' move, the screen's buttons with it, but as they go round or back,
+	// the room they take changes at once: the game's place eases from where it was instead, on the
+	// same move, so that it never jumps. By its margin rather than a transform, which would move
+	// whatever the game fixes to the screen, such as a field over the phone's keyboard. Only while the
+	// screen shows: one that shows as the band comes, as the player sits at the table, had no place.
+	const topOf = (element: HTMLElement | undefined): number | undefined =>
+		element?.getClientRects()[0]?.top;
+	$effect.pre(() => {
+		void band;
+		untrack(() => {
+			from = topOf(stage);
+		});
+	});
+	$effect(() => {
+		void band;
+		untrack(() => {
+			// Where it goes, without a move under way, which it takes over from where that had it.
+			moving?.cancel();
+			const to = topOf(stage);
+			if (!stage || from === undefined || to === undefined) return;
+			const off = from - to;
+			if (Math.abs(off) < 1) return;
+			moving = stage.animate([{ marginTop: `${off}px` }, { marginTop: '0px' }], {
+				duration: MOVE_MS,
+				easing: MOVE_EASE,
+			});
+		});
+	});
 </script>
 
-<div class="screen" hidden={!shown}>
+<div class={{ screen: true, band }} hidden={!shown}>
 	<div class="actions">
-		<Button quiet onclick={onBack}>{i18n.t('table.back')}</Button>
+		<!-- The same buttons in the band, round, so that the focus stays on one as it changes, and named
+		     by the same words, there for screen readers alone. -->
+		<div class="back">
+			<Button quiet onclick={onBack}>
+				<span class="label">{i18n.t('table.back')}</span>
+				{#if band}
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+				{/if}
+			</Button>
+		</div>
 		<div class="end">
 			<button
 				type="button"
@@ -69,9 +124,19 @@
 				</svg>
 			</button>
 			{#if canHide}
-				<Button quiet onclick={onTogglePlaza}>
-					{i18n.t(plazaHidden ? 'table.showPlaza' : 'table.hidePlaza')}
-				</Button>
+				<div class="toggle">
+					<Button quiet onclick={onTogglePlaza}>
+						<span class="label">{i18n.t(plazaHidden ? 'table.showPlaza' : 'table.hidePlaza')}</span>
+						{#if band}
+							<!-- The band shows only with the plaza: an eye crossed out hides it. -->
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+								<circle cx="12" cy="12" r="3" />
+								<path d="M4 4l16 16" />
+							</svg>
+						{/if}
+					</Button>
+				</div>
 			{/if}
 		</div>
 	</div>
@@ -86,7 +151,7 @@
 			<Button onclick={host.retry}>{i18n.t('failure.retry')}</Button>
 		</div>
 	{/if}
-	<div class="stage" {@attach host.attach}></div>
+	<div class="stage" {@attach keep} {@attach host.attach}></div>
 </div>
 
 <style>
@@ -123,6 +188,37 @@
 		margin-inline-start: auto;
 	}
 
+	/* Beside the band, from the screen's top and as tall as it: the way back on one side, the sound
+	   and the plaza's switch stacked on the other, round, and named for screen readers alone. */
+	.band .actions {
+		flex-wrap: nowrap;
+		align-items: center;
+		height: var(--band);
+		padding: 0 8px;
+	}
+
+	.band .end {
+		flex-direction: column;
+		gap: 4px;
+	}
+
+	.band .back :global(button),
+	.band .toggle :global(button) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		padding: 0;
+	}
+
+	.band .label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
 	/* A speaker in a ring, finger-sized, as the bar's gear is. */
 	.sound {
 		display: grid;
@@ -141,7 +237,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.sound svg {
+	svg {
 		width: 24px;
 		height: 24px;
 		fill: none;

@@ -1,21 +1,25 @@
 // The strip: a table framed for the view beside a game, refit to the strip's shape. Along the top
-// of the screen, it's low, long and narrow. Beside a game's column centered over the screen, it
-// frames the table's seats across the space to the column's left, which is tall, from a little
-// higher, so that the seats further back show over those in front, and the rest of the screen shows
-// the plaza around the table.
+// of the screen, it's low, long and narrow. Shrunk to a slim band there, while a game needs the
+// screen's height, it frames the faces of those seated, as big as the band lets them show. Beside a
+// game's column centered over the screen, it frames the table's seats across the space to the
+// column's left, which is tall, from a little higher, so that the seats further back show over
+// those in front, and the rest of the screen shows the plaza around the table.
 import { MathUtils } from 'three';
-import type { Seat } from '../avatars/crowd';
+import { NAME_HEIGHT } from '../avatars/body';
+import { LIFT, type Seat } from '../avatars/crowd';
 import { cameraPosition, fit, type Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
 
 /**
- * The strip the client lays out at a table: wide along the top of the screen, or the whole screen
- * beside a game's column `column` CSS pixels wide, centered over it, the table in the space to the
- * column's left.
+ * The strip the client lays out at a table: wide along the top of the screen, a slim band there
+ * while a game needs the screen's height, or the whole screen beside a game's column `column` CSS
+ * pixels wide, centered over it, the table in the space to the column's left.
  */
 export type StripShape =
-	{ readonly kind: 'wide' } | { readonly kind: 'beside'; readonly column: number };
+	| { readonly kind: 'wide' }
+	| { readonly kind: 'band' }
+	| { readonly kind: 'beside'; readonly column: number };
 
 /** The tables' strip shots are framed for a strip this shape: 1440 by 260 pixels, a PC's. */
 export const STRIP_ASPECT = 1440 / 260;
@@ -54,6 +58,87 @@ export const stripView =
 	(table: Table): View =>
 	(aspect) =>
 		fit(table.strip, STRIP_ASPECT, aspect, MAX_FOV);
+
+/**
+ * How high over their seat the band shows those seated from, in metres: under their mouth, so that
+ * their face shows whole, with where their arms rise from to point. What's lower, the table mostly
+ * hides from the strip's side anyway.
+ */
+export const BAND_LOW = 0.15;
+
+/**
+ * How high over their seat the band shows those seated up to, in metres: the foot of the name over
+ * whoever's turn it is, raised as they stand out, and room over it for the name's text, which the
+ * page sets 19 px tall: the band the client lays out, 100 px tall, shows about 55 px a metre
+ * at the most, so 0.4 m.
+ */
+export const BAND_HIGH = NAME_HEIGHT + LIFT + 0.4;
+
+/**
+ * The band's view of `table`: the faces of those seated, from the side and as high as its strip
+ * looks from, with the strip's own lens across, so that a band of any width bends them as little as
+ * the strip does. It aims at the middle of the seats, and stands as far back as keeps each of them,
+ * with room for an arm out to point, within the band's width, and their faces and the names over
+ * them within its height: on a band of a few seats, the height says how big they show, and on one of
+ * many, the width.
+ */
+export function bandView(table: Table): View {
+	const az = MathUtils.degToRad(table.strip.az);
+	const el = MathUtils.degToRad(table.strip.el);
+	// The camera's axes: across its view to the right on the ground, toward it from where it aims,
+	// and up its picture.
+	const right = { x: Math.sin(az), z: -Math.cos(az) };
+	const toward = {
+		x: Math.cos(el) * Math.cos(az),
+		y: Math.sin(el),
+		z: Math.cos(el) * Math.sin(az),
+	};
+	const up = { x: -Math.sin(el) * Math.cos(az), y: Math.cos(el), z: -Math.sin(el) * Math.sin(az) };
+	const across = table.seats.map(({ x, z }) => x * right.x + z * right.z);
+	const ground = table.seats.map(({ x, z }) => x * Math.cos(az) + z * Math.sin(az));
+	const middle = (values: readonly number[]): number =>
+		(Math.min(...values) + Math.max(...values)) / 2;
+	const a = middle(across);
+	const g = middle(ground);
+	const heights = table.seats.map(({ height }) => height);
+	const target = {
+		x: a * right.x + g * Math.cos(az),
+		y: (Math.min(...heights) + BAND_LOW + Math.max(...heights) + BAND_HIGH) / 2,
+		z: a * right.z + g * Math.sin(az),
+	};
+	// For each seat's shoulders and the top of the name over them, how far up the picture from where
+	// the camera aims, and how much nearer the camera; and for each seat, how far to the side it
+	// needs the view to reach, and how much nearer it is.
+	const relative = (seat: Seat, y: number) => {
+		const p = { x: seat.x - target.x, y: seat.height + y - target.y, z: seat.z - target.z };
+		return {
+			up: p.x * up.x + p.y * up.y + p.z * up.z,
+			nearer: p.x * toward.x + p.y * toward.y + p.z * toward.z,
+		};
+	};
+	const tall = table.seats.flatMap((seat) => [relative(seat, BAND_LOW), relative(seat, BAND_HIGH)]);
+	const wide = table.seats.map((seat, i) => ({
+		side: Math.abs((across[i] ?? a) - a) + TALL_MARGIN,
+		nearer: relative(seat, target.y - seat.height).nearer,
+	}));
+	// The strip's lens across: as wide an angle as its shot takes on the strip it's framed for.
+	const lens = Math.tan(MathUtils.degToRad(table.strip.fov) / 2) * STRIP_ASPECT;
+	const widest = Math.tan(MathUtils.degToRad(MAX_FOV) / 2);
+	return (aspect) => {
+		const tanHalf = Math.min(widest, lens / aspect);
+		return {
+			az: table.strip.az,
+			el: table.strip.el,
+			dist: Math.max(
+				...tall.map(({ up: y, nearer }) => Math.abs(y) / tanHalf + nearer),
+				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
+			),
+			fov: MathUtils.radToDeg(2 * Math.atan(tanHalf)),
+			target,
+			shift: [0, 0],
+		};
+	};
+}
 
 /**
  * The least share of the canvas's width that the space beside the column takes: a column as wide as
