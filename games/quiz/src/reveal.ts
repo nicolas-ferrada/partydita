@@ -1,8 +1,7 @@
 // What a question's reveal shows, read from its view as the production client reads it: each option
 // at its place in the player's own order, as the right answer, the player's wrong one or aside, with
-// who at the table picked it; how the player did, with the points the server gave them; and where
-// everyone stood before the question, which the ranking slides from. The server decides every
-// answer and every point: this only reads what it sent.
+// who at the table picked it; and how the player did, with the points the server gave them. The
+// server decides every answer and every point: this only reads what it sent.
 import type { TileLook } from '@partydita/game-kit';
 import type { QuizPhaseViews } from '@partydita/protocol';
 import { displayOrder } from './order';
@@ -57,15 +56,4 @@ export function outcomeOf(
 	return mine === view.correct
 		? { kind: 'right', points: view.result.points[you] ?? 0 }
 		: { kind: 'wrong' };
-}
-
-/** Each player's total before the question: the server's total, less what the question gave them. */
-export function totalsBefore(
-	view: Pick<QuizPhaseViews['reveal'], 'players' | 'scores'> & {
-		readonly result: Pick<QuizPhaseViews['reveal']['result'], 'points'>;
-	},
-): Readonly<Record<string, number>> {
-	return Object.fromEntries(
-		view.players.map((id) => [id, (view.scores[id] ?? 0) - (view.result.points[id] ?? 0)]),
-	);
 }

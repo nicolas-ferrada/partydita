@@ -1,10 +1,10 @@
 // What a question's reveal reads of the view, as the production client does: each option in the
-// player's order with how it stands and who picked it, how the player did with the server's points,
-// and where everyone stood before it. Every answer and point is the view's.
+// player's order with how it stands and who picked it, and how the player did with the server's
+// points. Every answer and point is the view's.
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, VIEWS, ZOE } from './fixtures';
 import { displayOrder } from './order';
-import { outcomeOf, revealedOptions, totalsBefore } from './reveal';
+import { outcomeOf, revealedOptions } from './reveal';
 
 const view = VIEWS.reveal;
 
@@ -64,20 +64,5 @@ describe('outcomeOf', () => {
 		expect(outcomeOf(view, CARO)).toEqual({ kind: 'none' });
 		// One the view lists no choice of.
 		expect(outcomeOf(view, ZOE)).toEqual({ kind: 'none' });
-	});
-});
-
-describe('totalsBefore', () => {
-	it('takes what the question gave each player off the server’s totals', () => {
-		expect(totalsBefore(view)).toEqual({ [ANA]: 1785, [BETO]: 1630, [CARO]: 880, [DANI]: 0 });
-	});
-
-	it('counts those the view gives no points or total as nothing', () => {
-		const partial = {
-			...view,
-			players: [ANA, ZOE],
-			result: { ...view.result, points: { [ANA]: 925 } },
-		};
-		expect(totalsBefore(partial)).toEqual({ [ANA]: 1785, [ZOE]: 0 });
 	});
 });

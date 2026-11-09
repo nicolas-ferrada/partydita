@@ -6,12 +6,20 @@
 	// from where they stood before the question while the points count up, with what it gave each,
 	// above nothing; and what comes next, with the question's report for those with a seat. It moves
 	// on at its deadline: nobody says they're ready.
-	import { AnswerTile, Panel, Pop, RankedList, ScoreRow, Shake } from '@partydita/game-kit';
+	import {
+		AnswerTile,
+		Panel,
+		Pop,
+		RankedList,
+		ScoreRow,
+		Shake,
+		totalsBefore,
+	} from '@partydita/game-kit';
 	import type { QuizPhaseViews } from '@partydita/protocol';
 	import Report from '../parts/Report.svelte';
 	import type { Play } from '../play';
 	import type { Reporting } from '../report';
-	import { outcomeOf, revealedOptions, totalsBefore } from '../reveal';
+	import { outcomeOf, revealedOptions } from '../reveal';
 	import type { Screen } from '../screen';
 
 	let {
@@ -28,7 +36,7 @@
 
 	const options = $derived(revealedOptions(view, screen.you));
 	const outcome = $derived(outcomeOf(view, screen.you));
-	const before = $derived(totalsBefore(view));
+	const before = $derived(totalsBefore(view.players, view, view.result));
 	const last = $derived(view.index + 1 >= view.total);
 </script>
 
