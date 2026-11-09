@@ -8,8 +8,9 @@
 	// place, which takes the rest of the screen whole for the round's game, played there by the app,
 	// and steps aside while the player types where the screen is cramped. A round's own layers leave
 	// the banner out of reach, and the match's leave the round. While the room opens again, nothing
-	// goes out. A refusal says why under the banner. The match's games are named by the app, and one
-	// this version doesn't have is "a game".
+	// goes out. A refusal says why under the banner, and the host's skip goes once more where it came
+	// too soon after the wheel's spin. The match's games are named by the app, and one this version
+	// doesn't have is "a game".
 	import {
 		ActionNote,
 		EndGameButton,
@@ -28,6 +29,7 @@
 		standingsIn,
 		Theme,
 		type RoundsContext,
+		type Timers,
 		type Who,
 	} from '@partydita/game-kit';
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
@@ -46,6 +48,7 @@
 	import Standings from './phases/Standings.svelte';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { skipOnceMore } from './skip';
 	import type { en } from './texts/en';
 
 	let { context }: { context: RoundsContext<typeof en> } = $props();
@@ -55,11 +58,24 @@
 	const { t, kit, games } = given;
 	const room = fromStore(given.room);
 	const covered = fromStore(given.rounds.covered);
-	const asks = askShuffle(given.act);
-	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	// The banner's asks, through which the host's skip goes once more where the room found it too
+	// soon after the wheel's spin, until the screen goes.
+	const timers: Timers = {
+		setTimeout: (run, ms) => window.setTimeout(run, ms),
+		clearTimeout: (id) => window.clearTimeout(id),
+	};
+	const actions = skipOnceMore(given.act, {
+		clock: given.clock,
+		timers,
+		spunAt: () => game?.view.spinAt ?? null,
+	});
+	$effect(() => actions.stop);
+	const asks = askShuffle(actions.act);
+	const asked = fromStore(asks);
 	const banner = $derived(game && bannerOf(game, screen.hosting));
 	const label = $derived(game === null ? '' : labelOf(t, games, game));
 	const nameOf = (id: string): string => gameNameOf(t, games, id);
@@ -98,9 +114,10 @@
 		layer = 'skip';
 	};
 	// Its round guards it, so it goes without the step: a round's game moving to its next phase
-	// meanwhile mustn't lose it.
+	// meanwhile mustn't lose it. One already on its way, as while it waits for the spin's guard, is
+	// the host's yes: a second would only come too soon after the spin it brings.
 	const skip = (): void => {
-		if (skipping !== null) send('skip', shuffleSkip(skipping), false);
+		if (skipping !== null && !waiting('skip')) send('skip', shuffleSkip(skipping), false);
 	};
 
 	// The player's match points, as the server counts them: one who isn't in the match has none.
