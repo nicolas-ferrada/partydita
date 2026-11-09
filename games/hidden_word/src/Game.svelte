@@ -8,7 +8,8 @@
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
-	// turn where its place is short. A refusal shakes as it says why.
+	// turn where its place is short. A refusal shakes as it says why. Its sounds play as the room's
+	// news comes.
 	import {
 		ActionNote,
 		createAsks,
@@ -45,6 +46,7 @@
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { createRisking } from './risking.svelte';
 	import { screenOf } from './screen';
+	import { hiddenWordSounds } from './sounds';
 	import type { en } from './texts/en';
 	import { turnOrderOf } from './turnOrder';
 
@@ -60,6 +62,14 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const order = $derived(turnOrderOf(game));
+
+	// As the room's news comes, and the turn's last seconds a few times a second.
+	const sounds = hiddenWordSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
+	});
 
 	const play: Play = {
 		t,
@@ -82,6 +92,7 @@
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},
 		claimBack: (onBack) => given.claimBack(onBack),
+		sound: sounds,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
