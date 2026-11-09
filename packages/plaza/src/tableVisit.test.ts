@@ -12,6 +12,10 @@ import { createTableVisit } from './tableVisit';
 const DT = 1 / 30;
 const GAIT = { speed: 2.6, cadence: 13 };
 
+// The strip along the top, and the whole canvas beside a game's column centered over it.
+const WIDE = { kind: 'wide' } as const;
+const BESIDE = { kind: 'beside', column: 560 } as const;
+
 const plazaView: View = () => ({
 	az: 90,
 	el: 30,
@@ -30,7 +34,7 @@ function visitOf(members: readonly Member[]) {
 		wander: false,
 	});
 	const director = createDirector(plazaView);
-	const visit = createTableVisit(crowd, director, TABLES, plazaView);
+	const visit = createTableVisit(crowd, director, TABLES, plazaView, () => 1440);
 	let time = 0;
 	const run = (seconds: number): void => {
 		for (let t = 0; t < seconds; t += DT) {
@@ -220,18 +224,38 @@ describe('createTableVisit', () => {
 
 	it('frames the table for the strip’s shape, from the sit on', () => {
 		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		const tall = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		tall.visit.setShape('tall');
+		const beside = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		beside.visit.setShape(BESIDE);
 		wide.visit.sitAt('impostor');
-		tall.visit.sitAt('impostor');
-		expect(tall.director.view).not.toBe(wide.director.view);
+		beside.visit.sitAt('impostor');
+		expect(beside.director.view).not.toBe(wide.director.view);
 		wide.run(10);
-		tall.run(10);
-		expect(tall.director.settled).toBe(true);
-		// The tall strip's view frames the seats from further back, and from higher.
-		const [w, t] = [wide.director.shot(0.64), tall.director.shot(0.64)];
-		expect(t.el).toBeGreaterThan(w.el);
-		expect(t.dist).toBeLessThan(w.dist);
+		beside.run(10);
+		expect(beside.director.settled).toBe(true);
+		// The view beside a game frames the seats from higher, in the space left of its column: on a
+		// canvas 1440 pixels wide, its left 440, whose middle is 500 pixels left of the canvas's.
+		const [w, b] = [wide.director.shot(1.6), beside.director.shot(1.6)];
+		expect(b.el).toBeGreaterThan(w.el);
+		expect(b.shift[0]).toBeCloseTo(-1000 / 1440, 6);
+	});
+
+	it('frames the table beside the column on the canvas as it is now', () => {
+		let width = 1440;
+		const crowd = createCrowd({
+			members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+		visit.setShape(BESIDE);
+		visit.sitAt('impostor');
+		for (let t = 0; t < 10; t += DT) director.step(DT);
+		expect(director.shot(1.6).shift[0]).toBeCloseTo(440 / 1440 - 1, 6);
+		width = 1280;
+		expect(director.shot(1280 / 800).shift[0]).toBeCloseTo(360 / 1280 - 1, 6);
 	});
 
 	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
@@ -239,20 +263,20 @@ describe('createTableVisit', () => {
 		visit.sitAt('impostor');
 		run(10);
 		const wide = director.view;
-		visit.setShape('tall');
-		const tall = director.view;
-		expect(tall).not.toBe(wide);
+		visit.setShape(BESIDE);
+		const beside = director.view;
+		expect(beside).not.toBe(wide);
 		expect(director.settled).toBe(false);
 		run(3);
 		expect(director.settled).toBe(true);
 		// The same shape again moves nothing.
-		visit.setShape('tall');
+		visit.setShape(BESIDE);
 		expect(director.settled).toBe(true);
-		visit.setShape('wide');
+		visit.setShape(WIDE);
 		expect(director.view).toBe(wide);
 		run(3);
-		visit.setShape('tall');
-		expect(director.view).toBe(tall);
+		visit.setShape(BESIDE);
+		expect(director.view).toBe(beside);
 	});
 
 	it('stays in close as the strip changes shape, and comes back to the new one', () => {
@@ -262,19 +286,19 @@ describe('createTableVisit', () => {
 		const wide = director.view;
 		const close: View = () => ({ ...plazaView(1), dist: 4 });
 		visit.closeUp(close, 5);
-		visit.setShape('tall');
+		visit.setShape(BESIDE);
 		expect(director.view).toBe(close);
 		run(3);
 		visit.closeUp(null, 1);
 		expect(director.view).not.toBe(wide);
 		expect(director.view).not.toBe(close);
-		visit.setShape('wide');
+		visit.setShape(WIDE);
 		expect(director.view).toBe(wide);
 	});
 
 	it('moves no camera as the strip changes shape away from a table', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.setShape('tall');
+		visit.setShape(BESIDE);
 		expect(director.view).toBe(plazaView);
 		expect(director.settled).toBe(true);
 	});

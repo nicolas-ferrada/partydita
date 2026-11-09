@@ -7,7 +7,7 @@
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
-import { stripView, tallView, type StripShape } from './camera/strip';
+import { besideView, spaceBeside, stripView, type StripShape } from './camera/strip';
 import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
@@ -35,29 +35,34 @@ export interface TableVisit {
 	 */
 	closeUp(view: View | null, aspect: number): void;
 	/**
-	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen or tall
-	 * along a side: at a table, the camera moves from one strip's view to the other's, unless it's in
-	 * close, and comes back to the new one. Wide until it's told.
+	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen or
+	 * beside a game's column centered over it: at a table, the camera moves from one strip's view to
+	 * the other's, unless it's in close, and comes back to the new one. Wide until it's told.
 	 */
 	setShape(shape: StripShape): void;
 }
 
 /**
  * The visits of the crowd's local player to `tables`, with `director` moving the camera between
- * `plazaView` and each table's strip.
+ * `plazaView` and each table's strip, on a canvas `width()` CSS pixels wide now.
  */
 export function createTableVisit(
 	crowd: Crowd,
 	director: Director,
 	tables: readonly Table[],
 	plazaView: View,
+	width: () => number,
 ): TableVisit {
+	let shape: StripShape = { kind: 'wide' };
+	// The game's column the strip is beside, which the views beside it read on every frame, as the
+	// canvas resizes.
+	let column = 0;
+	const space = (): number => spaceBeside(width(), column);
 	// One view per table and shape, so that the director knows a view it's already at.
-	const strips: Record<StripShape, Map<TableId, View>> = {
+	const strips: Record<StripShape['kind'], Map<TableId, View>> = {
 		wide: new Map(tables.map((table) => [table.id, stripView(table)])),
-		tall: new Map(tables.map((table) => [table.id, tallView(table)])),
+		beside: new Map(tables.map((table) => [table.id, besideView(table, space)])),
 	};
-	let shape: StripShape = 'wide';
 	const taken = (seat: Seat): boolean =>
 		crowd.avatars.some((avatar) => avatar.id !== LOCAL_PLAYER && avatar.seat === seat);
 	/** Sits the player in `seat`, or with none, stands them by `table`. */
@@ -80,7 +85,7 @@ export function createTableVisit(
 		},
 		sitAt(id, seat) {
 			const table = tables.find((t) => t.id === id);
-			const strip = strips[shape].get(id);
+			const strip = strips[shape.kind].get(id);
 			if (!table || !strip) return;
 			if (at === id) {
 				if (seat !== undefined) take(table, table.seats[seat]);
@@ -97,13 +102,14 @@ export function createTableVisit(
 			if (table && seat) sitFree(table, seat);
 		},
 		closeUp(view, aspect) {
-			const strip = at === null ? undefined : strips[shape].get(at);
+			const strip = at === null ? undefined : strips[shape.kind].get(at);
 			if (strip) director.go(view ?? strip, aspect);
 		},
 		setShape(next) {
-			const was = at === null ? undefined : strips[shape].get(at);
+			const was = at === null ? undefined : strips[shape.kind].get(at);
 			shape = next;
-			const strip = at === null ? undefined : strips[shape].get(at);
+			if (next.kind === 'beside') column = next.column;
+			const strip = at === null ? undefined : strips[shape.kind].get(at);
 			// Not held: both strips' views follow the canvas as it changes shape along with the move,
 			// so it sets off from what the camera frames as it starts, and arrives at what the new
 			// strip frames once the canvas has its new shape.
