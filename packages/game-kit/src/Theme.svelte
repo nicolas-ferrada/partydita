@@ -18,6 +18,7 @@
 	style:--kit-pink={PALETTE.pink}
 	style:--kit-yellow={PALETTE.yellow}
 	style:--kit-mint={PALETTE.mint}
+	style:--kit-coral={PALETTE.coral}
 	style:--kit-sky={PALETTE.sky}
 	style:--kit-lilac={PALETTE.lilac}
 	style:--kit-orange={PALETTE.orange}

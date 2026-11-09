@@ -335,6 +335,10 @@ export const es: Messages = {
 	'kit.refused.watching': 'Estás mirando esta ronda.',
 	'kit.refused.noGame': 'El juego terminó.',
 	'kit.refused.unexpected': 'Algo falló ({code})',
+	'kit.option': 'Opción {letter}: {text}',
+	'kit.rightAnswer': 'Respuesta correcta',
+	'kit.yourAnswer': 'Tu respuesta',
+	'kit.andMore': '+{count}',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 

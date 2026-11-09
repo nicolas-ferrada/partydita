@@ -1,8 +1,8 @@
 <script lang="ts">
-	// A game's header, as the production client's: the phase's title big, with the round beside it;
-	// under it a detail, as the round's category; and a row with the player's points at its start,
-	// and the phase's timer and the rules' "?" at its end. A lead may stand before it all, beside
-	// both rows, as the round's letter.
+	// A game's header, as the production client's: the phase's title big, with the round beside it,
+	// or what the game draws there, as the question's category; under it a detail, as the round's
+	// category; and a row with the player's points at its start, and the phase's timer and the rules'
+	// "?" at its end. A lead may stand before it all, beside both rows, as the round's letter.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { TICK_UNDER_SECONDS } from './sound';
@@ -27,8 +27,8 @@
 		 * with their portrait.
 		 */
 		title: string | Snippet;
-		/** Beside it, as the round. */
-		aside?: string;
+		/** At the end of its row: its words, as the round, or what the game draws, as a category's chip. */
+		aside?: string | Snippet;
 		/** When the phase closes, on the server's clock, or null. */
 		deadline: number | null;
 		clock: ServerClock;
@@ -50,11 +50,13 @@
 		<div class="lead">{@render lead()}</div>
 	{/if}
 	<div class="main">
-		<div class="top">
+		<div class={{ top: true, middle: typeof aside === 'function' }}>
 			<h2 class="title">
 				{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
 			</h2>
-			{#if aside}
+			{#if typeof aside === 'function'}
+				<div class="drawn">{@render aside()}</div>
+			{:else if aside}
 				<span class="aside">{aside}</span>
 			{/if}
 		</div>
@@ -107,6 +109,18 @@
 	.aside {
 		flex: none;
 		font-weight: 700;
+	}
+
+	/* What the game draws there stands in the middle of the row's height, as the title does beside it,
+	   as the production client's row; it gives up its width only where the row has less than it. */
+	.top.middle {
+		align-items: center;
+	}
+
+	.drawn {
+		display: flex;
+		flex: 0 1 auto;
+		min-width: 0;
 	}
 
 	.detail {
