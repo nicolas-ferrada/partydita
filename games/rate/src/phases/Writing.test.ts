@@ -1,0 +1,228 @@
+// The round's writing drawn to HTML, in English and Spanish, as the production client lays it out:
+// the round's line, the player's number, what to write, the tip's place over the field, the field as
+// long as a but may be and Send, Change with the player's but once it's in, the idea and "Another
+// idea", how many have written, and one who watches, or has no number, told they play from the next
+// round.
+import type { GameSnapshot } from '@partydita/game-kit';
+import { RATE_BUT } from '@partydita/protocol';
+import { render } from 'svelte/server';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	ANA,
+	BETO,
+	CARO,
+	contextOf,
+	DANI,
+	NUMBER,
+	PRIVATE,
+	SEATS,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+	ZOE,
+} from '../fixtures';
+import Game from '../Game.svelte';
+import { en } from '../texts/en';
+import { es } from '../texts/es';
+
+const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) };
+
+type Language = keyof typeof LANGUAGES;
+
+const LANGUAGE_KEYS = Object.keys(LANGUAGES) as Language[];
+
+/** The screen's HTML in `language`, without the markers Svelte leaves for hydration. */
+const draw = (room: GameSnapshot, language: Language = 'en'): string =>
+	render(Game, { props: { context: contextOf(room, LANGUAGES[language]) } }).body.replace(
+		/<!--.*?-->/g,
+		'',
+	);
+
+/** Beto's own view of the writing, with no but sent yet. */
+const OWN = { ...PRIVATE.writing(), but: null };
+
+/** Beto's screen while everyone writes, with his own view of it. */
+const writing = (extra: Parameters<typeof snapshotOf>[1] = {}): GameSnapshot =>
+	snapshotOf('writing', { own: OWN, ...extra });
+
+/** The field's input element, as drawn. */
+const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
+
+/** The filled button under the field: its words, and whether it's dimmed. */
+const sendOf = (html: string) => {
+	const button = /<button type="button" class="button filled[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
+		html,
+	);
+	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
+};
+
+/** The text button under the idea: its words, and whether it's dimmed. */
+const anotherOf = (html: string) => {
+	const button = /<button type="button" class="button text[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
+		html,
+	);
+	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
+};
+
+/** Where the tip goes, over the field: it shows once its moment comes, on a screen in a browser. */
+const TIP = /<div class="tip[^"]*" role="status">/;
+
+describe('Writing', () => {
+	it('draws the round’s line, the player’s number and what to write, over the field and Send, in each language', () => {
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const html = draw(writing(), language);
+			const at = (text: string) => html.indexOf(text);
+			expect(at(VIEWS.writing.prompt), language).toBeGreaterThan(-1);
+			expect(at(t('writing.number')), language).toBeGreaterThan(at(VIEWS.writing.prompt));
+			expect(html, language).toContain(`<strong class="svelte-`);
+			expect(html, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
+			expect(at(t('writing.help')), language).toBeGreaterThan(at(t('writing.number')));
+			expect(html.search(TIP), language).toBeGreaterThan(at(t('writing.help')));
+			expect(at('<input'), language).toBeGreaterThan(html.search(TIP));
+			expect(sendOf(html), language).toEqual({ words: t('writing.send'), dimmed: true });
+		}
+	});
+
+	it('gives the field a but’s longest length, “done” on its Enter key and no capitals, named by what to write', () => {
+		const html = draw(writing());
+		const input = inputOf(html);
+		expect(input).toContain(`maxlength="${RATE_BUT.max}"`);
+		expect(input).toContain(`placeholder="${LANGUAGES.en('writing.hint')}"`);
+		expect(input).toContain('enterkeyhint="done"');
+		expect(input).toContain('autocapitalize="none"');
+		// Corrections and the spelling's marks are the browser's, as the production client left them.
+		expect(input).not.toContain('autocorrect');
+		expect(input).not.toContain('spellcheck');
+		const id = /id="([^"]+)"/.exec(input)?.[1];
+		expect(html).toMatch(new RegExp(`<label class="help[^"]*" for="${id}">`));
+	});
+
+	it('fills the field with the player’s but as the room keeps it, and turns Send into Change, saying it, once it’s in', () => {
+		const view = { ...VIEWS.writing, ready: [BETO, CARO] };
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const html = draw(writing({ view, own: { ...OWN, but: 'snores' } }), language);
+			// Nothing new to write: the field holds the but that's in.
+			expect(sendOf(html), language).toEqual({ words: t('writing.change'), dimmed: true });
+			expect(html, language).toContain(t('writing.yours', { text: 'snores' }));
+		}
+	});
+
+	it('keeps Send until the room counts the player among who wrote', () => {
+		const html = draw(writing({ own: { ...OWN, but: 'snores' } }));
+		expect(sendOf(html)).toEqual({ words: LANGUAGES.en('writing.send'), dimmed: false });
+		expect(html).not.toContain(LANGUAGES.en('writing.yours', { text: 'snores' }));
+	});
+
+	it('holds Send back while the room opens again', () => {
+		const own = { ...OWN, but: 'snores' };
+		expect(sendOf(draw(writing({ own, live: false }))).dimmed).toBe(true);
+		expect(sendOf(draw(writing({ own }))).dimmed).toBe(false);
+	});
+
+	it('offers the idea, and another one with how many are left, as the production client words it', () => {
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const html = draw(writing(), language);
+			expect(html, language).toContain(t('writing.ideas'));
+			expect(html, language).toMatch(
+				/<button type="button" class="idea[^"]*">[\s\S]*always replies to emails at 3 a\.m\.<\/span><\/button>/,
+			);
+			expect(anotherOf(html), language).toEqual({
+				words: t('writing.anotherIdea', { count: 3 }),
+				dimmed: false,
+			});
+			const one = draw(writing({ own: { ...OWN, ideasLeft: 1 } }), language);
+			expect(anotherOf(one), language).toEqual({
+				words: t('writing.anotherIdeaOne'),
+				dimmed: false,
+			});
+			const none = draw(writing({ own: { ...OWN, ideasLeft: 0 } }), language);
+			expect(anotherOf(none), language).toEqual({ words: t('writing.noMoreIdeas'), dimmed: true });
+		}
+		expect(anotherOf(draw(writing({ live: false }))).dimmed).toBe(true);
+	});
+
+	it('shows no idea where the player has none', () => {
+		const html = draw(writing({ own: { ...OWN, idea: null } }));
+		expect(html).not.toContain(LANGUAGES.en('writing.ideas'));
+		expect(html).not.toContain('class="idea');
+		expect(anotherOf(html).words).toBe('');
+	});
+
+	it('says how many have written, in each language', () => {
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			expect(draw(writing(), language), language).toContain(
+				t('writing.progress', { ready: 2, total: 4 }),
+			);
+		}
+	});
+
+	it('never waits on one who’s away, and keeps one who wrote before stepping away', () => {
+		const away = (ids: readonly string[]): GameSnapshot => ({
+			...writing(),
+			seats: SEATS.map((seat) => (ids.includes(seat.id) ? { ...seat, away: true } : seat)),
+		});
+		// Ana is away and hasn't written: the writing doesn't wait on her.
+		expect(draw(away([ANA]))).toContain(LANGUAGES.en('writing.progress', { ready: 2, total: 3 }));
+		// Caro and Dani wrote and went: they still count.
+		expect(draw(away([CARO, DANI]))).toContain(
+			LANGUAGES.en('writing.progress', { ready: 2, total: 4 }),
+		);
+	});
+
+	it('never reads more who wrote than who it waits on', () => {
+		// The view lists one who wrote and then left the table, and Zoe, who never sat.
+		const view = { ...VIEWS.writing, players: [ANA, BETO, CARO], ready: [CARO, DANI, ZOE] };
+		expect(draw(writing({ view }))).toContain(
+			LANGUAGES.en('writing.progress', { ready: 1, total: 3 }),
+		);
+	});
+
+	it('tells one who watches, or one seated with no number, they play from the next round, with no field and no tip', () => {
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			for (const room of [
+				writing({ you: ZOE, own: null }),
+				writing({ own: PRIVATE.spectator() }),
+				writing({ own: { ...OWN, target: null } }),
+			]) {
+				const html = draw(room, language);
+				expect(html, language).toContain(VIEWS.writing.prompt);
+				expect(html, language).toContain(t('watching'));
+				expect(inputOf(html), language).toBe('');
+				expect(html, language).not.toMatch(TIP);
+				expect(html, language).not.toContain(t('writing.number'));
+				expect(html, language).not.toContain(t('writing.progress', { ready: 2, total: 4 }));
+			}
+		}
+	});
+
+	it('draws only the round’s line for the moment before the player’s own view of it comes', () => {
+		const html = draw(writing({ own: PRIVATE.over() }));
+		expect(html).toContain(VIEWS.writing.prompt);
+		const next = draw(writing({ own: null }));
+		for (const shown of [html, next]) {
+			expect(shown).not.toContain(LANGUAGES.en('watching'));
+			expect(inputOf(shown)).toBe('');
+		}
+	});
+
+	describe('privacy', () => {
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('logs nothing of the player’s but, their number or their idea', () => {
+			const logs = (['debug', 'info', 'log', 'warn', 'error'] as const).map((method) =>
+				vi.spyOn(console, method),
+			);
+			draw(writing());
+			draw(writing({ view: { ...VIEWS.writing, ready: [BETO] }, own: PRIVATE.writing() }));
+			draw(writing({ own: PRIVATE.writing(1, null) }));
+			for (const log of logs) expect(log).not.toHaveBeenCalled();
+		});
+	});
+});

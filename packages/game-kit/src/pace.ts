@@ -8,11 +8,15 @@ export const PACES = ['quick', 'normal', 'long'] as const;
 
 export type Pace = (typeof PACES)[number];
 
-// A list is the same with the same values in the same order, as the room holds it.
-const same = (a: unknown, b: unknown): boolean =>
-	Array.isArray(a) && Array.isArray(b)
+/**
+ * Whether two values of an option are the same, as the room holds them: a list is, with the same
+ * values in the same order.
+ */
+export function sameOption(a: unknown, b: unknown): boolean {
+	return Array.isArray(a) && Array.isArray(b)
 		? a.length === b.length && a.every((value, i) => value === b[i])
 		: a === b;
+}
 
 /**
  * The pace of a game's `presets` whose every option the room's `options` hold, or null for
@@ -24,7 +28,9 @@ export function matchingPace<Options extends object>(
 ): Pace | null {
 	return (
 		PACES.find((pace) =>
-			Object.entries(presets[pace]).every(([key, value]) => same(value, Reflect.get(options, key))),
+			Object.entries(presets[pace]).every(([key, value]) =>
+				sameOption(value, Reflect.get(options, key)),
+			),
 		) ?? null
 	);
 }

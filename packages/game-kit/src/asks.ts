@@ -44,10 +44,15 @@ export interface Asks<Kind extends string, Text> {
 	subscribe(run: (state: AsksState<Kind, Text>) => void): () => void;
 	readonly state: AsksState<Kind, Text>;
 	/**
-	 * Sends `action` on `step`, which what's said of how it went names, and settles once it's
-	 * answered or failed.
+	 * Sends `action` on `step`, which what's said of how it went names, and settles with how it went
+	 * once it's answered or failed, for a game that follows it itself.
 	 */
-	send(kind: Kind, action: Action<string>, step: number, options?: AskOptions): Promise<void>;
+	send(
+		kind: Kind,
+		action: Action<string>,
+		step: number,
+		options?: AskOptions,
+	): Promise<ActionOutcome>;
 	/** Sends the last unanswered action again, if it's still the last one asked. */
 	retry(): void;
 }
@@ -109,12 +114,18 @@ export function createAsks<Kind extends string, Text>(
 		}
 	};
 
-	const go = async (kind: Kind, step: number, outcome: Promise<ActionOutcome>) => {
+	const go = async (
+		kind: Kind,
+		step: number,
+		outcome: Promise<ActionOutcome>,
+	): Promise<ActionOutcome> => {
 		const id = ++count;
 		latest.set(kind, id);
 		pending = [...pending, { id, kind }];
 		set(undefined);
-		settle(id, kind, step, await outcome);
+		const how = await outcome;
+		settle(id, kind, step, how);
+		return how;
 	};
 
 	return {

@@ -9,6 +9,7 @@
 		to = 1.15,
 		duration = 420,
 		inline = false,
+		fill = false,
 		children,
 	}: {
 		/** Each new value beats once. */
@@ -19,12 +20,17 @@
 		duration?: number;
 		/** It sits in a line of text, as wide as what it holds. */
 		inline?: boolean;
+		/**
+		 * It takes its parent's room, as one of two options that share the screen: a column whose
+		 * items can take the height in their turn.
+		 */
+		fill?: boolean;
 		children: Snippet;
 	} = $props();
 </script>
 
 {#key trigger}
-	<div class={{ pop: true, inline }} style:--to={to} style:--duration="{duration}ms">
+	<div class={{ pop: true, inline, fill }} style:--to={to} style:--duration="{duration}ms">
 		{@render children()}
 	</div>
 {/key}
@@ -32,6 +38,14 @@
 <style>
 	.inline {
 		display: inline-block;
+	}
+
+	.fill {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
 	}
 
 	/* Up and back as a sine's half turn, each half easing as it goes. */

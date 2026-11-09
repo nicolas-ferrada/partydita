@@ -270,17 +270,87 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Two rows of seats:** the back row's benches are what took the plaza's room and caught walkers, and on a phone the back row's names fell on the front row's.
 - **What it costs:** one row of twelve is about twice as wide as two rows of six, so the views that frame every seat show those seated smaller: 31 px a metre in the strip on a phone in portrait, where two rows showed 41; 33 on a phone turned sideways, where they showed 44; 23 on the band, where they showed 30 to 35; and 29 beside a game at 1440×900, where they showed 48.
 
+## 2026-11-09 · How Rate's port meets the production client [D]
+
+- **Decision:** Rate plays as the production client's: its lobby, its texts, its phases, its timers, its sounds and its pieces, the yellow number, the 1–10 grid, the guess tiles and the round's highlights. Where it differs, or where the production client said nothing:
+  - **"x of y have guessed" counts the view's own numbers,** how many of those who may guess the but on screen did, out of how many may (`guessed`, `guessers`), which the server counts as it does to reveal the but and sends again as people come and go. It's never counted here: the author is secret, so this screen can't tell who may guess. Who guessed (`raters`) only draws faces.
+  - **Who's done, everywhere else,** as "x of y have written" and Ready, counts as game-kit counts who's ready: the people at the table who are here, bots included, and anyone who did it before stepping away, never the audience's seat, so that it never reads "3/2" nor waits on one who's away.
+  - **The round's moment** moves in on the author of the round's clearest clue, at the round's result, once a round, in the production client's words: "The clearest clue", with the but and its author. A round with no clear but at the table has none.
+  - **The strip's cues** never give the author away: nothing while everyone writes nor while a but is guessed, not even who has guessed it, since the one who never does would be its author. As each but is revealed, its author stands out, the table is glad for whoever guessed it exactly, and the author is glad when the table read them, or surprised when it missed them. The round's best and the game's winners are glad too.
+  - **The height:** on a phone, the game asks for the screen's height while the player can write, so that the strip shrinks to its band.
+  - **With the phone's keyboard open,** the field that docks over it carries the player's number beside it, which they need while they type, and where the screen is cramped, what they answer, the round's line, shows over it. The production client docked nothing.
+  - **A whole average** reads as the language writes a whole number, "3", rather than with its decimal, "3,0", as the production client's number format writes it; any other keeps its one decimal, "4.7" or "4,7".
+  - **The paces** are the production client's, about 3, 5 and 12 minutes, whatever the table's size.
+  - **"Another idea" waits, dimmed, while its ask is on its way,** so that one press asks for one idea. The production client spent two on a double tap.
+  - **Send has nothing to send once the player's but is in and the field holds it,** as they wrote it or as the server cleaned it: the production client offered to send it again once the server had cleaned it. Where the writing's time ran out while the room opened again, what the field holds is written as the room comes back, which the server takes within its grace; the production client tried once, and lost it. For the moment before the player's own view of the round comes, the writing shows its card alone, never that they watch.
+  - **The reveal's "hit" sound** copies no number: a guess hits where it's the but's number, and the author where their points reach what a guess one away scores, as the API documents it (`RATE_GUESS_POINTS`).
+  - **The pick shows at once,** the guess yellow as it's tapped, then as the room holds it (game-kit's shown choice): a guess the room refused or never answered shows the one it holds.
+  - **Points read "pts",** as the production client words them, and a game ended early says "Too few players left", with no number.
+  - **The refusals every game says alike** are game-kit's; Rate keeps its own codes' words, a but's length with the lengths the API documents. One that came too late, or in a phase that's over, says nothing, as in the production client. Two refusals it never worded get words in its voice: "No ideas left this round." and "It's your but: you can't guess it.", which the production client said only as something gone wrong.
+  - **Every action carries the step** the player acted on, as the Impostor's do: none has to cross a phase.
+  - **Nothing a player types or picks is ever logged.**
+- **Why:** the games play as they do in the production client (2026-11-08), the server decides and the app copies none of its numbers (`AGENTS.md`, rules 1 and 2), and the author of each but stays secret until its reveal, on the strip as on the screen.
+- **Rejected alternatives:**
+  - **Counting who may guess as the production client did,** those here less one: it assumed the author was here, so it read one too few as the author stepped away, and the audience's seat could take the count past its total.
+  - **The round's moment on its top scorer,** "won the round", as Tutti Frutti's: it isn't Rate's story, the but that read best, and the production client has no such words for it.
+  - **A whole average with its decimal, "3,0":** a whole number written with a decimal reads oddly, and the language's own format needs nothing new.
+  - **Longer paces for a bigger table:** with twelve, a round lasts about five minutes, but the production client's lengths are what players know.
+
+## 2026-11-09 · How Trivia's port meets the production client [D]
+
+- **Decision:** Trivia plays as the production client's: its header with the question's category, the question read alone until its options open, the four options in their colors, the reveal, the podium, its texts and its sounds. Where it differs, or where the new client adds something:
+  - **The options' order** is the production client's own shuffle, for each player and each question, exactly, so that a player sees the same order in both clients, and "it's B!" said aloud helps no one. The letter and the color belong to the place on screen, whatever option lands there; the answer sent is the option's index in the server's order.
+  - **The player's pick** shows at once, then as the room holds it, as game-kit's shown choice does: one the room refused or didn't answer, or one another device answered first, shows the server's. "Answer sent" shows once the room has the answer, where the production client showed it at the tap.
+  - **Who answered** counts as game-kit's who's done does: the people at the table who are here, the bots, and anyone who answered before stepping away, never the audience's seat. It never reads "3/2" and never waits on one who's away, where the production client counted every seat.
+  - **The height on a phone:** the game asks for it from the first question to the game's end, through the questions and their reveals, and lets go at the podium.
+  - **No end-of-round moment** at a question's reveal: the strip's joy for those who got it right carries it, and the reveal shows everything at once, as in the production client.
+  - **Reporting a question** is a list of its reasons that opens in place under its flag, as game-kit's dropdown opens its own, and closes on a pick, a second press or the next question, which sends nothing. Only those with a seat see the flag. The report goes without the step, since its question's index guards it in any phase; every other action carries the step.
+  - **Keys:** 1 to 4 and A to D, the numpad's too, pick the option at that place on screen, listened for on the page as game-kit's page keys are: never over a layer, in a field or with Ctrl, Cmd or Alt, and never taking the focus. No arrows, as in the production client.
+  - **Ties on the podium** go by more right answers, as the production client orders them, and still share their place.
+  - **Its words:** points are "pts", as the production client words them, and "Too few players left" is game-kit's, with no number. The refusals every game says alike are game-kit's, and Trivia says its own, two of them new in the production client's voice: "Wait for the options to open." for an answer before they open, as a clock a little behind the server's can send, and "You're watching this question." for one who watches. Any other says something went wrong, with its code, as the production client does.
+  - **Nothing a player picks is ever logged.**
+- **Why:** the games play as they do in the production client (2026-11-08). On a phone, the question with its four options and who answered doesn't fit under the strip. A moment at every reveal would cover most of it and hold its ranking back, five to twenty times a game. The production client's report was a layer that outlived the reveal, covering the next question and taking its first tap, and it was offered to those without a seat, who were refused.
+- **Rejected alternatives:**
+  - **A moment at each reveal, on the question's fastest, or only at the last one's:** most of each reveal covered, or one reveal unlike the others.
+  - **The height only while a question is open:** the strip would shrink and grow back every few seconds.
+  - **The report as a layer over the screen,** as the production client's: it needs Back, and outlives the reveal.
+  - **Who answered out of every seat,** as the production client counts it: it waits on those who are away, and on an audience's seat nobody voted for.
+  - **The arrows among the keys,** as Dilemma's: the production client has none for Trivia, and four options in a column leave left and right nothing to do.
+
+## 2026-11-09 · How Dilemma's port meets the production client [D]
+
+- **Decision:** Dilemma plays as the production client's: its names, its question over the options, its two halves, its texts, its lobby and its flow from the pick to the reveal and the podium. Where it differs, or where the new client had to say how:
+  - **The reveal's shares and its bigger side come from the view** (`result.shares`, `result.majority`, which the server adds), never computed here from the counts, and so does what each scored. The production client worked them out from the counts.
+  - **The categories' icons** are the production client's, by the ids the API's contract documents, and a category the app doesn't know gets a neutral icon, a question mark, with its name from the view.
+  - **No end-of-round moment.** The reveal lasts a few seconds and comes after every dilemma: a moment would cover most of it, over the percentages and faces that are the reveal itself, ten to twenty times a game. The strip reacts at the reveal instead.
+  - **The height on a phone:** the game asks for the screen's height through the pick and the reveal, so that the strip shrinks to its band, and lets go on the podium. At 390×844 the two halves get about 300 px each, the production client's full form, where under the strip they'd get its compact one.
+  - **The layout follows the game's own place,** which the game measures, never the window's. The options sit side by side from 600 px of that place, where the production client's were from 680, or where it's twice as wide as tall, as a phone turned sideways; so a computer at 1280×720, whose centered game is about 650 px wide, puts them side by side, as the production client did there. Its low form, under 480 px tall, and its tight one, under 360, apply as the production client's: on a tight place the header goes in one row, and the question goes. While the options show side by side, they grow as wide as the production client's 1080 px within the table, wider than game-kit's 800 px column, which the header keeps.
+  - **The keys:** 1 and 2, A and B, and the arrows pick, as the production client's, with game-kit's page-key guards (no Ctrl, Cmd or Alt, no word being composed, no field focused, no layer over the game). A visible ring shows on the focused half, and on a new dilemma the half in the same place keeps the focus, so that a controller keeps its place.
+  - **"Picked n/N" counts as game-kit's who's-done row does:** the people at the table who are here, the bots and anyone who picked before stepping away, never the audience's seat. It never reads "3/2" and never waits on someone away, where the production client counted every seat.
+  - **The pick shows at once,** then as the room holds it (game-kit's shown choice); a refused or unanswered pick shows the server's.
+  - **No sound as a dilemma opens,** as in the production client: the reveal's sound is the beat.
+  - **Its own line for one who watches,** "You're watching this one.", where game-kit says "this round"; the refusals every game says alike are game-kit's, and "Too few players left" has no number.
+- **Why:** the production client's Dilemma is what players know, and its screen depends on the place it has more than any other game's. The server decides every number (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14).
+- **Rejected alternatives:**
+  - **The production client's arithmetic for the shares and the bigger side:** two counts and no rule, but a number computed on the client.
+  - **One neutral icon for every category,** until the ids were documented.
+  - **A moment on every reveal, or only on the last one:** it would cover the reveal, or come right before the podium's own.
+  - **The production client's 680 px:** a computer at 1280×720 would stack the options where the production client put them side by side.
+  - **Keeping the duel within game-kit's 800 px column:** on a computer, the halves would be narrower than the production client's.
+  - **"Picked" over every seat, as the production client counted:** it may never reach its total while the reveal comes anyway.
+
 ## 2026-11-09 · The table's views frame the seats taken [D]
 
 - **Decision:** the strip, its band and the view beside a game frame the seats taken at the table and its two middle seats, with every seat between them, rather than all twelve. As people sit down and get up, the framing eases to the new seats on the camera's own spring, from where it is and at the pace it has.
   - **The two middle seats** are framed with nobody else there, and with whoever sits off to one side, so the camera never leaves the table's middle, and one or two show as big as two seats do.
   - **A party of four** shows at 78 px a metre in the strip on a phone in portrait, 48 turned sideways, 51 on the band and 79 beside a game at 1440×900; **a party of six** at 57, 48, 47 and 55. The tables of six showed them at 41, 44, 41 and 58. Twelve show as before.
-- **Why:** the cost of one table (above): a party of four to six, the usual one, showed at about half the size it did at the old tables.
+- **Why:** what "One table in the middle of the plaza hosts every game" costs: a party of four to six, the usual one, showed at about half the size it did at the old tables.
 - **Rejected alternatives:**
   - **A move of the camera for each change,** as between views: people sit one after another while it moves, and every move sets off from rest, so the camera would stop and start again with each one.
   - **At least the six middle seats,** the size of an old table: a party of four would show no bigger than six.
   - **Less room for the outer arms beside a game,** to show six at 58 there: the 300 px beside a game at 1440×900 show them at 58 only with the outer avatars' hands cut off by the screen's edge and the game's rim, even with their arms at rest.
 - **What it costs:** beside a game at 1440×900, six show at 55 px a metre rather than 58: six in a row are a metre wider than six round a table were. And on a phone in portrait, the strip of a pair is about as near them as the round's close-up, so the move into it backs off a little, as it does from the band.
+
 
 ## Open
 

@@ -11,22 +11,39 @@ import {
 } from './registry';
 import { textProblems } from './texts';
 
+/** How long a game's module may take to load and compile in a test, on a busy machine. */
+const LOAD_MS = 30_000;
+
 describe('GAMES', () => {
 	it('lists every game this app has at the table, in the lobby’s order', () => {
 		expect(listedGames(GAMES).map(({ id }) => id)).toEqual([
 			'impostor',
 			'tutti_frutti',
+			'rate',
+			'dilemma',
 			'hidden_word',
+			'quiz',
 		]);
 	});
 
-	it('lists only games whose module is theirs, with their texts in every language', async () => {
-		for (const [id, entry] of Object.entries(GAMES)) {
-			const module = await entry.load();
-			expect(module.id, id).toBe(id);
-			expect(textProblems(module.texts), id).toEqual([]);
-		}
+	it('offers Trivia at the table, where it can be picked and started', () => {
+		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
 	});
+
+	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
+	// compiles its components, and the first also game-kit's, which a machine busy with the other
+	// workspaces' tests takes longer for. One case for them all would grow with every game it lists.
+	for (const [id, entry] of Object.entries(GAMES)) {
+		it(
+			`lists ${id} with a module that’s its own, with its texts in every language`,
+			async () => {
+				const module = await entry.load();
+				expect(module.id).toBe(id);
+				expect(textProblems(module.texts)).toEqual([]);
+			},
+			LOAD_MS,
+		);
+	}
 
 	it('names each game in every language', () => {
 		for (const [id, entry] of Object.entries(GAMES)) {

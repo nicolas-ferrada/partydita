@@ -1,0 +1,114 @@
+<script lang="ts">
+	// Each but on screen in turn, whose number everyone but its author guesses, as the production
+	// client's: which but of how many, the card with the but, then what a guess scores, as the API
+	// documents it, over the numbers. A tap guesses, picked in yellow at once, then as the room holds
+	// it: a guess it refused, or that got no answer, shows the one it holds, as their view of the but
+	// coming again does. Another tap changes it until the reveal. Its author is told it's theirs,
+	// with their number, and has nothing to pick, and so has one who watches or has no number this
+	// round, who is told they play from the next. How many of those who may guess it did shows for
+	// everyone, as the view counts them: the author is secret, so it's never counted here.
+	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
+	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
+	import type { AskKind } from '../asks';
+	import ButCard from '../parts/ButCard.svelte';
+	import Guesses from '../parts/Guesses.svelte';
+	import type { Play } from '../play';
+	import { guessTap, ratingPartOf, shownGuess } from '../rating';
+	import type { Refusal } from '../refusals';
+	import type { Screen } from '../screen';
+
+	let {
+		view,
+		screen,
+		play,
+		said,
+		heard,
+	}: {
+		view: RatePhaseViews['rating'];
+		screen: Screen;
+		play: Play;
+		/** What the room said of the player's last action that didn't go through. */
+		said: AskNote<AskKind, Refusal> | undefined;
+		/** The player's private view as it came, to tell a newer one. */
+		heard: unknown;
+	} = $props();
+
+	const id = $props.id();
+	const part = $derived(ratingPartOf(screen));
+	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
+	let tapped = $state.raw<ChoiceTap<number> | null>(null);
+	const picked = $derived(shownGuess(tapped, { view, heard, said, rating: screen.rating }));
+
+	const guess = (value: number): void => {
+		const action = rateGuess(view, value);
+		if (action === null) return;
+		tapped = guessTap(view, value, heard);
+		play.send('guess', action);
+	};
+</script>
+
+<div class="phase">
+	<p class="muted">{play.t('butOf', { n: view.index + 1, total: view.total })}</p>
+	<div class="on-screen">
+		<ButCard prompt={view.prompt} but={view.current.text} />
+	</div>
+	{#if part === 'watching'}
+		<div class="part">
+			<Panel><p class="panel">{play.t('watching')}</p></Panel>
+		</div>
+	{:else if part === 'own' && screen.number !== null}
+		<div class="part">
+			<Panel><p class="panel">{play.t('rating.own', { number: screen.number })}</p></Panel>
+		</div>
+	{:else if part === 'guess'}
+		<div class="part">
+			<p class="muted help" id="{id}-help">{play.t('rating.help', RATE_GUESS_POINTS)}</p>
+			<Guesses {picked} disabled={!screen.live} labelledby="{id}-help" onguess={guess} />
+		</div>
+	{/if}
+	<p class="muted count">
+		{play.t('rating.count', { guessed: view.guessed, guessers: view.guessers })}
+	</p>
+</div>
+
+<style>
+	/* The production client's column, centered in a wider one. */
+	.phase {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
+	}
+
+	p {
+		margin: 0;
+		text-align: center;
+	}
+
+	.muted {
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.on-screen {
+		margin-top: 8px;
+	}
+
+	.part {
+		margin-top: 16px;
+	}
+
+	.panel {
+		font-weight: 700;
+	}
+
+	.help {
+		margin-bottom: 10px;
+		font-size: 13px;
+	}
+
+	.count {
+		margin-top: 12px;
+	}
+</style>

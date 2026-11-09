@@ -83,7 +83,7 @@ export { FORGETFUL, type GameMemory } from './memory';
 export type { GameModule, MountedGame } from './module';
 export { followMoments, type Moment, type MomentWords } from './moments';
 export { lessMotion } from './motion';
-export { matchingPace, paceName, paceSummary, PACES, type Pace } from './pace';
+export { matchingPace, paceName, paceSummary, PACES, sameOption, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { namesList } from './names';
 export { PALETTE } from './palette';
@@ -103,7 +103,14 @@ export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
 export { pageKeys } from './pageKeys';
-export { podiumShows, rankedOf, standingsIn, type PointsView, type Ranking } from './ranking';
+export {
+	podiumShows,
+	rankedOf,
+	standingsIn,
+	totalsBefore,
+	type PointsView,
+	type Ranking,
+} from './ranking';
 export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
@@ -144,5 +151,6 @@ export type {
 export { default as TextField } from './TextField.svelte';
 export { TILE_LETTERS, type TileLook } from './tile';
 export { default as Theme } from './Theme.svelte';
+export { default as Timer } from './Timer.svelte';
 export { takeTip } from './tips';
 export { default as Tip } from './Tip.svelte';

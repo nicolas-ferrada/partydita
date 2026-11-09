@@ -1,0 +1,197 @@
+// Fake snapshots of every phase, as the server sends their views, for the game's tests: never
+// imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
+// watches. It's the fourth question of ten, on geography: read alone until `OPENS_AT`, then open
+// until `CLOSES_AT`; Ana and Beto answered it.
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+	type KitTranslate,
+} from '@partydita/game-kit';
+import type { QuizPhase } from '@partydita/protocol';
+import type { en } from './texts/en';
+
+export const ANA = 'p-ana';
+export const BETO = 'p-beto';
+export const CARO = 'p-caro';
+export const DANI = 'p-dani';
+export const ZOE = 'p-zoe';
+
+/** When the question's options open, and when answering closes, on the server's clock. */
+export const OPENS_AT = 1_762_520_004_200;
+export const CLOSES_AT = OPENS_AT + 20_000;
+/** When the phase closes, a moment after answering does, on the server's clock. */
+export const DEADLINE = CLOSES_AT + 500;
+
+const question = {
+	cat: 'geography',
+	catName: 'Geography',
+	text: 'What is the capital of Australia?',
+	options: ['Sydney', 'Canberra', 'Perth', 'Melbourne'],
+	double: false,
+};
+
+const players = [ANA, BETO, CARO, DANI];
+
+/** The question while it's read or open: who answered, never what. */
+const open = {
+	index: 3,
+	total: 10,
+	players,
+	scores: { [ANA]: 1785, [BETO]: 1630, [CARO]: 880, [DANI]: 0 },
+	right: { [ANA]: 2, [BETO]: 2, [CARO]: 1, [DANI]: 0 },
+	question,
+	opensAt: OPENS_AT,
+	closesAt: CLOSES_AT,
+	answered: [ANA, BETO],
+	correct: null,
+	result: null,
+	history: null,
+	winners: [],
+	tiebreak: 'none',
+	endReason: null,
+	options: { answerSec: 20, speed: true, doubleLast: true },
+};
+
+/** Its reveal: Ana got it right, Beto didn't, and Caro and Dani gave no answer. */
+const reveal = {
+	...open,
+	scores: { [ANA]: 2710, [BETO]: 1630, [CARO]: 880, [DANI]: 0 },
+	right: { [ANA]: 3, [BETO]: 2, [CARO]: 1, [DANI]: 0 },
+	correct: 1,
+	result: {
+		choices: { [ANA]: 1, [BETO]: 0, [CARO]: null, [DANI]: null },
+		points: { [ANA]: 925, [BETO]: 0, [CARO]: 0, [DANI]: 0 },
+	},
+};
+
+const past = { ...question, correct: 1 };
+
+/** Each phase's public view, as the server sends it. */
+export const VIEWS = {
+	question: open,
+	reveal,
+	game_over: {
+		...reveal,
+		index: 9,
+		scores: { [ANA]: 7420, [BETO]: 6100, [CARO]: 3300, [DANI]: 900 },
+		right: { [ANA]: 8, [BETO]: 7, [CARO]: 4, [DANI]: 1 },
+		history: Array.from({ length: 10 }, () => past),
+		winners: [ANA],
+		endReason: 'completed',
+	},
+} as const satisfies { readonly [Phase in QuizPhase]: object };
+
+export const seat = (id: string, name: string): GameSeat => ({
+	id,
+	name,
+	avatar: null,
+	bot: false,
+	away: false,
+});
+
+export const SEATS: readonly GameSeat[] = [
+	seat(ANA, 'Ana'),
+	seat(BETO, 'Beto'),
+	seat(CARO, 'Caro'),
+	seat(DANI, 'Dani'),
+];
+
+/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+export function snapshotOf(
+	phase: string,
+	{
+		view = VIEWS[phase as QuizPhase] ?? {},
+		you = BETO,
+		host = ANA,
+		watching = false,
+		live = true,
+		step = 7,
+		deadline = DEADLINE,
+		seats = SEATS,
+		own = null,
+	}: {
+		view?: unknown;
+		you?: string;
+		host?: string | null;
+		watching?: boolean;
+		live?: boolean;
+		step?: number;
+		deadline?: number | null;
+		seats?: readonly GameSeat[];
+		/** The player's own private view, as the server sends it. */
+		own?: unknown;
+	} = {},
+): GameSnapshot {
+	return {
+		phase,
+		deadline,
+		step,
+		view,
+		private: own,
+		seats,
+		you,
+		host,
+		watching,
+		live,
+		started: false,
+	};
+}
+
+/** The game's texts in one language, as the app fills them in. */
+export function translatorOf(
+	texts: Readonly<Record<keyof typeof en, string>>,
+): GameTranslate<typeof en> {
+	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
+		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+			String(params?.[name] ?? whole),
+		)) as GameTranslate<typeof en>;
+}
+
+/**
+ * game-kit's texts as the tests read them: the key, then its values. The words are the app's, which
+ * a game never imports.
+ */
+export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
+	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
+/**
+ * A context with the room fixed at `room` and the server's clock at `now`, whose actions are
+ * answered by `answer`.
+ */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	{
+		now = OPENS_AT + 5_000,
+		answer = () => new Promise(() => {}),
+	}: { now?: number | null | undefined; answer?: GameContext['act'] } = {},
+): GameContext<typeof en> {
+	const fixed = <Value>(value: Value) => ({
+		subscribe(run: (value: Value) => void) {
+			run(value);
+			return () => {};
+		},
+		state: value,
+	});
+	return {
+		room: fixed(room),
+		act: answer,
+		clock: { now: () => now },
+		t,
+		kit,
+		strip: {
+			...fixed({ shown: false, atTable: [] }),
+			point() {},
+			turn() {},
+			react() {},
+			moment: () => Promise.resolve(),
+		},
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		sound: { load() {}, play() {} },
+		memory: FORGETFUL,
+	};
+}
