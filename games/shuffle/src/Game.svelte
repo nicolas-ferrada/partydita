@@ -18,6 +18,7 @@
 		ICONS,
 		inertWhile,
 		namesOf,
+		returnFocus,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
@@ -82,6 +83,8 @@
 	const close = (): void => {
 		layer = null;
 	};
+	// In a round, nothing else gives the focus back as a layer goes, as a frame does between rounds.
+	returnFocus(() => layer !== null && game?.phase === 'round');
 
 	// The game the host asked to skip, named as it was at the press, and the round it was for: a skip
 	// never carries over to the next round, which the room refuses as too late.
