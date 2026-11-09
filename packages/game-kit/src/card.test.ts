@@ -61,6 +61,7 @@ describe('a card’s scene', () => {
 			['<image href="pic.png"/>', 'a link'],
 			['<use xlink:href="#a"/>', 'a link'],
 			['<rect fill="url(https://example.com/a.svg#p)"/>', 'a reference'],
+			['<linearGradient id="sky"/>', 'an id'],
 			['<foreignObject><p>hi</p></foreignObject>', 'foreign content'],
 			['<svg viewBox="0 0 120 120"><rect/></svg>', 'an svg of its own'],
 		];

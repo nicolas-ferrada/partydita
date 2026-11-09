@@ -65,8 +65,8 @@ export function letters(
 }
 
 // What a scene may not hold. Discord's policy refuses a style written in the markup, and a scene is
-// drawn in the page as it is, so nothing in it may run or load. An id in it would be the page's,
-// shared by every tile, so it refers to nothing.
+// drawn in the page as it is, so nothing in it may run or load. An id in it would be the page's, and
+// the same scene drawn twice would repeat it, so it neither has one nor refers to one.
 const REFUSED: readonly [RegExp, string][] = [
 	[/\sstyle\s*=/i, 'a style attribute'],
 	[/<style[\s>]/i, 'a style element'],
@@ -74,6 +74,7 @@ const REFUSED: readonly [RegExp, string][] = [
 	[/\son[a-z]+\s*=/i, 'an event handler'],
 	[/href\s*=/i, 'a link'],
 	[/url\(/i, 'a reference'],
+	[/\sid\s*=/i, 'an id'],
 	[/<foreignObject[\s>]/i, 'foreign content'],
 	[/<svg[\s>]/i, 'an svg of its own'],
 ];
