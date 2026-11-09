@@ -2,7 +2,8 @@
 	// A game's header, as the production client's: the phase's title big, with the round beside it,
 	// or what the game draws there, as the question's category; under it a detail, as the round's
 	// category; and a row with the player's points at its start, and the phase's timer and the rules'
-	// "?" at its end. A lead may stand before it all, beside both rows, as the round's letter.
+	// "?" at its end, where the game has any of them. A lead may stand before it all, beside both rows,
+	// as the round's letter.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { TICK_UNDER_SECONDS } from './sound';
@@ -63,11 +64,14 @@
 		{#if detail}
 			<div class="detail">{@render detail()}</div>
 		{/if}
-		<div class="tools">
-			<div class="score">{@render score?.()}</div>
-			<Timer {kit} {deadline} {clock} {urgentUnder} />
-			{@render help?.()}
-		</div>
+		<!-- A header with nothing for it, as the night's awards', leaves no empty row under the title. -->
+		{#if score || help || deadline !== null}
+			<div class="tools">
+				<div class="score">{@render score?.()}</div>
+				<Timer {kit} {deadline} {clock} {urgentUnder} />
+				{@render help?.()}
+			</div>
+		{/if}
 	</div>
 </div>
 

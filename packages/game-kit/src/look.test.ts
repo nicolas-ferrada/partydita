@@ -1,7 +1,7 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
-// the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow, the
-// outlined and the paired buttons, the frame's foot, the ranked list's rows at the game's height,
-// the points as a game words them, and the shake.
+// the game, the timer urgent from the seconds a phase says, a header with no row under its title,
+// the yellow panel, the yellow, the outlined and the paired buttons, the frame's foot, the ranked
+// list's rows at the game's height, the points as a game words them, and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -72,6 +72,16 @@ describe('Header', () => {
 		expect(hasClass(header({ urgentUnder: 10 }), 'urgent')).toBe(true);
 		expect(hasClass(header(), 'urgent')).toBe(false);
 		expect(hasClass(header({ deadline: 4_000 }), 'urgent')).toBe(true);
+	});
+
+	it('leaves no empty row where it has no points, timer or rules, as the night’s awards’', () => {
+		expect(hasClass(header({ deadline: null }), 'tools')).toBe(false);
+		const ended = header({ deadline: null, aside: snippet('<button>End game</button>') });
+		expect(hasClass(ended, 'tools')).toBe(false);
+		expect(ended.indexOf('<button>End game')).toBeGreaterThan(ended.indexOf('<h2'));
+		expect(hasClass(header(), 'tools')).toBe(true);
+		expect(hasClass(header({ deadline: null, score: snippet('<b>12</b>') }), 'tools')).toBe(true);
+		expect(hasClass(header({ deadline: null, help: snippet('<b>?</b>') }), 'tools')).toBe(true);
 	});
 });
 
