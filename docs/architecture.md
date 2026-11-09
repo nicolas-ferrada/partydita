@@ -1176,6 +1176,6 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
   | The same, six seated | 60, 0.72–1.18 (main: 60, 1.06–1.22) | 60, 0.60–1.14 (main: 60, 0.83–1.20) | 60, 0.60–0.97 (main: 59–60, 0.74–1.27) | 60, 0.67–0.91 (main: 60, 0.67–1.07) |
 
   Both held their cap and their tier at every load. The main thread's time a frame swung between runs of one build by up to 0.6 ms: with six seated, this build's was at or under main's at every load, and with twelve, where both frame the same seats, it took up to 0.5 ms more beside the game at 1440×900, against a frame of 16.7 ms. The framing itself, worked out on every frame, takes about a microsecond a frame [M: the camera's pure parts, timed]. A frame's callbacks took up to 19 ms now and then on this build, and up to 16 on main's. The screen refreshed at 60 Hz.
-- **The entry** went from 95.61 to 95.64 KB brotli, and the plaza from 203.13 to 203.95.
+- **The entry** is 97.82 KB brotli, where main's is 97.72: the same 262.15 KB of code, the names of the chunks it loads compressing a little differently. The plaza went from 203.08 to 203.84.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** by hand on the test build, and a real room; the reference devices, a PC without a dedicated GPU among them; Discord on any device; Safari; a real game asking for the band.
