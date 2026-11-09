@@ -22,6 +22,7 @@
 		IconButton,
 		ICONS,
 		namesOf,
+		placeFocus,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
@@ -37,7 +38,6 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { halfFocus } from './halfFocus';
 	import { duelShows, enterOf, headerOf, wideOf } from './header';
 	import { categoryIconOf } from './icons';
 	import { layoutOf } from './layout';
@@ -117,8 +117,8 @@
 	$effect(() => (duel ? given.claimHeight() : undefined));
 
 	// The half that last had the focus, through the reveal, which the next dilemma's in its place
-	// takes.
-	const halves = halfFocus();
+	// takes: each half is marked by its side.
+	const halves = placeFocus('data-half');
 
 	// The player's total, as the server counts it: one who watches has none.
 	const total = $derived(

@@ -23,6 +23,7 @@
 		IconButton,
 		ICONS,
 		namesOf,
+		readAt,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
@@ -41,7 +42,6 @@
 	import { cueStrip } from './cues';
 	import { categoryOf, countdownOf, enterOf, isReading, titleOf } from './header';
 	import { askHeight } from './heightAsk';
-	import { whenOpen } from './opening';
 	import GameOver from './phases/GameOver.svelte';
 	import Question from './phases/Question.svelte';
 	import Reveal from './phases/Reveal.svelte';
@@ -146,7 +146,7 @@
 	};
 	$effect(() => {
 		if (!reading || game?.phase !== 'question') return;
-		return whenOpen(given.clock, game.view.opensAt, readAgain, timers);
+		return readAt(given.clock, game.view.opensAt, readAgain, timers);
 	});
 	const countdown = $derived(game && countdownOf(game, screen.deadline, now));
 	const category = $derived(game && categoryOf(game));
