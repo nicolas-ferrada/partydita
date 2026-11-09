@@ -9,8 +9,8 @@
 // the host's end of the game, the game's end, who's ready and who's done, the player's choice as
 // the screen shows it, its end-of-round moments, the word categories, and what its screen reads of
 // the room.
-// Its text field too, the way a field stays in sight over a phone's keyboard, the game's own keys
-// on a physical keyboard, and its palette, for what a game paints in its colors.
+// Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
+// the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -50,6 +50,7 @@ export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
 export { followKeyboard, type FollowOptions } from './keyboard';
+export { leaveOnBack } from './leaveOnBack';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';

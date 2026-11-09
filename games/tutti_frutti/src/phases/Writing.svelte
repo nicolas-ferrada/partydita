@@ -11,7 +11,7 @@
 	// next empty field, Ctrl or Cmd with Enter calls STOP!, and Tab reaches it after the fields. With
 	// a field focused, Back (Escape, a controller's B) leaves the field first. One who watches is told
 	// they'll play from the next round.
-	import { Panel, serverNow } from '@partydita/game-kit';
+	import { leaveOnBack, Panel, serverNow } from '@partydita/game-kit';
 	import {
 		tuttiFruttiCallBasta,
 		tuttiFruttiSaveAnswers,
@@ -20,7 +20,6 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { bastaOf, filledOf, nextEmpty } from '../fields';
-	import { leaveOnBack } from '../leaveOnBack';
 	import Answer from '../parts/Answer.svelte';
 	import BastaBar from '../parts/BastaBar.svelte';
 	import Closing from '../parts/Closing.svelte';
