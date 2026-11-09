@@ -1,7 +1,7 @@
 <script lang="ts">
-	// The round's card, as the production client's: its line, "Your boss is a perfect 10, but…", big
-	// while everyone writes, and once a but is on the table, smaller and quieter over the but, which
-	// it reads into. Both are the server's, in the room's language.
+	// The round's card, as the production client's: the round's line, "Your boss is a perfect 10,
+	// but…", big; and with a but on screen, that but big under the line, which shows smaller and
+	// fainter over it. Both are the server's, in the room's language.
 	import { Panel } from '@partydita/game-kit';
 
 	let {
@@ -10,30 +10,37 @@
 	}: {
 		/** The round's line. */
 		prompt: string;
-		/** The but on the table, or null while there's none. */
+		/** The but on screen, or none. */
 		but?: string | null;
 	} = $props();
 </script>
 
-<Panel>
-	<div class="card">
+<div class="card">
+	<Panel>
 		<p class={{ prompt: true, over: but !== null }}>{prompt}</p>
 		{#if but !== null}
 			<p class="but">{but}</p>
 		{/if}
-	</div>
-</Panel>
+	</Panel>
+</div>
 
 <style>
-	/* The production client's 18 by 16 inside, over the panel's own 14. */
+	/* As wide as its column, up to the production client's, and centered in a wider one. */
 	.card {
-		padding: 4px 2px;
-		text-align: center;
-		overflow-wrap: anywhere;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
 	}
 
+	.card :global(.panel) {
+		padding: 18px 16px;
+	}
+
+	/* Lines nearly as tight as the production client's, under the body's own. */
 	p {
 		margin: 0;
+		text-align: center;
+		overflow-wrap: anywhere;
 	}
 
 	.prompt {
@@ -42,7 +49,7 @@
 		line-height: 1.25;
 	}
 
-	.prompt.over {
+	.over {
 		color: rgb(255 255 255 / 75%);
 		font-size: 16px;
 		line-height: 1.3;

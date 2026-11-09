@@ -22,9 +22,14 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you play from the next round.',
 
-	// A but's reveal: which of the round's it is, its number, what the table said, who wrote it, and
-	// everyone's guess, the player's own as "you".
+	// Which of the round's buts is on screen, in the rating and its reveal.
 	butOf: 'But {n} of {total}',
+	// The rating: the guess's points, the author's own but and how many guessed.
+	'rating.help': 'What was their number? Exact: +{exact} · 1 off: +{oneAway} · 2 off: +{twoAway}',
+	'rating.own': 'It’s your but (your number: {number}): let’s see if they read you…',
+	'rating.count': '{guessed} of {guessers} have guessed',
+	// A but's reveal: its number, what the table said, who wrote it, and everyone's guess, the
+	// player's own as "you".
 	'reveal.wasA': 'It was a',
 	'reveal.average': 'The table said {average} on average',
 	'reveal.nobody': 'Nobody guessed',

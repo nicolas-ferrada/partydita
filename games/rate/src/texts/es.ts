@@ -21,6 +21,9 @@ export const es: GameTranslation<typeof en> = {
 	watching: 'Estás mirando: juegas desde la próxima ronda.',
 
 	butOf: 'Pero {n} de {total}',
+	'rating.help': '¿Qué número le tocó? Exacto: +{exact} · a 1: +{oneAway} · a 2: +{twoAway}',
+	'rating.own': 'Es tu pero (tu número: {number}): a ver si te leen…',
+	'rating.count': '{guessed} de {guessers} ya adivinaron',
 	'reveal.wasA': 'Era un',
 	'reveal.average': 'La mesa le puso {average} en promedio',
 	'reveal.nobody': 'Nadie adivinó',
