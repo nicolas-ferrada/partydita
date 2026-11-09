@@ -14,11 +14,23 @@ const refused = (code: string): ActionOutcome => ({ ok: false, why: 'refused', c
 /** Lets every answer already given settle. */
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
+/** An answer still on its way, which comes when the test gives it. */
+function onItsWay(): { answer: Promise<ActionOutcome>; give(outcome: ActionOutcome): void } {
+	let give: (outcome: ActionOutcome) => void = () => undefined;
+	const answer = new Promise<ActionOutcome>((resolve) => {
+		give = resolve;
+	});
+	return { answer, give: (outcome) => give(outcome) };
+}
+
 /**
  * The server's clock and the page's timers, which only run as the test moves time on, and the
  * room's `act`, which answers each action with the next of `answers` and keeps what it was sent.
  */
-function rig(answers: ActionOutcome[], { now = SPIN_AT + 300 }: { now?: number | null } = {}) {
+function rig(
+	answers: (ActionOutcome | Promise<ActionOutcome>)[],
+	{ now = SPIN_AT + 300 }: { now?: number | null } = {},
+) {
 	let clock = now;
 	let ids = 0;
 	let timers: { id: number; at: number; run: () => void }[] = [];
@@ -155,6 +167,31 @@ describe('the host’s skip', () => {
 		await to(skipAgainAt(SPIN_AT) + 50);
 		expect(sent).toHaveLength(1);
 		expect(await outcome).toEqual(refused('too_soon'));
+	});
+
+	it('never goes again where the screen went while the first was on its way', async () => {
+		const first = onItsWay();
+		const { sent, send, skip, to } = rig([first.answer, OK]);
+		const outcome = send();
+		await settled();
+		skip.stop();
+		first.give(refused('too_soon'));
+		await settled();
+		await to(skipAgainAt(SPIN_AT) + 50);
+		expect(sent).toHaveLength(1);
+		expect(await outcome).toEqual(refused('too_soon'));
+	});
+
+	it('never goes again at once where the screen went while the first was on its way, the guard passed', async () => {
+		const first = onItsWay();
+		const { sent, send, skip } = rig([first.answer, OK], { now: skipAgainAt(SPIN_AT) + 500 });
+		const outcome = send();
+		await settled();
+		skip.stop();
+		first.give(refused('too_soon'));
+		expect(await outcome).toEqual(refused('too_soon'));
+		await settled();
+		expect(sent).toHaveLength(1);
 	});
 
 	it('leaves the other actions as they go, “End game” included', async () => {

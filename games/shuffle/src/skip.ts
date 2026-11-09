@@ -32,7 +32,10 @@ export interface SkipOptions {
 /** The room's actions, with a skip that came too soon going once more. */
 export interface SkipOnceMore {
 	readonly act: GameContext['act'];
-	/** Drops what waits to go again, as the screen goes: it settles with the room's first answer. */
+	/**
+	 * As the screen goes, nothing it sent goes again, whether it waits to or its first answer is still
+	 * on its way: it settles with the room's first answer.
+	 */
 	stop(): void;
 }
 
@@ -46,6 +49,8 @@ export function skipOnceMore(
 	{ clock, timers, spunAt }: SkipOptions,
 ): SkipOnceMore {
 	const waits = new Set<() => void>();
+	// The screen went. Read after each answer and each wait, since one may come back after it went.
+	let stopped = false;
 
 	/** Settles as the server's clock reaches `at`: true, or false where the screen went first. */
 	const until = (at: number): Promise<boolean> =>
@@ -75,13 +80,14 @@ export function skipOnceMore(
 	return {
 		async act(action, options) {
 			const first = await act(action, options);
-			if (first.ok || first.why !== 'refused' || first.code !== TOO_SOON) return first;
+			if (stopped || first.ok || first.why !== 'refused' || first.code !== TOO_SOON) return first;
 			if (!(action.errors as readonly string[]).includes(TOO_SOON)) return first;
 			const spinAt = spunAt();
-			if (spinAt === null || !(await until(skipAgainAt(spinAt)))) return first;
+			if (spinAt === null || !(await until(skipAgainAt(spinAt))) || stopped) return first;
 			return act(action, options);
 		},
 		stop() {
+			stopped = true;
 			for (const drop of [...waits]) drop();
 		},
 	};
