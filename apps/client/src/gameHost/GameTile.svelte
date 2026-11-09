@@ -1,6 +1,7 @@
 <script lang="ts">
 	// A game at the table's choice, as its tile: its card's scene filling it over the card's color,
-	// and its name and line over a dark fade at its foot. A mode is a wide banner, its scene at its
+	// and its name and line over a dark fade at its foot, or what the table says in place of the
+	// line, as how many games the night played. A mode is a wide banner, its scene at its
 	// end and its words beside it. For the host, a button that picks it, ringed in yellow and grown a
 	// little where the keyboard or a gamepad reaches it; for everyone else, the same tile with nothing
 	// to press. The room's pick is ringed in pink with "Picked", and a locked game is greyed, with
@@ -16,6 +17,7 @@
 		game,
 		picked = false,
 		locked,
+		line,
 		disabled = false,
 		onpick,
 	}: {
@@ -25,6 +27,8 @@
 		picked?: boolean;
 		/** Why it can't be picked, said in place of its line; none for a game that can. */
 		locked?: string | undefined;
+		/** What it says in place of its card's line while it can be pressed, as the night's count. */
+		line?: string | undefined;
 		/** The host's tile can't be pressed now, as while the room opens again. */
 		disabled?: boolean;
 		/** The host's press, which picks it; without it, the tile is there to read. */
@@ -77,7 +81,7 @@
 	</span>
 	<span class="words">
 		<span class="name">{game.entry.name[i18n.locale]}</span>
-		<span class="line">{locked ?? card.line[i18n.locale]}</span>
+		<span class="line">{locked ?? line ?? card.line[i18n.locale]}</span>
 	</span>
 	{#if picked}
 		<span class="mark">

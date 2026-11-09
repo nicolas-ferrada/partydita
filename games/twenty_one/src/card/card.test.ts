@@ -10,8 +10,9 @@ describe('21’s card', () => {
 		expect(card.line.es.trim()).not.toBe('');
 	});
 
-	it('fills its tile with one of the palette’s colors', () => {
+	it('fills its tile with one of the palette’s colors: the plaza’s red, as its concept', () => {
 		expect(Object.keys(PALETTE)).toContain(card.color);
+		expect(card.color).toBe('red');
 	});
 
 	it('draws its scene with shapes alone, as the page takes it under Discord’s policy', () => {

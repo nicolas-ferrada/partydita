@@ -1,10 +1,14 @@
 // The games this app has, the one place that lists them: each game's name and card, its line on the
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
-// whether it's a mode of the others, and the mark of the game that plays rounds of the others. Every
-// one is launched from and played at the plaza's one table, so that a game joins it with its one line.
+// whether it's a mode of the others, the mark of the game that plays rounds of the others, and how
+// the room starts one it never picks. Every one is launched from and played at the plaza's one
+// table, so that a game joins it with its one line.
+import { card as awardsCard } from '@partydita/awards/card';
+import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
+import { wheelLine as dilemmaWheel } from '@partydita/dilemma/wheelLine';
 import type {
 	GameContext,
 	GameModule,
@@ -16,19 +20,25 @@ import type {
 import type { GameCard } from '@partydita/game-kit/card';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
+import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
 import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
-import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { wheelLine as impostorWheel } from '@partydita/impostor/wheelLine';
+import { GAME_IDS, openAwards, readGameId, type Action, type GameId } from '@partydita/protocol';
 import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
+import { wheelLine as quizWheel } from '@partydita/quiz/wheelLine';
 import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
+import { wheelLine as rateWheel } from '@partydita/rate/wheelLine';
 import { card as shuffleCard } from '@partydita/shuffle/card';
 import { name as shuffleName } from '@partydita/shuffle/name';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { wheelLine as tuttiFruttiWheel } from '@partydita/tutti_frutti/wheelLine';
 import { card as twentyOneCard } from '@partydita/twenty_one/card';
 import { name as twentyOneName } from '@partydita/twenty_one/name';
+import { wheelLine as twentyOneWheel } from '@partydita/twenty_one/wheelLine';
 
 /**
  * A game's module that the host mounts with a game's context alone. Its `mount` is typed as a
@@ -60,6 +70,23 @@ interface Listing {
 	 * table's choice draws it as a wide banner over the rest. Not a mode when left out.
 	 */
 	readonly mode?: boolean;
+	/**
+	 * How the room starts it, where the host never picks it: the host's press on its tile sends
+	 * the room's own action, and it starts at once, with no lobby. Left out, the host picks it
+	 * through the room, and its lobby shows.
+	 */
+	readonly opens?: GameOpening;
+}
+
+/** How the room starts a game it never picks, as the night's awards. */
+export interface GameOpening {
+	/** The room's action that starts it. */
+	readonly action: () => Action<string>;
+	/**
+	 * Whether the room keeps it locked until the night, the games played since the room opened or
+	 * the last time it ran, reaches the room's mark, as the room's view tells them (`session`).
+	 */
+	readonly waitsForNight: boolean;
 }
 
 /** A game the host mounts with a game's context, played on its own or as a round of a match. */
@@ -100,44 +127,58 @@ export const GAMES: GameRegistry = {
 	impostor: {
 		name: impostorName,
 		card: impostorCard,
+		wheel: impostorWheel,
 		load: async () => (await import('@partydita/impostor')).default,
 		available: true,
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
 		card: tuttiFruttiCard,
+		wheel: tuttiFruttiWheel,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
 		available: true,
 	},
 	rate: {
 		name: rateName,
 		card: rateCard,
+		wheel: rateWheel,
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 	},
 	dilemma: {
 		name: dilemmaName,
 		card: dilemmaCard,
+		wheel: dilemmaWheel,
 		load: async () => (await import('@partydita/dilemma')).default,
 		available: true,
 	},
 	hidden_word: {
 		name: hiddenWordName,
 		card: hiddenWordCard,
+		wheel: hiddenWordWheel,
 		load: async () => (await import('@partydita/hidden_word')).default,
 		available: true,
 	},
 	quiz: {
 		name: quizName,
 		card: quizCard,
+		wheel: quizWheel,
 		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
 	},
 	twenty_one: {
 		name: twentyOneName,
 		card: twentyOneCard,
+		wheel: twentyOneWheel,
 		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
+	},
+	awards: {
+		name: awardsName,
+		card: awardsCard,
+		load: async () => (await import('@partydita/awards')).default,
+		available: true,
+		opens: { action: openAwards, waitsForNight: true },
 	},
 };
 

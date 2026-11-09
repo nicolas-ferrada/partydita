@@ -1,14 +1,23 @@
 // What Trivia's header says over each phase, as the production client's: the question's number, or
-// the game's end; the question's category, in the room's content language, beside it; and the
-// timer. While the question is read alone, the timer counts to when its options open, never urgent;
-// once they're open, to when answering closes, rather than to the phase's deadline a moment later,
-// urgent in its last seconds; the reveal and the podium count to the phase's deadline, never urgent.
+// the game's end, unless the game plays as a round of a match; the question's category, in the
+// room's content language, beside it; and the timer. While the question is read alone, the timer
+// counts to when its options open, never urgent; once they're open, to when answering closes,
+// rather than to the phase's deadline a moment later, urgent in its last seconds; the reveal and
+// the podium count to the phase's deadline, never urgent.
 import { TICK_UNDER_SECONDS, type GameTranslate } from '@partydita/game-kit';
 import type { QuizGame, QuizView } from '@partydita/protocol';
 import type { en } from './texts/en';
 
-/** The phase's title. */
-export function titleOf(t: GameTranslate<typeof en>, { phase, view }: QuizGame): string {
+/**
+ * The phase's title, or none as a round of a match (`asRound`), whose banner says which round, as the
+ * production client's.
+ */
+export function titleOf(
+	t: GameTranslate<typeof en>,
+	{ phase, view }: QuizGame,
+	asRound = false,
+): string | null {
+	if (asRound) return null;
 	return phase === 'game_over'
 		? t('phase.game_over')
 		: t('questionOf', { number: view.index + 1, total: view.total });

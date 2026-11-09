@@ -28,8 +28,6 @@ export const PROP = {
 	wood: '#C98042',
 	/** A letter tile's face. */
 	cream: '#FFF6E8',
-	/** A cherry, a heart. */
-	red: '#F23A4E',
 } as const;
 
 const FONT = 'Roboto, system-ui, -apple-system, Segoe UI, sans-serif';

@@ -61,7 +61,10 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
-	const heading = $derived(game && headerOf(game, screen.deadline));
+	// As a round of a match, whose banner over it says which round and holds the match's points, the
+	// header shows neither the dilemma's number nor the points.
+	const asRound = $derived(room.current.asRound ?? false);
+	const heading = $derived(game && headerOf(game, screen.deadline, asRound));
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -129,9 +132,12 @@
 
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
 
-	const title = $derived(
-		heading === null ? '' : heading.count ? t('dilemmaOf', heading.count) : t('phase.game_over'),
-	);
+	// None in a round, whose banner says which: empty while the view can't be read.
+	const title = $derived.by((): string | null => {
+		if (heading === null) return '';
+		if (heading.count) return t('dilemmaOf', heading.count);
+		return game?.phase === 'game_over' ? t('phase.game_over') : null;
+	});
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
@@ -145,7 +151,7 @@
 {/snippet}
 
 {#snippet score()}
-	{#if game}
+	{#if game && !asRound}
 		<ScoreChip
 			{kit}
 			{total}
@@ -194,7 +200,9 @@
 				<!-- The production client's tight header: everything in one row, the category taking what's
 				     left, cut short where it doesn't fit; what doesn't fit at all wraps under it. -->
 				<div class="row">
-					<h2 class="title">{title}</h2>
+					{#if title !== null}
+						<h2 class="title">{title}</h2>
+					{/if}
 					<div class="category">{@render category()}</div>
 					{@render score()}
 					<Timer
