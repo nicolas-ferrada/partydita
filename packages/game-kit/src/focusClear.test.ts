@@ -16,7 +16,7 @@ function fakeStyle() {
 
 /** A page with no DOM: what the foot reads of its ancestors, their overflow and its own height. */
 function fakePage({ observes = true } = {}) {
-	const observers: { fit: () => void; watched: unknown[]; on: boolean }[] = [];
+	const observers: { fit: () => void; watched: unknown[]; boxes: unknown[]; on: boolean }[] = [];
 	const overflows = new Map<unknown, Overflow>();
 	const root = { parentElement: null, style: fakeStyle() };
 	const document = {
@@ -28,11 +28,12 @@ function fakePage({ observes = true } = {}) {
 						ResizeObserver: class {
 							readonly entry;
 							constructor(fit: () => void) {
-								this.entry = { fit, watched: [] as unknown[], on: true };
+								this.entry = { fit, watched: [] as unknown[], boxes: [] as unknown[], on: true };
 								observers.push(this.entry);
 							}
-							observe(target: unknown) {
+							observe(target: unknown, options?: { box?: string }) {
 								this.entry.watched.push(target);
+								this.entry.boxes.push(options?.box ?? 'content-box');
 							}
 							disconnect() {
 								this.entry.on = false;
@@ -120,6 +121,13 @@ describe('keepFocusClear', () => {
 		page.resize();
 		expect(scroller.style.scrollPaddingBottom).toBe(`${104 + RING_ROOM}px`);
 		expect(bar.style.getPropertyValue('--focus-clear')).toBe(`${104 + RING_ROOM}px`);
+	});
+
+	it('follows its whole height, its padding too, which the bar alone changes at a breakpoint', () => {
+		const page = fakePage();
+		const bar = page.foot(page.element(page.root, 'auto'), 78);
+		keepFocusClear(asElement(bar));
+		expect(page.observers.map(({ boxes }) => boxes)).toEqual([['border-box']]);
 	});
 
 	it('gives what it’s in its own padding back once it’s gone, and stops following its height', () => {
