@@ -1,6 +1,6 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow and the
-// outlined buttons, and the frame's foot.
+// outlined buttons, the frame's foot, and the ranked list's rows at the game's height.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -10,11 +10,17 @@ import GameButton from './GameButton.svelte';
 import Header from './Header.svelte';
 import { ICONS } from './icons';
 import Panel from './Panel.svelte';
+import RankedList from './RankedList.svelte';
 
 const kit = translator('en');
 
 /** A snippet that draws `html`, as a game's would. */
 const snippet = (html: string) => createRawSnippet(() => ({ render: () => html }));
+
+/** A snippet that draws a row's id and points, as a game's ranked list would. */
+const rowSnippet = createRawSnippet((id: () => string, points: () => number) => ({
+	render: () => `<span class="row">${id()} ${points()}</span>`,
+}));
 
 /** `component` drawn to HTML with `props`, without Svelte's markers. */
 function draw<Props extends Record<string, unknown>>(
@@ -129,5 +135,24 @@ describe('Frame', () => {
 
 	it('draws no foot where the game has none', () => {
 		expect(hasClass(frame(), 'foot')).toBe(false);
+	});
+});
+
+describe('RankedList', () => {
+	const ids = ['a', 'b', 'c'];
+	const before = { a: 0, b: 2, c: 1 };
+	const after = { a: 3, b: 2, c: 1 };
+
+	it('moves rows of the height the game says', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet, rowHeight: 34 });
+		expect(html).toContain('height: 102px');
+		expect(html.match(/height: 34px/g)).toHaveLength(3);
+		expect(html).toContain('translateY(68px)');
+	});
+
+	it('keeps the production client’s round result height by default', () => {
+		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
+		expect(html).toContain('height: 138px');
+		expect(html.match(/height: 46px/g)).toHaveLength(3);
 	});
 });
