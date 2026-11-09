@@ -1,9 +1,97 @@
 <script lang="ts">
-	// A word's result, as the production client's: the word's category, over the whole word.
-	import type { HiddenWordPhaseViews } from '@partydita/protocol';
+	// A word's result, as the production client's: how it ended, beating in as it comes, the word's
+	// category, then everyone at the table ranked by their points, sliding from where they stood
+	// before the word to where they stand now while the points count up, with what the word gave
+	// each. Everyone who plays says they're ready for the next word; the server moves on once all
+	// those here are, or when the phase ends.
+	import { GameButton, nameOf, Pop, RankedList, ScoreRow } from '@partydita/game-kit';
+	import { hiddenWordSetReady, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import Category from '../parts/Category.svelte';
+	import type { Play } from '../play';
+	import { readyOf, totalsBefore } from '../result';
+	import type { Screen } from '../screen';
 
-	let { view }: { view: HiddenWordPhaseViews['word_result'] } = $props();
+	let {
+		view,
+		screen,
+		play,
+		sending,
+	}: {
+		view: HiddenWordPhaseViews['word_result'];
+		screen: Screen;
+		play: Play;
+		/** "Ready" is on its way. */
+		sending: boolean;
+	} = $props();
+
+	const result = $derived(view.result);
+	const headline = $derived(
+		result.outcome === 'popped'
+			? play.t('result.popped')
+			: play.t(result.outcome === 'guessed' ? 'result.guessed' : 'result.completed', {
+					name: play.nameOf(result.by ?? ''),
+				}),
+	);
+	const before = $derived(totalsBefore(view, result));
+	const count = $derived(readyOf(view, play.seatOf));
+	const ready = $derived(view.ready.includes(screen.you));
 </script>
 
-<Category category={view.category} />
+<div class="phase">
+	<Pop trigger={view.round} to={1.2}>
+		<p class="headline" role="status">{headline}</p>
+	</Pop>
+	<div class="category">
+		<Category category={view.category} />
+	</div>
+	<div class="ranked">
+		<RankedList ids={view.players} {before} after={view.scores} rowHeight={34}>
+			{#snippet row(id, points)}
+				{@const gained = result.points[id] ?? 0}
+				<ScoreRow
+					seat={play.seatOf(id)}
+					name={nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
+					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
+					points={play.t('points', { count: points })}
+				/>
+			{/snippet}
+		</RankedList>
+	</div>
+	{#if !screen.watching}
+		<div class="ready">
+			<GameButton
+				disabled={ready || !screen.live || sending}
+				onclick={() => play.send('ready', hiddenWordSetReady(view.round))}
+			>
+				{play.t('result.ready', count)}
+			</GameButton>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.phase {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.headline {
+		margin: 0;
+		font-size: 24px;
+		font-weight: 900;
+		line-height: 1.33;
+		text-align: center;
+	}
+
+	.category {
+		margin-top: 12px;
+	}
+
+	.ranked {
+		margin-top: 14px;
+	}
+
+	.ready {
+		margin-top: 12px;
+	}
+</style>

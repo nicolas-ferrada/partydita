@@ -208,7 +208,7 @@
 		{:else if game.phase === 'turn'}
 			<Turn view={game.view} />
 		{:else if game.phase === 'word_result'}
-			<WordResult view={game.view} />
+			<WordResult view={game.view} {screen} {play} sending={waiting('ready')} />
 		{/if}
 		<ActionNote
 			{kit}
