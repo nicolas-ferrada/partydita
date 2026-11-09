@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from '../avatars/avatars';
-import { BODY_PROFILE, BODY_RADIUS, NAME_HEIGHT, SCALE } from '../avatars/body';
+import { BODY_PROFILE, NAME_HEIGHT, SCALE } from '../avatars/body';
 import { createCrowd, LIFT } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
@@ -31,61 +31,89 @@ function onScreen(shot: Shot, aspect: number, point: Point): { x: number; y: num
 	return { x, y };
 }
 
-/** A box on the screen, in CSS pixels from its top left corner. */
-interface Box {
-	readonly left: number;
-	readonly right: number;
-	readonly top: number;
-	readonly bottom: number;
+/** A point on the screen, in CSS pixels from its top left corner. */
+interface Pixel {
+	readonly x: number;
+	readonly y: number;
 }
 
-const overlaps = (a: Box, b: Box): boolean =>
-	a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-
-/**
- * The widest and tallest a name over an avatar is set, in CSS pixels (labels.ts): ten of its 13 px
- * ems and its padding across, and a line of it and its padding high.
- */
-const NAME_BOX = { width: 144, height: 19 };
-
-/** The avatar's height, from its feet to the top of its body. */
-const BODY_TOP = Math.max(...BODY_PROFILE.map(([, y]) => y)) * SCALE;
-
-/**
- * How an avatar standing at `at`, on the ground with how high they're lifted, shows on a screen
- * `width` × `height` CSS pixels framed by `shot`: the box around its body, a round column as wide
- * as its widest, and the box of its name over it, as wide as a name is set.
- */
-function outline(shot: Shot, width: number, height: number, at: Point): { body: Box; name: Box } {
+/** Where (x, y, z) shows on a screen `width` × `height` CSS pixels framed by `shot`. */
+function pixelsOf(shot: Shot, width: number, height: number) {
 	const camera = new PerspectiveCamera();
 	applyShot(camera, shot, width / height);
-	const toPixels = (x: number, y: number, z: number): { x: number; y: number } => {
+	return (x: number, y: number, z: number): Pixel => {
 		const p = new Vector3(x, y, z).project(camera);
 		return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
 	};
-	const rim = Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) =>
-		[at.y, at.y + BODY_TOP].map((y) =>
-			toPixels(at.x + Math.cos(a) * BODY_RADIUS, y, at.z + Math.sin(a) * BODY_RADIUS),
+}
+
+/**
+ * Where the face of whoever stands at `at`, on the ground with how high they're lifted, shows, as
+ * they turn to the camera: their eyes and their mouth, where the avatar's parts draw them.
+ */
+function facePoints(shot: Shot, width: number, height: number, at: Point): Pixel[] {
+	const toPixels = pixelsOf(shot, width, height);
+	const camera = cameraPosition(shot);
+	const length = Math.hypot(camera.x - at.x, camera.z - at.z);
+	const ahead = { x: (camera.x - at.x) / length, z: (camera.z - at.z) / length };
+	const side = { x: -ahead.z, z: ahead.x };
+	return (
+		[
+			[-0.115, 0.43, 0.27],
+			[0.115, 0.43, 0.27],
+			[0, 0.31, 0.3],
+		] as const
+	).map(([across, up, forward]) =>
+		toPixels(
+			at.x + (side.x * across + ahead.x * forward) * SCALE,
+			at.y + up * SCALE,
+			at.z + (side.z * across + ahead.z * forward) * SCALE,
 		),
 	);
-	const xs = rim.map((p) => p.x);
-	const ys = rim.map((p) => p.y);
-	const tag = toPixels(at.x, at.y + NAME_HEIGHT, at.z);
-	return {
-		body: {
-			left: Math.min(...xs),
-			right: Math.max(...xs),
-			top: Math.min(...ys),
-			bottom: Math.max(...ys),
-		},
-		// Centred over its spot, and standing on it.
-		name: {
-			left: tag.x - NAME_BOX.width / 2,
-			right: tag.x + NAME_BOX.width / 2,
-			top: tag.y - NAME_BOX.height,
-			bottom: tag.y,
-		},
+}
+
+/** The convex outline of `points`, counterclockwise on the screen. */
+function hull(points: readonly Pixel[]): Pixel[] {
+	const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+	const cross = (o: Pixel, a: Pixel, b: Pixel): number =>
+		(a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+	const half = (list: readonly Pixel[]): Pixel[] => {
+		const out: Pixel[] = [];
+		for (const p of list) {
+			while (out.length >= 2 && cross(out[out.length - 2]!, out[out.length - 1]!, p) <= 0)
+				out.pop();
+			out.push(p);
+		}
+		out.pop();
+		return out;
 	};
+	return [...half(sorted), ...half([...sorted].reverse())];
+}
+
+/** Whether `point` is inside the convex outline `shape`. */
+function inside(shape: readonly Pixel[], point: Pixel): boolean {
+	return shape.every((a, i) => {
+		const b = shape[(i + 1) % shape.length]!;
+		return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
+	});
+}
+
+/**
+ * How someone seated at `at` shows on a screen `width` × `height` CSS pixels framed by `shot`, as
+ * the convex outlines of what they take up: their round body, and over it the tallest hat anyone
+ * wears, a top hat, its brim and its crown, as the avatar's parts draw it.
+ */
+function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel[][] {
+	const toPixels = pixelsOf(shot, width, height);
+	const ring = (radius: number, y: number): Pixel[] =>
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).map((a) =>
+			toPixels(at.x + Math.cos(a) * radius, at.y + y, at.z + Math.sin(a) * radius),
+		);
+	return [
+		hull(BODY_PROFILE.flatMap(([radius, y]) => ring(radius * SCALE, y * SCALE))),
+		hull([0.615, 0.645].flatMap((y) => ring(0.3 * SCALE, y * SCALE))),
+		hull([0.64, 0.98].flatMap((y) => ring(0.205 * SCALE, y * SCALE))),
+	];
 }
 
 const SCREENS = [
@@ -129,31 +157,26 @@ describe('closeUpView', () => {
 		['a 16:10 PC', 1440, 900],
 		['a 16:9 PC', 1920, 1080],
 	] as const)(
-		'shows whom it is about with nobody seated before them, nor a name over them, at every seat of every table, full, on %s',
+		'shows the face of whom it is about with nobody seated before them over it, at every seat of every table, full, on %s',
 		(_, width, height) => {
 			const covered: string[] = [];
 			for (const table of TABLES) {
 				table.seats.forEach((seat, s) => {
-					// They stand out as it moves in on them, risen in their seat.
+					// They stand out as it moves in on them, risen in their seat and turned to the camera.
 					const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
 					const shot = closeUpView(table, () => at)(width / height);
 					const camera = cameraPosition(shot);
 					const away = (p: Point): number => Math.hypot(p.x - camera.x, p.z - camera.z);
-					const them = outline(shot, width, height, at);
+					const face = facePoints(shot, width, height, at);
 					table.seats.forEach((other, o) => {
 						if (o === s) return;
 						const where = { x: other.x, y: other.height, z: other.z };
-						const theirs = outline(shot, width, height, where);
-						const before = away(where) < away(at);
-						// Nearer the camera, their body hides what's behind it. A name is the page's own
-						// text over the canvas, so it hides whatever it's over, nearer or not.
-						const hidden = [
-							before && overlaps(theirs.body, them.body) && 'their body over the body',
-							overlaps(theirs.name, them.body) && 'their name over the body',
-							overlaps(theirs.name, them.name) && 'their name over the name',
-						].filter(Boolean);
-						if (hidden.length)
-							covered.push(`${table.id}, seat ${s}, by seat ${o}: ${hidden.join(', ')}`);
+						// Further back, their body is behind them, and the close-up shows no name but theirs.
+						if (away(where) >= away(at)) return;
+						const hiding = face.filter((point) =>
+							silhouette(shot, width, height, where).some((shape) => inside(shape, point)),
+						);
+						if (hiding.length) covered.push(`${table.id}, seat ${s}, by seat ${o}`);
 					});
 				});
 			}

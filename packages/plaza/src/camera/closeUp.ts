@@ -1,10 +1,11 @@
 // The close-up of one avatar at a table, for the end-of-round moment: the camera moved in on them
-// from the strip's side of the table, turned around them so that nobody in the table's other seats
-// stands before them or puts a name over them, framing them whole, their name over them included,
-// in the upper part of the screen, so that what the page says over the moment's lower part covers
-// none of them.
+// from the strip's side of the table, turned around them and raised over those before them as
+// little as keeps everyone seated nearer the camera off their face, framing them whole, their name
+// over them included, in the upper part of the screen, so that what the page says over the
+// moment's lower part covers none of them.
 import { MathUtils } from 'three';
-import { BODY_RADIUS } from '../avatars/body';
+import { BODY_PROFILE, BODY_RADIUS, SCALE } from '../avatars/body';
+import { LIFT, type Seat } from '../avatars/crowd';
 import type { Point } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
@@ -27,75 +28,160 @@ const WIDE = 1.5;
  */
 export const RAISE = 0.3;
 
-/**
- * How far across the camera's view every other seat stands from theirs, at the least, for nobody
- * seated there to hide them, in metres: two avatars side by side, and a hand between them. It
- * keeps the names over them apart too, theirs raised over the rest as they stand out, since a name
- * is set no wider than about an avatar.
- */
-const CLEAR = 2 * BODY_RADIUS + 0.1;
+/** The highest the camera looks down on them from, in degrees, over those seated before them. */
+const MAX_EL = 40;
 
 /** The furthest the camera turns around them from the strip's side, either way, in degrees. */
 const MAX_TURN = 90;
 
 /**
- * The side the camera looks at whoever is at `at` from, as a shot's azimuth: from the strip's side
- * of `table`, turned around them as little as keeps each of its other seats CLEAR across the view
- * from them, or where no turn does, as far as it can. Every seat counts, taken or not, as anyone may
- * sit down meanwhile; the one they're in doesn't.
- *
- * Measured across the view, as if from infinitely far, it holds however far back the screen's
- * shape puts the camera: from nearer, it sees round those before them more.
+ * Their face's points, which nobody seated before them may cover: their eyes and their mouth, as
+ * how far across from their middle, how high over their feet and how far forward, in metres, about
+ * where the avatar's parts draw them.
  */
-function closeUpSide(table: Table, at: Point): number {
-	const others = table.seats.filter(
-		(seat) => Math.hypot(seat.x - at.x, seat.z - at.z) > BODY_RADIUS,
-	);
-	/** How far across the view from `az` the nearest other seat is from them, up to CLEAR. */
-	const clearFrom = (az: number): number => {
-		const a = MathUtils.degToRad(az);
-		const across = { x: Math.sin(a), z: -Math.cos(a) };
-		const nearest = Math.min(
-			...others.map(({ x, z }) => Math.abs((x - at.x) * across.x + (z - at.z) * across.z)),
-		);
-		return Math.min(CLEAR, nearest);
-	};
-	let side = table.strip.az;
-	let best = clearFrom(side);
-	// Outward from the strip's side, a degree at a time: of two as clear, the nearer it wins.
-	for (let turn = 1; turn <= MAX_TURN && best < CLEAR; turn++) {
-		for (const az of [table.strip.az - turn, table.strip.az + turn]) {
-			const clear = clearFrom(az);
-			if (clear > best) {
-				side = az;
-				best = clear;
-			}
+const FACE: readonly (readonly [number, number, number])[] = [
+	[-0.15, 0.56, 0.35],
+	[0.15, 0.56, 0.35],
+	[0, 0.41, 0.39],
+];
+
+/**
+ * What anyone seated takes up, as slabs from a height to another, in metres, each as wide as its
+ * widest: their round body, and over it the tallest hat anyone wears, a top hat, its brim and its
+ * crown.
+ */
+const OUTLINE: readonly { readonly low: number; readonly high: number; readonly radius: number }[] =
+	[
+		...BODY_PROFILE.slice(1).map(([radius, high], i) => {
+			const [below = 0, low = 0] = BODY_PROFILE[i] ?? [];
+			return { low: low * SCALE, high: high * SCALE, radius: Math.max(below, radius) * SCALE };
+		}),
+		{ low: 0.8, high: 0.84, radius: 0.39 },
+		{ low: 0.83, high: 1.27, radius: 0.27 },
+	];
+
+/** How far clear of their face what anyone before them takes up keeps, at the least, in metres. */
+const GRAZE = 0.03;
+
+/** How far the camera stands from where it aims, in metres, on a screen of `aspect`. */
+const distance = (aspect: number): number =>
+	Math.max(TALL, WIDE / aspect) / (2 * Math.tan(MathUtils.degToRad(FOV) / 2));
+
+/**
+ * How far the close-up's camera stands from where it aims, nearest and furthest, in metres: on a
+ * screen as wide as tall or wider, and on a phone in portrait, about 9:19.5, the narrowest it frames.
+ */
+const DISTANCES = [distance(1), distance(9 / 19.5)];
+
+/**
+ * How near, on the ground, the line from `from` to `to` comes to `point`, between `start` and
+ * `end` of the way along it.
+ */
+function nearestTo(
+	point: { readonly x: number; readonly z: number },
+	from: Point,
+	to: Point,
+	start: number,
+	end: number,
+): number {
+	const dx = to.x - from.x;
+	const dz = to.z - from.z;
+	const length = dx * dx + dz * dz;
+	const t = length === 0 ? start : ((point.x - from.x) * dx + (point.z - from.z) * dz) / length;
+	const k = Math.min(end, Math.max(start, t));
+	return Math.hypot(from.x + dx * k - point.x, from.z + dz * k - point.z);
+}
+
+/**
+ * Whether anyone seated in `seats` covers the face of whoever stands at `at`, `height` high and
+ * turned to the camera, as the camera looks at them from `az` and `el` degrees, as near or as far
+ * as it stands on any screen: whether the line from the camera to any point of their face goes
+ * through what any of them takes up.
+ */
+function faceCovered(
+	at: Point,
+	height: number,
+	seats: readonly Seat[],
+	az: number,
+	el: number,
+): boolean {
+	const a = MathUtils.degToRad(az);
+	const e = MathUtils.degToRad(el);
+	const toward = { x: Math.cos(a), z: Math.sin(a) };
+	const right = { x: Math.sin(a), z: -Math.cos(a) };
+	return DISTANCES.some((dist) => {
+		const camera = {
+			x: at.x + Math.cos(e) * toward.x * dist,
+			y: height + AIM + Math.sin(e) * dist,
+			z: at.z + Math.cos(e) * toward.z * dist,
+		};
+		return FACE.some(([side, up, forward]) => {
+			const face = {
+				x: at.x + right.x * side + toward.x * forward,
+				y: height + up,
+				z: at.z + right.z * side + toward.z * forward,
+			};
+			// How far along the line from the camera down to the face it is at a height.
+			const along = (y: number): number => (y - camera.y) / (face.y - camera.y);
+			return seats.some((seat) =>
+				OUTLINE.some(({ low, high, radius }) => {
+					// The part of the line within the slab's heights, short of the face: past it, the
+					// slab would be behind the face.
+					const from = Math.max(0, along(seat.height + high));
+					const to = Math.min(1, along(seat.height + low));
+					if (from >= to) return false;
+					return nearestTo(seat, camera, face, from, to) < radius + GRAZE;
+				}),
+			);
+		});
+	});
+}
+
+/**
+ * Where the camera looks at whoever is at `at` from, in degrees around and above them: from the
+ * strip's side of `table`, turned around them and raised over those before them as little as keeps
+ * everyone in its other seats, taken or not, as anyone may sit down meanwhile, off their face, or
+ * where nothing does, from as high as it goes: the least turn and rise together, a degree of either
+ * counting as much, so that it stays about as low as their eyes where a little turn does, and rises
+ * over a row before them rather than swing far round.
+ */
+function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly el: number } {
+	const seat = table.seats.find((s) => Math.hypot(s.x - at.x, s.z - at.z) <= BODY_RADIUS);
+	// They stand out as it moves in, risen over their seat.
+	const height = (seat?.height ?? at.y) + LIFT;
+	const others = table.seats.filter((s) => s !== seat);
+	for (let cost = 0; cost <= MAX_TURN + MAX_EL - EL; cost++) {
+		for (let el = EL; el <= MAX_EL; el++) {
+			const turn = cost - (el - EL);
+			if (turn < 0 || turn > MAX_TURN) continue;
+			for (const az of turn === 0
+				? [table.strip.az]
+				: [table.strip.az - turn, table.strip.az + turn])
+				if (!faceCovered(at, height, others, az, el)) return { az, el };
 		}
 	}
-	return side;
+	return { az: table.strip.az, el: MAX_EL };
 }
 
 /**
  * The close-up of whoever stands where `where` says, on the ground with how high they're lifted,
- * as `y`, looked at from the side `closeUpSide` gives for where they're first found. Read on every
+ * as `y`, looked at from where `closeUpAngles` gives for where they're first found. Read on every
  * frame, so the camera follows them as they move. Where nobody is, as when they go, it holds on
  * where they were last, and with nobody ever, on the table, from the strip's side.
  */
 export function closeUpView(table: Table, where: () => Point | null): View {
 	let last: Point = { x: table.strip.target.x, y: 0, z: table.strip.target.z };
-	// Picked once: a side picked again as they moved could swing the camera round in a frame.
-	let side: number | null = null;
-	const tan = Math.tan(MathUtils.degToRad(FOV) / 2);
+	// Picked once: picked again as they moved, they could swing the camera round in a frame.
+	let angles: { readonly az: number; readonly el: number } | null = null;
 	return (aspect) => {
 		const found = where();
 		const at = found ?? last;
 		last = at;
-		if (found && side === null) side = closeUpSide(table, found);
-		const tall = Math.max(TALL, WIDE / aspect);
+		if (found && angles === null) angles = closeUpAngles(table, found);
 		return {
-			az: side ?? table.strip.az,
-			el: EL,
-			dist: tall / (2 * tan),
+			az: angles?.az ?? table.strip.az,
+			el: angles?.el ?? EL,
+			dist: distance(aspect),
 			fov: FOV,
 			target: { x: at.x, y: at.y + AIM, z: at.z },
 			shift: [0, RAISE],
