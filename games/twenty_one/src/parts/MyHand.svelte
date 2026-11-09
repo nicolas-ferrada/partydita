@@ -7,7 +7,7 @@
 	// deal where this screen saw it dealt; while it's played, that the others see only the first; and,
 	// while it's open, Hit and Stand side by side, which wait while either is on its way, or, once it's
 	// done, how it stands, waiting for the others. Once the hand settled, how it stands alone, until
-	// every hand turned, then how it ended, with the points it scored.
+	// every hand turned, then how it ended, with the points it scored, in place of the cheer's words.
 	import { Confetti, GameButton, Panel, Pop, Shake } from '@partydita/game-kit';
 	import {
 		TWENTY_ONE_BEST,
@@ -67,6 +67,9 @@
 	const over = $derived(known && twentyOneHandValue(mine.cards).total > TWENTY_ONE_BEST);
 	const state = $derived(play.t(`state.${stateOf(mine, !settled)}`));
 	const count = $derived(mine.cards.length + mine.hidden);
+	// The cheer's words give way to the player's line once it shows, as how the hand stands does; the
+	// confetti, a burst thrown once, plays out.
+	const cheered = $derived(result === null ? cheer : null);
 </script>
 
 <div class="mine">
@@ -77,13 +80,13 @@
 				<p class="total">{total}</p>
 			</Shake>
 		</div>
-		{#if cheer === 'natural'}
+		{#if cheered === 'natural'}
 			<div class="cheer">
 				<Pop trigger={hand} to={1.4} duration={700}>
 					<p class="natural">{play.t('state.natural')}</p>
 				</Pop>
 			</div>
-		{:else if cheer === 'twentyOne'}
+		{:else if cheered === 'twentyOne'}
 			<div class="cheer">
 				<Pop trigger={hand} to={1.3}>
 					<p class="twenty-one">{play.t('state.twentyOne')}</p>
