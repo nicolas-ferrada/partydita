@@ -1,15 +1,7 @@
-import type { GameSeat } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type TuttiFruttiReviewCategory } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, DANI, SEATS } from './fixtures';
-import {
-	gainedOf,
-	highlightsOf,
-	readyOf,
-	totalsBefore,
-	yourRoundOf,
-	type RoundAnswer,
-} from './result';
+import { ANA, BETO, CARO, DANI } from './fixtures';
+import { gainedOf, highlightsOf, totalsBefore, yourRoundOf, type RoundAnswer } from './result';
 
 const players = [ANA, BETO, CARO, DANI];
 
@@ -46,47 +38,6 @@ describe('gainedOf', () => {
 		expect(gainedOf(result, CARO)).toBeNull();
 		expect(gainedOf(result, 'constructor')).toBeNull();
 		expect(gainedOf(result, '__proto__')).toBeNull();
-	});
-});
-
-describe('readyOf', () => {
-	const seat = (id: string, extra: Partial<GameSeat> = {}): GameSeat => ({
-		...(SEATS.find((one) => one.id === id) ?? { id, name: id, avatar: null }),
-		bot: false,
-		away: false,
-		...extra,
-	});
-	const seatsOf =
-		(seats: readonly GameSeat[]) =>
-		(id: string): GameSeat | undefined =>
-			seats.find((one) => one.id === id);
-
-	it('counts the people at the table who are here, and who of them is ready', () => {
-		const seats = seatsOf(players.map((id) => seat(id)));
-		expect(readyOf({ players, ready: [ANA, CARO] }, seats)).toEqual({ ready: 2, total: 4 });
-	});
-
-	it('never counts a bot, which the result doesn’t wait for', () => {
-		const seats = seatsOf([seat(ANA), seat(BETO), seat(CARO, { bot: true }), seat(DANI)]);
-		expect(readyOf({ players, ready: [ANA] }, seats)).toEqual({ ready: 1, total: 3 });
-	});
-
-	it('leaves out one who’s away, unless they said they’re ready first', () => {
-		const seats = seatsOf([
-			seat(ANA, { away: true }),
-			seat(BETO),
-			seat(CARO, { away: true }),
-			seat(DANI),
-		]);
-		expect(readyOf({ players, ready: [CARO] }, seats)).toEqual({ ready: 1, total: 3 });
-	});
-
-	it('leaves out one who left the room, and anyone ready who isn’t at the table', () => {
-		const seats = seatsOf([seat(ANA), seat(BETO), seat(CARO)]);
-		expect(readyOf({ players, ready: [DANI, 'p-gone', ANA] }, seats)).toEqual({
-			ready: 1,
-			total: 3,
-		});
 	});
 });
 

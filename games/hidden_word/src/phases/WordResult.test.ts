@@ -126,7 +126,7 @@ describe('a word’s result', () => {
 		);
 	});
 
-	it('says how many of those here are ready, the bots counted, the away and the audience not', () => {
+	it('says how many of those here are ready, the bots counted, the away only where they said it first, the audience not', () => {
 		const seats: readonly GameSeat[] = SEATS.map((seat) =>
 			seat.id === CARO ? { ...seat, bot: true } : seat.id === DANI ? { ...seat, away: true } : seat,
 		);
@@ -134,13 +134,17 @@ describe('a word’s result', () => {
 			...VIEWS.word_result,
 			players: [...VIEWS.word_result.players, AUDIENCE_SEAT],
 			scores: { ...VIEWS.word_result.scores, [AUDIENCE_SEAT]: 0 },
-			ready: [ANA, DANI],
+			ready: [ANA],
 		};
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			expect(draw(snapshotOf('word_result', { view, seats }), texts), language).toContain(
 				texts('result.ready', { ready: 1, total: 3 }),
 			);
 		}
+		// One who said it before stepping away still counts, so that the count never drops as they go.
+		expect(
+			draw(snapshotOf('word_result', { view: { ...view, ready: [ANA, DANI] }, seats })),
+		).toContain(t('result.ready', { ready: 2, total: 4 }));
 		expect(draw(snapshotOf('word_result'))).toContain(t('result.ready', { ready: 1, total: 4 }));
 	});
 

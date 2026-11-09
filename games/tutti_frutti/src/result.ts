@@ -1,9 +1,7 @@
 // What the round's result counts on screen, as the production client does: where each one stood
-// before the round, which the ranking slides from, what the round gave each, how many of those the
-// result waits for are ready, the round's highlights by their category's name, and the player's own
-// answers, each with what it scored. The server counts every point and moves on by itself; this
-// only reads what it sent, and who's here.
-import type { GameSeat } from '@partydita/game-kit';
+// before the round, which the ranking slides from, what the round gave each, the round's highlights
+// by their category's name, and the player's own answers, each with what it scored. The server
+// counts every point; this only reads what it sent.
 import type {
 	TuttiFruttiReviewCategory,
 	TuttiFruttiRoundResult,
@@ -34,27 +32,6 @@ export function gainedOf(
 	id: string,
 ): number | null {
 	return own(result.points, id) ?? null;
-}
-
-/** "Ready · 2/4": of those the result waits for, how many said they're ready. */
-export interface ReadyCount {
-	readonly ready: number;
-	readonly total: number;
-}
-
-/**
- * The result, as each step of the review, waits for the people at the table who are here, never a
- * bot, and moves on once they're all ready. One who's away isn't waited for, unless they said they
- * were ready before they went, so that the count never reads "3/2".
- */
-export function readyOf(
-	view: Pick<TuttiFruttiView, 'players' | 'ready'>,
-	seatOf: (id: string) => GameSeat | undefined,
-): ReadyCount {
-	const people = view.players.filter((id) => seatOf(id)?.bot === false);
-	const ready = people.filter((id) => view.ready.includes(id));
-	const here = people.filter((id) => seatOf(id)?.away === false || view.ready.includes(id));
-	return { ready: ready.length, total: here.length };
 }
 
 /** An answer nobody else gave right in its category, as the round's result names it. */

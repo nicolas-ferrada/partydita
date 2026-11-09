@@ -15,6 +15,7 @@
 		Panel,
 		Pop,
 		RankedList,
+		readyOf,
 		ScoreRow,
 	} from '@partydita/game-kit';
 	import { tuttiFruttiResultReady, type TuttiFruttiPhaseViews } from '@partydita/protocol';
@@ -22,7 +23,7 @@
 	import YourRound from '../parts/YourRound.svelte';
 	import type { Play } from '../play';
 	import { rankedOf } from '../ranked';
-	import { gainedOf, highlightsOf, readyOf, totalsBefore, yourRoundOf } from '../result';
+	import { gainedOf, highlightsOf, totalsBefore, yourRoundOf } from '../result';
 	import type { Screen } from '../screen';
 
 	/** Each of the ranking's rows, in CSS pixels: the production client's, shorter than the Impostor's. */
@@ -50,7 +51,8 @@
 	const ids = $derived(rankedOf(view));
 	const before = $derived(totalsBefore(ids, view, result));
 	const answers = $derived(yourRoundOf(view.review, result, screen.you));
-	const count = $derived(readyOf(view, play.seatOf));
+	// The game's bots never say they're ready, and the room never waits for them.
+	const count = $derived(readyOf(view, play.seatOf, { bots: false }));
 	const ready = $derived(view.ready.includes(screen.you));
 </script>
 
