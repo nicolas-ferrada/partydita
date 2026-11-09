@@ -25,8 +25,6 @@ export const en = {
 	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
 
 	// Who's who, when a view names someone who isn't at the table, and a list of names.
-	'name.audience': 'The audience',
-	'name.gone': 'Someone who left',
 	and: 'and',
 	// One who has no seat this round.
 	watching: 'You’re watching this round. You’ll play from the next one.',

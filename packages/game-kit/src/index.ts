@@ -65,6 +65,7 @@ export type { GameModule, MountedGame } from './module';
 export { lessMotion } from './motion';
 export { paceName, paceSummary, PACES, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
+export { namesList } from './names';
 export { default as Panel } from './Panel.svelte';
 export { default as PlayerRow } from './PlayerRow.svelte';
 export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';

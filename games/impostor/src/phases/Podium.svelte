@@ -8,6 +8,7 @@
 		GameButton,
 		Icon,
 		ICONS,
+		namesList,
 		Podium,
 		pointsOf,
 		ScoreRow,
@@ -19,7 +20,6 @@
 	import type { Play } from '../play';
 	import { standingsIn } from '../ranked';
 	import type { Screen } from '../screen';
-	import { namesList } from '../words';
 
 	let {
 		view,

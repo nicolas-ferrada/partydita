@@ -21,8 +21,6 @@ export const es: GameTranslation<typeof en> = {
 	rule3: 'Voten al impostor: si lo atrapan suman ustedes, si escapa él; gana quien suma más.',
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 
-	'name.audience': 'El público',
-	'name.gone': 'Alguien que se fue',
 	and: 'y',
 	watching: 'Estás mirando esta ronda. Juegas desde la siguiente.',
 	noClue: 'sin pista',

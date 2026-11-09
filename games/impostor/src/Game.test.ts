@@ -303,7 +303,7 @@ describe('Game', () => {
 			`1. Ana ${kit('kit.points', { count: 5 })}`,
 			`2. ${kit('kit.you', { name: 'Beto' })} ${kit('kit.points', { count: 4 })}`,
 			`3. Dani ${kit('kit.points', { count: 2 })}`,
-			`4. ${t('name.audience')} ${kit('kit.point')}`,
+			`4. ${kit('scoreboard.audience')} ${kit('kit.point')}`,
 			`5. Caro ${kit('kit.points', { count: 0 })}`,
 		]);
 		expect(html).toContain(kit('kit.lobbyIn', { seconds: 60 }));
