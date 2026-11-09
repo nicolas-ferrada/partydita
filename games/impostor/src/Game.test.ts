@@ -254,14 +254,14 @@ describe('Game', () => {
 				own: PRIVATE.civilian(),
 			}),
 		);
-		expect(host).toContain(t('host.endGame'));
+		expect(host).toContain(kit('kit.endGame'));
 		expect(host).toContain(t('clues.skip'));
 		const other = draw(snapshotOf('clues', { host: ANA, own: PRIVATE.civilian() }));
-		expect(other).not.toContain(t('host.endGame'));
+		expect(other).not.toContain(kit('kit.endGame'));
 		expect(other).not.toContain(t('clues.skip'));
 		expect(draw(snapshotOf('discussion', { host: BETO }))).toContain(t('discussion.voteNow'));
 		expect(draw(snapshotOf('round_result', { host: BETO }))).toContain(t('round.next'));
-		const back = new RegExp(`<button[^>]*>\\s*${t('over.toLobby')}\\s*</button>`);
+		const back = new RegExp(`<button[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
 		expect(draw(snapshotOf('game_over', { host: BETO }))).toMatch(back);
 		expect(draw(snapshotOf('game_over', { host: ANA }))).not.toMatch(back);
 	});
@@ -306,7 +306,7 @@ describe('Game', () => {
 			`4. ${t('name.audience')} ${kit('kit.point')}`,
 			`5. Caro ${kit('kit.points', { count: 0 })}`,
 		]);
-		expect(html).toContain(t('over.lobbyIn', { seconds: 60 }));
+		expect(html).toContain(kit('kit.lobbyIn', { seconds: 60 }));
 	});
 
 	it('names everyone tied at the top, as the server does', () => {
@@ -317,7 +317,7 @@ describe('Game', () => {
 	it('says a game ended for too few players, with no podium', () => {
 		const view = { ...VIEWS.game_over, endReason: 'not_enough_players' };
 		const html = draw(snapshotOf('game_over', { view }));
-		expect(html).toContain(t('over.notEnough'));
+		expect(html).toContain(kit('kit.notEnough'));
 		expect(html).not.toContain('class="podium');
 	});
 

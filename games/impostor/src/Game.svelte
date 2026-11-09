@@ -11,9 +11,9 @@
 		ActionNote,
 		categoryIcon,
 		createAsks,
-		Dialog,
+		EndGameButton,
+		EndGameDialog,
 		Frame,
-		GameButton,
 		Header,
 		Icon,
 		IconButton,
@@ -239,14 +239,11 @@
 						onclick={() => (layer = 'rules')}
 					/>
 					{#if screen.hosting}
-						<GameButton
-							text
-							narrow
+						<EndGameButton
+							{kit}
 							disabled={!screen.live || waiting('end')}
 							onclick={() => (layer = 'end')}
-						>
-							{t('host.endGame')}
-						</GameButton>
+						/>
 					{/if}
 				{/snippet}
 			</Header>
@@ -261,22 +258,13 @@
 					onclose={close}
 				/>
 			{:else if layer === 'end'}
-				<Dialog claimBack={play.claimBack} onclose={close}>
-					{t('host.endAsk')}
-					{#snippet actions()}
-						<GameButton text narrow onclick={close}>{t('host.cancel')}</GameButton>
-						<GameButton
-							narrow
-							disabled={!screen.live}
-							onclick={() => {
-								close();
-								play.send('end', endGame());
-							}}
-						>
-							{t('host.endGame')}
-						</GameButton>
-					{/snippet}
-				</Dialog>
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
 			{:else if layer === 'scores'}
 				<ScoreSheet {kit} rows={sheet} claimBack={play.claimBack} onclose={close} />
 			{/if}

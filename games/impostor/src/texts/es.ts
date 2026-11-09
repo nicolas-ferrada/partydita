@@ -84,13 +84,6 @@ export const es: GameTranslation<typeof en> = {
 
 	'over.won': '¡Ganó {names}!',
 	'over.wonMany': '¡Ganaron {names}!',
-	'over.notEnough': 'Quedaron muy pocos jugadores',
-	'over.lobbyIn': 'Volvemos al lobby en {seconds} s',
-	'over.toLobby': 'Volver al lobby',
-
-	'host.endGame': 'Terminar juego',
-	'host.endAsk': '¿Terminar el juego para todos?',
-	'host.cancel': 'Cancelar',
 
 	'refused.notInGame': 'No tienes un lugar en este juego.',
 	'refused.wrongPhase': 'Eso no se puede hacer ahora.',

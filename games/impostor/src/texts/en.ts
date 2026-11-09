@@ -100,14 +100,6 @@ export const en = {
 	// The game's end.
 	'over.won': '{names} won!',
 	'over.wonMany': '{names} won!',
-	'over.notEnough': 'Too few players left',
-	'over.lobbyIn': 'Back to the lobby in {seconds} s',
-	'over.toLobby': 'Back to the lobby',
-
-	// The host's end of the game, asked first.
-	'host.endGame': 'End game',
-	'host.endAsk': 'End the game for everyone?',
-	'host.cancel': 'Cancel',
 
 	// Why the room didn't take something, by its code.
 	'refused.notInGame': 'You don’t have a seat in this game.',
