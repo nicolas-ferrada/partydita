@@ -384,6 +384,29 @@ export {
 	type TuttiFruttiOptions,
 	type TuttiFruttiPreset,
 } from './tuttiFruttiOptions';
+export { readTuttiFruttiPrivate, type TuttiFruttiPrivateView } from './tuttiFruttiPrivate';
+export {
+	readTuttiFruttiGame,
+	TUTTI_FRUTTI_CLOSINGS,
+	TUTTI_FRUTTI_END_REASONS,
+	TUTTI_FRUTTI_PHASES,
+	TUTTI_FRUTTI_TIEBREAKS,
+	type TuttiFruttiCandidate,
+	type TuttiFruttiCategory,
+	type TuttiFruttiClosing,
+	type TuttiFruttiEndReason,
+	type TuttiFruttiGame,
+	type TuttiFruttiGroup,
+	type TuttiFruttiHighlight,
+	type TuttiFruttiPhase,
+	type TuttiFruttiPhaseViews,
+	type TuttiFruttiReviewCategory,
+	type TuttiFruttiRoundResult,
+	type TuttiFruttiTiebreak,
+	type TuttiFruttiView,
+	type TuttiFruttiViewOptions,
+	type TuttiFruttiWrongLetter,
+} from './tuttiFruttiView';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,
