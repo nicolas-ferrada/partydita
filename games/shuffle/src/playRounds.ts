@@ -7,12 +7,22 @@ import type { GameSnapshot, MountedGame, Readable, RoundPlayer } from '@partydit
 import { roundIn, type RoundInPlay } from './round';
 
 /**
- * The room of the round `round` as its game draws it, now and on every change, from the match's
- * `match`, while it's in progress.
+ * The room of the round `round`, read from the match's snapshot `from`, as its game draws it, now
+ * and on every change, from the match's `match`, while it's in progress.
  */
-function followRound(match: Readable<GameSnapshot>, round: RoundInPlay): Readable<GameSnapshot> {
+function followRound(
+	match: Readable<GameSnapshot>,
+	round: RoundInPlay,
+	from: GameSnapshot,
+): Readable<GameSnapshot> {
+	// One room for each of the match's snapshots, read anew only from a new one: a read of it, as the
+	// app's for a moment, mustn't swap it for a copy, which the round would then be told of as a
+	// change once the room moves on, while its game plays its exit.
+	let read = from;
 	let last = round.room;
 	const follow = (snapshot: GameSnapshot): GameSnapshot => {
+		if (snapshot === read) return last;
+		read = snapshot;
 		const now = roundIn(snapshot);
 		if (now?.key === round.key) last = now.room;
 		return last;
@@ -55,7 +65,10 @@ export function playRounds(
 		if (round?.key === playing?.key) return;
 		letGo();
 		if (round === null) return;
-		playing = { key: round.key, round: player.play(round.game, place, followRound(match, round)) };
+		playing = {
+			key: round.key,
+			round: player.play(round.game, place, followRound(match, round, snapshot)),
+		};
 	});
 	return () => {
 		over = true;

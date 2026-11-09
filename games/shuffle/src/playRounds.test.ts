@@ -138,6 +138,52 @@ describe('playing the rounds in the round’s place', () => {
 		}
 	});
 
+	it('gives a round one room for each of the match’s, however often it’s read', () => {
+		const room = roomAt(inRound('quiz', 'question'));
+		const seen: GameSnapshot[] = [];
+		let held: Readable<GameSnapshot> | undefined;
+		playRounds(
+			{
+				play(_id, _place, round) {
+					held = round;
+					round.subscribe((snapshot) => seen.push(snapshot));
+					return { unmount: () => Promise.resolve() };
+				},
+			},
+			room,
+			PLACE,
+		);
+		expect(held?.state).toBe(seen.at(-1));
+		expect(held?.state).toBe(held?.state);
+		room.set(inRound('quiz', 'reveal'));
+		expect(seen).toHaveLength(2);
+		expect(held?.state).toBe(seen.at(-1));
+	});
+
+	it('tells a round still going out nothing more as the room leaves it, though its room was read', () => {
+		for (const next of ['spin', 'standings', 'game_over'] as const) {
+			const room = roomAt(inRound('hidden_word', 'word_result'));
+			let told = 0;
+			let held: Readable<GameSnapshot> | undefined;
+			playRounds(
+				{
+					// Its game plays its exit, still following its room, as it's unmounted.
+					play(_id, _place, round) {
+						held = round;
+						round.subscribe(() => (told += 1));
+						return { unmount: () => Promise.resolve() };
+					},
+				},
+				room,
+				PLACE,
+			);
+			// As the app reads it, for the round's end-of-round moment.
+			void held?.state;
+			room.set(snapshotOf(next));
+			expect(told, next).toBe(1);
+		}
+	});
+
 	it('holds the round as it last was for one who reads it after the room left it', () => {
 		const { player } = fakePlayer();
 		const room = roomAt(inRound('quiz', 'reveal'));
