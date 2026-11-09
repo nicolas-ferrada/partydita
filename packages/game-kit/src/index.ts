@@ -6,7 +6,7 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks
 // to the room, what they say, and who's in the room.
-// Its text field too.
+// Its text field too, and the way a field stays in sight over a phone's keyboard.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -32,6 +32,7 @@ export { default as Dropdown } from './Dropdown.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
+export { followKeyboard } from './keyboard';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as Header } from './Header.svelte';

@@ -1,16 +1,16 @@
 <script lang="ts">
 	// The player's clue, on their turn, as the production client's: "Your turn! Give a clue", the
-	// first time a tip over the field, the field and "Send", and under them that it goes by itself
-	// as time runs out, kept in sight while the phone's keyboard is open. What they type goes out as a
-	// draft as they type, so that the last one counts if time runs out, and again as the room comes
-	// back, and one too long even for a draft says so under the field. Enter sends the clue too. A
-	// refused clue gives the field the focus back, its words selected to fix. One per turn: the next
-	// turn starts with an empty field.
-	import { GameButton, takeTip, Tip } from '@partydita/game-kit';
-	import { IMPOSTOR_CLUE_WORDS, impostorDraftClue } from '@partydita/protocol';
+	// first time a tip over the field, the field, which holds no more than a clue's longest length,
+	// and "Send", and under them that it goes by itself as time runs out, kept in sight while the
+	// phone's keyboard is open. What they type goes out as a draft as they type, so that the last
+	// one counts if time runs out, and again as the room comes back, and one too long even for a
+	// draft says so under the field. Enter sends the clue too. A refused clue gives the field the
+	// focus back, its words selected to fix. One per turn: the next turn starts with an empty
+	// field.
+	import { followKeyboard, GameButton, takeTip, TextField, Tip } from '@partydita/game-kit';
+	import { IMPOSTOR_CLUE_MAX, IMPOSTOR_CLUE_WORDS, impostorDraftClue } from '@partydita/protocol';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { createClueDraft } from '../draft';
-	import { followKeyboard } from '../keyboard';
 	import type { Play } from '../play';
 	import { sayRefusal } from '../refusals';
 
@@ -53,7 +53,7 @@
 	// The last draft was too long even for one: said under the field before the clue is sent, as a
 	// refusal of it would be, since a draft too long won't count as the clue when time runs out.
 	let tooLong = $state(false);
-	let input: HTMLInputElement | undefined;
+	let input: HTMLInputElement | undefined = $state();
 
 	const draft = untrack(() =>
 		createClueDraft({
@@ -88,20 +88,11 @@
 		onsend(text);
 	};
 
-	// Enter sends it, as the phone keyboard's own key does, but not while a word is being composed.
-	const onkey = (event: KeyboardEvent): void => {
-		if (event.key !== 'Enter' || event.isComposing) return;
-		event.preventDefault();
-		send();
-	};
-
 	// Where a mouse and a keyboard are at hand, the field is ready to type in as the turn comes. A
 	// phone's keyboard opens only on a tap of the player's own.
-	const ready = (field: HTMLInputElement): (() => void) => {
-		input = field;
-		if (field.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches) field.focus();
-		return () => (input = undefined);
-	};
+	$effect(() => {
+		if (input?.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches) input.focus();
+	});
 </script>
 
 <div class="composer" {@attach followKeyboard}>
@@ -114,20 +105,18 @@
 		take={() => takeTip(play.memory, 'clue')}
 	/>
 	<div class="row">
-		<input
+		<TextField
 			id="{id}-clue"
-			type="text"
-			value={text}
-			placeholder={play.t('clues.field', { words: IMPOSTOR_CLUE_WORDS })}
-			autocomplete="off"
-			enterkeyhint="send"
-			onkeydown={onkey}
-			oninput={(event) => {
-				text = event.currentTarget.value;
+			bind:value={text}
+			bind:input
+			max={IMPOSTOR_CLUE_MAX}
+			hint={play.t('clues.field', { words: IMPOSTOR_CLUE_WORDS })}
+			enterkey="send"
+			onenter={send}
+			oninput={(typed) => {
 				wrote = true;
-				draft.type(text);
+				draft.type(typed);
 			}}
-			{@attach ready}
 		/>
 		<GameButton narrow disabled={!live || sending} onclick={send}>
 			{play.t('clues.send')}
@@ -198,32 +187,6 @@
 		align-items: center;
 		gap: 8px;
 		margin-top: 8px;
-	}
-
-	input {
-		box-sizing: border-box;
-		flex: 1;
-		min-width: 0;
-		height: 56px;
-		padding: 0 16px;
-		border: 0;
-		border-radius: 16px;
-		background: rgb(255 255 255 / 10%);
-		color: #fff;
-		/* 16px or more, so that iOS doesn't zoom the page in as the field takes the focus. */
-		font: inherit;
-		font-size: 16px;
-		letter-spacing: 0.5px;
-	}
-
-	input::placeholder {
-		color: var(--kit-on-surface-variant);
-		opacity: 1;
-	}
-
-	input:focus {
-		outline: 2px solid var(--kit-pink);
-		outline-offset: -2px;
 	}
 
 	.long {
