@@ -1,10 +1,13 @@
 // game-kit's pieces for the answer games, drawn to HTML: the header's aside drawn by the game, as a
-// category's chip, and a phase that comes in from the side.
+// category's chip, a phase that comes in from the side, a phase that fills the frame's height, and a
+// phase laid out wider than the column, its header and foot keeping the column's width.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { COLUMN_WIDTH, SIDE_WIDTH, WIDEST_COLUMN_WIDTH } from './column';
 import Enter from './Enter.svelte';
+import Frame from './Frame.svelte';
 import Header from './Header.svelte';
 
 const kit = translator('en');
@@ -68,5 +71,59 @@ describe('Enter', () => {
 		expect(tag).toContain('--from-x: 8%');
 		expect(tag).toContain('--from-y: 0%');
 		expect(tag).toContain('--delay: 70ms');
+	});
+
+	it('takes its parent’s height where it says, as a filling phase', () => {
+		expect(tagOf(enter({ fill: true }), 'enter')).toMatch(/class="enter fill /);
+		expect(tagOf(enter(), 'enter')).not.toContain('fill');
+	});
+});
+
+describe('Frame', () => {
+	const frame = (extra: Record<string, unknown> = {}) =>
+		draw(Frame as Component<Record<string, unknown>>, {
+			kit,
+			live: true,
+			enter: 'choose:0',
+			header: snippet('<h2>Dilemma 1/10</h2>'),
+			children: snippet('<p class="phase">duel</p>'),
+			...extra,
+		});
+
+	it('fills the body’s height with the phase where the game says, coming in as every phase', () => {
+		const html = frame({ fill: true });
+		expect(tagOf(html, 'body')).toMatch(/class="body fill /);
+		expect(tagOf(html, 'enter')).toMatch(/class="enter fill /);
+		expect(html.indexOf('class="phase"')).toBeGreaterThan(html.indexOf('class="enter'));
+		const scrolls = frame();
+		expect(tagOf(scrolls, 'body')).not.toContain('fill');
+		expect(tagOf(scrolls, 'enter')).not.toContain('fill');
+	});
+
+	it('leaves a filling phase less room under it on a short place', () => {
+		expect(tagOf(frame({ fill: true, short: true }), 'body')).toMatch(/class="body short fill /);
+	});
+
+	it('lays the phase out wider where the game says, its header and foot as wide as the column', () => {
+		const column = `var(--kit-column, ${COLUMN_WIDTH}px)`;
+		const html = frame({ wide: true, foot: snippet('<div class="bar">Next</div>') });
+		expect(tagOf(html, 'column')).toMatch(/class="column wide /);
+		expect(tagOf(html, 'column')).not.toContain('max-width');
+		expect(tagOf(html, 'head')).toContain(`max-width: ${column}`);
+		expect(tagOf(html, 'foot')).toContain(`max-width: ${column}`);
+		expect(tagOf(html, 'body')).toContain(
+			`max-width: min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`,
+		);
+	});
+
+	it('keeps the phase in the column where the game doesn’t say, and beside a side foot', () => {
+		const narrow = frame({ foot: snippet('<div class="bar">Next</div>') });
+		expect(tagOf(narrow, 'column')).not.toContain('wide');
+		expect(tagOf(narrow, 'column')).toContain(`max-width: var(--kit-column, ${COLUMN_WIDTH}px)`);
+		for (const part of ['head', 'body', 'foot']) expect(tagOf(narrow, part)).not.toContain('style');
+		const beside = frame({ wide: true, side: true, foot: snippet('<div class="keys">Q</div>') });
+		expect(tagOf(beside, 'column')).not.toContain('wide');
+		expect(tagOf(beside, 'column')).toContain(`max-width: ${COLUMN_WIDTH + SIDE_WIDTH}px`);
+		expect(tagOf(beside, 'body')).not.toContain('style');
 	});
 });

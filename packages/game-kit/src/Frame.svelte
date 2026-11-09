@@ -11,10 +11,13 @@
 	// it, as the production client's short screen does. While the player types where the visible part
 	// of the page is too short for it all, as on a phone turned sideways with its keyboard open, the
 	// header steps aside, and the phase and the foot have what the keyboard leaves.
+	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
+	// and grow wider than the column, up to the production client's widest, within the place, as two
+	// choices side by side, while the header and the foot keep the column's width.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
-	import { COLUMN_WIDTH, SIDE_WIDTH } from './column';
+	import { COLUMN_WIDTH, SIDE_WIDTH, WIDEST_COLUMN_WIDTH } from './column';
 	import Enter from './Enter.svelte';
 	import { watchVisible } from './keyboard';
 	import { returnFocus } from './returnFocus.svelte';
@@ -32,6 +35,8 @@
 		foot,
 		side = false,
 		short = false,
+		fill = false,
+		wide = false,
 		layers,
 		children,
 	}: {
@@ -54,12 +59,30 @@
 		side?: boolean;
 		/** The place is short: less room under the phase, which scrolls. */
 		short?: boolean;
+		/**
+		 * The phase fills the body's height and never scrolls, with no room over it and less under it:
+		 * what it holds is a column whose items can take the height (`flex: 1`).
+		 */
+		fill?: boolean;
+		/**
+		 * The phase grows wider than the column, up to `WIDEST_COLUMN_WIDTH` within the place, while
+		 * the header and the foot keep the column's width. Beside a side foot, the column is the side's.
+		 */
+		wide?: boolean;
 		/** The game's own layers, over the screen. */
 		layers?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	returnFocus(() => covered);
+
+	// The column's width, as wide as the page sets it, and the widest the phase grows where the game
+	// asks, within the room the page leaves the column (--kit-room), or the place. Each reads its
+	// percentages against the place's width: wider, the column takes all of it, and its parts their
+	// own, so that the page's widths mean the same for each.
+	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
+	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
+	const wider = $derived(wide && !side);
 
 	// Beside the rest, the foot is as tall as the place, and what it holds, taller, is drawn smaller to
 	// fit, from its foot, as the production client fits its keys.
@@ -86,20 +109,20 @@
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
 			<div
-				class={{ column: true, side }}
-				style:max-width={side
-					? `${COLUMN_WIDTH + SIDE_WIDTH}px`
-					: `var(--kit-column, ${COLUMN_WIDTH}px)`}
+				class={{ column: true, side, wide: wider }}
+				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
-				<header class="head">{@render header()}</header>
-				<div class={{ body: true, short }}>
+				<header class="head" style:max-width={wider ? COLUMN : undefined}>
+					{@render header()}
+				</header>
+				<div class={{ body: true, short, fill }} style:max-width={wider ? WIDEST : undefined}>
 					{#key enter}
-						<Enter>{@render children()}</Enter>
+						<Enter {fill}>{@render children()}</Enter>
 					{/key}
 				</div>
 				{#if foot}
-					<div class="foot" bind:clientHeight={room}>
+					<div class="foot" style:max-width={wider ? COLUMN : undefined} bind:clientHeight={room}>
 						<div
 							class="fit"
 							bind:offsetHeight={natural}
@@ -184,6 +207,36 @@
 
 	.cramped .body {
 		padding-bottom: 8px;
+	}
+
+	/* Filling, the phase takes the body's whole height, with no room over it and less under it, less
+	   still on a short place or cramped, as the production client's. It never scrolls, not even to
+	   show what takes the focus, where the browser can clip without a scroll (overflow: clip). */
+	.body.fill {
+		display: flex;
+		flex-direction: column;
+		padding: 0 16px 12px;
+		overflow: hidden;
+	}
+
+	@supports (overflow: clip) {
+		.body.fill {
+			overflow: clip;
+		}
+	}
+
+	.body.fill.short,
+	.cramped .body.fill {
+		padding-bottom: 6px;
+	}
+
+	/* Wider, the column takes the place's width, and each of its parts its own, centered. */
+	.wide > .head,
+	.wide > .body,
+	.wide > .foot {
+		box-sizing: border-box;
+		width: 100%;
+		margin-inline: auto;
 	}
 
 	/* As tall as what the game puts in it, with its own padding: the body gives up the height. */

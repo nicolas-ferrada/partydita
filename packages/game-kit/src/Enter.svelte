@@ -11,6 +11,7 @@
 		sideways = false,
 		duration = 280,
 		delay = 0,
+		fill = false,
 		children,
 	}: {
 		/**
@@ -24,6 +25,11 @@
 		duration?: number;
 		/** In milliseconds, as a list's rows come one after another. */
 		delay?: number;
+		/**
+		 * It takes its parent's height, as a phase that fills the frame: a column whose items can take
+		 * the height in their turn.
+		 */
+		fill?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -31,7 +37,7 @@
 </script>
 
 <div
-	class="enter"
+	class={{ enter: true, fill }}
 	style:--from-x={sideways ? from : '0%'}
 	style:--from-y={sideways ? '0%' : from}
 	style:--duration="{duration}ms"
@@ -43,6 +49,13 @@
 <style>
 	.enter {
 		animation: enter var(--duration) cubic-bezier(0.215, 0.61, 0.355, 1) var(--delay) backwards;
+	}
+
+	.fill {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
 	}
 
 	@keyframes enter {
