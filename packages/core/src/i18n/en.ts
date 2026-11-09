@@ -321,6 +321,14 @@ export const en = {
 	'table.locked': 'Locked',
 	'table.soon': 'Coming soon',
 	'table.picked': 'Picked',
+	// A game the room opens on its own once the night has played the room's mark of games, as the
+	// night's awards: how many more it waits for, how many the night played once it's open, and,
+	// for everyone but the host, who opens it.
+	'table.nightSoon': 'Opens in {count} more games',
+	'table.nightSoonOne': 'Opens in 1 more game',
+	'table.nightPlayed': '{count} games played',
+	'table.nightPlayedOne': '1 game played',
+	'table.nightHost': '{name} can open the awards',
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
 	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.
@@ -356,6 +364,10 @@ export const en = {
 	'game.locked': 'This game is locked for now.',
 	'game.missing': 'This game isn’t in this version yet',
 	'game.missingBody': 'The room goes on, and you can play the next game.',
+	// In a round's place, for a round of a game this version doesn't have, over the platform's way to
+	// the new version where it has one.
+	'game.roundMissing':
+		'Your version does not have this game: open the new version to play this round (you come back to the same match).',
 	// The end-of-round moment over a game's screen: what a tap on it, A, Enter, B or Escape do.
 	'moment.skip': 'Skip',
 

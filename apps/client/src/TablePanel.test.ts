@@ -1,9 +1,12 @@
 // The table's panel drawn to HTML, from the registry alone: a lone game that's locked says so and
 // never launches its lobby, and an available one launches its lobby in a room. Several games, fake
 // ones, offer the host the pick among them as their tiles, a mode first, tell everyone else the host
-// picks, and launch the room's pick's lobby for everyone there.
+// picks, and launch the room's pick's lobby for everyone there. A game the room opens on its own once
+// the night has played enough, as the night's awards, is locked until then by the room's numbers,
+// and then the host's to open.
 import {
 	translator,
+	type Locale,
 	type RoomConnection,
 	type RoomConnectionState,
 	type RoomSnapshot,
@@ -15,6 +18,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeCard } from './gameHost/fakeCard';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
 import {
+	GAMES,
 	listedGames,
 	type GameEntry,
 	type GameRegistry,
@@ -23,7 +27,7 @@ import {
 import TablePanel from './TablePanel.svelte';
 
 const t = translator('en');
-const i18n: I18n = { locale: 'en', t, setLocale() {} };
+const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
 
 const LUNA = 'p-luna';
 const SOL = 'p-sol';
@@ -103,7 +107,11 @@ const WORDS: GameRegistry = {
 	quiz: locked.entry,
 };
 
-function draw(registry: GameRegistry, connection: RoomConnection | undefined) {
+function draw(
+	registry: GameRegistry,
+	connection: RoomConnection | undefined,
+	locale: Locale = 'en',
+) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = Object.assign(
 		(game: ListedGame): LaunchedLobby => {
@@ -124,7 +132,7 @@ function draw(registry: GameRegistry, connection: RoomConnection | undefined) {
 		props: {
 			games: listedGames(registry),
 			open: true,
-			i18n,
+			i18n: i18nIn(locale),
 			connection,
 			launch,
 			canHide: false,
@@ -323,5 +331,112 @@ describe('the table with several games', () => {
 			stay({ phase: 'reconnecting', room: room({ selectedGame }) } as RoomConnectionState),
 		);
 		expect(buttons(picked.html)).toContainEqual({ text: t('table.change'), disabled: true });
+	});
+});
+
+describe('a game the room opens on its own once the night has played enough', () => {
+	// A fake one, which the room starts with an action of its own: the table knows it only by its
+	// registry line, wherever the lobby lists it.
+	const prizes = fake('Prize night', 'Never said');
+	const NIGHT: GameRegistry = {
+		...WORDS,
+		rate: {
+			...prizes.entry,
+			opens: { action: () => ({ type: 'room.fake_open', errors: [] }), waitsForNight: true },
+		},
+	};
+	const night = (played: number): Partial<RoomView> => ({
+		session: { played, since: played === 0 ? null : 1_000, awardsFrom: 5 },
+	});
+	const tileOf = (html: string): string | undefined =>
+		tiles(html).find((tile) => tile.includes('Prize night'));
+
+	it('is locked for everyone while the night is short of the room’s mark, counting what’s left', () => {
+		const cases: [number, string][] = [
+			[0, t('table.nightSoon', { count: 5 })],
+			[3, t('table.nightSoon', { count: 2 })],
+			[4, t('table.nightSoonOne')],
+		];
+		for (const [played, says] of cases) {
+			const locked = `Prize night ${says} ${t('table.locked')}`;
+			const host = draw(NIGHT, inRoom(night(played), LUNA)).html;
+			const guest = draw(NIGHT, inRoom(night(played), SOL)).html;
+			expect(tileOf(host), `${played}`).toBe(`: ${locked}`);
+			expect(tileOf(guest), `${played}`).toBe(`: ${locked}`);
+			expect(buttons(host)).toContainEqual({ text: locked, disabled: true });
+			expect(host).not.toContain('Never said');
+		}
+	});
+
+	it('opens to the host once the night reaches the room’s mark, with how many games it played', () => {
+		for (const [played, says] of [
+			[5, t('table.nightPlayed', { count: 5 })],
+			[7, t('table.nightPlayed', { count: 7 })],
+		] as const) {
+			const { html, launches } = draw(NIGHT, inRoom(night(played)));
+			expect(buttons(html)).toContainEqual({ text: `Prize night ${says}`, disabled: false });
+			expect(tileOf(html)).toBe(`: Prize night ${says}`);
+			expect(launches).toEqual([]);
+		}
+		const one: Partial<RoomView> = { session: { played: 1, since: 1_000, awardsFrom: 1 } };
+		expect(buttons(draw(NIGHT, inRoom(one)).html)).toContainEqual({
+			text: `Prize night ${t('table.nightPlayedOne')}`,
+			disabled: false,
+		});
+	});
+
+	it('tells everyone else, once it’s open, that the host opens it, with nothing to press', () => {
+		const { html } = draw(NIGHT, inRoom(night(5), SOL));
+		expect(tileOf(html)).toBe(`: Prize night ${t('table.nightHost', { name: 'Luna' })}`);
+		expect(buttons(html)).toEqual([{ text: t('table.back'), disabled: false }]);
+	});
+
+	it('waits, dimmed, while the room opens again', () => {
+		const html = draw(
+			NIGHT,
+			stay({ phase: 'reconnecting', room: room(night(5)) } as RoomConnectionState),
+		).html;
+		expect(buttons(html)).toContainEqual({
+			text: `Prize night ${t('table.nightPlayed', { count: 5 })}`,
+			disabled: true,
+		});
+	});
+
+	it('says it in the language on screen', () => {
+		const es = translator('es');
+		const locked = draw(NIGHT, inRoom(night(4)), 'es').html;
+		expect(tileOf(locked)).toBe(
+			`: [es] Prize night ${es('table.nightSoonOne')} ${es('table.locked')}`,
+		);
+		const open = draw(NIGHT, inRoom(night(5), SOL), 'es').html;
+		expect(tileOf(open)).toBe(`: [es] Prize night ${es('table.nightHost', { name: 'Luna' })}`);
+		for (const key of ['table.nightSoonOne', 'table.nightHost'] as const) {
+			expect(es(key), key).not.toBe(t(key));
+		}
+	});
+});
+
+describe('the night’s awards at the table', () => {
+	const awards = GAMES.awards!;
+	const night = (played: number): Partial<RoomView> => ({
+		session: { played, since: played === 0 ? null : 1_000, awardsFrom: 3 },
+	});
+
+	it('are the choice’s last tile, locked by the room’s numbers until the night reaches its mark', () => {
+		for (const you of [LUNA, SOL]) {
+			const { html } = draw(GAMES, inRoom(night(1), you));
+			expect(tiles(html).at(-1)).toBe(
+				`: ${awards.name.en} ${t('table.nightSoon', { count: 2 })} ${t('table.locked')}`,
+			);
+		}
+	});
+
+	it('are the host’s to open once it does, which loads nothing until the room starts them', () => {
+		const { html, launches } = draw(GAMES, inRoom(night(3)));
+		expect(buttons(html).at(-2)).toEqual({
+			text: `${awards.name.en} ${t('table.nightPlayed', { count: 3 })}`,
+			disabled: false,
+		});
+		expect(launches).toEqual([]);
 	});
 });

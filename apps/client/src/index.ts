@@ -15,7 +15,7 @@ import {
 	createKeyActions,
 	providePortraits,
 } from '@partydita/ui';
-import { mount } from 'svelte';
+import { mount, unmount } from 'svelte';
 import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
@@ -29,6 +29,7 @@ import { createGameHost } from './gameHost/host';
 import { gameMemories } from './gameHost/memory';
 import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
+import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
@@ -214,7 +215,9 @@ const reportGame = (error: unknown): void =>
 // plays under the strip until it ends, when the version watch checks for a newer build. As it
 // starts, the player sits at its table, in their seat there. The end-of-round moment it asks for
 // shows as a card, with the strip left as it is, while the player asks for less motion. What each
-// game keeps on the device, the same while it runs and in its lobby.
+// game keeps on the device, the same while it runs and in its lobby. A round of another game, in the
+// game that plays them, says in its place while its game loads or failed to, and for a game this
+// version doesn't have, the version watch checks for a newer build, which the card there offers.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
@@ -226,6 +229,14 @@ const host = createGameHost({
 	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 	sound,
 	memory,
+	roundNotes(place, note, retry) {
+		const shown = mount(RoundNote, {
+			target: place,
+			props: { i18n, note, retry, relaunch: platform.relaunch },
+		});
+		return () => void unmount(shown);
+	},
+	onMissingRound: () => version.check(),
 });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
 const lobbyLayers = lobbyBack();

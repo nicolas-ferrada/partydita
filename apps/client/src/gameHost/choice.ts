@@ -2,23 +2,31 @@
 // one of them through the room, which holds the pick for everyone, and everyone there sees its
 // lobby. The host may go back from that lobby to the choice to change the pick: until the room holds
 // another, the host sees the choice, and everyone else the lobby of the pick the room still holds.
-// The choice is a grid of the games' tiles, the modes first.
+// The choice is a grid of the games' tiles, the modes first. A game the room never picks, as the
+// night's awards, starts at the host's press with the room's own action, and the room may keep it
+// locked until the night has played enough: its registry line says both, and the choice reads them.
 import {
 	selectGame,
 	type Action,
+	type RoomSession,
+	type SelectableGameId,
 	type SelectedGame,
-	type SelectGameErrorCode,
 } from '@partydita/protocol';
 import type { ListedGame } from './registry';
 import { createStore } from './store';
 import type { Readable } from '@partydita/game-kit';
 
-/** The game the room picked, if it's one of `games` and can be played here. */
+/**
+ * The game the room picked, if it's one of `games`, can be played here and is picked at all: one the
+ * room starts on its own has no lobby to show.
+ */
 export function pickAmong(
 	games: readonly ListedGame[],
 	selected: SelectedGame | null,
 ): ListedGame | undefined {
-	return games.find((game) => game.id === selected?.id && game.entry.available);
+	return games.find(
+		(game) => game.id === selected?.id && game.entry.available && game.entry.opens === undefined,
+	);
 }
 
 /** `games` as the choice's tiles go: the modes first, as banners over the rest, then the others. */
@@ -51,10 +59,56 @@ export function choiceShows(
 		: { kind: 'lobby', game: picked };
 }
 
-/** The room's action that picks `game` at its defaults, which its own lobby then sets. */
-export function pickGame(game: ListedGame): Action<SelectGameErrorCode> | null {
-	// The awards aren't picked: the host starts them.
-	return game.id === 'awards' ? null : selectGame(game.id);
+/**
+ * What the host's press on `game`'s tile asks the room: the room's own action, which starts it at
+ * once, for a game it never picks, or the pick of it at its defaults, which its own lobby then sets.
+ */
+export function pickGame(game: ListedGame): Action<string> {
+	const { opens } = game.entry;
+	// A game the host can't pick is one the room starts on its own, whose registry line says how.
+	return opens ? opens.action() : selectGame(game.id as SelectableGameId);
+}
+
+/** What a tile says in place of its card's line, in the table's words. */
+export type TileSays =
+	/** A game that can't be played here yet. */
+	| { readonly kind: 'soon' }
+	/** A game the room keeps locked until the night has played `left` more games. */
+	| { readonly kind: 'night'; readonly left: number }
+	/** The same, open: to the host, the games the night played. */
+	| { readonly kind: 'played'; readonly count: number }
+	/** The same, open: to everyone else, who opens it, by name. */
+	| { readonly kind: 'opener'; readonly name: string };
+
+export interface TileReader {
+	/** The player hosts the room: theirs is the press. */
+	readonly hosting: boolean;
+	/** The host's name, or undefined while the room has none. */
+	readonly host: string | undefined;
+}
+
+/**
+ * What `game`'s tile says in place of its card's line, or null for its line. The night is the room's
+ * view's (`session`): its numbers are counted here, never copied, and the room refuses a start it
+ * finds early all the same.
+ */
+export function tileSays(
+	game: ListedGame,
+	session: RoomSession,
+	{ hosting, host }: TileReader,
+): TileSays | null {
+	if (!game.entry.available) return { kind: 'soon' };
+	if (game.entry.opens?.waitsForNight !== true) return null;
+	const left = session.awardsFrom - session.played;
+	if (left > 0) return { kind: 'night', left };
+	return hosting || host === undefined
+		? { kind: 'played', count: session.played }
+		: { kind: 'opener', name: host };
+}
+
+/** Whether a tile that says `says` is locked: it can't be pressed, and says why. */
+export function locks(says: TileSays | null): boolean {
+	return says?.kind === 'soon' || says?.kind === 'night';
 }
 
 /** The host going back to the choice to change the pick, which takes Back while it is open. */
