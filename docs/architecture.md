@@ -454,7 +454,7 @@ The client follows the player's stay in a room (§ 3.6) from its start, whether 
 
 At a table (§ 3.4), its panel takes the screen under the strip, or the table centered on a wide screen (§ 3.2), or all of a narrow screen with no strip, and the 2D plaza's table buttons open the same one. It names the table after the family of games it hosts (`tables.ts`), as the plaza's "Sit at" and the 2D plaza do: Words (the `tutti` table), Trivia, 21 and the Impostor (`decisions.md`, 2026-11-08). It has the way back to the plaza and, while the plaza draws, the switch that hides it. Before a game:
 
-- **A table with games this app has** launches them from there (§ 3.2, `GameLobby.svelte`), which the registry alone says (`gamesAt`): with one, its lobby, the game's own, the Impostor's as § 3.9 tells, or that it's locked; with several, the host's pick among them, and the pick's lobby (§ 3.2), in 3D and in the 2D plaza alike.
+- **A table with games this app has** launches them from there (§ 3.2, `GameLobby.svelte`), which the registry alone says (`gamesAt`): with one, its lobby, the game's own, the Impostor's as § 3.9 tells and Hidden Word's as § 3.12 does, or that it's locked; with several, the host's pick among them, and the pick's lobby (§ 3.2), in 3D and in the 2D plaza alike.
 - **The other tables** say their games are coming soon.
 - **While a game runs,** a game this app has takes the panel's place with its own screen (§ 3.2), and for any other the panel says the game would appear there.
 
@@ -525,6 +525,20 @@ The games' sound effects play through the page's sound (`createPageSound`), whic
 - **The volume** (`volume.ts`): off, very low, low, medium or high, each a gain from 0 to 1. Off is the mute: one control, as in the production client. Low, 0.35, is the default, the production client's, quiet since the group usually talks on a call. The device remembers it (`Platform.storage`, key `volume`), and any other value found there counts as the default.
 - **The sound menu** (`SoundMenu.svelte`), from the speaker on the game's screen, which shows crossed out while the sound is off. It's on the game's screen alone, where the sounds play. Its levels are radio buttons, as the graphics menu's, which a finger, a mouse, the keyboard (Tab, the arrows, Space, Escape) and a controller (the d-pad, A, B) all pick from. It covers the screen as the graphics menu does, opens on the current level, and gives the focus back to the speaker.
   - On a phone narrower than 390 px, the speaker takes the game screen's actions to a second line, 52 px more under the strip, in English and Spanish alike [M: headless Chromium, at 320, 360, 375 and 390 px].
+
+### 3.12 Hidden Word's screens (`games/hidden_word`)
+
+Hidden Word is a game module (§ 3.2), launched from the Words table with its family (§ 3.8): the server runs it, and its lobby and its screen show the server's views and send the player's intents, as the production client's do (`decisions.md`, 2026-11-08), built on game-kit's pieces in its look. The production client's earlier rules, everyone at once, which no new game uses, aren't drawn: a view of them says that part doesn't show in this version.
+
+- **Its lobby** (`lobby/`), as the Impostor's (§ 3.9): who's in the room, the game's card with its line and its rules behind a "?", and "Start" at the foot.
+  - **The host** picks the pace (quick, normal and long, each about `HIDDEN_WORD_PRESET_MINUTES` long), which picks Hidden Word too, and the language of the games' words. The advanced options, closed until opened, are the production client's: the words in a game, and the time per turn, automatic or a number of seconds the contract offers.
+  - **A pace sets every option the lobby offers** (`options.ts`, `setPace`), over what the room holds, so the options the room holds alone say which pace they match, and "Custom" shows when they match none, with nothing kept on the device. Any other change goes out whole, as the Impostor's do.
+  - **Everyone else** reads the pace and the words' language, and who starts the game.
+- **What it draws from** (`screen.ts`): each snapshot's phase and public view, read with the game's own reader (§ 3.3), and nothing else: the game has nothing private.
+- **Its frame and header** (§ 3.2), as the production client's: during the turns, the portrait of whoever plays and "{name}'s turn", or on the player's own turn "Your turn!" in a yellow chip that beats each time the turn comes back to them; otherwise the phase's title. Beside it, the word's number, and under it, the player's points as the game words them ("12 pts"), which open everyone's, the timer and the rules. The host ends the game from the header, asked first. The phase comes in again as the phase or the word changes, never on each turn.
+- **Who plays when** (`turnOrder.ts`, `parts/TurnOrder.svelte`), under the header during the turns of a word of more than one: the word's order without who left the table, the turn's seat bigger, ringed and beating, the player's own named "you", and a mark under who comes next as the view says (`next`), never worked out here. Seats narrow with no arrows where they don't fit, and where even that doesn't, the row scrolls to keep the turn's seat in its middle.
+- **The phases:** the turns and the word's result start with the word's category, its icon and its name, as the production client draws them over the board.
+- **Its weight:** a chunk of its own, about 6 KB brotli and 0.7 KB of style, its lobby included, with game-kit's pieces, which it shares with the Impostor, 22.9 KB and 4.7 KB of style more where they haven't loaded yet. Only its name loads with the entry [M: `npm run check:size`].
 
 ## 4. Loading
 
