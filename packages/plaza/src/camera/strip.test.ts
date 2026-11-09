@@ -1,10 +1,12 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, NAME_HEIGHT } from '../avatars/body';
-import { BAND_NAME_SIZE, nameTall } from '../labels';
+import type { Seat } from '../avatars/crowd';
+import { BAND_NAME_SIZE, NAME_SIZE, nameTall } from '../labels';
 import { stackNames } from '../nameStack';
 import { applyShot, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
+import { framedRun, framedSeats } from './framing';
 import {
 	BAND_HIGH,
 	BAND_LOW,
@@ -15,6 +17,7 @@ import {
 	seatsFromLeft,
 	spaceBeside,
 	STRIP_ASPECT,
+	stripView,
 	TALL_MARGIN,
 } from './strip';
 
@@ -341,6 +344,241 @@ describe('bandView', () => {
 				expect(wide(shot.fov, aspect)).toBeLessThanOrEqual(
 					wide(table.strip.fov, STRIP_ASPECT) + 1e-9,
 				);
+			}
+		},
+	);
+});
+
+/**
+ * The seats `table`'s views frame for a party of `count`, seated from its middle out as seats fill:
+ * theirs, and its two middle ones.
+ */
+function party(table: Table, count: number): Seat[] {
+	const held = new Set(table.seats.slice(0, count));
+	return framedSeats(
+		table,
+		framedRun(table, (seat) => held.has(seat)),
+	);
+}
+
+/**
+ * How many pixels a metre across takes on a canvas `width` by `height` framed by `shot`, at the
+ * seat in the middle of `table`'s row: the row curves toward the camera, and there those seated
+ * show smallest.
+ */
+function pxPerMetre(table: Table, shot: Shot, width: number, height: number): number {
+	const seat = table.seats[0];
+	if (!seat) throw new Error('no seat');
+	const across = acrossOf(table);
+	const at = (side: number): number =>
+		onScreen(shot, width / height, {
+			x: seat.x + (across.x * side) / 2,
+			y: 0.8,
+			z: seat.z + (across.z * side) / 2,
+		}).x;
+	return ((at(1) - at(-1)) / 2) * width;
+}
+
+/**
+ * The widths of the names of a room of twelve as the page sets them, in CSS pixels, in the order
+ * they take the seats: Ana, the player, Caro, Dani, Eli, Valentina, Federico, Gabriela, Hugo, Inés,
+ * Juan Pablo and Karina. The player's own doesn't show.
+ */
+const NAMES = [37, 0, 41, 41, 28, 69, 64, 63, 47, 38, 78, 51];
+
+/**
+ * Strips along the top of a screen, in CSS pixels: 30% of its height, on phones in portrait, and
+ * turned sideways, the shortest, a tablet turned sideways, and the strip's own shape.
+ */
+const STRIPS = [
+	[390, 253],
+	[360, 192],
+	[844, 117],
+	[932, 129],
+	[1024, 230],
+	[1440, 400],
+] as const;
+
+describe('the views of a party at the table', () => {
+	it.each(TABLES)('frames every seat of $id as its own views do', (table) => {
+		const all = party(table, table.seats.length);
+		expect(all).toHaveLength(table.seats.length);
+		for (const aspect of [390 / 253, 844 / 117, STRIP_ASPECT, 2.7, 7.24, 1.6, 0.5]) {
+			expect(stripView(table, all)(aspect)).toEqual(stripView(table)(aspect));
+			expect(bandView(table, all)(aspect)).toEqual(bandView(table)(aspect));
+			expect(besideView(table, () => 0.3, all)(aspect)).toEqual(
+				besideView(table, () => 0.3)(aspect),
+			);
+		}
+	});
+
+	it.each(TABLES)('shows a party of four or six at $id as big as a table of six did', (table) => {
+		const space = spaceBeside(1440, 840);
+		for (const count of [4, 6]) {
+			const seats = party(table, count);
+			const px = (shot: Shot, width: number, height: number) =>
+				pxPerMetre(table, shot, width, height);
+			// The strip on a phone in portrait, and turned sideways; the band on a phone in portrait;
+			// and beside a game at 1440×900, in its 300 px: where a table of six showed them at 41,
+			// 44, 41 and 58 px a metre.
+			expect(px(stripView(table, seats)(390 / 253), 390, 253), `${count}`).toBeGreaterThan(41);
+			expect(px(stripView(table, seats)(844 / 117), 844, 117), `${count}`).toBeGreaterThan(44);
+			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(41);
+			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across:
+			// 300 px show them at 55, where six round a table were 1 m narrower. Even with no room
+			// for their arms, the space would show them at 58 at most.
+			expect(
+				px(besideView(table, () => space, seats)(1440 / 900), 1440, 900),
+				`${count}`,
+			).toBeGreaterThan(count === 4 ? 58 : 54);
+		}
+	});
+
+	it.each(TABLES)(
+		'frames every party at $id whole on the strip, the names over them whole, none covering another',
+		(table) => {
+			const across = acrossOf(table);
+			for (let count = 1; count <= table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height] of STRIPS) {
+					const aspect = width / height;
+					const shot = stripView(table, seats)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
+					for (const seat of seats) {
+						// Their faces from under their mouths, and the foot of the name over them.
+						const face = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.3, z: seat.z });
+						const name = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						expect(face.y, at).toBeGreaterThan(-1);
+						expect(name.y, at).toBeLessThan(1);
+						for (const side of [-1, 1]) {
+							const reach = BODY_RADIUS + 0.15;
+							const edge = onScreen(shot, aspect, {
+								x: seat.x + across.x * side * reach,
+								y: seat.height + 0.6,
+								z: seat.z + across.z * side * reach,
+							});
+							expect(Math.abs(edge.x), at).toBeLessThan(1);
+						}
+					}
+					const tags = table.seats.slice(0, count).flatMap((seat, key) => {
+						const named = NAMES[key % NAMES.length] ?? 0;
+						if (named === 0) return [];
+						const { x, y } = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+					});
+					const placed = stackNames(tags, {
+						left: 0,
+						right: width,
+						top: 0,
+						height: nameTall(NAME_SIZE),
+					});
+					for (const tag of tags) expect(placed.get(tag.key)?.width, at).toBe(tag.width);
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)(
+		'frames every party at $id on the band, their names whole, as big as the band lets them',
+		(table) => {
+			const across = acrossOf(table);
+			for (let count = 1; count < table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height] of BANDS) {
+					if (height < 100 || width < 270) continue;
+					const aspect = width / height;
+					const shot = bandView(table, seats)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
+					const room = -shot.shift[1];
+					const reach = Math.max(
+						...seats.flatMap((seat) => [
+							...[BAND_LOW, BAND_HIGH].map(
+								(y) =>
+									Math.abs(
+										onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y + room,
+									) /
+									(1 - room),
+							),
+							...[-1, 1].map((side) =>
+								Math.abs(
+									onScreen(shot, aspect, {
+										x: seat.x + across.x * side * TALL_MARGIN,
+										y: shot.target.y,
+										z: seat.z + across.z * side * TALL_MARGIN,
+									}).x,
+								),
+							),
+						]),
+					);
+					expect(reach, at).toBeCloseTo(1, 6);
+					const tags = table.seats.slice(0, count).flatMap((seat, key) => {
+						if (key === 1) return [];
+						const { x, y } = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						const named = ROOM_NAMES[key % ROOM_NAMES.length] ?? LONG_NAME;
+						return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+					});
+					const placed = stackNames(tags, {
+						left: 0,
+						right: width,
+						top: 0,
+						height: nameTall(BAND_NAME_SIZE),
+					});
+					for (const tag of tags) expect(placed.get(tag.key)?.width, at).toBe(tag.width);
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)(
+		'frames every party at $id whole beside a game, centered in the space left of its column',
+		(table) => {
+			const across = acrossOf(table);
+			for (let count = 1; count < table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height, column] of SCREENS) {
+					const aspect = width / height;
+					const space = spaceBeside(width, column);
+					const shot = besideView(table, () => space, seats)(aspect);
+					const at = `${count} seated, ${width}×${height}, ${column}`;
+					const right = 2 * space - 1;
+					const xs: number[] = [];
+					for (const seat of seats) {
+						const feet = onScreen(shot, aspect, { x: seat.x, y: seat.height, z: seat.z });
+						const name = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						expect(feet.y, at).toBeGreaterThan(-0.9);
+						expect(name.y, at).toBeLessThan(0.85);
+						xs.push(onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x);
+						for (const side of [-1, 1]) {
+							const edge = onScreen(shot, aspect, {
+								x: seat.x + across.x * side * (BODY_RADIUS + 0.15),
+								y: seat.height + 0.5,
+								z: seat.z + across.z * side * (BODY_RADIUS + 0.15),
+							});
+							expect(edge.x, at).toBeGreaterThan(-1);
+							expect(edge.x, at).toBeLessThan(right);
+						}
+					}
+					const inSpace = (x: number): number => (x + 1) / (2 * space);
+					const left = inSpace(Math.min(...xs));
+					const rightmost = inSpace(Math.max(...xs));
+					expect(Math.abs(left - (1 - rightmost)), at).toBeLessThan(0.08);
+				}
 			}
 		},
 	);
