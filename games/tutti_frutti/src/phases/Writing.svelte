@@ -20,6 +20,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { bastaOf, filledOf, nextEmpty } from '../fields';
+	import { leaveOnBack } from '../leaveOnBack';
 	import Answer from '../parts/Answer.svelte';
 	import BastaBar from '../parts/BastaBar.svelte';
 	import Closing from '../parts/Closing.svelte';
@@ -109,22 +110,10 @@
 		else inputs[next]?.focus();
 	};
 
-	// Back while a field has the focus leaves the field, and only the next Back the table.
-	let releaseBack: (() => void) | undefined;
 	const leaveField = (): void => {
 		const focused = list?.ownerDocument.activeElement;
 		if (focused instanceof HTMLElement && list?.contains(focused)) focused.blur();
 	};
-	const onfocusin = (): void => {
-		releaseBack ??= play.claimBack(leaveField);
-	};
-	const onfocusout = (event: FocusEvent): void => {
-		sheet.leave();
-		if (event.relatedTarget instanceof Node && list?.contains(event.relatedTarget)) return;
-		releaseBack?.();
-		releaseBack = undefined;
-	};
-	$effect(() => () => releaseBack?.());
 
 	// The banner over the locked sheet comes into sight wherever the sheet was scrolled to.
 	const show = (node: HTMLElement): void => node.scrollIntoView({ block: 'nearest' });
@@ -183,7 +172,12 @@
 			/>
 		</div>
 	{/if}
-	<ol class="sheet" bind:this={list} {onfocusin} {onfocusout}>
+	<ol
+		class="sheet"
+		bind:this={list}
+		onfocusout={() => sheet.leave()}
+		{@attach leaveOnBack(play.claimBack)}
+	>
 		{#each view.categories as category, at (category.id)}
 			<li>
 				<Answer

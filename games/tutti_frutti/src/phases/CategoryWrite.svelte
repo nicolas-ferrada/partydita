@@ -16,6 +16,7 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
 	import { doneOf, progressOf, refilled } from '../categoryWrite';
+	import { leaveOnBack } from '../leaveOnBack';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -78,25 +79,6 @@
 		sent = text;
 		play.send('category', tuttiFruttiWriteCategory(name));
 	};
-
-	// While the field has the focus, B or Escape leaves it, rather than the game.
-	const leaveOnBack = (field: HTMLElement): (() => void) => {
-		let release: (() => void) | undefined;
-		const claim = (): void => {
-			release ??= play.claimBack(() => input?.blur());
-		};
-		const free = (): void => {
-			release?.();
-			release = undefined;
-		};
-		field.addEventListener('focusin', claim);
-		field.addEventListener('focusout', free);
-		return () => {
-			field.removeEventListener('focusin', claim);
-			field.removeEventListener('focusout', free);
-			free();
-		};
-	};
 </script>
 
 <div class="phase">
@@ -110,7 +92,7 @@
 		<label class="help" for="{id}-category">{play.t('category.help')}</label>
 		<div class="entry" {@attach followKeyboard}>
 			<div class="row">
-				<div class="field" {@attach leaveOnBack}>
+				<div class="field" {@attach leaveOnBack(play.claimBack)}>
 					<TextField
 						id="{id}-category"
 						bind:value={text}
