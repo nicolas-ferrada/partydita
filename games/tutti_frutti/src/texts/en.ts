@@ -25,8 +25,27 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you’ll play from the next round',
 
+	// The writing: the round's letter as it opens, each category's field, and STOP!'s bar.
+	'writing.letterIs': 'The letter is',
+	'writing.hint': '{letter}…',
+	'writing.wrong': 'Doesn’t start with {letter}',
+	'writing.article': 'Only the article starts with {letter}: it goes to a vote',
+	'writing.filled': '{filled}/{total}',
+	'writing.basta': 'STOP!',
+	'writing.leftOne': '1 to go',
+	'writing.leftMany': '{count} to go',
+	'writing.off': 'No STOP: the clock ends the round',
+	// As the writing closes: who called STOP!, or the time, and how the last save went.
+	'closing.bastaBy': 'STOP! Called by {name}',
+	'closing.timeUp': 'Time’s up!',
+	'closing.sending': 'Sending your answers…',
+	'closing.sent': 'Answers sent',
+	'closing.late': 'Your last changes didn’t make it in time',
+	'closing.unsure': 'Your answers may not have gone through',
+
 	// Why the room didn't take one of the game's actions, by its code.
 	'refused.notInGame': 'You don’t have a seat in this game.',
+	'refused.wrongPhase': 'That can’t be done now.',
 	'refused.watching': 'You’re watching this round.',
 	'refused.notHost': 'Only the host can do that.',
 	'refused.noGame': 'The game is over.',
@@ -35,6 +54,10 @@ export const en = {
 	'refused.badCategory': 'Write a category of {min} to {max} characters, no links.',
 	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
 	'refused.unexpected': 'Something went wrong.',
+	'refused.bastaIncomplete': 'Some categories are still missing or don’t start with the letter.',
+	'refused.bastaOff': 'Nobody can call STOP! in this game.',
+	'refused.tooEarly': 'Wait for the letter first.',
+	'refused.answerTooLong': 'One of your answers is too long.',
 
 	// Before round 1, each player writes a category, and one of them is drawn.
 	'category.help':
@@ -46,6 +69,46 @@ export const en = {
 	'category.progress': 'Done: {done} of {total}',
 	'draw.help': 'One of your categories is played.',
 	'draw.played': 'Playing “{name}”',
+
+	// The review, one category at a time: its place among those voted, a card per answer with what
+	// it's worth, who wrote it and who objects, and the answers that weren't voted.
+	'review.progress': '{position}/{count}',
+	'review.tap': 'Tap an answer if you think it doesn’t count',
+	'review.worth': '+{points}',
+	'review.rejected': 'Rejected',
+	'review.article': 'Starts with {letter} only because of «{article}»',
+	'review.yourAnswer': 'Your answer',
+	'review.objections': 'Objections: {names}',
+	'review.toReject': '{against} of {need} to reject',
+	'review.label': '{text}, by {authors}. {status}',
+	'review.objecting': 'You objected to this answer',
+	'review.notObjecting': 'Tap to object',
+	'review.wrongLetter': 'Don’t start with {letter}: {answers}',
+	'review.blocked': 'Rejected for words that aren’t allowed: {names}',
+	'review.empty': 'No answer: {names}',
+	// Done with the category under review, or with the round's result: people only.
+	ready: 'Ready · {ready}/{total} ready',
+
+	// The round's result: how the writing closed, the STOP! penalty, the answers nobody else gave,
+	// the player's own round, with a word not allowed hidden and no answer as a dash, and Ready. Its
+	// moment says who won the round, over how the writing closed.
+	'result.basta': '{name} called STOP!',
+	'result.time': 'Time ran out',
+	'result.won': '{name} won the round',
+	'result.penalty': 'Half or more of {name}’s answers were rejected: 0 points this round',
+	'result.highlight': 'Only {name} answered {category}: {text}',
+	'result.yours': 'Your round',
+	'result.blocked': '•••',
+	'result.none': '—',
+	// The game's end: who won, how a tie broke, and who wrote each category, now told.
+	'over.wins': '{names} wins!',
+	'over.win': '{names} win!',
+	'over.tiebreakUnique': 'Tiebreak: more unique answers',
+	'over.tiebreakShared': 'Shared victory',
+	'over.categoriesBy': 'Who wrote each category',
+	'over.writtenBy': '{category} · {name}',
+	// Names in a sentence: "Ana, Beto and Caro".
+	and: 'and',
 
 	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.
 	'lobby.gamer': 'Gamer categories',

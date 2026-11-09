@@ -11,6 +11,7 @@ import {
 	type KitTranslate,
 } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type TuttiFruttiPhase } from '@partydita/protocol';
+import type { Play } from './play';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -113,6 +114,21 @@ const review = [
 	},
 ];
 
+/**
+ * While "Color" is under review, each of its groups says where it stands now, with everyone here:
+ * three may object to each, so two void it.
+ */
+const reviewing = [
+	review[0],
+	{
+		...review[1],
+		groups: [
+			{ ...review[1]?.groups[0], worth: 10, against: 1, need: 2, voided: false },
+			{ ...review[1]?.groups[1], worth: 10, against: 0, need: 2, voided: false },
+		],
+	},
+];
+
 const result = {
 	round: 2,
 	letter: 'M',
@@ -148,7 +164,7 @@ export const VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
 		...writing,
 		bastaBy: BETO,
 		closedBy: 'basta',
-		review,
+		review: reviewing,
 		reviewIndex: 1,
 		ready: [ANA],
 	},
@@ -292,5 +308,25 @@ export function contextOf(
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
 		memory: FORGETFUL,
+	};
+}
+
+/** What the screen hands its parts, for a part drawn alone: nothing it asks goes anywhere. */
+export function playOf(t: GameTranslate<typeof en>): Play {
+	return {
+		t,
+		kit,
+		clock: { now: () => INPUT_OPENS_AT + 20_000 },
+		timers: { setTimeout: () => 0, clearTimeout() {} },
+		you: BETO,
+		seatOf: (id) => SEATS.find((seat) => seat.id === id),
+		nameOf: (id) => SEATS.find((seat) => seat.id === id)?.name ?? id,
+		labelOf: (id) => id,
+		points: (count) => t('points', { count }),
+		send() {},
+		act: () => new Promise(() => {}),
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		pinFoot: () => () => {},
 	};
 }

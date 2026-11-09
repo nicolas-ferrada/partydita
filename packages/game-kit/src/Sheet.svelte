@@ -82,7 +82,7 @@
 		color: #fff;
 		text-align: start;
 		outline: none;
-		animation: rise 250ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+		animation: rise 250ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
 	}
 
 	@keyframes rise {

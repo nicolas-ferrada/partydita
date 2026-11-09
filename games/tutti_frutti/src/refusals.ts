@@ -9,6 +9,7 @@ export type RefusalText = Extract<keyof typeof en, `refused.${string}`>;
 
 const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	not_in_game: 'refused.notInGame',
+	wrong_phase: 'refused.wrongPhase',
 	spectator: 'refused.watching',
 	not_host: 'refused.notHost',
 	no_game: 'refused.noGame',
@@ -16,6 +17,10 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	too_late: 'refused.tooLate',
 	bad_category: 'refused.badCategory',
 	blocked_word: 'refused.blockedWord',
+	basta_incomplete: 'refused.bastaIncomplete',
+	basta_disabled: 'refused.bastaOff',
+	too_early: 'refused.tooEarly',
+	answer_too_long: 'refused.answerTooLong',
 };
 
 /** The text of a refusal's code. Any code but these, as one this app doesn't know, is unexpected. */

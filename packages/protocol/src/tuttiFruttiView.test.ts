@@ -62,6 +62,20 @@ const closing = {
 	closedBy: 'basta',
 };
 
+/** A group of a category not resolved yet. */
+const open = (id: number, text: string, authors: string[], objectors: string[] = []) => ({
+	id,
+	text,
+	authors,
+	flag: null,
+	objectors,
+	valid: null,
+	points: null,
+});
+
+/** Where a group of the category under review stands, everyone here: 2 objections void it. */
+const live = (against: number) => ({ worth: 10, against, need: 2, voided: false });
+
 const review = [
 	{
 		id: 'animal',
@@ -96,18 +110,11 @@ const review = [
 	{
 		id: 'country',
 		name: 'Country',
+		// Under review: each group says where it stands now, with who is here.
 		groups: [
-			{ id: 0, text: 'Mali', authors: [b], flag: null, objectors: [], valid: null, points: null },
-			{ id: 1, text: 'Mexico', authors: [a], flag: null, objectors: [], valid: null, points: null },
-			{
-				id: 2,
-				text: 'Mordor',
-				authors: [c],
-				flag: null,
-				objectors: [b],
-				valid: null,
-				points: null,
-			},
+			{ ...open(0, 'Mali', [b]), ...live(0) },
+			{ ...open(1, 'Mexico', [a]), ...live(0) },
+			{ ...open(2, 'Mordor', [c], [b]), ...live(1) },
 		],
 		wrongLetter: [],
 		blocked: [],
@@ -199,6 +206,12 @@ const odd = {
 /** Reviewing one category alone. */
 const alone = (category: object) => ({ ...reviewing, review: [category], reviewIndex: 0 });
 
+/** `odd`, its group saying where it stands now as `live` says. */
+const at = (category: typeof odd, live: object) => ({
+	...category,
+	groups: [{ ...category.groups[0], ...live }],
+});
+
 const result = {
 	round: 2,
 	letter: 'M',
@@ -214,9 +227,14 @@ const result = {
 	highlights: [{ playerId: a, categoryId: 'color', text: 'Magenta', points: 20 }],
 };
 
+// Resolved, a group no longer says where it stands now.
 const resolved = review.map((category) => ({
 	...category,
-	groups: category.groups.map((group) => ({ ...group, valid: true, points: 10 })),
+	groups: category.groups.map(({ id, text, authors, flag, objectors }) => ({
+		...{ id, text, authors, flag, objectors },
+		valid: true,
+		points: 10,
+	})),
 	resolved: true,
 }));
 
@@ -301,6 +319,9 @@ const PHASES: { readonly [Phase in TuttiFruttiPhase]: { good: object[]; offShape
 			{ ...reviewing, review: [...review, odd], reviewIndex: 4 },
 			{ ...writing, closedBy: 'timeout', review, reviewIndex: 0 },
 			alone(odd),
+			alone(at(odd, { worth: 20, against: 1, need: 1, voided: true })),
+			// Nobody who may object to it is here, so nothing voids it.
+			alone(at(odd, { worth: 20, against: 0, need: null, voided: false })),
 		],
 		offShape: [
 			{ ...reviewing, review: null },
@@ -310,6 +331,10 @@ const PHASES: { readonly [Phase in TuttiFruttiPhase]: { good: object[]; offShape
 			alone({ ...odd, groups: [{ ...odd.groups[0], flag: 'typo' }] }),
 			alone({ ...odd, groups: [{ ...odd.groups[0], valid: 'yes' }] }),
 			alone({ ...odd, groups: [{ ...odd.groups[0], points: undefined }] }),
+			alone(at(odd, { worth: '10' })),
+			alone(at(odd, { against: null })),
+			alone(at(odd, { need: 'two' })),
+			alone(at(odd, { voided: 'no' })),
 			alone({ ...odd, wrongLetter: [{ playerId: c }] }),
 			alone({ ...odd, blocked: null }),
 			alone({ ...odd, votable: undefined }),
@@ -420,6 +445,33 @@ describe('readTuttiFruttiGame', () => {
 		});
 		if (group?.phase !== 'review') throw new Error('a review should read as one');
 		expect(group.view.review[0]?.groups[0]).toEqual(odd.groups[0]);
+	});
+
+	it('reads where each group under review stands now as the server sends it', () => {
+		const game = readTuttiFruttiGame({ phase: 'review', view: reviewing });
+		if (game?.phase !== 'review') throw new Error('a review should read as one');
+		expect(
+			game.view.review[1]?.groups.map(({ worth, against, need, voided }) => [
+				worth,
+				against,
+				need,
+				voided,
+			]),
+		).toEqual([
+			[10, 0, 2, false],
+			[10, 0, 2, false],
+			[10, 1, 2, false],
+		]);
+		// A group of another category doesn't say it: its fields stay missing.
+		for (const group of game.view.review[0]?.groups ?? []) {
+			expect(['worth', 'against', 'need', 'voided'].filter((key) => key in group)).toEqual([]);
+		}
+		const nobody = readTuttiFruttiGame({
+			phase: 'review',
+			view: alone(at(odd, { worth: 20, against: 0, need: null, voided: false })),
+		});
+		if (nobody?.phase !== 'review') throw new Error('a review should read as one');
+		expect(nobody.view.review[0]?.groups[0]?.need).toBeNull();
 	});
 
 	it('reads a view of an earlier version of the game as one this app doesn’t draw', () => {

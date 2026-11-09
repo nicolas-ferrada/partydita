@@ -70,6 +70,16 @@ export interface TuttiFruttiGroup {
 	readonly valid: boolean | null;
 	/** What each of its authors scores, once its category is resolved. */
 	readonly points: number | null;
+	// Where it stands now, with who is here, only on the category under review, and absent anywhere
+	// else. The server counts them again as who is here changes; its step's close decides.
+	/** What each of its authors scores if it stands. */
+	readonly worth?: number;
+	/** The objections that count now. */
+	readonly against?: number;
+	/** How many objections void it now, or null when nobody who may object is here. */
+	readonly need?: number | null;
+	/** Whether it's voided as things stand. */
+	readonly voided?: boolean;
 }
 
 /** An answer that doesn't start with the letter: it scores nothing, and isn't voted. */
@@ -244,6 +254,10 @@ const group: Reader<TuttiFruttiGroup> = object((group) => ({
 	objectors: group.required('objectors', ids),
 	valid: group.required('valid', nullable(flag)),
 	points: group.required('points', nullable(number)),
+	...group.optional('worth', number),
+	...group.optional('against', number),
+	...group.optional('need', nullable(number)),
+	...group.optional('voided', flag),
 }));
 
 const wrongLetter: Reader<TuttiFruttiWrongLetter> = object((answer) => ({

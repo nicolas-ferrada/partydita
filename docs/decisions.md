@@ -208,6 +208,34 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Keeping the strip and compacting the game:** each game's screen would part from the production client's on phones, against "The games play as they do in the production client", and at 360×640 no compaction leaves the game enough.
   - **The band with the buttons in their own row under it:** that row takes 60 px, and 112 where its words wrap on a phone 360 px wide, which would leave the band 77 px at most at 390×844, and nothing at 360×640.
 
+## 2026-11-09 · How Tutti Frutti's writing meets the production client [D]
+
+- **Decision:** the writing plays as the production client's: its letter alone as the round opens, the sheet, each answer's mark, the count, STOP!'s bar, the drafts' pause and the lock. Where it differs:
+  - **The answers and STOP! go without the step,** guarded by their round alone, so that the last save lands even as the phase moves to the close.
+  - **The keyboard and a controller reach STOP!:** Tab goes from the fields to it, Ctrl or Cmd with Enter presses it, and the fields show a ring where the focus is. The production client's Tab went round the fields, only Ctrl with Enter called STOP!, and its fields showed no ring.
+  - **With a field focused, B or Escape leaves the field first,** and only the next one the table, so that a player who only meant to stop typing stays at it.
+  - **The last save says when it may not have gone through,** with "Try again", where the production client said it was sent whatever happened but too late.
+  - **The marks follow the letter check as the API documents it,** an ñ written as an n and its tilde included, which the production client's own table of accents took for an n.
+  - **What the server has comes back only into the fields the player left empty and never typed in,** so that a field they emptied stays empty.
+  - **No Ñ key:** a player whose keyboard has none types it as the device lets them, as in the production client.
+- **Why:** the production client's sheet is what players know, and every action has to be within reach of the keyboard and a controller (`AGENTS.md`, rule 14). Nothing a player writes may be lost, and the screen has to say when it couldn't send.
+- **Rejected alternatives:**
+  - **The step on every save,** as on every other action: the save that crosses into the close would be refused as late, and has to be sent again.
+  - **Keeping the production client's Tab and Ctrl+Enter alone:** a controller would never reach STOP!.
+
+## 2026-11-09 · Typing where the keyboard leaves little, the screen makes room [D]
+
+- **Decision:** while the player types in a game where the visible part of the page is under 360 px, as on a phone turned sideways with its keyboard open, which leaves 150 to 250, the screen is cramped: the strip, or its band, the game's screen's buttons and the game's header step aside, and come back as the keyboard closes. In what the keyboard leaves, the field, what it answers and the button that sends it show: the Impostor's clue docks over the keyboard with "Your turn! Give a clue" beside it and "Send"; the players' categories dock theirs with "Done", what to write over them; and Tutti Frutti's sheet scrolls over STOP!'s bar, each field named by its category.
+  - **It's decided from the visible part's height alone,** never from the window, the device or the platform (`AGENTS.md`, rule 5), so that it holds where the browser covers the page with the keyboard and where the page itself shrinks.
+  - **Game-kit decides it, and the frame and the app each read it** from the focus and the visible part: a game wires nothing beyond its frame and its field's follow.
+  - **The header's timer and points go with it** while the keyboard is open.
+- **Why:** turned sideways, the keyboard takes about half the screen, and the strip, the buttons and the header took the rest: at 844×390, the band and Tutti Frutti's header reached 182 px, and a keyboard of 190 px starts at 200. The production client had the same flaw.
+- **Rejected alternatives:**
+  - **Keeping the band while typing,** as while a game needs the height (2026-11-08): with the header, it leaves Tutti Frutti's sheet nothing over STOP!'s bar. The band comes back as the keyboard closes.
+  - **Keeping the header, for its timer:** at 740×360, it would leave Tutti Frutti's sheet about 30 px over STOP!'s bar.
+  - **Taking Tutti Frutti's focused answer out of the sheet, onto STOP!'s bar over the keyboard:** with the header aside, the sheet scrolling in what's left already shows the field, its line and the bar.
+  - **The game asking the app, as it asks for the height:** each field would wire it through its game, where the focus and the visible part tell the app without.
+
 ## 2026-11-09 · Every table seats twelve, in two rows [D]
 
 - **Decision:** each of the plaza's four tables seats twelve, as many as a game seats, in two rows on the side the strip shows: the six nearest the table where they sat before, and six behind them, staggered between them, on benches of their own a little higher, so that their faces show over the heads before them. The strip's shapes frame both rows from the seats as before, and the strip along the top is framed tall enough for them on a phone turned sideways or a narrow window.

@@ -8,13 +8,17 @@
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
-	// turn where its place is short. A refusal shakes as it says why.
+	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
+	// turn it is and reacts as the word goes, and as a word's result comes, its moment moves in on
+	// whoever got it, or whose mistake popped the balloon, which the ranking waits for. Its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
 		Face,
+		followMoments,
 		Frame,
 		Header,
 		IconButton,
@@ -34,10 +38,13 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { tilesOf } from './board';
+	import { cueStrip } from './cues';
 	import { nextAsk, NOT_ASKING } from './heightAsk';
 	import { layoutOf } from './layout';
+	import { momentWords, wordMomentBetween } from './moment';
 	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
+	import Podium from './phases/Podium.svelte';
 	import Turn from './phases/Turn.svelte';
 	import WordResult from './phases/WordResult.svelte';
 	import type { Play } from './play';
@@ -45,6 +52,7 @@
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { createRisking } from './risking.svelte';
 	import { screenOf } from './screen';
+	import { hiddenWordSounds } from './sounds';
 	import type { en } from './texts/en';
 	import { turnOrderOf } from './turnOrder';
 
@@ -60,6 +68,17 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const order = $derived(turnOrderOf(game));
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
+
+	// As the room's news comes, and the turn's last seconds a few times a second.
+	const sounds = hiddenWordSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
+	});
 
 	const play: Play = {
 		t,
@@ -82,9 +101,23 @@
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},
 		claimBack: (onBack) => given.claimBack(onBack),
+		sound: sounds,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// While a word's moment plays over the screen, its result holds the ranking back, so that it
+	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
+	// so that the ranking never shows first. The player's points aren't held: they came with each
+	// move, before the word ended.
+	let held = $state(false);
+	const moments = followMoments(
+		wordMomentBetween,
+		given.strip,
+		(moment) => momentWords(t, play.nameOf, moment),
+		(on) => (held = on),
+	);
+	$effect.pre(() => moments(game, screen.deadline));
 
 	// The refusal the screen says on its step, which shakes as it shows, scrolled into sight where the
 	// phase is taller than the place, as a word of two lines on a short one.
@@ -204,7 +237,7 @@
 		covered={layer !== null}
 		foot={game?.phase === 'turn' ? keys : undefined}
 		side={layout.side}
-		short={layout.short && game?.phase === 'turn'}
+		short={layout.short}
 	>
 		{#snippet header()}
 			<Header
@@ -281,7 +314,16 @@
 				short={layout.short}
 			/>
 		{:else if game.phase === 'word_result'}
-			<WordResult view={game.view} />
+			<WordResult
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('ready')}
+				short={layout.short}
+				ranking={!held}
+			/>
+		{:else}
+			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<Shake trigger={refused}>
 			<div class="said" {@attach inSight}>
