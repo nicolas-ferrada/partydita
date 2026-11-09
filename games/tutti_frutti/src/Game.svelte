@@ -5,7 +5,10 @@
 	// in as it changes. The host ends the game from the header, asked first. While the room opens
 	// again, a banner says so and nothing goes out. A game that started while the player was in the
 	// room shows its line over its first phase. While the players write their answers, the phone's
-	// keyboard is followed, so that STOP!'s bar at the frame's foot sits above it.
+	// keyboard is followed, so that STOP!'s bar at the frame's foot sits above it. The strip over it
+	// stands out who calls STOP!, points the objectors at who they object to and reacts as the game
+	// goes, and as a round's result comes, its moment moves in on who won the round, which the ranking
+	// waits for. Its sounds play as the room's news comes, the draw's as it spins.
 	import {
 		ActionNote,
 		createAsks,
@@ -30,7 +33,9 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
+	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
+	import { followMoments, momentWords } from './moment';
 	import LetterBox from './parts/LetterBox.svelte';
 	import CategoryDraw from './phases/CategoryDraw.svelte';
 	import CategoryWrite from './phases/CategoryWrite.svelte';
@@ -41,7 +46,9 @@
 	import type { Play } from './play';
 	import { rankedOf } from './ranked';
 	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
+	import { gainedOf } from './result';
 	import { screenOf } from './screen';
+	import { tuttiFruttiSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -56,6 +63,19 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const heading = $derived(game && headerOf(game, screen.deadline));
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
+
+	// As the room's news comes, and the countdown's last seconds a few times a second, the writing's
+	// while the player's sheet still waits on them, as the writing tells.
+	const sounds = tuttiFruttiSounds(given.sound, given.clock);
+	let sheetWaits = false;
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen, sheetWaits), 250);
+		return () => window.clearInterval(timer);
+	});
 
 	const timers: Timers = {
 		setTimeout: (run, ms) => window.setTimeout(run, ms),
@@ -90,7 +110,9 @@
 			}),
 		points: (count) => t('points', { count }),
 		send(kind, action, options) {
-			if (screen.live) void asks.send(kind, action, screen.step, options);
+			if (!screen.live) return;
+			sounds.asked(kind);
+			void asks.send(kind, action, screen.step, options);
 		},
 		act: (action) => given.act(action),
 		claimBack: (onBack) => given.claimBack(onBack),
@@ -105,6 +127,17 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
+	// While the round's moment plays over the screen, its result holds the ranking back, so that it
+	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
+	// so that the ranking never shows first.
+	let held = $state(false);
+	const moments = followMoments(
+		given.strip,
+		(moment) => momentWords(t, play.nameOf, moment),
+		(on) => (held = on),
+	);
+	$effect.pre(() => moments(game, screen.deadline));
+
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
 	const startLine = $derived(room.current.started);
@@ -116,10 +149,15 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none.
-	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
-	);
+	// The player's total, as the server counts it: one who watches has none. While the round's moment
+	// plays, the total from before it, so that it counts up as the screen comes back.
+	const total = $derived.by(() => {
+		if (game === null || screen.watching) return null;
+		const now = game.view.scores[screen.you] ?? 0;
+		const gained =
+			game.phase === 'round_result' && held ? (gainedOf(game.view.result, screen.you) ?? 0) : 0;
+		return now - gained;
+	});
 
 	const sheet = $derived.by(() => {
 		if (game === null) return [];
@@ -248,7 +286,7 @@
 				{note}
 			/>
 		{:else if game.phase === 'category_draw'}
-			<CategoryDraw view={game.view} {screen} {play} />
+			<CategoryDraw view={game.view} {screen} {play} onstep={sounds.step} />
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
 			<Writing
 				view={game.view}
@@ -257,6 +295,7 @@
 				{play}
 				sending={waiting('basta')}
 				{note}
+				onwaiting={(waits) => (sheetWaits = waits)}
 			/>
 		{:else if game.phase === 'review'}
 			<Review
@@ -267,7 +306,7 @@
 				readying={waiting('ready')}
 			/>
 		{:else if game.phase === 'round_result'}
-			<RoundResult view={game.view} {screen} {play} sending={waiting('ready')} />
+			<RoundResult view={game.view} {screen} {play} board={!held} sending={waiting('ready')} />
 		{:else}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
