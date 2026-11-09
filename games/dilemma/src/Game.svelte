@@ -235,7 +235,7 @@
 				focus={halves}
 			/>
 		{:else if game.phase === 'reveal'}
-			<Reveal view={game.view} {play} {layout} />
+			<Reveal view={game.view} {play} watching={screen.watching} {layout} />
 		{:else if game.phase === 'game_over'}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}

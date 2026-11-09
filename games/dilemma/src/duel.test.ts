@@ -56,20 +56,18 @@ describe('a half’s words', () => {
 		expect(wordsSize({ ...compact, sideBySide: true, room: undefined })).toBeCloseTo(27.2);
 	});
 
-	it('are 20 px on a compact half at the reveal', () => {
-		const compact = { ...full, compact: true, revealed: true };
-		expect(wordsSize({ ...compact, sideBySide: false })).toBe(20);
-		expect(wordsSize({ ...compact, sideBySide: true, room: 60 })).toBe(20);
+	it('are 20 px on a compact half at the reveal, whatever its room', () => {
+		const revealed = { ...full, compact: true, revealed: true };
+		expect(wordsSize({ ...revealed, sideBySide: false })).toBe(20);
+		expect(wordsSize({ ...revealed, sideBySide: true, room: 60 })).toBe(20);
 	});
 });
 
 describe('what a screen reader says of a half', () => {
-	it('says its letter and its words, then what else stands', () => {
-		expect(halfLabel(kit, 0, 'Pizza forever')).toBe(
-			kit('kit.option', { letter: 'A', text: 'Pizza forever' }),
-		);
-		expect(halfLabel(kit, 1, 'Tacos forever', 'Your pick')).toBe(
-			`${kit('kit.option', { letter: 'B', text: 'Tacos forever' })}. Your pick`,
+	it('is its letter and its words, then what else stands', () => {
+		expect(halfLabel(kit, 0, 'Pizza forever')).toBe('kit.option A Pizza forever');
+		expect(halfLabel(kit, 1, 'Tacos forever', 'Your pick', '1 picked it')).toBe(
+			'kit.option B Tacos forever. Your pick. 1 picked it',
 		);
 	});
 });
