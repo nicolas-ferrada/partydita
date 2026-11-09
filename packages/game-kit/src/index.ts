@@ -86,6 +86,7 @@ export { lessMotion } from './motion';
 export { matchingPace, paceName, paceSummary, PACES, sameOption, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { namesList } from './names';
+export type { OtherGames, RoundGame } from './otherGames';
 export { PALETTE } from './palette';
 export { default as Panel } from './Panel.svelte';
 export { placeFocus, type PlaceFocus } from './placeFocus';
@@ -149,6 +150,7 @@ export type {
 	GameTranslation,
 	KitKey,
 	KitTranslate,
+	WheelLine,
 } from './texts';
 export { default as TextField } from './TextField.svelte';
 export { TILE_LETTERS, type TileLook } from './tile';
