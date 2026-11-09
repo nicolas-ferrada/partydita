@@ -55,7 +55,7 @@ function fakeFields() {
 /** The game's Back, as `Play.claimBack` takes it: the last claim's, until it's given up. */
 function fakeBack() {
 	const claims: (() => void)[] = [];
-	const claimBack = vi.fn((onBack: () => void, _claim?: BackClaim) => {
+	const claimBack = vi.fn<(onBack: () => void, claim?: BackClaim) => () => void>((onBack) => {
 		claims.push(onBack);
 		return () => {
 			const at = claims.lastIndexOf(onBack);
