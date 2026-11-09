@@ -205,7 +205,7 @@
 		covered={layer !== null}
 		foot={game?.phase === 'turn' ? keys : undefined}
 		side={layout.side}
-		short={layout.short && game?.phase === 'turn'}
+		short={layout.short}
 	>
 		{#snippet header()}
 			<Header
@@ -282,7 +282,13 @@
 				short={layout.short}
 			/>
 		{:else if game.phase === 'word_result'}
-			<WordResult view={game.view} {screen} {play} sending={waiting('ready')} />
+			<WordResult
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('ready')}
+				short={layout.short}
+			/>
 		{:else}
 			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}

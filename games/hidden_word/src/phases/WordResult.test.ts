@@ -16,6 +16,7 @@ import {
 	snapshotOf,
 	translatorOf,
 	VIEWS,
+	WORD,
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
@@ -74,6 +75,27 @@ describe('a word’s result', () => {
 
 	it('shows the word’s category', () => {
 		expect(draw(snapshotOf('word_result'))).toContain(`>${VIEWS.word_result.category.name}</span>`);
+	});
+
+	it('shows the whole word on its board, every letter as the view shows it, beating', () => {
+		const html = draw(snapshotOf('word_result'));
+		const tiles = [
+			...html.matchAll(/<span class="cell tile (hidden|shown|typed)[^"]*">([\s\S]*?)<\/span>/g),
+		];
+		expect(tiles.map(([, kind]) => kind)).toEqual(Array(9).fill('shown'));
+		expect(
+			tiles.map(([, , inside]) => (inside ?? '').replace(/<[^>]+>/g, '').trim()).join(''),
+		).toBe(WORD.replace(' ', ''));
+		expect(tiles.every(([, , inside]) => (inside ?? '').includes('class="pop'))).toBe(true);
+	});
+
+	it('draws the balloon’s burst where it popped, and no balloon otherwise', () => {
+		const popped = draw(snapshotOf('word_result', { view: ended('popped', null) }));
+		expect(popped.match(/<line class="ray/g)?.length).toBe(10);
+		for (const outcome of ['guessed', 'completed'] as const) {
+			const html = draw(snapshotOf('word_result', { view: ended(outcome, BETO) }));
+			expect(html, outcome).not.toContain('<svg class="balloon');
+		}
 	});
 
 	it('ranks everyone from where they stood before the word, with what it gave each, in pts', () => {
