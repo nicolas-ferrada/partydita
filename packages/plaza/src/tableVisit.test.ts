@@ -303,6 +303,30 @@ describe('createTableVisit', () => {
 		expect(director.shot(1280 / 800).shift[0]).toBeCloseTo(360 / 1280 - 1, 6);
 	});
 
+	it('frames the table in the space a game leaves as its width changes, with no move', () => {
+		let width = 1440;
+		const crowd = createCrowd({
+			members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+		visit.setShape({ kind: 'beside', column: 840 });
+		visit.sitAt('impostor');
+		for (let t = 0; t < 10; t += DT) director.step(DT);
+		const view = director.view;
+		expect(director.shot(1440 / 900).shift[0]).toBeCloseTo(300 / 1440 - 1, 6);
+		// The window resized wider, the game with it.
+		width = 1920;
+		visit.setShape({ kind: 'beside', column: 1152 });
+		expect(director.view).toBe(view);
+		expect(director.settled).toBe(true);
+		expect(director.shot(1920 / 1080).shift[0]).toBeCloseTo(384 / 1920 - 1, 6);
+	});
+
 	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
 		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
 		visit.sitAt('impostor');

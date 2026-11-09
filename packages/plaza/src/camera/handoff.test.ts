@@ -15,12 +15,13 @@ import { besideView, spaceBeside, stripView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 
-/** A game's column, as wide as game-kit's, centered over the screen. */
-const COLUMN = 560;
-
-/** The strip along the top, or the whole screen beside a game's column. */
-const shapeOf = (kind: StripShape['kind']): StripShape =>
-	kind === 'wide' ? { kind } : { kind, column: COLUMN };
+/**
+ * The strip along the top, or the whole screen beside a game `column` pixels wide, rim included, as
+ * the client centers it over a screen: about 60% of its width, leaving each side at least 300 px.
+ * The client's rule is its own; these are the widths it gives on these screens.
+ */
+const shapeOf = (kind: StripShape['kind'], column = 0): StripShape =>
+	kind === 'wide' ? { kind } : { kind, column };
 
 /** The plaza's host, in CSS pixels. */
 interface Size {
@@ -49,10 +50,10 @@ function layoutEase(t: number): number {
 // director moves from to a table's strip and back, while the host shrinks to the strip and grows
 // back.
 describe('the plaza view handed to the director', () => {
-	for (const [name, width, height, shape] of [
-		['a phone in portrait', 390, 844, 'wide'],
-		['a wide PC screen', 1440, 900, 'wide'],
-		['a wide PC screen with the game centered', 1440, 900, 'beside'],
+	for (const [name, width, height, shape, column] of [
+		['a phone in portrait', 390, 844, 'wide', 0],
+		['a wide PC screen', 1440, 900, 'wide', 0],
+		['a wide PC screen with the game centered', 1440, 900, 'beside', 840],
 	] as const) {
 		it(`moves to a table and back without a jump on ${name}, from where the follow camera looks`, () => {
 			const crowd = createCrowd({
@@ -72,7 +73,7 @@ describe('the plaza view handed to the director', () => {
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
 			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-			visit.setShape(shapeOf(shape));
+			visit.setShape(shapeOf(shape, column));
 			let time = 0;
 			const shots: Shot[] = [];
 			const run = (seconds: number, aspectAt: (t: number) => number = () => aspect): void => {
@@ -142,9 +143,10 @@ describe('the plaza view handed to the director', () => {
 // back.
 describe('the strip changing shape at a table', () => {
 	it.each([
-		['a 16:9 window', 1280, 720],
-		['a 16:10 window', 1440, 900],
-	] as const)('moves between the two strips without a jump on %s', (_, width, height) => {
+		['a 16:9 window', 1280, 720, 680],
+		['a 16:10 window', 1440, 900, 840],
+		['a big 16:9 window', 1920, 1080, 1152],
+	] as const)('moves between the two strips without a jump on %s', (_, width, height, column) => {
 		const crowd = createCrowd({
 			members: [
 				{ design: PLAYER, ...PLAYER_START, wanders: false, gait: { speed: 2.6, cadence: 13 } },
@@ -184,10 +186,10 @@ describe('the strip changing shape at a table', () => {
 		run(4);
 		expect(director.settled).toBe(true);
 		const start = frames.length;
-		visit.setShape(shapeOf('beside'));
+		visit.setShape(shapeOf('beside', column));
 		run(3, resizing(top, full));
 		expect(director.settled).toBe(true);
-		const space = spaceBeside(width, COLUMN);
+		const space = spaceBeside(width, column);
 		expect(frames.at(-1)?.shot).toEqual(besideView(table, () => space)(full.w / full.h));
 		visit.setShape(shapeOf('wide'));
 		run(3, resizing(full, top));

@@ -21,8 +21,6 @@ interface Size {
 	readonly h: number;
 }
 const TABLE = tableOf('impostor');
-/** A game's column, as wide as game-kit's, centered over the screen. */
-const COLUMN = 560;
 const GAIT = { speed: 2.6, cadence: 13 };
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
@@ -213,14 +211,16 @@ const gap = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y, a.z
 describe.each(TABLE.seats.map((_, place) => place))(
 	'the close-up on seat %i handed to the director, with the host growing and shrinking',
 	(place) => {
+		// With the game centered, it's as wide as the client gives it there, rim included.
 		it.each([
-			['a phone in portrait', 390, 844, 'wide'],
-			['a PC', 1440, 900, 'wide'],
-			['a PC with the game centered', 1440, 900, 'beside'],
-			['a 16:9 PC with the game centered', 1280, 720, 'beside'],
+			['a phone in portrait', 390, 844, 'wide', 0],
+			['a PC', 1440, 900, 'wide', 0],
+			['a PC with the game centered', 1440, 900, 'beside', 840],
+			['a 16:9 PC with the game centered', 1280, 720, 'beside', 680],
+			['a big 16:9 PC with the game centered', 1920, 1080, 'beside', 1152],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
-			(_, width, height, shape) => {
+			(_, width, height, shape, column) => {
 				const crowd = createCrowd({
 					members: [
 						{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
@@ -254,7 +254,7 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				});
 				const director = createDirector(plazaView);
 				const visit = createTableVisit(crowd, director, [TABLE], plazaView, () => width);
-				visit.setShape(shape === 'wide' ? { kind: shape } : { kind: shape, column: COLUMN });
+				visit.setShape(shape === 'wide' ? { kind: shape } : { kind: shape, column });
 				// The strip along the top, 30% of the height, or the whole screen beside the game,
 				// where the gap the game shows through closes over it instead.
 				const strip: Size =
@@ -293,7 +293,7 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				visit.closeUp(null, aspect);
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
-				const space = spaceBeside(width, COLUMN);
+				const space = spaceBeside(width, column);
 				const back = shape === 'wide' ? stripView(TABLE) : besideView(TABLE, () => space);
 				expect(shots.at(-1)).toEqual(back(aspect));
 

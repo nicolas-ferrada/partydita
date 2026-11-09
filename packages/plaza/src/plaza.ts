@@ -126,7 +126,9 @@ export interface Plaza {
 	 * beside a game's column centered over the host, in the space to the column's left, taken as a
 	 * share of the host's width on every frame, as the host resizes. At a table, the camera moves
 	 * from one to the other on the same blend as every move, unless it's in close for the
-	 * end-of-round moment, which then comes back to the new one. Wide until it's told.
+	 * end-of-round moment, which then comes back to the new one. Told a new column for the same
+	 * shape, as the page resizes, it frames the table in the space that column leaves, with no move.
+	 * Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;
 	/** The places of `table`'s seats, as its strip shows them from left to right, in either shape. */
