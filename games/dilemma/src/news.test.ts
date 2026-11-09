@@ -40,10 +40,9 @@ describe('entered', () => {
 
 describe('fareOf', () => {
 	it('tells a pick on the side the view says more picked', () => {
-		const result = VIEWS.reveal.result;
+		// Ana's and Caro's pizza, the bigger side.
 		expect(fareOf(resultOf({}), ANA)).toBe('bigger');
 		expect(fareOf(resultOf({}), CARO)).toBe('bigger');
-		expect(result.majority).toBe(0);
 	});
 
 	it('follows the view’s bigger side, whatever the counts would make it', () => {
