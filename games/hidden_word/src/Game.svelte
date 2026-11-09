@@ -5,7 +5,10 @@
 	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
 	// the phase or the word changes. The host ends the game from the header, asked first. While the
 	// room opens again, a banner says so and nothing goes out. A game that started while the player
-	// was in the room shows its line over its first phase.
+	// was in the room shows its line over its first phase. During the turns, the keys stay at the
+	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
+	// order out, and on the player's own turn, the game asks for the screen's height. A refusal shakes
+	// as it says why.
 	import {
 		ActionNote,
 		createAsks,
@@ -16,11 +19,13 @@
 		Header,
 		IconButton,
 		ICONS,
+		lessMotion,
 		nameOf,
 		Pop,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		Shake,
 		type GameContext,
 	} from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
@@ -28,12 +33,16 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
+	import { tilesOf } from './board';
+	import { layoutOf } from './layout';
+	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
 	import Turn from './phases/Turn.svelte';
 	import WordResult from './phases/WordResult.svelte';
 	import type { Play } from './play';
 	import { standingsIn } from './ranked';
-	import { refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { createRisking } from './risking.svelte';
 	import { screenOf } from './screen';
 	import type { en } from './texts/en';
 	import { turnOrderOf } from './turnOrder';
@@ -44,7 +53,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
+	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -76,6 +85,17 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
+	// The refusal the screen says on its step, which shakes as it shows, scrolled into sight where the
+	// phase is taller than the place, as a word of two lines on a short one.
+	const refused = $derived.by(() => {
+		const note = asked.current.note;
+		return note?.kind === 'refused' && note.step === screen.step ? note : null;
+	});
+	const inSight = (said: HTMLElement): void => {
+		if (refused)
+			said.scrollIntoView({ block: 'nearest', behavior: lessMotion() ? 'auto' : 'smooth' });
+	};
+
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
 	const startLine = $derived(room.current.started);
@@ -91,6 +111,17 @@
 	const yours = $derived(
 		game?.phase === 'turn' && game.view.turnOf === screen.you && !screen.watching,
 	);
+
+	// The keys need the screen's height on the player's turn, as the production client's had it.
+	$effect(() => (yours ? given.claimHeight() : undefined));
+
+	// The word the player risks on their turn.
+	const risking = createRisking(() => (yours && game?.phase === 'turn' ? game.view : null));
+
+	// The game's own place, as the page lays it out, which the turn's layout follows.
+	let width = $state<number>();
+	let height = $state<number>();
+	const layout = $derived(layoutOf({ width, height }, game?.phase === 'turn'));
 
 	// The player's total, as the server counts it, which grows with each of their moves: one who
 	// watches has none.
@@ -132,13 +163,35 @@
 	{/if}
 {/snippet}
 
-<div class="hidden-word" out:fade={{ duration: exit() }}>
+{#snippet keys()}
+	{#if game?.phase === 'turn'}
+		<Keys
+			view={game.view}
+			{play}
+			{risking}
+			mine={yours}
+			live={screen.live}
+			sending={waiting('letter') || waiting('guess')}
+			short={layout.short}
+		/>
+	{/if}
+{/snippet}
+
+<div
+	class="hidden-word"
+	out:fade={{ duration: exit() }}
+	bind:clientWidth={width}
+	bind:clientHeight={height}
+>
 	<Frame
 		{kit}
 		live={screen.live}
 		enter={game ? `${game.phase}:${game.view.round}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		foot={game?.phase === 'turn' ? keys : undefined}
+		side={layout.side}
+		short={layout.short && game?.phase === 'turn'}
 	>
 		{#snippet header()}
 			<Header
@@ -177,7 +230,7 @@
 					{/if}
 				{/snippet}
 			</Header>
-			{#if order}
+			{#if order && !layout.short}
 				<TurnOrder {order} {play} />
 			{/if}
 		{/snippet}
@@ -206,17 +259,29 @@
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'turn'}
-			<Turn view={game.view} />
+			<Turn
+				view={game.view}
+				{play}
+				watching={screen.watching}
+				mine={yours}
+				{risking}
+				short={layout.short}
+			/>
 		{:else if game.phase === 'word_result'}
 			<WordResult view={game.view} />
 		{/if}
-		<ActionNote
-			{kit}
-			note={asked.current.note}
-			step={screen.step}
-			say={(refusal) => sayRefusal(t, refusal)}
-			onretry={asks.retry}
-		/>
+		<Shake trigger={refused}>
+			<div class="said" {@attach inSight}>
+				<ActionNote
+					{kit}
+					note={asked.current.note}
+					step={screen.step}
+					say={(refusal) => sayRefusal(t, refusal, game ? tilesOf(game.view.board) : 0)}
+					onretry={asks.retry}
+					centered
+				/>
+			</div>
+		</Shake>
 	</Frame>
 </div>
 
