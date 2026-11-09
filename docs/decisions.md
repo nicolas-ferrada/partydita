@@ -223,6 +223,19 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **The step on every save,** as on every other action: the save that crosses into the close would be refused as late, and has to be sent again.
   - **Keeping the production client's Tab and Ctrl+Enter alone:** a controller would never reach STOP!.
 
+## 2026-11-09 · Typing where the keyboard leaves little, the screen makes room [D]
+
+- **Decision:** while the player types in a game where the visible part of the page is under 360 px, as on a phone turned sideways with its keyboard open, which leaves 150 to 250, the screen is cramped: the strip, or its band, the game's screen's buttons and the game's header step aside, and come back as the keyboard closes. In what the keyboard leaves, the field, what it answers and the button that sends it show: the Impostor's clue docks over the keyboard with "Your turn! Give a clue" beside it and "Send"; the players' categories dock theirs with "Done", what to write over them; and Tutti Frutti's sheet scrolls over STOP!'s bar, each field named by its category.
+  - **It's decided from the visible part's height alone,** never from the window, the device or the platform (`AGENTS.md`, rule 5), so that it holds where the browser covers the page with the keyboard and where the page itself shrinks.
+  - **Game-kit decides it, and the frame and the app each read it** from the focus and the visible part: a game wires nothing beyond its frame and its field's follow.
+  - **The header's timer and points go with it** while the keyboard is open.
+- **Why:** turned sideways, the keyboard takes about half the screen, and the strip, the buttons and the header took the rest: at 844×390, the band and Tutti Frutti's header reached 182 px, and a keyboard of 190 px starts at 200. The production client had the same flaw.
+- **Rejected alternatives:**
+  - **Keeping the band while typing,** as while a game needs the height (2026-11-08): with the header, it leaves Tutti Frutti's sheet nothing over STOP!'s bar. The band comes back as the keyboard closes.
+  - **Keeping the header, for its timer:** at 740×360, it would leave Tutti Frutti's sheet about 30 px over STOP!'s bar.
+  - **Taking Tutti Frutti's focused answer out of the sheet, onto STOP!'s bar over the keyboard:** with the header aside, the sheet scrolling in what's left already shows the field, its line and the bar.
+  - **The game asking the app, as it asks for the height:** each field would wire it through its game, where the focus and the visible part tell the app without.
+
 ## Open
 
 - **The final license,** when the repo opens.
