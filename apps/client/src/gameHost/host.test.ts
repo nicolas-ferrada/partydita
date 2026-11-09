@@ -1310,6 +1310,37 @@ describe('createGameHost: rounds of other games', () => {
 		expect(covered).toEqual([false, true, false, true, false]);
 	});
 
+	it('never tells the match a round’s field covers it, though the field takes Back first, and still tells it of a layer over the field', async () => {
+		const { host, context, quiz, play } = await aMatch();
+		const covered: boolean[] = [];
+		context.rounds.covered.subscribe((now) => covered.push(now));
+		const matchBack = vi.fn();
+		context.claimBack(matchBack);
+		await play('quiz');
+		const round = roundOf(quiz).context;
+		const leaveField = vi.fn();
+		const freeField = round.claimBack(leaveField, 'field');
+		expect(context.rounds.covered.state).toBe(false);
+		expect(host.back('games')).toBe(true);
+		expect(leaveField).toHaveBeenCalledTimes(1);
+		expect(matchBack).not.toHaveBeenCalled();
+		// A layer over the field covers it, said as one or not, and takes Back before it.
+		const closeRules = vi.fn();
+		for (const claim of [undefined, 'layer'] as const) {
+			const freeRules = round.claimBack(closeRules, claim);
+			expect(context.rounds.covered.state).toBe(true);
+			host.back('games');
+			freeRules();
+			expect(context.rounds.covered.state).toBe(false);
+		}
+		expect(closeRules).toHaveBeenCalledTimes(2);
+		expect(leaveField).toHaveBeenCalledTimes(1);
+		freeField();
+		expect(host.back('games')).toBe(true);
+		expect(matchBack).toHaveBeenCalledTimes(1);
+		expect(covered).toEqual([false, true, false, true, false]);
+	});
+
 	it('needs the height while the match’s or a round’s asks hold, and lets the round’s go with it', async () => {
 		const { host, context, quiz, play } = await aMatch();
 		const { round } = await play('quiz');

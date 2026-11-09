@@ -28,6 +28,7 @@ export interface RoundPlayer {
 	/**
 	 * Whether a layer of a round's own, as its rules or a question, covers the round's place, now and
 	 * on every change: the game keeps the rest of its screen, as its banner, out of reach meanwhile.
+	 * A round's field with the focus covers nothing, though it takes Back first (`BackClaim`).
 	 */
 	readonly covered: Readable<boolean>;
 }

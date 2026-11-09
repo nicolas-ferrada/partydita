@@ -32,6 +32,7 @@ export { default as Choice } from './Choice.svelte';
 export { default as CompactChip } from './CompactChip.svelte';
 export { default as Confetti } from './Confetti.svelte';
 export type {
+	BackClaim,
 	GameContext,
 	GameSeat,
 	GameSnapshot,

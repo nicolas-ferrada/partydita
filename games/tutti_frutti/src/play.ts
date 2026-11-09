@@ -5,6 +5,7 @@
 import type {
 	ActionOutcome,
 	AskOptions,
+	BackClaim,
 	GameSeat,
 	GameTranslate,
 	KitTranslate,
@@ -38,8 +39,11 @@ export interface Play extends Names {
 	send(kind: AskKind, action: Action<string>, options?: AskOptions): void;
 	/** Sends an action whose outcome the screen follows itself, as the answers' save, without the step. */
 	act(action: Action<string>): Promise<ActionOutcome>;
-	/** Takes Back while a layer of the screen's own shows, such as a question. */
-	claimBack(onBack: () => void): () => void;
+	/**
+	 * Takes Back while a layer of the screen's own shows, such as a question, or while one of its
+	 * fields has the focus, as `claim` says (`BackClaim`).
+	 */
+	claimBack(onBack: () => void, claim?: BackClaim): () => void;
 	/** Says the screen needs the height for now, as while the player writes. Returns the let-go. */
 	claimHeight(): () => void;
 	/**

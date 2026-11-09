@@ -480,6 +480,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card's wheel of six slices turning on its own in the spin:** it would land on a color that says nothing of the pick, and turn out of step with the names.
   - **A second "too soon" kept quiet,** as the production client's: the host's yes would be lost with nothing said.
 
+## 2026-11-09 · A field's claim on Back covers nothing
+
+- **Decision:** a game's claim on Back says what makes it (`BackClaim`, game-kit's context): a layer of its own, as a question or a sheet, which covers its screen, or one of its fields while it has the focus (`leaveOnBack`), which covers nothing. A claim that says nothing is a layer's, so every layer stays as it was. Only a round's layers keep the Zapping's banner out of reach: while the player types in a round's field, one press on the banner acts.
+  - **Back doesn't change:** in a field, it still leaves the field first, in a round and on its own, and a round's claims still take it before the match's.
+  - **A game whose screen hands its `claimBack` down,** as Rate's and Tutti Frutti's do to their fields, hands on what claims it too. One that doesn't makes its field a layer, which keeps the banner out of reach as before, but never sends Back astray.
+  - **Claims in place that aren't fields stay layers,** as Hidden Word's risked word and Trivia's report list: they hold Back until they close, so a question opened over them from the banner would find Back going to them first. A field's claim goes as the focus leaves it, which a press on the banner does.
+- **Why:** while a round's field had the focus, its claim made the banner inert, so the host's first press on the skip only took the focus out of the field, and a second one asked. Escape and B in the field did the same as that first press.
+- **Rejected alternatives:**
+  - **The host telling a field from a layer by the focus** as the claim comes: it would read the game's page from outside, and a dialog that opens on a field would pass for one.
+  - **A mark on the function a field claims Back with,** which the host would read: no game would change, but the contract wouldn't say it, and a game that wrapped the function would lose it without a word.
+  - **Only game-kit's dialogs and sheets covering,** every other claim covering nothing: the claims in place above would leave the banner in reach.
+  - **A second way to claim Back for fields** in the context: one more member in every game's context and its tests' fakes, for what one word on the claim says.
+
 ## 2026-11-09 · The lobby names the last game's winners
 
 - **Decision:** back in the lobby, the room's panel names the last game's winners as the room's view gives them (`lastResult.winners`): the ones the game's podium named, in the server's order, never worked out from the points. In words:
