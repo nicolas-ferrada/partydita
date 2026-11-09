@@ -9,6 +9,7 @@ import {
 	type GameSnapshot,
 	type GameTranslate,
 	type KitTranslate,
+	type OtherGames,
 } from '@partydita/game-kit';
 import type { AwardsPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
@@ -118,13 +119,29 @@ export const kit = ((key: string, params?: Readonly<Record<string, string | numb
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
 
 /**
- * A context with the room fixed at `room`, whose actions are never answered, and the server's clock
- * stopped at `now`.
+ * The other games, as the app names them: Rate and Trivia, in each language, the Spanish name
+ * marked as the tests mark a fake one.
+ */
+export function gamesIn(language: 'en' | 'es'): OtherGames {
+	const names: Readonly<Record<string, string>> = { rate: 'Rate', quiz: 'Trivia' };
+	return {
+		name: (id) => {
+			const name = names[id];
+			return name === undefined ? null : language === 'en' ? name : `[es] ${name}`;
+		},
+		rounds: [],
+	};
+}
+
+/**
+ * A context with the room fixed at `room`, whose actions are never answered, the server's clock
+ * stopped at `now`, and the other games by name as `games` names them, or none.
  */
 export function contextOf(
 	room: GameSnapshot,
 	t: GameTranslate<typeof en>,
 	now: number | null = 0,
+	games?: OtherGames,
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
@@ -150,5 +167,6 @@ export function contextOf(
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
 		memory: FORGETFUL,
+		...(games === undefined ? {} : { games }),
 	};
 }

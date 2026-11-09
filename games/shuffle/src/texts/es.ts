@@ -26,6 +26,19 @@ export const es: GameTranslation<typeof en> = {
 	roundResult: 'Ronda {n}: {game}',
 	'phase.game_over': '¡Fin del Zapping!',
 
+	byPlace: 'Por puesto: {points}',
+	place: '{n}.º',
+	noPoints: 'sin puntos',
+
+	and: 'y',
+	'over.wonOne': '¡Ganó {names}!',
+	'over.wonMany': '¡Ganaron {names}!',
+	'over.tiebreak': 'Desempate: más rondas ganadas',
+	'over.shared': 'Victoria compartida',
+	'over.roundsWonNone': 'ninguna ronda ganada',
+	'over.roundsWonOne': '1 ronda ganada',
+	'over.roundsWon': '{count} rondas ganadas',
+
 	'lobby.pickGame': 'Elige un juego',
 	'option.stages': 'Rondas',
 	'option.games': 'Juegos que pueden salir (al menos {min})',

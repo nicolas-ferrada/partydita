@@ -9,20 +9,36 @@ export interface Spot {
 }
 
 /**
- * The table where every game is played, in the middle of the plaza: a crescent, its curve round
- * `centre`, on the camera's side of it, toward which its open side and its seats face. Its top runs
- * along the arc `radius` from there, `half` to each side of it, `sweep` degrees round to either side
- * of its middle, which is `middle` degrees round as a shot's azimuth counts them (0 toward +x, 90
- * toward +z): straight away from the camera. Its top is `top` high, and round at its ends.
+ * The table where every game is played, in the middle of the plaza: a horseshoe, a counter curved
+ * round `centre` on its far side, its open side and its seats toward the plaza's front, where the
+ * camera looks from. Its top runs along the half circle `radius` round `centre`, `half` to each
+ * side of it, `sweep` degrees round to either side of its middle, which is `middle` degrees round
+ * as a shot's azimuth counts them (0 toward +x, 90 toward +z): straight away from the camera. From
+ * the curve's ends its arms run on straight toward the front for `arm`, square at their ends. Its
+ * top is `top` high.
  */
 export const TABLE = {
-	centre: { x: -1.4, z: 5.2 },
-	radius: 6.0,
-	half: 0.55,
+	centre: { x: -1.4, z: 1.25 },
+	radius: 2.7,
+	half: 0.45,
 	middle: 270,
-	sweep: 42,
-	top: 0.5,
+	// A half circle, so that its arms run straight on from its ends, side by side.
+	sweep: 90,
+	arm: 0.5,
+	top: 0.56,
 } as const;
+
+/**
+ * Where the table's seats all face, on its open side: far enough out that the outer ones, round its
+ * sides, still turn to the strip's camera rather than to each other.
+ */
+export const SEATS_FACE: Spot = { x: TABLE.centre.x, z: 6.3 };
+
+/**
+ * The poufs the table's players sit on: their radius at the top and at the foot and how high they
+ * stand, and how high whoever sits on one sits, a little sunk into it.
+ */
+export const POUF = { top: 0.26, foot: 0.28, high: 0.17, sit: 0.16 } as const;
 
 /** Where on the table's top something stands: how far round from its middle, and how far out. */
 export interface OnTable {
@@ -32,42 +48,57 @@ export interface OnTable {
 	readonly out: number;
 }
 
-/** The spot on the ground under `on`, on the table's top. */
+/** The spot on the ground under `on`, on the table's curved top. */
 export function onTable({ round, out }: OnTable): Spot {
 	const angle = ((TABLE.middle + round) * Math.PI) / 180;
 	const r = TABLE.radius + out;
 	return { x: TABLE.centre.x + Math.cos(angle) * r, z: TABLE.centre.z + Math.sin(angle) * r };
 }
 
+/** The spot on the ground under the middle of an arm's top, `along` metres from where it starts. */
+export const onArm = (side: -1 | 1, along: number): Spot => ({
+	x: TABLE.centre.x + side * TABLE.radius,
+	z: TABLE.centre.z + along,
+});
+
 /**
- * What stands on the table, a bit of each game, on the half of its top nearer its open side, so
- * that none of it stands before a face: the Impostor's mask and envelopes, Tutti Frutti's and Hidden
- * Word's letter tiles, laid flat, Trivia's buzzer, and 21's hand, deck and stacks of chips, with
- * how many each holds. Each turns as far as `turn` says, in radians, from the way the curve runs.
+ * What stands on the table, a bit of each game, along its curve on the half of its top nearer its
+ * open side, so that none of it stands before a face: the Impostor's mask and envelopes, Tutti
+ * Frutti's and Hidden Word's letter tiles, laid flat, Trivia's buzzer, and 21's hand, deck and
+ * stacks of chips, with how many each holds. Each turns as far as `turn` says, in radians, from the
+ * way the curve runs. And at the arms' ends, a clay pot each, a cactus on the left and flowers on
+ * the right.
  */
 export const ON_TABLE = {
-	mask: { round: -27, out: -0.12 },
+	mask: { round: -58, out: -0.12 },
 	envelopes: [
-		{ round: -31, out: -0.1, turn: 0.3 },
-		{ round: -23, out: -0.2, turn: -0.4 },
+		{ round: -67.4, out: -0.13, turn: 0.14 },
+		{ round: -49.4, out: -0.03, turn: -0.25 },
 	],
 	tiles: [
-		{ round: -12, out: -0.14, turn: 0.15 },
-		{ round: -7.5, out: -0.2, turn: -0.1 },
+		{ round: -33.9, out: -0.13, turn: 0.06 },
+		{ round: -24.2, out: -0.07, turn: -0.02 },
 	],
-	buzzer: { round: 4, out: -0.16 },
+	buzzer: { round: 0, out: -0.12 },
 	cards: [
-		{ round: 14, out: -0.18, turn: 0.35 },
-		{ round: 16, out: -0.12, turn: 0.05 },
-		{ round: 18, out: -0.17, turn: -0.3 },
+		{ round: 23.2, out: -0.08, turn: 0.27 },
+		{ round: 28, out: -0.15, turn: 0.05 },
+		{ round: 32.8, out: -0.09, turn: -0.22 },
 	],
-	deck: { round: 20.5, out: -0.05, turn: 0.1 },
+	deck: { round: 39.2, out: -0.13, turn: 0.3 },
 	chips: [
-		{ round: 24, out: -0.14, count: 4 },
-		{ round: 26.5, out: -0.2, count: 2 },
-		{ round: 28, out: -0.08, count: 5 },
+		{ round: 51.1, out: -0.11, count: 4 },
+		{ round: 56.4, out: -0.05, count: 2 },
+		{ round: 60.6, out: -0.18, count: 5 },
+	],
+	pots: [
+		{ side: -1, along: TABLE.arm - 0.18, plant: 'cactus' },
+		{ side: 1, along: TABLE.arm - 0.18, plant: 'flowers' },
 	],
 } as const;
+
+/** A clay pot on the table's top: its radius at the rim, and how high it and its plant stand. */
+export const TABLE_POT = { radius: 0.115, cactus: 0.43, flowers: 0.33 } as const;
 
 /** A chip's radius, and how high each in a stack stands over the one under it, in metres. */
 export const CHIP = { radius: 0.085, step: 0.034 } as const;

@@ -1,25 +1,202 @@
 <script lang="ts">
 	// A hand, as it's played and as it settles: one screen in the production client, its parts
-	// changing with the phase. For now, the table's top, with the game's goal under its title; the
-	// deck, whom the player plays against, their hand, everyone else's and the result come with their
-	// own tickets.
-	import { Panel } from '@partydita/game-kit';
+	// changing with the phase. On the hand that counts double, its banner over the table, beating as
+	// the hand comes. The table's top: whom the player plays against while the hand is played, or the
+	// game's goal, and the deck every card flies from. Then the player's own hand, or that they watch
+	// this one, then their rivals', then every other table's, one after another, each one's first card
+	// and backs, and whether they stood. Cards fly in from the deck only for a hand this screen saw
+	// dealt. As the hand settles, "Let's see the cards!" and every hand still face down but its own,
+	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
+	// how each hand ended and everyone's points, sliding from where they stood before the hand.
+	import { namesList, Panel, Pop, type PlaceFocus } from '@partydita/game-kit';
+	import type { TwentyOneGame } from '@partydita/protocol';
+	import type { Cheer } from '../cheer';
+	import { dealPlaceOf, type DealPlace } from '../deal';
+	import { decisionOf, mineOf, openOf, type Decision } from '../mine';
+	import Deck from '../parts/Deck.svelte';
+	import HandRow from '../parts/HandRow.svelte';
+	import MyHand from '../parts/MyHand.svelte';
+	import Points from '../parts/Points.svelte';
 	import type { Play } from '../play';
+	import { faceOf, rowStatusOf, sayVerdict, seatResultOf, verdictOf } from '../result';
+	import type { Screen } from '../screen';
+	import { otherRowsOf, rowsOf } from '../table';
 
-	let { play }: { play: Play } = $props();
+	let {
+		play,
+		game,
+		screen,
+		dealing,
+		cheer,
+		deciding,
+		focus,
+		turned,
+	}: {
+		play: Play;
+		game: Exclude<TwentyOneGame, { readonly phase: 'game_over' }>;
+		screen: Screen;
+		/** This screen saw the hand dealt: its cards fly in from the deck. */
+		dealing: boolean;
+		/** What of the player's own hand the screen cheers, in whichever hand. */
+		cheer: Cheer | null;
+		/** A hit or a stand is on its way. */
+		deciding: boolean;
+		/** Hit's and Stand's places, which the next hand's take the focus back in. */
+		focus: PlaceFocus;
+		/** Every hand of the result turned face up, on the server's clock. */
+		turned: boolean;
+	} = $props();
+
+	// The deck's own element, once it shows, which every card flies from.
+	let deck = $state<HTMLElement>();
+	const fromDeck = (): HTMLElement | undefined => deck;
+
+	const view = $derived(game.view);
+	const played = $derived(game.phase === 'play' ? game.view : null);
+	const settled = $derived(game.phase === 'result' ? game.view : null);
+	// How the hand ended, once every hand turned: nothing of it shows before.
+	const ended = $derived(turned ? settled : null);
+	const rows = $derived(rowsOf(view, play.you));
+	const others = $derived(otherRowsOf(rows.others));
+	const mine = $derived(screen.watching ? null : mineOf(game, screen.own, play.you));
+	const open = $derived(openOf(game, mine));
+	const cheered = $derived(cheer?.hand === view.hand ? cheer.kind : null);
+
+	const caption = $derived.by(() => {
+		if (settled !== null) {
+			const seats = mine === null ? [] : [play.you, ...rows.rivals];
+			return sayVerdict(play.t, play.nameOf, verdictOf(settled, seats, turned));
+		}
+		return rows.rivals.length > 0
+			? play.t('table.against', {
+					names: namesList(
+						rows.rivals.map((id) => play.nameOf(id)),
+						play.t('and'),
+					),
+				})
+			: play.t('table.goal');
+	});
+
+	/** A seat's place in the deal, where this screen saw the hand dealt. */
+	const place = (id: string): DealPlace | null => (dealing ? dealPlaceOf(view, id) : null);
+
+	const decide = (decision: Decision): void => {
+		const action = decisionOf(view, decision, { open, deciding });
+		if (action !== null) play.send('decide', action);
+	};
 </script>
 
+{#snippet row(id: string)}
+	{@const hand = view.hands[id]}
+	{#if hand}
+		{@const face = faceOf(hand, turned)}
+		{@const status = rowStatusOf(
+			play.t,
+			play.kit,
+			face,
+			ended === null ? null : seatResultOf(ended, id),
+			played !== null,
+		)}
+		<HandRow
+			{play}
+			{id}
+			cards={face.cards}
+			hidden={face.hidden}
+			status={status.text}
+			tone={status.tone}
+			place={place(id)}
+			deck={fromDeck}
+		/>
+	{/if}
+{/snippet}
+
+{#if view.double}
+	<div class="double">
+		<Pop trigger={view.hand} to={1.12} duration={600}>
+			<Panel highlight yellow>
+				<p class="banner">{play.t('double')}</p>
+			</Panel>
+		</Pop>
+	</div>
+{/if}
 <Panel>
-	<p class="title">{play.t('table.title')}</p>
-	<p class="caption">{play.t('table.goal')}</p>
+	<div class="top">
+		<p class="words">
+			<span class="title">{play.t('table.title')}</span>
+			<span class="caption">{caption}</span>
+		</p>
+		<Deck bind:element={deck} />
+	</div>
 </Panel>
+<div class="mine">
+	{#if mine === null}
+		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+	{:else}
+		<MyHand
+			{play}
+			hand={view.hand}
+			{mine}
+			{open}
+			cheer={cheered}
+			waiting={deciding || !screen.live}
+			restore={focus.restore}
+			ondecide={decide}
+			place={place(play.you)}
+			deck={fromDeck}
+			settled={settled !== null}
+			result={ended === null ? null : seatResultOf(ended, play.you)}
+		/>
+	{/if}
+</div>
+<div class="rows">
+	{#each rows.rivals as id (id)}
+		{@render row(id)}
+	{/each}
+	{#if others.length > 0}
+		<p class="others">{play.t('table.others')}</p>
+		{#each others as other (other.id)}
+			{#if other.divided}
+				<hr class="divider" />
+			{/if}
+			{@render row(other.id)}
+		{/each}
+	{/if}
+</div>
+{#if ended}
+	<Points {play} view={ended} />
+{/if}
 
 <style>
 	p {
 		margin: 0;
 	}
 
-	/* The production client's table's top: its title 18/900, and the caption under it 700. */
+	.double {
+		margin-bottom: 10px;
+	}
+
+	/* The production client's banner keeps 8 px over and under its words, less than a panel's 14. */
+	.banner {
+		margin: -6px 0;
+		font-size: 18px;
+		font-weight: 900;
+		text-align: center;
+	}
+
+	/* The table's top: its title and caption, and the deck at the row's end. */
+	.top {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.words {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
 	.title {
 		font-size: 18px;
 		font-weight: 900;
@@ -27,5 +204,32 @@
 
 	.caption {
 		font-weight: 700;
+	}
+
+	.mine {
+		margin-top: 10px;
+	}
+
+	.watching {
+		font-weight: 700;
+		text-align: center;
+	}
+
+	.rows {
+		margin-top: 10px;
+	}
+
+	.others {
+		margin-top: 10px;
+		color: rgb(255 255 255 / 70%);
+		font-weight: 800;
+	}
+
+	/* A line between two tables, in the middle of 10 px. */
+	.divider {
+		height: 0;
+		margin: 4.5px 0;
+		border: 0;
+		border-top: 1px solid rgb(255 255 255 / 12%);
 	}
 </style>

@@ -271,6 +271,40 @@ describe('stackNames', () => {
 		expectApart([a, b], placed);
 	});
 
+	it('cuts the names short no more than placing them afresh would, once the spots spread out again', () => {
+		// The band on a phone in portrait with twelve at the table: names HEIGHT tall, their spots 17 px
+		// apart, those at the row's ends lower, as it comes round toward the camera.
+		const space = { left: 0, right: 270, top: 0, height: HEIGHT };
+		const widths = [34, 0, 37, 37, 25, 60, 57, 55, 42, 34, 68, 46];
+		const settled = row(17, 41, 0.42, widths).map((tag) => ({ ...tag, y: tag.y + 8 }));
+		const afresh = stackNames(settled, space);
+		// As wide as the names cut short show: placed afresh, some are, though far from the shortest.
+		const cut = settled.flatMap(({ key, width }) => {
+			const shown = afresh.get(key)?.width ?? 0;
+			return shown < width ? [shown] : [];
+		});
+		expect(cut.length).toBeGreaterThan(0);
+		const cutTo = Math.max(...cut);
+		expect(cutTo).toBeGreaterThan(SHORTEST + 10);
+		// Their spots squeezed together, as while the camera moves in, then spread to where they settle.
+		let placed = new Map<number, Placed>();
+		for (let i = 0; i <= 30; i++) {
+			const k = 0.8 + (0.2 * i) / 30;
+			const tags = settled.map((tag) => ({
+				...tag,
+				x: 135 + (tag.x - 135) * k,
+				y: 100 + (tag.y - 100) * k,
+			}));
+			placed = stackNames(tags, space, placed);
+		}
+		// Within the few pixels by which a name moves down only once a place is clearly free.
+		for (const { key, width } of settled)
+			expect(placed.get(key)?.width ?? 0, `${key}`).toBeGreaterThanOrEqual(
+				Math.min(width, cutTo) - 6,
+			);
+		expectApart(settled, placed);
+	});
+
 	it('raises a name with no room under the top only over the names it would cover', () => {
 		const space = { left: 0, right: 400, top: 0, height: HEIGHT };
 		const tags: NameTag[] = [
