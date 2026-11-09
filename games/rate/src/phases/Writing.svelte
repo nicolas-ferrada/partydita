@@ -347,11 +347,18 @@
 		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
 	}
 
+	/* Over the keyboard, or cramped where the page itself shrinks, only what the player types needs
+	   stays, so that it fits what's left and scrolls into it whole. */
 	.entry:global([data-keyboard]) .yours,
 	.entry:global([data-keyboard]) .ideas,
 	.entry:global([data-keyboard]) .idea,
 	.entry:global([data-keyboard]) .another,
-	.entry:global([data-keyboard]) .progress {
+	.entry:global([data-keyboard]) .progress,
+	.entry:global([data-cramped]) .yours,
+	.entry:global([data-cramped]) .ideas,
+	.entry:global([data-cramped]) .idea,
+	.entry:global([data-cramped]) .another,
+	.entry:global([data-cramped]) .progress {
 		display: none;
 	}
 
