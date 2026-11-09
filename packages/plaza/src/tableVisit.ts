@@ -39,7 +39,8 @@ export interface TableVisit {
 	/**
 	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen or
 	 * beside a game's column centered over it: at a table, the camera moves from one strip's view to
-	 * the other's, unless it's in close, and comes back to the new one. Wide until it's told.
+	 * the other's, unless it's in close, and comes back to the new one. A new column for the same
+	 * shape frames the table in the space it leaves, with no move. Wide until it's told.
 	 */
 	setShape(shape: StripShape): void;
 }

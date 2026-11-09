@@ -140,6 +140,13 @@
 		padding-right: 16px;
 	}
 
+	/* As wide as its column, up to the production client's, and centered in a wider one. */
+	.button:not(.narrow) {
+		display: flex;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
+	}
+
 	.narrow {
 		width: auto;
 		min-width: 96px;

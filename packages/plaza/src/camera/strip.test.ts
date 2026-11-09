@@ -22,23 +22,32 @@ const acrossOf = (table: Table) => {
 /** A game's column, as wide as game-kit's, centered over the screen. */
 const COLUMN = 560;
 
-// Screens a game's column goes centered on, in CSS pixels: the narrowest the client takes, 16:9 and
-// 16:10 computers', a 21:9 one, a window resized short and wide, and a big one.
-const SCREENS = [
-	[1160, 720],
-	[1280, 720],
-	[1280, 800],
-	[1366, 768],
-	[1440, 900],
-	[1920, 1080],
-	[2560, 1080],
-	[1600, 500],
-	[2560, 1440],
+// Screens a game goes centered on, in CSS pixels, with the game's width there, rim included, as the
+// client gives it: about 60% of the screen, leaving each side at least 300 px, and no wider than
+// 1200 px. The narrowest the client takes, 16:9 and 16:10 computers', a 21:9 one, a window resized
+// short and wide, and a big one; and the same screens with a game only as wide as its column.
+const CENTERED = [
+	[1160, 720, 560],
+	[1280, 720, 680],
+	[1280, 800, 680],
+	[1366, 768, 766],
+	[1440, 900, 840],
+	[1920, 1080, 1152],
+	[2560, 1080, 1200],
+	[1600, 500, 960],
+	[2560, 1440, 1200],
 ] as const;
+const SCREENS = [
+	...CENTERED,
+	...CENTERED.map(([width, height]) => [width, height, COLUMN] as const),
+];
 
-/** The view beside the column on a screen `width` by `height`, and the share its space takes. */
-function beside(table: Table, width: number, height: number) {
-	const space = spaceBeside(width, COLUMN);
+/**
+ * The view beside a game `column` pixels wide on a screen `width` by `height`, and the share its
+ * space takes.
+ */
+function beside(table: Table, width: number, height: number, column = COLUMN) {
+	const space = spaceBeside(width, column);
 	return { shot: besideView(table, () => space)(width / height), aspect: width / height, space };
 }
 
@@ -59,14 +68,14 @@ describe('seatsFromLeft', () => {
 	it.each(TABLES)(
 		'lists the seats of $id in the order the view beside a game shows them',
 		(table) => {
-			for (const [width, height] of SCREENS) {
-				const { shot, aspect } = beside(table, width, height);
+			for (const [width, height, column] of SCREENS) {
+				const { shot, aspect } = beside(table, width, height, column);
 				const shown = seatsFromLeft(table).map((place) => {
 					const seat = table.seats[place];
 					if (!seat) throw new Error(`no seat ${place}`);
 					return onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x;
 				});
-				expect(shown, `${width}×${height}`).toEqual([...shown].sort((a, b) => a - b));
+				expect(shown, `${width}×${height}, ${column}`).toEqual([...shown].sort((a, b) => a - b));
 			}
 		},
 	);
@@ -97,8 +106,8 @@ describe('besideView', () => {
 		'frames everyone seated at $id whole, their names included, in the space left of the column',
 		(table) => {
 			const across = acrossOf(table);
-			for (const [width, height] of SCREENS) {
-				const { shot, aspect, space } = beside(table, width, height);
+			for (const [width, height, column] of SCREENS) {
+				const { shot, aspect, space } = beside(table, width, height, column);
 				// The space, from -1 at the screen's left edge, to where the column starts.
 				const right = 2 * space - 1;
 				for (const seat of table.seats) {
@@ -109,16 +118,16 @@ describe('besideView', () => {
 						y: seat.height + NAME_HEIGHT,
 						z: seat.z,
 					});
-					expect(feet.y, `${width}×${height}`).toBeGreaterThan(-0.9);
-					expect(name.y, `${width}×${height}`).toBeLessThan(0.85);
+					expect(feet.y, `${width}×${height}, ${column}`).toBeGreaterThan(-0.9);
+					expect(name.y, `${width}×${height}, ${column}`).toBeLessThan(0.85);
 					for (const side of [-1, 1]) {
 						const edge = onScreen(shot, aspect, {
 							x: seat.x + across.x * side * (BODY_RADIUS + 0.15),
 							y: seat.height + 0.5,
 							z: seat.z + across.z * side * (BODY_RADIUS + 0.15),
 						});
-						expect(edge.x, `${width}×${height}`).toBeGreaterThan(-1 + 0.05 * space);
-						expect(edge.x, `${width}×${height}`).toBeLessThan(right - 0.05 * space);
+						expect(edge.x, `${width}×${height}, ${column}`).toBeGreaterThan(-1 + 0.05 * space);
+						expect(edge.x, `${width}×${height}, ${column}`).toBeLessThan(right - 0.05 * space);
 					}
 				}
 			}
@@ -126,8 +135,8 @@ describe('besideView', () => {
 	);
 
 	it.each(TABLES)('centers $id in the space left of the column', (table) => {
-		for (const [width, height] of SCREENS) {
-			const { shot, aspect, space } = beside(table, width, height);
+		for (const [width, height, column] of SCREENS) {
+			const { shot, aspect, space } = beside(table, width, height, column);
 			const xs = table.seats.map(
 				(seat) => onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x,
 			);
@@ -135,13 +144,13 @@ describe('besideView', () => {
 			const inSpace = (x: number): number => (x + 1) / (2 * space);
 			const left = inSpace(Math.min(...xs));
 			const right = inSpace(Math.max(...xs));
-			expect(Math.abs(left - (1 - right)), `${width}×${height}`).toBeLessThan(0.08);
+			expect(Math.abs(left - (1 - right)), `${width}×${height}, ${column}`).toBeLessThan(0.08);
 		}
 	});
 
 	it.each(TABLES)('shows $id in its space as a screen of that space alone would', (table) => {
-		for (const [width, height] of SCREENS) {
-			const { shot, aspect, space } = beside(table, width, height);
+		for (const [width, height, column] of SCREENS) {
+			const { shot, aspect, space } = beside(table, width, height, column);
 			const alone = { ...shot, shift: [0, 0] as const };
 			for (const seat of table.seats) {
 				const point = { x: seat.x, y: seat.height + 0.6, z: seat.z };
@@ -155,8 +164,8 @@ describe('besideView', () => {
 	});
 
 	it.each(TABLES)('looks at $id from the side its strip does, a little higher', (table) => {
-		for (const [width, height] of SCREENS) {
-			const { shot } = beside(table, width, height);
+		for (const [width, height, column] of SCREENS) {
+			const { shot } = beside(table, width, height, column);
 			expect(shot.az).toBe(table.strip.az);
 			expect(shot.el).toBeGreaterThan(table.strip.el);
 			expect(shot.el).toBeLessThan(40);

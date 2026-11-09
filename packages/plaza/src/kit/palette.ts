@@ -1,4 +1,5 @@
-// The plaza's palette: the ink of every outline and the bright colors its props share.
+// The plaza's palette: the ink of every outline and the bright colors its props share. The client's
+// entry loads it without the plaza, for the table's rim, so it imports nothing.
 
 /** The ink of the outlines, and of the dark details drawn in it. */
 export const INK = '#1D1440';

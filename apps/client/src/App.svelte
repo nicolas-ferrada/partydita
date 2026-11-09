@@ -35,8 +35,9 @@
 	// characters' portraits render, in 3D where the 3D plaza drew on the graphics card, and flat
 	// elsewhere.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
-	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
+	import { INK, P } from '@partydita/plaza/palette';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
@@ -197,9 +198,16 @@
 	// How long the views take to move, which the styles below read, from its one source, which the
 	// end-of-round moment counts on too.
 	document.body.style.setProperty('--move-time', `${MOVE_MS}ms`);
-	// How wide a game's column is, from game-kit's frame, which a table's panel takes where it goes
-	// centered over the plaza.
-	document.body.style.setProperty('--column', `${COLUMN_WIDTH}px`);
+	// The plaza's ink and its tables' wood, which the table's rim is drawn in.
+	document.body.style.setProperty('--plaza-ink', INK);
+	document.body.style.setProperty('--plaza-wood', P.wood);
+	// The widest a game's column reads well, which it grows to on the table.
+	document.body.style.setProperty('--wide-column', `${WIDE_COLUMN_WIDTH}px`);
+	// How wide the game goes centered over the plaza, rim included, which the plaza's gap and the
+	// table read, as the page resizes. Before the page draws, so that the gap is never without it.
+	$effect.pre(() =>
+		centering.subscribe(({ width }) => document.body.style.setProperty('--column', `${width}px`)),
+	);
 
 	const DEVICES = {
 		desktop: 'device.desktop',
@@ -315,7 +323,7 @@
 	const near = $derived(viewState.current.near);
 	const atTable = $derived(view.kind === 'table');
 	const centeringState = $derived(fromStore(centering));
-	const centered = $derived(centeringState.current);
+	const centered = $derived(centeringState.current.centered);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
 	// Dismissed in this session: the device may not remember it.
@@ -393,9 +401,11 @@
 	 * the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
-		// Before the views, so that a table they take it to is framed for the strip it rests in.
-		const stopShaping = centering.subscribe((on) =>
-			created.setStripShape(on ? { kind: 'beside', column: COLUMN_WIDTH } : { kind: 'wide' }),
+		// Before the views, so that a table they take it to is framed for the strip it rests in; and
+		// told the game's width again as the page resizes, so that the table is framed in the space
+		// the game leaves.
+		const stopShaping = centering.subscribe(({ centered: on, width }) =>
+			created.setStripShape(on ? { kind: 'beside', column: width } : { kind: 'wide' }),
 		);
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
@@ -835,23 +845,15 @@
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
-		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script,
-		   as is --column, a game's column's width. */
+		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script. */
 		--move: var(--move-time) cubic-bezier(0.3, 0, 0.15, 1);
-		/* Where a table's panel goes centered over the plaza (centered.ts), the plaza leaves a gap as
-		   wide as it in its middle, from top to bottom, and with no width it's whole. The two have the
-		   same points, so that the gap opens and closes on the views' move. */
-		--gap-shut: polygon(0 0, 50% 0, 50% 100%, 50% 100%, 50% 0, 100% 0, 100% 100%, 0 100%);
-		--gap-open: polygon(
-			0 0,
-			calc(50% - var(--column) / 2) 0,
-			calc(50% - var(--column) / 2) 100%,
-			calc(50% + var(--column) / 2) 100%,
-			calc(50% + var(--column) / 2) 0,
-			100% 0,
-			100% 100%,
-			0 100%
-		);
+		/* Where a table's panel goes centered over the plaza (centered.ts), it's a table: --column
+		   wide, rim included, as the script sets it for the page's width; clear of the screen's top
+		   and foot by --table-edge, its rim of wood --table-rim wide and its corners rounded by
+		   --table-round, a little bigger on a bigger screen. */
+		--table-edge: clamp(8px, 1.2vmin, 16px);
+		--table-rim: clamp(16px, 2vmin, 28px);
+		--table-round: calc(2 * var(--table-rim));
 	}
 
 	@supports (height: 1dvh) {
@@ -878,32 +880,101 @@
 			clip-path var(--move),
 			transform var(--move),
 			visibility 0s;
+		/* The gap it leaves for the table (below): its left and right edges, and how round its
+		   corners are. Shut, it has no width, in the middle. */
+		--gap-left: 50%;
+		--gap-right: 50%;
+		--gap-round: 0px;
 	}
 
-	/* Shut, as it is at a table on any screen and on a wide one everywhere, so that the gap opens
+	/* The gap, shut, as it is at a table on any screen and on a wide one everywhere, so that it opens
 	   from it and closes into it however the page turns, rather than show or hide the panel at once.
-	   With no gap to open, the plaza view on a narrow screen isn't cut at all. */
+	   With no gap to open, the plaza view on a narrow screen isn't cut at all. It's the table's shape,
+	   clear of the screen's top and foot, each of its rounded corners six straight lines, and a cut
+	   with no width reaches it from the middle of the screen's top. Open or shut, it has the same
+	   points, so that it opens and closes on the views' move. */
 	.plaza.centered,
 	.plaza.strip {
-		clip-path: var(--gap-shut);
+		clip-path: polygon(
+			0 0,
+			50% 0,
+			50% var(--table-edge),
+			calc(var(--gap-left) + var(--gap-round)) var(--table-edge),
+			calc(var(--gap-left) + var(--gap-round) * 0.7412)
+				calc(var(--table-edge) + var(--gap-round) * 0.0341),
+			calc(var(--gap-left) + var(--gap-round) * 0.5)
+				calc(var(--table-edge) + var(--gap-round) * 0.134),
+			calc(var(--gap-left) + var(--gap-round) * 0.2929)
+				calc(var(--table-edge) + var(--gap-round) * 0.2929),
+			calc(var(--gap-left) + var(--gap-round) * 0.134)
+				calc(var(--table-edge) + var(--gap-round) * 0.5),
+			calc(var(--gap-left) + var(--gap-round) * 0.0341)
+				calc(var(--table-edge) + var(--gap-round) * 0.7412),
+			var(--gap-left) calc(var(--table-edge) + var(--gap-round)),
+			var(--gap-left) calc(100% - var(--table-edge) - var(--gap-round)),
+			calc(var(--gap-left) + var(--gap-round) * 0.0341)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.7412),
+			calc(var(--gap-left) + var(--gap-round) * 0.134)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.5),
+			calc(var(--gap-left) + var(--gap-round) * 0.2929)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.2929),
+			calc(var(--gap-left) + var(--gap-round) * 0.5)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.134),
+			calc(var(--gap-left) + var(--gap-round) * 0.7412)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.0341),
+			calc(var(--gap-left) + var(--gap-round)) calc(100% - var(--table-edge)),
+			calc(var(--gap-right) - var(--gap-round)) calc(100% - var(--table-edge)),
+			calc(var(--gap-right) - var(--gap-round) * 0.7412)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.0341),
+			calc(var(--gap-right) - var(--gap-round) * 0.5)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.134),
+			calc(var(--gap-right) - var(--gap-round) * 0.2929)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.2929),
+			calc(var(--gap-right) - var(--gap-round) * 0.134)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.5),
+			calc(var(--gap-right) - var(--gap-round) * 0.0341)
+				calc(100% - var(--table-edge) - var(--gap-round) * 0.7412),
+			var(--gap-right) calc(100% - var(--table-edge) - var(--gap-round)),
+			var(--gap-right) calc(var(--table-edge) + var(--gap-round)),
+			calc(var(--gap-right) - var(--gap-round) * 0.0341)
+				calc(var(--table-edge) + var(--gap-round) * 0.7412),
+			calc(var(--gap-right) - var(--gap-round) * 0.134)
+				calc(var(--table-edge) + var(--gap-round) * 0.5),
+			calc(var(--gap-right) - var(--gap-round) * 0.2929)
+				calc(var(--table-edge) + var(--gap-round) * 0.2929),
+			calc(var(--gap-right) - var(--gap-round) * 0.5)
+				calc(var(--table-edge) + var(--gap-round) * 0.134),
+			calc(var(--gap-right) - var(--gap-round) * 0.7412)
+				calc(var(--table-edge) + var(--gap-round) * 0.0341),
+			calc(var(--gap-right) - var(--gap-round)) var(--table-edge),
+			50% var(--table-edge),
+			50% 0,
+			100% 0,
+			100% 100%,
+			0 100%
+		);
 	}
 
 	.plaza.strip {
 		height: var(--strip);
 	}
 
-	/* On a wide screen, the plaza keeps the whole screen, and the table's panel shows through the gap
-	   in its middle, with the plaza on both sides of it. */
+	/* On a wide screen, the plaza keeps the whole screen, and the table shows through the gap in its
+	   middle, as wide as it, with the plaza on both sides of it. */
 	.plaza.strip.centered {
 		height: 100%;
-		clip-path: var(--gap-open);
+		--gap-left: calc(50% - var(--column) / 2);
+		--gap-right: calc(50% + var(--column) / 2);
+		--gap-round: var(--table-round);
 	}
 
 	/* The end-of-round moment: the strip grows to the whole screen over the game, or the gap closes
 	   over it, and back. */
 	.plaza.strip.moment {
 		height: 100%;
-		clip-path: var(--gap-shut);
+		--gap-left: 50%;
+		--gap-right: 50%;
+		--gap-round: 0px;
 	}
 
 	.plaza.stowed {
@@ -1233,20 +1304,42 @@
 	}
 
 	/* What the strip leaves, which scrolls where its content is longer, its scrollbar clear of the
-	   strip. On a wide screen, the gap in the plaza: a game's column, centered, which the game's own
-	   background takes. With no plaza to show, the whole width, where the game centers its column on
-	   its background as it does on any screen. */
+	   strip, or with no plaza to show, the whole screen, where the game centers its column on its
+	   background as it does on any screen. */
 	.region {
 		box-sizing: border-box;
 		max-width: 100%;
 		height: 100%;
 		margin: 0 auto;
 		overflow: auto;
-		transition: max-width var(--move);
+		transition:
+			max-width var(--move),
+			height var(--move),
+			margin var(--move),
+			border-radius var(--move),
+			box-shadow var(--move);
 	}
 
-	.table.centered:not(.full) .region {
-		max-width: var(--column);
+	/* On a wide screen, the table, in the gap the plaza leaves, or with no plaza to show, still
+	   centered over the panel's plain ink: its top in the ink, which the game's own background takes,
+	   and around it, its rim, in the plaza's look, drawn as rings that follow its rounded corners: an
+	   outline in the ink, the wood's top with the light along its outer edge, and its inner lip in
+	   shade, down to the top. The game's column (game-kit's --kit-column) fills it, with room on
+	   both sides that grows with the screen, up to the widest it reads well. */
+	.table.centered .region {
+		--kit-column: min(100% - 2 * clamp(0px, 2.5vw - 16px, 32px), var(--wide-column));
+		max-width: calc(var(--column) - 2 * var(--table-rim));
+		height: calc(100% - 2 * (var(--table-edge) + var(--table-rim)));
+		margin: calc(var(--table-edge) + var(--table-rim)) auto;
+		border-radius: calc(var(--table-round) - var(--table-rim));
+		background: var(--plaza-ink);
+		box-shadow:
+			0 0 0 2px var(--plaza-ink),
+			0 0 0 calc(2px + (var(--table-rim) - 5px) * 0.3) rgb(0 0 0 / 30%),
+			0 0 0 calc(var(--table-rim) - 5px) var(--plaza-wood),
+			0 0 0 calc(var(--table-rim) - 3px) rgb(255 255 255 / 25%),
+			0 0 0 calc(var(--table-rim) - 3px) var(--plaza-wood),
+			0 0 0 var(--table-rim) var(--plaza-ink);
 	}
 
 	.readout {

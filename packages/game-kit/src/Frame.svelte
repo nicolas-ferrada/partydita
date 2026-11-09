@@ -55,7 +55,7 @@
 			{#if !live}
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
-			<div class="column" style:max-width="{COLUMN_WIDTH}px">
+			<div class="column" style:max-width="var(--kit-column, {COLUMN_WIDTH}px)">
 				<header class="head">{@render header()}</header>
 				<div class="body">
 					{#key enter}
