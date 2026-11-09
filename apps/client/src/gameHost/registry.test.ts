@@ -27,12 +27,17 @@ describe('GAMES', () => {
 			'dilemma',
 			'hidden_word',
 			'quiz',
+			'twenty_one',
 			'awards',
 		]);
 	});
 
 	it('offers Trivia at the table, where it can be picked and started', () => {
 		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
+	});
+
+	it('offers 21 at the table, where it can be picked and started', () => {
+		expect(gameEntry(GAMES, 'twenty_one')?.available).toBe(true);
 	});
 
 	it('opens the night’s awards with the room’s own action, once the night has played enough', () => {

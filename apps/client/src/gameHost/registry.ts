@@ -20,6 +20,8 @@ import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { card as twentyOneCard } from '@partydita/twenty_one/card';
+import { name as twentyOneName } from '@partydita/twenty_one/name';
 
 export interface GameEntry {
 	/** Its name in every language, which the screens show without loading the game. */
@@ -103,6 +105,12 @@ export const GAMES: GameRegistry = {
 		name: quizName,
 		card: quizCard,
 		load: async () => (await import('@partydita/quiz')).default,
+		available: true,
+	},
+	twenty_one: {
+		name: twentyOneName,
+		card: twentyOneCard,
+		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
 	},
 	awards: {
