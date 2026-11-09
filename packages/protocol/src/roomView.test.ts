@@ -66,6 +66,15 @@ describe('roomView', () => {
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);
 	});
 
+	it('reads the last game’s winners as they came, none, or a result that names no winners', () => {
+		const winners = ['gone', '@publico', luna.id];
+		const named = { ...lobby.lastResult, winners, names: { gone: 'Beto' } };
+		expect(read({ ...lobby, lastResult: named }).lastResult).toEqual(named);
+		const nobody = { ...lobby.lastResult, winners: [] };
+		expect(read({ ...lobby, lastResult: nobody }).lastResult?.winners).toEqual([]);
+		expect(read(lobby).lastResult).not.toHaveProperty('winners');
+	});
+
 	it('reads the night so far, from the room’s start or the last awards on', () => {
 		expect(read(lobby).session).toEqual({ played: 2, since: 1793549000000, awardsFrom: 5 });
 		const fresh = { played: 0, since: null, awardsFrom: 5 };
@@ -101,6 +110,10 @@ describe('roomView', () => {
 			{ ...lobby, game: { id: 'impostor', phase: 'vote', deadline: null } },
 			{ ...lobby, game: { id: 'impostor', phase: 'vote', view: {} } },
 			{ ...lobby, lastResult: { ...lobby.lastResult, scores: { [luna.id]: '3' } } },
+			{ ...lobby, lastResult: { ...lobby.lastResult, winners: null } },
+			{ ...lobby, lastResult: { ...lobby.lastResult, winners: luna.id } },
+			{ ...lobby, lastResult: { ...lobby.lastResult, winners: { [luna.id]: true } } },
+			{ ...lobby, lastResult: { ...lobby.lastResult, winners: [luna.id, 3] } },
 			{ ...lobby, audience: {} },
 			{ ...lobby, bots: { max: 3, seats: 1 } },
 			{ ...lobby, bots: { ...bots, seats: '1' } },
