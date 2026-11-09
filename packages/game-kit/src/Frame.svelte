@@ -8,12 +8,15 @@
 	// A game's foot, as its keyboard or a bar, stays fixed under the phase, out of what scrolls, or
 	// beside the header and the phase, at their right, as keys on a phone turned sideways, drawn smaller
 	// where it's taller than the place, never cut. On a short place, the phase leaves less room under
-	// it, as the production client's short screen does.
+	// it, as the production client's short screen does. While the player types where the visible part
+	// of the page is too short for it all, as on a phone turned sideways with its keyboard open, the
+	// header steps aside, and the phase and the foot have what the keyboard leaves.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
 	import { COLUMN_WIDTH, SIDE_WIDTH } from './column';
 	import Enter from './Enter.svelte';
+	import { watchVisible } from './keyboard';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
@@ -65,10 +68,17 @@
 	const fit = $derived(
 		side && room !== undefined && natural !== undefined && natural > room ? room / natural : 1,
 	);
+
+	// The screen is cramped while the player types in it (keyboard.ts).
+	let cramped = $state(false);
+	const watch = (node: HTMLElement): (() => void) =>
+		watchVisible(node, (visible) => {
+			cramped = visible.cramped;
+		});
 </script>
 
 <Theme>
-	<div class="frame">
+	<div class={{ frame: true, cramped }} {@attach watch}>
 		<Bubbles />
 		<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
 		<div class="screen" {@attach inertWhile(covered)}>
@@ -164,6 +174,15 @@
 	}
 
 	.body.short {
+		padding-bottom: 8px;
+	}
+
+	/* Cramped, the header steps aside, and the phase leaves less room under it, as on a short place. */
+	.cramped .head {
+		display: none;
+	}
+
+	.cramped .body {
 		padding-bottom: 8px;
 	}
 
