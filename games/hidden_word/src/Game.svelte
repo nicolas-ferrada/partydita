@@ -1,0 +1,259 @@
+<script lang="ts">
+	// Hidden Word's screen, as the production client's: in its frame, under a header with whose turn
+	// it is, their portrait beside it, or "Your turn!" popping in yellow on the player's own, or the
+	// phase's title, the word's number, the player's points, the timer and the rules, and during the
+	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
+	// the phase or the word changes. The host ends the game from the header, asked first. While the
+	// room opens again, a banner says so and nothing goes out. A game that started while the player
+	// was in the room shows its line over its first phase.
+	import {
+		ActionNote,
+		createAsks,
+		EndGameButton,
+		EndGameDialog,
+		Face,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		nameOf,
+		Pop,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		type GameContext,
+	} from '@partydita/game-kit';
+	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import type { AskKind } from './asks';
+	import TurnOrder from './parts/TurnOrder.svelte';
+	import Turn from './phases/Turn.svelte';
+	import WordResult from './phases/WordResult.svelte';
+	import type { Play } from './play';
+	import { standingsIn } from './ranked';
+	import { refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { screenOf } from './screen';
+	import type { en } from './texts/en';
+	import { turnOrderOf } from './turnOrder';
+
+	let { context }: { context: GameContext<typeof en> } = $props();
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit } = given;
+	const room = fromStore(given.room);
+	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
+	const asked = fromStore(asks);
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+	const order = $derived(turnOrderOf(game));
+
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		nameOf: (id) =>
+			id === AUDIENCE_SEAT
+				? kit('scoreboard.audience')
+				: (screen.seats.get(id)?.name ?? kit('scoreboard.gone')),
+		labelOf: (id) =>
+			nameOf(kit, play.nameOf(id), {
+				you: id === screen.you,
+				away: screen.seats.get(id)?.away === true,
+			}),
+		send(kind, action) {
+			if (screen.live) void asks.send(kind, action, screen.step);
+		},
+		claimBack: (onBack) => given.claimBack(onBack),
+	};
+
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// The game's line as it starts, where the room said it started while the player was in it: it
+	// shows once, for its few seconds, and the game stays mounted for the rest of it.
+	const startLine = $derived(room.current.started);
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	/** It's the player's own turn, and they play this word. */
+	const yours = $derived(
+		game?.phase === 'turn' && game.view.turnOf === screen.you && !screen.watching,
+	);
+
+	// The player's total, as the server counts it, which grows with each of their moves: one who
+	// watches has none.
+	const total = $derived(
+		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+	);
+
+	const points = (count: number): string => t('points', { count });
+
+	const sheet = $derived(
+		game === null
+			? []
+			: standingsIn(game.view).map(({ id, total }) => ({
+					id,
+					seat: play.seatOf(id),
+					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+					total,
+				})),
+	);
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+{#snippet whose()}
+	{#if game?.phase === 'turn'}
+		{@const id = game.view.turnOf}
+		<span class="whose">
+			<Face seat={play.seatOf(id)} size={26} />
+			{#if yours}
+				<Pop trigger={game.view.turn} to={1.2} inline>
+					<span class="chip">{t('phase.yourTurn')}</span>
+				</Pop>
+			{:else}
+				<span class="who">{t('phase.turnOf', { name: play.nameOf(id) })}</span>
+			{/if}
+		</span>
+	{/if}
+{/snippet}
+
+<div class="hidden-word" out:fade={{ duration: exit() }}>
+	<Frame
+		{kit}
+		live={screen.live}
+		enter={game ? `${game.phase}:${game.view.round}` : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				title={game === null ? '' : game.phase === 'turn' ? whose : t(`phase.${game.phase}`)}
+				aside={game && game.view.round > 0
+					? t('wordOf', { round: game.view.round, total: game.view.totalRounds })
+					: ''}
+				deadline={screen.deadline}
+				clock={play.clock}
+			>
+				{#snippet score()}
+					{#if game}
+						<ScoreChip
+							{kit}
+							{total}
+							{points}
+							expanded={layer === 'scores'}
+							onopen={() => (layer = 'scores')}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<EndGameButton
+							{kit}
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						/>
+					{/if}
+				{/snippet}
+			</Header>
+			{#if order}
+				<TurnOrder {order} {play} />
+			{/if}
+		{/snippet}
+
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
+			{:else if layer === 'scores'}
+				<ScoreSheet {kit} rows={sheet} {points} claimBack={play.claimBack} onclose={close} />
+			{/if}
+		{/snippet}
+
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'turn'}
+			<Turn view={game.view} />
+		{:else if game.phase === 'word_result'}
+			<WordResult view={game.view} />
+		{/if}
+		<ActionNote
+			{kit}
+			note={asked.current.note}
+			step={screen.step}
+			say={(refusal) => sayRefusal(t, refusal)}
+			onretry={asks.retry}
+		/>
+	</Frame>
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame fills. */
+	.hidden-word {
+		height: 100%;
+	}
+
+	/* Whose turn it is, after their portrait: their name on one line, or the player's own chip. */
+	.whose {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.who {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.chip {
+		display: inline-block;
+		padding: 3px 12px;
+		border-radius: 999px;
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font-weight: 900;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: 24px 0;
+		text-align: center;
+		opacity: 0.85;
+	}
+</style>
