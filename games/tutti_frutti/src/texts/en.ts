@@ -90,9 +90,11 @@ export const en = {
 	ready: 'Ready · {ready}/{total} ready',
 
 	// The round's result: how the writing closed, the STOP! penalty, the answers nobody else gave,
-	// the player's own round, with a word not allowed hidden and no answer as a dash, and Ready.
+	// the player's own round, with a word not allowed hidden and no answer as a dash, and Ready. Its
+	// moment says who won the round, over how the writing closed.
 	'result.basta': '{name} called STOP!',
 	'result.time': 'Time ran out',
+	'result.won': '{name} won the round',
 	'result.penalty': 'Half or more of {name}’s answers were rejected: 0 points this round',
 	'result.highlight': 'Only {name} answered {category}: {text}',
 	'result.yours': 'Your round',
