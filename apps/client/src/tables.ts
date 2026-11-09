@@ -1,4 +1,4 @@
-// The plaza's tables as the screens name and list them, each after its game.
+// The plaza's tables as the screens name and list them, each after the family of games it hosts.
 import type { MessageKey } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 

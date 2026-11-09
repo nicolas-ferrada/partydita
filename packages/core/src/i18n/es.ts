@@ -252,12 +252,12 @@ export const es: Messages = {
 	'sound.close': 'Cerrar',
 
 	'table.impostor': 'Impostor',
-	'table.tutti': 'Tutti Frutti',
+	'table.tutti': 'Palabras',
 	'table.trivia': 'Trivia',
-	'table.twentyOne': 'Veintiuno',
+	'table.twentyOne': '21',
 	'table.sit': 'Sentarse a la mesa de {table}',
 	'table.placeholder': 'Aquí aparecerá el juego.',
-	'table.soon': 'Este juego llega pronto.',
+	'table.soon': 'Sus juegos llegan pronto.',
 	'table.noRoom': 'Para jugar, primero entra a una sala: crea una o únete a una desde la plaza.',
 
 	'lobby.players': 'Jugadores ({count})',

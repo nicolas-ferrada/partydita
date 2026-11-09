@@ -306,15 +306,15 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
-	// The plaza's tables, each named after its game.
+	// The plaza's tables, each named after the family of games it hosts.
 	'table.impostor': 'Impostor',
-	'table.tutti': 'Tutti Frutti',
+	'table.tutti': 'Words',
 	'table.trivia': 'Trivia',
-	'table.twentyOne': 'Twenty-one',
+	'table.twentyOne': '21',
 	'table.sit': 'Sit at the {table} table',
 	'table.placeholder': 'The game will appear here.',
-	// A table whose game isn't here yet, and one the player sits at with no room to play in.
-	'table.soon': 'This game is coming soon.',
+	// A table whose games aren't here yet, and one the player sits at with no room to play in.
+	'table.soon': 'Its games are coming soon.',
 	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
