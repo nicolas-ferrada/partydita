@@ -105,19 +105,21 @@
 		take={() => takeTip(play.memory, 'clue')}
 	/>
 	<div class="row">
-		<TextField
-			id="{id}-clue"
-			bind:value={text}
-			bind:input
-			max={IMPOSTOR_CLUE_MAX}
-			hint={play.t('clues.field', { words: IMPOSTOR_CLUE_WORDS })}
-			enterkey="send"
-			onenter={send}
-			oninput={(typed) => {
-				wrote = true;
-				draft.type(typed);
-			}}
-		/>
+		<div class="entry">
+			<TextField
+				id="{id}-clue"
+				bind:value={text}
+				bind:input
+				max={IMPOSTOR_CLUE_MAX}
+				hint={play.t('clues.field', { words: IMPOSTOR_CLUE_WORDS })}
+				enterkey="send"
+				onenter={send}
+				oninput={(typed) => {
+					wrote = true;
+					draft.type(typed);
+				}}
+			/>
+		</div>
 		<GameButton narrow disabled={!live || sending} onclick={send}>
 			{play.t('clues.send')}
 		</GameButton>
@@ -187,6 +189,12 @@
 		align-items: center;
 		gap: 8px;
 		margin-top: 8px;
+	}
+
+	/* The field takes what "Send" leaves of the row. */
+	.entry {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.long {
