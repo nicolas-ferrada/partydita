@@ -1,0 +1,212 @@
+<script lang="ts">
+	// Trivia's screen, as the production client's: in its frame, under a header with the question's
+	// number, or that the game is over, the question's category in its chip at the end of that row,
+	// the player's points as the game words them, which open everyone's, the timer and the rules, the
+	// phase the room is in, drawn from its public view, coming in as the phase or the question
+	// changes. While the question is read alone, the timer counts to when its options open; once
+	// they're open, to when answering closes, urgent in its last seconds; otherwise to the phase's
+	// deadline. The host ends the game from the header, asked first. While the room opens again, a
+	// banner says so and nothing goes out. A game that started while the player was in the room shows
+	// its line over its first phase. A refusal says why under the phase.
+	import {
+		ActionNote,
+		CompactChip,
+		createAsks,
+		EndGameButton,
+		EndGameDialog,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		namesOf,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		serverNow,
+		sheetOf,
+		standingsIn,
+		type GameContext,
+	} from '@partydita/game-kit';
+	import { endGame } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import { askOptionsOf, type AskKind } from './asks';
+	import { categoryIcon } from './categories';
+	import { categoryOf, countdownOf, enterOf, titleOf } from './header';
+	import GameOver from './phases/GameOver.svelte';
+	import Question from './phases/Question.svelte';
+	import Reveal from './phases/Reveal.svelte';
+	import type { Play } from './play';
+	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { screenOf } from './screen';
+	import type { en } from './texts/en';
+
+	let { context }: { context: GameContext<typeof en> } = $props();
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit } = given;
+	const room = fromStore(given.room);
+	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf, { quiet: QUIET_CODES });
+	const asked = fromStore(asks);
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		...namesOf(kit, () => screen),
+		send(kind, action) {
+			if (screen.live) void asks.send(kind, action, screen.step, askOptionsOf(kind));
+		},
+		claimBack: (onBack) => given.claimBack(onBack),
+	};
+
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// The server's time, read a few times a second during a question only, where the timer moves from
+	// the options' opening to answering's close.
+	const time = serverNow(given.clock);
+	const countdown = $derived(
+		game && countdownOf(game, screen.deadline, game.phase === 'question' ? time.now : null),
+	);
+	const category = $derived(game && categoryOf(game));
+
+	// The game's line as it starts, where the room said it started while the player was in it: it
+	// shows once, for its few seconds, and the game stays mounted for the rest of it.
+	const startLine = $derived(room.current.started);
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	// The player's total, as the server counts it: one who watches has none.
+	const total = $derived(
+		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+	);
+
+	const points = (count: number): string => t('points', { count });
+
+	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+{#snippet chip()}
+	{#if category}
+		<CompactChip icon={categoryIcon(category.cat)} label={category.name} />
+	{/if}
+{/snippet}
+
+<div class="quiz" out:fade={{ duration: exit() }}>
+	<Frame
+		{kit}
+		live={screen.live}
+		enter={game ? enterOf(game) : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				title={game === null ? '' : titleOf(t, game)}
+				aside={category ? chip : ''}
+				deadline={countdown?.deadline ?? null}
+				urgentUnder={countdown?.urgentUnder ?? 0}
+				clock={play.clock}
+			>
+				{#snippet score()}
+					{#if game}
+						<ScoreChip
+							{kit}
+							{total}
+							{points}
+							expanded={layer === 'scores'}
+							onopen={() => (layer = 'scores')}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<EndGameButton
+							{kit}
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						/>
+					{/if}
+				{/snippet}
+			</Header>
+		{/snippet}
+
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
+			{:else if layer === 'scores'}
+				<ScoreSheet {kit} rows={sheet} {points} claimBack={play.claimBack} onclose={close} />
+			{/if}
+		{/snippet}
+
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'question'}
+			<Question view={game.view} />
+		{:else if game.phase === 'reveal'}
+			<Reveal view={game.view} />
+		{:else}
+			<GameOver view={game.view} {play} {points} />
+		{/if}
+		<ActionNote
+			{kit}
+			note={asked.current.note}
+			step={screen.step}
+			say={(refusal) => sayRefusal(t, kit, refusal)}
+			onretry={asks.retry}
+			centered
+		/>
+	</Frame>
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame fills. */
+	.quiz {
+		height: 100%;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: 24px 0;
+		text-align: center;
+		opacity: 0.85;
+	}
+</style>

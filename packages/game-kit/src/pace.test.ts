@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchingPace } from './pace';
+import { matchingPace, sameOption } from './pace';
 
 // A game's options, as the room holds them, and its paces, each setting all but one of them.
 interface Options {
@@ -43,5 +43,21 @@ describe('matchingPace', () => {
 	it('takes a list by its names and their order', () => {
 		expect(matchingPace(PRESETS, at('normal', { picks: ['color', 'animal'] }))).toBeNull();
 		expect(matchingPace(PRESETS, at('long', { picks: ['animal', 'city', 'color'] }))).toBeNull();
+	});
+});
+
+describe('sameOption', () => {
+	it('is so for a value equal to the other', () => {
+		expect(sameOption(3, 3)).toBe(true);
+		expect(sameOption(true, false)).toBe(false);
+		expect(sameOption('3', 3)).toBe(false);
+	});
+
+	it('is so for a list with the same values in the same order, never another', () => {
+		expect(sameOption(['animal', 'color'], ['animal', 'color'])).toBe(true);
+		expect(sameOption([], [])).toBe(true);
+		expect(sameOption(['color', 'animal'], ['animal', 'color'])).toBe(false);
+		expect(sameOption(['animal'], ['animal', 'color'])).toBe(false);
+		expect(sameOption(['animal'], 'animal')).toBe(false);
 	});
 });
