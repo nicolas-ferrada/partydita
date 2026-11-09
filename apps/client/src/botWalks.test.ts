@@ -5,11 +5,13 @@ import { strollAt, walkedTo } from '@partydita/plaza/stroll';
 import type { GameState, RoomPlayer } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { botPlace, botSeats, LONG_AGO, nextBotWalk, type BotWalk } from './botWalks';
+import { fakeCard } from './gameHost/fakeCard';
 import type { GameRegistry } from './gameHost/registry';
 
 const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
+		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,
 	},

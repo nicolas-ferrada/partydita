@@ -351,6 +351,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Less room for the outer arms beside a game,** to show six at 58 there: the 300 px beside a game at 1440×900 show them at 58 only with the outer avatars' hands cut off by the screen's edge and the game's rim, even with their arms at rest.
 - **What it costs:** beside a game at 1440×900, six show at 55 px a metre rather than 58: six in a row are a metre wider than six round a table were. And on a phone in portrait, the strip of a pair is about as near them as the round's close-up, so the move into it backs off a little, as it does from the band.
 
+## 2026-11-09 · The table's choice is a grid of illustrated tiles [D]
+
+- **Decision:** the host picks the game from a grid of tiles, the founder's choice among eight concepts: the "Arcade" one, in the games' cozy look.
+  - **A tile** is square and filled by an illustrated scene of its game, flat, in game-kit's palette with the plaza's ink outline, with the game's name and a short line over a dark fade at its foot.
+  - **A mode,** as the Zapping, is a wide banner over the rest, its scene at its end. The night's awards will be a locked tile at the end. Each comes with its own ticket, and until then the grid shows the six games.
+  - **The grid:** two to a row on a phone held upright, four on a computer, centered over the plaza, and as many as fit on a phone turned sideways, six at 844 px, so that every game shows at once.
+  - **The looks:** the keyboard's and a controller's place is a thick yellow ring, and the tile grows a little, except with less motion; the room's pick, as the host comes back to change it, has a pink border and "Picked"; a locked game is greyed, with "Locked" taped across its corner and why in place of its line.
+  - **Each game brings its card** as data beside its name, in its own folder: its line in every language, its color and its scene. The registry reads the cards with the names, without loading any game, so a new game's tile is its own card and its registry line.
+- **Why:** the list named the games and said nothing of them. A scene and a few words tell the games apart at a glance, by touch, and from across a room with a controller, in the plaza's look.
+- **Rejected alternatives:**
+  - **The other seven concepts:** soft cards with an icon over the words, a deck of tilted playing cards, ribbons, photos, app icons, a bento grid and bubbles.
+  - **The cards loaded with the table's choice,** rather than with the entry: six more requests as the choice opens, and tiles that show without their scenes for a moment, for about 2 KB.
+  - **Five to a row on a phone turned sideways,** as the concept: with six games, the sixth goes alone to a second row, mostly under the fold.
+- **What it costs:** the entry grows by about 3.6 KB brotli, the cards about 2 KB of it. Turned sideways, a tile is about 127 px wide, so some lines take two lines over its scene.
+
 ## 2026-11-09 · How 21's port meets the production client [D]
 
 - **Decision:** 21 plays as the production client's duel: hand after hand, everyone against a rival at their table, the closest to 21 without going over winning the hand; its lobby, its texts, its header, its table, its cards and their deal, the hands turning face up, its sounds and its podium. Where it differs, or where the new client had to say how:

@@ -4,10 +4,12 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./card": "./src/card.ts",
 		"./column": "./src/column.ts",
 		"./keyboard": "./src/keyboard.ts",
 		"./lobbyRequests": "./src/lobbyRequests.ts",
 		"./memory": "./src/memory.ts",
+		"./palette": "./src/palette.ts",
 		"./standings": "./src/standings.ts"
 	},
 	"scripts": {

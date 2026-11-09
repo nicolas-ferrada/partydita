@@ -19,6 +19,7 @@ import type {
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
+import { fakeCard } from './fakeCard';
 import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
 import { gameMemories } from './memory';
 import type { GameRegistry } from './registry';
@@ -282,6 +283,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		impostor: {
 			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
 			name: NAME,
+			card: fakeCard(),
 			available: true,
 		},
 	};
@@ -518,9 +520,15 @@ describe('createGameHost: while the game runs', () => {
 
 	it('names the other games for the game, in the language on screen as it switches', async () => {
 		const { game, enter, setLocale } = setUp(({ module }) => ({
-			impostor: { name: NAME, load: () => Promise.resolve(module), available: true },
+			impostor: {
+				name: NAME,
+				card: fakeCard(),
+				load: () => Promise.resolve(module),
+				available: true,
+			},
 			quiz: {
 				name: { en: 'Trivia night', es: '[es] Trivia night' },
+				card: fakeCard(),
 				wheel: { en: 'Answer fast', es: '[es] Answer fast' },
 				// Never loaded to name it.
 				load: () => Promise.reject(new Error('loaded')),
@@ -856,6 +864,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({
@@ -879,6 +888,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({
@@ -901,6 +911,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({

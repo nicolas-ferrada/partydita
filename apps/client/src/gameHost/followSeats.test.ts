@@ -5,12 +5,14 @@ import { describe, expect, it } from 'vitest';
 import type { RoomsState } from '../rooms';
 import type { View } from '../views';
 import { seatAtGames } from './followSeats';
+import { fakeCard } from './fakeCard';
 import type { GameRegistry } from './registry';
 
 const ROOM: RoomRef = { roomId: 'c4'.repeat(32), code: 'KMRT' };
 const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
+		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,
 	},

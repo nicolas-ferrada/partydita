@@ -3,13 +3,15 @@
 import type { GameModule } from '@partydita/game-kit';
 import type { SelectedGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { choiceShows, createChanging, pickAmong, pickGame } from './choice';
+import { choiceShows, createChanging, pickAmong, pickGame, tileOrder } from './choice';
+import { fakeCard } from './fakeCard';
 import { lobbyBack } from './lobby';
 import { listedGames, type GameEntry, type GameRegistry, type ListedGame } from './registry';
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (en: string, available = true): GameEntry => ({
 	name: { en, es: `[es] ${en}` },
+	card: fakeCard(),
 	load: () => module,
 	available,
 });
@@ -30,6 +32,32 @@ const guest = { hosting: false, changing: null };
 describe('the table’s games', () => {
 	it('are the registry’s games, the locked one included', () => {
 		expect(FAMILY.map(({ id }) => id)).toEqual(['tutti_frutti', 'hidden_word', 'quiz']);
+	});
+});
+
+describe('the choice’s tiles', () => {
+	it('go in the lobby’s order', () => {
+		expect(tileOrder(FAMILY)).toEqual(FAMILY);
+		expect(tileOrder([])).toEqual([]);
+	});
+
+	it('put a mode first, over the rest, wherever the lobby lists it', () => {
+		const mode = (en: string): GameEntry => ({ ...entry(en), mode: true });
+		const games = listedGames({ ...REGISTRY, rate: mode('Mixed bag'), awards: mode('Prizes') });
+		expect(games.map(({ id }) => id)).toEqual([
+			'tutti_frutti',
+			'rate',
+			'hidden_word',
+			'quiz',
+			'awards',
+		]);
+		expect(tileOrder(games).map(({ id }) => id)).toEqual([
+			'rate',
+			'awards',
+			'tutti_frutti',
+			'hidden_word',
+			'quiz',
+		]);
 	});
 });
 

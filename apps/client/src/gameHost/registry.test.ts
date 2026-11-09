@@ -1,6 +1,9 @@
 import { LOCALES } from '@partydita/core';
 import type { GameModule } from '@partydita/game-kit';
+import { sceneProblems } from '@partydita/game-kit/card';
+import { PALETTE } from '@partydita/game-kit/palette';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './fakeCard';
 import {
 	gameEntry,
 	gameNameOf,
@@ -57,12 +60,36 @@ describe('GAMES', () => {
 			}
 		}
 	});
+
+	it('gives each game a card of its own: a line in every language, a color and a scene', () => {
+		const scenes = new Set<string>();
+		for (const [id, { card }] of Object.entries(GAMES)) {
+			for (const locale of LOCALES) {
+				expect(card.line[locale].trim(), `${id} ${locale}`).not.toBe('');
+			}
+			expect(Object.keys(PALETTE), id).toContain(card.color);
+			expect(card.scene.trim(), id).not.toBe('');
+			scenes.add(card.scene);
+		}
+		expect(scenes.size).toBe(Object.keys(GAMES).length);
+	});
+
+	it('draws each game’s scene with shapes alone, as the page takes it under Discord’s policy', () => {
+		for (const [id, { card }] of Object.entries(GAMES)) {
+			expect(sceneProblems(card.scene), id).toEqual([]);
+		}
+	});
+
+	it('marks none of today’s games as a mode, which plays a bit of the others', () => {
+		for (const [id, entry] of Object.entries(GAMES)) expect(entry.mode, id).toBeUndefined();
+	});
 });
 
 describe('the registry', () => {
 	const module: Promise<GameModule> = new Promise(() => {});
 	const quiz: GameEntry = {
 		name: { en: 'Trivia night', es: '[es] Trivia night' },
+		card: fakeCard(),
 		load: () => module,
 		available: true,
 	};
