@@ -1,7 +1,7 @@
 // The table's panel drawn to HTML, from the registry alone: a lone game that's locked says so and
 // never launches its lobby, and an available one launches its lobby in a room. Several games, fake
-// ones, offer the host the pick among them, tell everyone else the host picks, and launch the room's
-// pick's lobby for everyone there.
+// ones, offer the host the pick among them as their tiles, a mode first, tell everyone else the host
+// picks, and launch the room's pick's lobby for everyone there.
 import {
 	translator,
 	type RoomConnection,
@@ -12,6 +12,7 @@ import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './gameHost/fakeCard';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
 import {
 	listedGames,
@@ -71,10 +72,11 @@ const inRoom = (extra: Partial<RoomView> = {}, you = LUNA) =>
 	stay({ phase: 'in', room: room(extra, you) });
 
 /** A game, fake: all the client learns of it is its line, and how often it loads. */
-function fake(en: string, available = true) {
+function fake(en: string, line: string, available = true) {
 	let loads = 0;
 	const entry: GameEntry = {
 		name: { en, es: `[es] ${en}` },
+		card: fakeCard(line),
 		load: () => {
 			loads += 1;
 			return new Promise(() => {});
@@ -86,14 +88,14 @@ function fake(en: string, available = true) {
 
 /** A game, fake, alone at the table. */
 function registryWith(available: boolean): { registry: GameRegistry; loads: () => number } {
-	const quiz = fake('Trivia night', available);
+	const quiz = fake('Trivia night', 'Quick questions', available);
 	return { registry: { quiz: quiz.entry }, loads: quiz.loads };
 }
 
 // Three fake games, one of them locked.
-const fruit = fake('Fruit salad');
-const secret = fake('Secret word');
-const locked = fake('Locked riddle', false);
+const fruit = fake('Fruit salad', 'Pick a fruit');
+const secret = fake('Secret word', 'Find it');
+const locked = fake('Locked riddle', 'Solve it', false);
 const WORDS: GameRegistry = {
 	tutti_frutti: fruit.entry,
 	hidden_word: secret.entry,
@@ -133,18 +135,35 @@ function draw(registry: GameRegistry, connection: RoomConnection | undefined) {
 	return { html, launches };
 }
 
-/** The buttons drawn, each by what it says, and whether it's disabled. */
+/** What a screen reader hears of `html`: its words, without what's hidden from it. */
+const heard = (html: string): string =>
+	html
+		.replace(/<(svg|span)[^>]*aria-hidden="true"[^>]*>[\s\S]*?<\/\1>/g, ' ')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** The buttons drawn, each by what a screen reader hears of it, and whether it's disabled. */
 function buttons(html: string): { text: string; disabled: boolean }[] {
 	return [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map(
 		([, attributes, inner]) => ({
-			text: (inner ?? '')
-				.replace(/<[^>]+>/g, ' ')
-				.replace(/\s+/g, ' ')
-				.trim(),
+			text: heard(inner ?? ''),
 			disabled: /\sdisabled/.test(attributes ?? ''),
 		}),
 	);
 }
+
+/**
+ * The choice's tiles, in order, each by its list item's own classes, without Svelte's scoping one,
+ * and what a screen reader hears of it.
+ */
+const tiles = (html: string): string[] =>
+	[...html.matchAll(/<li class="([^"]*)">([\s\S]*?)<\/li>/g)].map(([, classes, inner]) => {
+		const own = (classes ?? '').split(/\s+/).filter((name) => name && !name.startsWith('svelte-'));
+		return `${own.join(' ')}: ${heard(inner ?? '')}`;
+	});
+
+const LOCKED = `Locked riddle ${t('table.soon')} ${t('table.locked')}`;
 
 describe('the table’s panel', () => {
 	it('names the table', () => {
@@ -213,9 +232,9 @@ describe('the table with several games', () => {
 		const { html, launches } = draw(WORDS, inRoom());
 		expect(html).toContain(t('table.pick'));
 		expect(buttons(html)).toEqual([
-			{ text: 'Fruit salad', disabled: false },
-			{ text: 'Secret word', disabled: false },
-			{ text: `Locked riddle ${t('table.locked')}`, disabled: true },
+			{ text: 'Fruit salad Pick a fruit', disabled: false },
+			{ text: 'Secret word Find it', disabled: false },
+			{ text: LOCKED, disabled: true },
 			{ text: t('table.back'), disabled: false },
 		]);
 		expect(launches).toEqual([]);
@@ -225,11 +244,24 @@ describe('the table with several games', () => {
 	it('shows a locked game as locked, which can’t be picked, to the host and everyone else', () => {
 		for (const you of [LUNA, SOL]) {
 			const { html } = draw(WORDS, inRoom({}, you));
-			expect(html).toContain('Locked riddle');
-			expect(html).toContain(t('table.locked'));
+			expect(tiles(html)).toContain(`: ${LOCKED}`);
+			expect(html).not.toContain('Solve it');
 			expect(buttons(html).filter(({ text }) => text.includes('Locked riddle'))).toEqual(
-				you === LUNA ? [{ text: `Locked riddle ${t('table.locked')}`, disabled: true }] : [],
+				you === LUNA ? [{ text: LOCKED, disabled: true }] : [],
 			);
+		}
+	});
+
+	it('puts a mode first, as a banner, wherever the lobby lists it, for the host and everyone else', () => {
+		const mix = fake('Mixed bag', 'A bit of each');
+		const registry: GameRegistry = { ...WORDS, rate: { ...mix.entry, mode: true } };
+		for (const you of [LUNA, SOL]) {
+			expect(tiles(draw(registry, inRoom({}, you)).html), you).toEqual([
+				'banner: Mixed bag A bit of each',
+				': Fruit salad Pick a fruit',
+				': Secret word Find it',
+				`: ${LOCKED}`,
+			]);
 		}
 	});
 
@@ -237,8 +269,11 @@ describe('the table with several games', () => {
 		const { html, launches } = draw(WORDS, inRoom({}, SOL));
 		expect(html).toContain(t('table.waitPick', { name: 'Luna' }));
 		expect(html).not.toContain(t('table.pick'));
-		expect(html).toContain('Fruit salad');
-		expect(html).toContain('Secret word');
+		expect(tiles(html)).toEqual([
+			': Fruit salad Pick a fruit',
+			': Secret word Find it',
+			`: ${LOCKED}`,
+		]);
 		expect(buttons(html)).toEqual([{ text: t('table.back'), disabled: false }]);
 		expect(launches).toEqual([]);
 	});
@@ -277,9 +312,9 @@ describe('the table with several games', () => {
 			stay({ phase: 'reconnecting', room: room() } as RoomConnectionState),
 		);
 		expect(buttons(choosing.html).filter(({ text }) => text !== t('table.back'))).toEqual([
-			{ text: 'Fruit salad', disabled: true },
-			{ text: 'Secret word', disabled: true },
-			{ text: `Locked riddle ${t('table.locked')}`, disabled: true },
+			{ text: 'Fruit salad Pick a fruit', disabled: true },
+			{ text: 'Secret word Find it', disabled: true },
+			{ text: LOCKED, disabled: true },
 		]);
 		const selectedGame = { id: 'tutti_frutti', options: {} };
 		const picked = draw(

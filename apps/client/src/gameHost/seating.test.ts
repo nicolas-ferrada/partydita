@@ -1,11 +1,13 @@
 import type { GameState, PlayerRole, RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './fakeCard';
 import type { GameRegistry } from './registry';
 import { atTable, gameSeat, gameTable, tableOrder } from './seating';
 
 const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
+		card: fakeCard(),
 		load: () => new Promise(() => {}),
 		available: true,
 	},

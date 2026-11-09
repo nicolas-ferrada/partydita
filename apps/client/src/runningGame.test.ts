@@ -1,6 +1,7 @@
 import { translator, type Locale, type RoomSnapshot } from '@partydita/core';
 import type { GameState, RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './gameHost/fakeCard';
 import type { GameRegistry } from './gameHost/registry';
 import { runningGame, sayGame } from './runningGame';
 
@@ -11,7 +12,7 @@ const SOL = 'p-c71d2a90';
 const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
 
 const GAMES: GameRegistry = {
-	quiz: { name: QUIZ, load: () => new Promise(() => {}), available: true },
+	quiz: { name: QUIZ, card: fakeCard(), load: () => new Promise(() => {}), available: true },
 };
 
 function player(id: string, role: RoomPlayer['role'] = 'player'): RoomPlayer {

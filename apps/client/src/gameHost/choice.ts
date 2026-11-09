@@ -2,6 +2,7 @@
 // one of them through the room, which holds the pick for everyone, and everyone there sees its
 // lobby. The host may go back from that lobby to the choice to change the pick: until the room holds
 // another, the host sees the choice, and everyone else the lobby of the pick the room still holds.
+// The choice is a grid of the games' tiles, the modes first.
 import {
 	selectGame,
 	type Action,
@@ -18,6 +19,12 @@ export function pickAmong(
 	selected: SelectedGame | null,
 ): ListedGame | undefined {
 	return games.find((game) => game.id === selected?.id && game.entry.available);
+}
+
+/** `games` as the choice's tiles go: the modes first, as banners over the rest, then the others. */
+export function tileOrder(games: readonly ListedGame[]): readonly ListedGame[] {
+	const mode = ({ entry }: ListedGame): boolean => entry.mode === true;
+	return [...games.filter(mode), ...games.filter((game) => !mode(game))];
 }
 
 /** What the place shows: the choice, with the room's pick among its games, or the pick's lobby. */

@@ -259,6 +259,7 @@ export const es: Messages = {
 	'table.waitPick': 'Esperando a que {name} elija un juego',
 	'table.change': 'Cambiar juego',
 	'table.locked': 'Bloqueado',
+	'table.soon': 'Muy pronto',
 	'table.picked': 'Elegido',
 
 	'lobby.players': 'Jugadores ({count})',

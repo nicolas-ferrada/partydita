@@ -19,6 +19,7 @@ import type {
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
+import { fakeCard } from './fakeCard';
 import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
 import { gameMemories } from './memory';
 import type { GameRegistry } from './registry';
@@ -281,6 +282,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		impostor: {
 			load: () => new Promise((resolve, reject) => loads.push({ resolve, reject })),
 			name: NAME,
+			card: fakeCard(),
 			available: true,
 		},
 	};
@@ -831,6 +833,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({
@@ -854,6 +857,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({
@@ -876,6 +880,7 @@ describe('createGameHost: a game that fails to mount', () => {
 		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
 			impostor: {
 				name: NAME,
+				card: fakeCard(),
 				available: true,
 				load: () =>
 					Promise.resolve({

@@ -312,12 +312,14 @@ export const en = {
 	'table.placeholder': 'The game will appear here.',
 	// Sitting at the table with no room to play in.
 	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
-	// The table's games: the host picks one, everyone else waits for the pick, and a game shows
-	// whether it's locked, or the one the room holds while the host changes it.
+	// The table's games, a tile each: the host picks one, everyone else waits for the pick, and a
+	// tile shows whether its game is locked, and why, or is the one the room holds while the host
+	// changes it. A game this app has but can't play yet is coming soon.
 	'table.pick': 'Pick a game',
 	'table.waitPick': 'Waiting for {name} to pick a game',
 	'table.change': 'Change game',
 	'table.locked': 'Locked',
+	'table.soon': 'Coming soon',
 	'table.picked': 'Picked',
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room

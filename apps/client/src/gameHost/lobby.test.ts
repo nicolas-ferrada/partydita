@@ -12,6 +12,7 @@ import {
 import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-kit';
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { fakeCard } from './fakeCard';
 import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
 import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
@@ -89,7 +90,7 @@ function fakeQuiz({ failing = false } = {}) {
 /** The registry with the fake game in it, launched from the trivia table: all the client learns of it. */
 function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
 	return {
-		quiz: { name: { en: 'Trivia night', es: es.title }, load, available },
+		quiz: { name: { en: 'Trivia night', es: es.title }, card: fakeCard(), load, available },
 	};
 }
 
