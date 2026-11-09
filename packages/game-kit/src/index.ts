@@ -9,7 +9,7 @@
 // the host's end of the game, the game's end, who's ready, its end-of-round moments, the word
 // categories, and what its screen reads of the room.
 // Its text field too, the way a field stays in sight over a phone's keyboard, and its palette, for
-// what a game paints in its colors. A question's answer tiles, and its chips to pick.
+// what a game paints in its colors. A question's answer tiles, and its chips: to pick, and a label.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -27,6 +27,7 @@ export { default as BigCountdown } from './BigCountdown.svelte';
 export { default as Card } from './Card.svelte';
 export { CATEGORY_NAMES, categoryIcon, categoryName, type CategoryKey } from './categories';
 export { default as Choice } from './Choice.svelte';
+export { default as CompactChip } from './CompactChip.svelte';
 export { default as Confetti } from './Confetti.svelte';
 export type {
 	GameContext,
