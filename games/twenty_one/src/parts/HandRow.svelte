@@ -1,13 +1,14 @@
 <script lang="ts">
 	// Someone else's hand in a row, as the production client draws one: their face, faint while
 	// they're away, their name on one line with what their hand reads under it, their cards,
-	// overlapping, and what those face up are worth, faint while any lies face down. Its cards fly in
-	// from the deck with the deal where this screen saw the hand dealt. Once every hand turned, what
-	// it reads is how the hand ended, in mint where it scored and in coral where it didn't.
+	// overlapping, and what those face up are worth, faint while any lies face down, and once the hand
+	// settled and every card shows, the one total it settled with. Its cards fly in from the deck with
+	// the deal where this screen saw the hand dealt. Once every hand turned, what it reads is how the
+	// hand ended, in mint where it scored and in coral where it didn't.
 	import { Face } from '@partydita/game-kit';
 	import type { TwentyOneCard } from '@partydita/protocol';
 	import type { DealPlace } from '../deal';
-	import { rowLabel, totalText } from '../labels';
+	import { rowLabel, rowTotal } from '../labels';
 	import type { Play } from '../play';
 	import { CARD_WIDTHS } from '../row';
 	import CardRow from './CardRow.svelte';
@@ -19,6 +20,7 @@
 		hidden,
 		status,
 		tone = null,
+		settled = false,
 		place,
 		deck,
 	}: {
@@ -32,6 +34,8 @@
 		status: string;
 		/** How it ended, once every hand turned: it scored, or it didn't. */
 		tone?: 'scored' | 'missed' | null;
+		/** The hand settled: nobody plays it any more. */
+		settled?: boolean;
 		/** Their seat's place in the deal, where this screen saw the hand dealt, or null. */
 		place: DealPlace | null;
 		/** The deck their cards fly from. */
@@ -52,12 +56,12 @@
 		{hidden}
 		width={CARD_WIDTHS.others}
 		overlap
-		label={rowLabel(play.t, cards, hidden)}
+		label={rowLabel(play.t, cards, hidden, settled)}
 		{place}
 		{deck}
 	/>
 	<span class={{ total: true, faded: hidden > 0 }}>
-		{cards.length === 0 ? '' : totalText(play.t, cards)}
+		{rowTotal(play.t, cards, hidden, settled)}
 	</span>
 </div>
 
