@@ -8,9 +8,10 @@
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
-	// is thanked once the room takes it, and its reasons close as the next question comes. The strip
-	// over it is glad for those who got a question right as it's revealed, and for the game's
-	// winners, and its sounds play as the room's news comes.
+	// is thanked once the room takes it, and its reasons close as the next question comes. The game
+	// asks for the screen's height from the first question to the podium. The strip over it is glad
+	// for those who got a question right as it's revealed, and for the game's winners, and its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -39,6 +40,7 @@
 	import { categoryIcon } from './categories';
 	import { cueStrip } from './cues';
 	import { categoryOf, countdownOf, enterOf, isReading, titleOf } from './header';
+	import { askHeight } from './heightAsk';
 	import { whenOpen } from './opening';
 	import GameOver from './phases/GameOver.svelte';
 	import Question from './phases/Question.svelte';
@@ -77,6 +79,12 @@
 		const timer = window.setInterval(() => sounds.tick(screen, answering), 250);
 		return () => window.clearInterval(timer);
 	});
+
+	// The screen's height, which on a phone shrinks the strip to its band: one ask from the first
+	// question to the podium.
+	const height = askHeight(() => given.claimHeight());
+	$effect(() => height.follow(game));
+	$effect(() => () => height.letGo());
 
 	const play: Play = {
 		t,
