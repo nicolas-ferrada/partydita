@@ -29,8 +29,11 @@ const plazaView: View = () => ({
 	shift: [0, 0],
 });
 
-/** A visit, where those of the crowd's avatars `givesUp` names give their seat up to the player. */
-function visitOf(members: readonly Member[], givesUp: readonly number[] = []) {
+/**
+ * A visit, where those of the crowd's avatars `givesUp` names give their seat up to the player, and
+ * with `lessMotion`, the player asks for less motion.
+ */
+function visitOf(members: readonly Member[], givesUp: readonly number[] = [], lessMotion = false) {
 	const crowd = createCrowd({
 		members,
 		grid: createPlazaGrid(),
@@ -38,7 +41,7 @@ function visitOf(members: readonly Member[], givesUp: readonly number[] = []) {
 		random: createRandom(1),
 		wander: false,
 	});
-	const director = createDirector(plazaView);
+	const director = createDirector(plazaView, () => lessMotion);
 	const visit = createTableVisit(
 		crowd,
 		director,
@@ -401,6 +404,26 @@ describe('createTableVisit', () => {
 		expect(director.view).not.toBe(close);
 		visit.setShape(WIDE);
 		expect(director.view).toBe(wide);
+	});
+
+	it('with less motion, takes the camera to the strip, the band and the plaza at once', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
+		visit.sitAt('games');
+		// Framing the player's seat already, as they walk there.
+		expect(director.settled).toBe(true);
+		expect(visit.settled).toBe(true);
+		const strip = director.shot(390 / 253);
+		run(10);
+		expect(director.shot(390 / 253)).toEqual(strip);
+		visit.setShape(BAND);
+		expect(director.settled).toBe(true);
+		expect(director.shot(270 / 100)).toEqual(director.view(270 / 100));
+		expect(director.shot(270 / 100)).not.toEqual(strip);
+		visit.setShape(WIDE);
+		expect(director.shot(390 / 253)).toEqual(strip);
+		visit.standUp();
+		expect(director.settled).toBe(true);
+		expect(director.shot(1.6)).toEqual(plazaView(1.6));
 	});
 
 	it('moves no camera as the strip changes shape away from a table', () => {

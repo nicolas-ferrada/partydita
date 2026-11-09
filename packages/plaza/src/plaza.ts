@@ -52,8 +52,10 @@ export interface PlazaOptions {
 	readonly window: Window;
 	/**
 	 * Keeps still what moves only for show, keeps walkers from strolling, makes the avatars' idle
-	 * sways smaller and keeps the ring that marks a tap from growing. Walking and the camera work the
-	 * same. Read from the browser's preference when left out.
+	 * sways smaller, keeps the ring that marks a tap from growing, and cuts the camera from one view
+	 * to the next, as the host changes shape at once. Walking, and the camera following the player,
+	 * work the same. Read from the browser's preference when left out: as the plaza is created, and
+	 * for the camera, as each move is asked for, so that it keeps to a page that follows it.
 	 */
 	readonly reducedMotion?: boolean;
 	/** How many local walkers stroll the plaza besides the player, to check its budget by hand. */
@@ -261,8 +263,8 @@ const nextFrame = (): Promise<void> =>
  * WebGL2.
  */
 export async function createPlaza(host: HTMLElement, options: PlazaOptions): Promise<Plaza> {
-	const reducedMotion =
-		options.reducedMotion ?? window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+	const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+	const reducedMotion = options.reducedMotion ?? motion.matches;
 	// Before the plaza's own context, so that the probe's is gone by then.
 	const caveat = hasPerformanceCaveat(options.window.document);
 	const renderer = new THREE.WebGLRenderer({
@@ -353,7 +355,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// a move starts and ends wherever that is.
 		let plazaShot: Shot | undefined;
 		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect, cover()));
-		const director = createDirector(plazaView);
+		const director = createDirector(plazaView, () => options.reducedMotion ?? motion.matches);
 		// The members, created below, are asked only once the player sits somewhere.
 		const visit = createTableVisit(
 			avatars.crowd,

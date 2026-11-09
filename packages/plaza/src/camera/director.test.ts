@@ -150,4 +150,45 @@ describe('createDirector', () => {
 		director.go(wide);
 		expect(director.settled).toBe(true);
 	});
+
+	describe('with less motion', () => {
+		it('arrives at a new view at once', () => {
+			const director = createDirector(wide, () => true);
+			director.go(close);
+			expect(director.view).toBe(close);
+			expect(director.settled).toBe(true);
+			expect(director.shot(1.6)).toEqual(close(1.6));
+			// And stays there, on a canvas of any shape.
+			film(director, 30);
+			expect(director.shot(5)).toEqual(close(5));
+		});
+
+		it('arrives at once given the canvas’s shape too, refit to the shape it takes', () => {
+			const director = createDirector(close, () => true);
+			director.go(side, 5);
+			expect(director.settled).toBe(true);
+			expect(director.shot(0.5)).toEqual(side(0.5));
+		});
+
+		it('arrives at once from half way through a move made with more motion', () => {
+			let less = false;
+			const director = createDirector(wide, () => less);
+			director.go(close);
+			film(director, 10);
+			less = true;
+			director.go(side);
+			expect(director.settled).toBe(true);
+			expect(director.shot(1.6)).toEqual(side(1.6));
+		});
+
+		it('moves again once the player no longer asks for less motion', () => {
+			let less = true;
+			const director = createDirector(wide, () => less);
+			director.go(close);
+			less = false;
+			director.go(wide);
+			expect(director.settled).toBe(false);
+			expect(director.shot(1.6)).toEqual(close(1.6));
+		});
+	});
 });

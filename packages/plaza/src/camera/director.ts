@@ -1,5 +1,5 @@
 // The camera's director: the view the camera frames, and the blend that takes it from one view to
-// the next, so the camera never cuts.
+// the next, so the camera never cuts, unless the player asks for less motion.
 import { blendAt, stepBlend } from '../blend';
 import { mixShots, type Shot } from '../shot';
 
@@ -18,10 +18,11 @@ export interface Director {
 	/** Whether the camera has arrived at its view. */
 	readonly settled: boolean;
 	/**
-	 * Moves the camera to `view`, from wherever it is, even half way through another move. Given
-	 * `aspect`, the canvas's shape now, the move sets off from the shot the camera frames now, held
-	 * as it is however the canvas changes shape meanwhile: for a canvas that grows or shrinks with
-	 * the move, whose views refit to every shape on the way would swing the camera back and forth.
+	 * Moves the camera to `view`, from wherever it is, even half way through another move, or with
+	 * less motion, cuts to it. Given `aspect`, the canvas's shape now, the move sets off from the
+	 * shot the camera frames now, held as it is however the canvas changes shape meanwhile: for a
+	 * canvas that grows or shrinks with the move, whose views refit to every shape on the way would
+	 * swing the camera back and forth.
 	 */
 	go(view: View, aspect?: number): void;
 	/** Moves the camera on by `dt` seconds. */
@@ -30,8 +31,12 @@ export interface Director {
 	shot(aspect: number): Shot;
 }
 
-/** A director framing `start`. */
-export function createDirector(start: View): Director {
+/**
+ * A director framing `start`, which cuts to each new view while `lessMotion` says, as the move is
+ * asked for, that the player asks for less motion: a move across the plaza is the most motion it
+ * shows, and the host it draws in then changes shape at once too.
+ */
+export function createDirector(start: View, lessMotion: () => boolean = () => false): Director {
 	let from = start;
 	let to = start;
 	// How far the move from `from` to `to` has gone: 1 once it's over.
@@ -48,6 +53,12 @@ export function createDirector(start: View): Director {
 		},
 		go(view, aspect) {
 			if (view === to) return;
+			if (lessMotion()) {
+				from = view;
+				to = view;
+				progress = blendAt(1);
+				return;
+			}
 			if (aspect === undefined) {
 				// The move under way stops where it is: both its ends follow the canvas's shape, and so
 				// does where it stopped between them.
