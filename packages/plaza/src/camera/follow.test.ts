@@ -5,10 +5,10 @@ import { createCrowd } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
 import { PLAYER_GAIT } from '../avatars/gait';
 import { groundDirection } from '../input/ground';
-import { BOUNDS, createPlazaGrid, groundHeight } from '../nav/walkable';
+import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight } from '../nav/walkable';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Shot } from '../shot';
-import { createFollowCamera } from './follow';
+import { createFollowCamera, FOLLOW_RATE, followRate } from './follow';
 import { followShot } from './frame';
 
 const DT = 1 / 60;
@@ -17,6 +17,16 @@ const PC = 1440 / 900;
 /** The player's pace, in metres per second, and how tall an avatar stands, in metres. */
 const PACE = PLAYER_GAIT.speed;
 const AVATAR = 0.93;
+
+describe('followRate', () => {
+	it("is FOLLOW_RATE where the view is as wide as the overview's, and quicker the narrower", () => {
+		for (const aspect of [PC, 16 / 9, 21 / 9]) expect(followRate(aspect)).toBe(FOLLOW_RATE);
+		// Down to about 5:4, the view opens up to keep the overview's width.
+		expect(followRate(4 / 3)).toBeCloseTo(FOLLOW_RATE, 9);
+		expect(followRate(1)).toBeGreaterThan(FOLLOW_RATE + 1);
+		expect(followRate(PHONE)).toBeGreaterThan(followRate(1));
+	});
+});
 
 describe('createFollowCamera', () => {
 	it('frames the player at once on its first frame, and on a screen of a new shape', () => {
@@ -158,10 +168,11 @@ describe('createFollowCamera', () => {
 			expect(player.z).toBeCloseTo(BOUNDS.z1 - 0.3, 1);
 		});
 
-		it(`never outruns the player walking into the plaza's corners on ${name}, from any way in`, () => {
+		it(`never outruns the player walking into the plaza's corners on ${name}, from any way in, and keeps their sides on screen`, () => {
 			// Into each corner of the walkable ground, as far as a player stands there, straight from
 			// 8 m away at every 5° that starts on the ground. Nothing on the way turns them, so this
 			// holds wherever the corners' props stand.
+			const camera = new PerspectiveCamera();
 			const corners = [
 				[BOUNDS.x0 + 0.2, BOUNDS.z0 + 0.2],
 				[BOUNDS.x1 - 0.2, BOUNDS.z0 + 0.2],
@@ -194,6 +205,19 @@ describe('createFollowCamera', () => {
 						const moved = Math.hypot(shot.target.x - last.x, shot.target.z - last.z);
 						expect(moved, where).toBeLessThanOrEqual(PACE * DT + 1e-9);
 						last = shot.target;
+						// Their body's sides, as far across the screen from their middle as its radius, from
+						// their feet to the top of their head, stay on screen.
+						applyShot(camera, shot, aspect);
+						const across = new Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+						const ground = groundHeight(player.x, player.z);
+						for (const height of [ground, ground + AVATAR]) {
+							for (const side of [-CLEARANCE, CLEARANCE]) {
+								const edge = new Vector3(player.x, height, player.z)
+									.addScaledVector(across, side)
+									.project(camera);
+								expect(Math.abs(edge.x), where).toBeLessThan(1);
+							}
+						}
 					}
 					// Standing, it comes to rest where it should look.
 					const goal = followShot(player, aspect, cover).target;

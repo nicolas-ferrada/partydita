@@ -40,7 +40,7 @@
 	import { askTwentyOne, type AskKind } from './asks';
 	import { cheerAfter, heldOf, type Cheer, type Held } from './cheer';
 	import { cueStrip } from './cues';
-	import { sawDealt, seenOf, type Seen } from './deal';
+	import { sawDealt, seenOf, startedHere, type Seen } from './deal';
 	import { countdownOf, enterOf, needsHeight, titleOf } from './header';
 	import GameOver from './phases/GameOver.svelte';
 	import Hand from './phases/Hand.svelte';
@@ -89,11 +89,12 @@
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
 	// The hand this screen saw dealt, whose cards fly in from the deck: told before the screen draws
-	// it, so that its rows read it as they first show.
+	// it, so that its rows read it as they first show. A round of a match never says it started, and
+	// deals where its hand is fresh on the server's clock.
 	let seen: Seen | null = null;
 	let dealtHand = $state<number | null>(null);
 	$effect.pre(() => {
-		const now = seenOf(screen, room.current.started);
+		const now = seenOf(screen, startedHere(room.current, game, given.clock.now()));
 		if (sawDealt(seen, now)) dealtHand = now.hand;
 		seen = now;
 	});

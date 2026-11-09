@@ -11,7 +11,9 @@
 	// goes out. A refusal says why under the banner, and on the podium at its foot, and the host's
 	// skip goes once more where it came too soon after the wheel's spin. The match's games are named
 	// by the app, and one this version doesn't have is "a game". The standings and the podium play
-	// their sounds as news.
+	// their sounds as news. The match asks for the screen's height from its first spin to its podium,
+	// and the strip over it is glad for each round's first at the standings, and for the match's
+	// winners on the podium.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -41,6 +43,8 @@
 	import { fade } from 'svelte/transition';
 	import { askShuffle, type AskKind } from './asks';
 	import { bannerOf, enterOf, gameNameOf, labelOf, type Banner as Shown } from './banner';
+	import { cueStrip } from './cues';
+	import { needsHeight } from './height';
 	import Banner from './parts/Banner.svelte';
 	import SkipDialog from './parts/SkipDialog.svelte';
 	import GameOver from './phases/GameOver.svelte';
@@ -64,6 +68,14 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	// On a phone, the strip stays its band through the whole match, whatever each round's game asks:
+	// one ask from the first spin to the podium.
+	const tall = $derived(needsHeight(game));
+	$effect(() => (tall ? given.claimHeight() : undefined));
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
 
 	// The match's asks, through which the host's skip goes once more where the room found it too soon
 	// after the wheel's spin, until the screen goes.
