@@ -435,6 +435,30 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
 - **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
+## 2026-11-09 · How the Zapping's port meets the production client [D]
+
+- **Decision:** the Zapping plays as the production client's: a match of short rounds of the other games, each picked by the wheel and played with that game's own screen under the match's banner, then the standings, and the match's podium; its lobby, its texts, its banner and its flow. Where it differs, or where the new client had to say how:
+  - **It stays a game,** in `games/shuffle`, which imports no other (`AGENTS.md`, rule 6). The app gives it, through its context alone, the other games by name and a way to play a round of one inside its own screen (`RoundsContext`), as the production client handed its Zapping the list of games. Only the game the registry marks as playing rounds of the others gets it.
+  - **Its names** are the production client's: "Shuffle" in English and "Zapping" in Spanish. Its tile at the table's choice is the founder's concept's wheel, on lilac, the wide banner over the rest, with "A bit of every game".
+  - **The height on a phone:** the Zapping asks for the screen's height from the first spin to its podium, as one ask, so that the strip stays its band through the whole match, rather than shrink in every round whose game asks and grow back for the few seconds between rounds, and twelve players' standings fit under it.
+  - **"End game":** in a round, it stays in the round game's own header, where the host ends the whole match, as the room's end does; between rounds, it's in the banner. The production client had it in the room's bar, which the new client doesn't have.
+  - **The strip:** joy for the round's first places at the standings, and for the match's winners at the podium; nothing at the spin, and no end-of-round moment of the Zapping's own, since the round's game may have just played its own and the standings show everything at once.
+  - **The podium's ties** go by rounds won, as the production client orders them, still sharing their place.
+  - **The lobby's games:** a chip for each game a match can play, by the name the app gives it. The last two on show dimmed and can't be turned off, where the production client's chips took a tap and silently did nothing. All of them is sent as none only while the app can play a round of every game the wheel lists, and as the list of those it can otherwise, a pace's too, so that the wheel never lands on a game this app can't play; a list of every game the app has reads as all of them, so that a pace still matches.
+  - **"By place: 10 · 7 · 5 · 3 · 2 · 1"** is built from a protocol constant of the points the API's contract documents, never written into a text.
+  - **A round of a game this version doesn't have** shows the app's card in the round's place, in the production client's words, with the platform's way to the new version where it has one; the version watch checks at once, and the match goes on.
+  - **The skip goes without `at_step`,** since the round it names guards it: a round's game moving to its next phase while the host's question is open must not lose it. The production client sent the step and sent it again once on `stale_action`.
+  - **A game this version doesn't have is "a game"** wherever the match names one, in the banner, the wheel, the standings and the rounds played, where the production client showed its raw id. Doubt is never offered and never sent.
+  - **The banner** keeps the production client's row. Where it's too narrow, the controls that don't fit go to a second line, never squeezing the points, and the round alone, between rounds, is never cut; in a round, its game's name and the round are cut short first, as the production client's. Between rounds, the rules' "?" shows for everyone but the host, whose skip takes its place, as the production client's; in a round, the round's game has its own.
+- **Why:** the games play as they do in the production client (2026-11-08), and a game imports no other (`AGENTS.md`, rule 6), so the app, which knows the games, plays the round where the Zapping says. The server decides every place, point, double and winner (rule 1), and every action has to be within reach of a controller (rule 14).
+- **Rejected alternatives:**
+  - **The host unwrapping a round itself,** mounting the round's game and a separate banner over it: the host would have to know the Zapping's view and its layout, and two modules would share one screen without either owning it.
+  - **The height only while a round's game asks for it:** the strip would grow back for the few seconds between rounds and shrink again in the next round, and twelve players' standings would scroll.
+  - **"End game" only in the banner, always:** the round's games would hide theirs, and the banner would be too crowded on a phone in a round.
+  - **A chip that does nothing,** as the production client's last ones: nothing says why.
+  - **All the games always sent as none:** the wheel could land on a game this version doesn't have.
+  - **The skip with the step, sent again once on `stale_action`:** the second try carries whatever step the screen has by then, which defeats the step's guard.
+
 ## Open
 
 - **The final license,** when the repo opens.
