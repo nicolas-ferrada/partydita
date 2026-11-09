@@ -2,7 +2,7 @@ import { LOCALES } from '@partydita/core';
 import type { GameModule, RoundsModule } from '@partydita/game-kit';
 import { sceneProblems } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
-import { SHUFFLE_WHEEL } from '@partydita/protocol';
+import { openAwards, SHUFFLE_WHEEL } from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { fakeCard } from './fakeCard';
 import {
@@ -31,6 +31,7 @@ describe('GAMES', () => {
 			'hidden_word',
 			'quiz',
 			'twenty_one',
+			'awards',
 		]);
 	});
 
@@ -40,6 +41,19 @@ describe('GAMES', () => {
 
 	it('offers 21 at the table, where it can be picked and started', () => {
 		expect(gameEntry(GAMES, 'twenty_one')?.available).toBe(true);
+	});
+
+	it('opens the night’s awards with the room’s own action, once the night has played enough', () => {
+		const awards = gameEntry(GAMES, 'awards');
+		expect(awards?.available).toBe(true);
+		expect(awards?.opens?.action()).toEqual(openAwards());
+		expect(awards?.opens?.waitsForNight).toBe(true);
+	});
+
+	it('has the host pick every other game through the room', () => {
+		for (const { id, entry } of listedGames(GAMES)) {
+			if (id !== 'awards') expect(entry.opens, id).toBeUndefined();
+		}
 	});
 
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one

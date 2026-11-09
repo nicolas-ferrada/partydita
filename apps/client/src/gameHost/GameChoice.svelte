@@ -5,13 +5,24 @@
 	// which holds the pick for everyone, and everyone there then sees its lobby; until then, everyone
 	// else reads the tiles as the host's choice to wait for. A locked game says so and can't be
 	// picked. From the pick's lobby, the host may go back to the choice to change it.
+	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
+	// and one the room keeps locked until the night has played enough counts the games it waits for,
+	// then tells the host how many the night played, and everyone else who opens it.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { choiceShows, createChanging, pickGame, tileOrder } from './choice';
+	import {
+		choiceShows,
+		createChanging,
+		locks,
+		pickGame,
+		tileOrder,
+		tileSays,
+		type TileSays,
+	} from './choice';
 	import GameTile from './GameTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
@@ -56,6 +67,23 @@
 
 	const nameOf = (game: ListedGame): string => game.entry.name[i18n.locale];
 	const holds = (game: ListedGame): boolean => room.view.selectedGame?.id === game.id;
+
+	const say = (says: TileSays): string => {
+		switch (says.kind) {
+			case 'soon':
+				return i18n.t('table.soon');
+			case 'night':
+				return says.left === 1
+					? i18n.t('table.nightSoonOne')
+					: i18n.t('table.nightSoon', { count: says.left });
+			case 'played':
+				return says.count === 1
+					? i18n.t('table.nightPlayedOne')
+					: i18n.t('table.nightPlayed', { count: says.count });
+			case 'opener':
+				return i18n.t('table.nightHost', { name: says.name });
+		}
+	};
 
 	// Away from the table, or once the room holds a pick other than the one being changed, nothing is
 	// being changed any more, and the lobby is what shows when the host comes back.
@@ -106,13 +134,15 @@
 		<ul {@attach focusPick}>
 			{#each tileOrder(games) as game (game.id)}
 				{@const picked = game === shows.picked}
-				{@const locked = game.entry.available ? undefined : i18n.t('table.soon')}
+				{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
+				{@const words = says === null ? undefined : say(says)}
 				<li class={{ picked, banner: game.entry.mode === true }}>
 					<GameTile
 						{i18n}
 						{game}
 						{picked}
-						{locked}
+						locked={locks(says) ? words : undefined}
+						line={locks(says) ? undefined : words}
 						disabled={!live}
 						onpick={hosting ? () => pick(game) : undefined}
 					/>

@@ -1,12 +1,32 @@
 // The table's games, fake ones, which the client knows only through the registry: the host picks one through the room, everyone there sees the room's pick
-// and its lobby, and the host may go back to the choice to change it.
+// and its lobby, and the host may go back to the choice to change it. A game the room starts with an
+// action of its own, rather than as a pick, says so as data, and so does whether the room keeps it
+// locked until the night has played enough: the choice reads both from there.
+import type { ActionOutcome } from '@partydita/core';
+import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 import type { GameModule } from '@partydita/game-kit';
-import type { SelectedGame } from '@partydita/protocol';
+import { openAwards, type Action, type RoomSession, type SelectedGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { choiceShows, createChanging, pickAmong, pickGame, tileOrder } from './choice';
+import {
+	choiceShows,
+	createChanging,
+	locks,
+	pickAmong,
+	pickGame,
+	tileOrder,
+	tileSays,
+	type TileSays,
+} from './choice';
 import { fakeCard } from './fakeCard';
 import { lobbyBack } from './lobby';
-import { listedGames, type GameEntry, type GameRegistry, type ListedGame } from './registry';
+import {
+	GAMES,
+	listedGames,
+	type GameEntry,
+	type GameOpening,
+	type GameRegistry,
+	type ListedGame,
+} from './registry';
 
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (en: string, available = true): GameEntry => ({
@@ -14,6 +34,22 @@ const entry = (en: string, available = true): GameEntry => ({
 	card: fakeCard(),
 	load: () => module,
 	available,
+});
+
+/** A fake action of the room's own, which starts a game at once. */
+const OPEN: Action<'not_host'> = { type: 'room.fake_open', errors: ['not_host'] };
+
+/** A fake game the room starts with its own action, waiting for the night or not. */
+const opened = (en: string, waitsForNight = true, available = true): GameEntry => ({
+	...entry(en, available),
+	opens: { action: () => OPEN, waitsForNight } satisfies GameOpening,
+});
+
+/** The night so far, as the room's view says it. */
+const night = (played: number, awardsFrom: number): RoomSession => ({
+	played,
+	since: played === 0 ? null : 1_000,
+	awardsFrom,
 });
 
 // Two fake games, and a locked one with them.
@@ -43,21 +79,92 @@ describe('the choice’s tiles', () => {
 
 	it('put a mode first, over the rest, wherever the lobby lists it', () => {
 		const mode = (en: string): GameEntry => ({ ...entry(en), mode: true });
-		const games = listedGames({ ...REGISTRY, rate: mode('Mixed bag'), awards: mode('Prizes') });
+		const games = listedGames({ ...REGISTRY, rate: mode('Mixed bag'), twenty_one: mode('Cards') });
 		expect(games.map(({ id }) => id)).toEqual([
 			'tutti_frutti',
 			'rate',
 			'hidden_word',
 			'quiz',
-			'awards',
+			'twenty_one',
 		]);
 		expect(tileOrder(games).map(({ id }) => id)).toEqual([
 			'rate',
-			'awards',
+			'twenty_one',
 			'tutti_frutti',
 			'hidden_word',
 			'quiz',
 		]);
+	});
+
+	it('put the night’s awards last, where the lobby lists them', () => {
+		expect(tileOrder(listedGames(GAMES)).at(-1)?.id).toBe('awards');
+	});
+});
+
+describe('what a tile says in place of its line', () => {
+	const at = (game: ListedGame, session: RoomSession, hosting = true, host = 'Luna') =>
+		tileSays(game, session, { hosting, host });
+	const NIGHT: ListedGame = { id: 'rate', entry: opened('Prize night') };
+
+	it('is its card’s line, for a game picked as every other, whatever the night', () => {
+		for (const session of [night(0, 5), night(9, 5)]) {
+			expect(at(FRUIT, session)).toBeNull();
+			expect(at(FRUIT, session, false)).toBeNull();
+		}
+	});
+
+	it('is that a locked game is coming soon, the night’s or not', () => {
+		expect(at(LOCKED, night(0, 5))).toEqual({ kind: 'soon' });
+		const lockedNight: ListedGame = { id: 'rate', entry: opened('Prize night', true, false) };
+		expect(at(lockedNight, night(9, 5))).toEqual({ kind: 'soon' });
+	});
+
+	it('counts the games the room still waits for, from its own numbers, for everyone', () => {
+		const cases: [RoomSession, number][] = [
+			[night(0, 5), 5],
+			[night(3, 5), 2],
+			[night(4, 5), 1],
+			[night(1, 3), 2],
+		];
+		for (const [session, left] of cases) {
+			for (const hosting of [true, false]) {
+				expect(at(NIGHT, session, hosting), JSON.stringify(session)).toEqual({
+					kind: 'night',
+					left,
+				});
+			}
+		}
+	});
+
+	it('opens once the night reaches the room’s mark: the host reads how many games it played', () => {
+		expect(at(NIGHT, night(5, 5))).toEqual({ kind: 'played', count: 5 });
+		expect(at(NIGHT, night(8, 5))).toEqual({ kind: 'played', count: 8 });
+		expect(at(NIGHT, night(1, 1))).toEqual({ kind: 'played', count: 1 });
+	});
+
+	it('tells everyone else who opens it, by the host’s name, or how many games were played without one', () => {
+		expect(at(NIGHT, night(5, 5), false)).toEqual({ kind: 'opener', name: 'Luna' });
+		expect(tileSays(NIGHT, night(5, 5), { hosting: false, host: undefined })).toEqual({
+			kind: 'played',
+			count: 5,
+		});
+	});
+
+	it('never waits on the night for a game the room starts on its own at any time', () => {
+		const anytime: ListedGame = { id: 'rate', entry: opened('Prize night', false) };
+		expect(at(anytime, night(0, 5))).toBeNull();
+		expect(at(anytime, night(0, 5), false)).toBeNull();
+	});
+
+	it('locks the tile only while it’s coming soon or waits on the night', () => {
+		const says: [TileSays | null, boolean][] = [
+			[null, false],
+			[{ kind: 'soon' }, true],
+			[{ kind: 'night', left: 2 }, true],
+			[{ kind: 'played', count: 5 }, false],
+			[{ kind: 'opener', name: 'Luna' }, false],
+		];
+		for (const [said, locked] of says) expect(locks(said), said?.kind).toBe(locked);
 	});
 });
 
@@ -76,6 +183,12 @@ describe('the room’s pick at a table', () => {
 	it('is none for a locked game, which can’t be launched here even if the room holds it', () => {
 		expect(LOCKED.entry.available).toBe(false);
 		expect(pickAmong(FAMILY, picked('quiz'))).toBeUndefined();
+	});
+
+	it('is never a game the room starts on its own, which has no lobby to show', () => {
+		const games = listedGames({ ...REGISTRY, rate: opened('Prize night') });
+		expect(pickAmong(games, picked('rate'))).toBeUndefined();
+		expect(choiceShows(games, picked('rate'), host)).toEqual({ kind: 'choice', picked: undefined });
 	});
 });
 
@@ -131,8 +244,32 @@ describe('the host’s pick', () => {
 		});
 	});
 
-	it('picks no game that can’t be picked, as the awards, which the host starts', () => {
-		expect(pickGame({ id: 'awards', entry: entry('Awards') })).toBeNull();
+	it('sends a game the room starts on its own its own action, never a pick', () => {
+		expect(pickGame({ id: 'rate', entry: opened('Prize night') })).toBe(OPEN);
+		expect(pickGame({ id: 'rate', entry: opened('Prize night', false) })).toBe(OPEN);
+	});
+
+	it('opens the night’s awards with the room’s own action, as their registry line says', () => {
+		const awards = listedGames(GAMES).find(({ id }) => id === 'awards');
+		expect(awards).toBeDefined();
+		expect(pickGame(awards!)).toEqual(openAwards());
+	});
+
+	it('says why the room refused to open them, in the lobby’s words', async () => {
+		const awards = listedGames(GAMES).find(({ id }) => id === 'awards')!;
+		const sent: Action<string>[] = [];
+		const requests = createLobbyRequests<'game'>((action) => {
+			sent.push(action);
+			return Promise.resolve<ActionOutcome>({ ok: false, why: 'refused', code: 'no_awards_yet' });
+		});
+		requests.pick(
+			'game',
+			() => false,
+			() => pickGame(awards),
+		);
+		await new Promise((settled) => setTimeout(settled, 0));
+		expect(sent.map(({ type }) => type)).toEqual(['room.awards']);
+		expect(requests.state.note).toEqual({ kind: 'refused', text: 'lobby.noAwardsYet' });
 	});
 });
 
