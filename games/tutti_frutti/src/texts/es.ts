@@ -27,7 +27,20 @@ export const es: GameTranslation<typeof en> = {
 	'refused.notHost': 'Solo el anfitrión puede hacer eso.',
 	'refused.noGame': 'El juego terminó.',
 	'refused.rateLimited': 'Muy rápido. Espera un momento y vuelve a intentarlo.',
+	'refused.tooLate': 'Muy tarde: se acabó el tiempo.',
+	'refused.badCategory': 'Escribe una categoría de {min} a {max} caracteres, sin links.',
+	'refused.blockedWord': 'Esa palabra no está permitida. Prueba con otra.',
 	'refused.unexpected': 'Algo salió mal.',
+
+	'category.help':
+		'Escribe una categoría para que la jueguen todos. Nadie sabrá que fue tuya hasta el final.',
+	'category.hint': 'Ej.: Personaje de Los Simpson',
+	'category.send': 'Listo',
+	'category.change': 'Cambiar',
+	'category.yours': 'Tu categoría: {name}',
+	'category.progress': 'Listos: {done} de {total}',
+	'draw.help': 'Se juega una de las que escribieron.',
+	'draw.played': 'Se juega «{name}»',
 
 	'lobby.gamer': 'Categorías gamer',
 	'lobby.gamerHint': 'Videojuegos y anime en las categorías que se sortean',
