@@ -65,7 +65,16 @@ function drawHand(
 		send() {},
 		claimBack: () => () => {},
 	};
-	const props = { play, game, screen, dealing: false, cheer, deciding, focus: placeFocus('x') };
+	const props = {
+		play,
+		game,
+		screen,
+		dealing: false,
+		cheer,
+		deciding,
+		focus: placeFocus('x'),
+		turned: false,
+	};
 	return bare(render(Hand, { props }).body);
 }
 
@@ -309,10 +318,11 @@ describe('the hand in play', () => {
 		}
 	});
 
-	it('draws nothing of the player’s hand once it settled: the result comes with its own ticket', () => {
-		const html = draw(snapshotOf('result'));
-		expect(html).toContain(t('table.title'));
-		expect(html).not.toContain(t('hand.title'));
+	it('draws the player’s hand once it settled with how it stands alone, no hint and no Hit or Stand', () => {
+		const html = drawHand(snapshotOf('result'));
+		expect(html).toContain(t('hand.title'));
+		expect(html).toMatch(new RegExp(`class="state[^"]*">${t('state.stood')}<`));
+		expect(html).not.toContain(t('hand.hint'));
 		expect(actionsOf(html)).toEqual([]);
 	});
 });

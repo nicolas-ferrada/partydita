@@ -2,7 +2,8 @@
 	// Someone else's hand in a row, as the production client draws one: their face, faint while
 	// they're away, their name on one line with what their hand reads under it, their cards,
 	// overlapping, and what those face up are worth, faint while any lies face down. Its cards fly in
-	// from the deck with the deal where this screen saw the hand dealt.
+	// from the deck with the deal where this screen saw the hand dealt. Once every hand turned, what
+	// it reads is how the hand ended, in mint where it scored and in coral where it didn't.
 	import { Face } from '@partydita/game-kit';
 	import type { TwentyOneCard } from '@partydita/protocol';
 	import type { DealPlace } from '../deal';
@@ -17,6 +18,7 @@
 		cards,
 		hidden,
 		status,
+		tone = null,
 		place,
 		deck,
 	}: {
@@ -28,6 +30,8 @@
 		hidden: number;
 		/** What their hand reads, under their name. */
 		status: string;
+		/** How it ended, once every hand turned: it scored, or it didn't. */
+		tone?: 'scored' | 'missed' | null;
 		/** Their seat's place in the deal, where this screen saw the hand dealt, or null. */
 		place: DealPlace | null;
 		/** The deck their cards fly from. */
@@ -41,7 +45,7 @@
 	<Face seat={play.seatOf(id)} left={{ id, name }} size={28} />
 	<p class="who">
 		<span class="name">{name}</span>
-		<span class="status">{status}</span>
+		<span class={['status', tone]}>{status}</span>
 	</p>
 	<CardRow
 		{cards}
@@ -83,6 +87,14 @@
 	.status {
 		color: rgb(255 255 255 / 70%);
 		font-size: 12px;
+	}
+
+	.scored {
+		color: var(--kit-mint);
+	}
+
+	.missed {
+		color: var(--kit-coral);
 	}
 
 	/* What the cards face up are worth, at the row's end in the production client's 52 px. */

@@ -168,11 +168,15 @@ export function translatorOf(
 export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
 
-/** A context with the room fixed at `room`, whose actions are answered by `answer`. */
+/**
+ * A context with the room fixed at `room`, whose actions are answered by `answer`, and the server's
+ * clock at `now`, or not known yet with null.
+ */
 export function contextOf(
 	room: GameSnapshot,
 	t: GameTranslate<typeof en>,
 	answer: GameContext['act'] = () => new Promise(() => {}),
+	now: number | null = 0,
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
@@ -184,7 +188,7 @@ export function contextOf(
 	return {
 		room: fixed(room),
 		act: answer,
-		clock: { now: () => 0 },
+		clock: { now: () => now },
 		t,
 		kit,
 		strip: {

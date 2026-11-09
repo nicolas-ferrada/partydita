@@ -2,19 +2,23 @@
 	// A hand, as it's played and as it settles: one screen in the production client, its parts
 	// changing with the phase. On the hand that counts double, its banner over the table, beating as
 	// the hand comes. The table's top: whom the player plays against while the hand is played, or the
-	// game's goal, and the deck every card flies from. While it's played: the player's own hand, or
-	// that they watch this one, then their rivals', then every other table's, one after another, each
-	// one's first card and backs, and whether they stood. Cards fly in from the deck only for a hand
-	// this screen saw dealt. How the hand settles comes with its own ticket.
+	// game's goal, and the deck every card flies from. Then the player's own hand, or that they watch
+	// this one, then their rivals', then every other table's, one after another, each one's first card
+	// and backs, and whether they stood. Cards fly in from the deck only for a hand this screen saw
+	// dealt. As the hand settles, "Let's see the cards!" and every hand still face down but its own,
+	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
+	// how each hand ended and everyone's points, sliding from where they stood before the hand.
 	import { namesList, Panel, Pop, type PlaceFocus } from '@partydita/game-kit';
 	import type { TwentyOneGame } from '@partydita/protocol';
 	import type { Cheer } from '../cheer';
 	import { dealPlaceOf, type DealPlace } from '../deal';
-	import { decisionOf, mineOf, openOf, stateOf, type Decision } from '../mine';
+	import { decisionOf, mineOf, openOf, type Decision } from '../mine';
 	import Deck from '../parts/Deck.svelte';
 	import HandRow from '../parts/HandRow.svelte';
 	import MyHand from '../parts/MyHand.svelte';
+	import Points from '../parts/Points.svelte';
 	import type { Play } from '../play';
+	import { faceOf, rowStatusOf, sayVerdict, seatResultOf, verdictOf } from '../result';
 	import type { Screen } from '../screen';
 	import { otherRowsOf, rowsOf } from '../table';
 
@@ -26,6 +30,7 @@
 		cheer,
 		deciding,
 		focus,
+		turned,
 	}: {
 		play: Play;
 		game: Exclude<TwentyOneGame, { readonly phase: 'game_over' }>;
@@ -38,6 +43,8 @@
 		deciding: boolean;
 		/** Hit's and Stand's places, which the next hand's take the focus back in. */
 		focus: PlaceFocus;
+		/** Every hand of the result turned face up, on the server's clock. */
+		turned: boolean;
 	} = $props();
 
 	// The deck's own element, once it shows, which every card flies from.
@@ -46,22 +53,29 @@
 
 	const view = $derived(game.view);
 	const played = $derived(game.phase === 'play' ? game.view : null);
+	const settled = $derived(game.phase === 'result' ? game.view : null);
+	// How the hand ended, once every hand turned: nothing of it shows before.
+	const ended = $derived(turned ? settled : null);
 	const rows = $derived(rowsOf(view, play.you));
 	const others = $derived(otherRowsOf(rows.others));
 	const mine = $derived(screen.watching ? null : mineOf(game, screen.own, play.you));
 	const open = $derived(openOf(game, mine));
 	const cheered = $derived(cheer?.hand === view.hand ? cheer.kind : null);
 
-	const caption = $derived(
-		played !== null && rows.rivals.length > 0
+	const caption = $derived.by(() => {
+		if (settled !== null) {
+			const seats = mine === null ? [] : [play.you, ...rows.rivals];
+			return sayVerdict(play.t, play.nameOf, verdictOf(settled, seats, turned));
+		}
+		return rows.rivals.length > 0
 			? play.t('table.against', {
 					names: namesList(
 						rows.rivals.map((id) => play.nameOf(id)),
 						play.t('and'),
 					),
 				})
-			: play.t('table.goal'),
-	);
+			: play.t('table.goal');
+	});
 
 	/** A seat's place in the deal, where this screen saw the hand dealt. */
 	const place = (id: string): DealPlace | null => (dealing ? dealPlaceOf(view, id) : null);
@@ -73,14 +87,23 @@
 </script>
 
 {#snippet row(id: string)}
-	{@const hand = played?.hands[id]}
+	{@const hand = view.hands[id]}
 	{#if hand}
+		{@const face = faceOf(hand, turned)}
+		{@const status = rowStatusOf(
+			play.t,
+			play.kit,
+			face,
+			ended === null ? null : seatResultOf(ended, id),
+			played !== null,
+		)}
 		<HandRow
 			{play}
 			{id}
-			cards={hand.cards}
-			hidden={hand.hidden}
-			status={play.t(`state.${stateOf(hand, true)}`)}
+			cards={face.cards}
+			hidden={face.hidden}
+			status={status.text}
+			tone={status.tone}
 			place={place(id)}
 			deck={fromDeck}
 		/>
@@ -105,39 +128,42 @@
 		<Deck bind:element={deck} />
 	</div>
 </Panel>
-{#if played}
-	<div class="mine">
-		{#if mine === null}
-			<Panel><p class="watching">{play.t('watching')}</p></Panel>
-		{:else}
-			<MyHand
-				{play}
-				hand={view.hand}
-				{mine}
-				{open}
-				cheer={cheered}
-				waiting={deciding || !screen.live}
-				restore={focus.restore}
-				ondecide={decide}
-				place={place(play.you)}
-				deck={fromDeck}
-			/>
-		{/if}
-	</div>
-	<div class="rows">
-		{#each rows.rivals as id (id)}
-			{@render row(id)}
+<div class="mine">
+	{#if mine === null}
+		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+	{:else}
+		<MyHand
+			{play}
+			hand={view.hand}
+			{mine}
+			{open}
+			cheer={cheered}
+			waiting={deciding || !screen.live}
+			restore={focus.restore}
+			ondecide={decide}
+			place={place(play.you)}
+			deck={fromDeck}
+			settled={settled !== null}
+			result={ended === null ? null : seatResultOf(ended, play.you)}
+		/>
+	{/if}
+</div>
+<div class="rows">
+	{#each rows.rivals as id (id)}
+		{@render row(id)}
+	{/each}
+	{#if others.length > 0}
+		<p class="others">{play.t('table.others')}</p>
+		{#each others as other (other.id)}
+			{#if other.divided}
+				<hr class="divider" />
+			{/if}
+			{@render row(other.id)}
 		{/each}
-		{#if others.length > 0}
-			<p class="others">{play.t('table.others')}</p>
-			{#each others as other (other.id)}
-				{#if other.divided}
-					<hr class="divider" />
-				{/if}
-				{@render row(other.id)}
-			{/each}
-		{/if}
-	</div>
+	{/if}
+</div>
+{#if ended}
+	<Points {play} view={ended} />
 {/if}
 
 <style>

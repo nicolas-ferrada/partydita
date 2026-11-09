@@ -1,13 +1,19 @@
 <script lang="ts">
-	// The player's own hand while it's played, as the production client draws it, on their screen
-	// alone: ringed in pink while it waits on them; "Your hand" and its total, both of a soft one,
-	// which shakes as it goes over 21, and none until their own view of it comes; a 21 on the deal
-	// cheered with its words and confetti, or one a hit made with its own, only as news; their cards,
-	// in from the deck with the deal where this screen saw it dealt; that the others see only the
-	// first; and, while it's open, Hit and Stand side by side, which wait while either is on its way,
-	// or, once it's done, how it stands, waiting for the others.
+	// The player's own hand as it's played and as it settles, as the production client draws it, on
+	// their screen alone: ringed in pink while it waits on them; "Your hand" and its total, both of a
+	// soft one, which shakes as it goes over 21, and none until their own view of it comes; a 21 on
+	// the deal cheered with its words and confetti, or one a hit made with its own, only as news;
+	// their cards, in from the deck with the deal where this screen saw it dealt; while it's played,
+	// that the others see only the first; and, while it's open, Hit and Stand side by side, which wait
+	// while either is on its way, or, once it's done, how it stands, waiting for the others. Once the
+	// hand settled, how it stands alone, until every hand turned, then how it ended, with the points
+	// it scored.
 	import { Confetti, GameButton, Panel, Pop, Shake } from '@partydita/game-kit';
-	import { TWENTY_ONE_BEST, twentyOneHandValue } from '@partydita/protocol';
+	import {
+		TWENTY_ONE_BEST,
+		twentyOneHandValue,
+		type TwentyOneSeatResult,
+	} from '@partydita/protocol';
 	import type { Attachment } from 'svelte/attachments';
 	import type { CheerKind } from '../cheer';
 	import type { DealPlace } from '../deal';
@@ -16,6 +22,7 @@
 	import type { Play } from '../play';
 	import { CARD_WIDTHS, overlaps } from '../row';
 	import CardRow from './CardRow.svelte';
+	import HandResult from './HandResult.svelte';
 
 	let {
 		play,
@@ -28,6 +35,8 @@
 		ondecide,
 		place,
 		deck,
+		settled = false,
+		result = null,
 	}: {
 		play: Play;
 		/** The hand's number, which each of its beats is keyed on. */
@@ -46,13 +55,17 @@
 		place: DealPlace | null;
 		/** The deck the cards fly from. */
 		deck: () => Element | null | undefined;
+		/** The hand settled: nobody plays it any more. */
+		settled?: boolean;
+		/** How it ended, as the server says, once every hand turned; else null. */
+		result?: TwentyOneSeatResult | null;
 	} = $props();
 
 	// Until their own view of the hand comes, their cards show as the table's, with no total.
 	const known = $derived(mine.hidden === 0);
 	const total = $derived(known ? totalText(play.t, mine.cards) : '');
 	const over = $derived(known && twentyOneHandValue(mine.cards).total > TWENTY_ONE_BEST);
-	const state = $derived(play.t(`state.${stateOf(mine, true)}`));
+	const state = $derived(play.t(`state.${stateOf(mine, !settled)}`));
 	const count = $derived(mine.cards.length + mine.hidden);
 </script>
 
@@ -88,7 +101,9 @@
 				{deck}
 			/>
 		</div>
-		<p class="hint">{play.t('hand.hint')}</p>
+		{#if !settled}
+			<p class="hint">{play.t('hand.hint')}</p>
+		{/if}
 		{#if open}
 			<div class="actions" {@attach restore}>
 				<GameButton paired place="hit" {waiting} onclick={() => ondecide('hit')}>
@@ -98,6 +113,12 @@
 					{play.t('hand.stand')}
 				</GameButton>
 			</div>
+		{:else if result}
+			<div class="result">
+				<HandResult {play} {result} {hand} />
+			</div>
+		{:else if settled}
+			<p class="state">{state}</p>
 		{:else}
 			<p class="state">{play.t('hand.waiting', { state })}</p>
 		{/if}
@@ -176,6 +197,10 @@
 		gap: 8px;
 		max-width: var(--kit-piece);
 		margin: 10px auto 0;
+	}
+
+	.result {
+		margin-top: 10px;
 	}
 
 	.state {
