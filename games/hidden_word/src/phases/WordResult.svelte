@@ -3,8 +3,9 @@
 	// category over the whole word, every letter beating at once, and where the balloon popped, its
 	// burst, smaller on a short place, as the turn draws it there. Then everyone at the table ranked
 	// by their points, sliding from where they stood before the word to where they stand now while
-	// the points count up, with what the word gave each. Everyone who plays says they're ready for the
-	// next word; the server moves on once all those here are, or when the phase ends.
+	// the points count up, with what the word gave each, once the word's moment gives the screen back.
+	// Everyone who plays says they're ready for the next word; the server moves on once all those here
+	// are, or when the phase ends.
 	import { GameButton, nameOf, Pop, RankedList, ScoreRow } from '@partydita/game-kit';
 	import { hiddenWordSetReady, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import Balloon from '../parts/Balloon.svelte';
@@ -20,6 +21,7 @@
 		play,
 		sending,
 		short,
+		ranking = true,
 	}: {
 		view: HiddenWordPhaseViews['word_result'];
 		screen: Screen;
@@ -28,6 +30,8 @@
 		sending: boolean;
 		/** The place is short: the burst is smaller. */
 		short: boolean;
+		/** Whether the ranking shows: not while the word's moment plays over the screen. */
+		ranking?: boolean;
 	} = $props();
 
 	const result = $derived(view.result);
@@ -58,19 +62,21 @@
 			<Balloon misses={view.misses} max={view.maxMisses} popped scale={short ? 0.6 : 1} />
 		</div>
 	{/if}
-	<div class="ranked">
-		<RankedList ids={view.players} {before} after={view.scores} rowHeight={34}>
-			{#snippet row(id, points)}
-				{@const gained = result.points[id] ?? 0}
-				<ScoreRow
-					seat={play.seatOf(id)}
-					name={nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
-					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
-					points={play.t('points', { count: points })}
-				/>
-			{/snippet}
-		</RankedList>
-	</div>
+	{#if ranking}
+		<div class="ranked">
+			<RankedList ids={view.players} {before} after={view.scores} rowHeight={34}>
+				{#snippet row(id, points)}
+					{@const gained = result.points[id] ?? 0}
+					<ScoreRow
+						seat={play.seatOf(id)}
+						name={nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
+						gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
+						points={play.t('points', { count: points })}
+					/>
+				{/snippet}
+			</RankedList>
+		</div>
+	{/if}
 	{#if !screen.watching}
 		<div class="ready">
 			<GameButton
