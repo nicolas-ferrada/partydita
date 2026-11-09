@@ -17,15 +17,17 @@ export interface TableVisit {
 	/**
 	 * Walks the player to `seat` at `table`, by its place among the table's seats, and sits there,
 	 * or past the table's seats, stands by the table. Left out, it's the best framed seat that no one
-	 * else holds. The camera moves to the strip's view of the table, and stays there when the player
-	 * is at the table already: given a seat, they move to it.
+	 * else holds, or with none, the worst framed one held only by those who give it up. The camera
+	 * moves to the strip's view of the table, and stays there when the player is at the table
+	 * already: given a seat, they move to it.
 	 */
 	sitAt(table: TableId, seat?: number): void;
 	/** Stands the player up where they are, while the camera moves back to the plaza view. */
 	standUp(): void;
 	/**
-	 * Walks the player at a table to another seat there that no one else holds, or with none free,
-	 * to stand by the table: for when someone who keeps the player's seat sat there too.
+	 * Walks the player at a table to another seat there that no one else holds, or with none, held
+	 * only by those who give it up, or with none of those either, to stand by the table: for when
+	 * someone who keeps the player's seat sat there too.
 	 */
 	changeSeat(): void;
 	/**
@@ -44,7 +46,8 @@ export interface TableVisit {
 
 /**
  * The visits of the crowd's local player to `tables`, with `director` moving the camera between
- * `plazaView` and each table's strip, on a canvas `width()` CSS pixels wide now.
+ * `plazaView` and each table's strip, on a canvas `width()` CSS pixels wide now. Those of the
+ * crowd's avatars `givesUp` names give their seat up to the player who finds none free.
  */
 export function createTableVisit(
 	crowd: Crowd,
@@ -52,6 +55,7 @@ export function createTableVisit(
 	tables: readonly Table[],
 	plazaView: View,
 	width: () => number,
+	givesUp: (avatar: number) => boolean = () => false,
 ): TableVisit {
 	let shape: StripShape = { kind: 'wide' };
 	// The game's column the strip is beside, which the views beside it read on every frame, as the
@@ -63,8 +67,12 @@ export function createTableVisit(
 		wide: new Map(tables.map((table) => [table.id, stripView(table)])),
 		beside: new Map(tables.map((table) => [table.id, besideView(table, space)])),
 	};
-	const taken = (seat: Seat): boolean =>
-		crowd.avatars.some((avatar) => avatar.id !== LOCAL_PLAYER && avatar.seat === seat);
+	/** Whether someone else holds `seat`, or one who keeps it, when `keeping` only counts those. */
+	const taken = (seat: Seat, keeping = false): boolean =>
+		crowd.avatars.some(
+			(avatar) =>
+				avatar.id !== LOCAL_PLAYER && avatar.seat === seat && !(keeping && givesUp(avatar.id)),
+		);
 	/** Sits the player in `seat`, or with none, stands them by `table`. */
 	const take = (table: Table, seat: Seat | undefined): void => {
 		if (!seat) {
@@ -72,10 +80,19 @@ export function createTableVisit(
 			crowd.walkTo(LOCAL_PLAYER, x, z);
 		} else if (crowd.find(LOCAL_PLAYER)?.seat !== seat) crowd.sit(LOCAL_PLAYER, seat);
 	};
-	/** Walks the player to the best framed seat at `table` that's free besides `leaving`. */
+	/**
+	 * Walks the player to the best framed seat at `table` that's free besides `leaving`, or with none,
+	 * to the worst framed one held only by those who give it up.
+	 */
 	const sitFree = (table: Table, leaving: Seat | null): void => {
 		// The seats come best framed first, and with every one taken, the player stands by the table.
-		const free = table.seats.find((s) => s !== leaving && !taken(s));
+		let free = table.seats.find((s) => s !== leaving && !taken(s));
+		// The worst framed: those who give theirs up take the free seats from the best framed one
+		// outward, so the last of them moves, and no other.
+		for (let i = table.seats.length - 1; !free && i >= 0; i--) {
+			const seat = table.seats[i];
+			if (seat && seat !== leaving && !taken(seat, true)) free = seat;
+		}
 		take(table, free);
 	};
 	let at: TableId | null = null;

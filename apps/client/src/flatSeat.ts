@@ -8,21 +8,26 @@ import { sameSeat } from './seats';
 
 /**
  * Sitting at `table`, in a seat there that none of `held` is: `had`, the one the player sits in,
- * when it's there and free, else the first free one, which is the best framed, as the 3D plaza
- * picks. None when every seat is held.
+ * when it's there and nobody else keeps it, else the first one free of `givenUp` too, which is the
+ * best framed, as the 3D plaza picks, else the last of `givenUp`, the worst framed, whose holders
+ * give it up to the player. None when every seat is held otherwise.
  */
 export function flatSit(
 	table: TableId,
 	held: readonly SeatRef[],
 	had?: SeatRef,
+	givenUp: readonly SeatRef[] = [],
 ): Extract<Walk, { kind: 'sitting' }> | undefined {
 	const places = seatPlaces(table);
-	const free = (seat: SeatRef): boolean =>
-		seat.table === table &&
-		places[seat.seat] !== undefined &&
-		!held.some((other) => sameSeat(other, seat));
+	const among = (seats: readonly SeatRef[], seat: SeatRef): boolean =>
+		seats.some((other) => sameSeat(other, seat));
+	const kept = (seat: SeatRef): boolean =>
+		seat.table === table && places[seat.seat] !== undefined && !among(held, seat);
 	const seats = places.map((_, seat): SeatRef => ({ table, seat }));
-	const seat = had && free(had) ? had : seats.find(free);
+	const seat =
+		had && kept(had)
+			? had
+			: (seats.find((s) => kept(s) && !among(givenUp, s)) ?? [...seats].reverse().find(kept));
 	const at = seat && places[seat.seat];
 	return seat && at ? { kind: 'sitting', at, seat } : undefined;
 }

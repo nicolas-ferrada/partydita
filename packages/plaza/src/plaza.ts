@@ -112,7 +112,8 @@ export interface Plaza {
 	/** Draws nothing until it starts again, and then goes on from where it was. */
 	stop(): void;
 	/**
-	 * Walks the player to a free seat at `table` and sits there, while the camera moves to frame
+	 * Walks the player to a free seat at `table`, or with none, to the worst framed one held only by
+	 * members who give theirs up, and sits there, while the camera moves to frame
 	 * the table for a strip of the shape `setStripShape` says, refit to the host's shape as it
 	 * changes. Once the camera is there, the plaza draws on every n-th screen refresh, near 30 fps
 	 * on a phone and 60 on a computer. Given `seat`, its place among the table's seats, the player
@@ -134,14 +135,15 @@ export interface Plaza {
 	standUp(): void;
 	/**
 	 * Walks the player, sitting at a table or on the way to a seat there, to another seat there that
-	 * no member holds, or with none free, to stand by the table: for when a member who keeps the
-	 * seat sat there too. `onWalk` tells the new seat.
+	 * no member holds, or with none, held only by members who give theirs up, or with none of those
+	 * either, to stand by the table: for when a member who keeps the seat sat there too. `onWalk`
+	 * tells the new seat.
 	 */
 	changeSeat(): void;
 	/**
 	 * Calls `listener` with the player's walk now, and then with each change of where they go: a
 	 * tap's destination, once; a new heading while steered; stopping, with where they come to rest;
-	 * sitting at a seat, which the plaza picks free of members; and standing up. Each carries where
+	 * sitting at a seat, which the plaza picks free of members who keep theirs; and standing up. Each carries where
 	 * the player is. While steered, it also tells the walk again at least once a second, with where
 	 * they are then. It tells every change: how often it goes anywhere is the caller's.
 	 */
@@ -155,8 +157,9 @@ export interface Plaza {
 	/**
 	 * Adds member `id` of the room to the plaza, or updates the one there: the name over them, whether
 	 * they're away, which dims them and holds them still where they were, until a walk that came
-	 * meanwhile is played once they're back, and the character they chose. Until they choose, their
-	 * id gives them one, so the same player looks the same on every screen. A new member shows once
+	 * meanwhile is played once they're back, the character they chose, and whether they give their
+	 * seat up to the player who finds none free. Until they choose, their id gives them one, so the
+	 * same player looks the same on every screen. A new member shows once
 	 * placed, by their first walk, or at the plaza's entrance on the next frame drawn without one.
 	 */
 	setMember(id: string, member: PlazaMember): void;
@@ -349,7 +352,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let plazaShot: Shot | undefined;
 		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect, cover()));
 		const director = createDirector(plazaView);
-		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView, () => width);
+		// The members, created below, are asked only once the player sits somewhere.
+		const visit = createTableVisit(
+			avatars.crowd,
+			director,
+			TABLES,
+			plazaView,
+			() => width,
+			(avatar) => members.givesUpSeat(avatar),
+		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
 		let walkingOn = true;

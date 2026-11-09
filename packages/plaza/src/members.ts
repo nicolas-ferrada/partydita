@@ -9,6 +9,7 @@ import { RATE, type AvatarView, type Crowd, type Seat } from './avatars/crowd';
 import { blendAt, stepBlend, type Blend } from './blend';
 import type { Design } from './avatars/design';
 import { slide } from './avatars/slide';
+import { pathLength, pointAlong } from './nav/along';
 import type { NavGrid, Point } from './nav/grid';
 import { standPlace } from './seatPlaces';
 import type { Table } from './tables';
@@ -28,6 +29,11 @@ export interface PlazaMember {
 	 * shows where they are, as they move.
 	 */
 	readonly character: Character | null;
+	/**
+	 * Whether they give their seat up to the player who finds none free at its table, as a room's
+	 * bots do, which every screen then moves on. Left out, they don't.
+	 */
+	readonly givesUpSeat?: boolean;
 }
 
 /** What the members need of the avatars beyond the crowd (see Avatars). */
@@ -68,6 +74,8 @@ export interface Members {
 	each(visit: (member: MemberView) => void): void;
 	/** The avatar of member `id` in the crowd, if they're in the plaza. */
 	avatarOf(id: string): number | undefined;
+	/** Whether the member drawn as `avatar` in the crowd gives their seat up to the player. */
+	givesUpSeat(avatar: number): boolean;
 	/** Plays the walks that came, and moves the members on by `dt` seconds: before the crowd steps. */
 	step(dt: number): void;
 }
@@ -143,6 +151,7 @@ interface Record {
 	name: string;
 	away: boolean;
 	character: Character | null;
+	givesUpSeat: boolean;
 	placed: boolean;
 	word: Word | null;
 	steering: Steering | null;
@@ -240,13 +249,21 @@ export function createMembers(options: MembersOptions): Members {
 					return;
 				}
 				const left = distance(at, to);
-				// Arrived by now, as a walk that began long ago has: they're there.
-				if (age * a.cruise >= left) {
+				const off = distance(a, at);
+				const placing = appearing || off > VERY_FAR;
+				// Arrived by now, as a walk that began long ago has: they're there. One placed anew
+				// has gone the path's length, longer than the straight line around what's in the way.
+				const way = placing ? Math.max(left, pathLength(grid, at, to)) : left;
+				if (age * a.cruise >= way) {
 					goTo(r, a, to, seat, appearing);
 					return;
 				}
-				const off = distance(a, at);
-				if (appearing || off > VERY_FAR) appearAt(r, at);
+				if (placing) {
+					// As far along their way as they'd have got by now. The path is worked out only
+					// here: one drawn near where the walk set off walks it as the crowd finds it.
+					const now = age > 0 ? pointAlong(grid, at, to, age * a.cruise) : at;
+					if (appearing || distance(a, now) > VERY_FAR) appearAt(r, now);
+				}
 				if (seat) crowd.sit(r.avatar, seat);
 				else crowd.walkTo(r.avatar, to.x, to.z);
 				if (!appearing && off > FAR && off <= VERY_FAR) {
@@ -346,6 +363,7 @@ export function createMembers(options: MembersOptions): Members {
 					name: member.name,
 					away: member.away,
 					character: member.character,
+					givesUpSeat: member.givesUpSeat ?? false,
 					placed: false,
 					word: null,
 					steering: null,
@@ -356,6 +374,7 @@ export function createMembers(options: MembersOptions): Members {
 				return;
 			}
 			r.name = member.name;
+			r.givesUpSeat = member.givesUpSeat ?? false;
 			if (!sameCharacter(r.character, member.character)) {
 				r.character = member.character;
 				avatars.redress(r.avatar, designFor(id, member.character));
@@ -390,6 +409,10 @@ export function createMembers(options: MembersOptions): Members {
 			}
 		},
 		avatarOf: (id) => records.get(id)?.avatar,
+		givesUpSeat(avatar) {
+			for (const r of records.values()) if (r.avatar === avatar) return r.givesUpSeat;
+			return false;
+		},
 		step(dt) {
 			clock += dt;
 			for (const r of records.values()) {

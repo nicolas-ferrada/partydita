@@ -5,7 +5,8 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./characters": "./src/avatars/character.ts",
-		"./seats": "./src/seatPlaces.ts"
+		"./seats": "./src/seatPlaces.ts",
+		"./stroll": "./src/stroll.ts"
 	},
 	"scripts": {
 		"typecheck": "tsc"
