@@ -25,6 +25,8 @@ import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { card as twentyOneCard } from '@partydita/twenty_one/card';
+import { name as twentyOneName } from '@partydita/twenty_one/name';
 
 /**
  * A game's module that the host mounts with a game's context alone. Its `mount` is typed as a
@@ -119,6 +121,12 @@ export const GAMES: GameRegistry = {
 		name: quizName,
 		card: quizCard,
 		load: async () => (await import('@partydita/quiz')).default,
+		available: true,
+	},
+	twenty_one: {
+		name: twentyOneName,
+		card: twentyOneCard,
+		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
 	},
 };

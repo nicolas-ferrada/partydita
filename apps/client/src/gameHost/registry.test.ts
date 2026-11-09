@@ -29,11 +29,16 @@ describe('GAMES', () => {
 			'dilemma',
 			'hidden_word',
 			'quiz',
+			'twenty_one',
 		]);
 	});
 
 	it('offers Trivia at the table, where it can be picked and started', () => {
 		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
+	});
+
+	it('offers 21 at the table, where it can be picked and started', () => {
+		expect(gameEntry(GAMES, 'twenty_one')?.available).toBe(true);
 	});
 
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
