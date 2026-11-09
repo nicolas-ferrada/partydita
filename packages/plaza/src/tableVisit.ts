@@ -151,8 +151,10 @@ export function createTableVisit(
 			else take(table, table.seats[seat]);
 			at = id;
 			// Framed for who sits there as the camera sets off, the player's seat included: it moves
-			// there once.
-			atTables.get(id)?.framing.frame(framedRun(table, held), true);
+			// there once. Unless the camera is still on its way back from the table: that move sets
+			// off from the strip's view, which reads the framing, so the framing eases from where it
+			// is, and the camera turns back from where it is.
+			atTables.get(id)?.framing.frame(framedRun(table, held), director.settled);
 			director.go(strip);
 		},
 		changeSeat() {

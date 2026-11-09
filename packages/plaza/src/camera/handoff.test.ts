@@ -175,6 +175,89 @@ describe('the plaza view handed to the director', () => {
 	}
 });
 
+// The player gets up while the table's framing still eases to someone who just sat down, and sits
+// again before the camera is back in the plaza: the move out reads the strip's view, which reads
+// the framing, so the camera turns back from wherever it is.
+describe('sitting down again on the way back to the plaza', () => {
+	it.each([
+		['the strip on a phone in portrait', 390, 253, 'wide', 0],
+		['the band on a phone in portrait', 270, 100, 'band', 0],
+		['the view beside a game at 1440×900', 1440, 900, 'beside', 840],
+	] as const)('turns back without a jump on %s', (_, width, height, kind, column) => {
+		const table = tableOf('games');
+		const seat = table.seats[6];
+		if (!seat) throw new Error('no seat');
+		const crowd = createCrowd({
+			members: [
+				{ design: PLAYER, ...PLAYER_START, wanders: false, gait: GAIT },
+				{ design: PLAYER, x: seat.x, z: seat.z - 1.2, facing: 0, wanders: false, gait: GAIT },
+			],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const plazaView: View = () => OVERVIEW;
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+		visit.setShape(shapeOf(kind, column));
+		const aspect = width / height;
+		let time = 0;
+		const shots: Shot[] = [];
+		const run = (seconds: number): void => {
+			for (let t = 0; t < seconds; t += DT) {
+				time += DT;
+				crowd.step(DT, time);
+				visit.step(DT);
+				director.step(DT);
+				shots.push(director.shot(aspect));
+			}
+		};
+
+		visit.sitAt('games', 0);
+		run(4);
+		// Someone sits three seats out, and the framing eases out to them.
+		crowd.sit(1, seat);
+		run(0.2);
+		expect(visit.settled).toBe(false);
+		// The player gets up, and sits again before the camera is back in the plaza.
+		visit.standUp();
+		run(0.3);
+		expect(director.settled).toBe(false);
+		const before = director.shot(aspect);
+		visit.sitAt('games', 0);
+		const after = director.shot(aspect);
+		const reset = shots.length;
+		run(4);
+		expect(director.settled && visit.settled).toBe(true);
+		// And it ends framing the two of them, as it would have.
+		const seats = framedSeats(
+			table,
+			framedRun(table, (s) => s === seat || s === table.seats[0]),
+		);
+		const view =
+			kind === 'wide'
+				? stripView(table, seats)
+				: kind === 'band'
+					? bandView(table, seats)
+					: besideView(table, () => spaceBeside(width, column), seats);
+		expect(shots.at(-1)).toEqual(view(aspect));
+
+		const gap = (a: Shot, b: Shot): number => {
+			const p = cameraPosition(a);
+			const q = cameraPosition(b);
+			return Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+		};
+		// Sitting down again moves nothing on the frame it's asked: the camera turns back from where
+		// it is, and its step across that frame is no longer than the move's others.
+		expect(gap(before, after)).toBeLessThan(1e-9);
+		const steps = shots.slice(1).map((shot, i) => gap(shots[i] ?? shot, shot));
+		const across = steps[reset - 1] ?? 0;
+		const others = Math.max(...steps.filter((_, i) => i !== reset - 1));
+		expect(across).toBeLessThanOrEqual(others);
+	});
+});
+
 // A window resized across the client's rule at a table: the game goes from under the strip along
 // the top to centered over the plaza, the host growing from the strip to the whole screen on the
 // layout's move, while the camera moves from the wide strip's view to the view beside the game, and
