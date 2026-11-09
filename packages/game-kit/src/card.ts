@@ -6,6 +6,8 @@
 import type { Locale } from '@partydita/core';
 import { PALETTE, type PaletteColor } from './palette';
 
+export { PROP } from './palette';
+
 export interface GameCard {
 	/** Its line under its name: what the game is, in a few words, in every language the app ships. */
 	readonly line: { readonly [Each in Locale]: string };
@@ -21,14 +23,6 @@ export interface GameCard {
 
 /** The side of a scene's square, in its own units. */
 export const SCENE = 120;
-
-/** The colors of the props a scene paints that the palette has none for, as the plaza paints them. */
-export const PROP = {
-	/** The tables' wood: a signpost's post, a paddle's handle. */
-	wood: '#C98042',
-	/** A letter tile's face. */
-	cream: '#FFF6E8',
-} as const;
 
 const FONT = 'Roboto, system-ui, -apple-system, Segoe UI, sans-serif';
 

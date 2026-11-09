@@ -57,6 +57,19 @@ export const PALETTE = {
 
 export type PaletteColor = keyof typeof PALETTE;
 
+/**
+ * The colors of the props a card's scene paints that the palette has none for, as the plaza paints
+ * them (`card.ts`). Here rather than with the cards, so that a game's screen can paint them too: a
+ * game's chunk that imports the card's module splits what it shares with the entry out of it, and
+ * the entry grows.
+ */
+export const PROP = {
+	/** The tables' wood: a signpost's post, a paddle's handle. */
+	wood: '#C98042',
+	/** A letter tile's face. */
+	cream: '#FFF6E8',
+} as const;
+
 /** The accents, in the order the production client cycles them, as the background's bubbles do. */
 export const ACCENTS = [
 	PALETTE.pink,
