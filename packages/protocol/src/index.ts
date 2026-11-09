@@ -67,6 +67,53 @@ export {
 	type PendingErrorCode,
 } from './consent';
 export {
+	DILEMMA_ERROR_CODES,
+	DILEMMA_HOST_ERROR_CODES,
+	DILEMMA_PICK_ERROR_CODES,
+	DILEMMA_POINTS,
+	dilemmaFinish,
+	dilemmaPick,
+	type DilemmaErrorCode,
+	type DilemmaHostErrorCode,
+	type DilemmaPickErrorCode,
+} from './dilemmaActions';
+export {
+	readDilemmaEvent,
+	type DilemmaEventData,
+	type DilemmaEventType,
+	type KnownDilemmaEvent,
+} from './dilemmaEvents';
+export {
+	DILEMMA_COUNT_CHOICES,
+	DILEMMA_PICK_SECONDS,
+	DILEMMA_PRESET_MINUTES,
+	DILEMMA_PRESETS,
+	DILEMMA_RANGES,
+	readDilemmaOptions,
+	selectDilemma,
+	type DilemmaOptions,
+	type DilemmaPreset,
+} from './dilemmaOptions';
+export { readDilemmaPrivate, type DilemmaPrivateView } from './dilemmaPrivate';
+export {
+	DILEMMA_CATEGORIES,
+	DILEMMA_END_REASONS,
+	DILEMMA_PHASES,
+	readDilemmaGame,
+	type Dilemma,
+	type DilemmaCategoryId,
+	type DilemmaEndReason,
+	type DilemmaGame,
+	type DilemmaPair,
+	type DilemmaPast,
+	type DilemmaPhase,
+	type DilemmaPhaseViews,
+	type DilemmaResult,
+	type DilemmaSide,
+	type DilemmaView,
+	type DilemmaViewOptions,
+} from './dilemmaView';
+export {
 	ERROR_REPORT_ERROR_CODES,
 	errorReportAuth,
 	errorReportEnvelope,
