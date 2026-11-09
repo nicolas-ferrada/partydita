@@ -8,10 +8,12 @@ export interface Spot {
 }
 
 export const FOUNTAIN: Spot = { x: -1.6, z: -0.2 };
+// The tables, round the fountain, each far enough from it that its back row's benches leave the
+// walk around the basin open.
 export const IMPOSTOR: Spot = { x: -5.6, z: -3.0 };
-export const TUTTI: Spot = { x: -5.6, z: 3.0 };
-export const TRIVIA: Spot = { x: 0.7, z: -3.1 };
-export const TWENTY_ONE: Spot = { x: 2.1, z: 2.8 };
+export const TUTTI: Spot = { x: -6.5, z: 3.4 };
+export const TRIVIA: Spot = { x: 0.9, z: -3.2 };
+export const TWENTY_ONE: Spot = { x: 3.3, z: 3.1 };
 
 /** What stands on Tutti Frutti's picnic: the letter tiles A and Ñ, the fruit bowl and the melon. */
 export const TUTTI_A: Spot = { x: TUTTI.x - 0.95, z: TUTTI.z - 0.04 };
@@ -73,19 +75,19 @@ export type Prop =
 
 export const PROPS: readonly Prop[] = [
 	{ kind: 'bench', at: { x: -8.4, z: 0.5 } },
-	{ kind: 'bench', at: { x: 4.5, z: 3.7 } },
+	{ kind: 'bench', at: { x: 10.0, z: 3.8 } },
 	{ kind: 'lampPost', at: { x: -8.9, z: -0.1 } },
 	{ kind: 'pot', at: { x: -3.0, z: -5.6 }, plant: 'flowers', color: P.pink },
-	{ kind: 'pot', at: { x: 0.0, z: -5.6 }, plant: 'flowers', color: P.yellow },
+	{ kind: 'pot', at: { x: -1.5, z: -5.6 }, plant: 'flowers', color: P.yellow },
 	{ kind: 'pot', at: { x: -8.7, z: -5.7 }, plant: 'cactus', color: P.pink },
 	{ kind: 'pot', at: { x: 2.95, z: -5.7 }, plant: 'bush' },
-	{ kind: 'tree', at: { x: -9.7, z: 6.7 }, size: 1.15, fruit: P.orange },
+	{ kind: 'tree', at: { x: -10.4, z: 7.5 }, size: 1.15, fruit: P.orange },
 	{ kind: 'palm', at: { x: 7.2, z: 6.5 }, size: 1.15 },
 	{ kind: 'palm', at: { x: 9.7, z: -6.6 }, size: 1.0 },
 	{ kind: 'tree', at: { x: 13.2, z: -3.6 }, size: 1.0 },
 	{ kind: 'tree', at: { x: 13.0, z: 3.4 }, size: 1.1, fruit: P.pink },
 	{ kind: 'tree', at: { x: -12.6, z: 9.6 }, size: 0.95 },
-	{ kind: 'palm', at: { x: 4.6, z: 9.4 }, size: 1.05 },
-	{ kind: 'mast', at: { x: -7.7, z: 5.6 } },
+	{ kind: 'palm', at: { x: 5.8, z: 9.7 }, size: 1.05 },
+	{ kind: 'mast', at: { x: -8.6, z: 6.0 } },
 	{ kind: 'mast', at: { x: 9.5, z: 5.6 } },
 ];

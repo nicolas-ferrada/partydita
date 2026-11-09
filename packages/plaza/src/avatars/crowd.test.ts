@@ -180,7 +180,7 @@ describe('walking', () => {
 			[1.9, 1 / 144],
 		] as const) {
 			const crowd = createCrowd({
-				members: [{ ...member(5.667, 1.412), gait: { speed, cadence: 13 } }],
+				members: [{ ...member(8, 0), gait: { speed, cadence: 13 } }],
 				grid: plaza,
 				ground: flat,
 				random: createRandom(1),

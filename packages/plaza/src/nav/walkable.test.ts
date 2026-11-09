@@ -9,6 +9,7 @@ import {
 	TUTTI,
 	TWENTY_ONE,
 } from '../layout';
+import { pathLength } from './along';
 import { BOUNDS, createPlazaGrid, groundHeight, OBSTACLES } from './walkable';
 
 describe("the plaza's walkable ground", () => {
@@ -34,7 +35,7 @@ describe("the plaza's walkable ground", () => {
 
 	it('leaves the open paving free: in front of the fountain and around it', () => {
 		expect(grid.isFree(FOUNTAIN.x, 2.9)).toBe(true);
-		expect(grid.isFree(-1.6, -3.3)).toBe(true);
+		expect(grid.isFree(FOUNTAIN.x, -2.65)).toBe(true);
 		expect(grid.isFree(6, 0)).toBe(true);
 	});
 
@@ -45,6 +46,24 @@ describe("the plaza's walkable ground", () => {
 			expect(grid.findPath(from, goal).length).toBeGreaterThan(0);
 		}
 		expect(grid.findPath(from, grid.nearestFree(STAGE.cx, STAGE.zf + 1)).length).toBeGreaterThan(0);
+	});
+
+	it('keeps the walk around the fountain open, past the tables and their benches', () => {
+		// A step out from the basin, in front of it, to its right, behind it and to its left.
+		const out = 2.45;
+		const around = [90, 0, -90, 180].map((deg) => ({
+			x: FOUNTAIN.x + out * Math.cos((deg * Math.PI) / 180),
+			z: FOUNTAIN.z + out * Math.sin((deg * Math.PI) / 180),
+		}));
+		const quarter = (out * Math.PI) / 2;
+		for (const [i, from] of around.entries()) {
+			const to = around[(i + 1) % around.length] ?? from;
+			expect(grid.isFree(from.x, from.z), `side ${i}`).toBe(true);
+			// From each side to the next, hardly further than round the basin.
+			const length = pathLength(grid, from, to);
+			expect(length, `side ${i}`).toBeGreaterThan(0);
+			expect(length, `side ${i}`).toBeLessThan(1.25 * quarter);
+		}
 	});
 });
 

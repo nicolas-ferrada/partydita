@@ -3,10 +3,10 @@ import type { Obstacle } from './nav/grid';
 import type { Table, TableId } from './tables';
 
 /**
- * How far from a table's edge, in metres, a player still stands next to it: a step or so past
- * where walking keeps them, and as far as its seats.
+ * How far from a table's edge, in metres, a player still stands next to it: as far as its seats,
+ * its back row's included, and a step past them, where one with no seat there stands.
  */
-export const REACH = 1.2;
+export const REACH = 2.2;
 
 /** How far (x, z) stands from the ground `o` covers: 0 on it. */
 export function distanceTo(o: Obstacle, x: number, z: number): number {

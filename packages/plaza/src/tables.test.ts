@@ -3,6 +3,7 @@ import { PLAYER_START } from './avatars/avatars';
 import { BODY_RADIUS } from './avatars/body';
 import { createCrowd } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
+import { onPlank } from './benches';
 import { cameraPosition } from './shot';
 import { createNavGrid } from './nav/grid';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
@@ -59,11 +60,40 @@ describe('TABLES', () => {
 			}
 		});
 
-		it("seats them clear of everything but the table's own footprint", () => {
-			const others = OBSTACLES.filter((o) => o !== table.footprint);
+		it("seats them clear of everything but the table's own footprint and benches", () => {
+			const own = new Set([table.footprint, ...table.benches]);
+			const others = OBSTACLES.filter((o) => !own.has(o));
 			const grid = createNavGrid(BOUNDS, others, CLEARANCE, 0.05);
 			for (const [i, seat] of table.seats.entries())
 				expect(grid.isFree(seat.x, seat.z), `seat ${i}`).toBe(true);
+		});
+
+		it("leaves no walkable ground on its back row's benches", () => {
+			const grid = createPlazaGrid();
+			for (const [i, plank] of table.planks.entries())
+				for (let x = plank.x - 0.6; x <= plank.x + 0.6; x += 0.02)
+					for (let z = plank.z - 0.6; z <= plank.z + 0.6; z += 0.02)
+						if (onPlank(plank, x, z)) expect(grid.isFree(x, z), `plank ${i}`).toBe(false);
+		});
+
+		it('walks to each seat from across the plaza, and into it past no other bench', () => {
+			const grid = createPlazaGrid();
+			const far = grid.nearestFree(BOUNDS.x1 - 0.5, BOUNDS.z1 - 0.5);
+			const planks = TABLES.flatMap((t) => t.planks);
+			for (const [i, seat] of table.seats.entries()) {
+				// As the crowd walks to a seat: to the free ground nearest it, then straight in.
+				const last = grid.nearestFree(seat.x, seat.z);
+				expect(grid.findPath(far, last).length, `seat ${i}`).toBeGreaterThan(0);
+				const others = planks.filter((plank) => plank.x !== seat.x || plank.z !== seat.z);
+				for (let k = 0; k <= 100; k++) {
+					const x = last.x + ((seat.x - last.x) * k) / 100;
+					const z = last.z + ((seat.z - last.z) * k) / 100;
+					expect(
+						others.some((plank) => onPlank(plank, x, z)),
+						`seat ${i}`,
+					).toBe(false);
+				}
+			}
 		});
 
 		it('seats them within reach of the table, so a player who stands up is next to it', () => {

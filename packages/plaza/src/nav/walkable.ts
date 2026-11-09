@@ -51,11 +51,14 @@ function footprint(prop: Prop): Obstacle {
 
 const post = (IMPOSTOR_POST.deg * Math.PI) / 180;
 
-/** What stands on the paving: the fountain, the tables and what goes with them, the stage, props. */
+/**
+ * What stands on the paving: the fountain, the tables, their back rows' benches and what goes with
+ * them, the stage, props.
+ */
 export const OBSTACLES: readonly Obstacle[] = [
 	// The fountain's basin.
 	circle(FOUNTAIN.x, FOUNTAIN.z, 1.75),
-	...TABLES.map((table) => table.footprint),
+	...TABLES.flatMap((table) => [table.footprint, ...table.benches]),
 	// Beside them: the Impostor's lamp post, Tutti Frutti's hourglass and tile, and Trivia's sign.
 	circle(
 		IMPOSTOR.x + Math.cos(post) * IMPOSTOR_POST.r,

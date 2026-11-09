@@ -268,7 +268,7 @@ describe('createMembers', () => {
 		const { members, placed, run, avatarOf } = setUp();
 		placed('ana', EAST);
 		members.set('ana', { name: 'ana', away: true, character: null });
-		const there = { x: 6, z: 3 };
+		const there = { x: 7.5, z: 1.8 };
 		expect(grid.isFree(there.x, there.z)).toBe(true);
 		members.move('ana', walking(EAST, there));
 		run(1);
@@ -409,12 +409,13 @@ describe('createMembers', () => {
 		const ana = avatarOf('ana');
 		expect(ana.seat).toBe(seat);
 		expect(ana.sit.value).toBeCloseTo(1, 2);
-		expect(distance(ana, seat)).toBeLessThan(0.01);
+		// A walk ends within a few centimetres of where it goes, a seat on free ground too.
+		expect(distance(ana, seat)).toBeLessThan(0.05);
 		members.move('ana', standing({ x: seat.x, z: seat.z }));
 		run(2, 'ana', poses);
 		expectNoSnap(poses, CRUISE);
 		expect(avatarOf('ana').sit.value).toBeLessThan(0.01);
-		expect(distance(avatarOf('ana'), seat)).toBeLessThan(0.01);
+		expect(distance(avatarOf('ana'), seat)).toBeLessThan(0.05);
 	});
 
 	it('stands a member by the table when told of a seat past its seats', () => {

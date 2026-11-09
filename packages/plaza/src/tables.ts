@@ -1,6 +1,7 @@
 // The tables players sit at: where each stands and the ground it takes up, its seats, and the
 // strip's shot of it, all placed from the plaza's layout.
 import type { Seat } from './avatars/crowd';
+import { plankGround, planksOf, type Plank } from './benches';
 import { facing } from './blend';
 import {
 	CHIP,
@@ -39,17 +40,22 @@ export interface Blocker {
 export interface Table {
 	readonly id: TableId;
 	readonly at: Spot;
-	/** The ground it takes up, which nobody walks into. */
+	/** The ground it takes up, which nobody walks into: the table's own. */
 	readonly footprint: Obstacle;
 	/**
 	 * Where its players sit, all on the side the strip shows, facing its camera, in two rows: those
 	 * nearest the table, the middle first, which the strip frames best, then outward, and then those
-	 * behind them, the same way. A seat may stand within the footprint, as on a bench: the last step
-	 * of the walk there goes in.
+	 * behind them, the same way. A seat may stand within the footprint, as on a bench, and each of
+	 * the back row's stands on its own bench: the last step of the walk there goes in, from free
+	 * ground and past no other bench.
 	 */
 	readonly seats: readonly Seat[];
-	/** Those of its seats behind the others, on benches of their own (props/backRows.ts). */
+	/** Those of its seats behind the others, on benches of their own. */
 	readonly backRow: readonly Seat[];
+	/** The planks of the back row's benches, one under each of its seats (benches.ts). */
+	readonly planks: readonly Plank[];
+	/** The ground the back row's benches take up, which nobody walks into either. */
+	readonly benches: readonly Obstacle[];
 	/**
 	 * What stands at it besides those seated, as its props draw it, which the close-up keeps off the
 	 * face of whom it's on: its top and what stands on it, and anything tall beside it.
@@ -136,11 +142,16 @@ function backPlaces(
 	);
 }
 
-/** A table's seats, those nearest it first, and its back row. */
-const rows = (front: readonly Seat[], back: readonly Seat[]) => ({
-	seats: [...front, ...back],
-	backRow: back,
-});
+/** A table's seats, those nearest it first, its back row, and its back row's benches. */
+function rows(front: readonly Seat[], back: readonly Seat[]) {
+	const planks = planksOf(back);
+	return {
+		seats: [...front, ...back],
+		backRow: back,
+		planks,
+		benches: planks.flatMap(plankGround),
+	};
+}
 
 /**
  * `count` seats `spacing` metres apart along a bench `dz` metres before or behind a table's
@@ -205,7 +216,7 @@ export const TABLES: readonly Table[] = [
 	{
 		id: 'impostor',
 		at: IMPOSTOR,
-		footprint: { kind: 'circle', x: IMPOSTOR.x, z: IMPOSTOR.z, r: 1.45 },
+		footprint: { kind: 'circle', x: IMPOSTOR.x, z: IMPOSTOR.z, r: 1.0 },
 		// Six around the far side, six on two curved benches behind them, either side of the lamp
 		// post, and the camera from the front right.
 		...rows(
@@ -231,15 +242,16 @@ export const TABLES: readonly Table[] = [
 		id: 'tutti',
 		at: TUTTI,
 		footprint: { kind: 'rect', x: TUTTI.x, z: TUTTI.z, hx: 1.8, hz: 0.95 },
-		// Four on the picnic table's back bench; behind them, four on a higher bench, a corner each
-		// side and an end of the table each side; and the camera from the front, high enough to see
-		// over the letter tiles standing on the table.
+		// Four on the picnic table's back bench; behind them, four on a higher bench, parted in the
+		// middle for the way to the picnic's, a corner each side and an end of the table each side;
+		// and the camera from the front, high enough to see over the letter tiles standing on the
+		// table.
 		...rows(bench(TUTTI, -0.85, 0.85, 4, TUTTI_BENCH), [
 			...backPlaces(
 				TUTTI,
 				[
-					[0.85, -1.8],
-					[1.7, -1.75],
+					[1.0, -1.8],
+					[1.85, -1.75],
 				],
 				TUTTI_BACK,
 			),
@@ -268,23 +280,23 @@ export const TABLES: readonly Table[] = [
 	{
 		id: 'trivia',
 		at: TRIVIA,
-		footprint: { kind: 'circle', x: TRIVIA.x, z: TRIVIA.z, r: 1.25 },
-		// Six behind the podium and six on benches behind them, clear of the stage, and the camera
-		// from the front right.
-		...rows(arc(TRIVIA, 1.55, 1.55, 245, 33, 6), backArc(TRIVIA, 2.4, 2.4, 245, [24, 56, 78])),
+		footprint: { kind: 'circle', x: TRIVIA.x, z: TRIVIA.z, r: 0.8 },
+		// Six behind the podium and six on benches behind them, clear of the stage and of the walk
+		// around the fountain, and the camera from the front right.
+		...rows(arc(TRIVIA, 1.55, 1.55, 258, 33, 6), backArc(TRIVIA, 2.4, 2.4, 258, [20, 40, 60])),
 		// The podium and its button.
 		blockers: [blocker(TRIVIA, 0.61, 0.36, 0.51), blocker(TRIVIA_BUTTON, 0.22, 0.22, 0.74)],
-		strip: stripShot(65, { x: TRIVIA.x - 0.3, y: 0.8, z: TRIVIA.z - 0.4 }),
+		strip: stripShot(78, { x: TRIVIA.x - 0.2, y: 0.8, z: TRIVIA.z - 0.46 }),
 	},
 	{
 		id: 'twentyOne',
 		at: TWENTY_ONE,
-		footprint: { kind: 'rect', x: TWENTY_ONE.x, z: TWENTY_ONE.z, hx: 1.45, hz: 1.1 },
-		// Six around the oval's far side and six on benches behind them, and the camera from the
-		// front.
+		footprint: { kind: 'rect', x: TWENTY_ONE.x, z: TWENTY_ONE.z, hx: 1.35, hz: 0.85 },
+		// Six around the oval's far side and six on benches behind them, parted in the middle for the
+		// way to those before them, and the camera from the front.
 		...rows(
-			arc(TWENTY_ONE, 2.0, 1.45, 270, 29, 6),
-			backArc(TWENTY_ONE, 2.85, 2.35, 270, [20, 40, 68]),
+			arc(TWENTY_ONE, 1.95, 1.45, 270, 31, 6),
+			backArc(TWENTY_ONE, 2.95, 2.35, 270, [22, 50, 70]),
 		),
 		// The card table, the cards on it and the chips stacked on it.
 		blockers: [

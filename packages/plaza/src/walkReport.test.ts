@@ -9,7 +9,7 @@ import { headingOf, headingWay, type Place, type Walk } from './walk';
 import { createWalkReport, STEERED_EVERY } from './walkReport';
 
 const DT = 1 / 60;
-const START = { x: 6, z: -1 };
+const START = { x: 8, z: -1 };
 
 /** Whether `at` is within a frame's step of `place`. */
 const near = (at: Place | undefined, place: Place): boolean =>
