@@ -144,6 +144,8 @@ describe('the keys', () => {
 describe('a refusal', () => {
 	it('shakes as it says why', () => {
 		const html = draw(snapshotOf('turn', { you: DANI }));
-		expect(html).toMatch(/<div class="shake[^"]*"[^>]*><div class="said"><div class="note[^"]*" role="alert">/);
+		expect(html).toMatch(
+			/<div class="shake[^"]*"[^>]*><div class="said"><div class="note[^"]*" role="alert">/,
+		);
 	});
 });
