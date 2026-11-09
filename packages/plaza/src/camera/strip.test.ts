@@ -7,6 +7,7 @@ import { TABLES, type Table } from '../tables';
 import {
 	BAND_HIGH,
 	BAND_LOW,
+	BAND_NAME_ROOM,
 	bandView,
 	besideView,
 	seatsFromLeft,
@@ -252,11 +253,17 @@ describe('bandView', () => {
 		for (const [width, height] of BANDS) {
 			const { shot, aspect } = band(table, width, height);
 			// How far toward the band's edges what it keeps in reaches, the furthest: one of them
-			// touches an edge, or the camera could come closer.
+			// touches an edge, the names' room under the top counting as the top, or the camera could
+			// come closer.
 			const reach = Math.max(
 				...table.seats.flatMap((seat) => [
-					...[BAND_LOW, BAND_HIGH].map((y) =>
-						Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y),
+					...[BAND_LOW, BAND_HIGH].map(
+						(y) =>
+							Math.abs(
+								onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y +
+									BAND_NAME_ROOM,
+							) /
+							(1 - BAND_NAME_ROOM),
 					),
 					...[-1, 1].map((side) =>
 						Math.abs(

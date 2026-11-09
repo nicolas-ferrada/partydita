@@ -338,7 +338,7 @@ describe('createMembers', () => {
 		const { members, run, avatarOf } = setUp();
 		// A walk whose path goes around something, half as long again as the straight line.
 		const from = { x: -4, z: 0 };
-		const to = { x: -8, z: 4 };
+		const to = { x: -6, z: 6 };
 		const metres = 7;
 		expect(distance(from, to)).toBeLessThan(metres);
 		expect(pathLength(grid, from, to)).toBeGreaterThan(metres + 2);
@@ -404,7 +404,7 @@ describe('createMembers', () => {
 		const from = { x: 2.1, z: 6 };
 		placed('ana', from);
 		members.move('ana', { kind: 'sitting', at: from, seat: { table: 'twentyOne', seat: 0 } });
-		const poses = run(6, 'ana');
+		const poses = run(10, 'ana');
 		expectNoSnap(poses, CRUISE);
 		const ana = avatarOf('ana');
 		expect(ana.seat).toBe(seat);
@@ -500,7 +500,7 @@ describe('createMembers', () => {
 
 	it("follows a steered member's own pace, as a half-tilted stick walks", () => {
 		const { members, placed, run, avatarOf } = setUp();
-		const from = { x: -9, z: -1.5 };
+		const from = { x: -9, z: -1 };
 		placed('ana', from);
 		const half = CRUISE / 2;
 		for (let s = 0; s < 4; s++) {

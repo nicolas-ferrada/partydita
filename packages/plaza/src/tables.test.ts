@@ -37,6 +37,28 @@ describe('TABLES', () => {
 			});
 		});
 
+		it('seats its back row after those nearest it, higher, and behind those before it', () => {
+			const front = table.seats.slice(0, table.seats.length - table.backRow.length);
+			expect(table.seats.slice(front.length)).toEqual(table.backRow);
+			expect(front.length).toBeGreaterThan(0);
+			expect(table.backRow.length).toBeGreaterThan(0);
+			const camera = cameraPosition(table.strip);
+			const az = (table.strip.az * Math.PI) / 180;
+			const across = ({ x, z }: { x: number; z: number }): number =>
+				(x - camera.x) * Math.sin(az) - (z - camera.z) * Math.cos(az);
+			const away = ({ x, z }: { x: number; z: number }): number =>
+				Math.hypot(x - camera.x, z - camera.z);
+			for (const [i, seat] of table.backRow.entries()) {
+				for (const before of front) {
+					expect(seat.height, `back seat ${i}`).toBeGreaterThan(before.height);
+					// Those before them on the strip, an avatar's width or less across from them, are
+					// nearer the camera.
+					if (Math.abs(across(seat) - across(before)) < 2 * BODY_RADIUS)
+						expect(away(seat), `back seat ${i}`).toBeGreaterThan(away(before));
+				}
+			}
+		});
+
 		it("seats them clear of everything but the table's own footprint", () => {
 			const others = OBSTACLES.filter((o) => o !== table.footprint);
 			const grid = createNavGrid(BOUNDS, others, CLEARANCE, 0.05);

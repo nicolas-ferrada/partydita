@@ -1041,10 +1041,12 @@ describe('createPlazaRoom: a seat taken twice, by a player in the 2D plaza', () 
 	it('stands the player up where they sat when every other seat there is held', () => {
 		const { plazaRoom, enter, clock } = setup();
 		const room = enter();
-		room.receive(welcome({ players: ['ana', 'beto', 'cata', 'dani'] }));
+		const others = Array.from({ length: seatPlaces('trivia').length - 1 }, (_, i) => `other-${i}`);
+		room.receive(welcome({ players: ['ana', 'beto', ...others] }));
 		plazaRoom.setFlat('trivia');
-		room.walk('cata', { pos: [1, 1], sit: { table: 'trivia', seat: 1 } });
-		room.walk('dani', { pos: [1, 1], sit: { table: 'trivia', seat: 2 } });
+		others.forEach((id, i) =>
+			room.walk(id, { pos: [1, 1], sit: { table: 'trivia', seat: i + 1 } }),
+		);
 		room.walk('ana', { pos: [1, 1], sit: { table: 'trivia', seat: 0 } });
 		clock.advance(60_000);
 		expect(room.sent).toEqual([flatSitWalk(trivia(0)), flatStandWalk(trivia(0))]);
@@ -1125,12 +1127,16 @@ describe('createPlazaRoom: the 2D plaza at a game’s table', () => {
 });
 
 describe('createPlazaRoom: the 2D plaza past a game’s seats', () => {
-	// Six play before Beto: the Impostor's table has a seat for each of them, and none for him.
-	const SIX = ['ana', 'cata', 'dani', 'eli', 'fede', 'gabi'];
+	// As many play before Beto as the Impostor's table has seats, one for each of them, and none for
+	// him.
+	const SEATED = [
+		'ana',
+		...Array.from({ length: seatPlaces('impostor').length - 1 }, (_, i) => `player-${i}`),
+	];
 
 	it.each([
-		['seventh to play', [...SIX, 'beto']],
-		['watching after six who play', ['ana', 'beto', 'cata', 'dani', 'eli', 'fede', 'gabi']],
+		['next to play', [...SEATED, 'beto']],
+		['watching after those who play', ['ana', 'beto', ...SEATED.slice(1)]],
 	])('stands the player %s by the table, in no seat the game gives another', (_, players) => {
 		const { plazaRoom, enter, clock } = setup();
 		const room = enter();
@@ -1484,7 +1490,9 @@ describe('createPlazaRoom: the room’s bots', () => {
 
 	it('sits a person at a lobby table full of people and bots in a bot’s seat, and moves the bot on', () => {
 		const { plazaRoom, enter, clock } = setup();
-		const people = ['ana', 'cata', 'dani'];
+		const seats = seatPlaces('impostor').length;
+		// People in every seat but the last three.
+		const people = ['ana', ...Array.from({ length: seats - 4 }, (_, i) => `person-${i}`)];
 		const walks = Object.fromEntries(
 			people.map((id, seat) => [id, timed(flatSitWalk(impostor(seat)), 0)]),
 		);
@@ -1494,7 +1502,6 @@ describe('createPlazaRoom: the room’s bots', () => {
 		plazaRoom.attach(plaza.plaza);
 		plazaRoom.setFlat(null);
 		room.receive(welcome({ players: [...people, 'beto', '@bot:1', '@bot:2', '@bot:3'], walks }));
-		const seats = seatPlaces('impostor').length;
 		// Ana hosts and sits: the bots take the three seats left.
 		expect(sittingAt(plaza.latest.get('@bot:3'))?.seat).toEqual(impostor(seats - 1));
 		plazaRoom.setFlat('impostor');

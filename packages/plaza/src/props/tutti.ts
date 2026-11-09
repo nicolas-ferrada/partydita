@@ -49,13 +49,13 @@ function buildPicnic(materials: Materials): THREE.Group {
 	const wood = materials.toon(P.wood);
 	const dark = materials.toon(shade(P.wood, 0.2));
 	const light = materials.toon(tint(P.wood, 0.1));
-	for (const z of [-0.31, 0, 0.31]) add(box(2.9, 0.07, 0.29), wood, 0, 0.46, z, g);
-	for (const z of [-0.78, 0.78]) add(box(2.6, 0.06, 0.28), light, 0, 0.27, z, g);
+	for (const z of [-0.31, 0, 0.31]) add(box(3.4, 0.07, 0.29), wood, 0, 0.46, z, g);
+	for (const z of [-0.78, 0.78]) add(box(3.2, 0.06, 0.28), light, 0, 0.27, z, g);
 	for (const sx of [-1, 1]) {
 		for (const sz of [-1, 1]) {
-			add(box(0.07, 0.62, 0.07), dark, sx * 1.05, 0.25, sz * 0.38, g, { rx: sz * 0.62 });
+			add(box(0.07, 0.62, 0.07), dark, sx * 1.3, 0.25, sz * 0.38, g, { rx: sz * 0.62 });
 		}
-		add(box(0.07, 0.07, 1.8), dark, sx * 1.05, 0.22, 0, g);
+		add(box(0.07, 0.07, 1.8), dark, sx * 1.3, 0.22, 0, g);
 	}
 	return g;
 }

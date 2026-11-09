@@ -14,11 +14,14 @@ export interface Table {
 	/** The ground it takes up, which nobody walks into. */
 	readonly footprint: Obstacle;
 	/**
-	 * Where its players sit, all on the side the strip shows, facing its camera: the middle first,
-	 * which the strip frames best, then outward. A seat may stand within the footprint, as on a
-	 * bench: the last step of the walk there goes in.
+	 * Where its players sit, all on the side the strip shows, facing its camera, in two rows: those
+	 * nearest the table, the middle first, which the strip frames best, then outward, and then those
+	 * behind them, the same way. A seat may stand within the footprint, as on a bench: the last step
+	 * of the walk there goes in.
 	 */
 	readonly seats: readonly Seat[];
+	/** Those of its seats behind the others, on benches of their own (props/backRows.ts). */
+	readonly backRow: readonly Seat[];
 	/** The strip's shot of it, framed for a strip of STRIP_ASPECT (camera/strip.ts). */
 	readonly strip: Shot;
 }
@@ -53,6 +56,60 @@ function arc(
 }
 
 /**
+ * How high a back row's bench holds those on it, behind those seated on the ground, in metres: high
+ * enough that their faces show over the heads before them, from the strip's side, and no higher, as
+ * the names over those heads would fall on their faces.
+ */
+const BACK_ROW = 0.42;
+
+/** A seat on a table's back row at (x, z), `height` high, facing the table's middle. */
+const backSeat = (at: Spot, x: number, z: number, height: number): Seat => ({
+	x,
+	z,
+	facing: facing(x, z, at.x, at.z),
+	height,
+});
+
+/**
+ * Seats on a table's back row, on an oval `rx` by `rz` metres around it, each of `offsets` degrees
+ * to either side of `middle` degrees, in that order, BACK_ROW high.
+ */
+function backArc(
+	at: Spot,
+	rx: number,
+	rz: number,
+	middle: number,
+	offsets: readonly number[],
+): Seat[] {
+	return offsets.flatMap((offset) =>
+		[-offset, offset].map((side) => {
+			const angle = (middle + side) * DEG;
+			return backSeat(at, at.x + Math.cos(angle) * rx, at.z + Math.sin(angle) * rz, BACK_ROW);
+		}),
+	);
+}
+
+/**
+ * Seats on a table's back row, at each of `places` from its middle, (x, z) in metres, and at its
+ * mirror image across the table, in that order, `height` high.
+ */
+function backPlaces(
+	at: Spot,
+	places: readonly (readonly [number, number])[],
+	height: number,
+): Seat[] {
+	return places.flatMap(([dx, dz]) =>
+		[-dx, dx].map((x) => backSeat(at, at.x + x, at.z + dz, height)),
+	);
+}
+
+/** A table's seats, those nearest it first, and its back row. */
+const rows = (front: readonly Seat[], back: readonly Seat[]) => ({
+	seats: [...front, ...back],
+	backRow: back,
+});
+
+/**
  * `count` seats `spacing` metres apart along a bench `dz` metres before or behind a table's
  * middle, `height` high, each facing across the table.
  */
@@ -67,6 +124,15 @@ function bench(at: Spot, dz: number, spacing: number, count: number, height: num
 	}));
 }
 
+/** How high the picnic table's back bench holds those on it, in metres (props/tutti.ts). */
+const TUTTI_BENCH = 0.3;
+
+/**
+ * How high the bench behind the picnic table's holds those on it, in metres: a little over it, as
+ * every back row sits over the row before it.
+ */
+const TUTTI_BACK = TUTTI_BENCH + 0.3;
+
 /**
  * The strip's framing of a table, from `az` degrees around `target` and `el` above it: low, long
  * and narrow.
@@ -75,7 +141,7 @@ const stripShot = (az: number, target: Point, el = 16): Shot => ({
 	az,
 	el,
 	dist: 8.4,
-	fov: 11.6,
+	fov: 17.8,
 	target,
 	shift: [0, -0.3],
 });
@@ -84,36 +150,62 @@ export const TABLES: readonly Table[] = [
 	{
 		id: 'impostor',
 		at: IMPOSTOR,
-		footprint: { kind: 'circle', x: IMPOSTOR.x, z: IMPOSTOR.z, r: 1.0 },
-		// Six around the far side, and the camera from the front right.
-		seats: arc(IMPOSTOR, 1.75, 1.75, 199.5, 33, 6),
+		footprint: { kind: 'circle', x: IMPOSTOR.x, z: IMPOSTOR.z, r: 1.45 },
+		// Six around the far side, six on two curved benches behind them, either side of the lamp
+		// post, and the camera from the front right.
+		...rows(
+			arc(IMPOSTOR, 1.75, 1.75, 199.5, 33, 6),
+			backArc(IMPOSTOR, 2.6, 2.6, 199.5, [21, 42, 63]),
+		),
 		strip: stripShot(20, { x: IMPOSTOR.x - 0.5, y: 0.8, z: IMPOSTOR.z }),
 	},
 	{
 		id: 'tutti',
 		at: TUTTI,
-		footprint: { kind: 'rect', x: TUTTI.x, z: TUTTI.z, hx: 1.5, hz: 0.95 },
-		// The picnic table's back bench, and the camera from the front, high enough to see over the
-		// letter tiles standing on the table.
-		seats: bench(TUTTI, -0.85, 0.9, 3, 0.3),
-		strip: stripShot(90, { x: TUTTI.x, y: 0.8, z: TUTTI.z - 0.4 }, 26),
+		footprint: { kind: 'rect', x: TUTTI.x, z: TUTTI.z, hx: 1.8, hz: 0.95 },
+		// Four on the picnic table's back bench; behind them, four on a higher bench, a corner each
+		// side and an end of the table each side; and the camera from the front, high enough to see
+		// over the letter tiles standing on the table.
+		...rows(bench(TUTTI, -0.85, 0.85, 4, TUTTI_BENCH), [
+			...backPlaces(
+				TUTTI,
+				[
+					[0.85, -1.8],
+					[1.7, -1.75],
+				],
+				TUTTI_BACK,
+			),
+			...backPlaces(
+				TUTTI,
+				[
+					[2.9, -1.1],
+					[2.25, 0],
+				],
+				BACK_ROW,
+			),
+		]),
+		strip: stripShot(90, { x: TUTTI.x, y: 0.8, z: TUTTI.z - 0.9 }, 26),
 	},
 	{
 		id: 'trivia',
 		at: TRIVIA,
-		footprint: { kind: 'rect', x: TRIVIA.x, z: TRIVIA.z, hx: 0.65, hz: 0.4 },
-		// Behind the podium, clear of its sign, and the camera from the front right.
-		seats: arc(TRIVIA, 1.4, 1.4, 235, 40, 3),
-		strip: stripShot(55, { x: TRIVIA.x - 0.3, y: 0.8, z: TRIVIA.z - 0.4 }),
+		footprint: { kind: 'circle', x: TRIVIA.x, z: TRIVIA.z, r: 1.25 },
+		// Six behind the podium and six on benches behind them, clear of the stage, and the camera
+		// from the front right.
+		...rows(arc(TRIVIA, 1.55, 1.55, 245, 33, 6), backArc(TRIVIA, 2.4, 2.4, 245, [24, 56, 78])),
+		strip: stripShot(65, { x: TRIVIA.x - 0.3, y: 0.8, z: TRIVIA.z - 0.4 }),
 	},
 	{
 		id: 'twentyOne',
 		at: TWENTY_ONE,
-		footprint: { kind: 'rect', x: TWENTY_ONE.x, z: TWENTY_ONE.z, hx: 1.35, hz: 0.85 },
-		// Around the oval's far side, turned a little off the bench to its right, and the camera
-		// from the front.
-		seats: arc(TWENTY_ONE, 2.07, 1.57, 262, 27.5, 5),
-		strip: stripShot(82, { x: TWENTY_ONE.x, y: 0.8, z: TWENTY_ONE.z - 0.4 }),
+		footprint: { kind: 'rect', x: TWENTY_ONE.x, z: TWENTY_ONE.z, hx: 1.45, hz: 1.1 },
+		// Six around the oval's far side and six on benches behind them, and the camera from the
+		// front.
+		...rows(
+			arc(TWENTY_ONE, 2.0, 1.45, 270, 29, 6),
+			backArc(TWENTY_ONE, 2.85, 2.35, 270, [20, 40, 68]),
+		),
+		strip: stripShot(90, { x: TWENTY_ONE.x, y: 0.8, z: TWENTY_ONE.z - 0.4 }),
 	},
 ];
 
