@@ -480,6 +480,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card's wheel of six slices turning on its own in the spin:** it would land on a color that says nothing of the pick, and turn out of step with the names.
   - **A second "too soon" kept quiet,** as the production client's: the host's yes would be lost with nothing said.
 
+## 2026-11-09 · The lobby names the last game's winners
+
+- **Decision:** back in the lobby, the room's panel names the last game's winners as the room's view gives them (`lastResult.winners`): the ones the game's podium named, in the server's order, never worked out from the points. In words:
+  - **Who won:** "Caro won." / "Ganó Caro.", and several, "Pixel and Luna (you) won." / "Ganaron Pixel y Luna (tú).", joined as a game's podium joins them. The player is marked "(you)", as the panel's line already did; the audience's seat is "The audience", as on the podium; one who left goes by the name the room kept for them, or else "Someone who left".
+  - **No winners,** told apart by what the view documents:
+    - with no points kept, the host ended the game, from the podium too: the panel's text as it was, "The host ended it, so no points were kept.";
+    - with points kept, nobody won: "Nobody won." / "Nadie ganó.";
+    - after a game whose end names no winners, the night's awards: only "Last game: Tonight's Awards", with no second line. Their registry line says so (`namesWinners`), so that the panel names no game.
+  - **A result without `winners`,** kept from before the API had them, still says who had the most points, as before.
+- **Why:** who won is the server's to say (`AGENTS.md`, rule 1), and a game may break a tie on points or leave out one who left, so the top totals aren't the winners. The words echo the podium's headline ("¡Ganó Caro!"), quietly, after the fact. An empty list means one of three things, and the points kept and the registry tell them apart without the client guessing: no text says more than the view does.
+- **Rejected alternatives:**
+  - **One text for every empty list,** as "No winners this time.": after the awards, which crown an MVP, it reads wrong.
+  - **A label, "Winner: Caro":** Spanish would need "Ganador" or "Ganadora", by a gender the app doesn't know.
+  - **The awards told apart by their id** in the panel: a system asking for a game's name instead of reading its data.
+  - **"You won!" for the player:** one more text for one case, where the line already marks the player.
+
 ## Open
 
 - **The final license,** when the repo opens.
