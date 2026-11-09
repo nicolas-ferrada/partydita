@@ -3,7 +3,8 @@ import { PLAYER_START } from './avatars/avatars';
 import { BODY_RADIUS } from './avatars/body';
 import { createCrowd } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
-import { createNavGrid, fromArc } from './nav/grid';
+import { POUF } from './layout';
+import { createNavGrid } from './nav/grid';
 import { cameraPosition } from './shot';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
 import { createRandom } from './random';
@@ -49,14 +50,14 @@ describe('TABLES', () => {
 			});
 		});
 
-		it('seats them in one row, on the ground, none behind another as the strip sees them', () => {
+		it('seats them in one row, on their poufs, none behind another as the strip sees them', () => {
 			const camera = cameraPosition(table.strip);
 			const az = (table.strip.az * Math.PI) / 180;
 			const across = ({ x, z }: { x: number; z: number }): number =>
 				((x - camera.x) * Math.sin(az) - (z - camera.z) * Math.cos(az)) /
 				Math.hypot(x - camera.x, z - camera.z);
 			for (const [i, seat] of table.seats.entries()) {
-				expect(seat.height, `seat ${i}`).toBe(0);
+				expect(seat.height, `seat ${i}`).toBe(POUF.sit);
 				// Each one three quarters of an avatar's width or more across from every other, seen from
 				// the camera: side by side, at most brushing, never one behind another.
 				for (const other of table.seats.slice(i + 1)) {
@@ -73,6 +74,15 @@ describe('TABLES', () => {
 			const grid = createNavGrid(BOUNDS, others, CLEARANCE, 0.05);
 			for (const [i, seat] of table.seats.entries())
 				expect(grid.isFree(seat.x, seat.z), `seat ${i}`).toBe(true);
+		});
+
+		it('seats each on walkable ground, so that a walk there ends on the seat itself', () => {
+			const grid = createPlazaGrid();
+			const corner = grid.nearestFree(BOUNDS.x0 + 0.5, BOUNDS.z0 + 0.5);
+			for (const [i, seat] of table.seats.entries()) {
+				expect(grid.isFree(seat.x, seat.z), `seat ${i}`).toBe(true);
+				expect(grid.findPath(corner, seat).at(-1), `seat ${i}`).toEqual(seat);
+			}
 		});
 
 		it('walks to each seat from across the plaza, its last step in crossing nothing', () => {
@@ -127,7 +137,6 @@ describe('TABLES', () => {
 
 		it('takes its top in whole, and nothing on it stands past its edge', () => {
 			const { footprint } = table;
-			if (footprint.kind !== 'arc') throw new Error('The table is a crescent');
 			for (const { x, z, hx, hz, turn = 0 } of table.blockers)
 				for (const [sx, sz] of [
 					[-1, -1],
@@ -139,8 +148,8 @@ describe('TABLES', () => {
 					const lz = sz * hz;
 					const cx = x + lx * Math.cos(turn) + lz * Math.sin(turn);
 					const cz = z - lx * Math.sin(turn) + lz * Math.cos(turn);
-					// Each blocker's corners within a few centimetres of the top, round ends included.
-					expect(fromArc(footprint, cx, cz)).toBeLessThan(0.16);
+					// Each blocker's corners within a few centimetres of the top, its arms included.
+					expect(distanceTo(footprint, cx, cz)).toBeLessThan(0.02);
 				}
 		});
 

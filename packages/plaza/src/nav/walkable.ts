@@ -52,8 +52,12 @@ export const OBSTACLES: readonly Obstacle[] = [
 	...PROPS.map(footprint),
 ];
 
+/** Where the tables' seats are: walkable, however near their tables they stand. */
+const SEATS = TABLES.flatMap((table) => table.seats);
+
 /** The plaza's walkable grid. Each plaza builds its own, as it holds the search's working memory. */
-export const createPlazaGrid = (): NavGrid => createNavGrid(BOUNDS, OBSTACLES, CLEARANCE, CELL);
+export const createPlazaGrid = (): NavGrid =>
+	createNavGrid(BOUNDS, OBSTACLES, CLEARANCE, CELL, SEATS);
 
 /** Whether (x, z) is on a lawn, whose corners are rounded. */
 function onLawn(x: number, z: number): boolean {
