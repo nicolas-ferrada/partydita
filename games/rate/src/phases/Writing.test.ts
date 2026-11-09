@@ -67,6 +67,27 @@ const anotherOf = (html: string) => {
 /** Where the tip goes, over the field: it shows once its moment comes, on a screen in a browser. */
 const TIP = /<div class="tip[^"]*" role="status">/;
 
+/** The `<div>` that opens at `start`, whole, up to the tag that closes it. */
+const divAt = (html: string, start: number): string => {
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+};
+
+/** What docks over the phone's keyboard while the player types, whole, or nothing. */
+const entryOf = (html: string): string => {
+	const at = html.search(/<div class="entry[\s"]/);
+	return at < 0 ? '' : divAt(html, at);
+};
+
+/** How many places say what the room said of the player's last action. */
+const notesIn = (html: string): number => html.match(/role="alert"/g)?.length ?? 0;
+
 describe('Writing', () => {
 	it('draws the round’s line, the player’s number and what to write, over the field and Send, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
@@ -208,6 +229,60 @@ describe('Writing', () => {
 			expect(shown).not.toContain(LANGUAGES.en('watching'));
 			expect(inputOf(shown)).toBe('');
 		}
+	});
+
+	describe('with the phone’s keyboard open', () => {
+		it('docks the player’s number beside the field and Send, with what the room says under them, in each language', () => {
+			for (const language of LANGUAGE_KEYS) {
+				const t = LANGUAGES[language];
+				const entry = entryOf(draw(writing(), language));
+				const at = (text: string) => entry.indexOf(text);
+				expect(at(t('writing.number')), language).toBeGreaterThan(-1);
+				expect(entry, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
+				expect(at('<input'), language).toBeGreaterThan(at(t('writing.number')));
+				expect(sendOf(entry).words, language).toBe(t('writing.send'));
+				const send = entry.search(/<button type="button" class="button filled/);
+				expect(send, language).toBeGreaterThan(at('<input'));
+				expect(at('role="alert"'), language).toBeGreaterThan(send);
+			}
+		});
+
+		it('carries the round’s line over them, for a screen too cramped to show its card, hidden from screen readers as the card reads it', () => {
+			const entry = entryOf(draw(writing()));
+			const line = entry.indexOf(`>${VIEWS.writing.prompt}<`);
+			expect(line).toBeGreaterThan(-1);
+			expect(line).toBeLessThan(entry.indexOf('<input'));
+			expect(entry.slice(0, line)).toMatch(/aria-hidden="true"$/);
+		});
+
+		it('keeps what follows the field under it while the keyboard is closed: the player’s but, the idea and how many have written', () => {
+			const view = { ...VIEWS.writing, ready: [BETO, CARO] };
+			const entry = entryOf(draw(writing({ view, own: { ...OWN, but: 'snores' } })));
+			const at = (text: string) => entry.indexOf(text);
+			const t = LANGUAGES.en;
+			expect(at(t('writing.yours', { text: 'snores' }))).toBeGreaterThan(at('<input'));
+			expect(at(t('writing.ideas'))).toBeGreaterThan(at(t('writing.yours', { text: 'snores' })));
+			expect(at(t('writing.progress', { ready: 2, total: 4 }))).toBeGreaterThan(
+				at(t('writing.ideas')),
+			);
+			expect(at('role="alert"')).toBeGreaterThan(at(t('writing.progress', { ready: 2, total: 4 })));
+		});
+
+		it('says what the room said in one place: in what docks while the player writes, under the phase otherwise', () => {
+			const html = draw(writing());
+			expect(notesIn(html)).toBe(1);
+			expect(notesIn(entryOf(html))).toBe(1);
+			for (const room of [
+				writing({ you: ZOE, own: null }),
+				writing({ own: { ...OWN, target: null } }),
+				writing({ own: null }),
+				snapshotOf('rating', { own: PRIVATE.rating() }),
+			]) {
+				const other = draw(room);
+				expect(notesIn(other)).toBe(1);
+				expect(entryOf(other)).toBe('');
+			}
+		});
 	});
 
 	describe('privacy', () => {
