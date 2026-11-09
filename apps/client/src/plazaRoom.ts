@@ -2,14 +2,15 @@
 // character, moved by the walks the room passes on, and the player's own walks go out to the room
 // as the plaza tells them, or, while the 2D plaza shows in its place, as that one seats them. A
 // seat two members sit in is kept by the one earlier in the room's order, but at a game's table,
-// where every screen seats each member the same, the player keeps their own, and bots, which walk
-// nowhere, are seated by every screen. The room is followed with no plaza drawn too, for the 2D
-// plaza's list of who's there, and for a plaza drawn later. A player the room put in its audience
-// isn't in it: their plaza is their own.
+// where every screen seats each member the same, the player keeps their own. Bots, which send no
+// walks, are walked by every screen alike, seated or strolling, on the server's clock. The room is
+// followed with no plaza drawn too, for the 2D plaza's list of who's there, and for a plaza drawn
+// later. A player the room put in its audience isn't in it: their plaza is their own.
 import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
 import type { Plaza, PlazaMember, SeatRef, TableId, Walk } from '@partydita/plaza';
 import { sameCharacter } from '@partydita/plaza/characters';
 import { readCharacterKey, type Walk as RoomWalk, type ServerMessage } from '@partydita/protocol';
+import { botSeats, nextBotWalk, type BotWalk } from './botWalks';
 import { flatSit, flatSitIn, flatStand, flatStandBy } from './flatSeat';
 import { gameSeat } from './gameHost/seating';
 import type { GameRegistry } from './gameHost/registry';
@@ -77,15 +78,6 @@ function samePlace(walk: Walk | undefined, next: Walk): boolean {
 	);
 }
 
-/** Where a bot is as it sits, which nothing reads once it's there. */
-const NOWHERE = { x: 0, z: 0 };
-
-/**
- * When a bot began walking to its seat: so long ago that every screen draws it there already, or
- * walks it there from close by.
- */
-const LONG_AGO = Number.MIN_SAFE_INTEGER;
-
 export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions): PlazaRoom {
 	let connection: RoomConnection | undefined;
 	let unfollow: (() => void) | undefined;
@@ -95,6 +87,10 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 	// Each member's latest walk, kept while they're in the room, through its reopening: one missing
 	// from a new `welcome` stays where they were.
 	const seen = new Map<string, Seen>();
+	// Each bot's walk on the server's clock, which every screen works out alike, kept in `seen` too.
+	const bots = new Map<string, BotWalk>();
+	// Takes each bot on to its stroll's next walk as it sets off.
+	let strolling: number | undefined;
 	let plaza: RoomPlaza | undefined;
 	let release: (() => void) | undefined;
 	// What the plaza was told of each member it draws.
@@ -178,6 +174,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		fromFlat = flat !== undefined;
 		told = walk;
 		sender.tell(toRoomWalk(walk));
+		walkBots();
 		tell();
 		keepSeats();
 	};
@@ -215,20 +212,39 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		return true;
 	};
 
-	/** Seats the bots playing a game in their seats at its table, where nothing else would. */
-	const seatBots = (): void => {
-		if (!room) return;
+	/**
+	 * Walks each bot as every screen does, from the room, the members' walks and the server's clock,
+	 * and again as its stroll's next walk sets off.
+	 */
+	const walkBots = (): void => {
+		if (strolling !== undefined) timers.clearTimeout(strolling);
+		strolling = undefined;
+		const time = connection?.clock.now() ?? null;
+		if (!room || time === null) return;
+		const { you } = room;
+		const seats = botSeats(room, games, (id) => (id === you ? mine : seen.get(id)?.walk));
+		let soonest = Infinity;
 		for (const { id, bot } of membersOf(room)) {
-			const seat = bot ? gameSeat(room.view, games, id) : undefined;
-			const was = seen.get(id)?.walk;
-			if (!seat || (was?.kind === 'sitting' && sameSeat(was.seat, seat))) continue;
-			const walk: Seen = {
-				walk: { kind: 'sitting', at: was?.at ?? NOWHERE, seat },
-				began: LONG_AGO,
-			};
+			if (!bot) continue;
+			const was = bots.get(id);
+			const next = nextBotWalk(id, was, seats.get(id), time);
+			if (next.until !== null) soonest = Math.min(soonest, next.until);
+			if (next === was) continue;
+			bots.set(id, next);
+			// On this screen's clock, so that it ages as every member's walk does.
+			const walk: Seen = { walk: next.walk, began: now() - (time - next.began) };
 			seen.set(id, walk);
 			if (drawn.has(id)) plaza?.moveMember(id, walk.walk, age(walk));
 		}
+		if (soonest === Infinity) return;
+		strolling = timers.setTimeout(
+			() => {
+				strolling = undefined;
+				walkBots();
+				tell();
+			},
+			Math.max(0, soonest - time),
+		);
 	};
 
 	const see = (next: RoomSnapshot | undefined): void => {
@@ -237,7 +253,8 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		// Members who left take their walks with them.
 		const here = new Set(next?.view.players.map((player) => player.id));
 		for (const id of seen.keys()) if (!here.has(id)) seen.delete(id);
-		seatBots();
+		for (const id of bots.keys()) if (!here.has(id)) bots.delete(id);
+		walkBots();
 		tell();
 		draw();
 		keepGameSeat();
@@ -266,6 +283,7 @@ export function createPlazaRoom({ rooms, timers, now, games }: PlazaRoomOptions)
 		} else {
 			return;
 		}
+		walkBots();
 		tell();
 		keepSeats();
 	};

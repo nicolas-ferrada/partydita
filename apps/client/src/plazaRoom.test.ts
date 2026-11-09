@@ -1,6 +1,7 @@
 import type { RoomConnection, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
-import type { SeatRef, Walk } from '@partydita/plaza';
+import type { Place, SeatRef, Walk } from '@partydita/plaza';
 import { seatPlaces, standPlace } from '@partydita/plaza/seats';
+import { strollAt } from '@partydita/plaza/stroll';
 import {
 	WALK_INTERVAL_MS,
 	type Character,
@@ -13,6 +14,7 @@ import {
 	type Welcome,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { botPlace } from './botWalks';
 import type { GameRegistry } from './gameHost/registry';
 import { createPlazaRoom, type RoomPlaza } from './plazaRoom';
 import type { Roster } from './roster';
@@ -126,11 +128,13 @@ function welcome({
 
 /**
  * A room connection that the test drives. As the real one does, it tells its new state before the
- * message that brought it, and takes the player's walks only while they're in.
+ * message that brought it, takes the player's walks only while they're in, and estimates the
+ * server's clock from the first `welcome` on, here as `serverNow` says.
  */
-function fakeConnection() {
+function fakeConnection(serverNow: () => number) {
 	let state: RoomConnectionState = { phase: 'connecting' };
 	let room: RoomSnapshot | undefined;
+	let welcomed = false;
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const listeners = new Set<(message: ServerMessage) => void>();
 	const sent: RoomWalk[] = [];
@@ -156,7 +160,7 @@ function fakeConnection() {
 		send: () => false,
 		// Following the room acts on nothing: an action never settles here.
 		act: () => new Promise(() => {}),
-		clock: { now: () => null },
+		clock: { now: () => (welcomed ? serverNow() : null) },
 		walk(walk) {
 			if (state.phase !== 'in') return false;
 			sent.push(walk);
@@ -170,6 +174,7 @@ function fakeConnection() {
 	const receive = (message: ServerMessage): void => {
 		if (message.t === 'welcome') {
 			const { you, seq, view, online } = message;
+			welcomed = true;
 			room = { you, seq, view, private: null, online };
 			if (message.audience) room = { ...room, audience: message.audience };
 			set({ phase: 'in', room });
@@ -254,11 +259,22 @@ type Call =
 	| readonly ['remove', string]
 	| readonly ['changeSeat'];
 
-/** A plaza that records what it's told, with the player's walk `start` until the test reports. */
-function fakePlaza(start: Walk = STANDING) {
+/** A member's latest walk as a plaza was told it, and when, on the screen's clock. */
+interface Moved {
+	readonly walk: Walk;
+	readonly since: number;
+	readonly when: number;
+}
+
+/**
+ * A plaza that records what it's told, with the player's walk `start` until the test reports, and
+ * each member's latest walk with when it came, on the screen's clock, `now`.
+ */
+function fakePlaza(start: Walk = STANDING, now: () => number = () => 0) {
 	const calls: Call[] = [];
 	// Each member's character, as the plaza was last told it.
 	const characters = new Map<string, Character | null>();
+	const latest = new Map<string, Moved>();
 	let walk = start;
 	const listeners = new Set<(walk: Walk) => void>();
 	const plaza: RoomPlaza = {
@@ -271,7 +287,10 @@ function fakePlaza(start: Walk = STANDING) {
 			calls.push(['set', id, name, away]);
 			characters.set(id, character);
 		},
-		moveMember: (id, moved, since) => void calls.push(['move', id, moved, since]),
+		moveMember: (id, moved, since) => {
+			calls.push(['move', id, moved, since]);
+			latest.set(id, { walk: moved, since: since ?? 0, when: now() });
+		},
 		removeMember: (id) => void calls.push(['remove', id]),
 		changeSeat: () => void calls.push(['changeSeat']),
 	};
@@ -279,6 +298,7 @@ function fakePlaza(start: Walk = STANDING) {
 		plaza,
 		calls,
 		characters,
+		latest,
 		/** The player's walk changes, as the plaza tells it. */
 		report(next: Walk) {
 			walk = next;
@@ -292,19 +312,24 @@ function fakePlaza(start: Walk = STANDING) {
 	};
 }
 
-function setup() {
+/**
+ * One screen, whose estimate of the server's clock starts at `serverStart`, as its own clock does
+ * at 1 000.
+ */
+function setup(serverStart = SERVER_TIME) {
 	const clock = fakeClock();
 	const rooms = fakeRooms();
 	const plazaRoom = createPlazaRoom({ rooms, timers: clock.timers, now: clock.now, games: GAMES });
 	const rosters: Roster[] = [];
 	plazaRoom.subscribe((roster) => rosters.push(roster));
+	const serverNow = (): number => serverStart + clock.now() - 1_000;
 	/** The player gets into a room: its connection, still opening. */
 	const enter = () => {
-		const room = fakeConnection();
+		const room = fakeConnection(serverNow);
 		rooms.set({ kind: 'room', room: ROOM, way: 'code', connection: room.connection });
 		return room;
 	};
-	return { clock, rooms, plazaRoom, rosters, enter };
+	return { clock, rooms, plazaRoom, rosters, enter, serverNow };
 }
 
 const walking = (to: number): RoomWalk => ({ pos: [0, 0], to: [to, 0] });
@@ -726,59 +751,6 @@ describe('createPlazaRoom: a seat taken twice', () => {
 });
 
 describe('createPlazaRoom: a game’s table', () => {
-	const seatedAt = (seat: number): Walk => ({
-		kind: 'sitting',
-		at: { x: 0, z: 0 },
-		seat: { table: 'impostor', seat },
-	});
-
-	it('seats each bot playing a game in its seat at the game’s table, as the game starts', () => {
-		const { plazaRoom, enter } = setup();
-		const plaza = fakePlaza();
-		plazaRoom.attach(plaza.plaza);
-		const room = enter();
-		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
-		plaza.take();
-		room.game(IMPOSTOR);
-		const moves = plaza.take().filter((call): call is Move => call[0] === 'move');
-		expect(moves.map(([, id, walk]) => [id, walk])).toEqual([
-			['@bot:1', seatedAt(1)],
-			['@bot:2', seatedAt(3)],
-		]);
-		// Drawn there already, or walked there from close by: their walk began long ago.
-		for (const [, , , since] of moves) expect(since).toBeGreaterThan(3600);
-		expect(
-			plazaRoom.roster.filter(({ table }) => table === 'impostor').map(({ id }) => id),
-		).toEqual(['@bot:1', '@bot:2']);
-	});
-
-	it('places a bot first seen in a running game in its seat, and keeps it there', () => {
-		const { plazaRoom, enter } = setup();
-		const plaza = fakePlaza();
-		plazaRoom.attach(plaza.plaza);
-		const room = enter();
-		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
-		expect(plaza.take().filter(([kind, id]) => kind === 'move' && id === '@bot:1')).toEqual([
-			['move', '@bot:1', seatedAt(1), expect.any(Number)],
-		]);
-		room.receive({ t: 'presence', online: ['ana'] });
-		room.game(null);
-		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([]);
-	});
-
-	it('moves a bot to its new seat as the seats change', () => {
-		const { plazaRoom, enter } = setup();
-		const plaza = fakePlaza();
-		plazaRoom.attach(plaza.plaza);
-		const room = enter();
-		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
-		plaza.take();
-		room.members(['@bot:1', 'beto']);
-		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([
-			['move', '@bot:1', seatedAt(0), expect.any(Number)],
-		]);
-	});
-
 	it('keeps the player in their seat at the game’s table, whoever else sits there', () => {
 		const { plazaRoom, enter } = setup();
 		const room = enter();
@@ -1175,5 +1147,305 @@ describe('createPlazaRoom: the 2D plaza past a game’s seats', () => {
 		clock.advance(WALK_INTERVAL_MS);
 		const { x, z } = standPlace('impostor');
 		expect(room.sent).toEqual([{ pos: [x, z] }]);
+	});
+});
+
+const BOTS = ['@bot:1', '@bot:2'] as const;
+
+/** Where a plaza draws a member by the latest walk it was told, at `now` on the screen's clock. */
+const drawnAt = ({ walk, since, when }: Moved, now: number): Place =>
+	botPlace({ walk, began: 0, until: null }, since * 1000 + now - when);
+
+const apart = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** The same place, but for how a number rounds when worked out another way. */
+const expectSamePlace = (a: Place | undefined, b: Place): void => {
+	expect(a).toBeDefined();
+	if (a) expect(apart(a, b)).toBeLessThan(1e-6);
+};
+
+/** Less than a step: what a clock estimated a little off puts between two screens. */
+const WITHIN_A_STEP = 0.3;
+
+/** The latest walk `plaza` was told for each bot, by its kind and seat, and where it starts. */
+const sittingAt = (moved: Moved | undefined) =>
+	moved?.walk.kind === 'sitting' ? { seat: moved.walk.seat, at: moved.walk.at } : undefined;
+
+/**
+ * Ana, who hosts, and Beto, each on their own screen and its plaza, in a room with two bots, the
+ * first after Ana and the second after Beto. Beto's estimate of the server's clock is `skew` ms
+ * ahead of Ana's, and their walks reach each other only on `deliver()`.
+ */
+function botsRoom(skew = 0) {
+	const players = ['ana', '@bot:1', 'beto', '@bot:2'];
+	const screen = (you: string, serverStart: number) => {
+		const one = setup(serverStart);
+		const room = one.enter();
+		const plaza = fakePlaza(STANDING, one.clock.now);
+		one.plazaRoom.attach(plaza.plaza);
+		room.receive(welcome({ you, players }));
+		return { ...one, room, plaza };
+	};
+	const ana = screen('ana', SERVER_TIME);
+	const beto = screen('beto', SERVER_TIME + skew);
+	const toBeto: RoomWalk[] = [];
+	const toAna: RoomWalk[] = [];
+	ana.room.relayTo((walk) => toBeto.push(walk));
+	beto.room.relayTo((walk) => toAna.push(walk));
+	const advance = (ms: number): void => {
+		ana.clock.advance(ms);
+		beto.clock.advance(ms);
+	};
+	return {
+		ana,
+		beto,
+		advance,
+		/** Every walk on its way gets there, and the room's pace lets the ones it sets off out. */
+		deliver() {
+			for (let round = 0; round < 5; round++) {
+				for (const walk of toBeto.splice(0)) beto.room.walk('ana', walk);
+				for (const walk of toAna.splice(0)) ana.room.walk('beto', walk);
+				advance(WALK_INTERVAL_MS);
+			}
+		},
+	};
+}
+
+/** Where each bot is in `roster`: the table it sits at, or null in the plaza. */
+const botTables = (roster: Roster) =>
+	roster.filter(({ id }) => id.startsWith('@bot')).map(({ table }) => table);
+
+describe('createPlazaRoom: the room’s bots', () => {
+	it('strolls each bot the plaza, the same walks on two screens fed the same clock', () => {
+		const { ana, beto, advance } = botsRoom();
+		for (let second = 0; second < 180; second++) {
+			advance(1_000);
+			for (const id of BOTS) {
+				const theirs = beto.plaza.latest.get(id);
+				const hers = ana.plaza.latest.get(id);
+				expect(theirs?.walk).toEqual(hers?.walk);
+				expectSamePlace(drawnAt(theirs!, beto.clock.now()), drawnAt(hers!, ana.clock.now()));
+			}
+		}
+		for (const id of BOTS) {
+			const walks = ana.plaza.calls.flatMap((call) =>
+				call[0] === 'move' && call[1] === id ? [call[2]] : [],
+			);
+			// About one walk a stretch, each from where the one before ended, to a place of its own.
+			expect(walks.length).toBeGreaterThan(8);
+			for (const [i, walk] of walks.entries()) {
+				expect(walk.kind).toBe('walking');
+				if (walk.kind !== 'walking') continue;
+				if (i > 0) expect(walk.at).toEqual((walks[i - 1] as { to: Place }).to);
+				expect(apart(walk.at, walk.to)).toBeGreaterThan(0);
+			}
+		}
+		expect(new Set(BOTS.map((id) => JSON.stringify(ana.plaza.latest.get(id)?.walk))).size).toBe(2);
+		expect(botTables(ana.plazaRoom.roster)).toEqual([null, null]);
+		expect(botTables(beto.plazaRoom.roster)).toEqual([null, null]);
+	});
+
+	it('draws each bot within a step on two screens whose clocks are a little apart', () => {
+		const { ana, beto, advance } = botsRoom(80);
+		for (let tenth = 0; tenth < 1_200; tenth++) {
+			advance(100);
+			for (const id of BOTS) {
+				const hers = drawnAt(ana.plaza.latest.get(id)!, ana.clock.now());
+				const theirs = drawnAt(beto.plaza.latest.get(id)!, beto.clock.now());
+				expect(apart(hers, theirs)).toBeLessThan(WITHIN_A_STEP);
+			}
+		}
+	});
+
+	it('places each bot, on a screen that comes later, where the screens there draw it', () => {
+		const later = 37_500;
+		const ana = setup();
+		const anaRoom = ana.enter();
+		const anaPlaza = fakePlaza(STANDING, ana.clock.now);
+		ana.plazaRoom.attach(anaPlaza.plaza);
+		anaRoom.receive(welcome({ you: 'ana', players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		ana.clock.advance(later);
+		const beto = setup(SERVER_TIME + later);
+		const betoRoom = beto.enter();
+		const betoPlaza = fakePlaza(STANDING, beto.clock.now);
+		beto.plazaRoom.attach(betoPlaza.plaza);
+		betoRoom.receive(welcome({ you: 'beto', players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		for (const id of BOTS) {
+			const hers = anaPlaza.latest.get(id)!;
+			const theirs = betoPlaza.latest.get(id)!;
+			expect(theirs.walk).toEqual(hers.walk);
+			expectSamePlace(drawnAt(theirs, beto.clock.now()), drawnAt(hers, ana.clock.now()));
+		}
+	});
+
+	it('seats the bots where the host sits in a game’s lobby, in the seats nobody holds', () => {
+		const { ana, beto, advance, deliver } = botsRoom();
+		advance(5_000);
+		// Beto sits first, but he doesn't host: the bots go on strolling.
+		beto.plaza.report(sitting(impostor(0)));
+		deliver();
+		for (const screen of [ana, beto]) {
+			for (const id of BOTS) expect(screen.plaza.latest.get(id)?.walk.kind).toBe('walking');
+		}
+		const strolled = BOTS.map((id) => drawnAt(ana.plaza.latest.get(id)!, ana.clock.now()));
+		ana.plaza.report(sitting(impostor(1)));
+		deliver();
+		for (const screen of [ana, beto]) {
+			// Each walks to its seat from where it strolled, in the room's order.
+			for (const [i, id] of BOTS.entries()) {
+				const moved = screen.plaza.latest.get(id);
+				expect(sittingAt(moved)?.seat).toEqual(impostor(i + 2));
+				expectSamePlace(sittingAt(moved)?.at, strolled[i]!);
+				expect(moved?.since).toBe(0);
+			}
+			expect(botTables(screen.plazaRoom.roster)).toEqual(['impostor', 'impostor']);
+		}
+	});
+
+	it('gets the bots up once the host stands, and strolls them from their seats', () => {
+		const { ana, beto, advance, deliver } = botsRoom();
+		ana.plaza.report(sitting(impostor(0)));
+		deliver();
+		advance(30_000);
+		ana.plaza.report({ kind: 'walking', at: { x: 0, z: 0 }, to: { x: 4, z: 4 } });
+		const time = ana.serverNow();
+		deliver();
+		for (const screen of [ana, beto]) {
+			for (const [i, id] of BOTS.entries()) {
+				const { walk, since } = screen.plaza.latest.get(id)!;
+				const seat = seatPlaces('impostor')[i + 1];
+				expect(walk).toEqual({ kind: 'walking', at: seat, to: strollAt(id, time).walk.to });
+				expect(since).toBe(0);
+			}
+			expect(botTables(screen.plazaRoom.roster)).toEqual([null, null]);
+		}
+		// From the stroll's next walk on, they follow it.
+		advance(30_000);
+		for (const id of BOTS) {
+			expect(ana.plaza.latest.get(id)?.walk).toEqual(strollAt(id, ana.serverNow()).walk);
+		}
+	});
+
+	it('strolls the bots while the host sits at a table with no game this app has', () => {
+		const { ana, deliver } = botsRoom();
+		ana.plaza.report(sitting(trivia(0)));
+		deliver();
+		for (const id of BOTS) expect(ana.plaza.latest.get(id)?.walk.kind).toBe('walking');
+		expect(botTables(ana.plazaRoom.roster)).toEqual([null, null]);
+	});
+
+	it('gives a person the seat a bot sits in, and moves the bot on to the next one nobody holds', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		const plaza = fakePlaza(sitting(impostor(0)));
+		plazaRoom.attach(plaza.plaza);
+		room.receive(welcome({ you: 'ana', players: ['ana', 'beto', '@bot:1', '@bot:2'] }));
+		plaza.take();
+		room.walk('beto', { pos: [1, 1], sit: { table: 'impostor', seat: 1 } });
+		const moves = plaza
+			.take()
+			.filter((call): call is Move => call[0] === 'move' && call[1].startsWith('@bot'));
+		const [, second, third] = seatPlaces('impostor');
+		expect(moves.map(([, id, walk, since]) => [id, walk, since])).toEqual([
+			['@bot:1', { kind: 'sitting', at: second, seat: impostor(2) }, 0],
+			['@bot:2', { kind: 'sitting', at: third, seat: impostor(3) }, 0],
+		]);
+		expect(plaza.calls.some(([kind]) => kind === 'changeSeat')).toBe(false);
+	});
+
+	it('walks the bots to the seats a game gives them as it starts, from where they stroll', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const plaza = fakePlaza(STANDING, clock.now);
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		clock.advance(7_000);
+		const strolled = BOTS.map((id) => drawnAt(plaza.latest.get(id)!, clock.now()));
+		plaza.take();
+		room.game(IMPOSTOR);
+		const moves = plaza.take().filter((call): call is Move => call[0] === 'move');
+		expect(moves.map(([, id, , since]) => [id, since])).toEqual([
+			['@bot:1', 0],
+			['@bot:2', 0],
+		]);
+		for (const [i, id] of BOTS.entries()) {
+			const moved = plaza.latest.get(id);
+			expect(sittingAt(moved)?.seat).toEqual(impostor(i === 0 ? 1 : 3));
+			expectSamePlace(sittingAt(moved)?.at, strolled[i]!);
+		}
+		expect(botTables(plazaRoom.roster)).toEqual(['impostor', 'impostor']);
+	});
+
+	it('places a bot found in a running game in its seat, and gets it up as the game ends', () => {
+		const { plazaRoom, enter, serverNow } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
+		const seat = seatPlaces('impostor')[1];
+		const found = plaza.take().find((call): call is Move => call[0] === 'move');
+		expect(found?.[2]).toEqual({ kind: 'sitting', at: seat, seat: impostor(1) });
+		// Drawn there already, or walked there from close by: it sat down long ago.
+		expect(found?.[3]).toBeGreaterThan(3600);
+		// Ana hosts, and isn't at the table.
+		room.game(null);
+		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([
+			[
+				'move',
+				'@bot:1',
+				{ kind: 'walking', at: seat, to: strollAt('@bot:1', serverNow()).walk.to },
+				0,
+			],
+		]);
+		expect(botTables(plazaRoom.roster)).toEqual([null]);
+	});
+
+	it('keeps the bots in their seats as a game ends while the host sits at its table', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza(sitting(impostor(0)));
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ you: 'ana', players: ['ana', '@bot:1', '@bot:2'], game: IMPOSTOR }));
+		plaza.take();
+		room.game(null);
+		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([]);
+		expect(botTables(plazaRoom.roster)).toEqual(['impostor', 'impostor']);
+	});
+
+	it('moves a bot to its new seat as the seats change, from the one it had', () => {
+		const { plazaRoom, enter } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto'], game: IMPOSTOR }));
+		plaza.take();
+		room.members(['@bot:1', 'beto']);
+		expect(plaza.take().filter(([kind]) => kind === 'move')).toEqual([
+			['move', '@bot:1', { kind: 'sitting', at: seatPlaces('impostor')[1], seat: impostor(0) }, 0],
+		]);
+	});
+
+	it('walks the bots no more once the stay is over', () => {
+		const { plazaRoom, enter, clock } = setup();
+		const plaza = fakePlaza();
+		plazaRoom.attach(plaza.plaza);
+		const room = enter();
+		room.receive(welcome({ players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		room.end();
+		plaza.take();
+		clock.advance(120_000);
+		expect(plaza.take()).toEqual([]);
+	});
+
+	it('lists each bot in the plaza while it strolls and at the table while it sits, with no 3D', () => {
+		const { plazaRoom, enter } = setup();
+		const room = enter();
+		room.receive(welcome({ you: 'ana', players: ['ana', '@bot:1', 'beto', '@bot:2'] }));
+		plazaRoom.setFlat(null);
+		expect(botTables(plazaRoom.roster)).toEqual([null, null]);
+		plazaRoom.setFlat('impostor');
+		expect(botTables(plazaRoom.roster)).toEqual(['impostor', 'impostor']);
+		plazaRoom.setFlat(null);
+		expect(botTables(plazaRoom.roster)).toEqual([null, null]);
 	});
 });
