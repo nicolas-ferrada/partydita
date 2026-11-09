@@ -6,7 +6,7 @@
 	// the points count up, with what the word gave each, once the word's moment gives the screen back.
 	// Everyone who plays says they're ready for the next word; the server moves on once all those here
 	// are, or when the phase ends.
-	import { GameButton, nameOf, Pop, RankedList, readyOf, ScoreRow } from '@partydita/game-kit';
+	import { GameButton, Pop, RankedList, readyOf, ScoreRow } from '@partydita/game-kit';
 	import { hiddenWordSetReady, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import Balloon from '../parts/Balloon.svelte';
 	import Board from '../parts/Board.svelte';
@@ -70,7 +70,7 @@
 					{@const gained = result.points[id] ?? 0}
 					<ScoreRow
 						seat={play.seatOf(id)}
-						name={nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
+						name={play.labelOf(id, { away: false })}
 						gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
 						points={play.t('points', { count: points })}
 					/>
