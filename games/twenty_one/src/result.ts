@@ -1,19 +1,19 @@
 // What a hand's result says, read from its view as the production client reads it: how each seat's
 // hand ended, who won at the player's table and with what total, or that everyone there went over,
-// once every hand turned; and each seat's cards as they show, its first alone until then. The server
-// decides every outcome, point and winner: this only reads what it sent, and a total is the hand's
-// value, from the protocol.
-import { namesList, type GameTranslate } from '@partydita/game-kit';
+// once every hand turned; each seat's cards as the table shows them, its first alone until then; and
+// what each row says under a name. The server decides every outcome, point and winner: this only
+// reads what it sent, and a total is the hand's value, from the protocol.
+import { namesList, type GameTranslate, type KitTranslate } from '@partydita/game-kit';
 import {
 	twentyOneHandValue,
-	type TwentyOneCard,
 	type TwentyOneHand,
 	type TwentyOnePhaseViews,
 	type TwentyOneSeatResult,
 } from '@partydita/protocol';
+import { stateOf, type ShownCards } from './mine';
 import type { en } from './texts/en';
 
-type ResultView = Pick<TwentyOnePhaseViews['result'], 'tables' | 'hands' | 'result'>;
+type ResultView = Pick<TwentyOnePhaseViews['result'], 'players' | 'hands' | 'result'>;
 
 /** What the table's top says of the hand's result. */
 export type Verdict =
@@ -41,33 +41,29 @@ export function seatResultOf(
 }
 
 /**
- * The verdict at `you`'s table: the goal for one who `watching` or sits alone; until the hand
- * `turned`, that the cards are about to show; then who scored there, in the table's order, with the
- * total of the first whose hand is still on it, or that everyone there went over. Where the view
- * says neither, as where its outcomes disagree with each other, it says the goal.
+ * The verdict at the player's table, whose `seats` are the player and their rivals still dealt in,
+ * as its rows show them; none for one who watches. Alone, the game's goal; until the hand `turned`,
+ * that the cards are about to show; then who scored there, in the room's order, with the first one's
+ * total, or that everyone there went over. Where the view says neither, as where its outcomes
+ * disagree with each other, the goal.
  */
-export function verdictOf(
-	view: ResultView,
-	you: string,
-	{ watching, turned }: { readonly watching: boolean; readonly turned: boolean },
-): Verdict {
-	const table = watching ? undefined : view.tables.find((ids) => ids.includes(you));
-	if (table === undefined || table.length < 2) return GOAL;
+export function verdictOf(view: ResultView, seats: readonly string[], turned: boolean): Verdict {
+	if (seats.length < 2) return GOAL;
 	if (!turned) return { kind: 'flipping' };
-	const scored = table.filter((id) => (seatResultOf(view, id)?.points ?? 0) > 0);
-	if (scored.length > 0) {
-		const hand = scored.map((id) => own(view.hands, id)).find((held) => held !== undefined);
-		return hand === undefined
-			? GOAL
-			: { kind: 'won', ids: scored, total: twentyOneHandValue(hand.cards).total };
+	const scored = view.players.filter(
+		(id) => seats.includes(id) && (seatResultOf(view, id)?.points ?? 0) > 0,
+	);
+	const first = scored[0] === undefined ? undefined : own(view.hands, scored[0]);
+	if (first !== undefined) {
+		return { kind: 'won', ids: scored, total: twentyOneHandValue(first.cards).total };
 	}
-	const ended = table.flatMap((id) => seatResultOf(view, id) ?? []);
-	return ended.length > 0 && ended.every(({ outcome }) => outcome === 'bust')
+	const ended = seats.flatMap((id) => seatResultOf(view, id) ?? []);
+	return scored.length === 0 && ended.length > 0 && ended.every(({ outcome }) => outcome === 'bust')
 		? { kind: 'allBust' }
 		: GOAL;
 }
 
-/** The verdict in words, each one named by `nameOf`: one who left and the audience's seat too. */
+/** The verdict in words, each one named by `nameOf`: the audience's seat too. */
 export function sayVerdict(
 	t: GameTranslate<typeof en>,
 	nameOf: (id: string) => string,
@@ -90,18 +86,39 @@ export function sayVerdict(
 	}
 }
 
-/** A hand's cards as the table shows them: those face up, then how many lie face down. */
-export interface Face {
-	readonly cards: readonly TwentyOneCard[];
-	readonly hidden: number;
-}
-
 /**
  * Someone else's `hand` as the table shows it: while it's played, its first card and the rest face
  * down, as the view has it; once it settled, the same until every hand `turned`, then every card.
  */
-export function faceOf(hand: TwentyOneHand, turned: boolean): Face {
-	if ('hidden' in hand) return { cards: hand.cards, hidden: hand.hidden };
-	if (turned) return { cards: hand.cards, hidden: 0 };
-	return { cards: hand.cards.slice(0, 1), hidden: Math.max(hand.cards.length - 1, 0) };
+export function faceOf(hand: TwentyOneHand, turned: boolean): ShownCards {
+	const { cards, done } = hand;
+	if ('hidden' in hand) return { cards, hidden: hand.hidden, done };
+	if (turned) return { cards, hidden: 0, done };
+	return { cards: cards.slice(0, 1), hidden: Math.max(cards.length - 1, 0), done };
+}
+
+/** What a row says under a seat's name, and how it's lit. */
+export interface RowStatus {
+	readonly text: string;
+	/** In mint where the hand scored, in coral where it didn't, once every hand turned; else muted. */
+	readonly tone: 'scored' | 'missed' | null;
+}
+
+/**
+ * What a row says of a seat's hand, its `face` as the table shows it: once every hand turned, how it
+ * ended, as the server's `result` says, with the points it scored; until then, how it stands, while
+ * it's `playing` or not.
+ */
+export function rowStatusOf(
+	t: GameTranslate<typeof en>,
+	kit: KitTranslate,
+	face: ShownCards,
+	result: TwentyOneSeatResult | null,
+	playing: boolean,
+): RowStatus {
+	if (result === null) return { text: t(`state.${stateOf(face, playing)}`), tone: null };
+	const said = t(`outcome.${result.outcome}`);
+	return result.points > 0
+		? { text: `${said} ${kit('kit.gained', { points: result.points })}`, tone: 'scored' }
+		: { text: said, tone: 'missed' };
 }

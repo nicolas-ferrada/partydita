@@ -1,5 +1,5 @@
 // What the night's awards' screen draws, read from the room's snapshot alone: the phase and its public
-// view, the same for everyone in the room, and who's who.
+// view, the same for everyone in the room, who's who, and whether the player only watches.
 import { orNull, screenRoomOf, type GameSnapshot, type ScreenRoom } from '@partydita/game-kit';
 import { readAwardsGame, type AwardsGame } from '@partydita/protocol';
 
@@ -10,10 +10,19 @@ export interface Screen extends ScreenRoom {
 	 * know, as a newer server's, or a view off the API's shape. The next one it can read draws again.
 	 */
 	readonly game: AwardsGame | null;
+	/**
+	 * The player isn't seated in the ceremony, as the room says, as one who came in after it started:
+	 * the room refuses the ceremony's own actions from them, the host's included.
+	 */
+	readonly watching: boolean;
 }
 
 export function screenOf(snapshot: GameSnapshot): Screen {
-	return { ...screenRoomOf(snapshot), game: orNull(() => readAwardsGame(snapshot)) };
+	return {
+		...screenRoomOf(snapshot),
+		game: orNull(() => readAwardsGame(snapshot)),
+		watching: snapshot.watching,
+	};
 }
 
 /** What the phase comes in again on: the phase, and the award on screen. */

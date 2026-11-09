@@ -2,7 +2,8 @@ import { namesOf } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, readTwentyOneGame, type TwentyOnePhaseViews } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, kit, SEATS, translatorOf, VIEWS, ZOE } from './fixtures';
-import { faceOf, sayVerdict, seatResultOf, verdictOf, type Verdict } from './result';
+import { faceOf, rowStatusOf, sayVerdict, seatResultOf, verdictOf, type Verdict } from './result';
+import { rowsOf } from './table';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -18,11 +19,14 @@ const resultOf = (change: object = {}): TwentyOnePhaseViews['result'] => {
 const seats = new Map(SEATS.map((seat) => [seat.id, seat]));
 const { nameOf } = namesOf(kit, () => ({ you: BETO, seats }));
 
-/** The verdict at Beto's table, the hand turned, unless told otherwise. */
+/**
+ * The verdict at Beto's table, the hand turned, unless told otherwise: its seats as its rows show
+ * them, none for one who watches.
+ */
 const verdict = (
 	view: TwentyOnePhaseViews['result'],
 	{ you = BETO, watching = false, turned = true } = {},
-): Verdict => verdictOf(view, you, { watching, turned });
+): Verdict => verdictOf(view, watching ? [] : [you, ...rowsOf(view, you).rivals], turned);
 
 /** The outcomes of a hand at Ana and Beto's table, Caro and Dani's as in the fixtures. */
 const outcomes = (ana: [string, number], beto: [string, number]) => ({
@@ -56,7 +60,7 @@ describe('verdictOf', () => {
 		expect(verdict(resultOf(), { turned: false })).toEqual({ kind: 'flipping' });
 	});
 
-	it('names everyone tied for the hand at the table, in its order, with the total they share', () => {
+	it('names everyone tied for the hand at the table, in the room’s order, with the total they share', () => {
 		const view = resultOf({
 			hands: { ...VIEWS.result.hands, [ANA]: { cards: ['KD', 'QH'], done: true } },
 			...outcomes(['push', 1], ['push', 1]),
@@ -107,30 +111,54 @@ describe('verdictOf', () => {
 	});
 
 	it('gives one who watches, or one alone at their table, the game’s goal', () => {
-		expect(verdict(resultOf(), { you: ZOE })).toEqual({ kind: 'goal' });
+		expect(verdict(resultOf(), { you: ZOE, watching: true })).toEqual({ kind: 'goal' });
 		expect(verdict(resultOf(), { watching: true })).toEqual({ kind: 'goal' });
 		const alone = resultOf({ tables: [[BETO], [ANA, CARO, DANI]] });
 		expect(verdict(alone)).toEqual({ kind: 'goal' });
 		expect(verdict(alone, { turned: false })).toEqual({ kind: 'goal' });
 	});
 
-	it('takes the total from a winner whose hand is still on the table', () => {
-		// Ana won and left as the hand settled: her hand is gone, and her total with it.
+	it('gives the player whose rival left as the hand settled the goal, as their rows do', () => {
+		// Ana left as the hand settled: the tables still name her, but her hand and her row are gone.
 		const hands = Object.fromEntries(
 			Object.entries(VIEWS.result.hands).filter(([id]) => id !== ANA),
 		);
-		const left = resultOf({
-			players: [BETO, CARO, DANI],
-			hands,
-			...outcomes(['win', 1], ['lose', 0]),
+		for (const [ana, beto] of [
+			[
+				['win', 1],
+				['lose', 0],
+			],
+			[
+				['push', 1],
+				['push', 1],
+			],
+			[
+				['lose', 0],
+				['win', 1],
+			],
+		] as [[string, number], [string, number]][]) {
+			const left = resultOf({ players: [BETO, CARO, DANI], hands, ...outcomes(ana, beto) });
+			expect(verdict(left), ana[0]).toEqual({ kind: 'goal' });
+		}
+	});
+
+	it('names the audience’s seat as one more at the table', () => {
+		const view = resultOf({
+			players: [ANA, AUDIENCE_SEAT, BETO, CARO, DANI],
+			tables: [
+				[AUDIENCE_SEAT, BETO],
+				[ANA, CARO, DANI],
+			],
+			hands: { ...VIEWS.result.hands, [AUDIENCE_SEAT]: { cards: ['10H', '9C'], done: true } },
+			result: {
+				outcomes: {
+					...VIEWS.result.result.outcomes,
+					[AUDIENCE_SEAT]: { outcome: 'push', points: 1 },
+					[BETO]: { outcome: 'push', points: 1 },
+				},
+			},
 		});
-		expect(verdict(left)).toEqual({ kind: 'goal' });
-		const tied = resultOf({
-			players: [BETO, CARO, DANI],
-			hands,
-			...outcomes(['push', 1], ['push', 1]),
-		});
-		expect(verdict(tied)).toEqual({ kind: 'won', ids: [ANA, BETO], total: 20 });
+		expect(verdict(view)).toEqual({ kind: 'won', ids: [AUDIENCE_SEAT, BETO], total: 19 });
 	});
 });
 
@@ -171,14 +199,63 @@ describe('faceOf', () => {
 		const game = readTwentyOneGame({ phase: 'play', view: VIEWS.play });
 		const hand = game?.view.hands[BETO];
 		if (hand === undefined) throw new Error('no hand');
-		expect(faceOf(hand, false)).toEqual({ cards: ['9S'], hidden: 2 });
-		expect(faceOf(hand, true)).toEqual({ cards: ['9S'], hidden: 2 });
+		expect(faceOf(hand, false)).toEqual({ cards: ['9S'], hidden: 2, done: false });
+		expect(faceOf(hand, true)).toEqual({ cards: ['9S'], hidden: 2, done: false });
 	});
 
 	it('keeps a settled hand face down but its first card until the turn, then every card', () => {
 		const hand = resultOf().hands[DANI];
 		if (hand === undefined) throw new Error('no hand');
-		expect(faceOf(hand, false)).toEqual({ cards: ['5C'], hidden: 2 });
-		expect(faceOf(hand, true)).toEqual({ cards: ['5C', '10S', '9D'], hidden: 0 });
+		expect(faceOf(hand, false)).toEqual({ cards: ['5C'], hidden: 2, done: false });
+		expect(faceOf(hand, true)).toEqual({ cards: ['5C', '10S', '9D'], hidden: 0, done: false });
+	});
+});
+
+describe('rowStatusOf', () => {
+	const t = LANGUAGES.en;
+	const shown = (hand: string) => {
+		const found = resultOf().hands[hand];
+		if (found === undefined) throw new Error('no hand');
+		return found;
+	};
+
+	it('says how a row’s hand ended once every hand turned, with the points it scored, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const statusOf = (id: string) =>
+				rowStatusOf(texts, kit, faceOf(shown(id), true), seatResultOf(resultOf(), id), false);
+			expect(statusOf(CARO), language).toEqual({
+				text: `${texts('outcome.win')} ${kit('kit.gained', { points: 1 })}`,
+				tone: 'scored',
+			});
+			expect(statusOf(ANA), language).toEqual({ text: texts('outcome.lose'), tone: 'missed' });
+			expect(statusOf(DANI), language).toEqual({ text: texts('outcome.bust'), tone: 'missed' });
+		}
+		const push = { outcome: 'push', points: 2 } as const;
+		expect(rowStatusOf(t, kit, faceOf(shown(ANA), true), push, false)).toEqual({
+			text: `${t('outcome.push')} ${kit('kit.gained', { points: 2 })}`,
+			tone: 'scored',
+		});
+	});
+
+	it('says every row stood before the turn, a bust or a 21 included, and how a hand stands while it’s played', () => {
+		for (const id of [ANA, CARO, DANI]) {
+			expect(rowStatusOf(t, kit, faceOf(shown(id), false), null, false), id).toEqual({
+				text: t('state.stood'),
+				tone: null,
+			});
+		}
+		const game = readTwentyOneGame({ phase: 'play', view: VIEWS.play });
+		const hand = game?.view.hands[DANI];
+		if (hand === undefined) throw new Error('no hand');
+		expect(rowStatusOf(t, kit, faceOf(hand, false), null, true)).toEqual({
+			text: t('state.thinking'),
+			tone: null,
+		});
+	});
+
+	it('follows the server’s outcome where it disagrees with the cards', () => {
+		// Dani went over by the cards; the server says Dani won.
+		const won = { outcome: 'win', points: 1 } as const;
+		expect(rowStatusOf(t, kit, faceOf(shown(DANI), true), won, false).tone).toBe('scored');
 	});
 });

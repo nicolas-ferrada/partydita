@@ -11,6 +11,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import { askTwentyOne, type AskKind } from './asks';
 import { kit, translatorOf, VIEWS } from './fixtures';
+import { decisionOf, type Decision } from './mine';
 import { sayRefusal } from './refusals';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -73,6 +74,52 @@ describe('asking the room', () => {
 		expect(note).toMatchObject({ ask: 'decide', step: STEP });
 		expect(sayRefusal(translatorOf(en), kit, note.text)).toBe('You’re watching this hand.');
 		expect(sayRefusal(translatorOf(es), kit, note.text)).toBe('Estás mirando esta mano.');
+	});
+
+	it('sends one card a press: a second press while the first is on its way sends nothing', async () => {
+		let answer: (outcome: ActionOutcome) => void = () => {};
+		const sent: Action<string>[] = [];
+		const asks = askTwentyOne((action) => {
+			sent.push(action);
+			return new Promise((resolve) => (answer = resolve));
+		});
+		/** A press, as the hand's screen takes it, while the hand waits on the player. */
+		const press = (decision: Decision): void => {
+			const deciding = asks.state.waiting.includes('decide');
+			const action = decisionOf(played, decision, { open: true, deciding });
+			if (action !== null) void asks.send('decide', action, STEP);
+		};
+		press('hit');
+		press('hit');
+		press('stand');
+		expect(sent).toEqual([twentyOneHit(played)]);
+		answer({ ok: true, answer: { t: 'ack', cid: 'c1' } });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(asks.state.waiting).toEqual([]);
+		press('hit');
+		expect(sent).toEqual([twentyOneHit(played), twentyOneHit(played)]);
+	});
+
+	it('offers “Try again” for a hit that got no answer, which sends the same one again', async () => {
+		const retried: string[] = [];
+		const unanswered: ActionOutcome = {
+			ok: false,
+			why: 'timed_out',
+			retry: () => {
+				// The room sends it again with its own id, which it never deals twice.
+				retried.push('c-hit');
+				return Promise.resolve({ ok: true, answer: { t: 'ack', cid: 'c-hit' } });
+			},
+		};
+		const { asks, sent } = room(unanswered);
+		await asks.send('decide', twentyOneHit(played), STEP);
+		expect(asks.state.note).toEqual({ kind: 'unanswered', ask: 'decide', step: STEP });
+		asks.retry();
+		expect(asks.state.waiting).toEqual(['decide']);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(retried).toEqual(['c-hit']);
+		expect(sent).toHaveLength(1);
+		expect(asks.state.note).toBeUndefined();
 	});
 
 	it('says why of any other refusal', async () => {

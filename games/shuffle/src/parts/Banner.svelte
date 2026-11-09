@@ -1,0 +1,165 @@
+<script lang="ts">
+	// The match's banner, one row over every phase but the podium, as the production client's: the
+	// Zapping's mark in yellow, the round, after the round's game while one plays, and ×2 in a round
+	// that counts double; then the player's match points, which open everyone's; between rounds, the
+	// phase's timer, which never turns urgent, since nobody is waited on; the rules' "?", the host's
+	// skip, and the host's "End game". Where the row is too narrow for them all, the controls that
+	// don't fit go to a second line, never squeezing the points; in a round, the round's words, its
+	// game's name and the round, are cut short before they do.
+	import {
+		EndGameButton,
+		Icon,
+		IconButton,
+		ICONS,
+		ScoreChip,
+		Timer,
+		type GameTranslate,
+		type KitTranslate,
+		type PointsFormat,
+		type ServerClock,
+	} from '@partydita/game-kit';
+	import type { Banner } from '../banner';
+	import { SHUFFLE_ICONS } from '../icons';
+	import type { en } from '../texts/en';
+
+	let {
+		t,
+		kit,
+		clock,
+		banner,
+		label,
+		deadline,
+		total,
+		points,
+		scoresOpen,
+		ending = false,
+		onscores,
+		onrules,
+		onskip,
+		onend,
+	}: {
+		t: GameTranslate<typeof en>;
+		kit: KitTranslate;
+		clock: ServerClock;
+		/** What it shows. */
+		banner: Banner;
+		/** The round, as it reads. */
+		label: string;
+		/** When the phase closes, on the server's clock, or null. */
+		deadline: number | null;
+		/** The player's match points, or null for one who isn't in the match. */
+		total: number | null;
+		points: PointsFormat;
+		/** Everyone's points show now. */
+		scoresOpen: boolean;
+		/** "End game" can't be pressed now, as while the room opens again or the end is on its way. */
+		ending?: boolean;
+		onscores: () => void;
+		onrules: () => void;
+		/** Asks first. */
+		onskip: () => void;
+		/** Asks first. */
+		onend: () => void;
+	} = $props();
+</script>
+
+<div class="banner">
+	<div class={{ round: true, whole: banner.timer }}>
+		<span class="mark"><Icon icon={SHUFFLE_ICONS.shuffle} size={18} /></span>
+		<h2 class="label">{label}</h2>
+		{#if banner.double}
+			<span class="double">{t('double')}</span>
+		{/if}
+	</div>
+	<div class="score">
+		<ScoreChip {kit} {total} {points} expanded={scoresOpen} onopen={onscores} />
+	</div>
+	{#if banner.timer}
+		<span class="timer"><Timer {kit} {deadline} {clock} urgentUnder={0} /></span>
+	{/if}
+	{#if banner.rules}
+		<IconButton icon={ICONS.help} label={kit('kit.rules')} haspopup="dialog" onclick={onrules} />
+	{/if}
+	{#if banner.skip !== null}
+		<IconButton icon={SHUFFLE_ICONS.skip} label={t('skip')} haspopup="dialog" onclick={onskip} />
+	{/if}
+	{#if banner.endGame}
+		<EndGameButton {kit} disabled={ending} onclick={onend} />
+	{/if}
+</div>
+
+<style>
+	/* One row, as the production client's, whose controls go to a second line, at its end, where the
+	   round's words, cut as short as they go, leave them no room. */
+	.banner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0 4px;
+		min-height: 40px;
+	}
+
+	/* The round takes what the controls leave, down to a few words, which an ellipsis cuts: in a round,
+	   its game's name and the round. Between rounds, the round alone is never cut, and the controls
+	   wrap first. */
+	.round {
+		display: flex;
+		flex: 1 1 0;
+		align-items: center;
+		gap: 6px;
+		min-width: 7.5rem;
+	}
+
+	.round.whole {
+		flex: 1 0 auto;
+		min-width: 0;
+	}
+
+	.whole .label {
+		overflow: visible;
+	}
+
+	.mark {
+		display: inline-flex;
+		flex: none;
+		color: var(--kit-yellow);
+	}
+
+	.label {
+		min-width: 0;
+		margin: 0;
+		overflow: hidden;
+		font-size: 15px;
+		font-weight: 800;
+		line-height: 1.43;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* The production client's badge: ink on yellow, heavy. */
+	.double {
+		flex: none;
+		padding: 1px 6px;
+		border-radius: 8px;
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font-size: 14px;
+		font-weight: 900;
+		line-height: 1.43;
+	}
+
+	/* The points keep their whole width. */
+	.score {
+		display: flex;
+		flex: none;
+		max-width: 100%;
+		min-width: 0;
+	}
+
+	.timer {
+		display: inline-flex;
+		flex: none;
+		margin: 0 4px;
+	}
+</style>
