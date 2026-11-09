@@ -1026,6 +1026,6 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
 - **From the side:** each tile started 28.6 px, 8% of its 358 px, to its right, transparent, 70 ms after the one before it. With less motion, no phase, tile or bubble moved.
 - **The drawn aside** showed at the end of the title's row, in the middle of its height, and the game's end a line under each name.
 - **The Impostor, Tutti Frutti and Hidden Word look as before:** at 390×844, the Impostor's clues and its end, Tutti Frutti's writing and its end, and Hidden Word's turn, the player's turn, the word's result and its end drew the same pixels as before, with the 3D plaza on the GPU, the game's place alone, and without WebGL2, the whole screen. The bubbles were hidden for it, since their places vary from run to run by a fraction of a pixel, and the seconds left differed.
-- **The entry** loads the same five files, at 95.71 KB brotli before and 95.66 after.
+- **The entry** loads the same five files, its stylesheet 33 bytes longer for `--kit-room`: 95.81 KB brotli before and 95.84 after.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** a game that fills or grows wider, which Dilemma's tickets bring; the reference devices; Discord on any device; Safari, which clips without a scroll only from 16, so that before it a filling body may scroll to what takes the focus; and a real room.
