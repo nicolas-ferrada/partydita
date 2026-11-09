@@ -248,6 +248,57 @@ export {
 	type Provider,
 	type WebSignInProvider,
 } from './providers';
+export {
+	QUIZ_ANSWER_ERROR_CODES,
+	QUIZ_ERROR_CODES,
+	QUIZ_HOST_ERROR_CODES,
+	QUIZ_REPORT_ERROR_CODES,
+	QUIZ_REPORT_REASONS,
+	quizAnswer,
+	quizFinish,
+	quizReport,
+	type QuizAnswerErrorCode,
+	type QuizErrorCode,
+	type QuizHostErrorCode,
+	type QuizReportErrorCode,
+	type QuizReportReason,
+} from './quizActions';
+export {
+	readQuizEvent,
+	type KnownQuizEvent,
+	type QuizEventData,
+	type QuizEventType,
+} from './quizEvents';
+export {
+	QUIZ_ANSWER_SECONDS,
+	QUIZ_CATEGORIES,
+	QUIZ_PRESET_MINUTES,
+	QUIZ_PRESETS,
+	QUIZ_QUESTION_CHOICES,
+	QUIZ_RANGES,
+	readQuizOptions,
+	selectQuiz,
+	type QuizCategoryId,
+	type QuizOptions,
+	type QuizPreset,
+} from './quizOptions';
+export { readQuizPrivate, type QuizPrivateView } from './quizPrivate';
+export {
+	QUIZ_END_REASONS,
+	QUIZ_PHASES,
+	QUIZ_TIEBREAKS,
+	readQuizGame,
+	type QuizEndReason,
+	type QuizGame,
+	type QuizPastQuestion,
+	type QuizPhase,
+	type QuizPhaseViews,
+	type QuizQuestion,
+	type QuizResult,
+	type QuizTiebreak,
+	type QuizView,
+	type QuizViewOptions,
+} from './quizView';
 export { noContent, type ApiRequest, type SessionUse } from './request';
 export { ROOM_PARAM, roomLink } from './roomLink';
 export {
