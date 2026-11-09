@@ -1,10 +1,10 @@
 // What the host may pick for the Impostor, as the production client's lobby offers each choice and
 // names it in the player's language: the pace, the regional words of the room's content language,
-// the categories with their icons, and the rounds, discussion, vote and timers, within the ranges
-// the server's API takes. A pace sets every option but the words' region and the gamer categories,
-// and "Custom" shows once an option it sets differs from what the room held after the last pace
-// this device set.
-import type { IconShape, Pace } from '@partydita/game-kit';
+// the categories, and the rounds, discussion, vote and timers, within the ranges the server's
+// API takes. A pace sets every option but the words' region and the gamer categories, and
+// "Custom" shows once an option it sets differs from what the room held after the last pace this
+// device set.
+import { categoryName as wordCategoryName, type Pace } from '@partydita/game-kit';
 import {
 	IMPOSTOR_AUTO,
 	IMPOSTOR_DISCUSSION_SECONDS,
@@ -19,7 +19,6 @@ import {
 	type ImpostorCategoryId,
 	type ImpostorOptions,
 } from '@partydita/protocol';
-import { CATEGORY_ICONS, OTHER_CATEGORY } from '../icons';
 import type { en } from '../texts/en';
 
 /** One of the game's texts, by its key. */
@@ -159,24 +158,12 @@ export const CATEGORY_ORDER = [
 export const CATEGORY_CHOICES: readonly string[] = [IMPOSTOR_MIX, ...CATEGORY_ORDER];
 
 /**
- * A category's name in the player's language, from the game's own keys: the room's view names it
- * only during play, and in the room's content language. One this app doesn't know, as a newer
- * server's, is "another category".
+ * A choice's name in the player's language, from the game's own keys: the mix, or a category by
+ * game-kit's name for it, since the room's view names one only during play, and in the room's
+ * content language. One this app doesn't know, as a newer server's, is "another category".
  */
 export function categoryName(id: string): CategoryKey {
-	return isCategory(id) ? (`category.${id}` satisfies CategoryKey) : 'category.other';
-}
-
-/** Whether `id` is one of the categories this app knows, the mix included. */
-function isCategory(id: string): id is ImpostorCategoryId | typeof IMPOSTOR_MIX {
-	return (CATEGORY_CHOICES as readonly string[]).includes(id);
-}
-
-/** A category's icon, as the production client draws it, by its id. */
-export function categoryIcon(id: string): IconShape {
-	return Object.prototype.hasOwnProperty.call(CATEGORY_ICONS, id)
-		? CATEGORY_ICONS[id as ImpostorCategoryId]
-		: OTHER_CATEGORY;
+	return id === IMPOSTOR_MIX ? 'category.mix' : wordCategoryName(id);
 }
 
 const REGION_NAMES: Readonly<Record<string, RegionKey>> = {

@@ -389,6 +389,17 @@ export const en = {
 	'kit.more': 'More',
 	'kit.start': 'Start',
 	'kit.waitHost': 'Waiting for {name} to start',
+	// Every game's end: the host's, asked first, going back to the lobby, by the phase's deadline or
+	// at the host's press, and a game that ended for too few players.
+	'kit.endGame': 'End game',
+	'kit.endAsk': 'End the game for everyone?',
+	'kit.cancel': 'Cancel',
+	'kit.lobbyIn': 'Back to the lobby in {seconds} s',
+	'kit.toLobby': 'Back to the lobby',
+	'kit.notEnough': 'Too few players left',
+	// A game's action the room never answered, which may or may not have gone through.
+	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
+	'kit.retry': 'Try again',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

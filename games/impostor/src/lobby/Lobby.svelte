@@ -8,6 +8,7 @@
 	// that got no answer.
 	import {
 		Card,
+		categoryIcon,
 		createLobbyRequests,
 		Dropdown,
 		Fold,
@@ -47,7 +48,6 @@
 	import type { en } from '../texts/en';
 	import {
 		CATEGORY_CHOICES,
-		categoryIcon,
 		categoryName,
 		DISCUSSION_CHOICES,
 		PACE_MINUTES,

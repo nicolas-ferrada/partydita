@@ -4,13 +4,17 @@
 // here, a language's name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
-// tips and questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks
-// to the room, what they say, and who's in the room.
+// tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
+// to the room, what they say, and who's in the room, and a game's: its asks and what they say,
+// the host's end of the game, the word categories, and what its screen reads of the room.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
+export { default as ActionNote } from './ActionNote.svelte';
+export { createAsks, isStale, type AskNote, type Asks, type AsksState } from './asks';
 export { default as BigCountdown } from './BigCountdown.svelte';
 export { default as Card } from './Card.svelte';
+export { CATEGORY_NAMES, categoryIcon, categoryName, type CategoryKey } from './categories';
 export { default as Choice } from './Choice.svelte';
 export { default as Confetti } from './Confetti.svelte';
 export type {
@@ -28,6 +32,8 @@ export { minutesAndSeconds, msLeft, secondsLeft } from './countdown';
 export { default as CountUp } from './CountUp.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { default as Dropdown } from './Dropdown.svelte';
+export { default as EndGameButton } from './EndGameButton.svelte';
+export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
@@ -65,6 +71,7 @@ export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
+export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
 export { default as RulesDialog } from './RulesDialog.svelte';
