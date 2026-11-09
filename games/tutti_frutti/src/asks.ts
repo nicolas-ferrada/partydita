@@ -4,7 +4,7 @@ import type { AskNote as KitAskNote } from '@partydita/game-kit';
 import type { RefusalText } from './refusals';
 
 /** What an action asks for, as the screen tells them apart. */
-export type AskKind = 'end' | 'category';
+export type AskKind = 'end' | 'category' | 'objection' | 'ready';
 
 /**
  * What the screen says of the last action that didn't go through, of the kind it `ask`ed, on the step

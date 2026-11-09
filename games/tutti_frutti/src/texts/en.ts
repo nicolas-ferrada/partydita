@@ -47,6 +47,27 @@ export const en = {
 	'draw.help': 'One of your categories is played.',
 	'draw.played': 'Playing “{name}”',
 
+	// The review, one category at a time: its place among those voted, a card per answer with what
+	// it's worth, who wrote it and who objects, and the answers that weren't voted.
+	'review.progress': '{position}/{count}',
+	'review.tap': 'Tap an answer if you think it doesn’t count',
+	'review.worth': '+{points}',
+	'review.rejected': 'Rejected',
+	'review.article': 'Starts with {letter} only because of «{article}»',
+	'review.yourAnswer': 'Your answer',
+	'review.objections': 'Objections: {names}',
+	'review.toReject': '{against} of {need} to reject',
+	'review.label': '{text}, by {authors}. {status}',
+	'review.objecting': 'You objected to this answer',
+	'review.notObjecting': 'Tap to object',
+	'review.wrongLetter': 'Don’t start with {letter}: {answers}',
+	'review.blocked': 'Rejected for words that aren’t allowed: {names}',
+	'review.empty': 'No answer: {names}',
+	// Done with the category under review, or with the round's result: people only.
+	ready: 'Ready · {ready}/{total} ready',
+	// The last two names of a list: "Ana, Beto and Caro".
+	and: 'and',
+
 	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.
 	'lobby.gamer': 'Gamer categories',
 	'lobby.gamerHint': 'Video games and anime among the drawn categories',

@@ -222,7 +222,13 @@
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
 			<Writing {screen} {play} />
 		{:else if game.phase === 'review'}
-			<Review />
+			<Review
+				view={game.view}
+				{screen}
+				{play}
+				objecting={waiting('objection')}
+				readying={waiting('ready')}
+			/>
 		{:else if game.phase === 'round_result'}
 			<RoundResult />
 		{:else}

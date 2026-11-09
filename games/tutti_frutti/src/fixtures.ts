@@ -113,6 +113,21 @@ const review = [
 	},
 ];
 
+/**
+ * While "Color" is under review, each of its groups says where it stands now, with everyone here:
+ * three may object to each, so two void it.
+ */
+const reviewing = [
+	review[0],
+	{
+		...review[1],
+		groups: [
+			{ ...review[1]?.groups[0], worth: 10, against: 1, need: 2, voided: false },
+			{ ...review[1]?.groups[1], worth: 10, against: 0, need: 2, voided: false },
+		],
+	},
+];
+
 const result = {
 	round: 2,
 	letter: 'M',
@@ -148,7 +163,7 @@ export const VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
 		...writing,
 		bastaBy: BETO,
 		closedBy: 'basta',
-		review,
+		review: reviewing,
 		reviewIndex: 1,
 		ready: [ANA],
 	},
