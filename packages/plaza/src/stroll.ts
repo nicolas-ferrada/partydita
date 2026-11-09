@@ -4,7 +4,7 @@
 // and a screen that comes later places them where the others do. The client's entry loads it
 // without the plaza, so nothing it imports may reach Three.js.
 import { PLAYER_GAIT } from './avatars/gait';
-import { pointAlong } from './nav/along';
+import { pathLength, pointAlong } from './nav/along';
 import type { NavGrid } from './nav/grid';
 import { createPlazaGrid } from './nav/walkable';
 import { between, createRandom, seedFrom, type Random } from './random';
@@ -99,4 +99,12 @@ export function strollAt(seed: string, time: number): StrollStep {
  */
 export function walkedTo(from: Place, to: Place, seconds: number): Place {
 	return pointAlong(plazaGrid(), from, to, seconds * PLAYER_GAIT.speed);
+}
+
+/**
+ * How long walking from `from` to `to` takes along the plaza's paths, at the pace the plaza walks
+ * the room's members, in milliseconds: when `walkedTo` has them there.
+ */
+export function walkTime(from: Place, to: Place): number {
+	return (pathLength(plazaGrid(), from, to) / PLAYER_GAIT.speed) * 1000;
 }

@@ -1196,15 +1196,20 @@ function botsRoom(skew = 0) {
 		ana.clock.advance(ms);
 		beto.clock.advance(ms);
 	};
+	/** The walks on their way get there, at once. */
+	const flush = (): void => {
+		for (const walk of toBeto.splice(0)) beto.room.walk('ana', walk);
+		for (const walk of toAna.splice(0)) ana.room.walk('beto', walk);
+	};
 	return {
 		ana,
 		beto,
 		advance,
+		flush,
 		/** Every walk on its way gets there, and the room's pace lets the ones it sets off out. */
 		deliver() {
 			for (let round = 0; round < 5; round++) {
-				for (const walk of toBeto.splice(0)) beto.room.walk('ana', walk);
-				for (const walk of toAna.splice(0)) ana.room.walk('beto', walk);
+				flush();
 				advance(WALK_INTERVAL_MS);
 			}
 		},
@@ -1319,11 +1324,38 @@ describe('createPlazaRoom: the room’s bots', () => {
 			}
 			expect(botTables(screen.plazaRoom.roster)).toEqual([null, null]);
 		}
-		// From the stroll's next walk on, they follow it.
-		advance(30_000);
+		// Once they've got there, they follow their stroll again.
+		advance(60_000);
 		for (const id of BOTS) {
 			expect(ana.plaza.latest.get(id)?.walk).toEqual(strollAt(id, ana.serverNow()).walk);
 		}
+	});
+
+	it('never makes a bot jump on either screen as the host gets up just before its stroll moves on', () => {
+		const { ana, beto, advance, flush, deliver } = botsRoom();
+		ana.plaza.report(sitting(impostor(0)));
+		deliver();
+		// Ana gets up 10 ms before the first bot's stroll sets off its next walk.
+		const next = strollAt('@bot:1', ana.serverNow() + 20_000).next;
+		advance(next - 10 - ana.serverNow());
+		ana.plaza.report({ kind: 'walking', at: { x: 0, z: 0 }, to: { x: 4, z: 4 } });
+		flush();
+		const drawn = () =>
+			[ana, beto].map((screen) =>
+				BOTS.map((id) => drawnAt(screen.plaza.latest.get(id)!, screen.clock.now())),
+			);
+		let [hers, theirs] = drawn();
+		for (let tenth = 0; tenth < 600; tenth++) {
+			advance(100);
+			const [herNow, theirNow] = drawn();
+			for (const [i] of BOTS.entries()) {
+				// No faster than twice a member's pace: a jump would be metres.
+				expect(apart(herNow![i]!, hers![i]!)).toBeLessThan(0.52);
+				expectSamePlace(theirNow![i], herNow![i]!);
+			}
+			[hers, theirs] = [herNow, theirNow];
+		}
+		expect(theirs).toBeDefined();
 	});
 
 	it('strolls the bots while the host sits at a table with no game this app has', () => {

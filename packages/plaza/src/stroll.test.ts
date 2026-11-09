@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PLAYER_GAIT } from './avatars/gait';
 import { createPlazaGrid } from './nav/walkable';
 import { distanceTo } from './reach';
-import { OFF_TABLES, STRETCH_MS, strollAt, WAIT_MS, walkedTo } from './stroll';
+import { OFF_TABLES, STRETCH_MS, strollAt, WAIT_MS, walkedTo, walkTime } from './stroll';
 import { TABLES } from './tables';
 import type { Place } from './walk';
 
@@ -16,17 +16,6 @@ const grid = createPlazaGrid();
 const NOW = Date.UTC(2026, 10, 8, 12);
 const SEEDS = ['@bot:1', '@bot:2', '@bot:3'];
 const apart = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.z - b.z);
-
-/** How long the walk from `from` to `to` takes at the members' pace, along the plaza's paths. */
-function walkTime(from: Place, to: Place): number {
-	let length = 0;
-	let at = from;
-	for (const next of grid.findPath(from, to)) {
-		length += apart(at, next);
-		at = next;
-	}
-	return (length / PLAYER_GAIT.speed) * 1000;
-}
 
 describe('strollAt', () => {
 	it('gives the same walk for the same seed and time, and another seed another', () => {
@@ -87,5 +76,12 @@ describe('walkedTo', () => {
 			last = here;
 		}
 		expect(last).toEqual(EAST);
+	});
+
+	it('takes as long as walkTime says to get there', () => {
+		const time = walkTime(WEST, EAST);
+		expect(apart(walkedTo(WEST, EAST, time / 1000), EAST)).toBeLessThan(1e-9);
+		expect(apart(walkedTo(WEST, EAST, (time - 200) / 1000), EAST)).toBeGreaterThan(0.5);
+		expect(walkTime(EAST, EAST)).toBe(0);
 	});
 });

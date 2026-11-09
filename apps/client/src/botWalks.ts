@@ -5,7 +5,7 @@
 import type { RoomSnapshot } from '@partydita/core';
 import type { Place, SeatRef, Walk } from '@partydita/plaza';
 import { seatPlaces, standPlace } from '@partydita/plaza/seats';
-import { strollAt, walkedTo } from '@partydita/plaza/stroll';
+import { strollAt, walkedTo, walkTime, type StrollStep } from '@partydita/plaza/stroll';
 import { gameAt, type GameRegistry } from './gameHost/registry';
 import { gameSeat } from './gameHost/seating';
 import { membersOf } from './roomMembers';
@@ -16,7 +16,10 @@ export interface BotWalk {
 	readonly walk: Walk;
 	/** When it began, in milliseconds on the server's clock. */
 	readonly began: number;
-	/** When the stroll's next walk takes its place, on the server's clock, or null while it sits. */
+	/**
+	 * When the walk after it takes its place, on the server's clock: the stroll's next, or, on its
+	 * way back to the stroll, once it gets there. Null while it sits.
+	 */
 	readonly until: number | null;
 }
 
@@ -82,14 +85,52 @@ export function botPlace({ walk, began }: BotWalk, time: number): Place {
 	}
 }
 
+/** Whether two places are the very same, as the stroll gives them. */
+const samePlace = (a: Place, b: Place): boolean => a.x === b.x && a.z === b.z;
+
+/** The stroll's walk as a bot's, until its next one sets off. */
+function onStroll(step: StrollStep): BotWalk {
+	return { walk: step.walk, began: step.began, until: step.next };
+}
+
+/** Whether a walk is bot `id`'s stroll's own, rather than one that takes it back there. */
+function isStroll(id: string, { walk, began }: BotWalk): boolean {
+	if (walk.kind !== 'walking') return false;
+	const step = strollAt(id, began);
+	return (
+		step.began === began && samePlace(step.walk.at, walk.at) && samePlace(step.walk.to, walk.to)
+	);
+}
+
+/**
+ * The walk that takes bot `id`, off its stroll at `here`, back on it, from `time` on the server's
+ * clock: the stroll's own, where it sets off from there then; a rest there until its next walk,
+ * where it rests there; and otherwise a walk to where it goes, until the bot gets there at its
+ * pace. A bot that set off from elsewhere, as from a seat, may not be where the stroll's next walk
+ * sets off from by its time, and taking that walk then would have the plaza make it appear there.
+ */
+function backOnStroll(id: string, here: Place, time: number): BotWalk {
+	const step = strollAt(id, time);
+	if (step.began === time && samePlace(step.walk.at, here)) return onStroll(step);
+	if (samePlace(step.walk.to, here)) {
+		return { walk: { kind: 'standing', at: here }, began: time, until: step.next };
+	}
+	const { to } = step.walk;
+	return { walk: { kind: 'walking', at: here, to }, began: time, until: time + walkTime(here, to) };
+}
+
+/** Where a walk that takes a bot back on its stroll ends. */
+const endOf = (walk: Walk): Place => (walk.kind === 'walking' ? walk.to : walk.at);
+
 /**
  * Bot `id`'s walk at `time`, on the server's clock, from the one it had, `was`, and the seat it
  * takes now, if any:
  * - in that seat already, or on its way there, it goes on;
  * - found in it, it has sat there long ago;
  * - otherwise it walks there from wherever its walk has it now;
- * - with no seat, it gets up and walks to where its stroll goes, then follows the stroll from that
- *   walk's next on, and strolling, it takes each of the stroll's walks as it sets off.
+ * - with no seat, it gets up and walks to where its stroll goes, until it's there, and from there
+ *   back on its stroll; strolling, it takes each of the stroll's walks as it sets off.
+ * Every screen works out the same walks from the same ones, so they all agree.
  */
 export function nextBotWalk(
 	id: string,
@@ -103,11 +144,12 @@ export function nextBotWalk(
 			return { walk: { kind: 'sitting', at: placeOf(seat), seat }, began: LONG_AGO, until: null };
 		return { walk: { kind: 'sitting', at: botPlace(was, time), seat }, began: time, until: null };
 	}
-	if (was && was.until !== null && time < was.until) return was;
-	const step = strollAt(id, time);
-	if (was?.walk.kind === 'sitting') {
-		const walk: Walk = { kind: 'walking', at: botPlace(was, time), to: step.walk.to };
-		return { walk, began: time, until: step.next };
+	if (!was) return onStroll(strollAt(id, time));
+	let walk = was.walk.kind === 'sitting' ? backOnStroll(id, botPlace(was, time), time) : was;
+	// Each walk back ends where the next sets off, at the time it ends, so none jumps.
+	while (walk.until !== null && time >= walk.until) {
+		if (isStroll(id, walk)) return onStroll(strollAt(id, time));
+		walk = backOnStroll(id, endOf(walk.walk), walk.until);
 	}
-	return { walk: step.walk, began: step.began, until: step.next };
+	return walk;
 }

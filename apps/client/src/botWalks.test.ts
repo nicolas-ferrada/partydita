@@ -144,20 +144,45 @@ describe('nextBotWalk', () => {
 		});
 	});
 
-	it('gets a seated bot up and walks it to where its stroll goes, then strolls it', () => {
-		const seated = nextBotWalk('@bot:1', undefined, impostor(2), NOW);
-		const up = nextBotWalk('@bot:1', seated, undefined, NOW);
-		const step = strollAt('@bot:1', NOW);
-		expect(up).toEqual({
-			walk: { kind: 'walking', at: seatPlaces('impostor')[2], to: step.walk.to },
-			began: NOW,
-			until: step.next,
-		});
-		expect(nextBotWalk('@bot:1', up, undefined, step.next - 1)).toBe(up);
-		expect(nextBotWalk('@bot:1', up, undefined, step.next).walk).toEqual(
-			strollAt('@bot:1', step.next).walk,
-		);
+	it('gets a seated bot up and walks it to where its stroll goes, until it gets there', () => {
+		const seated = nextBotWalk('@bot:1', undefined, impostor(1), NOW);
+		// Just before the stroll's next walk sets off, which it can't be on yet.
+		const time = strollAt('@bot:1', NOW).next - 10;
+		const step = strollAt('@bot:1', time);
+		const up = nextBotWalk('@bot:1', seated, undefined, time);
+		expect(up.walk).toEqual({ kind: 'walking', at: seatPlaces('impostor')[1], to: step.walk.to });
+		expect(up.began).toBe(time);
+		expect(up.until).not.toBeNull();
+		const arrives = up.until ?? 0;
+		expect(apart(botPlace(up, arrives), step.walk.to)).toBeLessThan(1e-9);
+		expect(nextBotWalk('@bot:1', up, undefined, arrives - 1)).toBe(up);
 	});
+
+	it.each([1, 2, 3])(
+		'never makes bot %i jump as it gets up and back on its stroll, however near its next walk',
+		(bot) => {
+			const id = `@bot:${bot}`;
+			for (let k = 0; k < 12; k++) {
+				const seated = nextBotWalk(id, undefined, impostor(bot), NOW);
+				const from = strollAt(id, NOW + k * 7_919).next;
+				// Getting up from just before the stroll's next walk to just after it.
+				for (const time of [from - 10, from - 1_000, from + 10]) {
+					let walk = nextBotWalk(id, seated, undefined, time);
+					let where = botPlace(walk, time);
+					expect(apart(where, seatPlaces('impostor')[bot]!)).toBeLessThan(1e-9);
+					for (let t = time + 100; t <= time + 60_000; t += 100) {
+						walk = nextBotWalk(id, walk, undefined, t);
+						const here = botPlace(walk, t);
+						// No faster than twice a member's pace: a jump would be metres.
+						expect(apart(here, where)).toBeLessThan(0.52);
+						where = here;
+					}
+					// Back on its stroll by then.
+					expect(walk.walk).toEqual(strollAt(id, time + 60_000).walk);
+				}
+			}
+		},
+	);
 });
 
 describe('botPlace', () => {
