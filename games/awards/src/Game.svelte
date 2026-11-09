@@ -8,8 +8,7 @@
 	// award's drumroll. While the room opens again, a banner says so and nothing goes out. A refusal
 	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
-	// does at once. For now, the night's table opens on its title alone, as the production client's:
-	// the rest of it comes with its own screen.
+	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -31,6 +30,7 @@
 	import { nextAction, nextOf } from './next';
 	import Award from './phases/Award.svelte';
 	import Intro from './phases/Intro.svelte';
+	import Table from './phases/Table.svelte';
 	import type { Play } from './play';
 	import { sayRefusal } from './refusals';
 	import { enterOf, screenOf } from './screen';
@@ -48,6 +48,11 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 
+	const send = (kind: AskKind, action: Action<string>): void => {
+		if (!screen.live) return;
+		void asks.send(kind, action, screen.step);
+	};
+
 	const play: Play = {
 		t,
 		kit,
@@ -59,11 +64,7 @@
 			() => screen,
 			() => game?.view.names ?? {},
 		),
-	};
-
-	const send = (kind: AskKind, action: Action<string>): void => {
-		if (!screen.live) return;
-		void asks.send(kind, action, screen.step);
+		send,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
@@ -169,7 +170,7 @@
 				<Award view={game.view} {play} {roll} />
 			{/if}
 		{:else}
-			<h3 class="table">{t('tableTitle')}</h3>
+			<Table view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<ActionNote
 			{kit}
@@ -188,16 +189,9 @@
 		height: 100%;
 	}
 
-	h3,
 	p {
 		margin: 0;
 		text-align: center;
-	}
-
-	/* The production client's night's table's title, 24/900. */
-	.table {
-		font-size: 24px;
-		font-weight: 900;
 	}
 
 	.muted {
