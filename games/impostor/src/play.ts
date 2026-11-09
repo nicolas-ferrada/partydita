@@ -1,9 +1,10 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
 // game-kit's, the server's clock, who's who, the way to ask the room for something, Back for a
-// layer of its own, the sound of what the player does, and what it keeps on the device.
+// layer of its own or its field, the sound of what the player does, and what it keeps on the device.
 import type {
 	ActionOutcome,
 	ActOptions,
+	BackClaim,
 	GameMemory,
 	GameSeat,
 	GameTranslate,
@@ -37,8 +38,11 @@ export interface Play extends Names {
 	send(kind: AskKind, action: Action<string>): void;
 	/** Sends an action whose outcome the screen doesn't follow, as a clue's draft. */
 	act(action: Action<string>, options: ActOptions): Promise<ActionOutcome>;
-	/** Takes Back while a layer of the screen's own shows, such as a question. */
-	claimBack(onBack: () => void): () => void;
+	/**
+	 * Takes Back while a layer of the screen's own shows, such as a question, or while the clue's
+	 * field has the focus, as `claim` says (`BackClaim`).
+	 */
+	claimBack(onBack: () => void, claim?: BackClaim): () => void;
 	/** Plays an effect for what the player does, such as casting a vote. */
 	readonly sound: Sounds;
 	/** What the game keeps on this device, such as the tips the player has seen. */

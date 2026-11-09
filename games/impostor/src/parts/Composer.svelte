@@ -5,9 +5,17 @@
 	// phone's keyboard is open. What they type goes out as a draft as they type, so that the last
 	// one counts if time runs out, and again as the room comes back, and one too long even for a
 	// draft says so under the field. Enter sends the clue too. A refused clue gives the field the
-	// focus back, its words selected to fix. One per turn: the next turn starts with an empty
+	// focus back, its words selected to fix. While the field has the focus, Back leaves the field
+	// first, and only the next one the table. One per turn: the next turn starts with an empty
 	// field.
-	import { followKeyboard, GameButton, takeTip, TextField, Tip } from '@partydita/game-kit';
+	import {
+		followKeyboard,
+		GameButton,
+		leaveOnBack,
+		takeTip,
+		TextField,
+		Tip,
+	} from '@partydita/game-kit';
 	import { IMPOSTOR_CLUE_MAX, IMPOSTOR_CLUE_WORDS, impostorDraftClue } from '@partydita/protocol';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { createClueDraft } from '../draft';
@@ -105,7 +113,7 @@
 		take={() => takeTip(play.memory, 'clue')}
 	/>
 	<div class="row">
-		<div class="entry">
+		<div class="entry" {@attach leaveOnBack(play.claimBack)}>
 			<TextField
 				id="{id}-clue"
 				bind:value={text}
