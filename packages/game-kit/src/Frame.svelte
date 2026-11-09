@@ -16,12 +16,15 @@
 	// choices side by side, while the header and the foot keep the column's width.
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
 	// never comes in again with it, so that the focus stays on it as the phase changes.
+	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
+	// scroll where the player left it.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
 	import { COLUMN_WIDTH, SIDE_WIDTH, WIDEST_COLUMN_WIDTH } from './column';
 	import Enter from './Enter.svelte';
 	import { watchVisible } from './keyboard';
+	import { phaseTop } from './phaseTop';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
@@ -84,6 +87,12 @@
 
 	returnFocus(() => covered);
 
+	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
+	// sight as it comes, as a field it focuses, still shows.
+	let body = $state<HTMLElement>();
+	const toTop = phaseTop();
+	$effect.pre(() => toTop(enter, body));
+
 	// The column's width, as wide as the page sets it, and the widest the phase grows where the game
 	// asks, within the room the page leaves the column (--kit-room), or the place. Each reads its
 	// percentages against the place's width: wider, the column takes all of it, and its parts their
@@ -124,7 +133,11 @@
 				<header class="head" style:max-width={wider ? COLUMN : undefined}>
 					{@render header()}
 				</header>
-				<div class={{ body: true, short, fill }} style:max-width={wider ? WIDEST : undefined}>
+				<div
+					class={{ body: true, short, fill }}
+					style:max-width={wider ? WIDEST : undefined}
+					bind:this={body}
+				>
 					{#key enter}
 						<Enter {fill}>{@render children()}</Enter>
 					{/key}
