@@ -1,7 +1,7 @@
 // Members walking as if a room passed their walks on, for the test build: each walks a plaza of its
 // own, unseen, the way a player would, tapping, steering, sitting down and going away for a while,
 // and what its walk report tells reaches this plaza's members a moment later.
-import { PLAYER_GAIT } from './avatars/avatars';
+import { PLAYER_GAIT } from './avatars/gait';
 import { createCrowd, type Crowd, type Seat } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import type { Members } from './members';

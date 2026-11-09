@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_GAIT, PLAYER_START } from './avatars/avatars';
+import { PLAYER_START } from './avatars/avatars';
+import { PLAYER_GAIT } from './avatars/gait';
 import { createCrowd, PERSONAL_SPACE, type AvatarView } from './avatars/crowd';
 import { designFor } from './avatars/character';
 import { PLAYER, type Design } from './avatars/design';

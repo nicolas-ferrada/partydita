@@ -11,6 +11,7 @@ import { BODY_RADIUS } from './body';
 import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
 import { PLAYER, walkerDesigns, type Design, type Mood } from './design';
 import { detailFor, type Detail } from './detail';
+import { PLAYER_GAIT, WALKER_GAIT } from './gait';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
 
@@ -22,10 +23,6 @@ export const LOCAL_PLAYER = 0;
  * far enough in for the overview to show it whole on a wide screen.
  */
 export const PLAYER_START = { x: FOUNTAIN.x, z: 2.0, facing: 0 } as const;
-
-/** The player strides out, and so do the room's members, who are players; walkers stroll. */
-export const PLAYER_GAIT = { speed: 2.6, cadence: 13 } as const;
-const WALKER_GAIT = { speed: 1.15, cadence: 9 } as const;
 
 /** Any fixed number: the walkers' looks, places and strolls replay the same in every plaza. */
 const SEED = 37;

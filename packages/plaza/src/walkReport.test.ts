@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER_GAIT } from './avatars/avatars';
+import { PLAYER_GAIT } from './avatars/gait';
 import { createCrowd } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
