@@ -48,6 +48,9 @@ export const en = {
 	'over.win': '{names} win!',
 	'over.nobody': 'Nobody scored',
 	'over.dilemmas': 'This game’s dilemmas',
+	// Each option's letter, before its words in the dilemmas played.
+	'over.a': 'A',
+	'over.b': 'B',
 
 	// Why the room didn't take something, by the game's own codes: game-kit says those every game
 	// says alike.
