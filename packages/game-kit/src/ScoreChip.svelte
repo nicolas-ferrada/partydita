@@ -7,7 +7,7 @@
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
 	import { EASE, lessMotion } from './motion';
-	import { pointsOf } from './points';
+	import { pointsOf, type PointsFormat } from './points';
 	import type { KitTranslate } from './texts';
 
 	let {
@@ -15,6 +15,7 @@
 		total,
 		onopen,
 		expanded = false,
+		points = (count) => pointsOf(kit, count),
 	}: {
 		kit: KitTranslate;
 		/** The player's total, as the server counts it, or null for one who doesn't play. */
@@ -23,6 +24,8 @@
 		onopen: () => void;
 		/** Whether everyone's points show now. */
 		expanded?: boolean;
+		/** How the game words its total, where it does otherwise than game-kit. */
+		points?: PointsFormat;
 	} = $props();
 
 	// The last gain, and the total it came with, so that each one floats once.
@@ -66,7 +69,7 @@
 			{#if total === null}
 				{kit('kit.scores')}
 			{:else}
-				<CountUp value={total} format={(points) => pointsOf(kit, points)} />
+				<CountUp value={total} format={points} />
 			{/if}
 		</span>
 	</button>

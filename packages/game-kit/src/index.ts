@@ -61,7 +61,7 @@ export { paceName, paceSummary, PACES, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { default as Panel } from './Panel.svelte';
 export { default as PlayerRow } from './PlayerRow.svelte';
-export { nameOf, pointsOf, type SheetRow } from './points';
+export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';

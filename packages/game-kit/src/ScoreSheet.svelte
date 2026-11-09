@@ -3,7 +3,7 @@
 	// sheet lists them: most first, each with their place, avatar, name and total, as the server
 	// counted them.
 	import Face from './Face.svelte';
-	import { pointsOf, type SheetRow } from './points';
+	import { pointsOf, type PointsFormat, type SheetRow } from './points';
 	import Sheet from './Sheet.svelte';
 	import type { KitTranslate } from './texts';
 
@@ -12,11 +12,14 @@
 		rows,
 		claimBack,
 		onclose,
+		points = (count) => pointsOf(kit, count),
 	}: {
 		kit: KitTranslate;
 		rows: readonly SheetRow[];
 		claimBack: (onBack: () => void) => () => void;
 		onclose: () => void;
+		/** How the game words each total, where it does otherwise than game-kit. */
+		points?: PointsFormat;
 	} = $props();
 
 	const id = $props.id();
@@ -30,7 +33,7 @@
 				<span class="place">{i + 1}</span>
 				<Face seat={row.seat} size={26} />
 				<span class="name">{row.name}</span>
-				<span class="total">{pointsOf(kit, row.total)}</span>
+				<span class="total">{points(row.total)}</span>
 			</li>
 		{/each}
 	</ol>

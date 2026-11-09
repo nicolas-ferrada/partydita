@@ -1,16 +1,20 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow and the
-// outlined buttons, the frame's foot, and the ranked list's rows at the game's height.
+// outlined buttons, the frame's foot, the ranked list's rows at the game's height, and the points
+// as a game words them.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import type { GameSeat } from './context';
 import Frame from './Frame.svelte';
 import GameButton from './GameButton.svelte';
 import Header from './Header.svelte';
 import { ICONS } from './icons';
 import Panel from './Panel.svelte';
 import RankedList from './RankedList.svelte';
+import ScoreChip from './ScoreChip.svelte';
+import ScoreSheet from './ScoreSheet.svelte';
 
 const kit = translator('en');
 
@@ -36,6 +40,8 @@ const hasClass = (html: string, name: string): boolean =>
 
 /** A server's clock stopped at 0, so that a deadline is that many milliseconds away. */
 const clock = { now: () => 0 };
+
+const pts = (count: number): string => `${count} pts`;
 
 describe('Header', () => {
 	const header = (extra: Record<string, unknown> = {}) =>
@@ -154,5 +160,22 @@ describe('RankedList', () => {
 		const html = draw(RankedList, { ids, before, after, row: rowSnippet });
 		expect(html).toContain('height: 138px');
 		expect(html.match(/height: 46px/g)).toHaveLength(3);
+	});
+});
+
+describe('points as a game words them', () => {
+	const seat: GameSeat = { id: 'a', name: 'Ana', avatar: 'p:rocket', bot: false, away: false };
+
+	it('writes the score chip’s total the game’s way, and game-kit’s by default', () => {
+		expect(draw(ScoreChip, { kit, total: 12, onopen() {}, points: pts })).toContain('12 pts');
+		const html = draw(ScoreChip, { kit, total: 12, onopen() {} });
+		expect(html).toContain(kit('kit.points', { count: 12 }));
+	});
+
+	it('writes everyone’s points the game’s way, and game-kit’s by default', () => {
+		const rows = [{ id: 'a', seat, name: 'Ana', total: 7 }];
+		const sheet = { kit, rows, claimBack: () => () => {}, onclose() {} };
+		expect(draw(ScoreSheet, { ...sheet, points: pts })).toContain('7 pts');
+		expect(draw(ScoreSheet, sheet)).toContain(kit('kit.points', { count: 7 }));
 	});
 });
