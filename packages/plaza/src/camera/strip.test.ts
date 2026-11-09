@@ -4,7 +4,15 @@ import { BODY_RADIUS, NAME_HEIGHT } from '../avatars/body';
 import { LIFT } from '../avatars/crowd';
 import { applyShot, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
-import { bandView, besideView, seatsFromLeft, spaceBeside, STRIP_ASPECT } from './strip';
+import {
+	BAND_HIGH,
+	BAND_LOW,
+	bandView,
+	besideView,
+	seatsFromLeft,
+	spaceBeside,
+	STRIP_ASPECT,
+} from './strip';
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
 function onScreen(shot: Shot, aspect: number, point: Point): { x: number; y: number } {
@@ -214,16 +222,17 @@ describe('bandView', () => {
 				const { shot, aspect } = band(table, width, height);
 				const at = `${width}×${height}`;
 				for (const seat of table.seats) {
-					// Their shoulders, and the foot of the name over them as their turn raises them,
-					// with room over it for the name's text, about 20 px.
-					const shoulders = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.4, z: seat.z });
+					// Their face whole, to under the mouth, about 0.2 m over the seat, and the foot of
+					// the name over them as their turn raises them, with room over it for the name's
+					// text, 19 px tall: 13 px at a line and a third, and its padding.
+					const face = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.2, z: seat.z });
 					const name = onScreen(shot, aspect, {
 						x: seat.x,
 						y: seat.height + LIFT + NAME_HEIGHT,
 						z: seat.z,
 					});
-					expect(shoulders.y, at).toBeGreaterThanOrEqual(-1 - 1e-9);
-					expect(name.y, at).toBeLessThanOrEqual(height < 100 ? 1 : 1 - (2 * 20) / height);
+					expect(face.y, at).toBeGreaterThanOrEqual(-1 - 1e-9);
+					expect(name.y, at).toBeLessThanOrEqual(height < 100 ? 1 : 1 - (2 * 19) / height);
 					for (const side of [-1, 1]) {
 						const reach = BODY_RADIUS + 0.4;
 						const edge = onScreen(shot, aspect, {
@@ -246,8 +255,9 @@ describe('bandView', () => {
 			// touches an edge, or the camera could come closer.
 			const reach = Math.max(
 				...table.seats.flatMap((seat) => [
-					Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.4, z: seat.z }).y),
-					Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + 2.16, z: seat.z }).y),
+					...[BAND_LOW, BAND_HIGH].map((y) =>
+						Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + y, z: seat.z }).y),
+					),
 					...[-1, 1].map((side) =>
 						Math.abs(
 							onScreen(shot, aspect, {
@@ -259,7 +269,7 @@ describe('bandView', () => {
 					),
 				]),
 			);
-			expect(reach, `${width}×${height}`).toBeGreaterThan(0.97);
+			expect(reach, `${width}×${height}`).toBeCloseTo(1, 6);
 		}
 	});
 

@@ -60,18 +60,19 @@ export const stripView =
 		fit(table.strip, STRIP_ASPECT, aspect, MAX_FOV);
 
 /**
- * How high over their seat the band shows those seated from, in metres: their shoulders, where an
- * arm rises from to point. What's lower, the table hides from the strip's side anyway.
+ * How high over their seat the band shows those seated from, in metres: under their mouth, so that
+ * their face shows whole, with where their arms rise from to point. What's lower, the table mostly
+ * hides from the strip's side anyway.
  */
-const BAND_LOW = 0.4;
+export const BAND_LOW = 0.15;
 
 /**
  * How high over their seat the band shows those seated up to, in metres: the foot of the name over
  * whoever's turn it is, raised as they stand out, and room over it for the name's text, which the
- * page sets about 20 px tall: the band the client lays out, 100 px tall, shows about 57 px a metre
+ * page sets 19 px tall: the band the client lays out, 100 px tall, shows about 55 px a metre
  * at the most, so 0.4 m.
  */
-const BAND_HIGH = NAME_HEIGHT + LIFT + 0.4;
+export const BAND_HIGH = NAME_HEIGHT + LIFT + 0.4;
 
 /**
  * The band's view of `table`: the faces of those seated, from the side and as high as its strip
