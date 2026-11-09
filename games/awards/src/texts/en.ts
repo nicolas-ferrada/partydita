@@ -29,6 +29,9 @@ export const en = {
 	drumroll: 'And the award goes to…',
 	// What an award that quotes it says was written, and where.
 	quote: '“{text}” · {context}',
+	// The MVP's moment, under its title: its winners, the last two joined by "and", and its line.
+	momentDetail: '{names} · {line}',
+	and: 'and',
 
 	// Each award's title and line, by the id the API gives it, from the view's number, {n}: a line
 	// whose key ends in "One" is its line for 1. The fastest answer's seconds are written with one
