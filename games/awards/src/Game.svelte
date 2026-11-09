@@ -9,10 +9,14 @@
 	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
+	// What this screen sees happen plays its sounds, and the strip over it reacts at each reveal and
+	// as the night's table comes, and moves in on the MVP as it's revealed. The ceremony asks for the
+	// screen's height from the title card through the last award.
 	import {
 		ActionNote,
 		EndGameButton,
 		EndGameDialog,
+		followMoments,
 		Frame,
 		GameButton,
 		Header,
@@ -25,15 +29,20 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { askAwards, type AskKind } from './asks';
+	import { cueStrip } from './cues';
 	import { drumrollOf } from './drumroll';
+	import { needsHeight } from './height';
+	import { momentWords, mvpMomentIn, type MvpMoment } from './moment';
 	import { ceremonyNames } from './names';
+	import { followNews, seenOf } from './news';
 	import { nextAction, nextOf } from './next';
 	import Award from './phases/Award.svelte';
 	import Intro from './phases/Intro.svelte';
 	import Table from './phases/Table.svelte';
 	import type { Play } from './play';
 	import { sayRefusal } from './refusals';
-	import { enterOf, screenOf } from './screen';
+	import { atTableOf, enterOf, screenOf } from './screen';
+	import { awardsSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -96,6 +105,31 @@
 		);
 	});
 	const next = $derived(nextOf(game, screen, now));
+
+	// What this screen sees happen, as it draws the ceremony and reads the clock at each beat and as
+	// the winners show: its sounds, the strip's reactions, and the MVP's moment, which holds nothing
+	// back, each once.
+	const hear = followNews();
+	const sounds = awardsSounds(given.sound);
+	const cue = cueStrip(given.strip);
+	const moments = followMoments<MvpMoment | null, MvpMoment>(
+		(_, found) => found,
+		given.strip,
+		(moment) => momentWords(t, play.nameOf, moment),
+		() => {},
+	);
+	$effect(() => {
+		const news = hear(seenOf(screen, now));
+		const atTable = atTableOf(screen);
+		sounds.hear(news, screen.you);
+		cue(news, atTable);
+		moments(mvpMomentIn(news, atTable), screen.deadline);
+	});
+
+	// On a phone, an award's card shows under the strip only as its band: one ask from the title card
+	// through the last award.
+	const tall = $derived(needsHeight(game));
+	$effect(() => (tall ? given.claimHeight() : undefined));
 
 	const pressNext = (): void => {
 		const action = game === null ? null : nextAction(game);

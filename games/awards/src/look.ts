@@ -46,6 +46,11 @@ const withOne = (id: AwardId): id is (typeof WITH_ONE)[number] =>
 // own: an id such as `constructor` mustn't find Object's.
 const known = (id: string): id is AwardId => Object.prototype.hasOwnProperty.call(AWARD_ICONS, id);
 
+/** Whether the award `id` teases, as the production client's: never one this version doesn't know. */
+export function teases(id: string): boolean {
+	return known(id) && TEASING.has(id);
+}
+
 /** How many tenths of a second `ms` is, rounded half up, as the production client rounds them. */
 const tenthsOf = (ms: number): number => Math.round(ms / 100);
 
@@ -73,7 +78,7 @@ export function lookOf(t: Translate, { id, value }: Pick<Award, 'id' | 'value'>)
 	}
 	return {
 		icon: AWARD_ICONS[id],
-		teases: TEASING.has(id),
+		teases: teases(id),
 		title: t(`award.${id}`),
 		line: lineOf(t, id, value),
 	};
