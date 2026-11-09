@@ -166,6 +166,7 @@ function setUp() {
 					return live;
 				},
 				back: undefined,
+				covers: false,
 				height: false,
 				cues: NO_CUES,
 				reacted: false,

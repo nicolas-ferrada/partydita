@@ -5,6 +5,7 @@
 // clear, and its sounds, its reactions and its moment no longer play.
 import type { Locale, RoomConnection } from '@partydita/core';
 import type {
+	BackClaim,
 	GameContext,
 	GameLocales,
 	GameMemory,
@@ -53,8 +54,10 @@ export interface Scope {
 	readonly context: GameContext;
 	/** Whether the game is still mounted, and what it asks reaches anything. */
 	readonly live: boolean;
-	/** What Back does for the last of its layers that claimed it and holds it, if any. */
+	/** What Back does for the last of its layers or fields that claimed it and holds it, if any. */
 	readonly back: (() => void) | undefined;
+	/** Whether a layer of its own holds a claim on Back, which covers it: a field's covers nothing. */
+	readonly covers: boolean;
 	/** Whether an ask of its own for the screen's height holds. */
 	readonly height: boolean;
 	/** The cues it asks of the strip. */
@@ -74,7 +77,7 @@ export function createScope(options: ScopeOptions): Scope {
 	let cues: StripCues = NO_CUES;
 	let reacted = false;
 	// In the order they claimed it: the last one takes Back.
-	const claims: { readonly onBack: () => void }[] = [];
+	const claims: { readonly onBack: () => void; readonly claim: BackClaim }[] = [];
 	const heights = new Set<object>();
 
 	const cue = (next: StripCues): void => {
@@ -105,15 +108,15 @@ export function createScope(options: ScopeOptions): Scope {
 		t: gameTranslator(options.texts, locale),
 		kit: kitTranslator(locale),
 		strip,
-		claimBack(onBack) {
+		claimBack(onBack, claim = 'layer') {
 			// Its own entry, so that claiming with the same function twice gives up only one of them.
-			const claim = { onBack };
+			const entry = { onBack, claim };
 			if (live) {
-				claims.push(claim);
+				claims.push(entry);
 				changed();
 			}
 			return () => {
-				const index = claims.indexOf(claim);
+				const index = claims.indexOf(entry);
 				if (index < 0) return;
 				claims.splice(index, 1);
 				changed();
@@ -148,6 +151,9 @@ export function createScope(options: ScopeOptions): Scope {
 		},
 		get back() {
 			return claims.at(-1)?.onBack;
+		},
+		get covers() {
+			return claims.some(({ claim }) => claim === 'layer');
 		},
 		get height() {
 			return heights.size > 0;
