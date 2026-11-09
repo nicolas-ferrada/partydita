@@ -6,6 +6,9 @@ import { CONFETTI_COLORS } from './palette';
 /** How long the burst lasts, in milliseconds. */
 export const CONFETTI_MS = 2600;
 
+/** How many pieces a burst throws unless it says otherwise: the podium's. */
+export const CONFETTI_PIECES = 70;
+
 export interface Piece {
 	/** Where it starts across, as a share of the width. */
 	readonly x: number;
@@ -20,7 +23,11 @@ export interface Piece {
 	readonly size: number;
 }
 
-export function confettiPieces(count = 70): readonly Piece[] {
+/**
+ * A burst's `count` pieces. Each piece comes from the seed in turn, so a bigger burst throws the
+ * podium's pieces and more.
+ */
+export function confettiPieces(count = CONFETTI_PIECES): readonly Piece[] {
 	const random = seeded(7);
 	return Array.from({ length: count }, (_, i) => ({
 		x: random(),
