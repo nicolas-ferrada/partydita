@@ -295,6 +295,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A whole average with its decimal, "3,0":** a whole number written with a decimal reads oddly, and the language's own format needs nothing new.
   - **Longer paces for a bigger table:** with twelve, a round lasts about five minutes, but the production client's lengths are what players know.
 
+## 2026-11-09 · How Trivia's port meets the production client [D]
+
+- **Decision:** Trivia plays as the production client's: its header with the question's category, the question read alone until its options open, the four options in their colors, the reveal, the podium, its texts and its sounds. Where it differs, or where the new client adds something:
+  - **The options' order** is the production client's own shuffle, for each player and each question, exactly, so that a player sees the same order in both clients, and "it's B!" said aloud helps no one. The letter and the color belong to the place on screen, whatever option lands there; the answer sent is the option's index in the server's order.
+  - **The player's pick** shows at once, then as the room holds it, as game-kit's shown choice does: one the room refused or didn't answer, or one another device answered first, shows the server's.
+  - **Who answered** counts as game-kit's who's done does: the people at the table who are here, the bots, and anyone who answered before stepping away, never the audience's seat. It never reads "3/2" and never waits on one who's away, where the production client counted every seat.
+  - **The height on a phone:** the game asks for it from the first question to the game's end, through the questions and their reveals, and lets go at the podium.
+  - **No end-of-round moment** at a question's reveal: the strip's joy for those who got it right carries it, and the reveal shows everything at once, as in the production client.
+  - **Reporting a question** is a list of its reasons that opens in place under its flag, as game-kit's dropdown opens its own, and closes on a pick, a second press or the next question, which sends nothing. Only those with a seat see the flag. The report goes without the step, since its question's index guards it in any phase; every other action carries the step.
+  - **Keys:** 1 to 4 and A to D, the numpad's too, pick the option at that place on screen, listened for on the page as game-kit's page keys are: never over a layer, in a field or with Ctrl, Cmd or Alt, and never taking the focus. No arrows, as in the production client.
+  - **Ties on the podium** go by more right answers, as the production client orders them, and still share their place.
+  - **Its words:** points are "pts", as the production client words them, and "Too few players left" is game-kit's, with no number. The refusals every game says alike are game-kit's, and Trivia says its own, two of them new in the production client's voice: "Wait for the options to open." for an answer before they open, as a clock a little behind the server's can send, and "You're watching this question." for one who watches. Any other says something went wrong, with its code, as the production client does.
+  - **Nothing a player picks is ever logged.**
+- **Why:** the games play as they do in the production client (2026-11-08). On a phone, the question with its four options and who answered doesn't fit under the strip. A moment at every reveal would cover most of it and hold its ranking back, five to twenty times a game. The production client's report was a layer that outlived the reveal, covering the next question and taking its first tap, and it was offered to those without a seat, who were refused.
+- **Rejected alternatives:**
+  - **A moment at each reveal, on the question's fastest, or only at the last one's:** most of each reveal covered, or one reveal unlike the others.
+  - **The height only while a question is open:** the strip would shrink and grow back every few seconds.
+  - **The report as a layer over the screen,** as the production client's: it needs Back, and outlives the reveal.
+  - **Who answered out of every seat,** as the production client counts it: it waits on those who are away, and on an audience's seat nobody voted for.
+  - **The arrows among the keys,** as Dilemma's: the production client has none for Trivia, and four options in a column leave left and right nothing to do.
+
 ## 2026-11-09 · How Dilemma's port meets the production client [D]
 
 - **Decision:** Dilemma plays as the production client's: its names, its question over the options, its two halves, its texts, its lobby and its flow from the pick to the reveal and the podium. Where it differs, or where the new client had to say how:
