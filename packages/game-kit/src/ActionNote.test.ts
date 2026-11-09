@@ -10,9 +10,16 @@ import type { AskNote } from './asks';
 const kit = translator('en');
 
 /** The note's HTML, without the markers Svelte leaves for hydration nor its scoped classes. */
-function draw(note: AskNote<string, string> | undefined, step = 7): string {
+function draw(note: AskNote<string, string> | undefined, step = 7, centered = false): string {
 	return render(ActionNote<string>, {
-		props: { kit, note, step, say: (text: string) => `The game says ${text}.`, onretry() {} },
+		props: {
+			kit,
+			note,
+			step,
+			say: (text: string) => `The game says ${text}.`,
+			onretry() {},
+			centered,
+		},
 	})
 		.body.replace(/<!--.*?-->/g, '')
 		.replace(/ class="svelte-\w+"/g, '');
@@ -29,6 +36,12 @@ describe('ActionNote', () => {
 		const html = draw({ kind: 'unanswered', ask: 'vote', step: 7 });
 		expect(html).toContain(`<p>${kit('kit.unanswered')}</p>`);
 		expect(html).toMatch(new RegExp(`<button[^>]*>\\s*${kit('kit.retry')}\\s*</button>`));
+	});
+
+	it('stands in the middle of its line where the game centers its lines', () => {
+		const note = { kind: 'refused', ask: 'vote', text: 'self_vote', step: 7 } as const;
+		expect(draw(note, 7, true)).toMatch(/class="note said centered[\s"]/);
+		expect(draw(note)).not.toContain('centered');
 	});
 
 	it('says nothing of a step that’s over, nor while there’s nothing to say', () => {

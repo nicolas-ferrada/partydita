@@ -46,6 +46,8 @@ export interface SeatLayout {
 	readonly seat: number;
 	/** The avatars are smaller. */
 	readonly small: boolean;
+	/** Between two seats, in CSS pixels, which the row sets: none where arrows stand between them. */
+	readonly gap: number;
 	/** From one seat's start to the next's, in CSS pixels. */
 	readonly step: number;
 }
@@ -53,9 +55,9 @@ export interface SeatLayout {
 /** How `count` seats sit in a row `width` wide, or as wide as they like where it's unknown. */
 export function seatLayout(count: number, width: number | undefined): SeatLayout {
 	const narrow = width !== undefined && count * SEAT + (count - 1) * ARROW > width;
-	if (!narrow) return { narrow, seat: SEAT, small: false, step: SEAT + ARROW };
+	if (!narrow) return { narrow, seat: SEAT, small: false, gap: 0, step: SEAT + ARROW };
 	const seat = Math.min(SEAT, Math.max(NARROW_SEAT, (width - (count - 1) * NARROW_GAP) / count));
-	return { narrow, seat, small: seat < SMALL_UNDER, step: seat + NARROW_GAP };
+	return { narrow, seat, small: seat < SMALL_UNDER, gap: NARROW_GAP, step: seat + NARROW_GAP };
 }
 
 /**
