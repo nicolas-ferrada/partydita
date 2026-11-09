@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BackClaim } from './context';
 import { leaveOnBack } from './leaveOnBack';
 
 // No DOM here: the page's elements are these, which the attachment tells as the browser's.
@@ -54,7 +55,7 @@ function fakeFields() {
 /** The game's Back, as `Play.claimBack` takes it: the last claim's, until it's given up. */
 function fakeBack() {
 	const claims: (() => void)[] = [];
-	const claimBack = vi.fn((onBack: () => void) => {
+	const claimBack = vi.fn((onBack: () => void, _claim?: BackClaim) => {
 		claims.push(onBack);
 		return () => {
 			const at = claims.lastIndexOf(onBack);
@@ -74,6 +75,14 @@ describe('leaveOnBack', () => {
 		expect(back.claimed()).toBe(1);
 		back.back();
 		expect(fields.blur).toHaveBeenCalledOnce();
+	});
+
+	it('claims Back as a field’s, which covers nothing, rather than as a layer’s', () => {
+		const fields = fakeFields();
+		const back = fakeBack();
+		leaveOnBack(back.claimBack)(fields.node);
+		fields.focus(fields.first);
+		expect(back.claimBack).toHaveBeenCalledWith(expect.any(Function), 'field');
 	});
 
 	it('gives Back up once the focus leaves its fields, so the next Back goes on as usual', () => {
