@@ -1,6 +1,6 @@
 // The spin drawn to HTML, in English and Spanish, as the server's clock finds it: turning, landed,
 // with less motion, in the last round, after a skip, and landing on a game this version doesn't have.
-import type { GameSound, OtherGames } from '@partydita/game-kit';
+import type { OtherGames, Sounds } from '@partydita/game-kit';
 import type { ShufflePhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -21,7 +21,7 @@ const TURNING = 600;
 /** After the landing. */
 const LANDED = SPIN_MS + 100;
 
-const silent: GameSound = { load() {}, play() {} };
+const silent: Sounds = { play() {} };
 
 /** The spin's HTML, the server's clock `elapsed` ms after the view's spin. */
 function draw({
@@ -43,7 +43,7 @@ function draw({
 			games: games ?? gamesOf(language),
 			view,
 			clock: { now: () => view.spinAt + elapsed },
-			sound: silent,
+			sounds: silent,
 			preload() {},
 			...(still === undefined ? {} : { still }),
 		},

@@ -22,9 +22,6 @@ const FLIP_AT: readonly number[] = FLIP_PAUSES_MS.map((_, at) =>
 /** How long the wheel turns, from the spin to its landing, in milliseconds. */
 export const SPIN_MS = FLIP_AT[FLIPS - 1] ?? 0;
 
-/** The effects the spin plays. */
-export const SPIN_SOUNDS = ['pop', 'reveal'] as const satisfies readonly SoundEffect[];
-
 /** A spin's wheel. */
 export interface Wheel {
 	/** The ids of the games it turns through, in the wheel's order. */

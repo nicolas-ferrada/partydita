@@ -10,11 +10,10 @@
 		lessMotion,
 		Panel,
 		Pop,
-		soundsOf,
-		type GameSound,
 		type GameTranslate,
 		type OtherGames,
 		type ServerClock,
+		type Sounds,
 	} from '@partydita/game-kit';
 	import type { ShufflePhaseViews } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -27,7 +26,6 @@
 		flipSound,
 		landedAt,
 		shownAt,
-		SPIN_SOUNDS,
 		turnWheel,
 		wheelOf,
 	} from '../wheel';
@@ -37,7 +35,7 @@
 		games,
 		view,
 		clock,
-		sound,
+		sounds,
 		preload,
 		still,
 	}: {
@@ -46,7 +44,8 @@
 		games: OtherGames;
 		view: ShufflePhaseViews['spin'];
 		clock: ServerClock;
-		sound: GameSound;
+		/** The game's sounds. */
+		sounds: Sounds;
 		/** Fetches the game the room names by an id ahead, for its round. */
 		preload: (id: string) => void;
 		/** The player asks for less motion: as the browser says, unless told. */
@@ -68,10 +67,6 @@
 	const { wheel } = shows;
 	// It turns on this screen only where it shows before its landing.
 	const turns = !landedAt(shows.from);
-	const sounds = soundsOf(
-		untrack(() => sound),
-		SPIN_SOUNDS,
-	);
 
 	let flips = $state(shows.from);
 	const landed = $derived(landedAt(flips));

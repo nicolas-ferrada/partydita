@@ -266,7 +266,7 @@
 					{games}
 					view={game.view}
 					clock={given.clock}
-					sound={given.sound}
+					{sounds}
 					preload={(id) => given.rounds.preload(id)}
 				/>
 			{:else if game.phase === 'standings'}
