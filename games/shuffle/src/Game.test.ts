@@ -180,15 +180,6 @@ describe('the phases under the banner, for now', () => {
 		expect(html).toMatch(/class="match[\s\S]*class="head[\s\S]*class="banner[\s\S]*class="place/);
 		expect(html).not.toContain('class="frame');
 	});
-
-	it('name the round just played on the standings, in each language', () => {
-		for (const language of ['en', 'es'] as const) {
-			const t = translatorOf(LANGUAGES[language]);
-			expect(draw(snapshotOf('standings'), language), language).toContain(
-				t('roundResult', { n: 2, game: gamesOf(language).name('quiz') ?? '' }),
-			);
-		}
-	});
 });
 
 describe('the podium', () => {

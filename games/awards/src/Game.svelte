@@ -6,9 +6,10 @@
 	// show here and goes on anyway; and under it, to the host who's seated, "Next", the same button
 	// from the title card through the last award, so that the focus stays on it, waiting through each
 	// award's drumroll. While the room opens again, a banner says so and nothing goes out. A refusal
-	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. For now,
-	// an award and the night's table open on their own words alone, as the production client's: the
-	// award's place among them, and the table's title; the rest of each comes with its own screen.
+	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
+	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
+	// does at once. For now, the night's table opens on its title alone, as the production client's:
+	// the rest of it comes with its own screen.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -25,7 +26,10 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { askAwards, type AskKind } from './asks';
+	import { drumrollOf } from './drumroll';
+	import { ceremonyNames } from './names';
 	import { nextAction, nextOf } from './next';
+	import Award from './phases/Award.svelte';
 	import Intro from './phases/Intro.svelte';
 	import type { Play } from './play';
 	import { sayRefusal } from './refusals';
@@ -44,7 +48,18 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 
-	const play: Play = { t, kit, clock: given.clock };
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		seatOf: (id) => screen.seats.get(id),
+		games: given.games,
+		...ceremonyNames(
+			kit,
+			() => screen,
+			() => game?.view.names ?? {},
+		),
+	};
 
 	const send = (kind: AskKind, action: Action<string>): void => {
 		if (!screen.live) return;
@@ -53,23 +68,26 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
-	// The server's clock, read with each snapshot, and again as the award on screen reveals its
-	// winners rather than at a countdown's next read, so that "Next" stops waiting then.
+	// The server's clock, read with each snapshot, and again at each of the award on screen's drum
+	// beats and as it reveals its winners, rather than at a countdown's next read, so that the card
+	// beats and reveals, and "Next" stops waiting, on time and together.
 	let reads = $state(0);
 	const now = $derived.by(() => {
 		void reads;
 		void game;
 		return given.clock.now();
 	});
+	const roll = $derived(game?.phase === 'award' ? drumrollOf(game.view, now) : null);
+	const upcoming = $derived(roll?.next ?? null);
 	const timers: Timers = {
 		setTimeout: (run, ms) => window.setTimeout(run, ms),
 		clearTimeout: (id) => window.clearTimeout(id),
 	};
 	$effect(() => {
-		if (game?.phase !== 'award') return;
+		if (upcoming === null) return;
 		return readAt(
 			given.clock,
-			game.view.revealAt,
+			upcoming,
 			() => {
 				reads += 1;
 			},
@@ -147,7 +165,9 @@
 		{:else if game.phase === 'intro'}
 			<Intro view={game.view} {play} />
 		{:else if game.phase === 'award'}
-			<p class="muted">{t('awardOf', { n: game.view.index + 1, total: game.view.total })}</p>
+			{#if roll !== null}
+				<Award view={game.view} {play} {roll} />
+			{/if}
 		{:else}
 			<h3 class="table">{t('tableTitle')}</h3>
 		{/if}
