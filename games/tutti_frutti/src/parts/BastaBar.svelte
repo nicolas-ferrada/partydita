@@ -39,13 +39,15 @@
 </script>
 
 <div class="bar">
-	{@render note()}
-	<div class="row">
-		<span class="count">{play.t('writing.filled', { filled, total })}</span>
-		<div class="go">
-			<GameButton yellow disabled={disabled || say.kind !== 'ready'} onclick={onbasta}>
-				{label}
-			</GameButton>
+	<div class="column">
+		{@render note()}
+		<div class="row">
+			<span class="count">{play.t('writing.filled', { filled, total })}</span>
+			<div class="go">
+				<GameButton yellow disabled={disabled || say.kind !== 'ready'} onclick={onbasta}>
+					{label}
+				</GameButton>
+			</div>
 		</div>
 	</div>
 </div>
@@ -56,6 +58,12 @@
 		padding: 0 16px 12px;
 		margin-bottom: var(--keyboard, 0px);
 		background: rgb(0 0 0 / 18%);
+	}
+
+	/* No wider than the production client's column, centered in a wider one. */
+	.column {
+		max-width: var(--kit-piece);
+		margin-inline: auto;
 	}
 
 	.row {

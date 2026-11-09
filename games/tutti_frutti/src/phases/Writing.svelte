@@ -207,6 +207,14 @@
 		text-align: center;
 	}
 
+	/* No wider than the production client's column, centered in a wider one. */
+	.closing,
+	.sheet {
+		box-sizing: border-box;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
+	}
+
 	.closing {
 		padding-bottom: 8px;
 	}
@@ -215,7 +223,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
-		margin: 0;
+		margin-block: 0;
 		padding: 4px 0 0;
 		list-style: none;
 	}
