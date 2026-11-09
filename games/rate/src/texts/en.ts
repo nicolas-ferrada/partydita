@@ -22,6 +22,28 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you play from the next round.',
 
+	// The writing: the player's secret number, what to write, the field and Send, their but as the
+	// room keeps it, an idea to take, and how many wrote theirs.
+	'writing.number': 'Your number',
+	'writing.help':
+		'Write the but that brings the 10 down to your number. If the table guesses it, you score too.',
+	'writing.hint': 'the flaw that leaves them at your number…',
+	'writing.send': 'Send',
+	'writing.change': 'Change',
+	'writing.yours': 'Your but: “{text}”',
+	'writing.ideas': 'Out of ideas? Tap one:',
+	'writing.anotherIdea': 'Another idea ({count} left)',
+	'writing.anotherIdeaOne': 'Another idea (1 left)',
+	'writing.noMoreIdeas': 'No more ideas',
+	'writing.progress': '{ready} of {total} have written',
+	// The first time the player writes, over the field: what to write for their number, an example,
+	// and what a guess's lowest number, its middle and its highest mean.
+	'tip.write': 'Write a “but” that brings them down to {number}.',
+	'tip.example': 'For a 9: “…but claps when the plane lands”',
+	'tip.lowest': 'deal-breaker',
+	'tip.middle': 'I’d think twice',
+	'tip.highest': 'barely matters',
+
 	// Which of the round's buts is on screen, in the rating and its reveal.
 	butOf: 'But {n} of {total}',
 	// The rating: the guess's points, the author's own but and how many guessed.
