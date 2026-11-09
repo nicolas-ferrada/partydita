@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from '../avatars/avatars';
 import { createCrowd } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
+import { PLAYER_GAIT } from '../avatars/gait';
 import { groundDirection } from '../input/ground';
 import { BOUNDS, createPlazaGrid, groundHeight } from '../nav/walkable';
 import { createRandom } from '../random';
@@ -14,7 +15,7 @@ const DT = 1 / 60;
 const PHONE = 390 / 844;
 const PC = 1440 / 900;
 /** The player's pace, in metres per second, and how tall an avatar stands, in metres. */
-const PACE = 2.6;
+const PACE = PLAYER_GAIT.speed;
 const AVATAR = 0.93;
 
 describe('createFollowCamera', () => {
@@ -151,10 +152,57 @@ describe('createFollowCamera', () => {
 				}
 			}
 			// It never moves faster than the player walks: no jump, starting, stopping or turning.
-			expect(largestMove).toBeLessThanOrEqual(PACE * DT * 1.01);
+			expect(largestMove).toBeLessThanOrEqual(PACE * DT + 1e-9);
 			// And the tour took the player to the plaza's far corners.
 			expect(player.x).toBeCloseTo(BOUNDS.x1 - 0.3, 1);
 			expect(player.z).toBeCloseTo(BOUNDS.z1 - 0.3, 1);
+		});
+
+		it(`never outruns the player walking into the plaza's corners on ${name}, from any way in`, () => {
+			// Into each corner of the walkable ground, as far as a player stands there, straight from
+			// 8 m away at every 5° that starts on the ground. Nothing on the way turns them, so this
+			// holds wherever the corners' props stand.
+			const corners = [
+				[BOUNDS.x0 + 0.2, BOUNDS.z0 + 0.2],
+				[BOUNDS.x1 - 0.2, BOUNDS.z0 + 0.2],
+				[BOUNDS.x0 + 0.2, BOUNDS.z1 - 0.2],
+				[BOUNDS.x1 - 0.2, BOUNDS.z1 - 0.2],
+			] as const;
+			let walks = 0;
+			for (const [cx, cz] of corners) {
+				for (let degrees = 0; degrees < 360; degrees += 5) {
+					const angle = (degrees * Math.PI) / 180;
+					const way = { x: Math.cos(angle), z: Math.sin(angle) };
+					const start = { x: cx - way.x * 8, z: cz - way.z * 8 };
+					const onGround =
+						start.x >= BOUNDS.x0 &&
+						start.x <= BOUNDS.x1 &&
+						start.z >= BOUNDS.z0 &&
+						start.z <= BOUNDS.z1;
+					if (!onGround) continue;
+					walks++;
+					const follow = createFollowCamera();
+					let player = start;
+					let last = follow.update(DT, player, aspect, cover).target;
+					const frames = Math.round(8 / (PACE * DT));
+					// Walking in, then standing in the corner for two seconds.
+					for (let frame = 0; frame < frames + 2 / DT; frame++) {
+						const step = Math.min(frame + 1, frames) * PACE * DT;
+						player = { x: start.x + way.x * step, z: start.z + way.z * step };
+						const shot = follow.update(DT, player, aspect, cover);
+						const where = `into ${cx}, ${cz} at ${degrees}°, ${player.x.toFixed(2)}, ${player.z.toFixed(2)}`;
+						const moved = Math.hypot(shot.target.x - last.x, shot.target.z - last.z);
+						expect(moved, where).toBeLessThanOrEqual(PACE * DT + 1e-9);
+						last = shot.target;
+					}
+					// Standing, it comes to rest where it should look.
+					const goal = followShot(player, aspect, cover).target;
+					expect(last.x).toBeCloseTo(goal.x, 2);
+					expect(last.z).toBeCloseTo(goal.z, 2);
+				}
+			}
+			// Every corner, from a quarter turn of ways in.
+			expect(walks).toBe(4 * 19);
 		});
 	}
 });

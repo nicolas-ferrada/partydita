@@ -198,7 +198,7 @@
 
 	// How long the views take to move, and how, which the styles below read, from their one source,
 	// which the end-of-round moment counts on too.
-	document.body.style.setProperty('--move-time', `${MOVE_MS}ms`);
+	document.body.style.setProperty('--move-length', `${MOVE_MS}ms`);
 	document.body.style.setProperty('--move-ease', MOVE_EASE);
 	// The plaza's ink and its tables' wood, which the table's rim is drawn in.
 	document.body.style.setProperty('--plaza-ink', INK);
@@ -888,8 +888,10 @@
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
-		   long as the plaza's camera takes to move. Its length, --move-time, and its easing,
-		   --move-ease, are set from the script. */
+		   long as the plaza's camera takes to move. Its length, --move-length, and its easing,
+		   --move-ease, are set from the script. --move-time is how long it takes now: none with less
+		   motion (below). */
+		--move-time: var(--move-length);
 		--move: var(--move-time) var(--move-ease);
 		/* The slim band the strip along the top shrinks to while a game needs the screen's height: as
 		   tall as the game's screen's buttons stacked two to a side, which take --band-side on each
@@ -908,6 +910,15 @@
 	@supports (height: 1dvh) {
 		:global(body) {
 			--strip: 30dvh;
+		}
+	}
+
+	/* With less motion, nothing slides: the views change at once, and what waits for their move's end
+	   doesn't wait. The plaza's camera cuts to its new view as they do, so the two change in the
+	   same frame. */
+	@media (prefers-reduced-motion: reduce) {
+		:global(body) {
+			--move-time: 0s;
 		}
 	}
 
