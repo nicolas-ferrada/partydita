@@ -26,6 +26,11 @@ export const en = {
 
 	// Each phase's own words: the game the wheel picked, a round's result, and the match's end.
 	upNext: 'Up next…',
+	// The spin's: the line for a game this version doesn't have, as it has none of its own, the last
+	// round's warning, and the game the host just skipped, which this spin replaces.
+	letsPlay: 'Let’s play!',
+	lastRound: 'Last round: double points!',
+	skipped: '{game} was skipped',
 	roundResult: 'Round {n}: {game}',
 	'phase.game_over': 'Shuffle over!',
 

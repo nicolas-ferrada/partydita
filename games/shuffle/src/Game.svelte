@@ -202,6 +202,7 @@
 			{kit}
 			live={screen.live}
 			enter={game ? enterOf(game) : ''}
+			fill={game?.phase === 'spin'}
 			covered={layer !== null}
 			{layers}
 		>
@@ -256,7 +257,14 @@
 			{#if game === null}
 				<p class="unknown">{t('unknown')}</p>
 			{:else if game.phase === 'spin'}
-				<Spin {t} next={nameOf(game.view.next)} />
+				<Spin
+					{t}
+					{games}
+					view={game.view}
+					clock={given.clock}
+					sound={given.sound}
+					preload={(id) => given.rounds.preload(id)}
+				/>
 			{:else if game.phase === 'standings'}
 				<Standings
 					title={t('roundResult', {

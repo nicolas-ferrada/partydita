@@ -20,6 +20,9 @@ export const es: GameTranslation<typeof en> = {
 	skipAsk: '¿Saltar {game}? La ronda no cuenta y sale otro juego.',
 
 	upNext: 'Se viene…',
+	letsPlay: '¡A jugar!',
+	lastRound: '¡Última ronda: vale doble!',
+	skipped: 'Se saltó {game}',
 	roundResult: 'Ronda {n}: {game}',
 	'phase.game_over': '¡Fin del Zapping!',
 
