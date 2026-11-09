@@ -431,7 +431,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A start line hidden by the round as well:** two sources for one rule, when the round's snapshot already says the game didn't start on its own.
   - **An empty title kept in a round:** an empty heading a screen reader may announce, and a row with nothing in it over 21's points.
   - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
-- **What it costs:** the entry grows by the seven lines in two languages.
+- **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
 ## Open
 
