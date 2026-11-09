@@ -1,7 +1,8 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. It's the fourth question of ten, on geography: read alone until `OPENS_AT`, then open
-// until `CLOSES_AT`; Ana and Beto answered it.
+// until `CLOSES_AT`; Ana and Beto answered it. And what the game's root hands a part drawn on its
+// own.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -11,6 +12,8 @@ import {
 	type KitTranslate,
 } from '@partydita/game-kit';
 import type { QuizPhase } from '@partydita/protocol';
+import type { Play } from './play';
+import type { Reporting } from './report';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -84,7 +87,7 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in QuizPhase]: object };
 
-const seat = (id: string, name: string): GameSeat => ({
+export const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,
 	avatar: null,
@@ -111,6 +114,7 @@ export function snapshotOf(
 		step = 7,
 		deadline = DEADLINE,
 		seats = SEATS,
+		own = null,
 	}: {
 		view?: unknown;
 		you?: string;
@@ -120,6 +124,8 @@ export function snapshotOf(
 		step?: number;
 		deadline?: number | null;
 		seats?: readonly GameSeat[];
+		/** The player's own private view, as the server sends it. */
+		own?: unknown;
 	} = {},
 ): GameSnapshot {
 	return {
@@ -127,7 +133,7 @@ export function snapshotOf(
 		deadline,
 		step,
 		view,
-		private: null,
+		private: own,
 		seats,
 		you,
 		host,
@@ -153,6 +159,35 @@ export function translatorOf(
  */
 export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
+/** What the game's root hands a part drawn on its own: Beto's, in `t`'s language. */
+export function playOf(t: GameTranslate<typeof en>): Play {
+	const nameOf = (id: string): string => SEATS.find((seat) => seat.id === id)?.name ?? id;
+	return {
+		t,
+		kit,
+		clock: { now: () => OPENS_AT + 5_000 },
+		you: BETO,
+		seatOf: (id) => SEATS.find((seat) => seat.id === id),
+		nameOf,
+		labelOf: nameOf,
+		send() {},
+		claimBack: () => () => {},
+	};
+}
+
+/** A screen's reports with nothing open, sent or thanked, but what `change` says. */
+export function reportingOf(change: Partial<Reporting> = {}): Reporting {
+	return {
+		open: null,
+		taken: [],
+		busy: false,
+		press() {},
+		close() {},
+		pick() {},
+		...change,
+	};
+}
 
 /**
  * A context with the room fixed at `room` and the server's clock at `now`, whose actions are

@@ -5,12 +5,16 @@
 	// what the numbers mean, which stays while they write and fades once their but is in; the field,
 	// which holds a but's longest length, and Send, or Enter, which turns Change once their but is in,
 	// with it under them as the room keeps it; an idea to take, which goes into the field as if typed,
-	// and "Another idea", dimmed while it's asked for; and how many have written. What the field holds
-	// goes as `but.ts` says. A refused but gives the field the focus back, its words selected where
-	// they're still the ones sent, but not the one that went by itself as the time ran out. B or
+	// and "Another idea", dimmed while it's asked for; how many have written; and what the room said.
+	// While the phone's keyboard is open, the field and Send sit right above it with the player's
+	// number beside them, which they need while they type, and what the room said under them; where
+	// the screen is cramped, the round's line too, over them, as what they answer. What the field
+	// holds goes as `but.ts` says. A refused but gives the field the focus back, its words selected
+	// where they're still the ones sent, but not the one that went by itself as the time ran out. B or
 	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
 	// round, is told they play from the next round.
 	import {
+		followKeyboard,
 		GameButton,
 		Icon,
 		ICONS,
@@ -29,7 +33,7 @@
 		rateWriteBut,
 		type RatePhaseViews,
 	} from '@partydita/protocol';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { AskKind } from '../asks';
 	import { createBut } from '../but';
@@ -45,6 +49,7 @@
 		play,
 		sending,
 		said,
+		note,
 	}: {
 		view: RatePhaseViews['writing'];
 		screen: Screen;
@@ -53,6 +58,8 @@
 		sending: boolean;
 		/** What the room said of the player's last ask. */
 		said: AskNote<AskKind, Refusal> | undefined;
+		/** What the room said, drawn where it shows. */
+		note: Snippet;
 	} = $props();
 
 	const id = $props.id();
@@ -138,6 +145,7 @@
 		<div class="watching">
 			<Panel><p>{play.t('watching')}</p></Panel>
 		</div>
+		{@render note()}
 	{:else if writes === true && screen.number !== null}
 		<div class="number">
 			<span>{play.t('writing.number')}</span>
@@ -151,52 +159,70 @@
 			take={() => takeTip(play.memory, 'write')}
 			extra={scale}
 		/>
-		<div class="field" {@attach leaveOnBack(play.claimBack)}>
-			<TextField
-				id="{id}-but"
-				value={text}
-				bind:input
-				max={RATE_BUT.max}
-				hint={play.t('writing.hint')}
-				capitalize="none"
-				enterkey="done"
-				oninput={(typed) => but.type(typed)}
-				onenter={send}
-			/>
-		</div>
-		<div class="send">
-			<GameButton disabled={!screen.live || sending || !news} onclick={send}>
-				{play.t(done ? 'writing.change' : 'writing.send')}
-			</GameButton>
-		</div>
-		{#if done && yours !== null}
-			<p class="yours">{play.t('writing.yours', { text: yours })}</p>
-		{/if}
-		{#if own?.idea}
-			{@const idea = own.idea}
-			<p class="ideas">{play.t('writing.ideas')}</p>
-			<button type="button" class="idea" onclick={() => but.type(idea)}>
-				<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
-				<span>{idea}</span>
-			</button>
-			<div class="another">
-				<GameButton
-					text
-					narrow
-					disabled={!screen.live || asking || own.ideasLeft === 0}
-					onclick={() => but.idea()}
-				>
-					{#if own.ideasLeft === 0}
-						{play.t('writing.noMoreIdeas')}
-					{:else if own.ideasLeft === 1}
-						{play.t('writing.anotherIdeaOne')}
-					{:else}
-						{play.t('writing.anotherIdea', { count: own.ideasLeft })}
-					{/if}
-				</GameButton>
+		<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,
+		     and the keyboard stays open. -->
+		<div class="entry" {@attach followKeyboard}>
+			<!-- The round's line again, for where the screen is too cramped to show the card, which
+			     reads it to a screen reader. -->
+			<p class="answers" aria-hidden="true">{view.prompt}</p>
+			<div class="row">
+				<!-- The number again, for over the keyboard, where the box above is out of sight; the
+				     box reads it to a screen reader. -->
+				<span class="mine" aria-hidden="true">
+					<span>{play.t('writing.number')}</span>
+					<strong>{screen.number}</strong>
+				</span>
+				<div class="field" {@attach leaveOnBack(play.claimBack)}>
+					<TextField
+						id="{id}-but"
+						value={text}
+						bind:input
+						max={RATE_BUT.max}
+						hint={play.t('writing.hint')}
+						capitalize="none"
+						enterkey="done"
+						oninput={(typed) => but.type(typed)}
+						onenter={send}
+					/>
+				</div>
+				<div class="send">
+					<GameButton disabled={!screen.live || sending || !news} onclick={send}>
+						{play.t(done ? 'writing.change' : 'writing.send')}
+					</GameButton>
+				</div>
 			</div>
-		{/if}
-		<p class="progress">{play.t('writing.progress', progress)}</p>
+			{#if done && yours !== null}
+				<p class="yours">{play.t('writing.yours', { text: yours })}</p>
+			{/if}
+			{#if own?.idea}
+				{@const idea = own.idea}
+				<p class="ideas">{play.t('writing.ideas')}</p>
+				<button type="button" class="idea" onclick={() => but.type(idea)}>
+					<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
+					<span>{idea}</span>
+				</button>
+				<div class="another">
+					<GameButton
+						text
+						narrow
+						disabled={!screen.live || asking || own.ideasLeft === 0}
+						onclick={() => but.idea()}
+					>
+						{#if own.ideasLeft === 0}
+							{play.t('writing.noMoreIdeas')}
+						{:else if own.ideasLeft === 1}
+							{play.t('writing.anotherIdeaOne')}
+						{:else}
+							{play.t('writing.anotherIdea', { count: own.ideasLeft })}
+						{/if}
+					</GameButton>
+				</div>
+			{/if}
+			<p class="progress">{play.t('writing.progress', progress)}</p>
+			{@render note()}
+		</div>
+	{:else}
+		{@render note()}
 	{/if}
 </div>
 
@@ -285,12 +311,115 @@
 		font-weight: 600;
 	}
 
-	.field {
+	.entry {
+		display: flex;
+		flex-direction: column;
 		margin-top: 12px;
+		/* Scrolled into view with the room it needs above the keyboard. */
+		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
 	}
 
-	.send {
-		margin-top: 8px;
+	/* The field over Send. */
+	.row {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.answers,
+	.mine {
+		display: none;
+	}
+
+	/* With the phone's keyboard open over the page's foot, they sit right above it, as wide as the
+	   screen, whatever the phase shows behind them, with what the room said under them. */
+	.entry:global([data-keyboard]) {
+		position: fixed;
+		z-index: 1;
+		right: 0;
+		bottom: var(--keyboard);
+		left: 0;
+		margin: 0;
+		padding: 6px 12px;
+		border-radius: 16px 16px 0 0;
+		background: var(--kit-bottom);
+		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+	}
+
+	/* Over the keyboard, or cramped where the page itself shrinks, only what the player types needs
+	   stays, so that it fits what's left and scrolls into it whole. */
+	.entry:global([data-keyboard]) .yours,
+	.entry:global([data-keyboard]) .ideas,
+	.entry:global([data-keyboard]) .idea,
+	.entry:global([data-keyboard]) .another,
+	.entry:global([data-keyboard]) .progress,
+	.entry:global([data-cramped]) .yours,
+	.entry:global([data-cramped]) .ideas,
+	.entry:global([data-cramped]) .idea,
+	.entry:global([data-cramped]) .another,
+	.entry:global([data-cramped]) .progress {
+		display: none;
+	}
+
+	/* Over the keyboard, or cramped, one line: the player's number, the field and Send. */
+	.entry:global([data-keyboard]) .row,
+	.entry:global([data-cramped]) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.entry:global([data-keyboard]) .mine,
+	.entry:global([data-cramped]) .mine {
+		display: flex;
+	}
+
+	.entry:global([data-keyboard]) .field,
+	.entry:global([data-cramped]) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.entry:global([data-keyboard]) .send,
+	.entry:global([data-cramped]) .send {
+		flex: none;
+	}
+
+	/* Cramped, as on a phone turned sideways, with the strip and the header out of the way and the
+	   card out of sight, what the field answers shows over the line. */
+	.entry:global([data-cramped]) .answers {
+		display: block;
+	}
+
+	.answers {
+		margin-bottom: 4px;
+		font-size: 16px;
+		font-weight: 800;
+		line-height: 1.25;
+		overflow-wrap: anywhere;
+	}
+
+	/* The yellow box's number, as tall as the field beside it. */
+	.mine {
+		box-sizing: border-box;
+		flex: none;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		height: 56px;
+		padding: 0 8px;
+		border-radius: 14px;
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+
+	.mine strong {
+		font-size: 26px;
+		font-weight: 900;
+		line-height: 1.1;
 	}
 
 	.yours {

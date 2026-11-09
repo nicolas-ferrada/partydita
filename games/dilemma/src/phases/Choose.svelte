@@ -1,34 +1,82 @@
 <script lang="ts">
 	// The pick, as the production client lays it out in the place it fills: the question, unless the
-	// place is tight; to one who watches, first, that they play from the next dilemma, on a panel, or
-	// in a muted line where the place is tight; and the two options under them, taking the rest of the
-	// height.
-	import { Panel } from '@partydita/game-kit';
-	import type { DilemmaPhaseViews } from '@partydita/protocol';
+	// place is tight; to one who plays, how a match scores, then, once they picked, that they can
+	// change; to one who watches, first, that they play from the next dilemma, on a panel, or in a
+	// muted line where the place is tight; the two halves under them, taking the rest of the height;
+	// and who has picked, with their faces, never what.
+	// A press on a half picks it, as do the page's keys by its place (pick.ts) and a controller's A,
+	// and the side already the player's sends nothing. The pick shows at once, until the room says
+	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
+	// which brings it back after a reconnection too. The player changes it until the pick closes. One
+	// who watches can't press a half, and their halves fade. As a new dilemma comes, the half in the
+	// place of the one that last had the focus takes it.
+	import { DoneRow, Panel, type ChoiceTap } from '@partydita/game-kit';
+	import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
+	import type { AskNote } from '../asks';
+	import { halfLabel } from '../duel';
+	import type { HalfFocus } from '../halfFocus';
 	import type { DuelLayout } from '../layout';
 	import Duel from '../parts/Duel.svelte';
+	import Option from '../parts/Option.svelte';
 	import Question from '../parts/Question.svelte';
+	import { pickKeys, pickLook, pickOf, shownPick } from '../pick';
 	import type { Play } from '../play';
+	import type { Screen } from '../screen';
 
 	let {
 		view,
 		play,
-		watching,
+		screen,
 		layout,
+		said,
+		heard,
+		focus,
 	}: {
 		view: DilemmaPhaseViews['choose'];
 		play: Play;
-		/** The player has no seat this dilemma. */
-		watching: boolean;
+		screen: Screen;
 		layout: DuelLayout;
+		/** What the room said of the player's last action that didn't go through. */
+		said: AskNote | undefined;
+		/** The player's private view as it came, to tell a newer one. */
+		heard: unknown;
+		/** The half that had the focus, which the next dilemma's in its place takes. */
+		focus: HalfFocus;
 	} = $props();
+
+	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
+	let tapped = $state.raw<ChoiceTap<DilemmaSide> | null>(null);
+	const shown = $derived(
+		shownPick(tapped, { index: view.index, heard, said, server: screen.pick }),
+	);
+
+	const pick = (side: DilemmaSide): void => {
+		const action = pickOf(view, side, { shown, open: !screen.watching && screen.live });
+		if (action === null) return;
+		tapped = { choice: side, question: view.index, heard };
+		play.send('pick', action);
+	};
+
+	const yours = $derived(play.t('choose.yourPick'));
+	const labelOf = (side: DilemmaSide): string => {
+		const text = view.dilemma.options[side];
+		return shown === side && !screen.watching
+			? halfLabel(play.kit, side, text, yours)
+			: halfLabel(play.kit, side, text);
+	};
+
+	// Once the halves are drawn, the one in the focus's last place takes it.
+	const restore = (at: HTMLElement): void =>
+		focus.restore(at.ownerDocument, (side) =>
+			at.querySelector<HTMLElement>(`[data-half="${side}"]`),
+		);
 </script>
 
-<div class="phase">
+<div class="phase" {@attach pickKeys(pick, () => !screen.watching)} {@attach restore}>
 	{#if !layout.tight}
 		<Question text={play.t('question')} {layout} />
 	{/if}
-	{#if watching}
+	{#if screen.watching}
 		{#if layout.tight}
 			<p class="watching muted">{play.t('watching')}</p>
 		{:else}
@@ -36,12 +84,40 @@
 				<Panel><p class="said">{play.t('watching')}</p></Panel>
 			</div>
 		{/if}
+	{:else if !layout.tight}
+		<p class="hint muted">
+			{shown === null
+				? play.t('choose.score', { points: DILEMMA_POINTS.match })
+				: play.t('choose.change')}
+		</p>
 	{/if}
-	<Duel options={view.dilemma.options} sideBySide={layout.sideBySide} />
+	<Duel sideBySide={layout.sideBySide} or={play.t('or')}>
+		{#snippet half(side: DilemmaSide, compact: boolean)}
+			<Option
+				{side}
+				text={view.dilemma.options[side]}
+				look={pickLook(side, shown, screen.watching)}
+				{compact}
+				sideBySide={layout.sideBySide}
+				label={labelOf(side)}
+				{yours}
+				onpick={screen.watching ? undefined : () => pick(side)}
+				waiting={!screen.live}
+			/>
+		{/snippet}
+	</Duel>
+	<div class="picked">
+		<DoneRow
+			players={view.players}
+			done={view.picked}
+			seatOf={play.seatOf}
+			words={(count) => play.t('choose.picked', count)}
+		/>
+	</div>
 </div>
 
 <style>
-	/* The phase's whole height, which the options take what's left of. */
+	/* The phase's whole height, which the halves take what's left of. */
 	.phase {
 		display: flex;
 		flex: 1;
@@ -51,6 +127,16 @@
 
 	p {
 		margin: 0;
+	}
+
+	.muted {
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.hint {
+		flex: none;
+		margin-bottom: 10px;
+		text-align: center;
 	}
 
 	.watching {
@@ -63,8 +149,12 @@
 		font-weight: 700;
 	}
 
-	.muted {
+	p.watching {
 		margin-bottom: 4px;
-		color: rgb(255 255 255 / 70%);
+	}
+
+	.picked {
+		flex: none;
+		margin-top: 10px;
 	}
 </style>
