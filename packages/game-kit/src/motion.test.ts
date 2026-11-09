@@ -1,5 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import { COUNT_MS, countAt, easeOutCubic } from './motion';
+import { COUNT_MS, countAt, easeOutCubic, SHAKE_MS, shakeAt, shakeFrames } from './motion';
+
+describe('shakeAt', () => {
+	/** Where the shake is at each of many moments, from its start to its end. */
+	const path = Array.from({ length: 1201 }, (_, i) => shakeAt(i / 1200));
+
+	it('starts and ends in place, never more than 8 px away', () => {
+		expect(shakeAt(0)).toBe(0);
+		expect(shakeAt(1)).toBeCloseTo(0, 10);
+		for (const x of path) expect(Math.abs(x)).toBeLessThanOrEqual(8);
+	});
+
+	it('swings three times each way, first to the right, each swing smaller than the one before', () => {
+		// Each swing's farthest point, one side, then the other.
+		const swings: number[] = [];
+		let side = 0;
+		for (const x of path) {
+			const now = Math.sign(Math.round(x * 1e6));
+			if (now === 0) continue;
+			if (now !== side) swings.push(0);
+			side = now;
+			const last = swings.length - 1;
+			swings[last] = Math.max(swings[last] ?? 0, Math.abs(x));
+		}
+		expect(swings).toHaveLength(6);
+		expect(path.find((x) => Math.abs(x) > 1e-6)).toBeGreaterThan(0);
+		for (let i = 1; i < swings.length; i += 1) {
+			expect(swings[i]).toBeLessThan(swings[i - 1] ?? 0);
+		}
+	});
+});
+
+describe('shakeFrames', () => {
+	it('follows the shake from in place to in place, a frame or less apart', () => {
+		const frames = shakeFrames();
+		expect(frames[0]).toEqual({ transform: 'translateX(0px)' });
+		expect(frames.at(-1)).toEqual({ transform: 'translateX(0px)' });
+		expect(SHAKE_MS / (frames.length - 1)).toBeLessThanOrEqual(1000 / 60);
+		frames.forEach((frame, i) => {
+			const x = Number(/translateX\((.+)px\)/.exec(frame.transform)?.[1]);
+			expect(x).toBeCloseTo(shakeAt(i / (frames.length - 1)), 2);
+		});
+	});
+});
 
 describe('countAt', () => {
 	it('counts from one total to the next, fast at first, in whole numbers', () => {

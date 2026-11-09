@@ -1,9 +1,11 @@
 <script lang="ts">
 	// A game's header, as the production client's: the phase's title big, with the round beside it;
 	// under it a detail, as the round's category; and a row with the player's points at its start,
-	// and the phase's timer and the rules' "?" at its end.
+	// and the phase's timer and the rules' "?" at its end. A lead may stand before it all, beside
+	// both rows, as the round's letter.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
+	import { TICK_UNDER_SECONDS } from './sound';
 	import type { KitTranslate } from './texts';
 	import Timer from './Timer.svelte';
 
@@ -13,18 +15,27 @@
 		aside,
 		deadline,
 		clock,
+		urgentUnder = TICK_UNDER_SECONDS,
+		lead,
 		detail,
 		score,
 		help,
 	}: {
 		kit: KitTranslate;
-		/** The phase's title. */
-		title: string;
+		/**
+		 * The phase's title: its words, or what the game draws in their place, as whose turn it is,
+		 * with their portrait.
+		 */
+		title: string | Snippet;
 		/** Beside it, as the round. */
 		aside?: string;
 		/** When the phase closes, on the server's clock, or null. */
 		deadline: number | null;
 		clock: ServerClock;
+		/** Under how many seconds left the timer turns urgent, as the phase's ticking does. */
+		urgentUnder?: number;
+		/** Before the title and the rows under it, beside them all, as the round's letter. */
+		lead?: Snippet;
 		/** Under the title, as the round's category. */
 		detail?: Snippet;
 		/** At the start of the last row: the player's points. */
@@ -35,26 +46,47 @@
 </script>
 
 <div class="header">
-	<div class="top">
-		<h2 class="title">{title}</h2>
-		{#if aside}
-			<span class="aside">{aside}</span>
-		{/if}
-	</div>
-	{#if detail}
-		<div class="detail">{@render detail()}</div>
+	{#if lead}
+		<div class="lead">{@render lead()}</div>
 	{/if}
-	<div class="tools">
-		<div class="score">{@render score?.()}</div>
-		<Timer {kit} {deadline} {clock} />
-		{@render help?.()}
+	<div class="main">
+		<div class="top">
+			<h2 class="title">
+				{#if typeof title === 'string'}{title}{:else}{@render title()}{/if}
+			</h2>
+			{#if aside}
+				<span class="aside">{aside}</span>
+			{/if}
+		</div>
+		{#if detail}
+			<div class="detail">{@render detail()}</div>
+		{/if}
+		<div class="tools">
+			<div class="score">{@render score?.()}</div>
+			<Timer {kit} {deadline} {clock} {urgentUnder} />
+			{@render help?.()}
+		</div>
 	</div>
 </div>
 
 <style>
+	/* The lead, where there's one, stands in the middle of the rows' height, 12px from them. */
 	.header {
 		display: flex;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.lead {
+		display: flex;
+		flex: none;
+	}
+
+	.main {
+		display: flex;
+		flex: 1;
 		flex-direction: column;
+		min-width: 0;
 	}
 
 	.top {

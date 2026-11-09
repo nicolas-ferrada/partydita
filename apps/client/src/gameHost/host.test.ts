@@ -287,7 +287,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	let ends = 0;
 	let reduced = false;
 	const reported: unknown[] = [];
-	// What the page's sound is asked to fetch and play.
+	// What the page's sound is asked to fetch and play, each with its own gain where it has one.
 	const sounds: { readonly loaded: string[]; readonly played: string[] } = {
 		loaded: [],
 		played: [],
@@ -308,7 +308,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		reducedMotion: () => reduced,
 		sound: {
 			load: (urls) => void sounds.loaded.push(...urls),
-			play: (url) => void sounds.played.push(url),
+			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
 		},
 	});
 	const states: HostState[] = [];
@@ -608,10 +608,14 @@ describe('createGameHost: the end', () => {
 		const { context } = mountedOf({ game });
 		context.sound.load(['tick.mp3', 'flip.mp3']);
 		context.sound.play('flip.mp3');
-		expect(sounds).toEqual({ loaded: ['tick.mp3', 'flip.mp3'], played: ['flip.mp3'] });
+		context.sound.play('pop.mp3', 0.45);
+		expect(sounds).toEqual({
+			loaded: ['tick.mp3', 'flip.mp3'],
+			played: ['flip.mp3', 'pop.mp3 at 0.45'],
+		});
 		stay.in(roomWith({ game: null }));
 		context.sound.play('tick.mp3');
-		expect(sounds.played).toEqual(['flip.mp3']);
+		expect(sounds.played).toEqual(['flip.mp3', 'pop.mp3 at 0.45']);
 	});
 
 	it('unmounts the game when the stay ends, or the player leaves the room', async () => {

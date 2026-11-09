@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A phase's seconds left, on the server's clock: a clock and the number, as the production client's
-	// header shows them. Its last seconds turn yellow and beat once each. It only shows the time: the
-	// server closes the phase. Nothing without a deadline.
+	// header shows them. Its last seconds turn yellow and beat once each, from where the phase turns
+	// urgent. It only shows the time: the server closes the phase. Nothing without a deadline.
 	import type { ServerClock } from '@partydita/core';
 	import { secondsLeft } from './countdown';
 	import Icon from './Icon.svelte';
@@ -15,16 +15,19 @@
 		kit,
 		deadline,
 		clock,
+		urgentUnder = TICK_UNDER_SECONDS,
 	}: {
 		kit: KitTranslate;
 		/** When the phase closes, on the server's clock, or null. */
 		deadline: number | null;
 		clock: ServerClock;
+		/** Under how many seconds left it turns urgent, as the phase's ticking does. */
+		urgentUnder?: number;
 	} = $props();
 
 	const time = serverNow({ now: () => clock.now() });
 	const seconds = $derived(secondsLeft(deadline, time.now));
-	const urgent = $derived(seconds !== null && seconds < TICK_UNDER_SECONDS);
+	const urgent = $derived(seconds !== null && seconds < urgentUnder);
 </script>
 
 {#if seconds !== null}

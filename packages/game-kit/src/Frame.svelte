@@ -5,6 +5,7 @@
 	// changes. While the room opens again, a banner says so over it all. The game's line as it starts
 	// shows over the header for a few seconds, and a game's own layers, such as a question or a sheet,
 	// over everything, which takes no tap or focus meanwhile.
+	// A game's foot, as its keyboard or a bar, stays fixed under the phase, out of what scrolls.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -22,6 +23,7 @@
 		startLine = null,
 		covered = false,
 		header,
+		foot,
 		layers,
 		children,
 	}: {
@@ -35,6 +37,8 @@
 		/** A layer of the game's own shows over the screen, which takes nothing meanwhile. */
 		covered?: boolean;
 		header: Snippet;
+		/** Under the phase, fixed as it scrolls, as a keyboard or a bar. */
+		foot?: Snippet;
 		/** The game's own layers, over the screen. */
 		layers?: Snippet;
 		children: Snippet;
@@ -58,6 +62,9 @@
 						<Enter>{@render children()}</Enter>
 					{/key}
 				</div>
+				{#if foot}
+					<div class="foot">{@render foot()}</div>
+				{/if}
 			</div>
 			{#if startLine !== null}
 				<StartLine text={startLine} />
@@ -120,5 +127,10 @@
 		padding: 4px 16px 24px;
 		overflow-y: auto;
 		overscroll-behavior: contain;
+	}
+
+	/* As tall as what the game puts in it, with its own padding: the body gives up the height. */
+	.foot {
+		flex: none;
 	}
 </style>
