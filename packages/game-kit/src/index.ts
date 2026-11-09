@@ -6,8 +6,8 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
-// the host's end of the game, the game's end, who's ready, its end-of-round moments, the word
-// categories, and what its screen reads of the room.
+// the host's end of the game, the game's end, who's ready, the player's choice as the screen shows
+// it, its end-of-round moments, the word categories, and what its screen reads of the room.
 // Its text field too, the way a field stays in sight over a phone's keyboard, and its palette, for
 // what a game paints in its colors.
 export { localeName } from '@partydita/core';
@@ -96,6 +96,7 @@ export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
+export { shownChoice, type ChoiceTap } from './shownChoice';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
