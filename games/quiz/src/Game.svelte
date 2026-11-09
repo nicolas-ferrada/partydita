@@ -8,8 +8,9 @@
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
-	// is thanked once the room takes it, and its reasons close as the next question comes. Its sounds
-	// play as the room's news comes.
+	// is thanked once the room takes it, and its reasons close as the next question comes. The strip
+	// over it is glad for those who got a question right as it's revealed, and for the game's
+	// winners, and its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -36,6 +37,7 @@
 	import { fade } from 'svelte/transition';
 	import { askOptionsOf, type AskKind } from './asks';
 	import { categoryIcon } from './categories';
+	import { cueStrip } from './cues';
 	import { categoryOf, countdownOf, enterOf, isReading, titleOf } from './header';
 	import { whenOpen } from './opening';
 	import GameOver from './phases/GameOver.svelte';
@@ -62,6 +64,9 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
 
 	// As the room's news comes, and answering's last seconds a few times a second, while the question
 	// still waits on the player's pick, as the question tells.
