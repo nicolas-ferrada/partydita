@@ -1,7 +1,7 @@
-// What every game builds on: the GameModule contract, the contexts the app gives a game's lobby and
-// the game while it runs, the types of its own texts, the app's avatar and its way to keep a covered
-// part of the screen out of reach where the browser has no inert, which a game reaches only through
-// here, a language's name, and the pieces the production client's games share, in its look,
+// What every game builds on: the GameModule contract, the contexts the app gives a game's lobby, the
+// game while it runs and a game that plays rounds of the others, the types of its own texts, the
+// app's avatar and its way to keep a covered part of the screen out of reach where the browser has
+// no inert, which a game reaches only through here, a language's name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
@@ -118,6 +118,7 @@ export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
+export type { RoundPlayer, RoundsContext, RoundsModule } from './rounds';
 export { default as RulesDialog } from './RulesDialog.svelte';
 export { default as ScoreChip } from './ScoreChip.svelte';
 export { default as ScoreRow } from './ScoreRow.svelte';

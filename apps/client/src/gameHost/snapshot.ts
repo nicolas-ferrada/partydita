@@ -1,6 +1,7 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
-// on its phase carries, who plays it, who the player is and who hosts, from the room's snapshot, and
-// whether the game started while the player was in the room, which the host heard.
+// on its phase carries, who plays it, who the player is and who hosts, from the room's snapshot,
+// whether the game started while the player was in the room, which the host heard, and that it plays
+// on its own: the room's game is never a round of another's match.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
 import { membersOf } from '../roomMembers';
@@ -33,5 +34,6 @@ export function gameSnapshot(
 		watching: members.some(({ you, watching }) => you && watching),
 		live,
 		started,
+		asRound: false,
 	};
 }
