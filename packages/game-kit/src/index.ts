@@ -6,10 +6,12 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
-// the host's end of the game, the game's end, its ranking, who's ready, its end-of-round moments,
-// the word categories, and what its screen reads of the room.
-// Its text field too, the way a field stays in sight over a phone's keyboard, and its palette, for
-// what a game paints in its colors. A question's answer tiles, and its chips: to pick, and a label.
+// the host's end of the game, the game's end, its ranking, who's ready and who's done, the player's
+// choice as the screen shows it, its end-of-round moments, the word categories, and what its screen
+// reads of the room.
+// Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
+// the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
+// A question's answer tiles, and its chips: to pick, and a label.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -43,6 +45,7 @@ export type {
 export { minutesAndSeconds, msLeft, secondsLeft } from './countdown';
 export { default as CountUp } from './CountUp.svelte';
 export { default as Dialog } from './Dialog.svelte';
+export { default as DoneRow } from './DoneRow.svelte';
 export { default as Dropdown } from './Dropdown.svelte';
 export { default as EndGameButton } from './EndGameButton.svelte';
 export { default as EndGameDialog } from './EndGameDialog.svelte';
@@ -51,6 +54,7 @@ export { default as Face } from './Face.svelte';
 export { default as FilterChip } from './FilterChip.svelte';
 export { default as Fold } from './Fold.svelte';
 export { followKeyboard, type FollowOptions } from './keyboard';
+export { leaveOnBack } from './leaveOnBack';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';
@@ -89,6 +93,7 @@ export { nameOf, pointsOf, sheetOf, type PointsFormat, type SheetRow, type Who }
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
+export { pageKeys } from './pageKeys';
 export { podiumShows, rankedOf, standingsIn, type PointsView, type Ranking } from './ranking';
 export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
@@ -101,6 +106,7 @@ export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
+export { shownChoice, type ChoiceTap } from './shownChoice';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
