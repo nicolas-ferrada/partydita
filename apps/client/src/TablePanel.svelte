@@ -1,8 +1,9 @@
 <script lang="ts">
-	// A table's panel: the table's name, its game before it starts, the way back to the plaza and,
-	// while the plaza draws, the switch that hides it, with a note when the plaza hid itself for being
-	// too slow. A table with a game this app has launches it from here, its lobby included, and while
-	// one runs, says the game will appear there. The other tables' games are still to come.
+	// A table's panel: the table's name, after the family of games it hosts, its games before one
+	// starts, the way back to the plaza and, while the plaza draws, the switch that hides it, with a
+	// note when the plaza hid itself for being too slow. A table with games this app has launches
+	// them from here, the host's pick among several and their lobbies included, and while one runs,
+	// says the game will appear there. The other tables' games are still to come.
 	import type { RoomConnection } from '@partydita/core';
 	import type { TableId } from '@partydita/plaza';
 	import { Button, type I18n } from '@partydita/ui';
@@ -13,7 +14,7 @@
 
 	let {
 		table,
-		game,
+		games,
 		i18n,
 		connection,
 		launch,
@@ -24,8 +25,8 @@
 		onTogglePlaza,
 	}: {
 		table: TableId;
-		/** The game launched from the table, if this app has one there. */
-		game: ListedGame | undefined;
+		/** The games launched from the table, its family, that this app has: none, one or more. */
+		games: readonly ListedGame[];
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
@@ -45,10 +46,10 @@
 
 <section class="panel" aria-labelledby="{id}-name">
 	<h2 id="{id}-name">{i18n.t(TABLE_NAMES[table])}</h2>
-	{#if game === undefined}
+	{#if games.length === 0}
 		<p>{i18n.t('table.soon')}</p>
 	{:else}
-		<GameLobby {i18n} {game} {connection} {launch} />
+		<GameLobby {i18n} {games} {connection} {launch} />
 	{/if}
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>

@@ -316,6 +316,13 @@ export const en = {
 	// A table whose games aren't here yet, and one the player sits at with no room to play in.
 	'table.soon': 'Its games are coming soon.',
 	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
+	// A table that hosts several games: the host picks one, everyone else waits for the pick, and a
+	// game shows whether it's locked, or the one the room holds while the host changes it.
+	'table.pick': 'Pick a game',
+	'table.waitPick': 'Waiting for {name} to pick a game',
+	'table.change': 'Change game',
+	'table.locked': 'Locked',
+	'table.picked': 'Picked',
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
 	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.

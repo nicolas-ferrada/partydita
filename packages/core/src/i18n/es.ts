@@ -259,6 +259,11 @@ export const es: Messages = {
 	'table.placeholder': 'Aquí aparecerá el juego.',
 	'table.soon': 'Sus juegos llegan pronto.',
 	'table.noRoom': 'Para jugar, primero entra a una sala: crea una o únete a una desde la plaza.',
+	'table.pick': 'Elige un juego',
+	'table.waitPick': 'Esperando a que {name} elija un juego',
+	'table.change': 'Cambiar juego',
+	'table.locked': 'Bloqueado',
+	'table.picked': 'Elegido',
 
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',

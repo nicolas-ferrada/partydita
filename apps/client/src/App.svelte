@@ -53,7 +53,7 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { gameAt, type GameRegistry } from './gameHost/registry';
+	import { gamesAt, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -744,7 +744,7 @@
 		{#if panelTable && !gameShown}
 			<TablePanel
 				table={panelTable}
-				game={gameAt(games, panelTable)}
+				games={gamesAt(games, panelTable)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				launch={launchLobby}

@@ -1,6 +1,7 @@
 // The games this app has, the one place that lists them: each game's name, its module, loaded only
 // where the game is launched from or as a game it plays starts, as a chunk of its own, the plaza's
-// table it's launched from and played at, and whether it can be played here.
+// table it's launched from and played at, and whether it can be played here. The games a table
+// hosts, its family, are the games listed at it, so that a game joins a table with its one line.
 import type { GameModule, GameName } from '@partydita/game-kit';
 import { name as impostorName } from '@partydita/impostor/name';
 import type { TableId } from '@partydita/plaza';
@@ -14,7 +15,10 @@ export interface GameEntry {
 	 * weighs on the entry.
 	 */
 	readonly load: () => Promise<GameModule>;
-	/** The plaza's table the game is launched from and played at. */
+	/**
+	 * The plaza's table the game is launched from and played at, one of the family of games that
+	 * table hosts.
+	 */
 	readonly table: TableId;
 	/**
 	 * Whether it can be picked and started here. A locked one says so where it's launched from, and
@@ -25,7 +29,7 @@ export interface GameEntry {
 
 export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
 
-/** Each game comes with its own threshold, and joins the list then. */
+/** Each game comes with its own threshold, and joins the list, and its table, then. */
 export const GAMES: GameRegistry = {
 	impostor: {
 		name: impostorName,
@@ -47,13 +51,15 @@ export function gameEntry(registry: GameRegistry, id: string): GameEntry | undef
 	return known === null ? undefined : registry[known];
 }
 
-/** The game launched from the plaza's `table`, if this app has one there. */
-export function gameAt(registry: GameRegistry, table: TableId): ListedGame | undefined {
-	for (const id of GAME_IDS) {
+/**
+ * The games launched from the plaza's `table`, its family, that this app has, locked ones included,
+ * in the order the lobby lists them. None where the table's games are still to come.
+ */
+export function gamesAt(registry: GameRegistry, table: TableId): readonly ListedGame[] {
+	return GAME_IDS.flatMap((id) => {
 		const entry = registry[id];
-		if (entry?.table === table) return { id, entry };
-	}
-	return undefined;
+		return entry?.table === table ? [{ id, entry }] : [];
+	});
 }
 
 /** The name of the game the room names by `id`, or null for one this app doesn't have. */
