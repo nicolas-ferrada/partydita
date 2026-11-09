@@ -6,6 +6,7 @@ import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { COLUMN_WIDTH, SIDE_WIDTH } from './column';
 import type { GameSeat } from './context';
 import Frame from './Frame.svelte';
 import GameButton from './GameButton.svelte';
@@ -142,6 +143,22 @@ describe('Frame', () => {
 
 	it('draws no foot where the game has none', () => {
 		expect(hasClass(frame(), 'foot')).toBe(false);
+	});
+
+	it('leaves less room under the phase on a short place, as the production client', () => {
+		expect(frame({ short: true })).toContain('class="body short ');
+		expect(frame()).not.toContain('class="body short ');
+	});
+
+	it('lays the foot beside the header and the body where the game says, wider', () => {
+		const foot = snippet('<div class="keys">Q</div>');
+		const beside = frame({ foot, side: true });
+		expect(hasClass(beside, 'side')).toBe(true);
+		expect(beside).toContain(`max-width: ${COLUMN_WIDTH + SIDE_WIDTH}px`);
+		expect(beside.indexOf('class="keys"')).toBeGreaterThan(beside.indexOf('class="phase"'));
+		const under = frame({ foot });
+		expect(hasClass(under, 'side')).toBe(false);
+		expect(under).toContain(`max-width: var(--kit-column, ${COLUMN_WIDTH}px)`);
 	});
 });
 
