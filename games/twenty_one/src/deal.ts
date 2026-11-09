@@ -1,9 +1,12 @@
 // How 21's cards come in, as the production client deals them: from the deck, a hand's first two
 // cards round the table in the players' order, one after another, and a card hit later at once. Only
 // a hand this screen saw dealt deals, the game's first included where the game started on this
-// screen: a screen that comes in mid-hand, or as the room opens again, shows the cards in place, as
-// the production client's own rule for motion says, whose cards flew in again on every mount.
-import { GAME_OVER_PHASE } from '@partydita/protocol';
+// screen, as a round of a match's does as its round starts: a screen that comes in mid-hand, or as
+// the room opens again, shows the cards in place, as the production client's own rule for motion
+// says, whose cards flew in again on every mount.
+import type { GameSnapshot } from '@partydita/game-kit';
+import { GAME_OVER_PHASE, type TwentyOneGame } from '@partydita/protocol';
+import { NATURAL_NEWS_MS } from './cheer';
 import type { Screen } from './screen';
 
 /** The time between two cards of the deal. */
@@ -70,11 +73,29 @@ export interface Seen {
 	/** The hand on screen, as it's played or settled, or null, as on the podium. */
 	readonly hand: number | null;
 	readonly live: boolean;
-	/** The room said the game started while the player was in it. */
+	/** The game started on this screen (`startedHere`). */
 	readonly started: boolean;
 }
 
-/** What `screen` shows of the hands, in a game the room said `started` while the player was in it. */
+/**
+ * Whether the game started on this screen, as far as its deal goes, at `serverNow` on the server's
+ * clock: where the room said it started while the player was in it; or, as a round of a match, which
+ * never says so since the wheel said the game's line, where the hand on screen was dealt within the
+ * time a deal is news. A round's game is mounted as its round starts, so its hand deals as a game's
+ * that started here does, and a screen that comes in later in the round, as on joining the room or
+ * opening the app again, shows it in place.
+ */
+export function startedHere(
+	{ started, asRound = false }: Pick<GameSnapshot, 'started' | 'asRound'>,
+	game: TwentyOneGame | null,
+	serverNow: number | null,
+): boolean {
+	if (started) return true;
+	if (!asRound || game === null || serverNow === null) return false;
+	return serverNow - game.view.dealtAt <= NATURAL_NEWS_MS;
+}
+
+/** What `screen` shows of the hands, in a game that `started` on this screen. */
 export function seenOf({ game, live }: Screen, started: boolean): Seen {
 	return {
 		hand: game === null || game.phase === GAME_OVER_PHASE ? null : game.view.hand,
