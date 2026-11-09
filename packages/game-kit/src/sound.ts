@@ -56,23 +56,29 @@ export function soundsOf(sound: GameSound, effects: readonly SoundEffect[]): Sou
 	return { play: (effect) => sound.play(SOUND_FILES[effect], SOUND_GAINS[effect]) };
 }
 
-/** Under this many whole seconds left, a phase's countdown ticks once a second. */
+/**
+ * Under this many whole seconds left, a phase's countdown turns urgent and ticks once a second,
+ * unless the phase says it does sooner.
+ */
 export const TICK_UNDER_SECONDS = 5;
 
 /**
- * The countdown's tick: give it the whole seconds left a few times a second, and whether the
- * phase waits on the player, and it plays `tick` once for each of the last seconds while it does.
- * Everyone else hears the phase move on instead. The seconds come from the server's clock, so
- * everyone it waits on ticks together.
+ * The countdown's tick: give it the whole seconds left a few times a second, whether the phase
+ * waits on the player, and, where the phase turns urgent sooner, under how many seconds it does,
+ * and it plays `tick` once for each of the last seconds while it waits. Everyone else hears the
+ * phase move on instead. The seconds come from the server's clock, so everyone it waits on ticks
+ * together.
  */
-export function ticker(tick: () => void): (seconds: number | null, waitsOnYou: boolean) => void {
+export function ticker(
+	tick: () => void,
+): (seconds: number | null, waitsOnYou: boolean, urgentUnder?: number) => void {
 	let last: number | null = null;
-	return (seconds, waitsOnYou) => {
+	return (seconds, waitsOnYou, urgentUnder = TICK_UNDER_SECONDS) => {
 		if (
 			waitsOnYou &&
 			seconds !== null &&
 			seconds > 0 &&
-			seconds < TICK_UNDER_SECONDS &&
+			seconds < urgentUnder &&
 			seconds !== last
 		) {
 			tick();
