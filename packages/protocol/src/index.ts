@@ -381,6 +381,12 @@ export {
 	type TuttiFruttiSaveErrorCode,
 } from './tuttiFruttiActions';
 export {
+	readTuttiFruttiEvent,
+	type KnownTuttiFruttiEvent,
+	type TuttiFruttiEventData,
+	type TuttiFruttiEventType,
+} from './tuttiFruttiEvents';
+export {
 	checkTuttiFruttiLetter,
 	normalizeTuttiFruttiText,
 	TUTTI_FRUTTI_LETTER_STATUSES,
