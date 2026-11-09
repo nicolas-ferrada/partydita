@@ -509,6 +509,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The awards told apart by their id** in the panel: a system asking for a game's name instead of reading its data.
   - **"You won!" for the player:** one more text for one case, where the line already marks the player.
 
+## 2026-11-09 · As a round, the Impostor's host moves on to the results
+
+- **Decision:** as a round of the Zapping, the host's button at the Impostor's round result reads "Results" / "Resultados". On its own, it still reads "Next round" / "Siguiente ronda". A round of the Zapping plays one round of the Impostor, so the press ends it, and the match goes on to its standings, or after its last round to its podium.
+  - **The word** is the production client's for what follows the last question or dilemma in Trivia and Dilemma, which already read it as rounds.
+  - **The other games' results** promise no more of the game as rounds: Tutti Frutti's, Rate's and Hidden Word's say "Ready", 21's has no button, and Trivia's and Dilemma's line reads "Results" after their last question or dilemma.
+- **Why:** a button says what it leads to. The production client's Impostor offered "Next round" in a round too, which led to the match's standings, not to another round of the Impostor.
+- **Rejected alternatives:**
+  - **"Next round," as the production client's:** in a match, the next round is the match's, of another game.
+  - **"Continue":** a word no game here uses, which says less than "Results".
+  - **The standings named:** after the match's last round, the press leads to its podium.
+
 ## Open
 
 - **The final license,** when the repo opens.
