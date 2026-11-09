@@ -171,13 +171,19 @@
 		{:else if game.phase === 'writing'}
 			<Writing {screen} {play} />
 		{:else if game.phase === 'rating'}
-			<Rating {screen} {play} />
+			<Rating
+				view={game.view}
+				{screen}
+				{play}
+				said={asked.current.note}
+				heard={room.current.private}
+			/>
 		{:else if game.phase === 'reveal'}
-			<Reveal />
+			<Reveal view={game.view} {play} />
 		{:else if game.phase === 'round_result'}
-			<RoundResult />
+			<RoundResult view={game.view} {screen} {play} sending={waiting('ready')} />
 		{:else}
-			<GameOver />
+			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<ActionNote
 			{kit}

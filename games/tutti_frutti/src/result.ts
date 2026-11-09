@@ -1,7 +1,6 @@
-// What the round's result counts on screen, as the production client does: where each one stood
-// before the round, which the ranking slides from, what the round gave each, the round's highlights
-// by their category's name, and the player's own answers, each with what it scored. The server
-// counts every point; this only reads what it sent.
+// What the round's result counts on screen, as the production client does: what the round gave
+// each, the round's highlights by their category's name, and the player's own answers, each with
+// what it scored. The server counts every point; this only reads what it sent.
 import type {
 	TuttiFruttiReviewCategory,
 	TuttiFruttiRoundResult,
@@ -12,17 +11,6 @@ import { ownCategory } from './categories';
 /** A record's own value for `key`: never Object's, for an id such as `constructor`. */
 const own = <Value>(record: Readonly<Record<string, Value>>, key: string): Value | undefined =>
 	Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
-
-/** Each of `ids`' total before the round: the server's total, less what the round gave them. */
-export function totalsBefore(
-	ids: readonly string[],
-	view: Pick<TuttiFruttiView, 'scores'>,
-	result: Pick<TuttiFruttiRoundResult, 'points'>,
-): Readonly<Record<string, number>> {
-	return Object.fromEntries(
-		ids.map((id) => [id, (own(view.scores, id) ?? 0) - (own(result.points, id) ?? 0)]),
-	);
-}
 
 /**
  * What the round gave `id`, none included, as the production client shows a "+0", or null for one
