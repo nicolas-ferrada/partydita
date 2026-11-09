@@ -103,6 +103,27 @@ describe('createAsks', () => {
 		},
 	);
 
+	it('says nothing of a refusal the game keeps quiet, as one the screen already shows', async () => {
+		const room = fakeRoom();
+		const asks = createAsks<Kind, string>(room.act, refusalOf, { quiet: ['wrong_phase'] });
+		void asks.send('vote', action('vote', 2, 'p-beto'), 7);
+		void asks.send('mark', action('mark', 2, 'p-dani'), 7);
+		await room.answer(refused('self_vote'), 0);
+		await room.answer(refused('wrong_phase'), 1);
+		// What was said of another kind stays, as when it goes through.
+		expect(asks.state).toEqual({
+			waiting: [],
+			note: { kind: 'refused', ask: 'vote', text: 'refused: self_vote', step: 7 },
+		});
+		void asks.send('vote', action('vote', 2, 'p-dani'), 7);
+		await room.answer(refused('wrong_phase'));
+		expect(asks.state).toEqual({ waiting: [], note: undefined });
+		// Any other code still says why.
+		void asks.send('vote', action('vote', 2, 'p-beto'), 7);
+		await room.answer(refused('self_vote'));
+		expect(asks.state.note).toMatchObject({ kind: 'refused', text: 'refused: self_vote' });
+	});
+
 	it('says why the room refused one, in the game’s words, on the step it was sent on', async () => {
 		const room = fakeRoom();
 		const asks = newAsks(room);

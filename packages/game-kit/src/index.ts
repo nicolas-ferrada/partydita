@@ -7,7 +7,8 @@
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
 // the host's end of the game, the word categories, and what its screen reads of the room.
-// Its text field too, and the way a field stays in sight over a phone's keyboard.
+// Its text field too, the way a field stays in sight over a phone's keyboard, and its palette, for
+// what a game paints in its colors.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -75,6 +76,7 @@ export { lessMotion } from './motion';
 export { paceName, paceSummary, PACES, type Pace } from './pace';
 export { default as PacePicker } from './PacePicker.svelte';
 export { namesList } from './names';
+export { PALETTE } from './palette';
 export { default as Panel } from './Panel.svelte';
 export { default as PlayerRow } from './PlayerRow.svelte';
 export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';

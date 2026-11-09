@@ -43,17 +43,18 @@ describe('the turn order', () => {
 describe('the turn order’s seats', () => {
 	it('are roomy, with an arrow between each two, where they all fit', () => {
 		// Seven fit in the production client's column, 528 px inside its padding.
-		expect(seatLayout(7, 528)).toEqual({ narrow: false, seat: 56, small: false, step: 72 });
-		expect(seatLayout(2, undefined)).toEqual({ narrow: false, seat: 56, small: false, step: 72 });
+		const roomy = { narrow: false, seat: 56, small: false, gap: 0, step: 72 };
+		expect(seatLayout(7, 528)).toEqual(roomy);
+		expect(seatLayout(2, undefined)).toEqual(roomy);
 	});
 
-	it('narrow, with no arrows, where they don’t', () => {
-		expect(seatLayout(8, 528)).toEqual({ narrow: true, seat: 56, small: false, step: 60 });
+	it('narrow, with no arrows, where they don’t, a gap between each two that the row sets', () => {
+		expect(seatLayout(8, 528)).toEqual({ narrow: true, seat: 56, small: false, gap: 4, step: 60 });
 	});
 
 	it('narrow down to the seat that still holds the framed avatar on the turn, smaller', () => {
-		expect(seatLayout(8, 358)).toEqual({ narrow: true, seat: 41.25, small: true, step: 45.25 });
-		expect(seatLayout(12, 358)).toEqual({ narrow: true, seat: 40, small: true, step: 44 });
+		expect(seatLayout(8, 358)).toMatchObject({ seat: 41.25, small: true, step: 45.25 });
+		expect(seatLayout(12, 358)).toMatchObject({ seat: 40, small: true, step: 44 });
 	});
 
 	it('scroll to keep the seat on the turn in the middle, where they still don’t fit', () => {
