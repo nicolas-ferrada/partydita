@@ -6,10 +6,19 @@ import {
 	type RoomSnapshot,
 	type Timers,
 } from '@partydita/core';
-import type { GameContext, GameModule, GameName, StripMoment } from '@partydita/game-kit';
+import type {
+	GameContext,
+	GameModule,
+	GameName,
+	GameSnapshot,
+	RoundsContext,
+	RoundsModule,
+	StripMoment,
+} from '@partydita/game-kit';
 import type { TableId } from '@partydita/plaza';
 import type {
 	Action,
+	GameId,
 	GameState,
 	PlayerRole,
 	RoomPlayer,
@@ -19,10 +28,13 @@ import type {
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
+import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
-import { createGameHost, EXIT_LIMIT_MS, type CueDrawer, type HostState } from './host';
+import { createGameHost, type CueDrawer, type HostState } from './host';
 import { gameMemories } from './memory';
 import type { GameRegistry } from './registry';
+import type { RoundNote } from './rounds';
+import { createStore } from './store';
 
 const ROOM: RoomRef = { roomId: 'b7'.repeat(32), code: 'KMRT' };
 
@@ -202,17 +214,17 @@ const asElement = (stage: FakeStage): HTMLElement => stage as unknown as HTMLEle
 
 /**
  * The tiny game the host is tested with, which only records what it's given: never in the build.
- * Its exit plays until the test says it's over.
+ * Its exit plays until the test says it's over. Its greeting tells its texts from another's.
  */
-function fakeGame() {
+function fakeGame(id: GameId = 'impostor', hello = 'Hello') {
 	const mounts: { readonly target: FakeElement; readonly context: GameContext }[] = [];
 	const exits: (() => void)[] = [];
 	let unmounted = 0;
 	const module: GameModule = {
-		id: 'impostor',
+		id,
 		texts: {
-			en: { greeting: 'Hello, {name}', points: '{points} points' },
-			es: { greeting: '[es] Hello, {name}', points: '[es] {points} points' },
+			en: { greeting: `${hello}, {name}`, points: '{points} points' },
+			es: { greeting: `[es] ${hello}, {name}`, points: '[es] {points} points' },
 		},
 		mountLobby: () => ({ unmount() {} }),
 		mount(target, context) {
@@ -299,6 +311,9 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		played: [],
 	};
 	const kept = new Map<string, string>();
+	// What the app says in each round's place, as it changes, while it's drawn there.
+	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
+	let missingRounds = 0;
 	const host = createGameHost({
 		rooms,
 		registry,
@@ -316,6 +331,16 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 			load: (urls) => void sounds.loaded.push(...urls),
 			play: (url, gain) => void sounds.played.push(gain === undefined ? url : `${url} at ${gain}`),
 		},
+		roundNotes(_place, note, retry) {
+			const shown = { said: [] as RoundNote[], drawn: true, retry };
+			notes.push(shown);
+			const stop = note.subscribe((now) => shown.said.push(now));
+			return () => {
+				stop();
+				shown.drawn = false;
+			};
+		},
+		onMissingRound: () => void (missingRounds += 1),
 	});
 	const states: HostState[] = [];
 	host.subscribe((state) => states.push(state));
@@ -345,6 +370,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		reported,
 		sounds,
 		kept,
+		notes,
+		missingRounds: () => missingRounds,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
 		setReducedMotion: (on: boolean) => void (reduced = on),
@@ -1139,5 +1166,288 @@ describe('createGameHost: the game’s start and its memory', () => {
 		memory.set('tip.vote', 'seen');
 		expect(kept.get('game.impostor.tip.vote')).toBe('seen');
 		expect(memory.get('tip.vote')).toBe('seen');
+	});
+});
+
+/** A match of rounds of other games, as the room runs it. */
+const SHUFFLE: GameState = { id: 'shuffle', phase: 'spin', deadline: 90_000, view: { stage: 1 } };
+
+/**
+ * The tiny game that plays rounds of the others the host is tested with, which only records what
+ * it's given, for the test to play its rounds: never in the build. It lets none of them go itself.
+ */
+function fakeMatch() {
+	const mounts: { readonly target: FakeElement; readonly context: RoundsContext }[] = [];
+	let unmounted = 0;
+	const module: RoundsModule = {
+		id: 'shuffle',
+		texts: { en: { round: 'Round {n}' }, es: { round: '[es] Round {n}' } },
+		mountLobby: () => ({ unmount() {} }),
+		mount(target, context) {
+			mounts.push({ target: target as unknown as FakeElement, context });
+			return {
+				unmount() {
+					unmounted += 1;
+					return Promise.resolve();
+				},
+			};
+		},
+	};
+	return { module, mounts, unmounted: () => unmounted };
+}
+
+/**
+ * A match running at the table, from a fake registry: the game that plays rounds of the others, and
+ * two games it plays rounds of, each with its own texts.
+ */
+async function aMatch() {
+	const match = fakeMatch();
+	const quiz = fakeGame('quiz', 'Quiz says hello');
+	const rate = fakeGame('rate', 'Rate says hello');
+	const listing = { card: fakeCard(), available: true };
+	const set = setUp(() => ({
+		shuffle: {
+			...listing,
+			name: NAME,
+			playsRounds: true,
+			load: () => Promise.resolve(match.module),
+		},
+		quiz: { ...listing, name: NAME, load: () => Promise.resolve(quiz.module) },
+		rate: { ...listing, name: NAME, load: () => Promise.resolve(rate.module) },
+	}));
+	const stay = set.enter();
+	stay.in(roomWith({ game: SHUFFLE }));
+	await settled();
+	const mounted = match.mounts.at(-1);
+	if (!mounted) throw new Error('No match mounted');
+	const { context } = mounted;
+	/** Plays a round of `id` in a place of its own, from the match's room, as the match does. */
+	const play = async (id: string) => {
+		const place = fakeStage();
+		const room = createStore<GameSnapshot>({
+			...context.room.state,
+			phase: 'answer',
+			asRound: true,
+			started: false,
+		});
+		const round = context.rounds.play(id, asElement(place), room);
+		await settled();
+		return { place, room, round };
+	};
+	return { ...set, stay, match, quiz, rate, context, play };
+}
+
+/** The round's game the host mounted last, which the test expects there. */
+function roundOf(game: ReturnType<typeof fakeGame>) {
+	const mounted = game.mounts.at(-1);
+	if (!mounted) throw new Error('No round mounted');
+	return mounted;
+}
+
+describe('createGameHost: rounds of other games', () => {
+	it('gives the way to play a round only to the game marked as playing rounds of the others', async () => {
+		const { context, quiz, stay } = await aMatch();
+		expect(context.rounds).toBeDefined();
+		expect(context.games.name('quiz')).toBe('A game');
+		// The room's game on its own, the round's game played as one, never gets it.
+		stay.in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
+		await settled();
+		expect('rounds' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('plays a round in the match’s place, with its own texts and memory, the room the match hands in, and the room’s actions and strip', async () => {
+		const { host, context, quiz, rate, stay, kept, play, setLocale } = await aMatch();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: fakeDrawer().drawer });
+		const { place, room, round } = await play('quiz');
+		const given = roundOf(quiz);
+		expect(place.children).toEqual([given.target]);
+		expect(given.context.room).toBe(room);
+		expect(given.context.strip.state).toEqual(context.strip.state);
+		expect(given.context.games?.name('rate')).toBe('A game');
+		expect(given.context.t('greeting', { name: 'Ana' })).toBe('Quiz says hello, Ana');
+		expect(context.t('round', { n: 2 })).toBe('Round 2');
+		given.context.memory.set('tip', 'seen');
+		context.memory.set('tip', 'kept');
+		expect(kept.get('game.quiz.tip')).toBe('seen');
+		expect(kept.get('game.shuffle.tip')).toBe('kept');
+		const action: Action<'stale'> = { type: 'game.answer', payload: { index: 2 }, errors: [] };
+		await given.context.act(action, { atStep: 3 });
+		expect(stay.acted).toEqual([[action, { atStep: 3 }]]);
+		void round.unmount();
+		// The next round, of another game, has its own.
+		await play('rate');
+		const next = roundOf(rate);
+		setLocale('es');
+		expect(next.context.t('greeting', { name: 'Ana' })).toBe('[es] Rate says hello, Ana');
+		next.context.memory.set('tip', 'seen');
+		expect(kept.get('game.rate.tip')).toBe('seen');
+	});
+
+	it('gives Back to a round’s layers before the match’s, tells the match while they cover it, and lets them go with the round', async () => {
+		const { host, context, quiz, play } = await aMatch();
+		const covered: boolean[] = [];
+		context.rounds.covered.subscribe((now) => covered.push(now));
+		const matchBack = vi.fn();
+		context.claimBack(matchBack);
+		const { round } = await play('quiz');
+		const roundBack = vi.fn();
+		const release = roundOf(quiz).context.claimBack(roundBack);
+		expect(context.rounds.covered.state).toBe(true);
+		expect(host.back('games')).toBe(true);
+		expect(roundBack).toHaveBeenCalledTimes(1);
+		expect(matchBack).not.toHaveBeenCalled();
+		release();
+		expect(context.rounds.covered.state).toBe(false);
+		expect(host.back('games')).toBe(true);
+		expect(matchBack).toHaveBeenCalledTimes(1);
+		// A layer still open as the round goes takes Back no more.
+		roundOf(quiz).context.claimBack(roundBack);
+		void round.unmount();
+		expect(context.rounds.covered.state).toBe(false);
+		host.back('games');
+		expect(roundBack).toHaveBeenCalledTimes(1);
+		expect(matchBack).toHaveBeenCalledTimes(2);
+		expect(covered).toEqual([false, true, false, true, false]);
+	});
+
+	it('needs the height while the match’s or a round’s asks hold, and lets the round’s go with it', async () => {
+		const { host, context, quiz, play } = await aMatch();
+		const { round } = await play('quiz');
+		roundOf(quiz).context.claimHeight();
+		expect(host.height.state).toBe(true);
+		const letGo = context.claimHeight();
+		void round.unmount();
+		expect(host.height.state).toBe(true);
+		letGo();
+		expect(host.height.state).toBe(false);
+		const next = await play('quiz');
+		roundOf(quiz).context.claimHeight();
+		expect(host.height.state).toBe(true);
+		void next.round.unmount();
+		expect(host.height.state).toBe(false);
+	});
+
+	it('lays a round’s cues over the match’s on the strip, and clears them and its reactions as it goes', async () => {
+		const { host, context, quiz, rate, play } = await aMatch();
+		const strip = fakeDrawer();
+		context.strip.point({ ana: 'beto' });
+		host.showStrip({ fromLeft: [1, 0, 2], cues: strip.drawer });
+		expect(strip.drawn).toEqual([['cues', { pointing: { ana: 'beto' }, turn: null }]]);
+		const { round } = await play('quiz');
+		const { strip: cues } = roundOf(quiz).context;
+		cues.point({ beto: 'cata' });
+		cues.turn('cata');
+		cues.react(['cata'], 'joy');
+		expect(strip.drawn.slice(1)).toEqual([
+			['cues', { pointing: { ana: 'beto', beto: 'cata' }, turn: null }],
+			['cues', { pointing: { ana: 'beto', beto: 'cata' }, turn: 'cata' }],
+			['react', ['cata'], 'joy'],
+		]);
+		void round.unmount();
+		expect(strip.drawn.slice(4)).toEqual([
+			['cues', { pointing: { ana: 'beto' }, turn: null }],
+			['endReactions'],
+		]);
+		// Gone, it asks for nothing more; a round that didn't react ends none of the match's.
+		cues.point({ ana: 'cata' });
+		cues.react(['ana'], 'surprise');
+		const next = await play('rate');
+		roundOf(rate).context.strip.turn('ana');
+		void next.round.unmount();
+		expect(strip.drawn.slice(6)).toEqual([
+			['cues', { pointing: { ana: 'beto' }, turn: 'ana' }],
+			['cues', { pointing: { ana: 'beto' }, turn: null }],
+		]);
+	});
+
+	it('ends a round’s end-of-round moment as the round goes, and the match’s plays on', async () => {
+		const { host, context, quiz, play } = await aMatch();
+		host.showGame(true);
+		host.showStrip({ fromLeft: [1, 0, 2], cues: fakeDrawer().drawer });
+		const moment: StripMoment = {
+			focus: 'ana',
+			title: 'Right!',
+			detail: 'Ana got it',
+			until: null,
+		};
+		const first = await play('quiz');
+		void roundOf(quiz).context.strip.moment(moment);
+		expect(host.moment.state).toMatchObject({ title: 'Right!' });
+		void first.round.unmount();
+		expect(host.moment.state).toBeNull();
+		const second = await play('quiz');
+		void context.strip.moment({ ...moment, title: 'Round won' });
+		void second.round.unmount();
+		expect(host.moment.state).toMatchObject({ title: 'Round won' });
+	});
+
+	it('plays a round’s sounds only while it’s mounted', async () => {
+		const { context, quiz, sounds, play } = await aMatch();
+		const { round } = await play('quiz');
+		const { sound } = roundOf(quiz).context;
+		sound.play('flip.mp3');
+		void round.unmount();
+		sound.play('tick.mp3');
+		context.sound.play('pop.mp3');
+		expect(sounds.played).toEqual(['flip.mp3', 'pop.mp3']);
+	});
+
+	it('takes a round away once its exit has played', async () => {
+		const { quiz, play } = await aMatch();
+		const { place, round } = await play('quiz');
+		const gone = { done: false };
+		void round.unmount().then(() => (gone.done = true));
+		expect(quiz.unmounted()).toBe(1);
+		await settled();
+		expect(place.children).toHaveLength(1);
+		quiz.exit();
+		await settled();
+		expect(place.children).toEqual([]);
+		expect(gone.done).toBe(true);
+	});
+
+	it('lets every round of a match that ends go, whatever the match does', async () => {
+		const { host, match, quiz, stay, play } = await aMatch();
+		await play('quiz');
+		const { context } = roundOf(quiz);
+		const onBack = vi.fn();
+		context.claimBack(onBack);
+		context.claimHeight();
+		stay.in(roomWith({ game: null }));
+		expect(match.unmounted()).toBe(1);
+		expect(quiz.unmounted()).toBe(1);
+		expect(host.back('games')).toBe(false);
+		expect(host.height.state).toBe(false);
+		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	it('lets a round go that a match played as it failed to mount', async () => {
+		const quiz = fakeGame('quiz');
+		const broken: RoundsModule = {
+			...fakeMatch().module,
+			mount(target, { rounds, room }) {
+				rounds.play('quiz', target, room);
+				throw new Error('broken');
+			},
+		};
+		const listing = { name: NAME, card: fakeCard(), available: true };
+		const { host, notes, reported, enter } = setUp(() => ({
+			shuffle: { ...listing, playsRounds: true, load: () => Promise.resolve(broken) },
+			quiz: { ...listing, load: () => Promise.resolve(quiz.module) },
+		}));
+		enter().in(roomWith({ game: SHUFFLE }));
+		await settled();
+		expect(host.state).toEqual({ kind: 'failed', table: 'games' });
+		expect(reported).toEqual([new Error('broken')]);
+		expect(notes.map(({ drawn }) => drawn)).toEqual([false]);
+		expect(quiz.mounts).toHaveLength(0);
+	});
+
+	it('shows the card for a round of a game this app doesn’t have, asks for a version check, and the room goes on', async () => {
+		const { host, notes, missingRounds, play } = await aMatch();
+		await play('a_newer_game');
+		expect(notes.map(({ said }) => said)).toEqual([['missing']]);
+		expect(missingRounds()).toBe(1);
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
 	});
 });
