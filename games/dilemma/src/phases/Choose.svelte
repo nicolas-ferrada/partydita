@@ -31,6 +31,7 @@
 		said,
 		heard,
 		focus,
+		onshown,
 	}: {
 		view: DilemmaPhaseViews['choose'];
 		play: Play;
@@ -42,6 +43,11 @@
 		heard: unknown;
 		/** The half that had the focus, which the next dilemma's in its place takes. */
 		focus: HalfFocus;
+		/**
+		 * The side shown as the player's, or null, each time that changes. Where the pick's last
+		 * seconds tick until they picked.
+		 */
+		onshown?: (side: DilemmaSide | null) => void;
 	} = $props();
 
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
@@ -49,6 +55,7 @@
 	const shown = $derived(
 		shownPick(tapped, { index: view.index, heard, said, server: screen.pick }),
 	);
+	$effect(() => onshown?.(shown));
 
 	const pick = (side: DilemmaSide): void => {
 		const action = pickOf(view, side, { shown, open: !screen.watching && screen.live });
