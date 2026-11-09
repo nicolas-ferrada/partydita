@@ -295,24 +295,32 @@
 		font-weight: 700;
 	}
 
+	/* The tape is as long as its word in the player's language. Moved up its own height and right by
+	   1 − 1/√2 of its length, then turned about its inner edge's start, its inner edge runs from the
+	   tile's top edge to its right edge, however long it is. Those edges cut its ends at 45°, so each
+	   end runs past the word by the tape's height, its line and both paddings, and none of the word
+	   is cut. */
 	.tape {
+		--line: 15px;
+		--pad: 4px;
 		position: absolute;
-		top: 20px;
-		right: -38px;
+		top: 0;
+		right: 0;
 		display: flex;
 		align-items: center;
-		justify-content: center;
 		gap: 4px;
-		width: 140px;
-		padding: 4px 0;
-		transform: rotate(45deg);
+		padding: var(--pad) calc(var(--line) + 2 * var(--pad));
+		transform: translate(29.29%, -100%) rotate(45deg);
+		transform-origin: 0 100%;
 		background: var(--tile-yellow);
 		box-shadow: 0 2px 0 rgb(0 0 0 / 30%);
 		color: var(--tile-ink);
 		font-size: 10.5px;
 		font-weight: 900;
+		line-height: var(--line);
 		letter-spacing: 1px;
 		text-transform: uppercase;
+		white-space: nowrap;
 	}
 
 	.tape svg {
@@ -360,10 +368,17 @@
 			font-size: 10px;
 		}
 
+		/* A thinner tape, its letters smaller and closer, with no padlock: the shorter the tape, the
+		   less far down the tile it reaches, and the name and the line, wrapped, take most of it. */
 		.tape {
-			top: 12px;
-			right: -44px;
-			font-size: 9px;
+			--line: 11px;
+			--pad: 3px;
+			font-size: 8px;
+			letter-spacing: 0.5px;
+		}
+
+		.tape svg {
+			display: none;
 		}
 	}
 </style>
