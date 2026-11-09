@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from './avatars/avatars';
-import { onTable, TABLE } from './layout';
+import { onArm, onTable, TABLE } from './layout';
 import { distanceTo, REACH, tableNear } from './reach';
 import { TABLES, tableOf, type TableId } from './tables';
 
@@ -46,10 +46,11 @@ describe('distanceTo', () => {
 });
 
 describe('tableNear', () => {
-	it('is the table within reach of its edge, behind it, before it and past its ends', () => {
+	it('is the table within reach of its edge: behind its curve, within it, and round its arms', () => {
 		for (const [round, out] of [
 			[0, 1],
 			[20, 1],
+			[60, 1],
 			[0, -1],
 		] as const) {
 			const near = onTable({ round, out: out * (TABLE.half + REACH - 0.1) });
@@ -57,13 +58,17 @@ describe('tableNear', () => {
 			expect(tableNear(TABLES, near.x, near.z), `${round}°, ${out}`).toBe('games');
 			expect(tableNear(TABLES, far.x, far.z), `${round}°, ${out}`).toBeNull();
 		}
-		// Past its end, along its curve.
-		const end = onTable({ round: TABLE.sweep, out: 0 });
-		const angle = ((TABLE.middle + TABLE.sweep) * Math.PI) / 180;
-		const past = (d: number) =>
-			tableNear(TABLES, end.x - Math.sin(angle) * d, end.z + Math.cos(angle) * d);
-		expect(past(TABLE.half + REACH - 0.1)).toBe('games');
-		expect(past(TABLE.half + REACH + 0.1)).toBeNull();
+		for (const side of [-1, 1] as const) {
+			// Beside an arm, outside the horseshoe.
+			const arm = onArm(side, TABLE.arm / 2);
+			const beside = (d: number) => tableNear(TABLES, arm.x + side * d, arm.z);
+			expect(beside(TABLE.half + REACH - 0.1), `${side}`).toBe('games');
+			expect(beside(TABLE.half + REACH + 0.1), `${side}`).toBeNull();
+			// Past an arm's end, toward the plaza's front.
+			const past = (d: number) => tableNear(TABLES, arm.x, onArm(side, TABLE.arm + d).z);
+			expect(past(REACH - 0.1), `${side}`).toBe('games');
+			expect(past(REACH + 0.1), `${side}`).toBeNull();
+		}
 	});
 
 	it('is none where the player starts', () => {

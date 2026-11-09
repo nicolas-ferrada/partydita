@@ -2,7 +2,18 @@
 // stands at it, and the strip's shot of it, all placed from the plaza's layout.
 import type { Seat } from './avatars/crowd';
 import { facing } from './blend';
-import { CHIP, ON_TABLE, onTable, TABLE, type OnTable, type Spot } from './layout';
+import {
+	CHIP,
+	ON_TABLE,
+	onArm,
+	onTable,
+	POUF,
+	SEATS_FACE,
+	TABLE,
+	TABLE_POT,
+	type OnTable,
+	type Spot,
+} from './layout';
 import type { Obstacle } from './nav/grid';
 import type { Point, Shot } from './shot';
 
@@ -30,7 +41,7 @@ export interface Table {
 	/** The ground it takes up, which nobody walks into: its top, seen from above. */
 	readonly footprint: Obstacle;
 	/**
-	 * Where its players sit, in one row along its far side, each facing the strip's camera: the
+	 * Where its players sit, in one row round its far side, each facing the strip's camera: the
 	 * middle first, which the strip frames best, then outward.
 	 */
 	readonly seats: readonly Seat[];
@@ -57,6 +68,13 @@ const SPACING = 0.86;
 /** How far out from the edge of its top each seat stands, in metres: an avatar sitting up to it. */
 const SEAT_ROOM = 0.55;
 
+/**
+ * How much further out the seats at the row's two ends stand, in metres. There the row has come
+ * round toward the camera, and from nearer and higher, as beside a game or on a wide band, one sat
+ * there would cover an eye of the one beside them.
+ */
+const END_ROOM = 0.2;
+
 /** The offsets of `count` places in a row from its middle, the middle ones first, then outward. */
 function middleOut(count: number): number[] {
 	const offsets = Array.from({ length: count }, (_, i) => i - (count - 1) / 2);
@@ -64,17 +82,19 @@ function middleOut(count: number): number[] {
 }
 
 /**
- * The seats along the table's far side, SPACING apart, the middle first, each facing the middle of
- * its curve: on its open side, toward the strip's camera.
+ * The seats round the table's curve, SPACING apart, the middle first, each a pouf facing SEATS_FACE:
+ * on its open side, toward the strip's camera. The two at its ends stand a little further out.
  */
 function row(): Seat[] {
-	const r = TABLE.radius + TABLE.half + SEAT_ROOM;
-	const step = SPACING / r / DEG;
+	const along = TABLE.radius + TABLE.half + SEAT_ROOM;
+	const step = SPACING / along / DEG;
+	const end = (SEATS - 1) / 2;
 	return middleOut(SEATS).map((offset) => {
 		const angle = (TABLE.middle + offset * step) * DEG;
+		const r = along + (Math.abs(offset) === end ? END_ROOM : 0);
 		const x = TABLE.centre.x + Math.cos(angle) * r;
 		const z = TABLE.centre.z + Math.sin(angle) * r;
-		return { x, z, facing: facing(x, z, TABLE.centre.x, TABLE.centre.z), height: 0 };
+		return { x, z, facing: facing(x, z, SEATS_FACE.x, SEATS_FACE.z), height: POUF.sit };
 	});
 }
 
@@ -88,22 +108,15 @@ const blocker = (at: Spot, hx: number, hz: number, high: number, turn = 0): Bloc
 	turn,
 });
 
-/** How many boxes its top is taken in by: short enough that they hug its curve. */
-const PIECES = 24;
+/** How many boxes its curve is taken in by: short enough that they hug it. */
+const PIECES = 28;
+
+/** Its arms' sides: the left one's, and the right one's. */
+const SIDES = [-1, 1] as const;
 
 /**
- * A round top `r` metres round `at`, `high` metres high, as three boxes, one long each way and one
- * square, which take it in whole and little round it.
- */
-const round = (at: Spot, r: number, high: number): Blocker[] => [
-	blocker(at, r, 0.55 * r, high),
-	blocker(at, 0.55 * r, r, high),
-	blocker(at, 0.84 * r, 0.84 * r, high),
-];
-
-/**
- * Its top, as boxes along its curve, each turned with it, and its round ends: what a tap opens the
- * table by, and what the close-up looks over, hugging it.
+ * Its top, as boxes along its curve, each turned with it, and one along each arm: what a tap opens
+ * the table by, and what the close-up looks over, hugging it.
  */
 function top(): Blocker[] {
 	const span = (2 * TABLE.sweep) / PIECES;
@@ -116,10 +129,10 @@ function top(): Blocker[] {
 		const at = onTable({ round: -TABLE.sweep + (i + 0.5) * span, out: 0 });
 		return blocker(at, length / 2, TABLE.half, TABLE.top, turn);
 	});
-	const ends = [-1, 1].flatMap((side) =>
-		round(onTable({ round: side * TABLE.sweep, out: 0 }), TABLE.half, TABLE.top),
+	const arms = SIDES.map((side) =>
+		blocker(onArm(side, TABLE.arm / 2), TABLE.half, TABLE.arm / 2, TABLE.top),
 	);
-	return [...pieces, ...ends];
+	return [...pieces, ...arms];
 }
 
 /**
@@ -139,10 +152,17 @@ function standing(): Blocker[] {
 		...ON_TABLE.cards.map((c) => onTop(c, 0.17, 0.17, 0.03, c.turn)),
 		onTop(ON_TABLE.deck, 0.17, 0.17, 0.04, ON_TABLE.deck.turn),
 		...ON_TABLE.chips.map((c) => onTop(c, CHIP.radius, CHIP.radius, 0.02 + c.count * CHIP.step)),
+		...ON_TABLE.pots.map(({ side, along, plant }) =>
+			blocker(onArm(side, along), TABLE_POT.radius, TABLE_POT.radius, TABLE.top + TABLE_POT[plant]),
+		),
 	];
 }
 
-/** Where the strip looks from: low, long and narrow, from its open side, at its row of seats. */
+/**
+ * Where the strip looks from: low, long and narrow, from its open side, at its row of seats, as near
+ * as leaves about 1.15 m beside its outermost ones on a strip of STRIP_ASPECT (camera/strip.ts), as
+ * the crescent before it did: a party framed alone keeps that room too, and shows as big.
+ */
 function stripShot(seats: readonly Seat[]): Shot {
 	const xs = seats.map((s) => s.x);
 	const zs = seats.map((s) => s.z);
@@ -151,7 +171,7 @@ function stripShot(seats: readonly Seat[]): Shot {
 		y: 0.8,
 		z: (Math.min(...zs) + Math.max(...zs)) / 2,
 	};
-	return { az: 90, el: 16, dist: 10.6, fov: 17.8, target, shift: [0, -0.42] };
+	return { az: 90, el: 16, dist: 9.9, fov: 17.8, target, shift: [0, -0.42] };
 }
 
 const seats = row();
@@ -161,13 +181,22 @@ export const TABLES: readonly Table[] = [
 		id: 'games',
 		at: onTable({ round: 0, out: 0 }),
 		footprint: {
-			kind: 'arc',
-			x: TABLE.centre.x,
-			z: TABLE.centre.z,
-			r: TABLE.radius,
-			half: TABLE.half,
-			middle: TABLE.middle,
-			sweep: TABLE.sweep,
+			kind: 'union',
+			parts: [
+				{
+					kind: 'arc',
+					x: TABLE.centre.x,
+					z: TABLE.centre.z,
+					r: TABLE.radius,
+					half: TABLE.half,
+					middle: TABLE.middle,
+					sweep: TABLE.sweep,
+				},
+				...SIDES.map((side) => {
+					const { x, z } = onArm(side, TABLE.arm / 2);
+					return { kind: 'rect', x, z, hx: TABLE.half, hz: TABLE.arm / 2 } as const;
+				}),
+			],
 		},
 		seats,
 		blockers: [...top(), ...standing()],

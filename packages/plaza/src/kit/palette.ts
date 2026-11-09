@@ -17,6 +17,12 @@ export const P = {
 	dark: '#2A1A5C',
 	speaker: '#2B2347',
 	stone: '#EADBC8',
+	// The deeper colors among the plaza's own: the houses' trims, the stage's curtain and the lawns.
+	blue: '#3A86FF',
+	teal: '#2EC4B6',
+	violet: '#7B4FD8',
+	magenta: '#D6338A',
+	grass: '#4DBB7F',
 } as const;
 
 /** The six bright colors that props cycle through. */
