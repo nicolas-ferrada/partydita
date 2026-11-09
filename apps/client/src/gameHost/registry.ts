@@ -10,6 +10,7 @@ import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
 import { name as quizName } from '@partydita/quiz/name';
 import { name as rateName } from '@partydita/rate/name';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
+import { name as twentyOneName } from '@partydita/twenty_one/name';
 
 export interface GameEntry {
 	/** Its name in every language, which the screens show without loading the game. */
@@ -58,6 +59,11 @@ export const GAMES: GameRegistry = {
 	quiz: {
 		name: quizName,
 		load: async () => (await import('@partydita/quiz')).default,
+		available: true,
+	},
+	twenty_one: {
+		name: twentyOneName,
+		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
 	},
 };
