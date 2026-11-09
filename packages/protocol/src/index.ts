@@ -356,6 +356,12 @@ export {
 	type CodeOutcome,
 	type SocketErrorCode,
 } from './socketCodes';
+export {
+	checkTuttiFruttiLetter,
+	normalizeTuttiFruttiText,
+	TUTTI_FRUTTI_LETTER_STATUSES,
+	type TuttiFruttiLetterStatus,
+} from './tuttiFruttiLetterCheck';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,
