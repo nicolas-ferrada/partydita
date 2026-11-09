@@ -1,7 +1,9 @@
 <script lang="ts">
 	// A lobby's foot, always in sight, as the production client's: the host's "Start", with why the
-	// room didn't start under it, and for everyone else, who starts it.
+	// room didn't start under it, and for everyone else, who starts it. A control of the lobby that
+	// the focus moves to scrolls clear of it.
 	import type { Snippet } from 'svelte';
+	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';
 	import type { KitTranslate } from './texts';
 
@@ -26,7 +28,7 @@
 	} = $props();
 </script>
 
-<div class="bar">
+<div class="bar" {@attach keepFocusClear}>
 	<div class="column">
 		{#if hosting}
 			<GameButton {disabled} onclick={onstart}>{kit('kit.start')}</GameButton>
@@ -54,6 +56,13 @@
 		.bar {
 			padding: 8px 20px;
 		}
+	}
+
+	/* Its own controls, always in sight, count their scroll area as far up as the padding that
+	   keeps the focus clear of it goes (focusClear.ts), so that the focus on them scrolls nothing. */
+	.bar :global(*) {
+		scroll-margin-top: var(--focus-clear, 0px);
+		scroll-margin-bottom: calc(-1 * var(--focus-clear, 0px));
 	}
 
 	.column {
