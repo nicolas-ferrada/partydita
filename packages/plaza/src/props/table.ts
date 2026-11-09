@@ -1,11 +1,13 @@
-// The table every game is played at: a crescent of wood on a dark base, with a strip of felt along
-// its top and a bit of each game on it.
+// The table every game is played at: a horseshoe counter, a cream stone top on a wooden edge over a
+// peach body on a deep orange base, a clay pot on each arm, a bit of each game on its top, and a
+// pouf of its own color at each seat.
 import * as THREE from 'three';
 import { shade } from '../kit/color';
 import { P } from '../kit/palette';
-import { add } from '../kit/shapes';
-import { ON_TABLE, onTable, TABLE, type OnTable } from '../layout';
+import { add, box, cyl, sph } from '../kit/shapes';
+import { ON_TABLE, onArm, onTable, POUF, TABLE, type OnTable } from '../layout';
 import type { SceneKit } from '../sceneKit';
+import { tableOf } from '../tables';
 import { buildEnvelope, buildMask } from './impostor';
 import { buildTile } from './tutti';
 import { buildBuzzer } from './trivia';
@@ -13,53 +15,76 @@ import { buildChips, cardDealer } from './twentyOne';
 
 const DEG = Math.PI / 180;
 
-/** How thick its top is, how far in its base stands from the top's edge, and its felt's. */
-const THICK = 0.08;
-const BASE_IN = 0.12;
-const FELT_IN = 0.1;
-
-/** Points along an arc `r` round the table's middle, from `from` to `to` degrees round. */
-function arcPoints(r: number, from: number, to: number, steps: number): THREE.Vector2[] {
-	return Array.from({ length: steps + 1 }, (_, i) => {
-		const angle = (TABLE.middle + from + ((to - from) * i) / steps) * DEG;
-		// Drawn in (x, -z), then turned flat.
-		return new THREE.Vector2(
-			TABLE.centre.x + Math.cos(angle) * r,
-			-(TABLE.centre.z + Math.sin(angle) * r),
-		);
-	});
-}
+/** Its colors: the top's stone, its wooden edge, its body, and the base it stands on. */
+const STONE = P.stone;
+const EDGE = '#B8733A';
+const BODY = '#FFC49A';
+const BASE = P.terra;
 
 /**
- * A round end of the band `half` to each side of the table's curve, at `round` degrees round: half
- * a turn round the end of its middle line, past the end, from `from` radians round it as the curve
- * counts its angles, 0 being its outer side and PI its inner one.
+ * Each pouf's color, from the left as the strip shows them: the plaza's six bright colors, each
+ * between two of its deeper ones, so that no two side by side are alike and they read as a set.
  */
-function endPoints(half: number, round: number, from: number, steps: number): THREE.Vector2[] {
-	const angle = (TABLE.middle + round) * DEG;
-	const x = TABLE.centre.x + Math.cos(angle) * TABLE.radius;
-	const z = TABLE.centre.z + Math.sin(angle) * TABLE.radius;
-	return Array.from({ length: steps + 1 }, (_, i) => {
-		const t = angle + from + (i / steps) * Math.PI;
-		return new THREE.Vector2(x + Math.cos(t) * half, -(z + Math.sin(t) * half));
+const POUFS = [
+	P.pink,
+	P.blue,
+	P.yellow,
+	P.violet,
+	P.mint,
+	P.red,
+	P.sky,
+	P.magenta,
+	P.orange,
+	P.teal,
+	P.lilac,
+	P.grass,
+] as const;
+
+/** How thick its top is, how high its base stands, and how far its edge stands over the top. */
+const THICK = 0.07;
+const BASE_HIGH = 0.08;
+const LIP = 0.015;
+
+/** How many steps its half circles are drawn in. */
+const STEPS = 48;
+
+type Points = readonly (readonly [number, number])[];
+
+/** Points (x, z) along the half circle `r` round the table's centre, from `from` to `to` degrees. */
+function arc(r: number, from: number, to: number): [number, number][] {
+	return Array.from({ length: STEPS + 1 }, (_, i) => {
+		const angle = (TABLE.middle + from + ((to - from) * i) / STEPS) * DEG;
+		return [TABLE.centre.x + Math.cos(angle) * r, TABLE.centre.z + Math.sin(angle) * r];
 	});
 }
 
-/** The table's top seen from above, `inset` in from its edge, as a flat shape. */
-function outline(inset: number): THREE.Shape {
-	const half = TABLE.half - inset;
-	const steps = 48;
-	return new THREE.Shape([
-		...arcPoints(TABLE.radius + half, -TABLE.sweep, TABLE.sweep, steps),
-		...endPoints(half, TABLE.sweep, 0, 10).slice(1, -1),
-		...arcPoints(TABLE.radius - half, TABLE.sweep, -TABLE.sweep, steps),
-		...endPoints(half, -TABLE.sweep, Math.PI, 10).slice(1, -1),
-	]);
+/** A band round its curve, from `inner` to `outer` metres round its centre. */
+const band = (inner: number, outer: number): Points => [
+	...arc(outer, -TABLE.sweep, TABLE.sweep),
+	...arc(inner, TABLE.sweep, -TABLE.sweep),
+];
+
+/** The horseshoe seen from above, grown by `d` all round: its curve and its arms, square ended. */
+function horseshoe(d: number): Points {
+	const inner = TABLE.radius - TABLE.half - d;
+	const outer = TABLE.radius + TABLE.half + d;
+	const end = TABLE.centre.z + TABLE.arm + d;
+	const { x } = TABLE.centre;
+	return [
+		[x - outer, end],
+		...arc(outer, -TABLE.sweep, TABLE.sweep),
+		[x + outer, end],
+		[x + inner, end],
+		...arc(inner, TABLE.sweep, -TABLE.sweep),
+		[x - inner, end],
+	];
 }
 
-/** A slab of the table's outline, `inset` in, from `low` to `high`. */
-function slab(inset: number, low: number, high: number): THREE.ExtrudeGeometry {
-	const g = new THREE.ExtrudeGeometry(outline(inset), {
+/** A slab of the flat shape `points` on the ground, from `low` to `high`. */
+function slab(points: Points, low: number, high: number): THREE.ExtrudeGeometry {
+	// Drawn in (x, -z), then turned flat.
+	const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
+	const g = new THREE.ExtrudeGeometry(shape, {
 		depth: high - low,
 		bevelEnabled: false,
 		curveSegments: 1,
@@ -77,14 +102,70 @@ function onTop(parent: THREE.Object3D, object: THREE.Object3D, on: OnTable, turn
 	parent.add(object);
 }
 
-export function buildTable(kit: SceneKit, parent: THREE.Object3D): void {
-	const { materials } = kit;
-	add(slab(BASE_IN, 0, TABLE.top - THICK), materials.toon(shade(P.wood, 0.35)), 0, 0, 0, parent);
-	add(slab(0, TABLE.top - THICK, TABLE.top), materials.toon(P.wood), 0, 0, 0, parent);
-	add(slab(FELT_IN, TABLE.top, TABLE.top + 0.006), materials.toon('#4E3192'), 0, 0, 0, parent, {
-		cast: false,
-	});
+/** The counter: its base, its body, its stone top and the wooden edge round it. */
+function buildCounter({ materials }: SceneKit, parent: THREE.Object3D): void {
+	const under = TABLE.top - THICK;
+	add(slab(horseshoe(0.008), 0, BASE_HIGH), materials.toon(BASE), 0, 0, 0, parent);
+	add(slab(horseshoe(0), 0, under), materials.toon(BODY), 0, 0, 0, parent);
+	add(slab(horseshoe(0), under, TABLE.top), materials.toon(STONE), 0, 0, 0, parent);
+	// The edge, a little proud of the top and of the body, along both sides of its curve and its arms.
+	const edge = materials.toon(EDGE);
+	const inner = TABLE.radius - TABLE.half;
+	const outer = TABLE.radius + TABLE.half;
+	add(slab(band(outer - 0.07, outer + 0.02), under, TABLE.top + LIP), edge, 0, 0, 0, parent);
+	add(slab(band(inner - 0.02, inner + 0.07), under, TABLE.top + LIP), edge, 0, 0, 0, parent);
+	const high = THICK + LIP;
+	const y = under + high / 2;
+	for (const side of [-1, 1] as const) {
+		const { x, z } = onArm(side, TABLE.arm / 2);
+		add(box(0.09, high, TABLE.arm), edge, x + side * (TABLE.half - 0.025), y, z, parent);
+		add(box(0.09, high, TABLE.arm), edge, x - side * (TABLE.half - 0.025), y, z, parent);
+		const end = onArm(side, TABLE.arm - 0.025);
+		add(box(2 * TABLE.half + 0.04, high, 0.09), edge, end.x, y, end.z, parent);
+	}
+}
 
+/** A little clay pot on the top, with a cactus or flowers. */
+function buildTablePot(
+	{ materials }: SceneKit,
+	parent: THREE.Object3D,
+	side: -1 | 1,
+	along: number,
+	plant: 'cactus' | 'flowers',
+): void {
+	const { x, z } = onArm(side, along);
+	const y = TABLE.top;
+	const green = materials.toon('#3FAF6E');
+	add(cyl(0.1, 0.075, 0.15, 14), materials.toon(P.terra), x, y + 0.075, z, parent);
+	add(cyl(0.115, 0.115, 0.035, 14), materials.toon(shade(P.terra, 0.1)), x, y + 0.15, z, parent);
+	if (plant === 'cactus') {
+		add(new THREE.CapsuleGeometry(0.045, 0.13, 4, 8), green, x, y + 0.28, z, parent);
+		add(sph(0.03, 8, 6), materials.toon(P.pink), x, y + 0.39, z, parent);
+		return;
+	}
+	add(sph(0.09, 10, 8), green, x, y + 0.22, z, parent);
+	for (const [dx, dz, color] of [
+		[-0.05, 0.04, P.yellow],
+		[0.05, 0.03, P.pink],
+		[0, -0.05, P.orange],
+	] as const)
+		add(sph(0.035, 8, 6), materials.toon(color), x + dx, y + 0.29, z + dz, parent);
+}
+
+/** A pouf at each seat, each its own color, its button on top. */
+function buildPoufs({ materials }: SceneKit, parent: THREE.Object3D): void {
+	const fromLeft = [...tableOf('games').seats].sort((a, b) => a.x - b.x);
+	fromLeft.forEach((seat, i) => {
+		const color = POUFS[i % POUFS.length] ?? P.pink;
+		const body = cyl(POUF.top, POUF.foot, POUF.high, 16);
+		add(body, materials.toon(color), seat.x, POUF.high / 2, seat.z, parent);
+		add(sph(0.035, 8, 6), materials.toon(shade(color, 0.25)), seat.x, POUF.high, seat.z, parent);
+	});
+}
+
+/** What stands on its top: a bit of each game. */
+function buildGames(kit: SceneKit, parent: THREE.Object3D): void {
+	const { materials } = kit;
 	// The Impostor's mask, tilted up a little toward the plaza's front, and its envelopes.
 	const mask = buildMask(kit);
 	mask.position.y = 0.025;
@@ -119,4 +200,12 @@ export function buildTable(kit: SceneKit, parent: THREE.Object3D): void {
 		);
 	parent.add(cards);
 	ON_TABLE.chips.forEach((stack, k) => onTop(parent, buildChips(materials, stack.count, k), stack));
+}
+
+export function buildTable(kit: SceneKit, parent: THREE.Object3D): void {
+	buildCounter(kit, parent);
+	for (const { side, along, plant } of ON_TABLE.pots)
+		buildTablePot(kit, parent, side, along, plant);
+	buildPoufs(kit, parent);
+	buildGames(kit, parent);
 }

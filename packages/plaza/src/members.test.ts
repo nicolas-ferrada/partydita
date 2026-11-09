@@ -336,10 +336,10 @@ describe('createMembers', () => {
 
 	it('places a member on a walk around something as far along the path as they’d have got', () => {
 		const { members, run, avatarOf } = setUp();
-		// A walk whose path goes round the table's end, from before it to behind it, half as long
-		// again as the straight line.
-		const from = { x: -3, z: 2.8 };
-		const to = { x: -3.5, z: -2.6 };
+		// A walk whose path goes round an arm of the table and its curve, from before its open side to
+		// behind it, half as long again as the straight line.
+		const from = { x: -1.4, z: 2.8 };
+		const to = { x: -1.4, z: -3.4 };
 		const metres = 7;
 		expect(distance(from, to)).toBeLessThan(metres);
 		expect(pathLength(grid, from, to)).toBeGreaterThan(metres + 2);

@@ -7,7 +7,9 @@
 	// urgent in its last seconds in every phase. The host ends the game from the header, asked first.
 	// While the room opens again, a banner says so and nothing goes out. A game that started while the
 	// player was in the room shows its line over its first phase. A refusal says why under the phase.
-	// The game asks for the screen's height from the first hand to the podium.
+	// The game asks for the screen's height from the first hand to the podium. It keeps, from one
+	// snapshot to the next, which hand this screen saw dealt, whose cards fly in, what of the player's
+	// own hand is news, and where Hit or Stand had the focus, which the next hand gives back.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -17,6 +19,7 @@
 		IconButton,
 		ICONS,
 		namesOf,
+		placeFocus,
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
@@ -30,6 +33,8 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import { askTwentyOne, type AskKind } from './asks';
+	import { cheerAfter, heldOf, type Cheer, type Held } from './cheer';
+	import { sawDealt, seenOf, type Seen } from './deal';
 	import { countdownOf, enterOf, needsHeight, titleOf } from './header';
 	import GameOver from './phases/GameOver.svelte';
 	import Hand from './phases/Hand.svelte';
@@ -74,6 +79,34 @@
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
 
+	// The hand this screen saw dealt, whose cards fly in from the deck: told before the screen draws
+	// it, so that its rows read it as they first show.
+	let seen: Seen | null = null;
+	let dealtHand = $state<number | null>(null);
+	$effect.pre(() => {
+		const now = seenOf(screen, room.current.started);
+		if (sawDealt(seen, now)) dealtHand = now.hand;
+		seen = now;
+	});
+	const dealing = $derived(
+		game !== null && game.phase !== 'game_over' && dealtHand === game.view.hand,
+	);
+
+	// What of the player's own hand is news, as it comes: a 21 on the deal, on the server's clock
+	// within its first seconds, or a 21 a hit made.
+	let held: Held | null = null;
+	let cheer = $state.raw<Cheer | null>(null);
+	$effect.pre(() => {
+		const now = heldOf(game, screen.own, screen.you);
+		const before = held;
+		held = now;
+		cheer = untrack(() => cheerAfter(cheer, before, now, given.clock.now()));
+	});
+
+	// Where Hit or Stand had the focus, which the next hand's in its place takes back: each is marked
+	// by its place.
+	const actions = placeFocus('data-place');
+
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
 	const startLine = $derived(room.current.started);
@@ -101,7 +134,11 @@
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
 
-<div class="twenty-one" out:fade={{ duration: exit() }}>
+<div
+	class="twenty-one"
+	out:fade={{ duration: exit() }}
+	onfocusin={(event) => actions.moved(event.target)}
+>
 	<Frame
 		{kit}
 		live={screen.live}
@@ -171,7 +208,7 @@
 		{:else if game.phase === 'game_over'}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{:else}
-			<Hand {play} />
+			<Hand {play} {game} {screen} {dealing} {cheer} deciding={waiting('decide')} focus={actions} />
 		{/if}
 		<ActionNote
 			{kit}
