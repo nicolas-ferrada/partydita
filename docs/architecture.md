@@ -121,7 +121,7 @@ Its card, which the table's choice draws as its tile (§ 3.8), it ships beside i
 
 - **Its line:** what the game is, in a few words, in the production client's voice, a locale file each.
 - **Its color,** one of the palette's, which fills its tile.
-- **Its scene:** flat SVG shapes on a 120-unit square, in the palette's colors with the plaza's ink outline, drawn with game-kit's pieces (`inked`, `sparkle`, `letters`, and `PROP` for the props' colors the palette has none for). The page draws it as it is, so it holds shapes alone: no style attribute, which Discord's policy refuses, nothing that runs or loads, and no id (`sceneProblems`, which a test runs on every listed game's card).
+- **Its scene:** flat SVG shapes on a 120-unit square, in the palette's colors with the plaza's ink outline, drawn with game-kit's pieces (`inked`, `sparkle`, `letters`, and `PROP` for the props' colors the palette has none for). The page draws it as it is, so it holds shapes alone: no style attribute, which Discord's policy refuses, nothing that runs or loads, and no id, which would be the page's, nor a reference to one (`sceneProblems`, which a test runs on every listed game's card).
 
 The registry imports the cards with the names, into the entry: the six weigh about 2 KB brotli together, with game-kit's pieces and its palette (`@partydita/game-kit/palette`), so the tiles show at once [M: § 7.20].
 
@@ -1281,3 +1281,23 @@ The most a name that showed moved in one frame, in CSS pixels, those seated thro
 - **The time it takes:** placing the names took 5 to 10 µs a placement with four to six at the table and 26 to 31 µs with twelve on this PC's processor, where main's took 5 to 10 and 18 to 32: the placements recorded above, replayed through each build's placement. In the page, on the integrated GPU, as people sat down and got up by four and by eleven seated, the main thread's time in the plaza's frame callbacks a frame drawn, over two runs, was 0.36 to 0.56 ms on average, and at most 1.4 ms, where main's was 0.37 to 0.58 ms, and at most 1.6.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** by hand on the test build, and a real room; the reference devices, a PC without a dedicated GPU among them; Discord on any device; Safari; a real game asking for the band.
+
+### 7.20 The table's choice as tiles (2026-11-09)
+
+The production build, served under Discord's CSP, in headless Chromium on the PC of § 7.2 drawing through Direct3D 11, with the room faked in the page: the player, another person and three bots, the player hosting or the other person hosting, and the machine's own controller hidden. At 390×844 and 844×390 (phones at 3×, touch) and 1440×900, in English and Spanish, with the 3D plaza and without WebGL2 [M]:
+
+- **The tiles:** on a phone in portrait, squares of 173 px, two to a row, under the strip in 3D, with 159 px to scroll to the panel's last button. At 1440×900, squares of 181 px, four to a row in the table centered over the plaza, with nothing to scroll. On a phone turned sideways, 127 by 104 px, all six in one row under the strip, with 28 px to scroll to the buttons' foot; five to a row, as in the concept, left the sixth game alone on a second row, with 152 px to scroll.
+- **The host's inputs,** at each size, from a simulated controller, the keyboard, a tap and a click:
+  - the d-pad, pressed each way from every control it reached and once more from where it landed, reached every visible control, the six tiles included;
+  - A on each tile, Enter, Space, a tap and a click each picked that tile's game through the room;
+  - Tab went through the tiles in their order, then the panel's buttons;
+  - B left the table.
+- **The focus:** a 4 px solid ring in the palette's yellow, the tile scaled 1.04. The host back from the Impostor's lobby to change it: the Impostor ringed in pink, "Picked", and the focus there.
+- **A scratch build** with a stand-in mode and Trivia locked, never committed:
+  - the mode came first as a banner, across the row on a phone, 150 px tall on a computer, and two tiles wide sideways;
+  - Trivia showed greyed, taped "Locked" ("Bloqueado"), and "Coming soon" ("Muy pronto") under its name;
+  - neither Tab nor the d-pad reached Trivia, and A on it picked nothing.
+- **To a screen reader,** as the browser's accessibility tree read it: each tile a button named by its name and its line, the pick ending in "Picked", a locked one `button "Trivia Coming soon Locked" [disabled]`, and for everyone else, list items with the same words; no scene.
+- **The entry** went from 97.82 to 101.44 KB brotli on the main this was cut from: the cards, with game-kit's pieces and its palette, about 2.1 KB of it, and the tiles the rest. A tile drawn as one `<svelte:element>` would have added 1.7 KB of Svelte's runtime more, so the host's is a button and everyone else's a plain element.
+- **No CSP violation, console error or uncaught exception.**
+- **Not tested:** a real screen reader, controller or room; the reference devices; Discord on any device; Safari.
