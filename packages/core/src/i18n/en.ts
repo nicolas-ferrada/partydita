@@ -408,6 +408,12 @@ export const en = {
 	'kit.refused.watching': 'You’re watching this round.',
 	'kit.refused.noGame': 'The game is over.',
 	'kit.refused.unexpected': 'Something went wrong ({code})',
+	// An option of a question, by its letter on screen, as a screen reader says it, with whether
+	// it's the right answer or the player's own, and how many more picked it than its faces show.
+	'kit.option': 'Option {letter}: {text}',
+	'kit.rightAnswer': 'Right answer',
+	'kit.yourAnswer': 'Your answer',
+	'kit.andMore': '+{count}',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

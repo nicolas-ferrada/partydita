@@ -11,7 +11,10 @@ export const PALETTE = {
 	pink: '#FF5DA2',
 	/** The word, the urgent timer, the verdict, a gain, a tip, first place. */
 	yellow: '#FFD166',
+	/** An accent, and the right answer. */
 	mint: '#06D6A0',
+	/** The player's wrong answer. */
+	coral: '#FF6B6B',
 	sky: '#4CC9F0',
 	lilac: '#B388FF',
 	orange: '#FF9F5B',
