@@ -18,13 +18,14 @@
 		RankedList,
 		readyOf,
 		ScoreRow,
+		totalsBefore,
 	} from '@partydita/game-kit';
 	import { tuttiFruttiResultReady, type TuttiFruttiPhaseViews } from '@partydita/protocol';
 	import { closedText } from '../moment';
 	import YourRound from '../parts/YourRound.svelte';
 	import type { Play } from '../play';
 	import { RANKING } from '../ranked';
-	import { gainedOf, highlightsOf, totalsBefore, yourRoundOf } from '../result';
+	import { gainedOf, highlightsOf, yourRoundOf } from '../result';
 	import type { Screen } from '../screen';
 
 	/** Each of the ranking's rows, in CSS pixels: the production client's, shorter than the Impostor's. */

@@ -1,7 +1,8 @@
 // A game's ranking, read from its view as the production client's games read it: who's ranked, the
 // players at the table in the room's order and the audience's seat as the view has it, never one
-// who left, whose points the view keeps; their standings; and whether the game's end stands the best
-// on a podium. The server counts every point and names the winners; this only orders what it sent.
+// who left, whose points the view keeps; their standings; where each stood before a round; and
+// whether the game's end stands the best on a podium. The server counts every point and names the
+// winners; this only orders what it sent.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { standingsOf, type Standing } from './standings';
 
@@ -50,6 +51,24 @@ export function standingsIn(view: PointsView, ranking: Ranking = {}): readonly S
 		Object.fromEntries(ids.map((id) => [id, view.scores[id] ?? 0])),
 		ranking.order ?? ids,
 		view.winners,
+	);
+}
+
+/** A record's own value for `key`: never Object's, for an id such as `constructor`. */
+const own = (record: Readonly<Record<string, number>>, key: string): number | undefined =>
+	Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined;
+
+/**
+ * Where each of `ids` stood before the round, which a round's ranking slides from: the server's
+ * total, less what the round gave them.
+ */
+export function totalsBefore(
+	ids: readonly string[],
+	view: Pick<PointsView, 'scores'>,
+	round: { readonly points: Readonly<Record<string, number>> },
+): Readonly<Record<string, number>> {
+	return Object.fromEntries(
+		ids.map((id) => [id, (own(view.scores, id) ?? 0) - (own(round.points, id) ?? 0)]),
 	);
 }
 

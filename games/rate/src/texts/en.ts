@@ -22,6 +22,20 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you play from the next round.',
 
+	// Which of the round's buts is on screen, in the rating and its reveal.
+	butOf: 'But {n} of {total}',
+	// The rating: the guess's points, the author's own but and how many guessed.
+	'rating.help': 'What was their number? Exact: +{exact} · 1 off: +{oneAway} · 2 off: +{twoAway}',
+	'rating.own': 'It’s your but (your number: {number}): let’s see if they read you…',
+	'rating.count': '{guessed} of {guessers} have guessed',
+	// A but's reveal: its number, what the table said, who wrote it, and everyone's guess, the
+	// player's own as "you".
+	'reveal.wasA': 'It was a',
+	'reveal.average': 'The table said {average} on average',
+	'reveal.nobody': 'Nobody guessed',
+	'reveal.writtenBy': 'Written by {name}',
+	you: 'you',
+
 	// Why the room didn't take one of the game's actions, by the game's own codes: game-kit says
 	// those every game says alike.
 	'refused.badBut': 'Write {min} to {max} characters, no links.',
@@ -29,6 +43,20 @@ export const en = {
 	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
 	'refused.noIdeasLeft': 'No ideas left this round.',
 	'refused.ownBut': 'It’s your but: you can’t guess it.',
+
+	// The round's result: its highlights, each a but with its author and what it was, and Ready,
+	// with how many are.
+	'result.clear': 'The clearest clue',
+	'result.missed': 'Lost in translation',
+	'result.quote': '“{text}” · {name}',
+	'result.clearDetail': 'it was a {target} · +{points} for its author',
+	'result.missedDetail': 'it was a {target} · the table said {average}',
+	'result.ready': 'Ready · {ready}/{total}',
+	// The game's end: who won, one or many, joined as a sentence joins them, or that nobody scored.
+	'over.wins': '{names} wins!',
+	'over.win': '{names} win!',
+	'over.nobody': 'Nobody scored this time',
+	and: 'and',
 
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',

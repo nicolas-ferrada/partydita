@@ -20,6 +20,7 @@ describe('GAMES', () => {
 			'impostor',
 			'tutti_frutti',
 			'rate',
+			'dilemma',
 			'hidden_word',
 			'quiz',
 		]);

@@ -6,13 +6,19 @@
 	// the points count up, with what the word gave each, once the word's moment gives the screen back.
 	// Everyone who plays says they're ready for the next word; the server moves on once all those here
 	// are, or when the phase ends.
-	import { GameButton, Pop, RankedList, readyOf, ScoreRow } from '@partydita/game-kit';
+	import {
+		GameButton,
+		Pop,
+		RankedList,
+		readyOf,
+		ScoreRow,
+		totalsBefore,
+	} from '@partydita/game-kit';
 	import { hiddenWordSetReady, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import Balloon from '../parts/Balloon.svelte';
 	import Board from '../parts/Board.svelte';
 	import Category from '../parts/Category.svelte';
 	import type { Play } from '../play';
-	import { totalsBefore } from '../result';
 	import type { Screen } from '../screen';
 
 	let {
@@ -42,7 +48,7 @@
 					name: play.nameOf(result.by ?? ''),
 				}),
 	);
-	const before = $derived(totalsBefore(view, result));
+	const before = $derived(totalsBefore(view.players, view, result));
 	// The game's bots say they're ready too, once every person has.
 	const count = $derived(readyOf(view, play.seatOf, { bots: true }));
 	const ready = $derived(view.ready.includes(screen.you));
