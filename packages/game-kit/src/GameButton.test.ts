@@ -9,7 +9,13 @@ import GameButton from './GameButton.svelte';
 const children = createRawSnippet(() => ({ render: () => '<span>Next</span>' }));
 
 /** The button's opening tag, drawn with `props`. */
-function opening(props: { waiting?: boolean; disabled?: boolean; text?: boolean }): string {
+function opening(props: {
+	waiting?: boolean;
+	disabled?: boolean;
+	text?: boolean;
+	paired?: boolean;
+	place?: string;
+}): string {
 	const html = render(GameButton, { props: { onclick() {}, children, ...props } }).body;
 	return html.slice(html.indexOf('<button'), html.indexOf('>', html.indexOf('<button')) + 1);
 }
@@ -32,6 +38,11 @@ describe('GameButton', () => {
 		const tag = opening({ disabled: true });
 		expect(tag).toMatch(/\sdisabled[\s=>]/);
 		expect(hasClass(tag, 'dimmed')).toBe(true);
+	});
+
+	it('is marked by its place, for the focus that comes back to it, only where it has one', () => {
+		expect(opening({ paired: true, place: 'hit' })).toContain('data-place="hit"');
+		expect(opening({ paired: true })).not.toContain('data-place');
 	});
 
 	it('says nothing of waiting while it doesn’t', () => {

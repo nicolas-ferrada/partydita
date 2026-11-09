@@ -1,0 +1,54 @@
+// The Zapping's English texts, the production client's own, and the new client's in its voice where
+// it had none. Their keys are every key the game has, and a {name} in a text is a parameter. Nothing
+// here copies a server's limit or a number the views carry: each comes in as a parameter, and the
+// round games' names come from the app.
+export const en = {
+	// The banner over every phase but the podium: the round, of the match's, after the round's game
+	// while one plays; a round that counts double; and the points as the production client words them.
+	round: 'Round {n}/{total}',
+	gameRound: '{game} · {round}',
+	double: '×2',
+	points: '{count} pts',
+	// A game this version of the app doesn't have, wherever the match names one.
+	unknownGame: 'a game',
+	// The game in a line, in its lobby, and its rules in three, behind the "?".
+	description:
+		'One short hand of each game, at random: a question, a hand of 21, a quick Tutti Frutti, a secret word… and it all adds up.',
+	rule1: 'Short rounds of different games, at random.',
+	rule2: 'Before each one, the wheel says what to do.',
+	rule3: 'Each round scores by your place, and most points wins.',
+	// A phase this version of the app can't draw, as a newer server's.
+	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
+
+	// The host's skip, in the spin and in a round, and the question it asks first.
+	skip: 'Skip game',
+	skipAsk: 'Skip {game}? The round doesn’t count and another game comes up.',
+
+	// Each phase's own words: the game the wheel picked, a round's result, and the match's end.
+	upNext: 'Up next…',
+	roundResult: 'Round {n}: {game}',
+	'phase.game_over': 'Shuffle over!',
+
+	// The standings: the match points each place gets, as the API documents them, joined; each row's
+	// place in the round just played; and one the round gave nothing.
+	byPlace: 'By place: {points}',
+	place: '#{n}',
+	noPoints: 'no points',
+
+	// The podium: who won, their names joined, how a tie at the top was settled, and each row's
+	// rounds won.
+	and: 'and',
+	'over.wonOne': '{names} wins!',
+	'over.wonMany': '{names} win!',
+	'over.tiebreak': 'Tiebreak: most rounds won',
+	'over.shared': 'Shared victory',
+	'over.roundsWonNone': 'no rounds won',
+	'over.roundsWonOne': '1 round won',
+	'over.roundsWon': '{count} rounds won',
+
+	// The lobby: the advanced options, which the pace sets too.
+	'lobby.pickGame': 'Pick a game',
+	'option.stages': 'Rounds',
+	'option.games': 'Games that can come up (at least {min})',
+	'option.doubleLast': 'The last round counts double',
+} as const;

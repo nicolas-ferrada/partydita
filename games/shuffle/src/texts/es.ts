@@ -1,0 +1,43 @@
+// The Zapping's Spanish texts, neutral Latin American, the production client's own: exactly the
+// English keys.
+import type { GameTranslation } from '@partydita/game-kit';
+import type { en } from './en';
+
+export const es: GameTranslation<typeof en> = {
+	round: 'Ronda {n}/{total}',
+	gameRound: '{game} · {round}',
+	double: '×2',
+	points: '{count} pts',
+	unknownGame: 'un juego',
+	description:
+		'Una mano corta de cada juego, al azar: una pregunta, una mano de 21, un Tutti Frutti exprés, una palabra secreta… y todo suma.',
+	rule1: 'Rondas cortas de juegos distintos, al azar.',
+	rule2: 'Antes de cada una, la ruleta dice qué hacer.',
+	rule3: 'Cada ronda da puntos según tu puesto, y gana quien suma más.',
+	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
+
+	skip: 'Saltar juego',
+	skipAsk: '¿Saltar {game}? La ronda no cuenta y sale otro juego.',
+
+	upNext: 'Se viene…',
+	roundResult: 'Ronda {n}: {game}',
+	'phase.game_over': '¡Fin del Zapping!',
+
+	byPlace: 'Por puesto: {points}',
+	place: '{n}.º',
+	noPoints: 'sin puntos',
+
+	and: 'y',
+	'over.wonOne': '¡Ganó {names}!',
+	'over.wonMany': '¡Ganaron {names}!',
+	'over.tiebreak': 'Desempate: más rondas ganadas',
+	'over.shared': 'Victoria compartida',
+	'over.roundsWonNone': 'ninguna ronda ganada',
+	'over.roundsWonOne': '1 ronda ganada',
+	'over.roundsWon': '{count} rondas ganadas',
+
+	'lobby.pickGame': 'Elige un juego',
+	'option.stages': 'Rondas',
+	'option.games': 'Juegos que pueden salir (al menos {min})',
+	'option.doubleLast': 'La última ronda vale doble',
+};
