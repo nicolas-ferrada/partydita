@@ -990,6 +990,6 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
   The plaza held its cap and its tier at every load. No frame's callbacks took over 2.7 ms but one, of 6.1 ms, in the plaza view. The screen refreshed at 60 Hz.
 - **On a screen the integrated GPU can't keep up with,** 3840×2160 with High held, the same loads drew as many frames as on main's plaza, where six sat at the Impostor's table and six stood by it, and three sat at Tutti Frutti's and nine stood by it, within the spread of two runs each: at the Impostor's table, 30 fps in the strip, 35 to 36 beside the game with everyone pointing and 30 to 31 in the plaza view, where main drew 30, 34 and 30 to 31; at Tutti Frutti's, 26 to 27, 30 and 30, where main drew 25 to 30, 25 to 31 and 28 to 31.
 - **The benches** are boxes the static merge takes in: they add no draw call.
-- **The entry** grew from 93.73 to 94.33 KB brotli, the tables it loads for the 2D plaza's seats (§ 3.4), and the plaza from 208.61 to 209.56.
+- **The entry** grew from 94.81 to 95.32 KB brotli, the tables it loads for the 2D plaza's seats (§ 3.4), and the plaza from 208.72 to 209.35.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** by hand on the test build, and a real room of twelve; the reference devices, a PC without a dedicated GPU among them; Discord on any device; Safari; a real game asking for the band.
