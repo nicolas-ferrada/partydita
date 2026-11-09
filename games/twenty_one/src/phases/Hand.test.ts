@@ -51,12 +51,22 @@ const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =
 /** The phase alone, as the game hands it what it keeps from one snapshot to the next. */
 function drawHand(
 	room: GameSnapshot,
-	{ cheer = null, deciding = false }: { cheer?: Cheer | null; deciding?: boolean } = {},
+	{
+		cheer = null,
+		deciding = false,
+		turned = false,
+		texts = t,
+	}: {
+		cheer?: Cheer | null;
+		deciding?: boolean;
+		turned?: boolean;
+		texts?: GameTranslate<typeof en>;
+	} = {},
 ): string {
 	const screen = screenOf(room);
 	const game = screen.game as Exclude<TwentyOneGame, { phase: 'game_over' }>;
 	const play: Play = {
-		t,
+		t: texts,
 		kit,
 		clock: { now: () => 0 },
 		you: screen.you,
@@ -73,7 +83,7 @@ function drawHand(
 		cheer,
 		deciding,
 		focus: placeFocus('x'),
-		turned: false,
+		turned,
 	};
 	return bare(render(Hand, { props }).body);
 }
@@ -352,6 +362,48 @@ describe('a 21 cheered', () => {
 		const html = drawHand(snapshotOf('play', { own }), { cheer: { hand: 3, kind: 'twentyOne' } });
 		expect(html).toMatch(new RegExp(`class="twenty-one[^"]*">${t('state.twentyOne')}<`));
 		expect(html).not.toContain('class="confetti');
+	});
+
+	/** The fixtures' hand settled, Beto's own cards `cards`. */
+	const settledWith = (cards: readonly string[]): GameSnapshot => {
+		const hands = { ...VIEWS.result.hands, [BETO]: { cards, done: true } };
+		return snapshotOf('result', { view: { ...VIEWS.result, hands } });
+	};
+
+	/** The player's own line, as its words read, or undefined for none. */
+	const lineOf = (html: string): string | undefined =>
+		/<p class="line[^"]*" role="status">([\s\S]*?)<\/p>/
+			.exec(html)?.[1]
+			?.replace(/<[^>]*>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	it('stays as the hand settles, until every hand turns', () => {
+		const html = drawHand(settledWith(['9S', '2D', 'KH']), {
+			cheer: { hand: 3, kind: 'twentyOne' },
+		});
+		expect(html).toMatch(new RegExp(`class="twenty-one[^"]*">${t('state.twentyOne')}<`));
+		expect(stateOf(html)).toBe(t('state.twentyOne'));
+		expect(lineOf(html)).toBeUndefined();
+	});
+
+	it('gives its place to the player’s line once every hand turned, in each language', () => {
+		const cases = [
+			[['9S', '2D', 'KH'], 'twentyOne', /class="twenty-one/],
+			[['AS', 'KH'], 'natural', /class="natural/],
+		] as const;
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const [cards, kind, words] of cases) {
+				const cheer = { hand: 3, kind };
+				const html = drawHand(settledWith(cards), { cheer, turned: true, texts });
+				const at = `${language} ${kind}`;
+				expect(html, at).not.toMatch(words);
+				expect(html, at).not.toContain(texts(`state.${kind}`));
+				expect(lineOf(html), at).toBe(`${texts('you.win')} ${kit('kit.gained', { points: 1 })}`);
+				// The confetti, a burst thrown once as the 21 came, plays out.
+				expect(html.includes('class="confetti'), at).toBe(kind === 'natural');
+			}
+		}
 	});
 });
 
