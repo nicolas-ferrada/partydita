@@ -1,0 +1,187 @@
+// Fake snapshots of every phase, as the server sends their views, for the game's tests: never
+// imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
+// watches. The second of five words is "POLAR BEAR", and it's Dani's turn, Ana's next.
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+	type KitTranslate,
+} from '@partydita/game-kit';
+import type { HiddenWordPhase } from '@partydita/protocol';
+import type { en } from './texts/en';
+
+export const ANA = 'p-ana';
+export const BETO = 'p-beto';
+export const CARO = 'p-caro';
+export const DANI = 'p-dani';
+export const ZOE = 'p-zoe';
+export const WORD = 'POLAR BEAR';
+
+const animals = { id: 'animals', name: 'Animals' };
+
+/** The second word, a few turns in: Caro asked for an X that isn't there. */
+const turn = {
+	round: 2,
+	totalRounds: 5,
+	players: [ANA, BETO, CARO, DANI],
+	order: [CARO, DANI, ANA, BETO],
+	scores: { [ANA]: 4, [BETO]: 3, [CARO]: 2, [DANI]: 1 },
+	category: animals,
+	board: [null, 'O', null, 'A', 'R', ' ', null, 'E', 'A', 'R'],
+	alphabet: 'abcdefghijklmnopqrstuvwxyz',
+	guessed: ['a', 'e', 'r', 'o', 'x'],
+	hits: ['a', 'e', 'r', 'o'],
+	misses: 1,
+	maxMisses: 9,
+	wrongWords: [],
+	turn: 7,
+	turnOf: DANI,
+	next: ANA,
+	last: { kind: 'letter', by: CARO, letter: 'x', hits: 0 },
+	ready: [],
+	result: null,
+	history: [{ word: 'GIRAFFE', outcome: 'guessed', by: ANA }],
+	winners: [],
+	endReason: null,
+	options: { turnSec: 0 },
+};
+
+/** Beto risked the word and got it. */
+const result = {
+	round: 2,
+	word: WORD,
+	outcome: 'guessed',
+	by: BETO,
+	points: { [ANA]: 3, [BETO]: 6, [CARO]: 2, [DANI]: 1 },
+};
+
+const ended = {
+	...turn,
+	board: [...WORD],
+	scores: { [ANA]: 4, [BETO]: 9, [CARO]: 2, [DANI]: 1 },
+	turn: 8,
+	turnOf: null,
+	next: null,
+	last: { kind: 'guess', by: BETO, text: WORD, right: true, points: 6 },
+	result,
+	history: [...turn.history, { word: WORD, outcome: 'guessed', by: BETO }],
+};
+
+/** Each phase's public view, as the server sends it. */
+export const VIEWS = {
+	turn,
+	word_result: { ...ended, ready: [ANA] },
+	game_over: {
+		...ended,
+		round: 5,
+		result: { ...result, round: 5 },
+		scores: { [ANA]: 12, [BETO]: 15, [CARO]: 6, [DANI]: 4 },
+		winners: [BETO],
+		endReason: 'completed',
+	},
+} as const satisfies { readonly [Phase in HiddenWordPhase]: object };
+
+const seat = (id: string, name: string): GameSeat => ({
+	id,
+	name,
+	avatar: null,
+	bot: false,
+	away: false,
+});
+
+export const SEATS: readonly GameSeat[] = [
+	seat(ANA, 'Ana'),
+	seat(BETO, 'Beto'),
+	seat(CARO, 'Caro'),
+	seat(DANI, 'Dani'),
+];
+
+/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+export function snapshotOf(
+	phase: string,
+	{
+		view = VIEWS[phase as HiddenWordPhase] ?? {},
+		you = BETO,
+		host = ANA,
+		watching = false,
+		live = true,
+		step = 7,
+		deadline = 60_000,
+		seats = SEATS,
+	}: {
+		view?: unknown;
+		you?: string;
+		host?: string | null;
+		watching?: boolean;
+		live?: boolean;
+		step?: number;
+		deadline?: number | null;
+		seats?: readonly GameSeat[];
+	} = {},
+): GameSnapshot {
+	return {
+		phase,
+		deadline,
+		step,
+		view,
+		private: null,
+		seats,
+		you,
+		host,
+		watching,
+		live,
+		started: false,
+	};
+}
+
+/** The game's texts in one language, as the app fills them in. */
+export function translatorOf(
+	texts: Readonly<Record<keyof typeof en, string>>,
+): GameTranslate<typeof en> {
+	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
+		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+			String(params?.[name] ?? whole),
+		)) as GameTranslate<typeof en>;
+}
+
+/**
+ * game-kit's texts as the tests read them: the key, then its values. The words are the app's, which
+ * a game never imports.
+ */
+export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
+	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
+/** A context with the room fixed at `room`, whose actions are answered by `answer`. */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	answer: GameContext['act'] = () => new Promise(() => {}),
+): GameContext<typeof en> {
+	const fixed = <Value>(value: Value) => ({
+		subscribe(run: (value: Value) => void) {
+			run(value);
+			return () => {};
+		},
+		state: value,
+	});
+	return {
+		room: fixed(room),
+		act: answer,
+		clock: { now: () => 0 },
+		t,
+		kit,
+		strip: {
+			...fixed({ shown: false, atTable: [] }),
+			point() {},
+			turn() {},
+			react() {},
+			moment: () => Promise.resolve(),
+		},
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		sound: { load() {}, play() {} },
+		memory: FORGETFUL,
+	};
+}

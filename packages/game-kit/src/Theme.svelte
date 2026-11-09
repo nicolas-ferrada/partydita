@@ -28,6 +28,7 @@
 	style:--kit-on-picked={PALETTE.onPicked}
 	style:--kit-on-surface={PALETTE.onSurface}
 	style:--kit-on-surface-variant={PALETTE.onSurfaceVariant}
+	style:--kit-error={PALETTE.error}
 	style:--kit-outline={PALETTE.outline}
 	style:--kit-outline-variant={PALETTE.outlineVariant}
 	style:--kit-on-pink={PALETTE.onPink}

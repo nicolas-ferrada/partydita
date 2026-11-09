@@ -29,6 +29,8 @@ export const PALETTE = {
 	onSurface: '#EFDFE2',
 	/** A field's hint, a quiet icon, a question's words. */
 	onSurfaceVariant: '#D5C2C6',
+	/** What a field says is wrong with it. */
+	error: '#FFB4AB',
 	/** A segment's border, a switch's off border. */
 	outline: '#9E8C90',
 	/** A chip's border. */

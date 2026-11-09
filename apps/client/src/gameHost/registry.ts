@@ -3,9 +3,11 @@
 // table it's launched from and played at, and whether it can be played here. The games a table
 // hosts, its family, are the games listed at it, so that a game joins a table with its one line.
 import type { GameModule, GameName } from '@partydita/game-kit';
+import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { name as impostorName } from '@partydita/impostor/name';
 import type { TableId } from '@partydita/plaza';
 import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
 
 export interface GameEntry {
 	/** Its name in every language, which the screens show without loading the game. */
@@ -35,6 +37,18 @@ export const GAMES: GameRegistry = {
 		name: impostorName,
 		load: async () => (await import('@partydita/impostor')).default,
 		table: 'impostor',
+		available: true,
+	},
+	tutti_frutti: {
+		name: tuttiFruttiName,
+		load: async () => (await import('@partydita/tutti_frutti')).default,
+		table: 'tutti',
+		available: true,
+	},
+	hidden_word: {
+		name: hiddenWordName,
+		load: async () => (await import('@partydita/hidden_word')).default,
+		table: 'tutti',
 		available: true,
 	},
 };

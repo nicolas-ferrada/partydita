@@ -1,0 +1,161 @@
+<script lang="ts">
+	// Who plays when, under the header during the turns, as the production client's turn order: the
+	// word's seats in turn order, each an avatar and a name, the player's own named "you", whoever's
+	// turn it is bigger, ringed in yellow and beating as the turn reaches them, and a mark under who
+	// comes next, as the view says. Where they don't all fit, the seats narrow with no arrows between
+	// them, and where even that doesn't fit, the row scrolls sideways to keep the turn's seat in its
+	// middle. It takes no press.
+	import { Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
+	import { ICONS } from '../icons';
+	import type { Play } from '../play';
+	import { centerOn, seatLayout, type TurnOrder } from '../turnOrder';
+
+	let { order, play }: { order: TurnOrder; play: Play } = $props();
+
+	/** The row's width, once it's laid out. */
+	let width = $state<number>();
+	const layout = $derived(seatLayout(order.seats.length, width));
+
+	// The turn's seat in the row's middle where it scrolls: smoothly as the turn moves on, and at once
+	// as it first shows or the row is resized, as a phone turned. A row that fits never moves.
+	let placed: { readonly current: string; readonly count: number; readonly width: number } | null =
+		null;
+	const follow = (row: HTMLElement): void => {
+		const now = { current: order.current, count: order.seats.length, width };
+		if (now.width === undefined) return;
+		const same = placed?.current === now.current && placed.count === now.count;
+		const resized = placed !== null && placed.width !== now.width;
+		// Another snapshot of the same turn leaves the row where the player may have scrolled it.
+		if (same && !resized) return;
+		const moved = placed !== null && !resized;
+		placed = { ...now, width: now.width };
+		const index = order.seats.indexOf(now.current);
+		const max = row.scrollWidth - row.clientWidth;
+		if (index < 0 || max <= 0) return;
+		row.scrollTo({
+			left: centerOn(index, layout, row.clientWidth, max),
+			behavior: moved && !lessMotion() ? 'smooth' : 'auto',
+		});
+	};
+</script>
+
+{#snippet face(id: string, current: boolean)}
+	<span class={{ ring: true, current }}>
+		<Face
+			seat={play.seatOf(id)}
+			size={current ? (layout.small ? 30 : 34) : layout.small ? 24 : 26}
+		/>
+	</span>
+{/snippet}
+
+<div class="order" bind:clientWidth={width} {@attach follow}>
+	<ol class={{ seats: true, narrow: layout.narrow }}>
+		{#each order.seats as id, i (id)}
+			{@const current = id === order.current}
+			<li aria-current={current || undefined}>
+				{#if i > 0 && !layout.narrow}
+					<span class="arrow" aria-hidden="true"><Icon icon={ICONS.chevronRight} size={16} /></span>
+				{/if}
+				<span class="seat" style:width="{layout.seat}px">
+					{#if current}
+						<Pop trigger="turn:{id}" to={1.2}>{@render face(id, true)}</Pop>
+					{:else}
+						{@render face(id, false)}
+					{/if}
+					<span class={{ name: true, current }}>
+						{id === play.you ? play.t('you') : play.nameOf(id)}
+					</span>
+					<span class={{ next: true, shown: id === order.next }} aria-hidden="true">
+						<Icon icon={ICONS.dropUp} size={16} />
+					</span>
+				</span>
+			</li>
+		{/each}
+	</ol>
+</div>
+
+<style>
+	/* 6px under the header, as the production client's, 4 of them inside the row, so that the turn's
+	   seat beats with nothing cut. Its scrollbar doesn't show: it follows the turn by itself. */
+	.order {
+		margin-top: 2px;
+		padding-top: 4px;
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: none;
+	}
+
+	.order::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* Each seat in the row's middle, as the production client's: the turn's, taller, sets it. */
+	.seats {
+		display: flex;
+		align-items: center;
+		width: max-content;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.seats.narrow {
+		gap: 4px;
+	}
+
+	li {
+		display: flex;
+		align-items: center;
+	}
+
+	.arrow {
+		display: flex;
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.seat {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		min-width: 0;
+	}
+
+	/* Every avatar in a ring: the turn's in yellow, the rest's unseen, so that they line up. */
+	.ring {
+		display: flex;
+		padding: 2px;
+		border: 2.5px solid transparent;
+		border-radius: 50%;
+	}
+
+	.ring.current {
+		border-color: var(--kit-yellow);
+	}
+
+	.name {
+		box-sizing: border-box;
+		max-width: 100%;
+		margin-top: 2px;
+		overflow: hidden;
+		color: rgb(255 255 255 / 70%);
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1.2;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.name.current {
+		color: var(--kit-yellow);
+		font-weight: 900;
+	}
+
+	.next {
+		display: flex;
+		color: transparent;
+	}
+
+	.next.shown {
+		color: rgb(255 255 255 / 70%);
+	}
+</style>

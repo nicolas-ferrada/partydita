@@ -1,7 +1,7 @@
 // Where the phone's keyboard covers the page: the visible part of it (the visual viewport, where the
 // browser has one) can be shorter than the page's own, and a field near its foot would be typed in
-// blind. The clue's field follows the visible part instead, so that it, what it answers and the
-// button that sends it stay in sight.
+// blind. A game's field follows the visible part instead, with whatever the game pins to it, as the
+// button that sends it, so that they stay in sight.
 
 /** The page's height and the visible part of it, in CSS pixels. */
 export interface Viewports {

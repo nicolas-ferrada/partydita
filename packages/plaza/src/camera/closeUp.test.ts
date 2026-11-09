@@ -282,8 +282,7 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				visit.setShape(shape === 'beside' ? { kind: shape, column } : { kind: shape });
 				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
 				// for the screen's buttons on each, which grows to the whole screen as the strip does;
-				// or the whole screen beside the game, where the gap the game shows through closes over
-				// it instead.
+				// or the whole screen beside the game, which fades out of its way instead.
 				const strip: Size =
 					shape === 'wide'
 						? { w: width, h: height * 0.3 }
