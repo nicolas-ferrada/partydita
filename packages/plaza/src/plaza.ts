@@ -438,10 +438,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			});
 		});
 		removeLabels = labels.dispose;
-		// Capped once the camera has arrived at a table: its move plays on every refresh.
+		// Capped once the camera has arrived at a table, framing those seated there: its moves play
+		// on every refresh.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
-			() => visit.table !== null && director.settled,
+			() => visit.table !== null && director.settled && visit.settled,
 		);
 
 		/**
@@ -467,9 +468,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
 			plazaShot = follow.update(dt, player, width / height, cover());
-			const moving = !director.settled;
+			const moving = !director.settled || !visit.settled;
+			visit.step(dt);
 			director.step(dt);
-			if (moving && director.settled) reframe = true;
+			if (moving && director.settled && visit.settled) reframe = true;
 			const next = tableNear(TABLES, player.x, player.z);
 			if (next !== near) {
 				near = next;

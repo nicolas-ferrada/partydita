@@ -124,6 +124,17 @@ describe('stackNames', () => {
 		expectApart([near, far], placed);
 	});
 
+	it('moves a name across to a gap from the one before it, even where rounding puts it a hair in', () => {
+		// Where two seated a band's height apart put the names over them: moved 14 px across, the
+		// second fits beside the first, a gap apart, as worked out in floating point.
+		const first: NameTag = { key: 8, x: 215.09226103731626, y: 47.29262778342825, width: 40 };
+		const second: NameTag = { key: 6, x: 251.8777593946608, y: 43.04211113104769, width: 54 };
+		const placed = stackNames([first, second], { left: 0, right: 724, top: 0, height: 16.3 });
+		expect(placed.get(6)?.raised).toBe(0);
+		expect(placed.get(6)?.width).toBe(54);
+		expectApart([first, second], placed);
+	});
+
 	it('keeps where each was while it still fits, as those under them sway', () => {
 		const tags = row(30);
 		const space = { left: 0, right: 600, top: 0, height: HEIGHT };

@@ -55,6 +55,12 @@ const SETTLE = 6;
 /** How many times the widest a name shows is halved toward what lets every name fit. */
 const TRIES = 7;
 
+/**
+ * How far past where it may go a place worked out to touch it still counts, in CSS pixels: a name
+ * moved to a gap from another, or to the space's top, can land a rounding error short of it.
+ */
+const ROUNDING = 1e-9;
+
 interface Box {
 	readonly left: number;
 	readonly right: number;
@@ -102,13 +108,13 @@ function layout(
 		const fits = (spot: Spot, slack: number): boolean => {
 			const box = boxAt(spot);
 			return (
-				box.top >= space.top - 1e-9 &&
+				box.top >= space.top - ROUNDING &&
 				boxes.every(
 					(other) =>
-						other.right + NAME_GAP + slack <= box.left ||
-						box.right + NAME_GAP + slack <= other.left ||
-						other.bottom + NAME_GAP <= box.top ||
-						box.bottom + NAME_GAP <= other.top,
+						other.right + NAME_GAP + slack <= box.left + ROUNDING ||
+						box.right + NAME_GAP + slack <= other.left + ROUNDING ||
+						other.bottom + NAME_GAP <= box.top + ROUNDING ||
+						box.bottom + NAME_GAP <= other.top + ROUNDING,
 				)
 			);
 		};
@@ -131,7 +137,7 @@ function layout(
 						]
 					: [only]
 			)
-				.filter((x) => x >= low - 1e-9 && x <= high + 1e-9)
+				.filter((x) => x >= low - ROUNDING && x <= high + ROUNDING)
 				.sort((a, b) => Math.abs(a - ideal) - Math.abs(b - ideal));
 			for (const bottom of bottoms) {
 				const x = tries.find((t) => fits({ x: t, bottom }, slack));
