@@ -59,14 +59,12 @@ export const en = {
 	'over.words': 'The words',
 	'over.wordBy': '{word} · {name}',
 
-	// Why the room didn't take something, by its code.
+	// Why the room didn't take something, by the game's own codes: game-kit says those every game
+	// says alike.
 	'refused.length': 'It has {count} letters',
 	'refused.lengthOne': 'It has 1 letter',
 	'refused.badGuess': 'Write the word, letters only.',
 	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
-	'refused.notHost': 'Only the host can do that.',
-	'refused.noGame': 'The game is over.',
-	'refused.unexpected': 'Something went wrong ({code})',
 
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',
