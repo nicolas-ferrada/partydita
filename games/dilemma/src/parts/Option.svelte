@@ -5,10 +5,10 @@
 	// it, never cut; room is left on the side that faces the disc on the seam. The player's pick is
 	// ringed in white inside its edge, with "Your pick" on a white badge at its outer end, or a check
 	// before its words where the half is compact; the other side fades, and at the reveal, the side
-	// fewer picked is washed out. While the player may pick it, it's a button, with a ring inside its
-	// edge while it has the focus, since the frame clips what's outside it; otherwise, what a screen
-	// reader reads of it. What leads its words and what follows them, as the reveal's share and faces,
-	// are its phase's.
+	// fewer picked is washed out, the player's pick too. While the player may pick it, it's a button,
+	// with a ring inside its edge while it has the focus, since the frame clips what's outside it;
+	// otherwise, what a screen reader reads of it. What leads its words and what follows them, as the
+	// reveal's share and faces, are its phase's.
 	import { Icon, ICONS } from '@partydita/game-kit';
 	import type { DilemmaSide } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
@@ -18,6 +18,7 @@
 		side,
 		text,
 		look,
+		washed = false,
 		compact,
 		sideBySide,
 		label,
@@ -32,6 +33,8 @@
 		/** The option's words. */
 		text: string;
 		look: HalfLook;
+		/** Washed out, as the side fewer picked at the reveal, whatever its look. */
+		washed?: boolean;
 		/** Lower than the production client's short half: smaller words, and a check for a badge. */
 		compact: boolean;
 		/** Beside the other half rather than over or under it. */
@@ -101,7 +104,7 @@
 
 {#if onpick === undefined}
 	<div
-		class={['half', look, { second: side === 1, wide: sideBySide, compact }]}
+		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact }]}
 		role="img"
 		aria-label={label}
 	>
@@ -110,7 +113,7 @@
 {:else}
 	<button
 		type="button"
-		class={['half', look, { second: side === 1, wide: sideBySide, compact, waiting }]}
+		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact, waiting }]}
 		data-half={side}
 		aria-label={label}
 		aria-pressed={mine}
@@ -185,12 +188,12 @@
 		opacity: 0.55;
 	}
 
-	/* The side fewer picked, at the reveal: its color washed out. */
-	.lose {
+	/* The side fewer picked, at the reveal: its color washed out, the production client's own. */
+	.washed {
 		background: #7fa9ba;
 	}
 
-	.lose.second {
+	.washed.second {
 		background: #c98aa6;
 	}
 

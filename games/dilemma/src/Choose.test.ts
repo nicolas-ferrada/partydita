@@ -309,7 +309,13 @@ describe('a half', () => {
 		expect(drawHalf({ onpick: undefined, look: 'other' })).toMatch(/^<div[^>]*role="img"/);
 	});
 
-	it('is washed out as the side fewer picked, at the reveal', () => {
-		expect(drawHalf({ look: 'lose', onpick: undefined })).toMatch(/class="half lose second/);
+	it('is washed out as the side fewer picked, at the reveal, still ringed where it’s the player’s', () => {
+		expect(drawHalf({ look: 'open', washed: true, onpick: undefined })).toMatch(
+			/class="half open washed second/,
+		);
+		const mine = drawHalf({ washed: true, onpick: undefined });
+		expect(mine).toMatch(/class="half mine washed second/);
+		expect(mine).toContain('class="badge');
+		expect(drawHalf({ onpick: undefined })).not.toContain('washed');
 	});
 });
