@@ -19,6 +19,7 @@ import { mount } from 'svelte';
 import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
+import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
@@ -54,7 +55,6 @@ import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
-import { followStripSide } from './stripSide';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnReconnect } from './version/onReconnect';
@@ -94,9 +94,9 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt);
-// At a table, the strip goes along the side of a wide screen and along the top of a narrow one, and
-// moves between them as the page changes shape.
-const stripSide = followStripSide(window);
+// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
+// top of a narrow one, and moves between them as the page changes shape.
+const centering = followCentered(window);
 const menu = createMenu();
 // The games' sounds, at the volume the player picks from the sound menu, through one audio context
 // for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
@@ -353,7 +353,7 @@ mount(App, {
 		}),
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
 		views,
-		stripSide,
+		centering,
 		graphics,
 		menu,
 		volume,

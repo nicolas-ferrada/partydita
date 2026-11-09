@@ -35,9 +35,9 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The games
 
 - **They are 2D** and launched from the plaza.
-- **While playing, the plaza shows in a strip beside the game:** on the side of a computer's wide screen, and on top on a phone.
+- **While playing, the plaza shows beside the game:** on a wide screen, the game sits centered over the plaza, as in the production client, with the table framed to its left; on a phone, the plaza is a strip on top.
   - the table with the players, who point at whoever they voted for, show who is speaking and react;
-  - the game takes the rest of the screen;
+  - the game takes the rest of the screen under the strip, or on a wide screen, its column in the middle;
   - while it shows, it is always gently alive, never frozen;
   - on every platform the plaza can be hidden, and while hidden it uses no battery;
   - if the device draws without its graphics card, the plaza switches to a lighter quality, and a one-time notice says how to turn hardware acceleration on.

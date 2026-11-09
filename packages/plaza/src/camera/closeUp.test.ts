@@ -11,7 +11,7 @@ import { tableOf, TABLES } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { closeUpView, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
-import { stripView, tallView } from './strip';
+import { besideView, spaceBeside, stripView } from './strip';
 
 const DT = 1 / 60;
 
@@ -21,6 +21,8 @@ interface Size {
 	readonly h: number;
 }
 const TABLE = tableOf('impostor');
+/** A game's column, as wide as game-kit's, centered over the screen. */
+const COLUMN = 560;
 const GAIT = { speed: 2.6, cadence: 13 };
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
@@ -121,8 +123,8 @@ describe('closeUpView', () => {
 		},
 	);
 
-	// The moment grows to the whole screen, from the strip on top on a phone and on its side on a
-	// computer, so it's framed for the screens themselves.
+	// The moment takes the whole screen, grown from the strip on top on a phone, and closing over
+	// the game centered on a computer, so it's framed for the screens themselves.
 	it.each([
 		['a phone in portrait', 390, 844],
 		['a phone turned sideways', 844, 390],
@@ -214,8 +216,8 @@ describe.each(TABLE.seats.map((_, place) => place))(
 		it.each([
 			['a phone in portrait', 390, 844, 'wide'],
 			['a PC', 1440, 900, 'wide'],
-			['a PC with the strip on its side', 1440, 900, 'tall'],
-			['a 16:9 PC with the strip on its side', 1280, 720, 'tall'],
+			['a PC with the game centered', 1440, 900, 'beside'],
+			['a 16:9 PC with the game centered', 1280, 720, 'beside'],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
 			(_, width, height, shape) => {
@@ -251,11 +253,12 @@ describe.each(TABLE.seats.map((_, place) => place))(
 					shift: [0, 0],
 				});
 				const director = createDirector(plazaView);
-				const visit = createTableVisit(crowd, director, [TABLE], plazaView);
-				visit.setShape(shape);
-				// The strip along the top, 30% of the height, or along the side, 40% of the width.
+				const visit = createTableVisit(crowd, director, [TABLE], plazaView, () => width);
+				visit.setShape(shape === 'wide' ? { kind: shape } : { kind: shape, column: COLUMN });
+				// The strip along the top, 30% of the height, or the whole screen beside the game,
+				// where the gap the game shows through closes over it instead.
 				const strip: Size =
-					shape === 'wide' ? { w: width, h: height * 0.3 } : { w: width * 0.4, h: height };
+					shape === 'wide' ? { w: width, h: height * 0.3 } : { w: width, h: height };
 				const full: Size = { w: width, h: height };
 				let aspect = strip.w / strip.h;
 				let time = 0;
@@ -290,7 +293,9 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				visit.closeUp(null, aspect);
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
-				expect(shots.at(-1)).toEqual((shape === 'wide' ? stripView : tallView)(TABLE)(aspect));
+				const space = spaceBeside(width, COLUMN);
+				const back = shape === 'wide' ? stripView(TABLE) : besideView(TABLE, () => space);
+				expect(shots.at(-1)).toEqual(back(aspect));
 
 				const where = (i: number): Point => {
 					const shot = shots[i];

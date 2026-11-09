@@ -1,14 +1,21 @@
 // The strip: a table framed for the view beside a game, refit to the strip's shape. Along the top
-// of the screen, it's low, long and narrow; along a side, it's tall, and frames the table's seats
-// across its width, from a little higher, so that the seats further back show over those in front.
+// of the screen, it's low, long and narrow. Beside a game's column centered over the screen, it
+// frames the table's seats across the space to the column's left, which is tall, from a little
+// higher, so that the seats further back show over those in front, and the rest of the screen shows
+// the plaza around the table.
 import { MathUtils } from 'three';
 import type { Seat } from '../avatars/crowd';
 import { cameraPosition, fit, type Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
 
-/** The shape of the strip the client lays out: wide along the top, or tall along a side. */
-export type StripShape = 'wide' | 'tall';
+/**
+ * The strip the client lays out at a table: wide along the top of the screen, or the whole screen
+ * beside a game's column `column` CSS pixels wide, centered over it, the table in the space to the
+ * column's left.
+ */
+export type StripShape =
+	{ readonly kind: 'wide' } | { readonly kind: 'beside'; readonly column: number };
 
 /** The tables' strip shots are framed for a strip this shape: 1440 by 260 pixels, a PC's. */
 export const STRIP_ASPECT = 1440 / 260;
@@ -21,13 +28,13 @@ const TALL_FOV = MAX_FOV;
 
 /**
  * How far above and below where it aims the tall shot shows at least, in metres: those seated in
- * front with the ground under them, and those further back with their names over them. On a strip
+ * front with the ground under them, and those further back with their names over them. On a space
  * too wide for its seats to fill its width, as a window resized short and wide, this keeps them in.
  */
 const TALL_HALF_HEIGHT = 1.5;
 
 /**
- * How much higher the tall shot looks from than the table's strip, in degrees: a tall strip has
+ * How much higher the tall shot looks from than the table's strip, in degrees: a tall space has
  * height to spare, and from higher, the seats further back show over those in front, and over
  * what stands on the table.
  */
@@ -49,11 +56,41 @@ export const stripView =
 		fit(table.strip, STRIP_ASPECT, aspect, MAX_FOV);
 
 /**
- * The tall strip's view of `table`, from the side its strip looks from, a little higher: aimed at
- * the middle of its seats, and as far back as keeps them all across the strip's width, and those
+ * The least share of the canvas's width that the space beside the column takes: a column as wide as
+ * the canvas, as for a moment while a window shrinks before the client lays the strip along the
+ * top, would leave the table no width to be framed in.
+ */
+const LEAST_SPACE = 0.05;
+
+/**
+ * The share of a canvas `width` CSS pixels wide, from its left, that the space to the left of a
+ * column `column` pixels wide, centered over it, takes.
+ */
+export function spaceBeside(width: number, column: number): number {
+	return Math.min(1, Math.max(LEAST_SPACE, (width - column) / 2 / width));
+}
+
+/**
+ * The view of `table` beside a game's column centered over the canvas, the space to the column's
+ * left taking `space()` of the canvas's width: the table framed in that space as on a canvas of its
+ * own, the camera standing where it would, and moved across so that the middle of that space shows
+ * the middle of its seats. The rest of the canvas shows the plaza to the table's right.
+ */
+export function besideView(table: Table, space: () => number): View {
+	const tall = tallView(table);
+	return (aspect) => {
+		const share = space();
+		// The middle of the space, from -1 at the canvas's left edge to 1 at its right.
+		return { ...tall(aspect * share), shift: [share - 1, 0] };
+	};
+}
+
+/**
+ * The view of `table` in a tall space, from the side its strip looks from, a little higher: aimed
+ * at the middle of its seats, and as far back as keeps them all across the space's width, and those
  * seated there whole in its height.
  */
-export function tallView(table: Table): View {
+function tallView(table: Table): View {
 	const az = MathUtils.degToRad(table.strip.az);
 	// The camera's axes on the ground: across its view to the right, and toward it.
 	const right = { x: Math.sin(az), z: -Math.cos(az) };
