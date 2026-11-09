@@ -160,8 +160,8 @@ function standing(): Blocker[] {
 
 /**
  * Where the strip looks from: low, long and narrow, from its open side, at its row of seats, as near
- * as leaves about 1.15 m beside its outermost ones on a strip of STRIP_ASPECT (camera/strip.ts), as
- * the crescent before it did: a party framed alone keeps that room too, and shows as big.
+ * as leaves about 1.15 m beside its outermost ones on a strip of STRIP_ASPECT (camera/strip.ts): a
+ * party framed alone keeps as much room beside it, so that any more would show it smaller.
  */
 function stripShot(seats: readonly Seat[]): Shot {
 	const xs = seats.map((s) => s.x);
