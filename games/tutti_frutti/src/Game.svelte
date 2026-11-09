@@ -230,9 +230,9 @@
 				readying={waiting('ready')}
 			/>
 		{:else if game.phase === 'round_result'}
-			<RoundResult />
+			<RoundResult view={game.view} {screen} {play} sending={waiting('ready')} />
 		{:else}
-			<GameOver />
+			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		{#if game?.phase !== 'category_write'}
 			{@render note()}

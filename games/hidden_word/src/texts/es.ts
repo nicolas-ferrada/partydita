@@ -49,6 +49,7 @@ export const es: GameTranslation<typeof en> = {
 	'over.win': '¡Ganaron {names}!',
 	'over.nobody': 'Nadie sumó puntos esta vez',
 	'over.words': 'Las palabras',
+	'over.wordBy': '{word} · {name}',
 
 	'refused.length': 'Tiene {count} letras',
 	'refused.lengthOne': 'Tiene 1 letra',

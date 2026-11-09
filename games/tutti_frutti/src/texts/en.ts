@@ -27,6 +27,7 @@ export const en = {
 
 	// Why the room didn't take one of the game's actions, by its code.
 	'refused.notInGame': 'You don’t have a seat in this game.',
+	'refused.wrongPhase': 'That can’t be done now.',
 	'refused.watching': 'You’re watching this round.',
 	'refused.notHost': 'Only the host can do that.',
 	'refused.noGame': 'The game is over.',
@@ -65,7 +66,24 @@ export const en = {
 	'review.empty': 'No answer: {names}',
 	// Done with the category under review, or with the round's result: people only.
 	ready: 'Ready · {ready}/{total} ready',
-	// The last two names of a list: "Ana, Beto and Caro".
+
+	// The round's result: how the writing closed, the STOP! penalty, the answers nobody else gave,
+	// the player's own round, with a word not allowed hidden and no answer as a dash, and Ready.
+	'result.basta': '{name} called STOP!',
+	'result.time': 'Time ran out',
+	'result.penalty': 'Half or more of {name}’s answers were rejected: 0 points this round',
+	'result.highlight': 'Only {name} answered {category}: {text}',
+	'result.yours': 'Your round',
+	'result.blocked': '•••',
+	'result.none': '—',
+	// The game's end: who won, how a tie broke, and who wrote each category, now told.
+	'over.wins': '{names} wins!',
+	'over.win': '{names} win!',
+	'over.tiebreakUnique': 'Tiebreak: more unique answers',
+	'over.tiebreakShared': 'Shared victory',
+	'over.categoriesBy': 'Who wrote each category',
+	'over.writtenBy': '{category} · {name}',
+	// Names in a sentence: "Ana, Beto and Caro".
 	and: 'and',
 
 	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.

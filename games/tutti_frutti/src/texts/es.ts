@@ -23,6 +23,7 @@ export const es: GameTranslation<typeof en> = {
 	watching: 'Estás mirando: juegas desde la próxima ronda',
 
 	'refused.notInGame': 'No tienes un lugar en este juego.',
+	'refused.wrongPhase': 'Eso no se puede hacer ahora.',
 	'refused.watching': 'Estás mirando esta ronda.',
 	'refused.notHost': 'Solo el anfitrión puede hacer eso.',
 	'refused.noGame': 'El juego terminó.',
@@ -57,6 +58,20 @@ export const es: GameTranslation<typeof en> = {
 	'review.blocked': 'Anuladas por palabras no permitidas: {names}',
 	'review.empty': 'Sin respuesta: {names}',
 	ready: 'Listo · {ready}/{total} listos',
+
+	'result.basta': '{name} cantó ¡Basta!',
+	'result.time': 'Se acabó el tiempo',
+	'result.penalty': 'A {name} le anularon la mitad o más: 0 puntos en esta ronda',
+	'result.highlight': 'Solo {name} respondió {category}: {text}',
+	'result.yours': 'Tu ronda',
+	'result.blocked': '•••',
+	'result.none': '—',
+	'over.wins': '¡Ganó {names}!',
+	'over.win': '¡Ganaron {names}!',
+	'over.tiebreakUnique': 'Desempate: más respuestas únicas',
+	'over.tiebreakShared': 'Victoria compartida',
+	'over.categoriesBy': 'Las categorías de cada uno',
+	'over.writtenBy': '{category} · {name}',
 	and: 'y',
 
 	'lobby.gamer': 'Categorías gamer',

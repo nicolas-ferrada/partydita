@@ -1,9 +1,8 @@
 // The review, as the production client reads it: the category under review and its place among
-// those that get a step, who's ready out of the people who play, who objects to a group and who may,
-// and the player's objections as they tap them, shown at once and giving way to the view once the
-// room has answered. What a group is worth, the objections that count and how many void it are the
-// server's: they're read as they come, never counted here.
-import type { GameSeat } from '@partydita/game-kit';
+// those that get a step, who objects to a group and who may, and the player's objections as they
+// tap them, shown at once and giving way to the view once the room has answered. What a group is
+// worth, the objections that count and how many void it are the server's: they're read as they
+// come, never counted here.
 import {
 	normalizeTuttiFruttiText,
 	type TuttiFruttiGroup,
@@ -27,24 +26,6 @@ export function stepOf(view: {
 	if (category === undefined) return null;
 	const votable = view.review.filter(({ votable }) => votable);
 	return { category, position: votable.indexOf(category) + 1, count: votable.length };
-}
-
-/**
- * "Ready · x/y": the people who are done with the category, out of the seated people who are in and
- * any done who stepped away. Bots never vote, and the review never waits for them.
- */
-export function readyOf(
-	view: Pick<TuttiFruttiView, 'players' | 'ready'>,
-	seatOf: (id: string) => GameSeat | undefined,
-): { readonly ready: number; readonly total: number } {
-	const person = (id: string): boolean => seatOf(id)?.bot !== true;
-	const ready = view.ready.filter(person);
-	return {
-		ready: ready.length,
-		total: view.players.filter(
-			(id) => person(id) && (seatOf(id)?.away !== true || ready.includes(id)),
-		).length,
-	};
 }
 
 /** Where a group stands now, as the server counts it. */

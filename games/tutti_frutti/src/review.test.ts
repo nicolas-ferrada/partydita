@@ -1,4 +1,4 @@
-import { createAsks, type ActionOutcome, type GameSeat } from '@partydita/game-kit';
+import { createAsks, type ActionOutcome } from '@partydita/game-kit';
 import {
 	AUDIENCE_SEAT,
 	tuttiFruttiSetObjection,
@@ -12,7 +12,6 @@ import {
 	marked,
 	objectingOf,
 	objectorsOf,
-	readyOf,
 	reviewAt,
 	standingOf,
 	stepOf,
@@ -22,7 +21,6 @@ const ANA = 'p-ana';
 const BETO = 'p-beto';
 const CARO = 'p-caro';
 const DANI = 'p-dani';
-const BOT = '@bot-1';
 
 const group = (extra: Partial<TuttiFruttiGroup> = {}): TuttiFruttiGroup => ({
 	id: 0,
@@ -51,15 +49,6 @@ const category = (
 	resolved: false,
 });
 
-const seat = (id: string, extra: Partial<GameSeat> = {}): GameSeat => ({
-	id,
-	name: id,
-	avatar: null,
-	bot: false,
-	away: false,
-	...extra,
-});
-
 describe('stepOf', () => {
 	it('places the category under review among those that get a step', () => {
 		const review = [
@@ -78,38 +67,6 @@ describe('stepOf', () => {
 
 	it('says nothing where the view has no category under review', () => {
 		expect(stepOf({ review: [category('animal', true)], reviewIndex: 1 })).toBeNull();
-	});
-});
-
-describe('readyOf', () => {
-	const seats = new Map([
-		[ANA, seat(ANA)],
-		[BETO, seat(BETO)],
-		[CARO, seat(CARO, { away: true })],
-		[BOT, seat(BOT, { bot: true })],
-	]);
-	const seatOf = (id: string) => seats.get(id);
-
-	it('counts the people who play and are in, never the bots', () => {
-		expect(readyOf({ players: [ANA, BETO, CARO, BOT], ready: [ANA] }, seatOf)).toEqual({
-			ready: 1,
-			total: 2,
-		});
-		expect(readyOf({ players: [ANA, BETO, CARO, BOT], ready: [ANA, BOT] }, seatOf)).toEqual({
-			ready: 1,
-			total: 2,
-		});
-	});
-
-	it('keeps one who said they’re ready and then stepped away', () => {
-		expect(readyOf({ players: [ANA, BETO, CARO, BOT], ready: [ANA, CARO] }, seatOf)).toEqual({
-			ready: 2,
-			total: 3,
-		});
-	});
-
-	it('counts one who left the room’s seats as a person', () => {
-		expect(readyOf({ players: [ANA, DANI], ready: [] }, seatOf)).toEqual({ ready: 0, total: 2 });
 	});
 });
 

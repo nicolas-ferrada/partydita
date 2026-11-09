@@ -15,7 +15,8 @@
 	} from '@partydita/protocol';
 	import GroupCard from '../parts/GroupCard.svelte';
 	import type { Play } from '../play';
-	import { canObject, marked, objectingOf, readyOf, reviewAt, stepOf, type Marks } from '../review';
+	import { readyOf } from '../result';
+	import { canObject, marked, objectingOf, reviewAt, stepOf, type Marks } from '../review';
 	import type { Screen } from '../screen';
 
 	let {

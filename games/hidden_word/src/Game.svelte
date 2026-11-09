@@ -38,6 +38,7 @@
 	import { layoutOf } from './layout';
 	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
+	import Podium from './phases/Podium.svelte';
 	import Turn from './phases/Turn.svelte';
 	import WordResult from './phases/WordResult.svelte';
 	import type { Play } from './play';
@@ -204,7 +205,7 @@
 		covered={layer !== null}
 		foot={game?.phase === 'turn' ? keys : undefined}
 		side={layout.side}
-		short={layout.short && game?.phase === 'turn'}
+		short={layout.short}
 	>
 		{#snippet header()}
 			<Header
@@ -281,7 +282,15 @@
 				short={layout.short}
 			/>
 		{:else if game.phase === 'word_result'}
-			<WordResult view={game.view} />
+			<WordResult
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('ready')}
+				short={layout.short}
+			/>
+		{:else}
+			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<Shake trigger={refused}>
 			<div class="said" {@attach inSight}>
