@@ -339,6 +339,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Keeping the duel within game-kit's 800 px column:** on a computer, the halves would be narrower than the production client's.
   - **"Picked" over every seat, as the production client counted:** it may never reach its total while the reveal comes anyway.
 
+## 2026-11-09 · The table's views frame the seats taken [D]
+
+- **Decision:** the strip, its band and the view beside a game frame the seats taken at the table and its two middle seats, with every seat between them, rather than all twelve. As people sit down and get up, the framing eases to the new seats on the camera's own spring, from where it is and at the pace it has.
+  - **The two middle seats** are framed with nobody else there, and with whoever sits off to one side, so the camera never leaves the table's middle, and one or two show as big as two seats do.
+  - **A party of four** shows at 78 px a metre in the strip on a phone in portrait, 48 turned sideways, 51 on the band and 79 beside a game at 1440×900; **a party of six** at 57, 48, 47 and 55. The tables of six showed them at 41, 44, 41 and 58. Twelve show as before.
+- **Why:** what "One table in the middle of the plaza hosts every game" costs: a party of four to six, the usual one, showed at about half the size it did at the old tables.
+- **Rejected alternatives:**
+  - **A move of the camera for each change,** as between views: people sit one after another while it moves, and every move sets off from rest, so the camera would stop and start again with each one.
+  - **At least the six middle seats,** the size of an old table: a party of four would show no bigger than six.
+  - **Less room for the outer arms beside a game,** to show six at 58 there: the 300 px beside a game at 1440×900 show them at 58 only with the outer avatars' hands cut off by the screen's edge and the game's rim, even with their arms at rest.
+- **What it costs:** beside a game at 1440×900, six show at 55 px a metre rather than 58: six in a row are a metre wider than six round a table were. And on a phone in portrait, the strip of a pair is about as near them as the round's close-up, so the move into it backs off a little, as it does from the band.
+
+
 ## Open
 
 - **The final license,** when the repo opens.

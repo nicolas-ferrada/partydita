@@ -1,7 +1,7 @@
-// The strip: a table framed for the view beside a game, refit to the strip's shape. Along the top
-// of the screen, it's low, long and narrow. Shrunk to a slim band there, while a game needs the
-// screen's height, it frames the faces of those seated, as big as the band lets them show. Beside a
-// game's column centered over the screen, it frames the table's seats across the space to the
+// The strip: a table's seats, all of them or those a party sits in, framed for the strip's shape.
+// Along the top of the screen, it's low, long and narrow. Shrunk to a slim band there, while a game
+// needs the screen's height, it frames the faces of those seated, as big as the band lets them show.
+// Beside a game's column centered over the screen, it frames the seats across the space to the
 // column's left, which is tall, from a little higher, so that the seats further back show over
 // those in front, and the rest of the screen shows the plaza around the table.
 import { MathUtils } from 'three';
@@ -60,11 +60,74 @@ export const TALL_MARGIN = 0.6;
 /** How high the tall shot aims, in metres: about the middle of a seated avatar and its name. */
 const TALL_AIM = 0.9;
 
-/** The strip's view of `table`. */
-export const stripView =
-	(table: Table): View =>
-	(aspect) =>
-		fit(table.strip, STRIP_ASPECT, aspect, MAX_FOV);
+/**
+ * The least the wide strip shows over and under where it aims, in metres. A strip of a few seats,
+ * which their width alone would frame closer, keeps in this much on a strip as short as a phone's
+ * turned sideways: those seated from their faces up, and over them two rows of names, which keep
+ * the names of neighbours clear of each other as far apart as it then shows them.
+ */
+const STRIP_LEAST = 1.2;
+
+/**
+ * Where `seats` stand to a camera looking from `az` degrees round and `el` up: the middle of their
+ * row on the ground, and for each, how far across the camera's view from that middle, and how much
+ * nearer the camera, along its view. The nearer show bigger.
+ */
+function rowOf(seats: readonly Seat[], az: number, el: number) {
+	const turn = MathUtils.degToRad(az);
+	// The camera's axes on the ground: across its view to the right, and toward it.
+	const right = { x: Math.sin(turn), z: -Math.cos(turn) };
+	const toward = { x: Math.cos(turn), z: Math.sin(turn) };
+	const across = seats.map(({ x, z }) => x * right.x + z * right.z);
+	const depth = seats.map(({ x, z }) => x * toward.x + z * toward.z);
+	const middle = (values: readonly number[]): number =>
+		(Math.min(...values) + Math.max(...values)) / 2;
+	const a = middle(across);
+	const d = middle(depth);
+	return {
+		middle: { x: a * right.x + d * toward.x, z: a * right.z + d * toward.z },
+		seats: seats.map((_, i) => ({
+			side: Math.abs((across[i] ?? a) - a),
+			nearer: ((depth[i] ?? d) - d) * Math.cos(MathUtils.degToRad(el)),
+		})),
+	};
+}
+
+/**
+ * The shot of `seats` of `table` that its strip's would be with only them at it, for a strip of
+ * STRIP_ASPECT: from the same side, as high and as wide, aimed as high at the middle of their row,
+ * and as close as leaves as much room beside them as the table's own shot leaves beside its row.
+ */
+function stripShotOf(table: Table, seats: readonly Seat[]): Shot {
+	const { strip } = table;
+	const lens = Math.tan(MathUtils.degToRad(strip.fov) / 2) * STRIP_ASPECT;
+	// How far past its outermost seats, across, the table's own shot shows where they stand.
+	const room = Math.min(
+		...rowOf(table.seats, strip.az, strip.el).seats.map(
+			({ side, nearer }) => (strip.dist - nearer) * lens - side,
+		),
+	);
+	const row = rowOf(seats, strip.az, strip.el);
+	return {
+		...strip,
+		dist: Math.max(...row.seats.map(({ side, nearer }) => (side + room) / lens + nearer)),
+		target: { x: row.middle.x, y: strip.target.y, z: row.middle.z },
+	};
+}
+
+/**
+ * The strip's view of `table`, framing `seats` of it: all of them, with its own shot, when left
+ * out. Fewer show as their own shot would frame them (stripShotOf), but never closer than keeps
+ * STRIP_LEAST over and under where it aims.
+ */
+export function stripView(table: Table, seats: readonly Seat[] = table.seats): View {
+	const ref = seats.length < table.seats.length ? stripShotOf(table, seats) : table.strip;
+	return (aspect) => {
+		const shot = fit(ref, STRIP_ASPECT, aspect, MAX_FOV);
+		const least = STRIP_LEAST / Math.tan(MathUtils.degToRad(shot.fov) / 2);
+		return shot.dist < least ? { ...shot, dist: least } : shot;
+	};
+}
 
 /**
  * How high over their seat the band shows those seated from, in metres: under their mouth, so that
@@ -101,14 +164,23 @@ export const bandNameRoom = (rows: number): number =>
 	(rows * nameTall(BAND_NAME_SIZE) + (rows - 1) * NAME_GAP + 1) / BAND;
 
 /**
- * The band's view of `table`: the faces of those seated, from the side and as high as its strip
- * looks from, with the strip's own lens across, so that a band of any width bends them as little as
- * the strip does. It aims at the middle of the seats, and stands as far back as keeps each of them,
- * with room for an arm out to point, within the band's width, and their faces and the names over
- * them, with room for the names' text, within its height: on a band of a few seats, the height says
- * how big they show, and on one of many, the width.
+ * How much further apart than a long name needs, as a share of it, neighbours on the band stand
+ * before it leaves the room of one row fewer: closer, it leaves some of that row's room too, the
+ * more the closer they stand, so that a band growing to the whole screen and back, as for the round's
+ * moment, never jumps from one room to the other.
  */
-export function bandView(table: Table): View {
+const ROWS_EASE = 0.2;
+
+/**
+ * The band's view of `table`, framing `seats` of it, all of them when left out: the faces of those
+ * seated, from the side and as high as its strip looks from, with the strip's own lens across, so
+ * that a band of any width bends them as little as the strip does. It aims at the middle of the
+ * seats, and stands as far back as keeps each of them, with room for an arm out to point, within
+ * the band's width, and their faces and the names over them, with room for the names' text, within
+ * its height: on a band of a few seats, the height says how big they show, and on one of many, the
+ * width.
+ */
+export function bandView(table: Table, seats: readonly Seat[] = table.seats): View {
 	const az = MathUtils.degToRad(table.strip.az);
 	const el = MathUtils.degToRad(table.strip.el);
 	// The camera's axes: across its view to the right on the ground, toward it from where it aims,
@@ -120,13 +192,13 @@ export function bandView(table: Table): View {
 		z: Math.cos(el) * Math.sin(az),
 	};
 	const up = { x: -Math.sin(el) * Math.cos(az), y: Math.cos(el), z: -Math.sin(el) * Math.sin(az) };
-	const across = table.seats.map(({ x, z }) => x * right.x + z * right.z);
-	const ground = table.seats.map(({ x, z }) => x * Math.cos(az) + z * Math.sin(az));
+	const across = seats.map(({ x, z }) => x * right.x + z * right.z);
+	const ground = seats.map(({ x, z }) => x * Math.cos(az) + z * Math.sin(az));
 	const middle = (values: readonly number[]): number =>
 		(Math.min(...values) + Math.max(...values)) / 2;
 	const a = middle(across);
 	const g = middle(ground);
-	const heights = table.seats.map(({ height }) => height);
+	const heights = seats.map(({ height }) => height);
 	const target = {
 		x: a * right.x + g * Math.cos(az),
 		y: (Math.min(...heights) + BAND_LOW + Math.max(...heights) + BAND_HIGH) / 2,
@@ -142,8 +214,8 @@ export function bandView(table: Table): View {
 			nearer: p.x * toward.x + p.y * toward.y + p.z * toward.z,
 		};
 	};
-	const tall = table.seats.flatMap((seat) => [relative(seat, BAND_LOW), relative(seat, BAND_HIGH)]);
-	const wide = table.seats.map((seat, i) => ({
+	const tall = seats.flatMap((seat) => [relative(seat, BAND_LOW), relative(seat, BAND_HIGH)]);
+	const wide = seats.map((seat, i) => ({
 		side: Math.abs((across[i] ?? a) - a) + TALL_MARGIN,
 		nearer: relative(seat, target.y - seat.height).nearer,
 	}));
@@ -162,12 +234,15 @@ export function bandView(table: Table): View {
 				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
 			);
 		// As few rows of names as keep a long one clear of its neighbours': a narrow band of many
-		// seats needs more, and every row it leaves them shows those seated smaller.
+		// seats needs more, and every row it leaves them shows those seated smaller. Just past what
+		// a row fewer needs, it eases from that row's room to the fewer's.
 		let room = bandNameRoom(BAND_ROWS);
 		for (let rows = 1; rows < BAND_ROWS; rows++) {
 			const pixels = (BAND * apart) / (2 * tanHalf * back(bandNameRoom(rows)));
-			if (rows * pixels >= LONG_NAME) {
-				room = bandNameRoom(rows);
+			const past = (rows * pixels) / LONG_NAME - 1;
+			if (past >= 0) {
+				const k = Math.min(1, past / ROWS_EASE);
+				room = bandNameRoom(rows + 1) + (bandNameRoom(rows) - bandNameRoom(rows + 1)) * k;
 				break;
 			}
 		}
@@ -200,12 +275,17 @@ export function spaceBeside(width: number, column: number): number {
 
 /**
  * The view of `table` beside a game's column centered over the canvas, the space to the column's
- * left taking `space()` of the canvas's width: the table framed in that space as on a canvas of its
- * own, the camera standing where it would, and moved across so that the middle of that space shows
- * the middle of its seats. The rest of the canvas shows the plaza to the table's right.
+ * left taking `space()` of the canvas's width, framing `seats` of it, all of them when left out:
+ * those framed in that space as on a canvas of its own, the camera standing where it would, and
+ * moved across so that the middle of that space shows the middle of their seats. The rest of the
+ * canvas shows the plaza to the table's right.
  */
-export function besideView(table: Table, space: () => number): View {
-	const tall = tallView(table);
+export function besideView(
+	table: Table,
+	space: () => number,
+	seats: readonly Seat[] = table.seats,
+): View {
+	const tall = tallView(table, seats);
 	return (aspect) => {
 		const share = space();
 		// The middle of the space, from -1 at the canvas's left edge to 1 at its right.
@@ -214,42 +294,27 @@ export function besideView(table: Table, space: () => number): View {
 }
 
 /**
- * The view of `table` in a tall space, from the side its strip looks from, a little higher: aimed
- * at the middle of its seats, and as far back as keeps them all across the space's width, and those
- * seated there whole in its height.
+ * The view of `seats` of `table` in a tall space, from the side its strip looks from, a little
+ * higher: aimed at the middle of their row, and as far back as keeps them all across the space's
+ * width, and those seated there whole in its height.
  */
-function tallView(table: Table): View {
-	const az = MathUtils.degToRad(table.strip.az);
-	// The camera's axes on the ground: across its view to the right, and toward it.
-	const right = { x: Math.sin(az), z: -Math.cos(az) };
-	const toward = { x: Math.cos(az), z: Math.sin(az) };
-	const across = table.seats.map(({ x, z }) => x * right.x + z * right.z);
-	const depth = table.seats.map(({ x, z }) => x * toward.x + z * toward.z);
-	const middle = (values: readonly number[]): number =>
-		(Math.min(...values) + Math.max(...values)) / 2;
-	const a = middle(across);
-	const d = middle(depth);
+function tallView(table: Table, seats: readonly Seat[]): View {
 	const el = table.strip.el + TALL_LIFT;
 	const tanHalf = Math.tan(MathUtils.degToRad(TALL_FOV) / 2);
-	// Each seat, how far to the side it needs the view to reach, and how much nearer the camera it
-	// is than where the camera aims, along the camera's view: the seats nearer show bigger.
-	const reaches = table.seats.map((_, i) => ({
-		side: Math.abs((across[i] ?? a) - a) + TALL_MARGIN,
-		nearer: ((depth[i] ?? d) - d) * Math.cos(MathUtils.degToRad(el)),
-	}));
+	const row = rowOf(seats, table.strip.az, el);
 	const shot: Shot = {
 		az: table.strip.az,
 		el,
 		dist: 0,
 		fov: TALL_FOV,
-		target: { x: a * right.x + d * toward.x, y: TALL_AIM, z: a * right.z + d * toward.z },
+		target: { x: row.middle.x, y: TALL_AIM, z: row.middle.z },
 		shift: [0, 0],
 	};
 	return (aspect) => ({
 		...shot,
 		dist: Math.max(
 			TALL_HALF_HEIGHT / tanHalf,
-			...reaches.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
+			...row.seats.map(({ side, nearer }) => (side + TALL_MARGIN) / (tanHalf * aspect) + nearer),
 		),
 	});
 }
