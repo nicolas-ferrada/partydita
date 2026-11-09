@@ -40,21 +40,24 @@ describe('flatSit', () => {
 	});
 
 	it('takes a seat one who gives it up holds only once none is free: the worst framed', () => {
-		// Seat 0 held by a person, 1 and 2 by those who give theirs up.
-		expect(flatSit('trivia', [trivia(0)], undefined, [trivia(1), trivia(2)])).toEqual({
+		// Every seat held by a person but the last two, which those who give theirs up hold.
+		const last = seatPlaces('trivia').length - 1;
+		const people = seatPlaces('trivia')
+			.slice(0, -2)
+			.map((_, seat) => trivia(seat));
+		const givenUp = [trivia(last - 1), trivia(last)];
+		expect(flatSit('trivia', people, undefined, givenUp)).toEqual({
 			kind: 'sitting',
-			at: placeOf(trivia(2)),
-			seat: trivia(2),
+			at: placeOf(trivia(last)),
+			seat: trivia(last),
 		});
-		expect(flatSit('trivia', [trivia(0)], undefined, [trivia(1)])?.seat).toEqual(trivia(2));
+		expect(flatSit('trivia', people, undefined, [trivia(last - 1)])?.seat).toEqual(trivia(last));
 		// Held by a person too, it's not given up.
-		expect(
-			flatSit('trivia', [trivia(0), trivia(2)], undefined, [trivia(1), trivia(2)])?.seat,
-		).toEqual(trivia(1));
-		// The player's own seat, held by one who gives it up, stays theirs.
-		expect(flatSit('trivia', [trivia(0)], trivia(1), [trivia(1), trivia(2)])?.seat).toEqual(
-			trivia(1),
+		expect(flatSit('trivia', [...people, trivia(last)], undefined, givenUp)?.seat).toEqual(
+			trivia(last - 1),
 		);
+		// The player's own seat, held by one who gives it up, stays theirs.
+		expect(flatSit('trivia', people, trivia(last - 1), givenUp)?.seat).toEqual(trivia(last - 1));
 	});
 });
 

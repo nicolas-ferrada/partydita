@@ -5,7 +5,7 @@ import { noLine } from '../kit/marks';
 import type { Materials } from '../kit/materials';
 import { INK, P } from '../kit/palette';
 import { add, box, cyl, placed } from '../kit/shapes';
-import { TWENTY_ONE } from '../layout';
+import { CHIP, TWENTY_ONE, TWENTY_ONE_CHIPS } from '../layout';
 import type { SceneKit } from '../sceneKit';
 
 type Face = 'hearts' | 'diamonds' | 'spades' | 'back';
@@ -69,6 +69,9 @@ function cardDealer(materials: Materials, parent: THREE.Object3D) {
 	};
 }
 
+/** How high the first chip of a stack stands, its middle, in metres: on the felt. */
+const CHIPS_FROM = 0.513;
+
 function buildCardTable(materials: Materials): THREE.Group {
 	const { toon } = materials;
 	const g = new THREE.Group();
@@ -84,16 +87,20 @@ function buildCardTable(materials: Materials): THREE.Group {
 		g,
 		{ rx: -Math.PI / 2, s: [1, 0.6, 1], cast: false },
 	);
-	const chip = cyl(0.085, 0.085, 0.032, 18);
-	for (const [x, z, n, color] of [
-		[0.0, -0.05, 5, P.red],
-		[0.25, 0.08, 4, P.sky],
-		[-0.1, 0.25, 3, P.yellow],
-		[0.55, -0.05, 6, P.lilac],
-		[0.35, 0.3, 2, P.mint],
-	] as const) {
-		for (let i = 0; i < n; i++) add(chip, toon(color), x, 0.513 + i * 0.034, z, g);
-	}
+	const chip = cyl(CHIP.radius, CHIP.radius, CHIP.step - 0.002, 18);
+	const colors = [P.red, P.sky, P.yellow, P.lilac, P.mint];
+	TWENTY_ONE_CHIPS.forEach(({ at, count }, k) => {
+		const color = colors[k % colors.length] ?? P.red;
+		for (let i = 0; i < count; i++)
+			add(
+				chip,
+				toon(color),
+				at.x - TWENTY_ONE.x,
+				CHIPS_FROM + i * CHIP.step,
+				at.z - TWENTY_ONE.z,
+				g,
+			);
+	});
 	const deal = cardDealer(materials, g);
 	deal('hearts', -0.62, 0.5, 0.15, 0.35);
 	deal('spades', -0.46, 0.502, 0.2, 0.08);

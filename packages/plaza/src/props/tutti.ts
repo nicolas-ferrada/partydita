@@ -8,7 +8,15 @@ import { noLine } from '../kit/marks';
 import type { Materials } from '../kit/materials';
 import { INK, P } from '../kit/palette';
 import { add, box, cyl, placed, sph } from '../kit/shapes';
-import { TUTTI, TUTTI_HOURGLASS, TUTTI_TILE } from '../layout';
+import {
+	TUTTI,
+	TUTTI_A,
+	TUTTI_BOWL,
+	TUTTI_HOURGLASS,
+	TUTTI_MELON,
+	TUTTI_N,
+	TUTTI_TILE,
+} from '../layout';
 import type { SceneKit } from '../sceneKit';
 
 /** Each tile's letter, as a path centred on the tile. */
@@ -49,13 +57,13 @@ function buildPicnic(materials: Materials): THREE.Group {
 	const wood = materials.toon(P.wood);
 	const dark = materials.toon(shade(P.wood, 0.2));
 	const light = materials.toon(tint(P.wood, 0.1));
-	for (const z of [-0.31, 0, 0.31]) add(box(2.9, 0.07, 0.29), wood, 0, 0.46, z, g);
-	for (const z of [-0.78, 0.78]) add(box(2.6, 0.06, 0.28), light, 0, 0.27, z, g);
+	for (const z of [-0.31, 0, 0.31]) add(box(3.4, 0.07, 0.29), wood, 0, 0.46, z, g);
+	for (const z of [-0.78, 0.78]) add(box(3.2, 0.06, 0.28), light, 0, 0.27, z, g);
 	for (const sx of [-1, 1]) {
 		for (const sz of [-1, 1]) {
-			add(box(0.07, 0.62, 0.07), dark, sx * 1.05, 0.25, sz * 0.38, g, { rx: sz * 0.62 });
+			add(box(0.07, 0.62, 0.07), dark, sx * 1.3, 0.25, sz * 0.38, g, { rx: sz * 0.62 });
 		}
-		add(box(0.07, 0.07, 1.8), dark, sx * 1.05, 0.22, 0, g);
+		add(box(0.07, 0.07, 1.8), dark, sx * 1.3, 0.22, 0, g);
 	}
 	return g;
 }
@@ -140,10 +148,10 @@ export function buildTutti(kit: SceneKit, parent: THREE.Object3D): void {
 	const { materials } = kit;
 	placed(parent, buildPicnic(materials), TUTTI.x, TUTTI.z);
 	const a = buildTile(materials, 'A');
-	a.position.set(TUTTI.x - 0.95, 0.495, TUTTI.z - 0.04);
+	a.position.set(TUTTI_A.x, 0.495, TUTTI_A.z);
 	parent.add(a);
 	const n = buildTile(materials, 'N');
-	n.position.set(TUTTI.x - 0.38, 0.495, TUTTI.z - 0.1);
+	n.position.set(TUTTI_N.x, 0.495, TUTTI_N.z);
 	n.rotation.y = 0.12;
 	parent.add(n);
 	const m = buildTile(materials, 'M');
@@ -152,10 +160,10 @@ export function buildTutti(kit: SceneKit, parent: THREE.Object3D): void {
 	m.scale.setScalar(1.25);
 	parent.add(m);
 	const bowl = buildFruitBowl(kit);
-	bowl.position.set(TUTTI.x + 0.35, 0.495, TUTTI.z + 0.02);
+	bowl.position.set(TUTTI_BOWL.x, 0.495, TUTTI_BOWL.z);
 	parent.add(bowl);
 	const melon = buildWatermelon(materials);
-	melon.position.set(TUTTI.x + 0.98, 0.495, TUTTI.z + 0.12);
+	melon.position.set(TUTTI_MELON.x, 0.495, TUTTI_MELON.z);
 	parent.add(melon);
 	placed(parent, buildHourglass(kit), TUTTI_HOURGLASS.x, TUTTI_HOURGLASS.z, 0.3);
 }

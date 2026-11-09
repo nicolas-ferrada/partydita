@@ -6,7 +6,7 @@ import { glowQuad } from '../kit/glow';
 import { noLine, thinLine } from '../kit/marks';
 import { INK, P } from '../kit/palette';
 import { add, box, cyl, placed, sph, v3 } from '../kit/shapes';
-import { TRIVIA, TRIVIA_SIGN } from '../layout';
+import { TRIVIA, TRIVIA_BUTTON, TRIVIA_SIGN } from '../layout';
 import type { SceneKit } from '../sceneKit';
 import { BULB, bulbRow } from './bulbs';
 
@@ -55,7 +55,10 @@ function buildPodium(kit: SceneKit): THREE.Group {
 		Array.from({ length: 7 }, (_, i) => v3(-0.42 + i * 0.14, 0.41, 0.29)),
 		0.024,
 	);
-	add(cyl(0.2, 0.22, 0.06, 24), materials.toon('#3A3355'), 0.26, 0.54, 0.04, g);
+	// The button, where it stands on the podium.
+	const bx = TRIVIA_BUTTON.x - TRIVIA.x;
+	const bz = TRIVIA_BUTTON.z - TRIVIA.z;
+	add(cyl(0.2, 0.22, 0.06, 24), materials.toon('#3A3355'), bx, 0.54, bz, g);
 	add(
 		new THREE.SphereGeometry(0.18, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
 		materials.toon(P.red),

@@ -420,14 +420,18 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					taken: (seat) => avatars.crowd.avatars.some((a) => a.seat === seat),
 				})
 			: null;
-		// Only the members drawn have their name shown, over wherever they are.
-		const labels = createLabels(host, (show) =>
+		// Only the members drawn have their name shown, over wherever they are. In close on someone at
+		// a table, only theirs: the moment is about them, and the names over those in the row before
+		// them would fall on their face.
+		const labels = createLabels(host, (show) => {
+			const inClose = visit.table !== null && closeUpOn !== null;
+			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			members.each(({ avatar, name, away }) => {
 				const a = avatars.crowd.find(avatar);
-				if (a && avatars.drawn(avatar))
+				if (a && avatars.drawn(avatar) && (!inClose || avatar === focus))
 					show(avatar, name, away, a.x, a.height.value + NAME_HEIGHT, a.z);
-			}),
-		);
+			});
+		});
 		removeLabels = labels.dispose;
 		// Capped once the camera has arrived at a table: its move plays on every refresh.
 		const pacer = createPacer(

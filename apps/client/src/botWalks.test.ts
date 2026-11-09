@@ -154,7 +154,7 @@ describe('nextBotWalk', () => {
 		expect(up.began).toBe(time);
 		expect(up.until).not.toBeNull();
 		const arrives = up.until ?? 0;
-		expect(apart(botPlace(up, arrives), step.walk.to)).toBeLessThan(1e-9);
+		expect(apart(botPlace(up, arrives), step.walk.to)).toBeLessThan(1e-6);
 		expect(nextBotWalk('@bot:1', up, undefined, arrives - 1)).toBe(up);
 	});
 

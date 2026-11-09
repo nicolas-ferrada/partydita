@@ -21,8 +21,12 @@ export type StripShape =
 	| { readonly kind: 'band' }
 	| { readonly kind: 'beside'; readonly column: number };
 
-/** The tables' strip shots are framed for a strip this shape: 1440 by 260 pixels, a PC's. */
-export const STRIP_ASPECT = 1440 / 260;
+/**
+ * The tables' strip shots are framed for a strip this shape, 1440 by 400 pixels: as much of the
+ * plaza across as a PC's strip, 1440 by 260, showed, and tall enough for a table's two rows of seats
+ * and the names over the back one, which a strip wider than this shape keeps.
+ */
+export const STRIP_ASPECT = 1440 / 400;
 
 /** The widest a strip's shot opens on a narrower strip, in degrees, before it steps back. */
 const MAX_FOV = 30;
@@ -68,19 +72,24 @@ export const BAND_LOW = 0.15;
 
 /**
  * How high over their seat the band shows those seated up to, in metres: the foot of the name over
- * whoever's turn it is, raised as they stand out, and room over it for the name's text, which the
- * page sets 19 px tall: the band the client lays out, 100 px tall, shows about 55 px a metre
- * at the most, so 0.4 m.
+ * whoever's turn it is, raised as they stand out.
  */
-export const BAND_HIGH = NAME_HEIGHT + LIFT + 0.4;
+export const BAND_HIGH = NAME_HEIGHT + LIFT;
+
+/**
+ * The share of the band's height it leaves over the highest name's foot, for the name's text, which
+ * the page sets 19 px tall, on the band the client lays out, 100 px tall. A share rather than
+ * metres: a band of two rows of seats shows them smaller, and the text takes more of a metre there.
+ */
+export const BAND_NAME_ROOM = 19 / 100;
 
 /**
  * The band's view of `table`: the faces of those seated, from the side and as high as its strip
  * looks from, with the strip's own lens across, so that a band of any width bends them as little as
  * the strip does. It aims at the middle of the seats, and stands as far back as keeps each of them,
  * with room for an arm out to point, within the band's width, and their faces and the names over
- * them within its height: on a band of a few seats, the height says how big they show, and on one of
- * many, the width.
+ * them, with room for the names' text, within its height: on a band of a few seats, the height says
+ * how big they show, and on one of many, the width.
  */
 export function bandView(table: Table): View {
 	const az = MathUtils.degToRad(table.strip.az);
@@ -124,18 +133,21 @@ export function bandView(table: Table): View {
 	// The strip's lens across: as wide an angle as its shot takes on the strip it's framed for.
 	const lens = Math.tan(MathUtils.degToRad(table.strip.fov) / 2) * STRIP_ASPECT;
 	const widest = Math.tan(MathUtils.degToRad(MAX_FOV) / 2);
+	// The share of the band's half height that what it frames takes, the names' room aside.
+	const tallShare = 1 - BAND_NAME_ROOM;
 	return (aspect) => {
 		const tanHalf = Math.min(widest, lens / aspect);
 		return {
 			az: table.strip.az,
 			el: table.strip.el,
 			dist: Math.max(
-				...tall.map(({ up: y, nearer }) => Math.abs(y) / tanHalf + nearer),
+				...tall.map(({ up: y, nearer }) => Math.abs(y) / (tanHalf * tallShare) + nearer),
 				...wide.map(({ side, nearer }) => side / (tanHalf * aspect) + nearer),
 			),
 			fov: MathUtils.radToDeg(2 * Math.atan(tanHalf)),
 			target,
-			shift: [0, 0],
+			// Down by the room for the names' text, which the picture keeps over what it frames.
+			shift: [0, -BAND_NAME_ROOM],
 		};
 	};
 }

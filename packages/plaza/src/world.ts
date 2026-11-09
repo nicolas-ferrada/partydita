@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import { placed } from './kit/shapes';
 import { PROPS, type Prop } from './layout';
 import { mergeStatic } from './merge';
+import { buildBackRows } from './props/backRows';
 import { buildBench } from './props/bench';
 import { buildFountain } from './props/fountain';
 import { buildImpostor } from './props/impostor';
@@ -70,6 +71,7 @@ export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object
 	buildTutti(kit, root);
 	buildTrivia(kit, root);
 	buildTwentyOne(kit, root);
+	buildBackRows(kit, root);
 	buildFountain(kit, root);
 	buildProps(kit, root);
 	mergeStatic(root, kit);
