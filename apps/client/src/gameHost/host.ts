@@ -5,10 +5,10 @@
 // game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
 // strip shows, and the end-of-round moment it asks for plays over its screen while the player
 // looks at it, until the phase moves on. The screen is told while it says it needs the screen's
-// height, until it lets go or ends. Its sounds play through the page's, until it ends, and it
-// keeps what it needs on the device. Whether it started while the player was in the room, the room's
-// news says, and the game is told. A game this app doesn't have is only said to be missing, and the
-// room goes on.
+// height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
+// what it needs on the device, and it's told the other games by name. Whether it started while the
+// player was in the room, the room's news says, and the game is told. A game this app doesn't have is
+// only said to be missing, and the room goes on.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameContext,
@@ -36,6 +36,7 @@ import type { Rooms } from '../rooms';
 import { TABLE } from '../tables';
 import type { GameMemories } from './memory';
 import { createMomentPlayer, type MomentShown } from './moment';
+import { otherGames } from './otherGames';
 import { gameEntry, type GameEntry, type GameRegistry } from './registry';
 import { atTable } from './seating';
 import { gameSnapshot } from './snapshot';
@@ -212,6 +213,7 @@ export function createGameHost({
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
+	const games = otherGames(registry, locale);
 	let current: Hosted | undefined;
 	let missing = false;
 	// Games whose exit still plays, by the table they were played at, the latest last.
@@ -333,6 +335,7 @@ export function createGameHost({
 				};
 			},
 			memory: memory(hosted.id),
+			games,
 			sound: {
 				load: (urls) => sound.load(urls),
 				// A game that ended plays nothing more, its exit included.
