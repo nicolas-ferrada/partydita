@@ -4,8 +4,8 @@
 	// phase the room is in, drawn from its public view and the player's own private one alone, coming
 	// in as it changes. The host ends the game from the header, asked first. While the room opens
 	// again, a banner says so and nothing goes out. A game that started while the player was in the
-	// room shows its line over its first phase. While a field has the focus, the phone's keyboard is
-	// followed, so that a bar at the frame's foot, as STOP!'s, sits above it.
+	// room shows its line over its first phase. While the players write their answers, the phone's
+	// keyboard is followed, so that STOP!'s bar at the frame's foot sits above it.
 	import {
 		ActionNote,
 		createAsks,
@@ -64,6 +64,11 @@
 
 	// A bar a phase puts at the frame's foot, as STOP!'s.
 	let foot = $state.raw<Snippet>();
+
+	// While the players write their answers, the phone's keyboard lifts the bar at the frame's foot
+	// and the focused field shows in what it leaves. The players' categories follow it on their own.
+	const writing = $derived(game?.phase === 'writing' || game?.phase === 'closing');
+	const followSheet = (node: HTMLElement): (() => void) => followKeyboard(node, { focused: true });
 
 	const play: Play = {
 		t,
@@ -155,7 +160,7 @@
 <div
 	class="tutti-frutti"
 	out:fade={{ duration: exit() }}
-	{@attach (node) => followKeyboard(node, { focused: true })}
+	{@attach writing ? followSheet : undefined}
 >
 	<Frame
 		{kit}
