@@ -4,10 +4,10 @@
 	// their place and points, who wrote each player's category, told only now, and when the room goes
 	// back to the lobby, by the phase's deadline. The host may go back now. A game that ended for too
 	// few players says so, with a trophy for a podium.
-	import { GameEnd, namesList } from '@partydita/game-kit';
+	import { GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
 	import { tuttiFruttiFinish, type TuttiFruttiPhaseViews } from '@partydita/protocol';
 	import type { Play } from '../play';
-	import { standingsIn } from '../ranked';
+	import { RANKING } from '../ranked';
 	import type { Screen } from '../screen';
 
 	let {
@@ -24,7 +24,7 @@
 	} = $props();
 
 	const early = $derived(view.endReason === 'not_enough_players');
-	const standings = $derived(standingsIn(view));
+	const standings = $derived(standingsIn(view, RANKING));
 	const headline = $derived.by(() => {
 		if (early) return play.kit('kit.notEnough');
 		if (view.winners.length === 0) return null;
@@ -50,7 +50,7 @@
 		clock={play.clock}
 		deadline={screen.deadline}
 		{standings}
-		podium={!early && standings.length > 1}
+		podium={podiumShows(view, standings)}
 		{headline}
 		detail={tiebreak}
 		seatOf={play.seatOf}

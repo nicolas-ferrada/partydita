@@ -3,11 +3,17 @@
 	// after another, or a trophy alone where nobody scored or the game ended early, who won as the
 	// server names them, everyone with their place and points, the words played and who got each,
 	// and when the room goes back to the lobby, by the phase's deadline. The host may go back now.
-	import { CompactChip, GameEnd, ICONS, nameOf, namesList } from '@partydita/game-kit';
+	import {
+		CompactChip,
+		GameEnd,
+		ICONS,
+		nameOf,
+		namesList,
+		podiumShows,
+		standingsIn,
+	} from '@partydita/game-kit';
 	import { hiddenWordFinish, type HiddenWordPhaseViews } from '@partydita/protocol';
-	import { podiumShows } from '../over';
 	import type { Play } from '../play';
-	import { standingsIn } from '../ranked';
 	import type { Screen } from '../screen';
 
 	let {
@@ -41,7 +47,7 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	podium={podiumShows(view)}
+	podium={podiumShows(view, standings)}
 	{headline}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}

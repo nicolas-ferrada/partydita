@@ -24,6 +24,8 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		sheetOf,
+		standingsIn,
 		TICK_UNDER_SECONDS,
 		type GameContext,
 		type Timers,
@@ -44,7 +46,7 @@
 	import RoundResult from './phases/RoundResult.svelte';
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
-	import { standingsIn } from './ranked';
+	import { RANKING } from './ranked';
 	import { refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { gainedOf } from './result';
 	import { screenOf } from './screen';
@@ -160,16 +162,7 @@
 		return now - gained;
 	});
 
-	const sheet = $derived(
-		game === null
-			? []
-			: standingsIn(game.view).map(({ id, total }) => ({
-					id,
-					seat: play.seatOf(id),
-					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
-					total,
-				})),
-	);
+	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view, RANKING), play));
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
