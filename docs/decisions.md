@@ -270,6 +270,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Two rows of seats:** the back row's benches are what took the plaza's room and caught walkers, and on a phone the back row's names fell on the front row's.
 - **What it costs:** one row of twelve is about twice as wide as two rows of six, so the views that frame every seat show those seated smaller: 31 px a metre in the strip on a phone in portrait, where two rows showed 41; 33 on a phone turned sideways, where they showed 44; 23 on the band, where they showed 30 to 35; and 29 beside a game at 1440×900, where they showed 48.
 
+## 2026-11-09 · How Dilemma's port meets the production client [D]
+
+- **Decision:** Dilemma plays as the production client's: its names, its question over the options, its two halves, its texts, its lobby and its flow from the pick to the reveal and the podium. Where it differs, or where the new client had to say how:
+  - **The reveal's shares and its bigger side come from the view** (`result.shares`, `result.majority`, which the server adds), never computed here from the counts, and so does what each scored. The production client worked them out from the counts.
+  - **The categories' icons** are the production client's, by the ids the API's contract documents, and a category the app doesn't know gets a neutral icon, a question mark, with its name from the view.
+  - **No end-of-round moment.** The reveal lasts a few seconds and comes after every dilemma: a moment would cover most of it, over the percentages and faces that are the reveal itself, ten to twenty times a game. The strip reacts at the reveal instead.
+  - **The height on a phone:** the game asks for the screen's height through the pick and the reveal, so that the strip shrinks to its band, and lets go on the podium. At 390×844 the two halves get about 300 px each, the production client's full form, where under the strip they'd get its compact one.
+  - **The layout follows the game's own place,** which the game measures, never the window's. The options sit side by side from 600 px of that place, where the production client's were from 680, or where it's twice as wide as tall, as a phone turned sideways; so a computer at 1280×720, whose centered game is about 650 px wide, puts them side by side, as the production client did there. Its low form, under 480 px tall, and its tight one, under 360, apply as the production client's: on a tight place the header goes in one row, and the question goes. While the options show side by side, they grow as wide as the production client's 1080 px within the table, wider than game-kit's 800 px column, which the header keeps.
+  - **The keys:** 1 and 2, A and B, and the arrows pick, as the production client's, with game-kit's page-key guards (no Ctrl, Cmd or Alt, no word being composed, no field focused, no layer over the game). A visible ring shows on the focused half, and on a new dilemma the half in the same place keeps the focus, so that a controller keeps its place.
+  - **"Picked n/N" counts as game-kit's who's-done row does:** the people at the table who are here, the bots and anyone who picked before stepping away, never the audience's seat. It never reads "3/2" and never waits on someone away, where the production client counted every seat.
+  - **The pick shows at once,** then as the room holds it (game-kit's shown choice); a refused or unanswered pick shows the server's.
+  - **No sound as a dilemma opens,** as in the production client: the reveal's sound is the beat.
+  - **Its own line for one who watches,** "You're watching this one.", where game-kit says "this round"; the refusals every game says alike are game-kit's, and "Too few players left" has no number.
+- **Why:** the production client's Dilemma is what players know, and its screen depends on the place it has more than any other game's. The server decides every number (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14).
+- **Rejected alternatives:**
+  - **The production client's arithmetic for the shares and the bigger side:** two counts and no rule, but a number computed on the client.
+  - **One neutral icon for every category,** until the ids were documented.
+  - **A moment on every reveal, or only on the last one:** it would cover the reveal, or come right before the podium's own.
+  - **The production client's 680 px:** a computer at 1280×720 would stack the options where the production client put them side by side.
+  - **Keeping the duel within game-kit's 800 px column:** on a computer, the halves would be narrower than the production client's.
+  - **"Picked" over every seat, as the production client counted:** it may never reach its total while the reveal comes anyway.
+
 ## Open
 
 - **The final license,** when the repo opens.
