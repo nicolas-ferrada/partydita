@@ -1,7 +1,7 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, the yellow panel, the yellow and the
-// outlined buttons, the frame's foot, the ranked list's rows at the game's height, and the points
-// as a game words them.
+// outlined buttons, the frame's foot, the ranked list's rows at the game's height, the points as a
+// game words them, and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -15,6 +15,7 @@ import Panel from './Panel.svelte';
 import RankedList from './RankedList.svelte';
 import ScoreChip from './ScoreChip.svelte';
 import ScoreSheet from './ScoreSheet.svelte';
+import Shake from './Shake.svelte';
 
 const kit = translator('en');
 
@@ -177,5 +178,12 @@ describe('points as a game words them', () => {
 		const sheet = { kit, rows, claimBack: () => () => {}, onclose() {} };
 		expect(draw(ScoreSheet, { ...sheet, points: pts })).toContain('7 pts');
 		expect(draw(ScoreSheet, sheet)).toContain(kit('kit.points', { count: 7 }));
+	});
+});
+
+describe('Shake', () => {
+	it('holds what it shakes, in place until it moves', () => {
+		const html = draw(Shake, { trigger: 1, children: snippet('<p class="balloon">o</p>') });
+		expect(html).toMatch(/^<div class="shake[^"]*"><p class="balloon">o<\/p><\/div>$/);
 	});
 });

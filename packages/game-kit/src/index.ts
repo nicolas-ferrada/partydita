@@ -3,9 +3,9 @@
 // part of the screen out of reach where the browser has no inert, which a game reaches only through
 // here, a language's name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
-// frame, header, timer, panels, buttons, player rows, points, podium and confetti, its tips and
-// questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks to the
-// room, what they say, and who's in the room.
+// frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
+// tips and questions, its lobby's controls, cards and start, the sound effects, and the lobby's asks
+// to the room, what they say, and who's in the room.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -72,6 +72,7 @@ export { default as ScoreChip } from './ScoreChip.svelte';
 export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as Segmented } from './Segmented.svelte';
+export { default as Shake } from './Shake.svelte';
 export { serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
