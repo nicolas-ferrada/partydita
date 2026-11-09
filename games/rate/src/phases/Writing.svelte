@@ -11,8 +11,8 @@
 	// the screen is cramped, the round's line too, over them, as what they answer. What the field
 	// holds goes as `but.ts` says. A refused but gives the field the focus back, its words selected
 	// where they're still the ones sent, but not the one that went by itself as the time ran out. B or
-	// Escape first leaves the field. While the player writes, the screen needs its height. One who
-	// watches, or has no number this round, is told they play from the next round.
+	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
+	// round, is told they play from the next round.
 	import {
 		followKeyboard,
 		GameButton,
@@ -121,11 +121,10 @@
 	});
 
 	const send = (): void => {
-		if (screen.live && !sending && news) but.send();
+		if (!screen.live || sending || !news) return;
+		play.sound.play('tap');
+		but.send();
 	};
-
-	// The screen needs its height while the player writes, and gives it back as they no longer do.
-	$effect(() => (writes === true ? play.claimHeight() : undefined));
 </script>
 
 {#snippet scale()}

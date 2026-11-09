@@ -34,11 +34,16 @@ const t = LANGUAGES.en;
 const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =>
 	render(Game, { props: { context: contextOf(room, texts) } }).body.replace(/<!--.*?-->/g, '');
 
+/** Each row of a list, as drawn. */
+function itemsOf(html: string, list: string): string[] {
+	const found = new RegExp(`<ol class="${list}[^"]*"[^>]*>([\\s\\S]*?)</ol>`).exec(html)?.[1];
+	return [...(found ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => row ?? '');
+}
+
 /** Each row of a list, as it reads: what screen readers skip, its tags and the spaces between gone. */
 function rowsOf(html: string, list: string): string[] {
-	const found = new RegExp(`<ol class="${list}[^"]*"[^>]*>([\\s\\S]*?)</ol>`).exec(html)?.[1];
-	return [...(found ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => {
-		let said = row ?? '';
+	return itemsOf(html, list).map((row) => {
+		let said = row;
 		// Innermost first, until none is left, as an avatar holds its own hidden initial.
 		for (let before = ''; before !== said;) {
 			before = said;
@@ -114,6 +119,20 @@ describe('a word’s result', () => {
 		]);
 		expect(html).toContain('style="height: 34px; transform: translateY(34px);"');
 		expect(html).toContain('style="height: 34px; transform: translateY(0px);"');
+	});
+
+	it('marks one who’s away by their faint face alone, never in words, as the production client', () => {
+		const seats = SEATS.map((seat) => (seat.id === DANI ? { ...seat, away: true } : seat));
+		const html = draw(snapshotOf('word_result', { seats }));
+		expect(itemsOf(html, 'ranked').map((row) => /class="face away[\s"]/.test(row))).toEqual([
+			false,
+			false,
+			false,
+			true,
+		]);
+		expect(rowsOf(html, 'ranked')[3]).toBe(
+			`Dani ${kit('kit.gained', { points: 1 })} ${t('points', { count: 0 })}`,
+		);
 	});
 
 	it('shows no gain for one the word gave nothing', () => {
