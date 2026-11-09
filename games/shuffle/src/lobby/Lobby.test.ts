@@ -4,6 +4,7 @@
 // host; everyone sees who's in the room.
 import {
 	FORGETFUL,
+	localeName,
 	type LobbyContext,
 	type LobbyMember,
 	type LobbySnapshot,
@@ -122,7 +123,7 @@ describe('the Zapping’s lobby', () => {
 	it('offers the game’s language outside the pace', () => {
 		const html = draw(lobbyOf('p-sol'));
 		expect(html).toContain(kit('kit.gameLanguage'));
-		expect(html).toMatch(/aria-pressed="true"[^>]*lang="es"[^>]*>Español</);
+		expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*lang="es"[^>]*>${localeName('es')}<`));
 	});
 
 	it('keeps the advanced options closed until the host opens them', () => {
