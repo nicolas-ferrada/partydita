@@ -2,7 +2,7 @@ import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
 import { paceSummary } from './pace';
-import { nameOf, pointsOf, sheetOf } from './points';
+import { nameOf, namesOf, pointsOf, sheetOf } from './points';
 import type { KitTranslate } from './texts';
 
 const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
@@ -22,6 +22,58 @@ describe('nameOf', () => {
 		expect(nameOf(kit, 'Ana', { you: true })).toBe('kit.you Ana');
 		expect(nameOf(kit, 'Ana', { away: true })).toBe('kit.away Ana');
 		expect(nameOf(kit, 'Ana', { you: true, away: true })).toBe('kit.away kit.you Ana');
+	});
+});
+
+describe('namesOf', () => {
+	const seated: readonly GameSeat[] = [
+		{ id: 'p-ana', name: 'Ana', avatar: null, bot: false, away: false },
+		{ id: 'p-beto', name: 'Beto', avatar: 'fox', bot: false, away: false },
+		{ id: 'p-caro', name: 'Caro', avatar: null, bot: false, away: true },
+	];
+	const screenOf = (seats: readonly GameSeat[]) => ({
+		you: 'p-beto',
+		seats: new Map(seats.map((seat) => [seat.id, seat])),
+	});
+
+	it('names one at the table by their seat’s name, and marks none of it', () => {
+		const names = namesOf(kit, () => screenOf(seated));
+		expect(names.nameOf('p-ana')).toBe('Ana');
+		expect(names.labelOf('p-ana')).toBe('Ana');
+	});
+
+	it('marks the player themself in the list, never in their name', () => {
+		const names = namesOf(kit, () => screenOf(seated));
+		expect(names.nameOf('p-beto')).toBe('Beto');
+		expect(names.labelOf('p-beto')).toBe('kit.you Beto');
+	});
+
+	it('marks one who’s away in the list, unless the list leaves it out', () => {
+		const names = namesOf(kit, () => screenOf(seated));
+		expect(names.nameOf('p-caro')).toBe('Caro');
+		expect(names.labelOf('p-caro')).toBe('kit.away Caro');
+		expect(names.labelOf('p-caro', { away: false })).toBe('Caro');
+	});
+
+	it('names the audience’s seat as the audience', () => {
+		const names = namesOf(kit, () => screenOf(seated));
+		expect(names.nameOf(AUDIENCE_SEAT)).toBe('scoreboard.audience');
+		expect(names.labelOf(AUDIENCE_SEAT)).toBe('scoreboard.audience');
+	});
+
+	it('names one who left as such', () => {
+		const names = namesOf(kit, () => screenOf(seated));
+		expect(names.nameOf('p-gone')).toBe('scoreboard.gone');
+		expect(names.labelOf('p-gone')).toBe('scoreboard.gone');
+	});
+
+	it('reads the screen as it stands when asked', () => {
+		let screen = screenOf(seated);
+		const names = namesOf(kit, () => screen);
+		screen = { ...screenOf(seated.filter(({ id }) => id !== 'p-ana')), you: 'p-caro' };
+		expect(names.nameOf('p-ana')).toBe('scoreboard.gone');
+		expect(names.labelOf('p-beto')).toBe('Beto');
+		expect(names.labelOf('p-caro')).toBe('kit.away kit.you Caro');
 	});
 });
 

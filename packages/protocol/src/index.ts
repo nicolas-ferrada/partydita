@@ -346,6 +346,66 @@ export {
 	type QuizView,
 	type QuizViewOptions,
 } from './quizView';
+export {
+	RATE_BUT,
+	RATE_DRAFT,
+	RATE_DRAFT_ERROR_CODES,
+	RATE_ERROR_CODES,
+	RATE_GUESS,
+	RATE_GUESS_ERROR_CODES,
+	RATE_GUESS_POINTS,
+	RATE_HOST_ERROR_CODES,
+	RATE_IDEA_ERROR_CODES,
+	RATE_READY_ERROR_CODES,
+	RATE_WRITE_ERROR_CODES,
+	rateAskIdea,
+	rateDraftBut,
+	rateFinish,
+	rateGuess,
+	rateSetReady,
+	rateWriteBut,
+	type RateDraftErrorCode,
+	type RateErrorCode,
+	type RateGuessErrorCode,
+	type RateHostErrorCode,
+	type RateIdeaErrorCode,
+	type RateReadyErrorCode,
+	type RateWriteErrorCode,
+} from './rateActions';
+export {
+	readRateEvent,
+	type KnownRateEvent,
+	type RateEventData,
+	type RateEventType,
+} from './rateEvents';
+export {
+	RATE_GUESS_SECONDS,
+	RATE_PRESET_MINUTES,
+	RATE_PRESETS,
+	RATE_RANGES,
+	RATE_RESULT_SECONDS,
+	RATE_REVEAL_SECONDS,
+	RATE_WRITE_SECONDS,
+	readRateOptions,
+	selectRate,
+	type RateOptions,
+	type RatePreset,
+} from './rateOptions';
+export { readRatePrivate, type RatePrivateView } from './ratePrivate';
+export {
+	RATE_END_REASONS,
+	RATE_PHASES,
+	readRateGame,
+	type RateBut,
+	type RatedBut,
+	type RateEndReason,
+	type RateGame,
+	type RatePhase,
+	type RatePhaseViews,
+	type RateRoundResult,
+	type RateView,
+	type RateViewOptions,
+} from './rateView';
 export { noContent, type ApiRequest, type SessionUse } from './request';
 export { ROOM_PARAM, roomLink } from './roomLink';
 export {
