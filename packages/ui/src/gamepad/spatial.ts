@@ -22,19 +22,33 @@ const ACROSS_WEIGHT = 2;
  * The index of the candidate that a press in `direction` moves to from `from`, or undefined when
  * none lies that way. A candidate lies that way when it starts past `from`'s edge on that side.
  * Those in line with `from`, sharing some of its height for left and right or some of its width for
- * up and down, come before the rest. Within each group the nearest wins: the gap between the two,
- * plus twice how far apart their centers are across the direction. A tie goes to the first.
+ * up and down, come before the rest, and one in line that starts past where a nearer one in line
+ * ends never wins. Within each group the nearest wins: the gap between the two, plus twice how far
+ * apart their centers are across the direction. A tie goes to the first.
  */
 export function nearestInDirection(
 	from: Rect,
 	candidates: readonly Rect[],
 	direction: Direction,
 ): number | undefined {
+	const lies = (rect: Rect) => gapTo(from, rect, direction) >= -TOLERANCE_PX;
+	const inLineAhead = candidates.filter(
+		(rect) => lies(rect) && overlapsAcross(from, rect, direction),
+	);
+	// In a wrap of chips of uneven widths, a chip two rows on can be more nearly in line than any of
+	// the next row's: a press would pass over that row, and a whole row could be out of reach.
+	const pastAnother = (rect: Rect) =>
+		inLineAhead.some(
+			(other) =>
+				gapTo(from, other, direction) < gapTo(from, rect, direction) &&
+				gapTo(other, rect, direction) >= -TOLERANCE_PX,
+		);
 	let best: { index: number; inLine: boolean; distance: number } | undefined;
 	candidates.forEach((rect, index) => {
+		if (!lies(rect)) return;
 		const gap = gapTo(from, rect, direction);
-		if (gap < -TOLERANCE_PX) return;
 		const inLine = overlapsAcross(from, rect, direction);
+		if (inLine && pastAnother(rect)) return;
 		const distance = Math.max(gap, 0) + ACROSS_WEIGHT * offsetAcross(from, rect, direction);
 		if (
 			best === undefined ||

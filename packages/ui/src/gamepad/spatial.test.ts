@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstInDirection, nearestInDirection, type Rect } from './spatial';
+import { firstInDirection, nearestInDirection, type Direction, type Rect } from './spatial';
 
 /** A box from its top left corner and its size. */
 function box(left: number, top: number, width = 100, height = 40): Rect {
@@ -64,10 +64,115 @@ describe('nearestInDirection', () => {
 		expect(nearestInDirection(box(0, 0), [box(99.5, 0)], 'right')).toBe(0);
 	});
 
+	it('moves to the nearer of two in line, one past the other, however far off center', () => {
+		const top = box(0, 0);
+		const narrow = box(0, 50, 40);
+		const bottom = box(0, 100);
+		expect(nearestInDirection(top, [bottom, narrow], 'down')).toBe(1);
+		expect(nearestInDirection(bottom, [top, narrow], 'up')).toBe(1);
+	});
+
+	it('takes one of two controls in line at one spot with no height', () => {
+		const flat = box(0, 50, 100, 0);
+		expect(nearestInDirection(box(0, 0), [flat, { ...flat }], 'down')).toBe(0);
+	});
+
 	it('breaks a tie with the first candidate', () => {
 		const middle = box(110, 0);
 		const above = [box(55, -50), box(165, -50)];
 		expect(nearestInDirection(middle, above, 'up')).toBe(0);
+	});
+});
+
+describe('nearestInDirection in a wrap of chips of uneven widths', () => {
+	/** Chips as a wrap lays them out: each as wide as its name, 6px apart, in rows `width` wide. */
+	function wrap(widths: readonly number[], width = 360): Rect[][] {
+		const rows: Rect[][] = [];
+		let row: Rect[] = [];
+		let left = 0;
+		for (const chip of widths) {
+			if (row.length > 0 && left + chip > width) {
+				rows.push(row);
+				row = [];
+				left = 0;
+			}
+			row.push(box(left, rows.length * 38, chip, 32));
+			left += chip + 6;
+		}
+		return [...rows, row];
+	}
+
+	/** Where a press in `direction` takes the focus from the chip at `at`, as the page asks it. */
+	function press(chips: readonly Rect[], at: number, direction: Direction): number | undefined {
+		const others = chips.filter((_, index) => index !== at);
+		const next = nearestInDirection(chips[at]!, others, direction);
+		return next === undefined ? undefined : chips.indexOf(others[next]!);
+	}
+
+	/** Every chip a d-pad reaches from the one at `start`, pressing every way from each it reaches. */
+	function reachedFrom(chips: readonly Rect[], start: number): Set<number> {
+		const reached = new Set([start]);
+		const queue = [start];
+		for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+			for (const direction of ['up', 'down', 'left', 'right'] as const) {
+				const next = press(chips, at, direction);
+				if (next !== undefined && !reached.has(next)) {
+					reached.add(next);
+					queue.push(next);
+				}
+			}
+		}
+		return reached;
+	}
+
+	// Chips as wide as the names of categories, in a wrap as narrow as a phone's.
+	const WIDTHS = [
+		62, 87, 83, 222, 140, 98, 175, 120, 66, 190, 104, 77, 158, 233, 91, 129, 70, 186, 112, 95, 148,
+		81, 205, 118, 73, 164, 99, 136, 210, 85, 127, 60, 182, 109, 94, 151,
+	];
+	// A row of narrower chips between two rows of wider ones lined up: each chip above and below is
+	// more nearly in line with one of the other wide row than with the narrow ones next to it.
+	const LINED_UP = [200, 150, 87, 83, 150, 200, 150];
+
+	it('goes down and up a row of narrow chips between two rows of wider ones lined up', () => {
+		const rows = wrap(LINED_UP);
+		expect(rows.map((row) => row.length)).toEqual([2, 3, 2]);
+		const chips = rows.flat();
+		const middle = new Set([2, 3, 4]);
+		for (const above of [0, 1]) expect(middle).toContain(press(chips, above, 'down'));
+		for (const below of [5, 6]) expect(middle).toContain(press(chips, below, 'up'));
+	});
+
+	it('goes from each row to the next one down, and to the one before up', () => {
+		const rows = wrap(WIDTHS);
+		const chips = rows.flat();
+		const rowOf = (index: number | undefined) =>
+			rows.findIndex((row) => index !== undefined && row.includes(chips[index]!));
+		rows.forEach((row, index) => {
+			const first = chips.indexOf(row[0]!);
+			if (index + 1 < rows.length) expect(rowOf(press(chips, first, 'down'))).toBe(index + 1);
+			if (index > 0) expect(rowOf(press(chips, first, 'up'))).toBe(index - 1);
+		});
+	});
+
+	it('goes along each row, right to its end and left back to its start', () => {
+		const rows = wrap(WIDTHS);
+		const chips = rows.flat();
+		for (const row of rows) {
+			const indexes = row.map((chip) => chips.indexOf(chip));
+			const right = indexes.slice(0, -1).map((index) => press(chips, index, 'right'));
+			const left = indexes.slice(1).map((index) => press(chips, index, 'left'));
+			expect(right).toEqual(indexes.slice(1));
+			expect(left).toEqual(indexes.slice(0, -1));
+		}
+	});
+
+	it('reaches every chip from the first one and from the last', () => {
+		for (const widths of [LINED_UP, WIDTHS]) {
+			const chips = wrap(widths).flat();
+			expect(reachedFrom(chips, 0).size).toBe(chips.length);
+			expect(reachedFrom(chips, chips.length - 1).size).toBe(chips.length);
+		}
 	});
 });
 
