@@ -41,6 +41,18 @@ export function oneOf<const T extends string | boolean>(options: readonly T[]): 
 	};
 }
 
+/** Whether a value is one of `values`: the check behind an option that takes a fixed set. */
+export const among =
+	(values: readonly unknown[]) =>
+	(value: unknown): boolean =>
+		values.includes(value);
+
+/** A part the phase always has: null there is off-shape. */
+export function filled<T>(value: T | null, at: string, expected: string): T {
+	if (value === null) throw new ProtocolError(at, expected);
+	return value;
+}
+
 /** A field that is always present and may be null: `T | null` in the API. */
 export function nullable<T>(read: Reader<T>): Reader<T | null> {
 	return (value, at) => (value === null ? null : read(value, at));
