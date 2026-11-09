@@ -518,6 +518,36 @@ describe('createGameHost: while the game runs', () => {
 		expect(context.kit('kit.scores')).toBe(translator('es')('kit.scores'));
 	});
 
+	it('names the other games for the game, in the language on screen as it switches', async () => {
+		const { game, enter, setLocale } = setUp(({ module }) => ({
+			impostor: {
+				name: NAME,
+				card: fakeCard(),
+				load: () => Promise.resolve(module),
+				available: true,
+			},
+			quiz: {
+				name: { en: 'Trivia night', es: '[es] Trivia night' },
+				card: fakeCard(),
+				wheel: { en: 'Answer fast', es: '[es] Answer fast' },
+				// Never loaded to name it.
+				load: () => Promise.reject(new Error('loaded')),
+				available: true,
+			},
+		}));
+		enter().in(roomWith());
+		await settled();
+		const { games } = mountedOf({ game }).context;
+		const rounds = () => games?.rounds.map((round) => [round.id, round.name(), round.line()]);
+		expect(games?.name('quiz')).toBe('Trivia night');
+		expect(games?.name('impostor')).toBe('A game');
+		expect(games?.name('a_newer_game')).toBeNull();
+		expect(rounds()).toEqual([['quiz', 'Trivia night', 'Answer fast']]);
+		setLocale('es');
+		expect(games?.name('quiz')).toBe('[es] Trivia night');
+		expect(rounds()).toEqual([['quiz', '[es] Trivia night', '[es] Answer fast']]);
+	});
+
 	it('tells the game who the strip shows at its table, from left to right, while it shows', async () => {
 		const { host, game, enter, loaded } = setUp();
 		const stay = enter();

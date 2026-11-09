@@ -1,10 +1,11 @@
-// The games this app has, the one place that lists them: each game's name and card, its module,
-// loaded only where the game is launched from or as a game it plays starts, as a chunk of its own,
-// whether it can be played here, and whether it's a mode of the others. Every one is launched from
-// and played at the plaza's one table, so that a game joins it with its one line.
+// The games this app has, the one place that lists them: each game's name and card, its line on the
+// Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
+// launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
+// and whether it's a mode of the others. Every one is launched from and played at the plaza's one
+// table, so that a game joins it with its one line.
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
-import type { GameModule, GameName } from '@partydita/game-kit';
+import type { GameModule, GameName, WheelLine } from '@partydita/game-kit';
 import type { GameCard } from '@partydita/game-kit/card';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
@@ -23,6 +24,11 @@ export interface GameEntry {
 	readonly name: GameName;
 	/** Its card, which the table's choice draws as its tile without loading the game. */
 	readonly card: GameCard;
+	/**
+	 * Its line on the Zapping's wheel in every language, from beside its name, for a game a match
+	 * can play a round of: the games with one are those.
+	 */
+	readonly wheel?: WheelLine;
 	/**
 	 * Fetches the game's module. Always a deferred `import()` of the game's package, so that no game
 	 * weighs on the entry.

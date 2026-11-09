@@ -338,6 +338,7 @@ export const en = {
 	'lobby.roomFull': 'The room is full: there’s no place for another bot.',
 	'lobby.tooManyBots': 'The room already has all the bots it can.',
 	'lobby.botGone': 'That bot is no longer in the room.',
+	'lobby.noAwardsYet': 'No awards yet: play a little more.',
 	'lobby.noAnswer': 'The room didn’t answer, so it may not have gone through.',
 
 	'table.back': 'Back to the plaza',

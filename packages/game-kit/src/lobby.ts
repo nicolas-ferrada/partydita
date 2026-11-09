@@ -1,11 +1,12 @@
 // What a game's lobby gets from the app wherever the game is launched from: the room's lobby as far
 // as the lobby needs it, the room's actions, its texts and game-kit's, what the game keeps on the
-// device, and Back while a layer of its own shows. All of it is injected: a lobby looks nothing up, and never knows where it shows, a table
-// in the plaza or anywhere else.
+// device, Back while a layer of its own shows, and the other games by name. All of it is injected:
+// a lobby looks nothing up, and never knows where it shows, a table in the plaza or anywhere else.
 import type { ActionOutcome } from '@partydita/core';
 import type { Action, ContentLocale } from '@partydita/protocol';
 import type { Readable } from './context';
 import type { GameMemory } from './memory';
+import type { OtherGames } from './otherGames';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
 /** One of the room's members, as a lobby lists them. */
@@ -73,6 +74,11 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 * function that gives it up, which the layer calls as it closes.
 	 */
 	claimBack(onBack: () => void): () => void;
+	/**
+	 * The other games this app has, by name, the same as while the game runs, for a lobby that names
+	 * them, as the games a match may play a round of. The app always gives them, as to a game.
+	 */
+	readonly games?: OtherGames;
 }
 
 /** A game's lobby mounted in the app. */

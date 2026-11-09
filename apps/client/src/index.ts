@@ -230,6 +230,7 @@ const host = createGameHost({
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
 const lobbyLayers = lobbyBack();
 const launchLobby = lobbyLauncher({
+	registry: GAMES,
 	locale: () => i18n.locale,
 	report: reportGame,
 	memory,

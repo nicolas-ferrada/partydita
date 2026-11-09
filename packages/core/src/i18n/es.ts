@@ -277,6 +277,7 @@ export const es: Messages = {
 	'lobby.roomFull': 'La sala está llena: no hay lugar para otro bot.',
 	'lobby.tooManyBots': 'La sala ya tiene todos los bots que puede tener.',
 	'lobby.botGone': 'Ese bot ya no está en la sala.',
+	'lobby.noAwardsYet': 'Todavía no hay premios: jueguen un poco más.',
 	'lobby.noAnswer': 'La sala no respondió, así que puede que no se haya hecho.',
 
 	'table.back': 'Volver a la plaza',

@@ -23,6 +23,7 @@ export type LobbyRefusal = Extract<
 	| 'lobby.roomFull'
 	| 'lobby.tooManyBots'
 	| 'lobby.botGone'
+	| 'lobby.noAwardsYet'
 	| 'failure.wait'
 	| 'failure.unexpected'
 >;
@@ -43,6 +44,7 @@ const REFUSALS: Readonly<Record<string, LobbyRefusal>> = {
 	too_many_bots: 'lobby.tooManyBots',
 	// Only removing a bot names one.
 	bad_target: 'lobby.botGone',
+	no_awards_yet: 'lobby.noAwardsYet',
 	rate_limited: 'failure.wait',
 };
 
