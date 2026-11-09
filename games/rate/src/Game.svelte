@@ -21,6 +21,7 @@
 		standingsIn,
 		TICK_UNDER_SECONDS,
 		type GameContext,
+		type Timers,
 	} from '@partydita/game-kit';
 	import { endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -51,10 +52,16 @@
 	const game = $derived(screen.game);
 	const heading = $derived(game && headerOf(game, screen.deadline));
 
+	const timers: Timers = {
+		setTimeout: (run, ms) => window.setTimeout(run, ms),
+		clearTimeout: (id) => window.clearTimeout(id),
+	};
+
 	const play: Play = {
 		t,
 		kit,
 		clock: given.clock,
+		timers,
 		get you() {
 			return screen.you;
 		},
@@ -62,9 +69,12 @@
 		...namesOf(kit, () => screen),
 		points: (count) => t('points', { count }),
 		send(kind, action) {
-			if (screen.live) void asks.send(kind, action, screen.step);
+			return screen.live ? asks.send(kind, action, screen.step) : Promise.resolve(null);
 		},
+		act: (action) => given.act(action, { atStep: screen.step }),
 		claimBack: (onBack) => given.claimBack(onBack),
+		claimHeight: () => given.claimHeight(),
+		memory: given.memory,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
@@ -169,7 +179,13 @@
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'writing'}
-			<Writing {screen} {play} />
+			<Writing
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('write')}
+				said={asked.current.note}
+			/>
 		{:else if game.phase === 'rating'}
 			<Rating
 				view={game.view}
