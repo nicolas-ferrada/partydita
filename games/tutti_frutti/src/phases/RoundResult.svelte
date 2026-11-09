@@ -4,7 +4,9 @@
 	// with its points; then everyone ranked, sliding from how they stood before the round to how they
 	// stand now while the points count up, with what the round gave each, a "+0" included. Under
 	// them, the player's own round, folded, and Ready, with how many are. Every number is the view's.
-	// One who watches has neither their round nor Ready.
+	// One who watches has neither their round nor Ready. While the round's moment plays over the
+	// screen, the ranking keeps its place empty, and it and the answers' beats come as it gives the
+	// screen back.
 	import {
 		Fold,
 		GameButton,
@@ -16,31 +18,34 @@
 		ScoreRow,
 	} from '@partydita/game-kit';
 	import { tuttiFruttiResultReady, type TuttiFruttiPhaseViews } from '@partydita/protocol';
+	import { closedText } from '../moment';
 	import YourRound from '../parts/YourRound.svelte';
 	import type { Play } from '../play';
 	import { rankedOf } from '../ranked';
 	import { gainedOf, highlightsOf, readyOf, totalsBefore, yourRoundOf } from '../result';
 	import type { Screen } from '../screen';
 
+	/** Each of the ranking's rows, in CSS pixels: the production client's, shorter than the Impostor's. */
+	const ROW_HEIGHT = 34;
+
 	let {
 		view,
 		screen,
 		play,
+		board = true,
 		sending,
 	}: {
 		view: TuttiFruttiPhaseViews['round_result'];
 		screen: Screen;
 		play: Play;
+		/** Whether the ranking shows: not while the round's moment plays over the screen. */
+		board?: boolean;
 		/** Ready is on its way. */
 		sending: boolean;
 	} = $props();
 
 	const result = $derived(view.result);
-	const closed = $derived(
-		result.closedBy === 'basta' && result.bastaBy !== null
-			? play.t('result.basta', { name: play.nameOf(result.bastaBy) })
-			: play.t('result.time'),
-	);
+	const closed = $derived(closedText(play.t, play.nameOf, result));
 	const highlights = $derived(highlightsOf(view, result));
 	const ids = $derived(rankedOf(view));
 	const before = $derived(totalsBefore(ids, view, result));
@@ -62,7 +67,7 @@
 		<ul class="highlights">
 			{#each highlights as { playerId, category, text, points }, i (i)}
 				<li>
-					<Pop trigger="{view.round}:{i}">
+					<Pop trigger="{view.round}:{i}:{board}">
 						<span class="highlight">
 							<span class="star"><Icon icon={ICONS.star} size={18} /></span>
 							<span class="line">
@@ -75,18 +80,21 @@
 			{/each}
 		</ul>
 	{/if}
-	<div class="ranked">
-		<RankedList {ids} {before} after={view.scores} rowHeight={34}>
-			{#snippet row(id, points)}
-				{@const gained = gainedOf(result, id)}
-				<ScoreRow
-					seat={play.seatOf(id)}
-					name={play.labelOf(id)}
-					gained={gained === null ? '' : play.kit('kit.gained', { points: gained })}
-					points={play.points(points)}
-				/>
-			{/snippet}
-		</RankedList>
+	<!-- Its place kept while it waits, so that Ready doesn't move under the player's finger. -->
+	<div class="ranked" style:min-height="{ids.length * ROW_HEIGHT}px">
+		{#if board}
+			<RankedList {ids} {before} after={view.scores} rowHeight={ROW_HEIGHT}>
+				{#snippet row(id, points)}
+					{@const gained = gainedOf(result, id)}
+					<ScoreRow
+						seat={play.seatOf(id)}
+						name={play.labelOf(id)}
+						gained={gained === null ? '' : play.kit('kit.gained', { points: gained })}
+						points={play.points(points)}
+					/>
+				{/snippet}
+			</RankedList>
+		{/if}
 	</div>
 	{#if !screen.watching}
 		<Fold title={play.t('result.yours')}>
