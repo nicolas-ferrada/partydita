@@ -5,11 +5,14 @@
 	// changes. While the room opens again, a banner says so over it all. The game's line as it starts
 	// shows over the header for a few seconds, and a game's own layers, such as a question or a sheet,
 	// over everything, which takes no tap or focus meanwhile.
-	// A game's foot, as its keyboard or a bar, stays fixed under the phase, out of what scrolls.
+	// A game's foot, as its keyboard or a bar, stays fixed under the phase, out of what scrolls, or
+	// beside the header and the phase, at their right, as keys on a phone turned sideways, drawn smaller
+	// where it's taller than the place, never cut. On a short place, the phase leaves less room under
+	// it, as the production client's short screen does.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
-	import { COLUMN_WIDTH } from './column';
+	import { COLUMN_WIDTH, SIDE_WIDTH } from './column';
 	import Enter from './Enter.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
@@ -24,6 +27,8 @@
 		covered = false,
 		header,
 		foot,
+		side = false,
+		short = false,
 		layers,
 		children,
 	}: {
@@ -37,14 +42,29 @@
 		/** A layer of the game's own shows over the screen, which takes nothing meanwhile. */
 		covered?: boolean;
 		header: Snippet;
-		/** Under the phase, fixed as it scrolls, as a keyboard or a bar. */
-		foot?: Snippet;
+		/** Under the phase, fixed as it scrolls, as a keyboard or a bar, in the phases that have one. */
+		foot?: Snippet | undefined;
+		/**
+		 * The foot goes beside the header and the phase rather than under them, half the place wide up
+		 * to `SIDE_WIDTH`, and the column grows by as much.
+		 */
+		side?: boolean;
+		/** The place is short: less room under the phase, which scrolls. */
+		short?: boolean;
 		/** The game's own layers, over the screen. */
 		layers?: Snippet;
 		children: Snippet;
 	} = $props();
 
 	returnFocus(() => covered);
+
+	// Beside the rest, the foot is as tall as the place, and what it holds, taller, is drawn smaller to
+	// fit, from its foot, as the production client fits its keys.
+	let room = $state<number>();
+	let natural = $state<number>();
+	const fit = $derived(
+		side && room !== undefined && natural !== undefined && natural > room ? room / natural : 1,
+	);
 </script>
 
 <Theme>
@@ -55,15 +75,29 @@
 			{#if !live}
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
-			<div class="column" style:max-width="var(--kit-column, {COLUMN_WIDTH}px)">
+			<div
+				class={{ column: true, side }}
+				style:max-width={side
+					? `${COLUMN_WIDTH + SIDE_WIDTH}px`
+					: `var(--kit-column, ${COLUMN_WIDTH}px)`}
+				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
+			>
 				<header class="head">{@render header()}</header>
-				<div class="body">
+				<div class={{ body: true, short }}>
 					{#key enter}
 						<Enter>{@render children()}</Enter>
 					{/key}
 				</div>
 				{#if foot}
-					<div class="foot">{@render foot()}</div>
+					<div class="foot" bind:clientHeight={room}>
+						<div
+							class="fit"
+							bind:offsetHeight={natural}
+							style:transform={fit < 1 ? `scale(${fit})` : undefined}
+						>
+							{@render foot()}
+						</div>
+					</div>
 				{/if}
 			</div>
 			{#if startLine !== null}
@@ -129,8 +163,43 @@
 		overscroll-behavior: contain;
 	}
 
+	.body.short {
+		padding-bottom: 8px;
+	}
+
 	/* As tall as what the game puts in it, with its own padding: the body gives up the height. */
 	.foot {
 		flex: none;
+	}
+
+	/* Beside: the header over the phase on the left, and the foot on the right, half the place wide up
+	   to its widest, all of its height, what it holds at its foot. */
+	.column.side {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) min(50%, var(--side));
+		grid-template-rows: auto minmax(0, 1fr);
+	}
+
+	.side .head {
+		grid-area: 1 / 1;
+	}
+
+	.side .body {
+		grid-area: 2 / 1;
+	}
+
+	.side .foot {
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		grid-area: 1 / 2 / 3 / 3;
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	/* Its own height, which it keeps however small it's drawn. */
+	.side .fit {
+		flex: none;
+		transform-origin: bottom center;
 	}
 </style>
