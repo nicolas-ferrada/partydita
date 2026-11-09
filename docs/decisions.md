@@ -448,6 +448,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"By place: 10 · 7 · 5 · 3 · 2 · 1"** is built from a protocol constant of the points the API's contract documents, never written into a text.
   - **A round of a game this version doesn't have** shows the app's card in the round's place, in the production client's words, with the platform's way to the new version where it has one; the version watch checks at once, and the match goes on.
   - **The skip goes without `at_step`,** since the round it names guards it: a round's game moving to its next phase while the host's question is open must not lose it. The production client sent the step and sent it again once on `stale_action`.
+  - **A skip refused as too soon after the wheel's spin** goes once more by itself, as the production client's, as the server's clock passes the API's documented guard after the view's `spinAt`, plus the production client's 100 ms margin, which is the client's own. Meanwhile it's still on its way, so the host's next yes isn't sent; and a second "too soon" is said under the banner, where the production client kept quiet, so that the host's yes is never lost in silence.
   - **A game this version doesn't have is "a game"** wherever the match names one, in the banner, the wheel, the standings and the rounds played, where the production client showed its raw id. Doubt is never offered and never sent.
   - **The banner** keeps the production client's row. Where it's too narrow, the controls that don't fit go to a second line, never squeezing the points, and the round alone, between rounds, is never cut; in a round, its game's name and the round are cut short first, as the production client's. Between rounds, the rules' "?" shows for everyone but the host, whose skip takes its place, as the production client's; in a round, the round's game has its own.
 - **Why:** the games play as they do in the production client (2026-11-08), and a game imports no other (`AGENTS.md`, rule 6), so the app, which knows the games, plays the round where the Zapping says. The server decides every place, point, double and winner (rule 1), and every action has to be within reach of a controller (rule 14).
@@ -458,6 +459,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A chip that does nothing,** as the production client's last ones: nothing says why.
   - **All the games always sent as none:** the wheel could land on a game this version doesn't have.
   - **The skip with the step, sent again once on `stale_action`:** the second try carries whatever step the screen has by then, which defeats the step's guard.
+  - **A second "too soon" kept quiet,** as the production client's: the host's yes would be lost with nothing said.
 
 ## Open
 
