@@ -20,7 +20,12 @@ describe('GAMES', () => {
 			'impostor',
 			'tutti_frutti',
 			'hidden_word',
+			'quiz',
 		]);
+	});
+
+	it('offers Trivia at the table, where it can be picked and started', () => {
+		expect(gameEntry(GAMES, 'quiz')?.available).toBe(true);
 	});
 
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
