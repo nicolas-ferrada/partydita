@@ -12,3 +12,10 @@ export const COLUMN_WIDTH = 560;
  * end read too far apart.
  */
 export const WIDE_COLUMN_WIDTH = 800;
+
+/**
+ * The widest a game's foot grows where it goes beside the rest (`Frame`'s `side`), as the production
+ * client lays its keys out on a phone turned sideways, in CSS pixels: half the place, up to this. The
+ * column then grows by as much, so the rest keeps a column's width beside it.
+ */
+export const SIDE_WIDTH = 440;

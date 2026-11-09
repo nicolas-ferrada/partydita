@@ -1,0 +1,249 @@
+<script lang="ts">
+	// Tutti Frutti's screen, as the production client's: in its frame, under a header with the
+	// round's letter, the phase's title, the round, the player's points, the timer and the rules, the
+	// phase the room is in, drawn from its public view and the player's own private one alone, coming
+	// in as it changes. The host ends the game from the header, asked first. While the room opens
+	// again, a banner says so and nothing goes out. A game that started while the player was in the
+	// room shows its line over its first phase.
+	import {
+		ActionNote,
+		createAsks,
+		EndGameButton,
+		EndGameDialog,
+		Frame,
+		Header,
+		IconButton,
+		ICONS,
+		nameOf,
+		RulesDialog,
+		ScoreChip,
+		ScoreSheet,
+		standingsOf,
+		TICK_UNDER_SECONDS,
+		type GameContext,
+	} from '@partydita/game-kit';
+	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
+	import { untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { fade } from 'svelte/transition';
+	import type { AskKind } from './asks';
+	import { enterOf, headerOf } from './header';
+	import LetterBox from './parts/LetterBox.svelte';
+	import CategoryDraw from './phases/CategoryDraw.svelte';
+	import CategoryWrite from './phases/CategoryWrite.svelte';
+	import GameOver from './phases/GameOver.svelte';
+	import Review from './phases/Review.svelte';
+	import RoundResult from './phases/RoundResult.svelte';
+	import Writing from './phases/Writing.svelte';
+	import type { Play } from './play';
+	import { rankedOf } from './ranked';
+	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
+	import { screenOf } from './screen';
+	import type { en } from './texts/en';
+
+	let { context }: { context: GameContext<typeof en> } = $props();
+
+	// The game's for as long as it's mounted.
+	const given = untrack(() => context);
+	const { t, kit } = given;
+	const room = fromStore(given.room);
+	const asks = createAsks<AskKind, RefusalText>(given.act, refusalOf);
+	const asked = fromStore(asks);
+
+	const screen = $derived(screenOf(room.current));
+	const game = $derived(screen.game);
+	const heading = $derived(game && headerOf(game, screen.deadline));
+
+	const play: Play = {
+		t,
+		kit,
+		clock: given.clock,
+		get you() {
+			return screen.you;
+		},
+		seatOf: (id) => screen.seats.get(id),
+		nameOf: (id) =>
+			id === AUDIENCE_SEAT
+				? kit('scoreboard.audience')
+				: (screen.seats.get(id)?.name ?? kit('scoreboard.gone')),
+		labelOf: (id) =>
+			nameOf(kit, play.nameOf(id), {
+				you: id === screen.you,
+				away: screen.seats.get(id)?.away === true,
+			}),
+		points: (count) => t('points', { count }),
+		send(kind, action) {
+			if (screen.live) void asks.send(kind, action, screen.step);
+		},
+		claimBack: (onBack) => given.claimBack(onBack),
+	};
+
+	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// The game's line as it starts, where the room said it started while the player was in it: it
+	// shows once, for its few seconds, and the game stays mounted for the rest of it.
+	const startLine = $derived(room.current.started);
+
+	// A layer of the game's own over its screen: the rules, the end of the game asked, or everyone's
+	// points.
+	let layer = $state<'rules' | 'end' | 'scores' | null>(null);
+	const close = (): void => {
+		layer = null;
+	};
+
+	// The player's total, as the server counts it: one who watches has none.
+	const total = $derived(
+		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+	);
+
+	const sheet = $derived.by(() => {
+		if (game === null) return [];
+		const ids = rankedOf(game.view);
+		return standingsOf(
+			Object.fromEntries(ids.map((id) => [id, game.view.scores[id] ?? 0])),
+			ids,
+			game.view.winners,
+		).map(({ id, total }) => ({
+			id,
+			seat: play.seatOf(id),
+			name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+			total,
+		}));
+	});
+
+	// The game fades out as it ends, unless the player asks for less motion.
+	const exit = (): number =>
+		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+</script>
+
+{#snippet note()}
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(text) => sayRefusal(t, text)}
+		onretry={asks.retry}
+	/>
+{/snippet}
+
+{#snippet letterBox()}
+	{#if heading?.letter}
+		<LetterBox letter={heading.letter} />
+	{/if}
+{/snippet}
+
+<div class="tutti-frutti" out:fade={{ duration: exit() }}>
+	<Frame
+		{kit}
+		live={screen.live}
+		enter={game ? enterOf(game) : ''}
+		startLine={startLine ? t('startLine') : null}
+		covered={layer !== null}
+	>
+		{#snippet header()}
+			<Header
+				{kit}
+				title={heading ? t(heading.title) : ''}
+				aside={heading?.round ? t('round', heading.round) : ''}
+				deadline={heading?.deadline ?? null}
+				urgentUnder={heading?.urgentUnder ?? TICK_UNDER_SECONDS}
+				clock={play.clock}
+				{...heading?.letter ? { lead: letterBox } : {}}
+			>
+				{#snippet score()}
+					{#if game}
+						<ScoreChip
+							{kit}
+							{total}
+							points={play.points}
+							expanded={layer === 'scores'}
+							onopen={() => (layer = 'scores')}
+						/>
+					{/if}
+				{/snippet}
+				{#snippet help()}
+					<IconButton
+						icon={ICONS.help}
+						label={kit('kit.rules')}
+						haspopup="dialog"
+						onclick={() => (layer = 'rules')}
+					/>
+					{#if screen.hosting}
+						<EndGameButton
+							{kit}
+							disabled={!screen.live || waiting('end')}
+							onclick={() => (layer = 'end')}
+						/>
+					{/if}
+				{/snippet}
+			</Header>
+		{/snippet}
+
+		{#snippet layers()}
+			{#if layer === 'rules'}
+				<RulesDialog
+					{kit}
+					rules={[t('rule1'), t('rule2'), t('rule3')]}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{:else if layer === 'end'}
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
+			{:else if layer === 'scores'}
+				<ScoreSheet
+					{kit}
+					rows={sheet}
+					points={play.points}
+					claimBack={play.claimBack}
+					onclose={close}
+				/>
+			{/if}
+		{/snippet}
+
+		{#if game === null}
+			<p class="unknown">{t('unknown')}</p>
+		{:else if game.phase === 'category_write'}
+			<CategoryWrite
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('category')}
+				said={asked.current.note}
+				{note}
+			/>
+		{:else if game.phase === 'category_draw'}
+			<CategoryDraw view={game.view} {screen} {play} />
+		{:else if game.phase === 'writing' || game.phase === 'closing'}
+			<Writing {screen} {play} />
+		{:else if game.phase === 'review'}
+			<Review />
+		{:else if game.phase === 'round_result'}
+			<RoundResult />
+		{:else}
+			<GameOver />
+		{/if}
+		{#if game?.phase !== 'category_write'}
+			{@render note()}
+		{/if}
+	</Frame>
+</div>
+
+<style>
+	/* The game's whole place under the strip, which its frame fills. */
+	.tutti-frutti {
+		height: 100%;
+	}
+
+	.unknown {
+		margin: 0;
+		padding: 24px 0;
+		text-align: center;
+		opacity: 0.85;
+	}
+</style>

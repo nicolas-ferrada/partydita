@@ -1,0 +1,223 @@
+<script lang="ts">
+	// Before round 1, where each player writes a category for everyone to play, as the production
+	// client's: what to write, the field, which holds a category's longest name, and "Done", which
+	// turns "Change" once the category is in, with what the player wrote under it, and how many are
+	// done. Enter sends it too. Only who's done shows: nobody learns whose was whose until the end.
+	// A refused category gives the field the focus back, its words selected to fix, with why under
+	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
+	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
+	// leaves the field. One who watches is told they'll play from the next round.
+	import { followKeyboard, GameButton, Panel, TextField } from '@partydita/game-kit';
+	import {
+		TUTTI_FRUTTI_CATEGORY_NAME,
+		tuttiFruttiWriteCategory,
+		type TuttiFruttiPhaseViews,
+	} from '@partydita/protocol';
+	import { tick, untrack, type Snippet } from 'svelte';
+	import type { AskNote } from '../asks';
+	import { doneOf, progressOf, refilled } from '../categoryWrite';
+	import type { Play } from '../play';
+	import type { Screen } from '../screen';
+
+	let {
+		view,
+		screen,
+		play,
+		sending,
+		said,
+		note,
+	}: {
+		view: TuttiFruttiPhaseViews['category_write'];
+		screen: Screen;
+		play: Play;
+		/** The player's category is on its way. */
+		sending: boolean;
+		/** What the room said of the player's last action. */
+		said: AskNote | undefined;
+		/** What the room said, drawn where it shows. */
+		note: Snippet;
+	} = $props();
+
+	const id = $props.id();
+	let text = $state('');
+	// The words the player last sent, to select them again where they're refused.
+	let sent = '';
+	let input: HTMLInputElement | undefined = $state();
+
+	const done = $derived(doneOf(view, screen.you, screen.category));
+	const progress = $derived(progressOf(view, (player) => screen.seats.get(player)?.away === true));
+	const refused = $derived(
+		said?.kind === 'refused' && said.ask === 'category' && said.step === screen.step
+			? said
+			: undefined,
+	);
+
+	// What the player wrote, as their private view brings it: as the screen opens, as after the room
+	// opened again, and each time it changes.
+	const wrote = $derived(screen.category);
+	$effect(() => {
+		const category = wrote;
+		untrack(() => {
+			text = refilled(text, category, sending);
+		});
+	});
+
+	// A refused category: back in the field to fix it, its words selected if they're still the ones
+	// sent.
+	$effect(() => {
+		if (refused === undefined) return;
+		void tick().then(() => {
+			input?.focus();
+			if (input && text === sent) input.select();
+		});
+	});
+
+	const send = (): void => {
+		const name = text.trim();
+		if (name === '' || sending) return;
+		sent = text;
+		play.send('category', tuttiFruttiWriteCategory(name));
+	};
+
+	// While the field has the focus, B or Escape leaves it, rather than the game.
+	const leaveOnBack = (field: HTMLElement): (() => void) => {
+		let release: (() => void) | undefined;
+		const claim = (): void => {
+			release ??= play.claimBack(() => input?.blur());
+		};
+		const free = (): void => {
+			release?.();
+			release = undefined;
+		};
+		field.addEventListener('focusin', claim);
+		field.addEventListener('focusout', free);
+		return () => {
+			field.removeEventListener('focusin', claim);
+			field.removeEventListener('focusout', free);
+			free();
+		};
+	};
+</script>
+
+<div class="phase">
+	{#if screen.watching}
+		<p class="help">{play.t('category.help')}</p>
+		<div class="watching">
+			<Panel><p>{play.t('watching')}</p></Panel>
+		</div>
+		{@render note()}
+	{:else}
+		<label class="help" for="{id}-category">{play.t('category.help')}</label>
+		<div class="entry" {@attach followKeyboard}>
+			<div class="row">
+				<div class="field" {@attach leaveOnBack}>
+					<TextField
+						id="{id}-category"
+						bind:value={text}
+						bind:input
+						max={TUTTI_FRUTTI_CATEGORY_NAME.max}
+						hint={play.t('category.hint')}
+						enterkey="done"
+						onenter={send}
+					/>
+				</div>
+				<div class="send">
+					<GameButton disabled={!screen.live || sending} onclick={send}>
+						{play.t(done ? 'category.change' : 'category.send')}
+					</GameButton>
+				</div>
+			</div>
+			{#if done && screen.category !== null}
+				<p class="yours">{play.t('category.yours', { name: screen.category })}</p>
+			{/if}
+			<p class="progress">{play.t('category.progress', progress)}</p>
+			{@render note()}
+		</div>
+	{/if}
+</div>
+
+<style>
+	/* The production client's column, centered in a wider one. */
+	.phase {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	.help,
+	.yours,
+	.progress {
+		color: rgb(255 255 255 / 70%);
+	}
+
+	.watching {
+		margin-top: 12px;
+		font-weight: 700;
+		text-align: center;
+	}
+
+	.entry {
+		display: flex;
+		flex-direction: column;
+		margin-top: 12px;
+		/* Scrolled into view with the room it needs above the keyboard. */
+		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
+	}
+
+	.row {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.yours {
+		margin-top: 6px;
+		text-align: center;
+	}
+
+	.progress {
+		margin-top: 10px;
+		text-align: center;
+	}
+
+	/* With the phone's keyboard open over the page's foot, the field and "Done" sit right above it,
+	   side by side, as wide as the screen, with what the room said under them. */
+	.entry:global([data-keyboard]) {
+		position: fixed;
+		z-index: 1;
+		right: 0;
+		bottom: var(--keyboard);
+		left: 0;
+		margin: 0;
+		padding: 6px 12px;
+		border-radius: 16px 16px 0 0;
+		background: var(--kit-bottom);
+		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+	}
+
+	.entry:global([data-keyboard]) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	.entry:global([data-keyboard]) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.entry:global([data-keyboard]) .send {
+		flex: none;
+	}
+
+	.entry:global([data-keyboard]) .yours,
+	.entry:global([data-keyboard]) .progress {
+		display: none;
+	}
+</style>

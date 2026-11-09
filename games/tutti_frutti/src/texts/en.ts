@@ -1,0 +1,92 @@
+// Tutti Frutti's English texts, the production client's own. Their keys are every key the game has,
+// and a {name} in a text is a parameter. Nothing here copies a server's limit: a rule the API
+// documents comes in as a parameter, and a refusal says what it didn't take.
+import { en as deck } from '../deck/en';
+
+export const en = {
+	// The header over every phase: the phase's title, the round and the points.
+	'phase.category_write': 'Write your categories',
+	'phase.category_draw': 'Category draw',
+	'phase.writing': 'Write!',
+	'phase.closing': 'STOP!',
+	'phase.review': 'Review',
+	'phase.round_result': 'End of round',
+	'phase.game_over': 'Game over',
+	round: 'Round {round}/{total}',
+	points: '{count} pts',
+	// The game in a line, as it starts and in its lobby, and its rules in three, behind the "?".
+	startLine: 'One letter, many categories: start writing!',
+	description: 'One letter, many categories. First to finish yells STOP!',
+	rule1: 'A letter comes up: fill each category with a word that starts with it.',
+	rule2: 'Once they’re all filled, call STOP! and the round ends.',
+	rule3: 'Most points wins, and an answer nobody else wrote is worth double.',
+	// A phase this version of the app can't draw, as a newer server's.
+	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
+	// One who has no seat this round.
+	watching: 'You’re watching: you’ll play from the next round',
+
+	// Why the room didn't take one of the game's actions, by its code.
+	'refused.notInGame': 'You don’t have a seat in this game.',
+	'refused.watching': 'You’re watching this round.',
+	'refused.notHost': 'Only the host can do that.',
+	'refused.noGame': 'The game is over.',
+	'refused.rateLimited': 'Too fast. Wait a moment, then try again.',
+	'refused.tooLate': 'Too late: time ran out.',
+	'refused.badCategory': 'Write a category of {min} to {max} characters, no links.',
+	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
+	'refused.unexpected': 'Something went wrong.',
+
+	// Before round 1, each player writes a category, and one of them is drawn.
+	'category.help':
+		'Write a category for everyone to play. Nobody will know it was yours until the end.',
+	'category.hint': 'E.g. A Simpsons character',
+	'category.send': 'Done',
+	'category.change': 'Change',
+	'category.yours': 'Your category: {name}',
+	'category.progress': 'Done: {done} of {total}',
+	'draw.help': 'One of your categories is played.',
+	'draw.played': 'Playing “{name}”',
+
+	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.
+	'lobby.gamer': 'Gamer categories',
+	'lobby.gamerHint': 'Video games and anime among the drawn categories',
+	'lobby.pickGame': 'Pick a game',
+	'option.categories': 'Categories',
+	'option.players': 'Players’ own',
+	'option.classic': 'Classic',
+	'option.random': 'Random',
+	'option.chosen': 'Pick',
+	'option.count': 'How many (fewer with 5 or more players)',
+	'option.changeEachRound': 'New ones every round',
+	'option.picked': '{count} categories ({min} to {max})',
+	'option.customHint': 'Add your own category',
+	'option.add': 'Add',
+	'option.remove': 'Remove {name}',
+	'option.customBad': 'Write a category of {min} to {max} characters, no links.',
+	'option.customTaken': 'Try another category',
+	'option.customFull': 'There’s room for {max} categories at most',
+	'option.customMost': 'Up to {max} categories of your own',
+	'option.rounds': 'Rounds',
+	'option.letters': 'Letters',
+	'option.lettersClassic': 'Classic',
+	'option.lettersEasy': 'Easy',
+	'option.lettersAll': 'All',
+	'option.writeTime': 'Writing time',
+	'option.seconds': '{seconds} s',
+	'option.basta': 'Who can call STOP!',
+	'option.bastaFull': 'All filled',
+	'option.bastaAllButOne': 'All but 1',
+	'option.bastaOff': 'Nobody',
+	'option.responsibleBasta': 'Responsible STOP',
+	'option.responsibleBastaHint':
+		'If half or more of the caller’s answers are rejected, they score 0 that round',
+	'option.bonus': '20-point bonus',
+	'option.bonusHint': 'The only one to answer a category scores 20 instead of 10',
+	'option.timers': 'Timers',
+	'option.timersNormal': 'Normal',
+	'option.timersHalf': '×1,5',
+	'option.timersDouble': '×2',
+
+	// The deck's categories, in the player's language whatever language the room's words are in.
+	...deck,
+} as const;
