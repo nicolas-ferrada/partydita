@@ -9,6 +9,7 @@
 		"./keyboard": "./src/keyboard.ts",
 		"./lobbyRequests": "./src/lobbyRequests.ts",
 		"./memory": "./src/memory.ts",
+		"./names": "./src/names.ts",
 		"./palette": "./src/palette.ts",
 		"./standings": "./src/standings.ts"
 	},
