@@ -14,6 +14,7 @@
 		ICONS,
 		Panel,
 		Pop,
+		rankedOf,
 		RankedList,
 		readyOf,
 		ScoreRow,
@@ -22,7 +23,7 @@
 	import { closedText } from '../moment';
 	import YourRound from '../parts/YourRound.svelte';
 	import type { Play } from '../play';
-	import { rankedOf } from '../ranked';
+	import { RANKING } from '../ranked';
 	import { gainedOf, highlightsOf, totalsBefore, yourRoundOf } from '../result';
 	import type { Screen } from '../screen';
 
@@ -48,7 +49,7 @@
 	const result = $derived(view.result);
 	const closed = $derived(closedText(play.t, play.nameOf, result));
 	const highlights = $derived(highlightsOf(view, result));
-	const ids = $derived(rankedOf(view));
+	const ids = $derived(rankedOf(view, RANKING));
 	const before = $derived(totalsBefore(ids, view, result));
 	const answers = $derived(yourRoundOf(view.review, result, screen.you));
 	// The game's bots never say they're ready, and the room never waits for them.
