@@ -18,6 +18,7 @@
 		EndGameButton,
 		EndGameDialog,
 		Face,
+		followMoments,
 		Frame,
 		Header,
 		IconButton,
@@ -40,7 +41,7 @@
 	import { cueStrip } from './cues';
 	import { nextAsk, NOT_ASKING } from './heightAsk';
 	import { layoutOf } from './layout';
-	import { followMoments, momentWords } from './moment';
+	import { momentWords, wordMomentBetween } from './moment';
 	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
 	import Podium from './phases/Podium.svelte';
@@ -111,6 +112,7 @@
 	// move, before the word ended.
 	let held = $state(false);
 	const moments = followMoments(
+		wordMomentBetween,
 		given.strip,
 		(moment) => momentWords(t, play.nameOf, moment),
 		(on) => (held = on),

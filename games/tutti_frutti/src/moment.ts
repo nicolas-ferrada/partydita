@@ -4,7 +4,7 @@
 // STOP!, or that time ran out. A round nobody at the table won has none. It plays once a round, as
 // the result comes on this screen: never on a screen that comes in mid-phase, nor again as the room
 // opens again on the same phase. What the result shows after it, the ranking, waits for it.
-import type { GameTranslate, StripCues } from '@partydita/game-kit';
+import type { GameTranslate, Moment, MomentWords } from '@partydita/game-kit';
 import type { TuttiFruttiGame, TuttiFruttiRoundResult } from '@partydita/protocol';
 import { bestAtTable } from './best';
 import type { en } from './texts/en';
@@ -22,11 +22,8 @@ export function closedText(
 		: t('result.time');
 }
 
-/** A round's moment: which round, who won it, and how its writing closed. */
-export interface RoundMoment extends Closed {
-	readonly round: number;
-	readonly winner: string;
-}
+/** A round's moment: which round, who won it (`focus`), and how its writing closed. */
+export type RoundMoment = Moment & Closed;
 
 /**
  * The moment that `now` brings, coming after `before`: the round's result, as it comes. None after
@@ -41,13 +38,12 @@ export function roundMomentBetween(
 	const { result } = now.view;
 	const winner = bestAtTable(now.view.players, result)[0];
 	if (winner === undefined) return null;
-	return { round: now.view.round, winner, closedBy: result.closedBy, bastaBy: result.bastaBy };
-}
-
-/** What a moment says, in the game's words. */
-export interface MomentWords {
-	readonly title: string;
-	readonly detail: string;
+	return {
+		round: now.view.round,
+		focus: winner,
+		closedBy: result.closedBy,
+		bastaBy: result.bastaBy,
+	};
 }
 
 /** What `moment` says: who won the round, over how its writing closed. */
@@ -57,37 +53,7 @@ export function momentWords(
 	moment: RoundMoment,
 ): MomentWords {
 	return {
-		title: t('result.won', { name: nameOf(moment.winner) }),
+		title: t('result.won', { name: nameOf(moment.focus) }),
 		detail: closedText(t, nameOf, moment),
-	};
-}
-
-/**
- * Follows the game on screen for its moments: give it each `game` the screen draws, with its
- * phase's deadline, and it asks `strip` for each round's moment once, as it comes, in the words
- * `say` gives. `hold` is told to hold back what the screen shows after the moment as it's asked, and
- * to let it go as the moment gives the screen back.
- */
-export function followMoments(
-	strip: Pick<StripCues, 'moment'>,
-	say: (moment: RoundMoment) => MomentWords,
-	hold: (held: boolean) => void,
-): (game: TuttiFruttiGame | null, deadline: number | null) => void {
-	let before: TuttiFruttiGame | null = null;
-	// The last round whose moment was asked for, so that none plays twice.
-	let played = 0;
-	// How many were asked for: only the latest lets go what's held.
-	let asked = 0;
-	return (game, deadline) => {
-		const moment = roundMomentBetween(before, game);
-		before = game;
-		if (!moment || moment.round <= played) return;
-		played = moment.round;
-		const ask = ++asked;
-		hold(true);
-		const shown = strip.moment({ focus: moment.winner, ...say(moment), until: deadline });
-		void shown.then(() => {
-			if (ask === asked) hold(false);
-		});
 	};
 }

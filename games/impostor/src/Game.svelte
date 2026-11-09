@@ -13,6 +13,7 @@
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
+		followMoments,
 		Frame,
 		Header,
 		Icon,
@@ -32,7 +33,7 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { followMoments, outcomeText } from './moment';
+	import { outcomeText, roundMomentBetween } from './moment';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -114,9 +115,10 @@
 	// so that the ranking never shows first.
 	let held = $state(false);
 	const moments = followMoments(
+		roundMomentBetween,
 		given.strip,
-		({ impostor, outcome, guess }) => ({
-			title: t('round.impostorWas', { name: play.nameOf(impostor) }),
+		({ focus, outcome, guess }) => ({
+			title: t('round.impostorWas', { name: play.nameOf(focus) }),
 			detail: outcomeText(t, guess === undefined ? { outcome } : { outcome, guess }),
 		}),
 		(on) => (held = on),

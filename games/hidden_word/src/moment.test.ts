@@ -1,7 +1,7 @@
-import type { StripMoment } from '@partydita/game-kit';
+import { followMoments, type StripMoment } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, MOVES, snapshotOf, translatorOf, VIEWS, WORD } from './fixtures';
-import { followMoments, momentWords, wordMomentBetween, type WordMoment } from './moment';
+import { momentWords, wordMomentBetween, type WordMoment } from './moment';
 import { screenOf } from './screen';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -103,12 +103,13 @@ describe('momentWords', () => {
 	});
 });
 
-describe('followMoments', () => {
-	function setUp() {
+describe('the word’s moment, followed', () => {
+	it('asks for it once, on whoever got the word, until the phase’s end, and holds meanwhile', async () => {
 		const asked: StripMoment[] = [];
 		const gives: (() => void)[] = [];
 		const held: boolean[] = [];
 		const follow = followMoments(
+			wordMomentBetween,
 			{
 				moment: (moment) => {
 					asked.push(moment);
@@ -118,11 +119,6 @@ describe('followMoments', () => {
 			({ focus, outcome, word }: WordMoment) => ({ title: `${focus} ${outcome}`, detail: word }),
 			(on) => void held.push(on),
 		);
-		return { asked, gives, held, follow };
-	}
-
-	it('asks for the word’s moment once, until the phase’s end, and holds meanwhile', async () => {
-		const { asked, gives, held, follow } = setUp();
 		follow(gameIn('turn'), 50_000);
 		follow(resultOf('guessed'), 60_000);
 		expect(asked).toEqual([{ focus: BETO, title: `${BETO} guessed`, detail: WORD, until: 60_000 }]);
@@ -134,40 +130,5 @@ describe('followMoments', () => {
 		gives.shift()?.();
 		await settled();
 		expect(held).toEqual([true, false]);
-	});
-
-	it('never plays a word’s moment twice, whatever comes between', () => {
-		const { asked, follow } = setUp();
-		follow(gameIn('turn'), null);
-		follow(resultOf('popped', null), null);
-		follow(null, null);
-		follow(gameIn('turn'), null);
-		follow(resultOf('popped', null), null);
-		expect(asked).toHaveLength(1);
-		follow(gameIn('turn', { round: 3, turn: 12 }), null);
-		follow(resultOf('completed', ANA, 3), null);
-		expect(asked.map(({ focus }) => focus)).toEqual([DANI, ANA]);
-	});
-
-	it('asks for none on a screen that comes in on the result, and holds nothing back', () => {
-		const { asked, held, follow } = setUp();
-		follow(resultOf('guessed'), 60_000);
-		follow(gameIn('game_over'), 70_000);
-		expect(asked).toEqual([]);
-		expect(held).toEqual([]);
-	});
-
-	it('lets go of what it holds only as the latest moment gives the screen back', async () => {
-		const { gives, held, follow } = setUp();
-		follow(gameIn('turn'), null);
-		follow(resultOf('guessed'), null);
-		follow(gameIn('turn', { round: 3, turn: 12 }), null);
-		follow(resultOf('popped', null, 3), null);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true]);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true, false]);
 	});
 });

@@ -1,8 +1,8 @@
-import type { StripMoment } from '@partydita/game-kit';
+import { followMoments, type StripMoment } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type TuttiFruttiPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, snapshotOf, translatorOf, VIEWS } from './fixtures';
-import { closedText, followMoments, momentWords, roundMomentBetween } from './moment';
+import { closedText, momentWords, roundMomentBetween } from './moment';
 import { screenOf } from './screen';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -26,14 +26,14 @@ describe('roundMomentBetween', () => {
 	it('moves in on the round’s top scorer as the result comes, with how the writing closed', () => {
 		expect(roundMomentBetween(gameIn('review'), resultOf())).toEqual({
 			round: 2,
-			winner: BETO,
+			focus: BETO,
 			closedBy: 'basta',
 			bastaBy: BETO,
 		});
 		const timeout = { closedBy: 'timeout', bastaBy: null };
 		expect(roundMomentBetween(gameIn('closing'), resultOf(timeout))).toEqual({
 			round: 2,
-			winner: BETO,
+			focus: BETO,
 			closedBy: 'timeout',
 			bastaBy: null,
 		});
@@ -41,7 +41,7 @@ describe('roundMomentBetween', () => {
 
 	it('moves in on the first in the room’s order of those tied at the top', () => {
 		const tie = { points: { [DANI]: 20, [CARO]: 20, [BETO]: 5 } };
-		expect(roundMomentBetween(gameIn('review'), resultOf(tie))?.winner).toBe(CARO);
+		expect(roundMomentBetween(gameIn('review'), resultOf(tie))?.focus).toBe(CARO);
 	});
 
 	it('brings none after a round nobody at the table won', () => {
@@ -67,8 +67,8 @@ describe('roundMomentBetween', () => {
 
 describe('the moment’s words', () => {
 	const moments = {
-		basta: { round: 2, winner: BETO, closedBy: 'basta', bastaBy: CARO },
-		time: { round: 2, winner: ANA, closedBy: 'timeout', bastaBy: null },
+		basta: { round: 2, focus: BETO, closedBy: 'basta', bastaBy: CARO },
+		time: { round: 2, focus: ANA, closedBy: 'timeout', bastaBy: null },
 	} as const;
 
 	it('say who won the round, and how the writing closed, as the result does', () => {
@@ -98,26 +98,22 @@ describe('the moment’s words', () => {
 	});
 });
 
-describe('followMoments', () => {
-	function setUp() {
+describe('the round’s moment, followed', () => {
+	it('asks for it once, on the round’s top scorer, until the phase’s end, and holds the screen meanwhile', async () => {
 		const asked: StripMoment[] = [];
 		const gives: (() => void)[] = [];
 		const held: boolean[] = [];
 		const follow = followMoments(
+			roundMomentBetween,
 			{
 				moment: (moment) => {
 					asked.push(moment);
 					return new Promise<void>((resolve) => gives.push(resolve));
 				},
 			},
-			({ winner, closedBy }) => ({ title: `${winner} won`, detail: closedBy }),
+			({ focus, closedBy }) => ({ title: `${focus} won`, detail: closedBy }),
 			(on) => void held.push(on),
 		);
-		return { asked, gives, held, follow };
-	}
-
-	it('asks for the round’s moment once, until the phase’s end, and holds the screen meanwhile', async () => {
-		const { asked, gives, held, follow } = setUp();
 		follow(gameIn('review'), 50_000);
 		follow(resultOf(), 60_000);
 		expect(asked).toEqual([{ focus: BETO, title: `${BETO} won`, detail: 'basta', until: 60_000 }]);
@@ -128,41 +124,5 @@ describe('followMoments', () => {
 		gives.shift()?.();
 		await settled();
 		expect(held).toEqual([true, false]);
-	});
-
-	it('never plays a round’s moment twice, whatever comes between', () => {
-		const { asked, follow } = setUp();
-		follow(gameIn('review'), null);
-		follow(resultOf(), null);
-		follow(null, null);
-		follow(gameIn('review'), null);
-		follow(resultOf(), null);
-		expect(asked).toHaveLength(1);
-		follow(gameIn('writing', { round: 3 }), null);
-		follow(resultOf({}, 3), null);
-		expect(asked).toHaveLength(2);
-	});
-
-	it('asks for none on a screen that comes in on the result, nor after a round nobody won', () => {
-		const { asked, held, follow } = setUp();
-		follow(resultOf(), 60_000);
-		follow(gameIn('writing', { round: 3 }), null);
-		follow(resultOf({ points: { [BETO]: 0 } }, 3), 60_000);
-		expect(asked).toEqual([]);
-		expect(held).toEqual([]);
-	});
-
-	it('lets go of what it holds only as the latest moment gives the screen back', async () => {
-		const { gives, held, follow } = setUp();
-		follow(gameIn('review'), null);
-		follow(resultOf(), null);
-		follow(gameIn('writing', { round: 3 }), null);
-		follow(resultOf({}, 3), null);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true]);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true, false]);
 	});
 });

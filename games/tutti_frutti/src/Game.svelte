@@ -15,6 +15,7 @@
 		EndGameButton,
 		EndGameDialog,
 		followKeyboard,
+		followMoments,
 		Frame,
 		Header,
 		IconButton,
@@ -35,7 +36,7 @@
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
-	import { followMoments, momentWords } from './moment';
+	import { momentWords, roundMomentBetween } from './moment';
 	import LetterBox from './parts/LetterBox.svelte';
 	import CategoryDraw from './phases/CategoryDraw.svelte';
 	import CategoryWrite from './phases/CategoryWrite.svelte';
@@ -132,6 +133,7 @@
 	// so that the ranking never shows first.
 	let held = $state(false);
 	const moments = followMoments(
+		roundMomentBetween,
 		given.strip,
 		(moment) => momentWords(t, play.nameOf, moment),
 		(on) => (held = on),

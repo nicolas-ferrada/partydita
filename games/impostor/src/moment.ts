@@ -4,8 +4,7 @@
 // time to guess. A round cut short has none. It plays once a round, as the result comes on
 // this screen: never on a screen that comes in mid-phase, nor again as the room opens again on the
 // same phase. What the result shows after it, the scoreboard, waits for it.
-import type { StripCues } from '@partydita/game-kit';
-import type { GameTranslate } from '@partydita/game-kit';
+import type { GameTranslate, Moment } from '@partydita/game-kit';
 import type { ImpostorGame, ImpostorOutcome, ImpostorRoundResult } from '@partydita/protocol';
 import type { en } from './texts/en';
 
@@ -28,10 +27,8 @@ export function outcomeText(
 	}
 }
 
-/** A round's moment: which round, who the impostor was, and how it went. */
-export interface RoundMoment {
-	readonly round: number;
-	readonly impostor: string;
+/** A round's moment: which round, the impostor it moves in on, and how it went. */
+export interface RoundMoment extends Moment {
 	readonly outcome: Exclude<ImpostorOutcome, 'aborted'>;
 	/** The caught impostor's last wrong pick, when they picked one. */
 	readonly guess?: string;
@@ -51,44 +48,8 @@ export function roundMomentBetween(
 	if (outcome === 'aborted') return null;
 	return {
 		round: now.view.round,
-		impostor: impostorId,
+		focus: impostorId,
 		outcome,
 		...(guess === undefined ? {} : { guess }),
-	};
-}
-
-/** What a moment says, in the game's words. */
-export interface MomentWords {
-	readonly title: string;
-	readonly detail: string;
-}
-
-/**
- * Follows the game on screen for its moments: give it each `game` the screen draws, with its
- * phase's deadline, and it asks `strip` for each round's moment once, as it comes, in the words
- * `say` gives. `hold` is told to hold back what the screen shows after the moment as it's asked, and
- * to let it go as the moment gives the screen back.
- */
-export function followMoments(
-	strip: Pick<StripCues, 'moment'>,
-	say: (moment: RoundMoment) => MomentWords,
-	hold: (held: boolean) => void,
-): (game: ImpostorGame | null, deadline: number | null) => void {
-	let before: ImpostorGame | null = null;
-	// The last round whose moment was asked for, so that none plays twice.
-	let played = 0;
-	// How many were asked for: only the latest lets go what's held.
-	let asked = 0;
-	return (game, deadline) => {
-		const moment = roundMomentBetween(before, game);
-		before = game;
-		if (!moment || moment.round <= played) return;
-		played = moment.round;
-		const ask = ++asked;
-		hold(true);
-		const shown = strip.moment({ focus: moment.impostor, ...say(moment), until: deadline });
-		void shown.then(() => {
-			if (ask === asked) hold(false);
-		});
 	};
 }
