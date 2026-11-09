@@ -51,6 +51,26 @@ describe('Header', () => {
 		expect(header({ aside: '' })).not.toContain('class="aside');
 		expect(header()).not.toContain('class="aside');
 	});
+
+	it('draws no title where the game gives none, its aside alone in the row', () => {
+		const html = header({ title: null, aside: snippet('<span class="chip">Science</span>') });
+		expect(html).not.toContain('<h2');
+		expect(tagOf(html, 'top')).not.toBe('');
+		expect(html).toContain('<span class="chip">Science</span>');
+	});
+
+	it('draws no title’s row where the game gives neither a title nor an aside, its tools first', () => {
+		const html = header({ title: null, aside: '' });
+		expect(html).not.toContain('<h2');
+		expect(tagOf(html, 'top')).toBe('');
+		expect(tagOf(html, 'tools')).not.toBe('');
+	});
+
+	it('keeps the title’s place where the game gives an empty one', () => {
+		const html = header({ title: '' });
+		expect(tagOf(html, 'top')).not.toBe('');
+		expect(html).toMatch(/<h2 class="title[^"]*">\s*<\/h2>/);
+	});
 });
 
 describe('Enter', () => {

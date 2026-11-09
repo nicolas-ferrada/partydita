@@ -1,7 +1,8 @@
 // What Tutti Frutti's header says over each phase, as the production client's: the phase's title,
-// the round once the first one starts, the round's letter from the writing on, and the timer. The
-// writing counts down to when its time runs out, which the view says, rather than to the phase's
-// deadline, which comes a moment later; as someone calls STOP!, no timer shows.
+// the round once the first one starts, unless the game plays as a round of a match, the round's
+// letter from the writing on, and the timer. The writing counts down to when its time runs out,
+// which the view says, rather than to the phase's deadline, which comes a moment later; as someone
+// calls STOP!, no timer shows.
 import { TICK_UNDER_SECONDS } from '@partydita/game-kit';
 import type { TuttiFruttiGame, TuttiFruttiPhase } from '@partydita/protocol';
 
@@ -11,7 +12,10 @@ export const WRITING_URGENT_SECONDS = 10;
 export interface HeaderOf {
 	/** The phase's title, by its text's key. */
 	readonly title: `phase.${TuttiFruttiPhase}`;
-	/** The round and how many the game plays, or null before the first one. */
+	/**
+	 * The round and how many the game plays, or null before the first one, and as a round of a match,
+	 * whose banner says which round.
+	 */
 	readonly round: { readonly round: number; readonly total: number } | null;
 	/** When the timer reaches 0, on the server's clock, or null for no timer. */
 	readonly deadline: number | null;
@@ -21,12 +25,19 @@ export interface HeaderOf {
 	readonly letter: string | null;
 }
 
-/** The header over `game`, whose phase closes at `deadline` on the server's clock. */
-export function headerOf(game: TuttiFruttiGame, deadline: number | null): HeaderOf {
+/**
+ * The header over `game`, whose phase closes at `deadline` on the server's clock, played on its own
+ * or as a round of a match (`asRound`).
+ */
+export function headerOf(
+	game: TuttiFruttiGame,
+	deadline: number | null,
+	asRound = false,
+): HeaderOf {
 	const { phase, view } = game;
 	const shown = {
 		title: `phase.${phase}`,
-		round: view.round > 0 ? { round: view.round, total: view.totalRounds } : null,
+		round: view.round > 0 && !asRound ? { round: view.round, total: view.totalRounds } : null,
 		letter: phase === 'game_over' || view.letter === '' ? null : view.letter,
 	} as const;
 	if (phase === 'writing') {

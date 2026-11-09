@@ -64,7 +64,10 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
-	const heading = $derived(game && headerOf(game, screen.deadline));
+	// As a round of a match, whose banner over it says which round and holds the match's points, the
+	// header shows neither the round's number nor the points.
+	const asRound = $derived(room.current.asRound ?? false);
+	const heading = $derived(game && headerOf(game, screen.deadline, asRound));
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -201,7 +204,7 @@
 				{...heading?.letter ? { lead: letterBox } : {}}
 			>
 				{#snippet score()}
-					{#if game}
+					{#if game && !asRound}
 						<ScoreChip
 							{kit}
 							{total}

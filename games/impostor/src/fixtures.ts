@@ -197,13 +197,18 @@ export function snapshotOf(
 	};
 }
 
-/** The game's texts in English, as the app fills them in. */
-export function englishOf(texts: typeof en): GameTranslate<typeof en> {
+/** The game's texts in a language, as the app fills them in. */
+export function translatorOf(
+	texts: Readonly<Record<keyof typeof en, string>>,
+): GameTranslate<typeof en> {
 	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
 		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
 			String(params?.[name] ?? whole),
 		)) as GameTranslate<typeof en>;
 }
+
+/** The game's texts in English, as the app fills them in. */
+export const englishOf = (texts: typeof en): GameTranslate<typeof en> => translatorOf(texts);
 
 /**
  * game-kit's texts as the tests read them: the key, then its values. The words are the app's, which

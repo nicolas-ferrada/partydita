@@ -2,7 +2,7 @@ import { LOCALES } from '@partydita/core';
 import type { GameModule, RoundsModule } from '@partydita/game-kit';
 import { sceneProblems } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
-import { openAwards } from '@partydita/protocol';
+import { openAwards, SHUFFLE_WHEEL } from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { fakeCard } from './fakeCard';
 import {
@@ -75,6 +75,21 @@ describe('GAMES', () => {
 		for (const [id, entry] of Object.entries(GAMES)) {
 			for (const locale of LOCALES) {
 				expect(entry.name[locale].trim(), `${id} ${locale}`).not.toBe('');
+			}
+		}
+	});
+
+	it('gives the games a Zapping match can play a round of, as the API’s contract lists them, their line on the wheel', () => {
+		const rounds = listedGames(GAMES).filter(({ entry }) => entry.wheel !== undefined);
+		expect(rounds.map(({ id }) => id)).toEqual(SHUFFLE_WHEEL);
+	});
+
+	it('says each line on the wheel in every language, and in no other', () => {
+		for (const [id, { wheel }] of Object.entries(GAMES)) {
+			if (wheel === undefined) continue;
+			expect(Object.keys(wheel).sort(), id).toEqual([...LOCALES].sort());
+			for (const locale of LOCALES) {
+				expect(wheel[locale].trim(), `${id} ${locale}`).not.toBe('');
 			}
 		}
 	});

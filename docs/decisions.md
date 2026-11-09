@@ -417,6 +417,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Next" and "Back to the lobby" for a host who only watches,** as the production client showed them: the room refuses them, and the refusal would say something went wrong.
   - **An unknown award's or game's raw id on screen,** as the production client showed it.
 
+## 2026-11-09 · Every game plays as a round of the Zapping as in the production client [D]
+
+- **Decision:** each of the seven games the Zapping's wheel can land on plays a round as the production client's: as on its own, under the match's banner. Where the new client had to say how:
+  - **Its line on the wheel** is the production client's own, in English and Spanish, in the game's folder beside its name and its card (`wheelLine/`), which the registry carries without loading the game. 21's is its duel's line, the rules it plays. Some lines name a round's short hand, "One question", "Three tough calls", "One hand" and "One round, 4 categories", which the API's contract documents for a Zapping round, so a line changes when its short hand does.
+  - **In a round, the header shows neither the game's count of rounds nor the player's points,** and so no sheet of everyone's: the match's banner holds them. Where the title is the count, as Trivia's question, Dilemma's dilemma and 21's hand, the header has no title at all, as the production client's, and the category's chip keeps to the row's end; Dilemma's tight header in one row loses its title too. game-kit's header takes a title of none for it, which drops the title's row when nothing else is in it.
+  - **Everything else shows as on its own,** the timer, the rules' "?", the category, the letter, and the host's "End game", which ends the whole match.
+  - **The line as the game starts** follows the round's snapshot, which never says it started, so a game reads nothing more for it.
+  - **On its own,** every game's header is as it was: a game reads the round from its snapshot, false or left out on its own.
+- **Why:** the games play as they do in the production client (2026-11-08). In a round, "Round 1/1" and the game's own points say nothing, and the wheel has already said the game's line.
+- **Rejected alternatives:**
+  - **The line in the name's folder:** a file that holds the name and the line has two jobs, and a folder named `wheel` would sit beside Tutti Frutti's own wheel, its category draw.
+  - **A start line hidden by the round as well:** two sources for one rule, when the round's snapshot already says the game didn't start on its own.
+  - **An empty title kept in a round:** an empty heading a screen reader may announce, and a row with nothing in it over 21's points.
+  - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
+- **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
 ## Open
 
