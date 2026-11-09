@@ -34,6 +34,7 @@
 		said,
 		heard,
 		sending,
+		onwaiting,
 	}: {
 		view: QuizPhaseViews['question'];
 		screen: Screen;
@@ -46,6 +47,11 @@
 		heard: unknown;
 		/** The player's answer is on its way. */
 		sending: boolean;
+		/**
+		 * Whether the question still waits on the player's pick, each time that changes: until they
+		 * pick, for one who plays it. Where answering's last seconds tick.
+		 */
+		onwaiting?: (waits: boolean) => void;
 	} = $props();
 
 	const options = $derived(view.question.options);
@@ -66,6 +72,9 @@
 	);
 	const looks = $derived(looksOf(order, { picked, pressable: playing && screen.live }));
 	const sent = $derived(picked !== null && !sending);
+
+	const waits = $derived(playing && picked === null);
+	$effect(() => onwaiting?.(waits));
 
 	/** Answers with the option at `place` on screen, and says whether it did. */
 	const answer = (place: number): boolean => {

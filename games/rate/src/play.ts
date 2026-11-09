@@ -1,6 +1,6 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
 // game-kit's, the server's clock and timers, who's who, how points read, the way to ask the room for
-// something, Back for a layer of its own, the screen's height while it needs it, and what the game
+// something, Back for a layer of its own, the sound of what the player presses, and what the game
 // keeps on this device.
 import type {
 	ActionOutcome,
@@ -11,6 +11,7 @@ import type {
 	Names,
 	PointsFormat,
 	ServerClock,
+	Sounds,
 	Timers,
 } from '@partydita/game-kit';
 import type { Action } from '@partydita/protocol';
@@ -42,8 +43,8 @@ export interface Play extends Names {
 	act(action: Action<string>): Promise<ActionOutcome>;
 	/** Takes Back while a layer of the screen's own shows, such as a question. */
 	claimBack(onBack: () => void): () => void;
-	/** Says the screen needs the height for now, as while the player writes. Returns the let-go. */
-	claimHeight(): () => void;
+	/** The game's sounds, for what the player presses, as Send and each guess tap. */
+	readonly sound: Sounds;
 	/** What the game keeps on this device, such as the tips the player has seen. */
 	readonly memory: GameMemory;
 }
