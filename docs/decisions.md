@@ -382,6 +382,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The hands the lobby offers,** 5, 10 and 15, are the presets' own, which the API documents, taken from them rather than typed again; the time to decide offers every value the API takes.
   - **Cards fly in only for a hand this screen saw dealt,** and the game's first hand where it started on this screen. A screen that comes in mid-hand, as a reconnection, shows them in place, as the production client's own rule for motion says: its cards flew in again on every mount.
   - **The playing card stays in the game,** not in game-kit: 21 is the only game with cards.
+  - **Its tile at the table's choice** is the founder's concept's, an ace and a king with chips, on coral: the concept drew it in a warm red the palette has none of, and coral is the palette's nearest.
 - **Why:** the games play as they do in the production client (2026-11-08). The server decides every outcome and number (`AGENTS.md`, rules 1 and 2), and the API documents the card values and the pause before the hands turn for its clients to follow. Every action has to be within reach of a controller (rule 14).
 - **Rejected alternatives:**
   - **The server sending each hand's value and the moment the hands turn,** in its views: a change on the server for what the API already documents for clients to mirror.
