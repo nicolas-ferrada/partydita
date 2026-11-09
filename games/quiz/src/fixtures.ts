@@ -164,7 +164,7 @@ export function contextOf(
 	{
 		now = OPENS_AT + 5_000,
 		answer = () => new Promise(() => {}),
-	}: { now?: number | null; answer?: GameContext['act'] } = {},
+	}: { now?: number | null | undefined; answer?: GameContext['act'] } = {},
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
