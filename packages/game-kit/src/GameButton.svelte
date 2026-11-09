@@ -5,7 +5,7 @@
 	// play; or one of two equal actions that share a row. An icon may stand before its words. Ringed
 	// when the keyboard or a gamepad reaches it, and dimmed while it can't be pressed: out of their
 	// reach, or within it while it waits, so that the focus doesn't drop off a button that soon takes
-	// a press again.
+	// a press again. Marked by its place where each round draws it anew, for the focus to come back.
 	import type { Snippet } from 'svelte';
 	import { fitScale } from './fit';
 	import Icon from './Icon.svelte';
@@ -22,6 +22,7 @@
 		narrow = false,
 		disabled = false,
 		waiting = false,
+		place,
 		describedby,
 	}: {
 		onclick: () => void;
@@ -50,6 +51,11 @@
 		 * reach, and a press does nothing.
 		 */
 		waiting?: boolean;
+		/**
+		 * Its place among a round's controls, which each round draws anew, as a hand's Hit and Stand:
+		 * the focus that comes back to its place finds it by it (`placeFocus('data-place')`).
+		 */
+		place?: string;
 		/** The id of a text that says more about it. */
 		describedby?: string;
 	} = $props();
@@ -84,6 +90,7 @@
 		dimmed: disabled || waiting,
 	}}
 	aria-describedby={describedby}
+	data-place={place}
 	aria-disabled={waiting ? 'true' : undefined}
 	{disabled}
 	onclick={() => {
