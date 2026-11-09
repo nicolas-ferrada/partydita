@@ -230,3 +230,13 @@ describe('the skip’s question', () => {
 		}
 	});
 });
+
+describe('a round', () => {
+	it('leaves its place to the round’s game, which the app plays there, with nothing of its own', () => {
+		for (const language of ['en', 'es'] as const) {
+			const html = draw(snapshotOf('round'), language);
+			expect(html, language).toMatch(/class="place[^"]*"><div class="round[^"]*"><\/div><\/div>/);
+			expect(html, language).not.toContain(`>${gamesOf(language).name('quiz') ?? ''}<`);
+		}
+	});
+});
