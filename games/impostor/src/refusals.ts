@@ -1,16 +1,24 @@
-// Why the room didn't take one of the game's actions, as the player reads it, from its code. Of one
-// that came too late, game-kit's asks say nothing: the screen has moved on.
-import type { GameTranslate } from '@partydita/game-kit';
+// Why the room didn't take one of the game's actions, as the player reads it, from its code: the
+// game's own codes in its own words, and those every game says alike in game-kit's. Of one that
+// came too late, game-kit's asks say nothing: the screen has moved on.
+import {
+	gameRefusalOf,
+	sayGameRefusal,
+	type GameRefusal,
+	type GameTranslate,
+	type KitTranslate,
+} from '@partydita/game-kit';
 import { IMPOSTOR_CLUE_WORDS } from '@partydita/protocol';
 import type { en } from './texts/en';
 
-/** A refusal's text. */
+/** A refusal's text, of the game's own. */
 export type RefusalText = Extract<keyof typeof en, `refused.${string}`>;
 
+/** A refusal as the screen keeps it. */
+export type Refusal = GameRefusal<RefusalText>;
+
 const REFUSALS: Readonly<Record<string, RefusalText>> = {
-	not_in_game: 'refused.notInGame',
 	wrong_phase: 'refused.wrongPhase',
-	not_host: 'refused.notHost',
 	not_your_turn: 'refused.notYourTurn',
 	clue_empty: 'refused.clueEmpty',
 	clue_too_long: 'refused.clueTooLong',
@@ -19,25 +27,34 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	clue_contains_word: 'refused.clueContainsWord',
 	self_target: 'refused.selfTarget',
 	invalid_target: 'refused.invalidTarget',
-	rate_limited: 'refused.rateLimited',
 	self_vote: 'refused.selfVote',
 	not_impostor: 'refused.notImpostor',
 	invalid_option: 'refused.invalidOption',
 	no_attempts: 'refused.noAttempts',
 	already_tried: 'refused.alreadyTried',
-	spectator: 'refused.watching',
-	no_game: 'refused.noGame',
 };
 
-/** The text of a refusal's code. Any code but these, as one this app doesn't know, is unexpected. */
-export function refusalOf(code: string): RefusalText {
-	// Only its own keys: a `constructor` code mustn't find Object's.
-	return Object.prototype.hasOwnProperty.call(REFUSALS, code)
-		? (REFUSALS[code] ?? 'refused.unexpected')
-		: 'refused.unexpected';
+/**
+ * The refusal of a code. Any code but these and those every game says alike, as one this app
+ * doesn't know, is unexpected.
+ */
+export function refusalOf(code: string): Refusal {
+	return gameRefusalOf(REFUSALS, code);
 }
 
-/** A refusal as the player reads it: one too long says how many words a clue takes. */
-export function sayRefusal(t: GameTranslate<typeof en>, text: RefusalText): string {
+/**
+ * One of the game's own refusals as the player reads it: a clue too long says how many words a clue
+ * takes.
+ */
+export function sayOwnRefusal(t: GameTranslate<typeof en>, text: RefusalText): string {
 	return text === 'refused.clueTooLong' ? t(text, { words: IMPOSTOR_CLUE_WORDS }) : t(text);
+}
+
+/** A refusal as the player reads it. */
+export function sayRefusal(
+	t: GameTranslate<typeof en>,
+	kit: KitTranslate,
+	refusal: Refusal,
+): string {
+	return sayGameRefusal(kit, refusal, (text) => sayOwnRefusal(t, text));
 }
