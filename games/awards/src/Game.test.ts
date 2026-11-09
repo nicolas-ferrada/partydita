@@ -1,7 +1,8 @@
 // The ceremony's screen drawn to HTML, in every phase, in English and Spanish, as the host, a guest
 // and a host who only watches: the ceremony's title alone in its header, with the host's "End game";
 // the title card, from the view's numbers and the server's clock; each award's place among them;
-// and the host's "Next" under them, waiting through an award's drumroll.
+// the host's "Next" under them, waiting through an award's drumroll; and the night's table, with the
+// seated host's "Back to the lobby".
 import { ICONS, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
 import { AWARDS_PHASES } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -153,6 +154,25 @@ describe('Game', () => {
 			expect(draw(snapshotOf('table'), t)).toContain(t('tableTitle'));
 		}
 		expect(draw(snapshotOf('award'))).toContain('Award 4 of 8');
+	});
+
+	it('ends on the night’s table, with “Back to the lobby” for the host who’s seated alone', () => {
+		const back = kit('kit.toLobby');
+		for (const t of Object.values(LANGUAGES)) {
+			const html = draw(snapshotOf('table', { you: ANA }), t);
+			const rows = [...html.matchAll(/<span class="place[^"]*">([^<]*)<\/span>/g)].map(
+				([, place]) => place,
+			);
+			expect(rows).toEqual(['1.', '2.']);
+			expect(html).toContain(t('points', { count: VIEWS.table.table[0].points }));
+			expect(html).toContain(t('tableAwardsOf', { name: 'Caro' }));
+			expect(buttonsOf(html)).toContain(back);
+			expect(buttonsOf(html)).not.toContain(t('next'));
+			// The refusal's line comes after it, at the foot.
+			expect(html.indexOf('class="back')).toBeLessThan(html.lastIndexOf('role="alert"'));
+		}
+		expect(buttonsOf(draw(snapshotOf('table')))).not.toContain(back);
+		expect(buttonsOf(draw(snapshotOf('table', { you: ANA, watching: true })))).not.toContain(back);
 	});
 
 	it('says a phase it doesn’t know doesn’t show in this version, and the ceremony goes on', () => {

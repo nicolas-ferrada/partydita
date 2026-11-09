@@ -118,6 +118,32 @@ describe('GameEnd', () => {
 		expect(rowsOf(html)).toHaveLength(4);
 	});
 
+	it('stands neither a podium nor a trophy where the game’s end has neither', () => {
+		const html = draw({ podium: false, trophy: false });
+		expect(html).not.toContain('class="podium');
+		expect(html).not.toContain('class="trophy');
+		// The headline opens it, with no room over it.
+		expect(html).toMatch(/<p class="headline top[\s"][^>]*role="status">Ana and Beto win!<\/p>/);
+		expect(draw()).not.toContain('class="headline top');
+		expect(rowsOf(html)).toHaveLength(4);
+		expect(draw({ trophy: false })).toContain('class="podium');
+	});
+
+	it('draws each one’s row as the game does, given their standing, in the ranking’s order', () => {
+		const row = createRawSnippet(
+			(standing: () => { id: string; total: number; place: number }) => ({
+				render: () => {
+					const { id, total, place } = standing();
+					return `<p class="own">#${place} ${NAMES[id] ?? id}: ${total}</p>`;
+				},
+			}),
+		);
+		const html = draw({ row });
+		expect(rowsOf(html)).toEqual(['#1 Ana: 15', '#1 Beto: 15', '#3 Caro: 6', '#4 Dani: 4']);
+		// Game-kit's own row of points.
+		expect(html).not.toMatch(/class="row[\s"]/);
+	});
+
 	it('says the game’s headline as a status, and the line under it where the game has one', () => {
 		const html = draw({ detail: 'More unique answers broke the tie' });
 		expect(html).toMatch(/<p class="headline[^"]*" role="status">Ana and Beto win!<\/p>/);

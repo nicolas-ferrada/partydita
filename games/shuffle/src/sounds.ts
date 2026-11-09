@@ -3,7 +3,8 @@
 // shared first place included, and the podium the game's win for the match's winners; everyone else,
 // one who watches included, hears the reveal. Only what changed since the screen before plays: a
 // screen that comes mid-phase, as the first after joining a match that runs, plays nothing, nor does
-// the same phase coming back as the room opens again. A round's own sounds are its game's.
+// the same phase coming back as the room opens again. The spin plays its wheel's as it turns
+// (`wheel.ts`). A round's own sounds are its game's.
 import { soundsOf, type GameSound, type SoundEffect, type Sounds } from '@partydita/game-kit';
 import { enterOf } from './banner';
 import type { Screen } from './screen';
@@ -12,6 +13,7 @@ import { lastRoundOf, placeIn } from './standings';
 /** Every effect the Zapping plays, fetched as it mounts. */
 export const SHUFFLE_SOUNDS = [
 	'gameWin',
+	'pop',
 	'reveal',
 	'roundWin',
 ] as const satisfies readonly SoundEffect[];

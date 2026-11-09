@@ -1,5 +1,5 @@
 import type { ActionOutcome, ActOptions } from '@partydita/game-kit';
-import { awardsNext, endGame, type Action } from '@partydita/protocol';
+import { awardsFinish, awardsNext, endGame, type Action } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { askAwards } from './asks';
 import { kit, VIEWS } from './fixtures';
@@ -20,15 +20,23 @@ function room(outcome: ActionOutcome) {
 const refused = (code: string): ActionOutcome => ({ ok: false, why: 'refused', code });
 
 describe('asking the room', () => {
-	it('sends the host’s next and the ceremony’s end on the step on screen', async () => {
+	it('sends the host’s next, the way back from the table and the ceremony’s end on the step on screen', async () => {
 		const { asks, sent } = room({ ok: true, answer: { t: 'ack', cid: 'c1' } });
 		await asks.send('next', awardsNext(VIEWS.intro), STEP);
+		await asks.send('finish', awardsFinish(), STEP);
 		await asks.send('end', endGame(), STEP);
 		expect(sent.map(({ action }) => [action.type, action.payload])).toEqual([
 			['game.next', { index: -1 }],
+			['game.finish', {}],
 			['room.end_game', undefined],
 		]);
 		for (const { options } of sent) expect(options).toEqual({ atStep: STEP });
+	});
+
+	it('says nothing of a way back from the table that came once the room had left it', async () => {
+		const { asks } = room(refused('wrong_phase'));
+		await asks.send('finish', awardsFinish(), STEP);
+		expect(asks.state.note).toBeUndefined();
 	});
 
 	it('says nothing of a refusal that came too late or too soon, or whose why the screen already shows', async () => {
