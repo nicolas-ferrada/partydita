@@ -1,5 +1,6 @@
 // What every phase of the ceremony's screen uses, handed down from the game's root: its texts and
-// game-kit's, the server's clock, who's who, and the other games by name.
+// game-kit's, the server's clock, who's who, the other games by name, and the host's way to ask the
+// room.
 import type {
 	GameSeat,
 	GameTranslate,
@@ -8,6 +9,8 @@ import type {
 	OtherGames,
 	ServerClock,
 } from '@partydita/game-kit';
+import type { Action } from '@partydita/protocol';
+import type { AskKind } from './asks';
 import type { en } from './texts/en';
 
 export interface Play extends Names {
@@ -20,4 +23,6 @@ export interface Play extends Names {
 	seatOf(id: string): GameSeat | undefined;
 	/** The other games by name, as the app gives them, for the game an award is about. */
 	readonly games: OtherGames | undefined;
+	/** Sends `action` on the step on screen, while the room is live. */
+	send(kind: AskKind, action: Action<string>): void;
 }

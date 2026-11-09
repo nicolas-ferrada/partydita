@@ -103,4 +103,19 @@ export const en = {
 	// An award this version doesn't know, as a newer server's: its line is its number alone.
 	'award.new': 'A new award',
 	'award.new.line': '{n}',
+
+	// The night's table: under each one's name, the games they played, Zapping rounds counting one
+	// each, and the games they won; past the icons of the awards they took, how many more; their
+	// points; and, unfolded at a press on the icons, each award they took, by its title and its game.
+	tableGamesOne: '1 game',
+	tableGames: '{count} games',
+	tableWinsNone: 'no wins',
+	tableWinsOne: '1 win',
+	tableWins: '{count} wins',
+	tableLine: '{games} · {wins}',
+	tableMore: '+{count}',
+	points: '{count} pts',
+	tableAward: '{title} · {game}',
+	// What the press on a row's icons unfolds, as a screen reader names it.
+	tableAwardsOf: '{name}’s awards',
 } as const;

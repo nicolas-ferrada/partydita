@@ -1,10 +1,11 @@
 <script lang="ts">
 	// A game's end, as the production client's games draw it: confetti, the top three on the podium,
-	// rising one after another, or a trophy alone, the game's headline, as who won, and a line under
-	// it where it has one, everyone with their place and points, and a line under each one's name
-	// where the game has one, what the game adds under them, and when the room goes back to the
-	// lobby, by the phase's deadline. The host may go back now. The game says what each line says,
-	// whether the podium stands, and how its players and points read.
+	// rising one after another, or a trophy alone, or neither, the game's headline, as who won, and a
+	// line under it where it has one, everyone with their place and points, and a line under each
+	// one's name where the game has one, or each one's row as the game draws it, what the game adds
+	// under them, and when the room goes back to the lobby, by the phase's deadline. The host may go
+	// back now. The game says what each line says, whether the podium or the trophy stands, and how
+	// its players and points read.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import Confetti from './Confetti.svelte';
@@ -26,6 +27,7 @@
 		deadline,
 		standings,
 		podium,
+		trophy = true,
 		headline,
 		detail = null,
 		seatOf,
@@ -33,6 +35,7 @@
 		labelOf,
 		detailOf,
 		points = (count) => pointsOf(kit, count),
+		row,
 		hosting,
 		disabled,
 		onback,
@@ -47,6 +50,11 @@
 		standings: readonly Standing[];
 		/** The top three stand on the podium, rather than a trophy alone. */
 		podium: boolean;
+		/**
+		 * Where the podium doesn't stand, a trophy does, unless the game's end has neither, as a table
+		 * under its own title.
+		 */
+		trophy?: boolean;
 		/** Who won, or why the game ended, or null for nothing. */
 		headline: string | null;
 		/** A line under the headline, as how a tie at the top was settled. */
@@ -60,6 +68,11 @@
 		detailOf?: (id: string) => string;
 		/** How the game words each total, where it does otherwise than game-kit. */
 		points?: PointsFormat;
+		/**
+		 * Each one's row, as the game draws it in place of a row of points, as one that holds more:
+		 * given their standing, with their place.
+		 */
+		row?: Snippet<[standing: Standing]>;
 		/** "Back to the lobby" shows, as only the host's screen has it. */
 		hosting: boolean;
 		/** "Back to the lobby" can't be pressed now. */
@@ -86,25 +99,29 @@
 				place,
 			}))}
 		/>
-	{:else}
+	{:else if trophy}
 		<span class="trophy"><Icon icon={ICONS.trophy} size={56} /></span>
 	{/if}
 	{#if headline !== null}
-		<p class="headline" role="status">{headline}</p>
+		<p class={{ headline: true, top: !podium && !trophy }} role="status">{headline}</p>
 	{/if}
 	{#if detail !== null}
 		<p class="detail">{detail}</p>
 	{/if}
 	<ol class="rows">
-		{#each standings as { id, total, place } (id)}
+		{#each standings as standing (standing.id)}
 			<li>
-				<ScoreRow
-					{place}
-					seat={seatOf(id)}
-					name={labelOf(id)}
-					detail={detailOf?.(id) ?? ''}
-					points={points(total)}
-				/>
+				{#if row}
+					{@render row(standing)}
+				{:else}
+					<ScoreRow
+						place={standing.place}
+						seat={seatOf(standing.id)}
+						name={labelOf(standing.id)}
+						detail={detailOf?.(standing.id) ?? ''}
+						points={points(standing.total)}
+					/>
+				{/if}
 			</li>
 		{/each}
 	</ol>
@@ -144,6 +161,11 @@
 		font-weight: 900;
 		line-height: 1.33;
 		text-align: center;
+	}
+
+	/* With nothing standing over it, it opens the game's end, as a table's title. */
+	.headline.top {
+		margin-top: 0;
 	}
 
 	.detail,
