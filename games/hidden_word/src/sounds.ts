@@ -1,7 +1,7 @@
 // Hidden Word's sounds, at the moments the production client plays them, each brought by the room's
 // news: a move that lands plays right for a letter that's there and wrong for any mistake, for
 // everyone, unless the turn it passes to is the player's, which plays its own sound over it; a new
-// word opens with the reveal; a word's result plays the pop for everyone where the balloon popped,
+// word opens with the reveal; a word's result plays a loss for everyone where the balloon popped,
 // and otherwise a win for whoever got the word and the reveal for the rest; and the game's end plays
 // a win for its winners and the reveal for everyone else. Only what changed since the screen before
 // plays: a screen that comes mid-phase, as the first after joining a game that runs, plays nothing,

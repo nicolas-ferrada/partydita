@@ -86,7 +86,7 @@ describe('soundsBetween', () => {
 		).toEqual(['yourTurn']);
 	});
 
-	it('plays a win for whoever got the word, the reveal for the rest, and the pop for everyone', () => {
+	it('plays a win for whoever got the word, the reveal for the rest, and a loss for everyone where it popped', () => {
 		const before = screenIn('turn');
 		expect(between(before, resultOf('guessed'))).toEqual(['roundWin']);
 		expect(between(before, resultOf('completed'))).toEqual(['roundWin']);
