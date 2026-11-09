@@ -9,7 +9,9 @@
 	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
 	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
-	// turn it is and reacts as the word goes. Its sounds play as the room's news comes.
+	// turn it is and reacts as the word goes, and as a word's result comes, its moment moves in on
+	// whoever got it, or whose mistake popped the balloon, which the ranking waits for. Its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
 		createAsks,
@@ -38,6 +40,7 @@
 	import { cueStrip } from './cues';
 	import { nextAsk, NOT_ASKING } from './heightAsk';
 	import { layoutOf } from './layout';
+	import { followMoments, momentWords } from './moment';
 	import Keys from './parts/Keys.svelte';
 	import TurnOrder from './parts/TurnOrder.svelte';
 	import Podium from './phases/Podium.svelte';
@@ -101,6 +104,18 @@
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// While a word's moment plays over the screen, its result holds the ranking back, so that it
+	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
+	// so that the ranking never shows first. The player's points aren't held: they came with each
+	// move, before the word ended.
+	let held = $state(false);
+	const moments = followMoments(
+		given.strip,
+		(moment) => momentWords(t, play.nameOf, moment),
+		(on) => (held = on),
+	);
+	$effect.pre(() => moments(game, screen.deadline));
 
 	// The refusal the screen says on its step, which shakes as it shows, scrolled into sight where the
 	// phase is taller than the place, as a word of two lines on a short one.
@@ -303,6 +318,7 @@
 				{play}
 				sending={waiting('ready')}
 				short={layout.short}
+				ranking={!held}
 			/>
 		{:else}
 			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />

@@ -1,6 +1,7 @@
 // A word's result drawn to HTML, as the production client's, in English and Spanish: how the word
-// ended, its category, everyone ranked from where they stood before it with what it gave each, and
-// "Ready" with how many of those here are. Every number on it is the view's.
+// ended, its category, everyone ranked from where they stood before it with what it gave each, held
+// back while the word's moment plays, and "Ready" with how many of those here are. Every number on
+// it is the view's.
 import type { GameSeat, GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -20,8 +21,11 @@ import {
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
+import type { Play } from '../play';
+import { screenOf } from '../screen';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
+import WordResult from './WordResult.svelte';
 
 const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 const t = LANGUAGES.en;
@@ -152,5 +156,32 @@ describe('a word’s result', () => {
 		expect(
 			readyButton(draw(snapshotOf('word_result', { watching: true }), LANGUAGES.es), LANGUAGES.es),
 		).toBeUndefined();
+	});
+
+	it('holds the ranking back while the word’s moment plays, and nothing else', () => {
+		const screen = screenOf(snapshotOf('word_result'));
+		const game = screen.game;
+		if (game?.phase !== 'word_result') throw new Error('the result doesn’t read');
+		const play: Play = {
+			t,
+			kit,
+			clock: { now: () => 0 },
+			you: BETO,
+			seatOf: (id) => screen.seats.get(id),
+			nameOf: (id) => screen.seats.get(id)?.name ?? id,
+			labelOf: (id) => id,
+			send() {},
+			claimBack: () => () => {},
+			sound: { play() {} },
+		};
+		const result = (ranking: boolean): string =>
+			render(WordResult, {
+				props: { view: game.view, screen, play, sending: false, short: false, ranking },
+			}).body.replace(/<!--.*?-->/g, '');
+		const held = result(false);
+		expect(rowsOf(held, 'ranked')).toEqual([]);
+		expect(held).toContain(t('result.guessed', { name: 'Beto' }));
+		expect(readyButton(held)).toBeDefined();
+		expect(rowsOf(result(true), 'ranked')).toHaveLength(4);
 	});
 });
