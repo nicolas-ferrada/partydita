@@ -362,6 +362,28 @@ export {
 	TUTTI_FRUTTI_LETTER_STATUSES,
 	type TuttiFruttiLetterStatus,
 } from './tuttiFruttiLetterCheck';
+export {
+	isTuttiFruttiCategoryName,
+	readTuttiFruttiOptions,
+	selectTuttiFrutti,
+	TUTTI_FRUTTI_BASTA_MODES,
+	TUTTI_FRUTTI_CATEGORY_MODES,
+	TUTTI_FRUTTI_CATEGORY_NAME,
+	TUTTI_FRUTTI_CLASSIC,
+	TUTTI_FRUTTI_DECK,
+	TUTTI_FRUTTI_GAMER,
+	TUTTI_FRUTTI_LETTER_SETS,
+	TUTTI_FRUTTI_PRESETS,
+	TUTTI_FRUTTI_RANGES,
+	TUTTI_FRUTTI_TIME_SCALES,
+	TUTTI_FRUTTI_WRITE_SECONDS,
+	type TuttiFruttiBastaMode,
+	type TuttiFruttiCategoryId,
+	type TuttiFruttiCategoryMode,
+	type TuttiFruttiLetterSet,
+	type TuttiFruttiOptions,
+	type TuttiFruttiPreset,
+} from './tuttiFruttiOptions';
 export { ACCOUNT_KINDS, NICKNAME_MAX_LENGTH, type AccountKind, type PublicUser } from './user';
 export {
 	buildWalk,
