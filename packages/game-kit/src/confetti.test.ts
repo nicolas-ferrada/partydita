@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confettiPieces, pieceAt } from './confetti';
+import { CONFETTI_PIECES, confettiPieces, pieceAt } from './confetti';
 import { CONFETTI_COLORS } from './palette';
 
 describe('confettiPieces', () => {
@@ -8,6 +8,18 @@ describe('confettiPieces', () => {
 		expect(pieces).toHaveLength(70);
 		expect(confettiPieces()).toEqual(pieces);
 		expect(new Set(pieces.map(({ color }) => color))).toEqual(new Set(CONFETTI_COLORS));
+	});
+
+	it('are the podium’s seventy unless a burst asks for another count', () => {
+		expect(CONFETTI_PIECES).toBe(70);
+		expect(confettiPieces(CONFETTI_PIECES)).toEqual(confettiPieces());
+	});
+
+	it('throws as many as a burst asks for, the podium’s first among them', () => {
+		const pieces = confettiPieces(90);
+		expect(pieces).toHaveLength(90);
+		expect(pieces.slice(0, CONFETTI_PIECES)).toEqual(confettiPieces());
+		expect(confettiPieces(90)).toEqual(pieces);
 	});
 });
 

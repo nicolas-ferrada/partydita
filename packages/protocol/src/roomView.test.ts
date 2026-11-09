@@ -31,6 +31,7 @@ const lobby = {
 	players: [luna, pixel],
 	selectedGame: { id: 'shuffle', options: { rounds: 5 } },
 	lastResult: { gameId: 'impostor', scores: { [luna.id]: 3, '@publico': 1 }, at: 1793551000000 },
+	session: { played: 2, since: 1793549000000, awardsFrom: 5 },
 	game: null,
 	audience: { count: 0 },
 };
@@ -65,10 +66,18 @@ describe('roomView', () => {
 		expect(read({ ...lobby, lastResult }).lastResult).toEqual(lastResult);
 	});
 
+	it('reads the night so far, from the room’s start or the last awards on', () => {
+		expect(read(lobby).session).toEqual({ played: 2, since: 1793549000000, awardsFrom: 5 });
+		const fresh = { played: 0, since: null, awardsFrom: 5 };
+		expect(read({ ...lobby, session: fresh }).session).toEqual(fresh);
+		const ready = { played: 6, since: 1793549000000, awardsFrom: 3 };
+		expect(read({ ...lobby, session: ready }).session).toEqual(ready);
+	});
+
 	it('leaves out what no screen reads yet, and fields it doesn’t know', () => {
 		const full = {
 			...lobby,
-			session: { played: 2, since: 1793549000000, awardsFrom: 5 },
+			session: { ...lobby.session, rounds: 1 },
 			audience: { top: [], last: null, invite: null, first: false, count: 2, hands: [], seats: 9 },
 			players: [{ ...luna, badge: 'founder' }, pixel],
 			bots: { ...bots, next: '@bot:2' },
@@ -95,6 +104,13 @@ describe('roomView', () => {
 			{ ...lobby, audience: {} },
 			{ ...lobby, bots: { max: 3, seats: 1 } },
 			{ ...lobby, bots: { ...bots, seats: '1' } },
+			{ ...lobby, session: undefined },
+			{ ...lobby, session: null },
+			{ ...lobby, session: { played: 2, since: 1793549000000 } },
+			{ ...lobby, session: { ...lobby.session, played: '2' } },
+			{ ...lobby, session: { ...lobby.session, since: undefined } },
+			{ ...lobby, session: { ...lobby.session, since: '1793549000000' } },
+			{ ...lobby, session: { ...lobby.session, awardsFrom: null } },
 		];
 		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
 	});

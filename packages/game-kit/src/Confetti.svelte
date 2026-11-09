@@ -1,8 +1,17 @@
 <script lang="ts">
-	// Confetti over what's under it, once, as it first shows: one canvas, drawn only while the burst
-	// lasts, that takes no tap. None with less motion.
+	// Confetti over what's under it, once, as it first shows: one canvas over its positioned parent,
+	// drawn only while the burst lasts, that takes no tap, with the podium's pieces or as many as the
+	// game throws. None with less motion.
+	import { untrack } from 'svelte';
 	import { CONFETTI_MS, confettiPieces, pieceAt } from './confetti';
 	import { lessMotion } from './motion';
+
+	let {
+		count,
+	}: {
+		/** How many pieces it throws: the podium's by default. */
+		count?: number;
+	} = $props();
 
 	let shown = $state(!lessMotion());
 
@@ -12,7 +21,8 @@
 			shown = false;
 			return () => {};
 		}
-		const pieces = confettiPieces();
+		// Read once, as the burst starts: a burst is thrown once, as it first shows.
+		const pieces = confettiPieces(untrack(() => count));
 		const ratio = window.devicePixelRatio || 1;
 		let frame = requestAnimationFrame(function draw(start) {
 			const paint = (now: number): void => {

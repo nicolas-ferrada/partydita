@@ -33,6 +33,7 @@ const view = {
 	contentLocale: 'en',
 	selectedGame: { id: 'shuffle', options: { rounds: 5 } },
 	lastResult: null,
+	session: { played: 0, since: null, awardsFrom: 5 },
 	game: null,
 	audience: { count: 0 },
 };
@@ -156,7 +157,7 @@ describe('readServerMessage', () => {
 			...MESSAGES.state.good,
 			region: 'x',
 			events: [{ ...event, at: 5 }],
-			view: { ...view, session: { played: 2 } },
+			view: { ...view, mood: 'calm', session: { ...view.session, rounds: 2 } },
 		});
 		expect(state).toEqual(MESSAGES.state.good);
 		expect(read({ ...MESSAGES.walk.good, speed: 2 })).toEqual(MESSAGES.walk.good);

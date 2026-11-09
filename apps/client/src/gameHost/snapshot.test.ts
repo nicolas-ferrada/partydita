@@ -28,6 +28,7 @@ function roomOf(you: string, players: readonly RoomPlayer[], online: readonly st
 			selectedGame: null,
 			game: { id: 'impostor', phase: 'vote', deadline: 60_000, view: { round: 2 } },
 			lastResult: null,
+			session: { played: 0, since: null, awardsFrom: 5 },
 			audience: { count: 0 },
 		},
 		private: { round: 2, role: 'civilian' },

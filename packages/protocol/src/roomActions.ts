@@ -249,6 +249,30 @@ export function endGame(): Action<EndGameErrorCode> {
 /**
  * - `not_host`: only the host may.
  * - `in_game`: only in the lobby.
+ * - `unknown_game`: no such game.
+ * - `no_awards_yet`: the night hasn't played enough yet (`RoomSession`).
+ */
+export const OPEN_AWARDS_ERROR_CODES = [
+	'not_host',
+	'in_game',
+	'unknown_game',
+	'no_awards_yet',
+] as const;
+
+export type OpenAwardsErrorCode = (typeof OPEN_AWARDS_ERROR_CODES)[number];
+
+/**
+ * Starts the night's awards, which are never picked, once the room's `session.played` reaches its
+ * `awardsFrom`. It seats the people connected, never the bots; the rest watch. The night starts
+ * again from it, and the game picked stays picked.
+ */
+export function openAwards(): Action<OpenAwardsErrorCode> {
+	return { type: 'room.awards', errors: OPEN_AWARDS_ERROR_CODES };
+}
+
+/**
+ * - `not_host`: only the host may.
+ * - `in_game`: only in the lobby.
  * - `room_full`: no place for one more.
  * - `too_many_bots`: the room has all its bots (`RoomBots.max`).
  */
