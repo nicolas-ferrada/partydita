@@ -4,7 +4,8 @@
 import type { GameModule } from '@partydita/game-kit';
 import type { SelectedGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { choiceShows, pickAmong, pickGame } from './choice';
+import { choiceShows, createChanging, pickAmong, pickGame } from './choice';
+import { lobbyBack } from './lobby';
 import { gamesAt, type GameEntry, type GameRegistry, type ListedGame } from './registry';
 
 const module: Promise<GameModule> = new Promise(() => {});
@@ -107,5 +108,61 @@ describe('the host’s pick', () => {
 
 	it('picks no game that can’t be picked, as the awards, which the host starts', () => {
 		expect(pickGame({ id: 'awards', entry: entry('Awards') })).toBeNull();
+	});
+});
+
+describe('changing the game', () => {
+	it('starts with nothing being changed', () => {
+		expect(createChanging(lobbyBack().claim).state).toBeNull();
+	});
+
+	it('takes Back while it is open: the first press closes it, and the next is the table’s', () => {
+		const back = lobbyBack();
+		const changing = createChanging(back.claim);
+		changing.start('hidden_word');
+		expect(changing.state).toBe('hidden_word');
+		expect(back.back()).toBe(true);
+		expect(changing.state).toBeNull();
+		expect(back.back()).toBe(false);
+	});
+
+	it('gives Back up once it closes any other way, as the host picking a game', () => {
+		const back = lobbyBack();
+		const changing = createChanging(back.claim);
+		changing.start('hidden_word');
+		changing.stop();
+		expect(changing.state).toBeNull();
+		expect(back.back()).toBe(false);
+	});
+
+	it('claims Back once however many times it is opened', () => {
+		const back = lobbyBack();
+		const changing = createChanging(back.claim);
+		changing.start('hidden_word');
+		changing.start('tutti_frutti');
+		expect(changing.state).toBe('hidden_word');
+		changing.stop();
+		expect(back.back()).toBe(false);
+	});
+
+	it('is forgotten when the player leaves the table, so that sitting again shows the lobby', () => {
+		const back = lobbyBack();
+		const changing = createChanging(back.claim);
+		changing.start('hidden_word');
+		changing.stop();
+		changing.stop();
+		expect(changing.state).toBeNull();
+		expect(back.back()).toBe(false);
+	});
+
+	it('tells every change, to the one that follows it', () => {
+		const changing = createChanging(lobbyBack().claim);
+		const seen: (string | null)[] = [];
+		const end = changing.subscribe((now) => seen.push(now));
+		changing.start('hidden_word');
+		changing.stop();
+		end();
+		changing.start('hidden_word');
+		expect(seen).toEqual([null, 'hidden_word', null]);
 	});
 });

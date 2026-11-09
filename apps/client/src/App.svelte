@@ -745,6 +745,7 @@
 			<TablePanel
 				table={panelTable}
 				games={gamesAt(games, panelTable)}
+				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				launch={launchLobby}

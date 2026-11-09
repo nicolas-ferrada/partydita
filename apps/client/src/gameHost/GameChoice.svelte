@@ -9,7 +9,7 @@
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { choiceShows, pickGame } from './choice';
+	import { choiceShows, createChanging, pickGame } from './choice';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
@@ -19,6 +19,7 @@
 		games,
 		room,
 		live,
+		open,
 		connection,
 		launch,
 	}: {
@@ -29,16 +30,22 @@
 		room: RoomSnapshot;
 		/** Whether the room is open, rather than opening again: until it is, the choice waits. */
 		live: boolean;
+		/** Whether the player is at the table. Away from it, a change of game in the making is forgotten. */
+		open: boolean;
 		/** The stay, which is this choice's for as long as it shows. */
 		connection: RoomConnection;
 		launch: LobbyLauncher;
 	} = $props();
 
-	// The pick the host went back to the choice from, to change it.
-	let changing = $state<string | null>(null);
+	// The pick the host went back to the choice from, to change it. It takes Back while it is open,
+	// so that the first press returns to the pick's lobby and the next leaves the table.
+	const changing = untrack(() => createChanging(launch.claimBack));
+	const changed = fromStore(changing);
 	const hosting = $derived(room.view.hostId === room.you);
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
-	const shows = $derived(choiceShows(games, room.view.selectedGame, { hosting, changing }));
+	const shows = $derived(
+		choiceShows(games, room.view.selectedGame, { hosting, changing: changed.current }),
+	);
 	// The host's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
@@ -47,9 +54,16 @@
 	const nameOf = (game: ListedGame): string => game.entry.name[i18n.locale];
 	const holds = (game: ListedGame): boolean => room.view.selectedGame?.id === game.id;
 
+	// Away from the table, or once the room holds a pick other than the one being changed, nothing is
+	// being changed any more, and the lobby is what shows when the host comes back.
+	$effect(() => {
+		if (!open || shows.kind === 'lobby') changing.stop();
+	});
+	$effect(() => () => changing.stop());
+
 	const pick = (game: ListedGame): void => {
 		// The one the room holds goes back to its lobby; another shows once the room holds it.
-		if (holds(game)) changing = null;
+		if (holds(game)) changing.stop();
 		requests.pick(
 			'game',
 			() => holds(game),
@@ -60,7 +74,7 @@
 	// As the host comes back to the choice from the pick's lobby, the focus goes to the pick, so that
 	// the keyboard and a gamepad go on from there.
 	const focusPick = (list: HTMLElement): void => {
-		if (untrack(() => changing) === null) return;
+		if (untrack(() => changed.current) === null) return;
 		list.querySelector<HTMLElement>('.picked button')?.focus();
 	};
 </script>
@@ -70,7 +84,7 @@
 	<div class="head">
 		<h3>{nameOf(game)}</h3>
 		{#if hosting}
-			<Button quiet disabled={!live} onclick={() => (changing = game.id)}>
+			<Button quiet disabled={!live} onclick={() => changing.start(game.id)}>
 				{i18n.t('table.change')}
 			</Button>
 		{/if}
