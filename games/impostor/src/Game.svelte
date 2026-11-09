@@ -23,7 +23,6 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
-		standingsOf,
 		type GameContext,
 		type Timers,
 	} from '@partydita/game-kit';
@@ -43,7 +42,7 @@
 	import Vote from './phases/Vote.svelte';
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
-	import { rankedOf } from './ranked';
+	import { standingsIn } from './ranked';
 	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
@@ -174,19 +173,16 @@
 		return now - gained;
 	});
 
-	const sheet = $derived.by(() => {
-		if (game === null) return [];
-		const ids = rankedOf(game.view);
-		return standingsOf(
-			Object.fromEntries(ids.map((id) => [id, game.view.scores[id] ?? 0])),
-			ids,
-		).map(({ id, total }) => ({
-			id,
-			seat: play.seatOf(id),
-			name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
-			total,
-		}));
-	});
+	const sheet = $derived(
+		game === null
+			? []
+			: standingsIn(game.view).map(({ id, total }) => ({
+					id,
+					seat: play.seatOf(id),
+					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+					total,
+				})),
+	);
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
