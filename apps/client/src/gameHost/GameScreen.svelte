@@ -7,7 +7,11 @@
 	// two stacked on the other, and the game's place moves up with the strip, never jumping as they
 	// change. While the game's module loads, it says so, and one that failed to load says why, with
 	// "Try again". It stays on the page, hidden while the game isn't what the player looks at, so that
-	// the game stays mounted while they're elsewhere.
+	// the game stays mounted while they're elsewhere. While the player types in the game where the
+	// visible part of the page is too short for it all, as on a phone turned sideways with its keyboard
+	// open, its buttons step aside, and it says how far down the page that part starts, for the page to
+	// show the game from there.
+	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
@@ -24,6 +28,7 @@
 		tooSlow = false,
 		muted,
 		soundOpen,
+		typing = $bindable(null),
 		onBack,
 		onTogglePlaza,
 		onSound,
@@ -46,11 +51,23 @@
 		muted: boolean;
 		/** Whether the sound menu is open. */
 		soundOpen: boolean;
+		/**
+		 * While the player types in the game where the visible part of the page is cramped, how far
+		 * down the page that part starts, in CSS pixels; null otherwise.
+		 */
+		typing?: number | null;
 		onBack: () => void;
 		onTogglePlaza: () => void;
 		/** Opens the sound menu. */
 		onSound: () => void;
 	} = $props();
+
+	// The screen is cramped while the player types in the game, as game-kit tells it for the game's own
+	// frame, whatever game it is.
+	const watch = (element: HTMLElement): (() => void) =>
+		watchVisible(element, ({ cramped, top }) => {
+			typing = cramped ? top : null;
+		});
 
 	// The game's place, where it started from as the band came or went, and its move from there.
 	let stage: HTMLElement | undefined;
@@ -92,7 +109,7 @@
 	});
 </script>
 
-<div class={{ screen: true, band }} hidden={!shown}>
+<div class={{ screen: true, band, typing: typing !== null }} hidden={!shown}>
 	<div class="actions">
 		<!-- The same buttons in the band, round, so that the focus stays on one as it changes, and named
 		     by the same words, there for screen readers alone. -->
@@ -151,7 +168,7 @@
 			<Button onclick={host.retry}>{i18n.t('failure.retry')}</Button>
 		</div>
 	{/if}
-	<div class="stage" {@attach keep} {@attach host.attach}></div>
+	<div class="stage" {@attach keep} {@attach watch} {@attach host.attach}></div>
 </div>
 
 <style>
@@ -186,6 +203,11 @@
 		display: flex;
 		gap: 8px;
 		margin-inline-start: auto;
+	}
+
+	/* Cramped while the player types, out of the game's way. */
+	.typing .actions {
+		display: none;
 	}
 
 	/* Beside the band, from the screen's top and as tall as it: the way back on one side, the sound

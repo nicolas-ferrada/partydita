@@ -36,6 +36,7 @@
 		play,
 		sending,
 		note,
+		onwaiting,
 	}: {
 		view: TuttiFruttiPhaseViews['writing'] | TuttiFruttiPhaseViews['closing'];
 		/** Someone called STOP!: the writing is closing. */
@@ -46,6 +47,11 @@
 		sending: boolean;
 		/** What the room said of the player's last ask. */
 		note: Snippet;
+		/**
+		 * Whether the sheet still waits on the player, each time that changes: while they write, until
+		 * every field is filled or it locks. Where the last seconds' ticks play.
+		 */
+		onwaiting?: (waits: boolean) => void;
 	} = $props();
 
 	const sheet = untrack(() =>
@@ -94,6 +100,9 @@
 
 	const writes = $derived(!screen.watching);
 	const bar = $derived(writes && !intro && !locked);
+
+	const waits = $derived(writes && !locked && filled < ids.length);
+	$effect(() => onwaiting?.(waits));
 
 	// The fields, by category id, while they're on the page.
 	const inputs: Record<string, HTMLInputElement | undefined> = $state({});

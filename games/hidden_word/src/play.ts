@@ -1,7 +1,13 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
-// game-kit's, the server's clock, who's who, the way to ask the room for something, and Back for a
-// layer of its own.
-import type { GameSeat, GameTranslate, KitTranslate, ServerClock } from '@partydita/game-kit';
+// game-kit's, the server's clock, who's who, the way to ask the room for something, Back for a
+// layer of its own, and the sound of what the player presses.
+import type {
+	GameSeat,
+	GameTranslate,
+	KitTranslate,
+	ServerClock,
+	Sounds,
+} from '@partydita/game-kit';
 import type { Action } from '@partydita/protocol';
 import type { AskKind } from './asks';
 import type { en } from './texts/en';
@@ -27,4 +33,6 @@ export interface Play {
 	send(kind: AskKind, action: Action<string>): void;
 	/** Takes Back while a layer of the screen's own shows, such as a question. */
 	claimBack(onBack: () => void): () => void;
+	/** Plays an effect for what the player presses, such as a letter. */
+	readonly sound: Sounds;
 }

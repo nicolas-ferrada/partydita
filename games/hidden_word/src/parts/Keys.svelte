@@ -8,7 +8,7 @@
 	// gamepad never lose their place, and a control that goes as the turn changes gives the focus to
 	// the nearest that stays. While the word is risked, a physical keyboard types it too, Backspace
 	// erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The phone's keyboard
-	// never opens.
+	// never opens. A press that asks, types or sends taps.
 	import { GameButton, Icon, ICONS as KIT_ICONS } from '@partydita/game-kit';
 	import {
 		hiddenWordGuess,
@@ -50,21 +50,29 @@
 	const pressable = $derived(mine && live && !sending);
 	const grid = $derived(keyGrid(view.alphabet, risked));
 
+	// Each press that does something taps, as the production client's: a letter asked or typed in,
+	// and the word sent.
 	const press = (letter: string): void => {
 		if (!pressable || keyLook(letter, view) !== 'free') return;
 		if (risking.typed !== null) {
+			if (full) return;
+			play.sound.play('tap');
 			risking.type(letter);
 			return;
 		}
 		const action = hiddenWordLetter(view, letter);
-		if (action) play.send('letter', action);
+		if (!action) return;
+		play.sound.play('tap');
+		play.send('letter', action);
 	};
 
 	const send = (): void => {
 		const typed = risking.typed;
 		if (typed === null || !live || sending) return;
 		const action = hiddenWordGuess(view, typed);
-		if (action) play.send('guess', action);
+		if (!action) return;
+		play.sound.play('tap');
+		play.send('guess', action);
 	};
 
 	let foot = $state<HTMLElement>();

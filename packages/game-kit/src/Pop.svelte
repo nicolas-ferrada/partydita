@@ -36,7 +36,7 @@
 
 	/* Up and back as a sine's half turn, each half easing as it goes. */
 	.pop {
-		animation: pop var(--duration) both;
+		animation: pop var(--duration) backwards;
 	}
 
 	@keyframes pop {

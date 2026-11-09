@@ -404,6 +404,13 @@
 	const heightState = $derived(fromStore(host.height));
 	const shape = $derived(stripShape(centeringState.current, gameStrip && heightState.current));
 	const band = $derived(shape.kind === 'band');
+	// While the player types in the game where the visible part of the page is cramped, as on a phone
+	// turned sideways with its keyboard open, how far down the page that part starts, or null. There,
+	// the strip steps aside at once, and the game shows from that part's top, so that what the player
+	// types in, what it answers and what sends it fit in what the keyboard leaves. Centered, nothing
+	// moves.
+	let typing = $state<number | null>(null);
+	const typingAside = $derived(typing !== null && gameShown && atTable && !centered);
 	// The plaza that drew frames the tables for it, as the page resizes, which can move the game, and
 	// as the game needs the height or lets it go.
 	$effect(() => {
@@ -536,7 +543,8 @@
 		centered,
 		band,
 		moment: grown,
-		stowed: plazaHidden || tooSlow,
+		stowed: plazaHidden || tooSlow || typingAside,
+		typing: typingAside,
 	}}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
@@ -724,7 +732,9 @@
 		band,
 		full: !shown || plazaHidden,
 		moment: grown,
+		typing: typingAside,
 	}}
+	style:--visible-top={typingAside ? `${typing}px` : undefined}
 	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -740,6 +750,7 @@
 			tooSlow={tooSlowAtTable}
 			muted={volume.current === 'off'}
 			{soundOpen}
+			bind:typing
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
@@ -960,6 +971,12 @@
 			right var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
+	}
+
+	/* Out of the way of the player typing at once, as the keyboard opens, and back on the views' move
+	   as it closes. */
+	.plaza.typing {
+		transition: none;
 	}
 
 	.plaza:not([data-plaza='drawn']) {
@@ -1299,6 +1316,17 @@
 	/* Beside the band, the game's screen's buttons take its sides, from the screen's top. */
 	.table.open.band {
 		padding-top: 0;
+	}
+
+	/* While the player types where the visible part is cramped, from that part's top, at once, and
+	   back on the views' move as the keyboard closes. */
+	.table.open.typing {
+		padding-top: var(--visible-top);
+		transition:
+			transform var(--move),
+			visibility 0s,
+			z-index 0s var(--move-time),
+			background-color 0s var(--move-time);
 	}
 
 	/* On a wide screen, over the plaza, after it in the page: as the page widens across the rule, at
