@@ -116,17 +116,21 @@
 		min-width: 0;
 	}
 
+	/* The row wraps rather than squeeze the points: the controls that don't fit go to a second line. */
 	.tools {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 4px;
+		gap: 0 4px;
 		margin-top: 4px;
 		min-height: 40px;
 	}
 
+	/* The points keep their whole width; only a row narrower than the chip itself clips them. */
 	.score {
 		display: flex;
-		flex: 1;
+		flex: 1 0 auto;
+		max-width: 100%;
 		min-width: 0;
 	}
 </style>
