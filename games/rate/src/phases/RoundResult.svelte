@@ -4,7 +4,9 @@
 	// their points, sliding from where they stood before the round to where they stand now while the
 	// points count up, with what the round gave each where it gave something. Everyone who plays says
 	// they're ready for the next round; the server moves on once all those here are, or when the
-	// phase ends. A round with no valid buts has no highlights. Every number is the view's.
+	// phase ends. A round with no valid buts has no highlights. Every number is the view's. While the
+	// round's moment plays over the screen, the ranking keeps its place empty, and it and the
+	// highlights' pops come as it gives the screen back.
 	import {
 		GameButton,
 		rankedOf,
@@ -27,11 +29,14 @@
 		view,
 		screen,
 		play,
+		board = true,
 		sending,
 	}: {
 		view: RatePhaseViews['round_result'];
 		screen: Screen;
 		play: Play;
+		/** Whether the ranking shows: not while the round's moment plays over the screen. */
+		board?: boolean;
 		/** Ready is on its way. */
 		sending: boolean;
 	} = $props();
@@ -57,7 +62,7 @@
 							title={play.t('result.clear')}
 							line={quote}
 							detail={play.t('result.clearDetail', { target: but.target, points: but.writer })}
-							trigger="{view.round}:{kind}:{but.id}"
+							trigger="{view.round}:{kind}:{but.id}:{board}"
 						/>
 					{:else}
 						<Highlight
@@ -67,25 +72,28 @@
 							detail={but.average === null
 								? null
 								: play.t('result.missedDetail', { target: but.target, average: but.average })}
-							trigger="{view.round}:{kind}:{but.id}"
+							trigger="{view.round}:{kind}:{but.id}:{board}"
 						/>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 	{/if}
-	<div class="ranked">
-		<RankedList {ids} {before} after={view.scores} rowHeight={ROW_HEIGHT}>
-			{#snippet row(id, points)}
-				{@const gained = result.points[id] ?? 0}
-				<ScoreRow
-					seat={play.seatOf(id)}
-					name={play.labelOf(id, { away: false })}
-					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
-					points={play.points(points)}
-				/>
-			{/snippet}
-		</RankedList>
+	<!-- Its place kept while it waits, so that Ready doesn't move under the player's finger. -->
+	<div class="ranked" style:min-height="{ids.length * ROW_HEIGHT}px">
+		{#if board}
+			<RankedList {ids} {before} after={view.scores} rowHeight={ROW_HEIGHT}>
+				{#snippet row(id, points)}
+					{@const gained = result.points[id] ?? 0}
+					<ScoreRow
+						seat={play.seatOf(id)}
+						name={play.labelOf(id, { away: false })}
+						gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
+						points={play.points(points)}
+					/>
+				{/snippet}
+			</RankedList>
+		{/if}
 	</div>
 	{#if !screen.watching}
 		<div class="ready">
