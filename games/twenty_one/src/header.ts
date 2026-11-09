@@ -1,14 +1,22 @@
 // What 21's header says over each phase, as the production client's: the hand's number while it's
-// played and settled, and on the game's end its own title; the timer, counting the hand down to its
-// own clock while it's played and the result and the podium to the phase's deadline, urgent in its
-// last seconds in every phase. And what the phase comes in again on, and while the game needs the
-// screen's height.
+// played and settled, and on the game's end its own title, unless the game plays as a round of a
+// match; the timer, counting the hand down to its own clock while it's played and the result and
+// the podium to the phase's deadline, urgent in its last seconds in every phase. And what the phase
+// comes in again on, and while the game needs the screen's height.
 import { TICK_UNDER_SECONDS, type GameTranslate } from '@partydita/game-kit';
 import type { TwentyOneGame } from '@partydita/protocol';
 import type { en } from './texts/en';
 
-/** The phase's title. */
-export function titleOf(t: GameTranslate<typeof en>, { phase, view }: TwentyOneGame): string {
+/**
+ * The phase's title, or none as a round of a match (`asRound`), whose banner says which round, as the
+ * production client's.
+ */
+export function titleOf(
+	t: GameTranslate<typeof en>,
+	{ phase, view }: TwentyOneGame,
+	asRound = false,
+): string | null {
+	if (asRound) return null;
 	return phase === 'game_over'
 		? t('phase.game_over')
 		: t('handOf', { n: view.hand, total: view.totalHands });
