@@ -1,9 +1,10 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { BODY_RADIUS, NAME_HEIGHT } from '../avatars/body';
+import { LIFT } from '../avatars/crowd';
 import { applyShot, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
-import { besideView, seatsFromLeft, spaceBeside, STRIP_ASPECT } from './strip';
+import { bandView, besideView, seatsFromLeft, spaceBeside, STRIP_ASPECT } from './strip';
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
 function onScreen(shot: Shot, aspect: number, point: Point): { x: number; y: number } {
@@ -181,4 +182,113 @@ describe('besideView', () => {
 		const view = besideView(table, () => 0.3);
 		expect(view(1280 / 720)).toEqual(view(1920 / 1080));
 	});
+});
+
+// Bands the client shrinks the strip to on phones, in CSS pixels: as wide as the screen less a side
+// for the screen's buttons on each, and as tall as two of them, on phones in portrait and turned
+// sideways; and bands of other shapes, a whole screen's width or shorter, which the view frames all
+// the same, though the names over them may run out of their top.
+const BANDS = [
+	[240, 100],
+	[270, 100],
+	[292, 100],
+	[724, 100],
+	[592, 100],
+	[390, 72],
+	[360, 64],
+	[844, 64],
+] as const;
+
+/** The band's view of `table` on a band `width` by `height`. */
+function band(table: Table, width: number, height: number) {
+	const aspect = width / height;
+	return { shot: bandView(table)(aspect), aspect };
+}
+
+describe('bandView', () => {
+	it.each(TABLES)(
+		'frames everyone seated at $id, their arms out, across the band, and their faces and names in it',
+		(table) => {
+			const across = acrossOf(table);
+			for (const [width, height] of BANDS) {
+				const { shot, aspect } = band(table, width, height);
+				const at = `${width}×${height}`;
+				for (const seat of table.seats) {
+					// Their shoulders, and the foot of the name over them as their turn raises them,
+					// with room over it for the name's text, about 20 px.
+					const shoulders = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.4, z: seat.z });
+					const name = onScreen(shot, aspect, {
+						x: seat.x,
+						y: seat.height + LIFT + NAME_HEIGHT,
+						z: seat.z,
+					});
+					expect(shoulders.y, at).toBeGreaterThanOrEqual(-1 - 1e-9);
+					expect(name.y, at).toBeLessThanOrEqual(height < 100 ? 1 : 1 - (2 * 20) / height);
+					for (const side of [-1, 1]) {
+						const reach = BODY_RADIUS + 0.4;
+						const edge = onScreen(shot, aspect, {
+							x: seat.x + across.x * side * reach,
+							y: seat.height + 0.6,
+							z: seat.z + across.z * side * reach,
+						});
+						expect(Math.abs(edge.x), at).toBeLessThan(1);
+					}
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)('shows those at $id as big as the band lets them', (table) => {
+		const across = acrossOf(table);
+		for (const [width, height] of BANDS) {
+			const { shot, aspect } = band(table, width, height);
+			// How far toward the band's edges what it keeps in reaches, the furthest: one of them
+			// touches an edge, or the camera could come closer.
+			const reach = Math.max(
+				...table.seats.flatMap((seat) => [
+					Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.4, z: seat.z }).y),
+					Math.abs(onScreen(shot, aspect, { x: seat.x, y: seat.height + 2.16, z: seat.z }).y),
+					...[-1, 1].map((side) =>
+						Math.abs(
+							onScreen(shot, aspect, {
+								x: seat.x + across.x * side * 0.8,
+								y: shot.target.y,
+								z: seat.z + across.z * side * 0.8,
+							}).x,
+						),
+					),
+				]),
+			);
+			expect(reach, `${width}×${height}`).toBeGreaterThan(0.97);
+		}
+	});
+
+	it.each(TABLES)('lists the seats of $id in the order the band shows them', (table) => {
+		for (const [width, height] of BANDS) {
+			const { shot, aspect } = band(table, width, height);
+			const shown = seatsFromLeft(table).map((place) => {
+				const seat = table.seats[place];
+				if (!seat) throw new Error(`no seat ${place}`);
+				return onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x;
+			});
+			expect(shown, `${width}×${height}`).toEqual([...shown].sort((a, b) => a - b));
+		}
+	});
+
+	it.each(TABLES)(
+		'looks at $id from the side and as high as its strip does, bending it no more',
+		(table) => {
+			for (const [width, height] of BANDS) {
+				const { shot, aspect } = band(table, width, height);
+				expect(shot.az).toBe(table.strip.az);
+				expect(shot.el).toBe(table.strip.el);
+				expect(shot.fov).toBeLessThanOrEqual(30);
+				// As wide an angle across as the strip's own shot, or narrower.
+				const wide = (fov: number, a: number) => Math.tan((fov * Math.PI) / 360) * a;
+				expect(wide(shot.fov, aspect)).toBeLessThanOrEqual(
+					wide(table.strip.fov, STRIP_ASPECT) + 1e-9,
+				);
+			}
+		},
+	);
 });

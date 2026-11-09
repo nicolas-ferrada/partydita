@@ -7,7 +7,7 @@
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
-import { besideView, spaceBeside, stripView, type StripShape } from './camera/strip';
+import { bandView, besideView, spaceBeside, stripView, type StripShape } from './camera/strip';
 import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
@@ -37,10 +37,10 @@ export interface TableVisit {
 	 */
 	closeUp(view: View | null, aspect: number): void;
 	/**
-	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen or
-	 * beside a game's column centered over it: at a table, the camera moves from one strip's view to
-	 * the other's, unless it's in close, and comes back to the new one. A new column for the same
-	 * shape frames the table in the space it leaves, with no move. Wide until it's told.
+	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen, a slim
+	 * band there, or beside a game's column centered over it: at a table, the camera moves from one
+	 * strip's view to the other's, unless it's in close, and comes back to the new one. A new column
+	 * for the same shape frames the table in the space it leaves, with no move. Wide until it's told.
 	 */
 	setShape(shape: StripShape): void;
 }
@@ -66,6 +66,7 @@ export function createTableVisit(
 	// One view per table and shape, so that the director knows a view it's already at.
 	const strips: Record<StripShape['kind'], Map<TableId, View>> = {
 		wide: new Map(tables.map((table) => [table.id, stripView(table)])),
+		band: new Map(tables.map((table) => [table.id, bandView(table)])),
 		beside: new Map(tables.map((table) => [table.id, besideView(table, space)])),
 	};
 	/** Whether someone else holds `seat`, or one who keeps it, when `keeping` only counts those. */
