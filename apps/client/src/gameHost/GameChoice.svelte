@@ -173,13 +173,14 @@
 		opacity: 0.85;
 	}
 
-	/* As everyone else reads the choice: the games, as the host's buttons would show them. */
+	/* As everyone else reads the choice: the games, on a faint card rather than a button's pill,
+	   since they have nothing to press. */
 	.game {
 		display: block;
-		padding: 12px 16px;
-		border: 2px solid rgb(127 127 127 / 40%);
-		border-radius: 16px;
-		font-size: 1.25rem;
+		padding: 10px 16px;
+		border-radius: 12px;
+		background: rgb(127 127 127 / 15%);
+		font-size: 1.125rem;
 		font-weight: 600;
 	}
 
