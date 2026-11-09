@@ -8,8 +8,8 @@
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
 	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
-	// turn where its place is short. A refusal shakes as it says why. Its sounds play as the room's
-	// news comes.
+	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
+	// turn it is and reacts as the word goes. Its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		createAsks,
@@ -35,6 +35,7 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { tilesOf } from './board';
+	import { cueStrip } from './cues';
 	import { nextAsk, NOT_ASKING } from './heightAsk';
 	import { layoutOf } from './layout';
 	import Keys from './parts/Keys.svelte';
@@ -62,6 +63,9 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 	const order = $derived(turnOrderOf(game));
+
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
 
 	// As the room's news comes, and the turn's last seconds a few times a second.
 	const sounds = hiddenWordSounds(given.sound, given.clock);
