@@ -16,6 +16,7 @@ describe('GAMES', () => {
 		expect(listedGames(GAMES).map(({ id }) => id)).toEqual([
 			'impostor',
 			'tutti_frutti',
+			'rate',
 			'dilemma',
 			'hidden_word',
 		]);
