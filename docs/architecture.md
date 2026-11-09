@@ -1419,6 +1419,6 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
   | 1920×1080: capped at 60 fps, 1× | 60, 0.45–0.59 (main: 60, 0.52) | 60, 0.53 (main: 60, 0.48–0.49) | 60, 0.52–0.57 (main: 60, 0.47–0.48) | 60, 0.49–0.54 (main: 60, 0.42–0.47) |
 
   Both held their cap and their tier at every load, and the main thread's time a frame stayed within about 0.1 ms of main's but in one run beside the game at 1440×900, 1.06 ms against a frame of 16.7 ms. The screen refreshed at 60 Hz.
-- **The entry** went from 105.16 to 105.70 KB brotli, the seats' places it loads for the 2D plaza reading the horseshoe's layout, and the plaza from 204.38 to 204.99.
+- **The entry** went from 106.51 to 106.77 KB brotli, the seats' places it loads for the 2D plaza reading the horseshoe's layout, and the plaza from 204.57 to 204.82, on the main this was merged with.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** by hand on the test build, and a real room of twelve; the reference devices, a PC without a dedicated GPU among them; Discord on any device; Safari; a real game asking for the band.
