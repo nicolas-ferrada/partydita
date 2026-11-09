@@ -35,6 +35,7 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
+	import { halfFocus } from './halfFocus';
 	import { duelShows, enterOf, headerOf, wideOf } from './header';
 	import { categoryIconOf } from './icons';
 	import { layoutOf } from './layout';
@@ -96,6 +97,10 @@
 	const duel = $derived(duelShows(game));
 	$effect(() => (duel ? given.claimHeight() : undefined));
 
+	// The half that last had the focus, through the reveal, which the next dilemma's in its place
+	// takes.
+	const halves = halfFocus();
+
 	// The player's total, as the server counts it: one who watches has none.
 	const total = $derived(
 		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
@@ -153,6 +158,7 @@
 	out:fade={{ duration: exit() }}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
+	onfocusin={(event) => halves.moved(event.target)}
 >
 	<Frame
 		{kit}
@@ -218,7 +224,15 @@
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'choose'}
-			<Choose view={game.view} {play} watching={screen.watching} {layout} />
+			<Choose
+				view={game.view}
+				{play}
+				{screen}
+				{layout}
+				said={asked.current.note}
+				heard={room.current.private}
+				focus={halves}
+			/>
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {play} {layout} />
 		{/if}
