@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The match's banner, one row over every phase but the podium, as the production client's: the
-	// Zapping's mark in yellow, the round, after the round's game while one plays, cut short where the
-	// row is narrow, and ×2 in a round that counts double; then the player's match points, which open
-	// everyone's; between rounds, the phase's timer, which never turns urgent, since nobody is waited
-	// on; the rules' "?", the host's skip, and the host's "End game". Where the row is too narrow for
-	// them all, the round's words are cut first, then the controls that don't fit go to a second line,
-	// never squeezing the points.
+	// Zapping's mark in yellow, the round, after the round's game while one plays, and ×2 in a round
+	// that counts double; then the player's match points, which open everyone's; between rounds, the
+	// phase's timer, which never turns urgent, since nobody is waited on; the rules' "?", the host's
+	// skip, and the host's "End game". Where the row is too narrow for them all, the controls that
+	// don't fit go to a second line, never squeezing the points; in a round, the round's words, its
+	// game's name and the round, are cut short before they do.
 	import {
 		EndGameButton,
 		Icon,
@@ -64,7 +64,7 @@
 </script>
 
 <div class="banner">
-	<div class="round">
+	<div class={{ round: true, whole: banner.timer }}>
 		<span class="mark"><Icon icon={SHUFFLE_ICONS.shuffle} size={18} /></span>
 		<h2 class="label">{label}</h2>
 		{#if banner.double}
@@ -100,13 +100,24 @@
 		min-height: 40px;
 	}
 
-	/* The round takes what the controls leave, down to a few words, which an ellipsis cuts. */
+	/* The round takes what the controls leave, down to a few words, which an ellipsis cuts: in a round,
+	   its game's name and the round. Between rounds, the round alone is never cut, and the controls
+	   wrap first. */
 	.round {
 		display: flex;
 		flex: 1 1 0;
 		align-items: center;
 		gap: 6px;
 		min-width: 7.5rem;
+	}
+
+	.round.whole {
+		flex: 1 0 auto;
+		min-width: 0;
+	}
+
+	.whole .label {
+		overflow: visible;
 	}
 
 	.mark {
