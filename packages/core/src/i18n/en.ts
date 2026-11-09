@@ -247,9 +247,15 @@ export const en = {
 	// While a game runs: which one, and, to a player who only watches it, that the game lets them in.
 	'room.gameOn': 'Now playing: {game}',
 	'room.youWatch': 'You’re watching. You’ll join when the game lets you in.',
-	// Back in the lobby, the last game: which one, and who had the most points, as the server counted
-	// them, or that the host ended it, which keeps no points, or that nobody scored.
+	// Back in the lobby, the last game: which one, and who won, one or several, as its podium named
+	// them, or that nobody did, or that the host ended it, which keeps no points. From a result kept
+	// from before the server named winners, who had the most points, as it counted them, or that
+	// nobody scored.
 	'room.lastGame': 'Last game: {game}',
+	'room.lastWonOne': '{names} won.',
+	'room.lastWonMany': '{names} won.',
+	'room.lastAnd': 'and',
+	'room.lastNobody': 'Nobody won.',
 	'room.lastTop': 'Most points ({points}): {names}',
 	'room.lastYou': '{name} (you)',
 	'room.lastEnded': 'The host ended it, so no points were kept.',
