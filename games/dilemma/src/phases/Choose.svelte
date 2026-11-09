@@ -5,8 +5,10 @@
 	// height.
 	import { Panel } from '@partydita/game-kit';
 	import type { DilemmaPhaseViews } from '@partydita/protocol';
+	import { halfLabel } from '../duel';
 	import type { DuelLayout } from '../layout';
 	import Duel from '../parts/Duel.svelte';
+	import Option from '../parts/Option.svelte';
 	import Question from '../parts/Question.svelte';
 	import type { Play } from '../play';
 
@@ -37,7 +39,19 @@
 			</div>
 		{/if}
 	{/if}
-	<Duel options={view.dilemma.options} sideBySide={layout.sideBySide} />
+	<Duel sideBySide={layout.sideBySide} or={play.t('or')}>
+		{#snippet half(side, compact)}
+			<Option
+				{side}
+				text={view.dilemma.options[side]}
+				look="open"
+				{compact}
+				sideBySide={layout.sideBySide}
+				label={halfLabel(play.kit, side, view.dilemma.options[side])}
+				yours={play.t('choose.yourPick')}
+			/>
+		{/snippet}
+	</Duel>
 </div>
 
 <style>
