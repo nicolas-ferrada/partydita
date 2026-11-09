@@ -24,7 +24,7 @@
 		IconButton,
 		ICONS,
 		lessMotion,
-		nameOf,
+		namesOf,
 		Pop,
 		RulesDialog,
 		ScoreChip,
@@ -34,7 +34,7 @@
 		standingsIn,
 		type GameContext,
 	} from '@partydita/game-kit';
-	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
+	import { endGame } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
@@ -89,15 +89,7 @@
 			return screen.you;
 		},
 		seatOf: (id) => screen.seats.get(id),
-		nameOf: (id) =>
-			id === AUDIENCE_SEAT
-				? kit('scoreboard.audience')
-				: (screen.seats.get(id)?.name ?? kit('scoreboard.gone')),
-		labelOf: (id) =>
-			nameOf(kit, play.nameOf(id), {
-				you: id === screen.you,
-				away: screen.seats.get(id)?.away === true,
-			}),
+		...namesOf(kit, () => screen),
 		send(kind, action) {
 			if (screen.live) void asks.send(kind, action, screen.step);
 		},

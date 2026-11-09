@@ -5,6 +5,7 @@ import type {
 	GameSeat,
 	GameTranslate,
 	KitTranslate,
+	Names,
 	ServerClock,
 	Sounds,
 } from '@partydita/game-kit';
@@ -12,7 +13,7 @@ import type { Action } from '@partydita/protocol';
 import type { AskKind } from './asks';
 import type { en } from './texts/en';
 
-export interface Play {
+export interface Play extends Names {
 	readonly t: GameTranslate<typeof en>;
 	/** game-kit's texts, for its pieces, such as the header. */
 	readonly kit: KitTranslate;
@@ -22,10 +23,6 @@ export interface Play {
 	readonly you: string;
 	/** The seat of one who plays, by id, or undefined for one who left or the audience's seat. */
 	seatOf(id: string): GameSeat | undefined;
-	/** Who `id` is, by name: one who left and the audience's seat included. */
-	nameOf(id: string): string;
-	/** Who `id` is, as a list of players says it: "(you)" for the player, and that one is away. */
-	labelOf(id: string): string;
 	/**
 	 * Asks the room for one of the game's actions, on the step on screen. Nothing goes while the
 	 * room opens again.

@@ -8,6 +8,7 @@ import type {
 	GameSeat,
 	GameTranslate,
 	KitTranslate,
+	Names,
 	PointsFormat,
 	ServerClock,
 	Timers,
@@ -17,7 +18,7 @@ import type { Snippet } from 'svelte';
 import type { AskKind } from './asks';
 import type { en } from './texts/en';
 
-export interface Play {
+export interface Play extends Names {
 	readonly t: GameTranslate<typeof en>;
 	/** game-kit's texts, for its pieces, such as the header. */
 	readonly kit: KitTranslate;
@@ -28,10 +29,6 @@ export interface Play {
 	readonly you: string;
 	/** The seat of one who plays, by id, or undefined for one who left or the audience's seat. */
 	seatOf(id: string): GameSeat | undefined;
-	/** Who `id` is, by name: one who left and the audience's seat included. */
-	nameOf(id: string): string;
-	/** Who `id` is, as a list of players says it: "(you)" for the player, and that one is away. */
-	labelOf(id: string): string;
 	/** Points as the production client words them: "12 pts". */
 	readonly points: PointsFormat;
 	/**
