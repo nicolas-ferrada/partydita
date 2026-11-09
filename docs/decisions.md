@@ -440,6 +440,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** the Zapping plays as the production client's: a match of short rounds of the other games, each picked by the wheel and played with that game's own screen under the match's banner, then the standings, and the match's podium; its lobby, its texts, its banner and its flow. Where it differs, or where the new client had to say how:
   - **It stays a game,** in `games/shuffle`, which imports no other (`AGENTS.md`, rule 6). The app gives it, through its context alone, the other games by name and a way to play a round of one inside its own screen (`RoundsContext`), as the production client handed its Zapping the list of games. Only the game the registry marks as playing rounds of the others gets it.
   - **Its names** are the production client's: "Shuffle" in English and "Zapping" in Spanish. Its tile at the table's choice is the founder's concept's wheel, on lilac, the wide banner over the rest, with "A bit of every game".
+  - **The spin** keeps the production client's flips, timed from the server's spin, and draws its card's wheel over them, the founder's concept's, where the production client showed the names alone: a slice for each game that can come up, turning a slice a flip, so that the slice under the pointer is the name shown and the server's pick lands under it.
+    - Its pops and its landing play only where this screen sees it turn. A screen that comes in after the landing shows the pick in place, without the beat the production client gave it there.
+    - With less motion, the wheel and the names stand on the pick from the start and nothing pops; the landing and its reveal still come at its moment, as the production client's.
+    - The names' panel keeps the height of the longest, where the production client's grew and shrank as they flipped, and the spin centers in its place, as the production client's.
   - **The height on a phone:** the Zapping asks for the screen's height from the first spin to its podium, as one ask, so that the strip stays its band through the whole match, rather than shrink in every round whose game asks and grow back for the few seconds between rounds, and twelve players' standings fit under it.
   - **"End game":** in a round, it stays in the round game's own header, where the host ends the whole match, as the room's end does; between rounds, it's in the banner. The production client had it in the room's bar, which the new client doesn't have.
   - **The strip:** joy for the round's first places at the standings, and for the match's winners at the podium; nothing at the spin, and no end-of-round moment of the Zapping's own, since the round's game may have just played its own and the standings show everything at once.
@@ -458,6 +462,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A chip that does nothing,** as the production client's last ones: nothing says why.
   - **All the games always sent as none:** the wheel could land on a game this version doesn't have.
   - **The skip with the step, sent again once on `stale_action`:** the second try carries whatever step the screen has by then, which defeats the step's guard.
+  - **The card's wheel of six slices turning on its own in the spin:** it would land on a color that says nothing of the pick, and turn out of step with the names.
 
 ## Open
 
