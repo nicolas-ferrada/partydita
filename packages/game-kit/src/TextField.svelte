@@ -44,8 +44,8 @@
 		hint?: string;
 		/** A line under it that helps. */
 		helper?: string;
-		/** What's wrong with what it holds, in the helper's place. */
-		error?: string;
+		/** What's wrong with what it holds, in the helper's place, or undefined while nothing is. */
+		error?: string | undefined;
 		/** An icon before it. */
 		lead?: IconShape;
 		/** A mark after it, as one that says it's fine. */

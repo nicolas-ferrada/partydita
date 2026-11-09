@@ -1,0 +1,296 @@
+// Fake snapshots of every phase, as the server sends their views, for the game's tests: never
+// imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
+// watches. Round 2 of 3 plays the letter M; before round 1, the players write their categories and
+// one of them is drawn.
+import {
+	FORGETFUL,
+	type GameContext,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+	type KitTranslate,
+} from '@partydita/game-kit';
+import { AUDIENCE_SEAT, type TuttiFruttiPhase } from '@partydita/protocol';
+import type { en } from './texts/en';
+
+export const ANA = 'p-ana';
+export const BETO = 'p-beto';
+export const CARO = 'p-caro';
+export const DANI = 'p-dani';
+export const ZOE = 'p-zoe';
+
+/** When the writing of round 2 opens and closes, on the server's clock. */
+export const INPUT_OPENS_AT = 1_000_000;
+export const WRITE_ENDS_AT = 1_060_000;
+
+const CATEGORIES = [
+	{ id: 'animal', name: 'Animal' },
+	{ id: 'color', name: 'Color' },
+	{ id: 'country', name: 'Country' },
+	{ id: 'famous', name: 'Famous person', hint: 'real or fictional' },
+	{ id: 'player_2', name: 'A Simpsons character' },
+];
+
+/** Before round 1: the same shape in every phase, each filling its own parts. */
+const before = {
+	round: 0,
+	totalRounds: 3,
+	players: [ANA, BETO, CARO, DANI],
+	scores: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0 },
+	unique: {},
+	letter: '',
+	categories: [],
+	candidates: null,
+	drawn: null,
+	articles: ['the', 'a', 'an'],
+	inputOpensAt: 0,
+	writeEndsAt: 0,
+	bastaBy: null,
+	closingAt: null,
+	closedBy: null,
+	review: null,
+	reviewIndex: 0,
+	ready: [],
+	result: null,
+	winners: [],
+	tiebreak: 'none',
+	endReason: null,
+	options: { bastaMode: 'full', bonus: true, responsibleBasta: true },
+	audience: false,
+};
+
+/** Round 2 as it opens. */
+const writing = {
+	...before,
+	round: 2,
+	scores: { [ANA]: 25, [BETO]: 30, [CARO]: 10, [DANI]: 15 },
+	unique: { [ANA]: 1, [BETO]: 2 },
+	letter: 'M',
+	categories: CATEGORIES,
+	inputOpensAt: INPUT_OPENS_AT,
+	writeEndsAt: WRITE_ENDS_AT,
+};
+
+const group = (id: number, text: string, authors: readonly string[], extra: object = {}) => ({
+	id,
+	text,
+	authors,
+	flag: null,
+	objectors: [],
+	valid: null,
+	points: null,
+	...extra,
+});
+
+const review = [
+	{
+		id: 'animal',
+		name: 'Animal',
+		groups: [
+			group(0, 'Monkey', [ANA, BETO], { valid: true, points: 5 }),
+			group(1, 'Mouse', [CARO], { valid: true, points: 10 }),
+		],
+		wrongLetter: [{ playerId: DANI, text: 'Dog' }],
+		blocked: [],
+		empty: [],
+		answered: 3,
+		votable: true,
+		resolved: true,
+	},
+	{
+		id: 'color',
+		name: 'Color',
+		groups: [
+			group(0, 'Magenta', [BETO], { objectors: [CARO] }),
+			group(1, 'the Maroon', [ANA], { flag: 'article' }),
+		],
+		wrongLetter: [],
+		blocked: [],
+		empty: [CARO, DANI],
+		answered: 2,
+		votable: true,
+		resolved: false,
+	},
+];
+
+const result = {
+	round: 2,
+	letter: 'M',
+	closedBy: 'basta',
+	bastaBy: BETO,
+	byCategory: { [ANA]: { animal: 5 }, [BETO]: { animal: 5, color: 20 }, [CARO]: { animal: 10 } },
+	points: { [ANA]: 5, [BETO]: 25, [CARO]: 10, [DANI]: 0 },
+	bastaPenalty: null,
+	highlights: [{ playerId: BETO, categoryId: 'color', text: 'Magenta', points: 20 }],
+};
+
+const resolved = review.map((category) => ({ ...category, resolved: true }));
+
+/** Each phase's public view, as the server sends it. */
+export const VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
+	category_write: { ...before, ready: [ANA] },
+	category_draw: {
+		...before,
+		candidates: [
+			{ id: 'player_1', name: 'Things in a fridge' },
+			{ id: 'player_2', name: 'A Simpsons character' },
+		],
+		drawn: 'player_2',
+	},
+	writing,
+	closing: {
+		...writing,
+		bastaBy: BETO,
+		closingAt: WRITE_ENDS_AT - 30_000,
+		closedBy: 'basta',
+	},
+	review: {
+		...writing,
+		bastaBy: BETO,
+		closedBy: 'basta',
+		review,
+		reviewIndex: 1,
+		ready: [ANA],
+	},
+	round_result: {
+		...writing,
+		bastaBy: BETO,
+		closedBy: 'basta',
+		scores: { [ANA]: 30, [BETO]: 55, [CARO]: 20, [DANI]: 15 },
+		review: resolved,
+		reviewIndex: 1,
+		result,
+	},
+	game_over: {
+		...writing,
+		round: 3,
+		letter: 'P',
+		scores: { [ANA]: 40, [BETO]: 70, [CARO]: 35, [DANI]: 15, [AUDIENCE_SEAT]: 20 },
+		categories: CATEGORIES.map((category) =>
+			category.id === 'player_2' ? { ...category, by: CARO } : category,
+		),
+		result: { ...result, round: 3, letter: 'P', points: { [BETO]: 15 } },
+		winners: [BETO],
+		endReason: 'completed',
+	},
+};
+
+/** The player's private view, by what it holds. */
+export const PRIVATE = {
+	category: (category: string | null = 'Things in a fridge') => ({
+		round: 0,
+		role: 'player',
+		category,
+	}),
+	answers: (round = 2, answers: Readonly<Record<string, string>> = { animal: 'Moose' }) => ({
+		round,
+		role: 'player',
+		answers,
+	}),
+	spectator: (round = 2) => ({ round, role: 'spectator' }),
+};
+
+const seat = (id: string, name: string): GameSeat => ({
+	id,
+	name,
+	avatar: null,
+	bot: false,
+	away: false,
+});
+
+export const SEATS: readonly GameSeat[] = [
+	seat(ANA, 'Ana'),
+	seat(BETO, 'Beto'),
+	seat(CARO, 'Caro'),
+	seat(DANI, 'Dani'),
+];
+
+/** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
+export function snapshotOf(
+	phase: string,
+	{
+		view = VIEWS[phase as TuttiFruttiPhase] ?? {},
+		own = null,
+		you = BETO,
+		host = ANA,
+		watching = false,
+		live = true,
+		step = 7,
+		deadline = 60_000,
+		started = false,
+	}: {
+		view?: unknown;
+		own?: unknown;
+		you?: string;
+		host?: string | null;
+		watching?: boolean;
+		live?: boolean;
+		step?: number;
+		deadline?: number | null;
+		started?: boolean;
+	} = {},
+): GameSnapshot {
+	return {
+		phase,
+		deadline,
+		step,
+		view,
+		private: own,
+		seats: SEATS,
+		you,
+		host,
+		watching,
+		live,
+		started,
+	};
+}
+
+/** The game's texts in a language, as the app fills them in. */
+export function translatorOf(
+	texts: Readonly<Record<keyof typeof en, string>>,
+): GameTranslate<typeof en> {
+	return ((key: keyof typeof en, params?: Readonly<Record<string, string | number>>) =>
+		texts[key].replace(/\{(\w+)\}/g, (whole, name: string) =>
+			String(params?.[name] ?? whole),
+		)) as GameTranslate<typeof en>;
+}
+
+/**
+ * game-kit's texts as the tests read them: the key, then its values. The words are the app's, which
+ * a game never imports.
+ */
+export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
+	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
+
+/** A context with the room fixed at `room`, whose actions are recorded and answered by `answer`. */
+export function contextOf(
+	room: GameSnapshot,
+	t: GameTranslate<typeof en>,
+	answer: GameContext['act'] = () => new Promise(() => {}),
+): GameContext<typeof en> {
+	const fixed = <Value>(value: Value) => ({
+		subscribe(run: (value: Value) => void) {
+			run(value);
+			return () => {};
+		},
+		state: value,
+	});
+	return {
+		room: fixed(room),
+		act: answer,
+		clock: { now: () => INPUT_OPENS_AT + 20_000 },
+		t,
+		kit,
+		strip: {
+			...fixed({ shown: false, atTable: [] }),
+			point() {},
+			turn() {},
+			react() {},
+			moment: () => Promise.resolve(),
+		},
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		sound: { load() {}, play() {} },
+		memory: FORGETFUL,
+	};
+}
