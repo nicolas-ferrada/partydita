@@ -8,7 +8,8 @@
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
-	// is thanked once the room takes it, and its reasons close as the next question comes.
+	// is thanked once the room takes it, and its reasons close as the next question comes. Its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -44,6 +45,7 @@
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { createReports, openOn, type Reporting } from './report';
 	import { screenOf } from './screen';
+	import { quizSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -61,6 +63,16 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 
+	// As the room's news comes, and answering's last seconds a few times a second, while the question
+	// still waits on the player's pick, as the question tells.
+	const sounds = quizSounds(given.sound, given.clock);
+	let answering = false;
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen, answering), 250);
+		return () => window.clearInterval(timer);
+	});
+
 	const play: Play = {
 		t,
 		kit,
@@ -71,7 +83,9 @@
 		seatOf: (id) => screen.seats.get(id),
 		...namesOf(kit, () => screen),
 		send(kind, action) {
-			if (screen.live) void asks.send(kind, action, screen.step, askOptionsOf(kind));
+			if (!screen.live) return;
+			sounds.asked(kind);
+			void asks.send(kind, action, screen.step, askOptionsOf(kind));
 		},
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
@@ -233,6 +247,7 @@
 				said={asked.current.note}
 				heard={room.current.private}
 				sending={waiting('answer')}
+				onwaiting={(waits) => (answering = waits)}
 			/>
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {screen} {play} {reporting} />
