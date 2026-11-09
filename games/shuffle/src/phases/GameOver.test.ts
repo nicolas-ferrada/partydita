@@ -231,7 +231,7 @@ describe('the match’s podium', () => {
 	it('lists every round played by its game, “a game” for one this version doesn’t have, in each language', () => {
 		const history = [
 			...VIEWS.game_over.history.slice(0, 2),
-			{ ...VIEWS.game_over.history[2], game: 'doubt' },
+			{ ...VIEWS.game_over.history[2], game: 'a_newer_game' },
 		];
 		for (const language of ['en', 'es'] as const) {
 			const texts = LANGUAGES[language];
