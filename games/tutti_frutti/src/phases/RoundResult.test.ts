@@ -1,7 +1,7 @@
 // The round's result drawn to HTML, in English and Spanish, as the production client lays it out:
 // how the writing closed, the STOP! penalty, the answers nobody else gave, everyone ranked from where
-// they stood before the round with what it gave each, the player's own round and Ready. Every
-// number on it is the view's.
+// they stood before the round with what it gave each, the player's own round and Ready, and the
+// ranking's place kept empty while the round's moment plays. Every number on it is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -13,6 +13,7 @@ import {
 	contextOf,
 	DANI,
 	kit,
+	playOf,
 	SEATS,
 	snapshotOf,
 	translatorOf,
@@ -25,6 +26,8 @@ import type { RoundAnswer } from '../result';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 import YourRound from '../parts/YourRound.svelte';
+import { screenOf } from '../screen';
+import RoundResult from './RoundResult.svelte';
 
 const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 const t = LANGUAGES.en;
@@ -223,5 +226,25 @@ describe('the player’s own round', () => {
 			[...html.matchAll(/<s class="text[^"]*">([^<]*)<\/s>/g)].map(([, text]) => text),
 		).toEqual(['Red', t('result.blocked')]);
 		expect(html).toMatch(/<span class="category written[^"]*">A Simpsons character<\/span>/);
+	});
+});
+
+describe('while the round’s moment plays', () => {
+	/** Beto's round's result drawn alone, its ranking shown or held back for the moment. */
+	const drawHeld = (board: boolean): string => {
+		const screen = screenOf(at());
+		if (screen.game?.phase !== 'round_result') throw new Error('no round result');
+		return render(RoundResult, {
+			props: { view: screen.game.view, screen, play: playOf(t), board, sending: false },
+		}).body.replace(/<!--.*?-->/g, '');
+	};
+
+	it('keeps the ranking’s place empty, so that nothing under it moves as it comes', () => {
+		const held = drawHeld(false);
+		expect(placesOf(held)).toEqual([]);
+		expect(held).toContain('style="min-height: 136px;"');
+		expect(held).toContain('Beto called STOP!');
+		expect(held).toContain(t('result.yours'));
+		expect(placesOf(drawHeld(true))).toHaveLength(4);
 	});
 });

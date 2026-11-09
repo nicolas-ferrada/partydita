@@ -81,6 +81,7 @@ export const es: GameTranslation<typeof en> = {
 
 	'result.basta': '{name} cantó ¡Basta!',
 	'result.time': 'Se acabó el tiempo',
+	'result.won': '¡{name} ganó la ronda!',
 	'result.penalty': 'A {name} le anularon la mitad o más: 0 puntos en esta ronda',
 	'result.highlight': 'Solo {name} respondió {category}: {text}',
 	'result.yours': 'Tu ronda',
