@@ -6,15 +6,24 @@ import { firstInDirection, nearestInDirection, type Direction, type Rect } from 
 export const CONTROLS =
 	'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
 
-/** The controls a d-pad can reach: those the keyboard's Tab reaches that are laid out on the page. */
+/**
+ * The controls a d-pad can reach: those the keyboard's Tab reaches that take up some of the page.
+ */
 export function reachableControls(document: Document): HTMLElement[] {
 	return Array.from(document.querySelectorAll<HTMLElement>(CONTROLS)).filter(
 		(element) =>
 			element.tabIndex >= 0 &&
 			!element.matches(':disabled') &&
 			element.closest('[inert]') === null &&
-			element.getClientRects().length > 0,
+			hasArea(element.getBoundingClientRect()),
 	);
+}
+
+// One that isn't displayed, as in a screen kept on the page but hidden, has an empty box at the
+// page's top left corner, which a press from the screen's edge would reach first. One laid out with
+// an empty box shows nothing to press either.
+function hasArea(box: Rect): boolean {
+	return box.right > box.left && box.bottom > box.top;
 }
 
 /**

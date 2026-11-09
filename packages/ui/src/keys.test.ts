@@ -9,7 +9,7 @@ function fakePage() {
 		tabIndex: 0,
 		matches: () => false,
 		closest: () => null,
-		getClientRects: () => [{}],
+		getBoundingClientRect: () => ({ left: 0, top: 0, right: 100, bottom: 40 }),
 	};
 	const document = {
 		body,
