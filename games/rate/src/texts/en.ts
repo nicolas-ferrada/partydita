@@ -1,0 +1,39 @@
+// Rate's English texts, the production client's own. Their keys are every key the game has, and a
+// {name} in a text is a parameter. Nothing here copies a server's limit: a rule the API documents
+// comes in as a parameter, and a refusal says what it didn't take.
+export const en = {
+	// The header over every phase: the phase's title, the round and the points.
+	'phase.writing': 'Write your but',
+	'phase.rating': 'How would you rate it?',
+	'phase.reveal': 'The number',
+	'phase.round_result': 'Round results',
+	'phase.game_over': 'Game over',
+	round: 'Round {round}/{total}',
+	points: '{count} pts',
+	// The game in a line, as it starts and in its lobby, and its rules in three, behind the "?".
+	startLine: 'A secret number, one but: make the table guess it!',
+	description:
+		'Someone is a perfect 10, but… You get a secret number: write the but that brings them down to it, and guess everyone else’s.',
+	rule1: 'A character comes up who’s “a perfect 10, but…”, and you get a secret number.',
+	rule2: 'Write the “but” that brings them down to your number.',
+	rule3: 'Guess their numbers: you score when right and when they get yours; most points wins.',
+	// A phase this version of the app can't draw, as a newer server's.
+	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
+	// One who has no seat this round.
+	watching: 'You’re watching: you play from the next round.',
+
+	// Why the room didn't take one of the game's actions, by the game's own codes: game-kit says
+	// those every game says alike.
+	'refused.badBut': 'Write {min} to {max} characters, no links.',
+	'refused.noNumbers': 'No numbers: they have to guess it from the but.',
+	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
+	'refused.noIdeasLeft': 'No ideas left this round.',
+	'refused.ownBut': 'It’s your but: you can’t guess it.',
+
+	// The lobby: the advanced options, which the pace sets too.
+	'lobby.pickGame': 'Pick a game',
+	'option.rounds': 'Rounds',
+	'option.writeSec': 'Time to write',
+	'option.rateSec': 'Time to guess',
+	'option.seconds': '{seconds} s',
+} as const;
