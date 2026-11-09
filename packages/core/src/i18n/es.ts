@@ -261,6 +261,11 @@ export const es: Messages = {
 	'table.locked': 'Bloqueado',
 	'table.soon': 'Muy pronto',
 	'table.picked': 'Elegido',
+	'table.nightSoon': 'Se abre en {count} partidas más',
+	'table.nightSoonOne': 'Se abre en 1 partida más',
+	'table.nightPlayed': '{count} partidas jugadas',
+	'table.nightPlayedOne': '1 partida jugada',
+	'table.nightHost': '{name} puede abrir los premios',
 
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',

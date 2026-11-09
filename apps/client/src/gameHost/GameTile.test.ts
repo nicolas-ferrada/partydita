@@ -1,7 +1,8 @@
 // A game's tile at the table's choice, drawn to HTML from a fake game's registry line: its scene,
 // its name and line, the room's pick and a locked game as they read on screen and to a screen
 // reader, the host's to press and everyone else's to read, a mode as a wide banner, in English and
-// Spanish. The choice's code names no game: whatever the registry lists draws the same way.
+// Spanish. The choice's code names no game: whatever the registry lists draws the same way, and
+// how a game starts and whether the room locks it are its registry line's to say.
 /// <reference types="node" />
 import { GAME_IDS } from '@partydita/protocol';
 import { translator, type Locale } from '@partydita/core';
@@ -24,7 +25,7 @@ const SCENE =
 const game = (mode = false): ListedGame => ({
 	id: 'tutti_frutti',
 	entry: {
-		name: { en: 'Fruit salad', es: 'Ensalada de frutas' },
+		name: { en: 'Fruit salad', es: '[es] Fruit salad' },
 		card: { ...fakeCard('Pick a fruit, fast'), color: 'orange', scene: SCENE },
 		load: () => new Promise(() => {}),
 		available: true,
@@ -100,20 +101,36 @@ describe('a game’s tile', () => {
 		expect(draw({ onpick: pick })).toContain('preserveAspectRatio="xMidYMid slice"');
 	});
 
-	it('speaks the language on screen', () => {
-		expect(heard(draw({ onpick: pick, picked: true }, 'es'))).toBe(
-			'Ensalada de frutas [es] Pick a fruit, fast Elegido',
+	it('says what it’s given in place of its card’s line, as how many games the night played', () => {
+		const html = draw({ onpick: pick, line: '5 games played' });
+		expect(heard(html)).toBe('Fruit salad 5 games played');
+		expect(html).not.toContain('Pick a fruit, fast');
+		expect(heard(draw({ line: 'Luna can open it' }))).toBe('Fruit salad Luna can open it');
+		expect(heard(draw({ onpick: pick, line: '5 games played', locked: 'Opens soon' }))).toBe(
+			'Fruit salad Opens soon Locked',
 		);
-		expect(heard(draw({ onpick: pick, locked: 'Muy pronto' }, 'es'))).toBe(
-			'Ensalada de frutas Muy pronto Bloqueado',
+	});
+
+	it('speaks the language on screen, its labels the Spanish locale’s own', () => {
+		const en = translator('en');
+		const es = translator('es');
+		// Each label reads otherwise in Spanish, so that a tile that says one in English fails here.
+		for (const key of ['table.picked', 'table.locked', 'table.soon'] as const) {
+			expect(es(key), key).not.toBe(en(key));
+		}
+		expect(heard(draw({ onpick: pick, picked: true }, 'es'))).toBe(
+			`[es] Fruit salad [es] Pick a fruit, fast ${es('table.picked')}`,
+		);
+		expect(heard(draw({ onpick: pick, locked: es('table.soon') }, 'es'))).toBe(
+			`[es] Fruit salad ${es('table.soon')} ${es('table.locked')}`,
 		);
 	});
 });
 
 describe('the table’s choice', () => {
-	it('names no game in its code: each game’s tile is its registry line and its own card', () => {
+	it('names no game in its code: a tile, how its game starts and whether the room locks it are the game’s registry line and card', () => {
 		const dir = new URL('.', import.meta.url);
-		for (const file of ['GameChoice.svelte', 'GameTile.svelte']) {
+		for (const file of ['GameChoice.svelte', 'GameTile.svelte', 'choice.ts']) {
 			const source = readFileSync(new URL(file, dir), 'utf8');
 			for (const id of GAME_IDS)
 				expect(source, `${file}: ${id}`).not.toMatch(new RegExp(`['"\`]${id}['"\`]`));
