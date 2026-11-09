@@ -8,6 +8,7 @@
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
+	import { COLUMN_WIDTH } from './column';
 	import Enter from './Enter.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
@@ -50,7 +51,7 @@
 			{#if !live}
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
-			<div class="column">
+			<div class="column" style:max-width="{COLUMN_WIDTH}px">
 				<header class="head">{@render header()}</header>
 				<div class="body">
 					{#key enter}
@@ -104,7 +105,6 @@
 		flex: 1;
 		flex-direction: column;
 		width: 100%;
-		max-width: 560px;
 		min-height: 0;
 		margin: 0 auto;
 	}

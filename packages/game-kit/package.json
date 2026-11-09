@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./column": "./src/column.ts",
 		"./lobbyRequests": "./src/lobbyRequests.ts",
 		"./memory": "./src/memory.ts",
 		"./standings": "./src/standings.ts"

@@ -123,9 +123,10 @@ export interface Plaza {
 	sitAt(table: TableId, seat?: number): void;
 	/**
 	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen, or
-	 * tall, along a side. At a table, the camera moves from one to the other on the same blend as
-	 * every move, unless it's in close for the end-of-round moment, which then comes back to the new
-	 * one. Wide until it's told.
+	 * beside a game's column centered over the host, in the space to the column's left, taken as a
+	 * share of the host's width on every frame, as the host resizes. At a table, the camera moves
+	 * from one to the other on the same blend as every move, unless it's in close for the
+	 * end-of-round moment, which then comes back to the new one. Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;
 	/** The places of `table`'s seats, as its strip shows them from left to right, in either shape. */
@@ -352,8 +353,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const plazaView: View = (aspect) => (plazaShot ??= follow.update(0, player, aspect, cover()));
 		const director = createDirector(plazaView);
 		// The members, created below, are asked only once the player sits somewhere.
-		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView, (avatar) =>
-			members.givesUpSeat(avatar),
+		const visit = createTableVisit(
+			avatars.crowd,
+			director,
+			TABLES,
+			plazaView,
+			() => width,
+			(avatar) => members.givesUpSeat(avatar),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();

@@ -2,8 +2,9 @@
 	// The first screen: the app's name, where it runs, the language switch and the build's commit,
 	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, or along the right side of a wide screen, or hides, and the table's panel takes the
-	// rest. Where the 3D plaza can't draw, is
+	// the top, and the table's panel takes the rest; or on a wide screen, the table's panel goes
+	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
+	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
 	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
@@ -29,11 +30,12 @@
 	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
 	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
 	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
-	// asks for grows the strip over its screen and back, or shows as a card. While the server
+	// asks for grows the plaza over its screen and back, or shows as a card. While the server
 	// is in maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the
 	// characters' portraits render, in 3D where the 3D plaza drew on the graphics card, and flat
 	// elsewhere.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
+	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -41,6 +43,7 @@
 	import AccountScreen from './AccountScreen.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
+	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
 	import { hasEntry, showsEntry } from './entry';
@@ -80,7 +83,6 @@
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import SoundMenu from './sound/SoundMenu.svelte';
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
-	import type { StripSide } from './stripSide';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import TermsNotice from './TermsNotice.svelte';
@@ -97,7 +99,7 @@
 		plazaLoader,
 		readout,
 		views,
-		stripSide,
+		centering,
 		graphics,
 		menu,
 		volume,
@@ -130,8 +132,11 @@
 		readout: boolean;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
-		/** Whether the strip goes along the screen's side at a table, or along its top. */
-		stripSide: StripSide;
+		/**
+		 * Whether a table's panel goes centered over the plaza, the table framed to its left, or under
+		 * the strip along the top of the screen.
+		 */
+		centering: Centered;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
 		/** Whether the graphics menu is open. */
@@ -181,7 +186,7 @@
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
 		launchLobby: LobbyLauncher;
-		/** The game running in the room, mounted beside the strip while it's one this app has. */
+		/** The game running in the room, mounted at its table while it's one this app has. */
 		host: GameHost;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
 		portraits: PagePortraits;
@@ -192,6 +197,9 @@
 	// How long the views take to move, which the styles below read, from its one source, which the
 	// end-of-round moment counts on too.
 	document.body.style.setProperty('--move-time', `${MOVE_MS}ms`);
+	// How wide a game's column is, from game-kit's frame, which a table's panel takes where it goes
+	// centered over the plaza.
+	document.body.style.setProperty('--column', `${COLUMN_WIDTH}px`);
 
 	const DEVICES = {
 		desktop: 'device.desktop',
@@ -306,8 +314,8 @@
 	const view = $derived(viewState.current.view);
 	const near = $derived(viewState.current.near);
 	const atTable = $derived(view.kind === 'table');
-	const sideState = $derived(fromStore(stripSide));
-	const side = $derived(sideState.current);
+	const centeringState = $derived(fromStore(centering));
+	const centered = $derived(centeringState.current);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
 	// Dismissed in this session: the device may not remember it.
@@ -359,7 +367,7 @@
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
 	// The end-of-round moment that plays over the game's screen, which only plays while the player
-	// looks at it: the strip grows to the whole screen for it, unless it's a card.
+	// looks at it: the plaza grows over the whole screen for it, unless it's a card.
 	const momentState = $derived(fromStore(host.moment));
 	const moment = $derived(momentState.current);
 	const grown = $derived(atTable && moment?.grow === true);
@@ -386,8 +394,8 @@
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		// Before the views, so that a table they take it to is framed for the strip it rests in.
-		const stopShaping = stripSide.subscribe((onSide) =>
-			created.setStripShape(onSide ? 'tall' : 'wide'),
+		const stopShaping = centering.subscribe((on) =>
+			created.setStripShape(on ? { kind: 'beside', column: COLUMN_WIDTH } : { kind: 'wide' }),
 		);
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
@@ -496,7 +504,7 @@
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
-	class={{ plaza: true, strip: atTable, side, moment: grown, stowed: plazaHidden || tooSlow }}
+	class={{ plaza: true, strip: atTable, centered, moment: grown, stowed: plazaHidden || tooSlow }}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
@@ -700,11 +708,11 @@
 	</div>
 {/if}
 
-<!-- Under the strip, or beside it, or the whole screen when there's no strip to show. Out of reach
-     while the end-of-round moment covers it, so that A and Enter skip the moment rather than press a
-     control under it. -->
+<!-- Under the strip, or centered in the plaza beside the table, or the whole screen when there's no
+     strip to show. Out of reach while the end-of-round moment covers it, so that A and Enter skip
+     the moment rather than press a control under it. -->
 <div
-	class={{ table: true, open: atTable, side, full: !shown || plazaHidden }}
+	class={{ table: true, open: atTable, centered, full: !shown || plazaHidden }}
 	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -826,12 +834,24 @@
 		   viewport units because the panel's padding reads it too, and a padding's percentage is of
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
-		/* The strip's width where it goes on the side (stripSide.ts): the same share of every
-		   screen's width, so that the game keeps the larger part. */
-		--side: 40vw;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
-		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script. */
+		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script,
+		   as is --column, a game's column's width. */
 		--move: var(--move-time) cubic-bezier(0.3, 0, 0.15, 1);
+		/* Where a table's panel goes centered over the plaza (centered.ts), the plaza leaves a gap as
+		   wide as it in its middle, from top to bottom, and with no width it's whole. The two have the
+		   same points, so that the gap opens and closes on the views' move. */
+		--gap-shut: polygon(0 0, 50% 0, 50% 100%, 50% 100%, 50% 0, 100% 0, 100% 100%, 0 100%);
+		--gap-open: polygon(
+			0 0,
+			calc(50% - var(--column) / 2) 0,
+			calc(50% - var(--column) / 2) 100%,
+			calc(50% + var(--column) / 2) 100%,
+			calc(50% + var(--column) / 2) 0,
+			100% 0,
+			100% 100%,
+			0 100%
+		);
 	}
 
 	@supports (height: 1dvh) {
@@ -841,9 +861,10 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, and hidden it moves out of sight past the screen's edge
-	   it's on, its canvas kept. While its WebGL context is lost, the canvas is clear, and the plaza's
-	   ink shows through it rather than a blank page. */
+	   to the strip, over the table's panel, or on a wide screen opens a gap in its middle for the
+	   panel to show through, and hidden it moves out of sight past the screen's top, its canvas kept.
+	   While its WebGL context is lost, the canvas is clear, and the plaza's ink shows through it
+	   rather than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
@@ -853,41 +874,46 @@
 		height: 100%;
 		background: rgb(29 20 64);
 		transition:
-			width var(--move),
 			height var(--move),
+			clip-path var(--move),
 			transform var(--move),
 			visibility 0s;
+	}
+
+	/* Shut, as it is at a table on any screen and on a wide one everywhere, so that the gap opens
+	   from it and closes into it however the page turns, rather than show or hide the panel at once.
+	   With no gap to open, the plaza view on a narrow screen isn't cut at all. */
+	.plaza.centered,
+	.plaza.strip {
+		clip-path: var(--gap-shut);
 	}
 
 	.plaza.strip {
 		height: var(--strip);
 	}
 
-	/* On the side, the right one: the game, which the player reads, keeps the side where reading
-	   starts, and "Hide plaza", at its top right, sits beside the strip it hides. */
-	.plaza.strip.side {
-		width: var(--side);
+	/* On a wide screen, the plaza keeps the whole screen, and the table's panel shows through the gap
+	   in its middle, with the plaza on both sides of it. */
+	.plaza.strip.centered {
 		height: 100%;
+		clip-path: var(--gap-open);
 	}
 
-	/* The end-of-round moment: the strip grows to the whole screen over the game, and shrinks back. */
+	/* The end-of-round moment: the strip grows to the whole screen over the game, or the gap closes
+	   over it, and back. */
 	.plaza.strip.moment {
-		width: 100%;
 		height: 100%;
+		clip-path: var(--gap-shut);
 	}
 
 	.plaza.stowed {
 		transform: translateY(-100%);
 		visibility: hidden;
 		transition:
-			width var(--move),
 			height var(--move),
+			clip-path var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
-	}
-
-	.plaza.stowed.side {
-		transform: translateX(100%);
 	}
 
 	.plaza:not([data-plaza='drawn']) {
@@ -1188,12 +1214,9 @@
 			visibility 0s var(--move-time);
 	}
 
-	/* Beside the strip on the side, it comes in from the left as the strip shrinks to the right,
-	   its content left of the strip. */
-	.table.side {
+	/* On a wide screen, behind the plaza but for the gap in its middle, where its content shows. */
+	.table.centered {
 		padding-top: 0;
-		padding-right: var(--side);
-		transform: translateX(-100%);
 	}
 
 	.table.open {
@@ -1207,15 +1230,23 @@
 
 	.table.open.full {
 		padding-top: 0;
-		padding-right: 0;
 	}
 
 	/* What the strip leaves, which scrolls where its content is longer, its scrollbar clear of the
-	   strip. */
+	   strip. On a wide screen, the gap in the plaza: a game's column, centered, which the game's own
+	   background takes. With no plaza to show, the whole width, where the game centers its column on
+	   its background as it does on any screen. */
 	.region {
 		box-sizing: border-box;
+		max-width: 100%;
 		height: 100%;
+		margin: 0 auto;
 		overflow: auto;
+		transition: max-width var(--move);
+	}
+
+	.table.centered:not(.full) .region {
+		max-width: var(--column);
 	}
 
 	.readout {

@@ -61,7 +61,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 ## 2026-11-06 · How the games look from the plaza [D]
 
 - **Decision:**
-  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a computer, replaced on 2026-11-08: the strip goes on the side.)
+  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a wide screen, replaced on 2026-11-08: the game is centered over the plaza.)
   - **The strip informs instead of decorating:**
     - each avatar points at whoever they voted for;
     - it marks who is speaking on the call;
