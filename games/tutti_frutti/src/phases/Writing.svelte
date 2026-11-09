@@ -1,15 +1,209 @@
 <script lang="ts">
-	// The round's writing, and as someone calls STOP!, its close: for now, only one who watches is
-	// told they'll play from the next round, as the production client's panel says it.
-	import { Panel } from '@partydita/game-kit';
+	// The round's writing, and as someone calls STOP!, its close, as the production client's. The
+	// round's letter shows alone until typing opens; then the player's sheet, a field for each of the
+	// round's categories in their order, each marked as the letter check tells it, and STOP!'s bar at
+	// the frame's foot, with how many are filled. What the player writes goes to the server as the
+	// sheet says (`sheet.ts`). As the writing closes, or its time runs out, the fields lock and let
+	// go of the focus, and a banner says who called STOP!, or the time, and how the last save went.
+	//
+	// While the player writes, the screen needs its height, and with the phone's keyboard open, the
+	// field and STOP!'s bar stay in what it leaves, as the game's root follows it. Enter goes to the
+	// next empty field, Ctrl or Cmd with Enter calls STOP!, and Tab reaches it after the fields. With
+	// a field focused, Back (Escape, a controller's B) leaves the field first. One who watches is told
+	// they'll play from the next round.
+	import { Panel, serverNow } from '@partydita/game-kit';
+	import {
+		tuttiFruttiCallBasta,
+		tuttiFruttiSaveAnswers,
+		type TuttiFruttiPhaseViews,
+	} from '@partydita/protocol';
+	import { untrack, type Snippet } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import { bastaOf, filledOf, nextEmpty } from '../fields';
+	import Answer from '../parts/Answer.svelte';
+	import BastaBar from '../parts/BastaBar.svelte';
+	import Closing from '../parts/Closing.svelte';
+	import LetterIntro from '../parts/LetterIntro.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
+	import { createSheet } from '../sheet';
 
-	let { screen, play }: { screen: Screen; play: Play } = $props();
+	let {
+		view,
+		closing,
+		screen,
+		play,
+		sending,
+		note,
+	}: {
+		view: TuttiFruttiPhaseViews['writing'] | TuttiFruttiPhaseViews['closing'];
+		/** Someone called STOP!: the writing is closing. */
+		closing: boolean;
+		screen: Screen;
+		play: Play;
+		/** The player's STOP! is on its way. */
+		sending: boolean;
+		/** What the room said of the player's last ask. */
+		note: Snippet;
+	} = $props();
+
+	const sheet = untrack(() =>
+		createSheet({
+			save: (round, answers) => play.act(tuttiFruttiSaveAnswers(round, answers)),
+			basta: (round, answers) =>
+				play.send('basta', tuttiFruttiCallBasta(round, answers), { atStep: false }),
+			clock: play.clock,
+			timers: play.timers,
+		}),
+	);
+	const written = fromStore(sheet);
+	$effect(() => () => sheet.stop());
+
+	const ids = $derived(view.categories.map(({ id }) => id));
+
+	$effect(() => {
+		if (screen.watching) return;
+		sheet.see({
+			round: view.round,
+			categories: ids,
+			open: !closing,
+			writeEndsAt: view.writeEndsAt,
+			live: screen.live,
+			saved: screen.answers,
+		});
+	});
+
+	// Until the sheet sees the round, what the server has of it.
+	const mine = $derived(written.current.round === view.round ? written.current : null);
+	const texts = $derived(mine?.texts ?? screen.answers ?? {});
+	const locked = $derived(closing || mine?.locked === true);
+
+	const now = serverNow({ now: () => play.clock.now() });
+	const intro = $derived(!locked && now.now !== null && now.now < view.inputOpensAt);
+
+	const filled = $derived(
+		filledOf(
+			ids.map((id) => texts[id] ?? ''),
+			view.letter,
+			view.articles,
+		),
+	);
+	const say = $derived(bastaOf(view.options.bastaMode, filled, ids.length));
+	const ready = $derived(say.kind === 'ready' && screen.live && !sending);
+
+	const writes = $derived(!screen.watching);
+	const bar = $derived(writes && !intro && !locked);
+
+	// The fields, by category id, while they're on the page.
+	const inputs: Record<string, HTMLInputElement | undefined> = $state({});
+	let list: HTMLElement | undefined = $state();
+
+	const basta = (): void => {
+		if (ready) sheet.basta();
+	};
+
+	const onenter = (id: string, event: KeyboardEvent): void => {
+		if (event.ctrlKey || event.metaKey) return basta();
+		const next = nextEmpty(ids, texts, id);
+		if (next === null) inputs[id]?.blur();
+		else inputs[next]?.focus();
+	};
+
+	// Back while a field has the focus leaves the field, and only the next Back the table.
+	let releaseBack: (() => void) | undefined;
+	const leaveField = (): void => {
+		const focused = list?.ownerDocument.activeElement;
+		if (focused instanceof HTMLElement && list?.contains(focused)) focused.blur();
+	};
+	const onfocusin = (): void => {
+		releaseBack ??= play.claimBack(leaveField);
+	};
+	const onfocusout = (event: FocusEvent): void => {
+		sheet.leave();
+		if (event.relatedTarget instanceof Node && list?.contains(event.relatedTarget)) return;
+		releaseBack?.();
+		releaseBack = undefined;
+	};
+	$effect(() => () => releaseBack?.());
+
+	// The banner over the locked sheet comes into sight wherever the sheet was scrolled to.
+	const show = (node: HTMLElement): void => node.scrollIntoView({ block: 'nearest' });
+
+	// The fields let go of the focus as they lock, so that the phone's keyboard closes.
+	$effect(() => {
+		if (locked) untrack(leaveField);
+	});
+
+	// Where a mouse and a keyboard are at hand, the first empty field is ready to type in as typing
+	// opens. A phone's keyboard opens only on a tap of the player's own.
+	$effect(() => {
+		if (!bar || !list) return;
+		untrack(() => {
+			const first = ids.find((id) => (texts[id] ?? '') === '') ?? ids[0];
+			const field = first === undefined ? undefined : inputs[first];
+			if (field?.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches) field.focus();
+		});
+	});
+
+	// The screen needs its height while the player writes, until the sheet locks.
+	$effect(() => {
+		if (!writes || locked) return undefined;
+		return play.claimHeight();
+	});
+
+	$effect(() => (bar ? play.pinFoot(foot) : undefined));
 </script>
 
-{#if screen.watching}
+{#snippet foot()}
+	<BastaBar
+		{filled}
+		total={ids.length}
+		{say}
+		disabled={!screen.live || sending}
+		{play}
+		onbasta={basta}
+		{note}
+	/>
+{/snippet}
+
+{#if !writes}
 	<Panel><p class="watching">{play.t('watching')}</p></Panel>
+	{@render note()}
+{:else if intro}
+	<LetterIntro letter={view.letter} intro={play.t('writing.letterIs')} />
+{:else}
+	{#if locked}
+		<div class="closing" {@attach show}>
+			<Closing
+				round={view.round}
+				by={view.bastaBy === null ? null : play.nameOf(view.bastaBy)}
+				delivery={mine?.delivery ?? 'sending'}
+				{play}
+				onretry={() => sheet.retry()}
+			/>
+		</div>
+	{/if}
+	<ol class="sheet" bind:this={list} {onfocusin} {onfocusout}>
+		{#each view.categories as category, at (category.id)}
+			<li>
+				<Answer
+					{category}
+					text={texts[category.id] ?? ''}
+					letter={view.letter}
+					articles={view.articles}
+					{locked}
+					last={at === view.categories.length - 1}
+					{play}
+					oninput={(text) => sheet.type(category.id, text)}
+					onenter={(event) => onenter(category.id, event)}
+					bind:input={inputs[category.id]}
+				/>
+			</li>
+		{/each}
+	</ol>
+	{#if !bar}
+		{@render note()}
+	{/if}
 {/if}
 
 <style>
@@ -17,5 +211,23 @@
 		margin: 0;
 		font-weight: 700;
 		text-align: center;
+	}
+
+	.closing {
+		padding-bottom: 8px;
+	}
+
+	.sheet {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		margin: 0;
+		padding: 4px 0 0;
+		list-style: none;
+	}
+
+	/* A field taken into view keeps its line under it in view too. */
+	.sheet :global(input) {
+		scroll-margin-bottom: 28px;
 	}
 </style>

@@ -25,6 +25,24 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you’ll play from the next round',
 
+	// The writing: the round's letter as it opens, each category's field, and STOP!'s bar.
+	'writing.letterIs': 'The letter is',
+	'writing.hint': '{letter}…',
+	'writing.wrong': 'Doesn’t start with {letter}',
+	'writing.article': 'Only the article starts with {letter}: it goes to a vote',
+	'writing.filled': '{filled}/{total}',
+	'writing.basta': 'STOP!',
+	'writing.leftOne': '1 to go',
+	'writing.leftMany': '{count} to go',
+	'writing.off': 'No STOP: the clock ends the round',
+	// As the writing closes: who called STOP!, or the time, and how the last save went.
+	'closing.bastaBy': 'STOP! Called by {name}',
+	'closing.timeUp': 'Time’s up!',
+	'closing.sending': 'Sending your answers…',
+	'closing.sent': 'Answers sent',
+	'closing.late': 'Your last changes didn’t make it in time',
+	'closing.unsure': 'Your answers may not have gone through',
+
 	// Why the room didn't take one of the game's actions, by its code.
 	'refused.notInGame': 'You don’t have a seat in this game.',
 	'refused.watching': 'You’re watching this round.',
@@ -32,6 +50,11 @@ export const en = {
 	'refused.noGame': 'The game is over.',
 	'refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'refused.unexpected': 'Something went wrong.',
+	'refused.bastaIncomplete': 'Some categories are still missing or don’t start with the letter.',
+	'refused.bastaOff': 'Nobody can call STOP! in this game.',
+	'refused.tooEarly': 'Wait for the letter first.',
+	'refused.tooLate': 'Too late: that time is over.',
+	'refused.answerTooLong': 'One of your answers is too long.',
 
 	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.
 	'lobby.gamer': 'Gamer categories',

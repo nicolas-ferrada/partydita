@@ -11,6 +11,11 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	not_host: 'refused.notHost',
 	no_game: 'refused.noGame',
 	rate_limited: 'refused.rateLimited',
+	basta_incomplete: 'refused.bastaIncomplete',
+	basta_disabled: 'refused.bastaOff',
+	too_early: 'refused.tooEarly',
+	too_late: 'refused.tooLate',
+	answer_too_long: 'refused.answerTooLong',
 };
 
 /** The text of a refusal's code. Any code but these, as one this app doesn't know, is unexpected. */

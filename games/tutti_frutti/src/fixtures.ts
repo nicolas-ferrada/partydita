@@ -11,6 +11,7 @@ import {
 	type KitTranslate,
 } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type TuttiFruttiPhase } from '@partydita/protocol';
+import type { Play } from './play';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -292,5 +293,25 @@ export function contextOf(
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
 		memory: FORGETFUL,
+	};
+}
+
+/** What the screen hands its parts, for a part drawn alone: nothing it asks goes anywhere. */
+export function playOf(t: GameTranslate<typeof en>): Play {
+	return {
+		t,
+		kit,
+		clock: { now: () => INPUT_OPENS_AT + 20_000 },
+		timers: { setTimeout: () => 0, clearTimeout() {} },
+		you: BETO,
+		seatOf: (id) => SEATS.find((seat) => seat.id === id),
+		nameOf: (id) => SEATS.find((seat) => seat.id === id)?.name ?? id,
+		labelOf: (id) => id,
+		points: (count) => t('points', { count }),
+		send() {},
+		act: () => new Promise(() => {}),
+		claimBack: () => () => {},
+		claimHeight: () => () => {},
+		pinFoot: () => () => {},
 	};
 }

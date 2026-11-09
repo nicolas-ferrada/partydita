@@ -4,12 +4,14 @@
 	// phase the room is in, drawn from its public view and the player's own private one alone, coming
 	// in as it changes. The host ends the game from the header, asked first. While the room opens
 	// again, a banner says so and nothing goes out. A game that started while the player was in the
-	// room shows its line over its first phase.
+	// room shows its line over its first phase. While a field has the focus, the phone's keyboard is
+	// followed, so that a bar at the frame's foot, as STOP!'s, sits above it.
 	import {
 		ActionNote,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
+		followKeyboard,
 		Frame,
 		Header,
 		IconButton,
@@ -21,9 +23,10 @@
 		standingsOf,
 		TICK_UNDER_SECONDS,
 		type GameContext,
+		type Timers,
 	} from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, endGame } from '@partydita/protocol';
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
@@ -54,10 +57,19 @@
 	const game = $derived(screen.game);
 	const heading = $derived(game && headerOf(game, screen.deadline));
 
+	const timers: Timers = {
+		setTimeout: (run, ms) => window.setTimeout(run, ms),
+		clearTimeout: (id) => window.clearTimeout(id),
+	};
+
+	// A bar a phase puts at the frame's foot, as STOP!'s.
+	let foot = $state.raw<Snippet>();
+
 	const play: Play = {
 		t,
 		kit,
 		clock: given.clock,
+		timers,
 		get you() {
 			return screen.you;
 		},
@@ -72,10 +84,18 @@
 				away: screen.seats.get(id)?.away === true,
 			}),
 		points: (count) => t('points', { count }),
-		send(kind, action) {
-			if (screen.live) void asks.send(kind, action, screen.step);
+		send(kind, action, options) {
+			if (screen.live) void asks.send(kind, action, screen.step, options);
 		},
+		act: (action) => given.act(action),
 		claimBack: (onBack) => given.claimBack(onBack),
+		claimHeight: () => given.claimHeight(),
+		pinFoot(bar) {
+			foot = bar;
+			return () => {
+				if (foot === bar) foot = undefined;
+			};
+		},
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
@@ -122,13 +142,28 @@
 	{/if}
 {/snippet}
 
-<div class="tutti-frutti" out:fade={{ duration: exit() }}>
+{#snippet note()}
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(text) => t(text)}
+		onretry={asks.retry}
+	/>
+{/snippet}
+
+<div
+	class="tutti-frutti"
+	out:fade={{ duration: exit() }}
+	{@attach (node) => followKeyboard(node, { focused: true })}
+>
 	<Frame
 		{kit}
 		live={screen.live}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		{...foot ? { foot } : {}}
 	>
 		{#snippet header()}
 			<Header
@@ -203,7 +238,14 @@
 		{:else if game.phase === 'category_draw'}
 			<CategoryDraw />
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
-			<Writing {screen} {play} />
+			<Writing
+				view={game.view}
+				closing={game.phase === 'closing'}
+				{screen}
+				{play}
+				sending={waiting('basta')}
+				{note}
+			/>
 		{:else if game.phase === 'review'}
 			<Review />
 		{:else if game.phase === 'round_result'}
@@ -211,13 +253,10 @@
 		{:else}
 			<GameOver />
 		{/if}
-		<ActionNote
-			{kit}
-			note={asked.current.note}
-			step={screen.step}
-			say={(text) => t(text)}
-			onretry={asks.retry}
-		/>
+		<!-- The writing says it where its bar is. -->
+		{#if game?.phase !== 'writing' && game?.phase !== 'closing'}
+			{@render note()}
+		{/if}
 	</Frame>
 </div>
 
