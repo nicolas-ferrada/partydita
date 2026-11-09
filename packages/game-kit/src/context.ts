@@ -58,6 +58,12 @@ export interface GameSnapshot {
 	 */
 	readonly started: boolean;
 	/**
+	 * The game plays as one round of a match, as the Zapping's, whose banner over it says which round
+	 * it is and holds the match's points: the game shows neither its own count of rounds nor its
+	 * points. False, or left out, for a game played on its own.
+	 */
+	readonly asRound?: boolean;
+	/**
 	 * Whether the room is live. While it opens again, the snapshot is the room as it last was, and
 	 * an action fails as offline. Coming back, a game sends again what the server may have lost
 	 * with the socket.
