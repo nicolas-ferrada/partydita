@@ -146,6 +146,14 @@ export interface StripCues {
  */
 export interface GameStrip extends Readable<StripState>, StripCues {}
 
+/**
+ * What takes Back from the game (`GameContext.claimBack`): a layer of its own over its screen, as a
+ * question or a sheet, which covers what's under it, or one of its fields while it has the focus,
+ * which Back leaves, and which covers nothing, so that what's around the game, as the banner of the
+ * game that plays it as a round, stays in reach while the player types. A layer when left out.
+ */
+export type BackClaim = 'layer' | 'field';
+
 export interface GameContext<English extends GameTexts = GameTexts> {
 	/** The room as the game draws it, now and on every change. */
 	readonly room: Readable<GameSnapshot>;
@@ -166,9 +174,10 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * Lets a layer of the game's own, such as a question over its screen, take Back (Escape, a
 	 * controller's B) while it shows: Back calls `onBack`, the last layer's that claimed it, rather
 	 * than take the player back to the plaza. Returns the function that gives it up, which the layer
-	 * calls as it closes. The app's own menus over the game still take Back first.
+	 * calls as it closes. The app's own menus over the game still take Back first. A field the focus
+	 * is in claims it as a field (`leaveOnBack`), which takes Back alike but covers nothing.
 	 */
-	claimBack(onBack: () => void): () => void;
+	claimBack(onBack: () => void, claim?: BackClaim): () => void;
 	/**
 	 * Says the game needs the screen's height for now, as while its keys or a field the phone's
 	 * keyboard opens over take most of it: what the app gives it for it is the app's, and the game

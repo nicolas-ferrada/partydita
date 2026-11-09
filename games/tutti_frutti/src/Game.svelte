@@ -112,7 +112,7 @@
 			void asks.send(kind, action, screen.step, options);
 		},
 		act: (action) => given.act(action),
-		claimBack: (onBack) => given.claimBack(onBack),
+		claimBack: (onBack, claim) => given.claimBack(onBack, claim),
 		claimHeight: () => given.claimHeight(),
 		pinFoot(bar) {
 			foot = bar;
