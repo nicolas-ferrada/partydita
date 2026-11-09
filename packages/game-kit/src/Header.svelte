@@ -6,6 +6,7 @@
 	// as the round's letter.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
+	import { floatGainsBeside } from './gainFloat';
 	import { TICK_UNDER_SECONDS } from './sound';
 	import type { KitTranslate } from './texts';
 	import Timer from './Timer.svelte';
@@ -46,6 +47,9 @@
 		/** At its end: the rules' "?". */
 		help?: Snippet;
 	} = $props();
+
+	// The title keeps the room over the points' row: what the chip gains floats beside it.
+	floatGainsBeside();
 </script>
 
 <div class="header">

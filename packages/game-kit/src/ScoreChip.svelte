@@ -1,11 +1,13 @@
 <script lang="ts">
 	// The player's points in a game's header, as the production client's chip: a trophy and their
-	// total, which counts up as it grows, with what they gained floating up from it. One who doesn't
+	// total, which counts up as it grows, with what they gained floating up from its end, or beside it,
+	// within its row, in a game's header, whose title keeps the room over the row. One who doesn't
 	// play reads "Points". A press opens everyone's points.
 	import { untrack } from 'svelte';
 	import CountUp from './CountUp.svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
+	import { gainsFloatBeside } from './gainFloat';
 	import { EASE, lessMotion } from './motion';
 	import { pointsOf, type PointsFormat } from './points';
 	import type { KitTranslate } from './texts';
@@ -39,15 +41,23 @@
 		was = now;
 	});
 
+	const beside = gainsFloatBeside();
+
+	/** How far what the chip gains rises, in pixels, as the production client's. */
+	const RISE = 18;
+
+	/** Up by `share` of the rise. */
+	const up = (share: number): string => `translateY(${-Math.round(RISE * share * 100) / 100}px)`;
+
 	// It pops in, rises and fades in its last third, eased as a whole.
 	const float = (node: HTMLElement): (() => void) => {
 		const motion = node.animate(
 			[
-				{ offset: 0, opacity: 1, transform: 'translateY(0) scale(0.6)' },
-				{ offset: 0.15, opacity: 1, transform: 'translateY(-2.7px) scale(1.1)' },
-				{ offset: 0.25, opacity: 1, transform: 'translateY(-4.5px) scale(1)' },
-				{ offset: 0.66, opacity: 1, transform: 'translateY(-11.88px) scale(1)' },
-				{ offset: 1, opacity: 0, transform: 'translateY(-18px) scale(1)' },
+				{ offset: 0, opacity: 1, transform: `${up(0)} scale(0.6)` },
+				{ offset: 0.15, opacity: 1, transform: `${up(0.15)} scale(1.1)` },
+				{ offset: 0.25, opacity: 1, transform: `${up(0.25)} scale(1)` },
+				{ offset: 0.66, opacity: 1, transform: `${up(0.66)} scale(1)` },
+				{ offset: 1, opacity: 0, transform: `${up(1)} scale(1)` },
 			],
 			{ duration: 1400, easing: EASE.out, fill: 'forwards' },
 		);
@@ -55,7 +65,7 @@
 	};
 </script>
 
-<span class="place">
+<span class={['place', beside && 'beside']}>
 	<button
 		type="button"
 		class="chip"
@@ -75,7 +85,7 @@
 	</button>
 	{#if gain}
 		{#key gain.total}
-			<span class="gain" aria-hidden="true" {@attach float}>
+			<span class="gain" aria-hidden="true" style:--rise="{RISE}px" {@attach float}>
 				{kit('kit.gained', { points: gain.points })}
 			</span>
 		{/key}
@@ -146,5 +156,16 @@
 		font-size: 16px;
 		font-weight: 900;
 		pointer-events: none;
+	}
+
+	/* By the chip's end, over its border and 4 px clear of its words, and clear of what's over its
+	   row: one line 16 px tall, it starts as far under the row's top as it rises, so that it ends
+	   level with that top, never over it. */
+	.beside .gain {
+		top: var(--rise);
+		right: auto;
+		left: calc(100% - 6px);
+		line-height: 1;
+		white-space: nowrap;
 	}
 </style>
