@@ -7,7 +7,8 @@
 	// they're open, to when answering closes, urgent in its last seconds; otherwise to the phase's
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
-	// its line over its first phase. A refusal says why under the phase.
+	// its line over its first phase. A refusal says why under the phase. A revealed question's report
+	// is thanked once the room takes it, and its reasons close as the next question comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -39,6 +40,7 @@
 	import Reveal from './phases/Reveal.svelte';
 	import type { Play } from './play';
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { createReports, openOn, type Reporting } from './report';
 	import { screenOf } from './screen';
 	import type { en } from './texts/en';
 
@@ -48,7 +50,10 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf, { quiet: QUIET_CODES });
+	// Every action goes through the reports, which hear the room take one.
+	const reports = createReports(given.act);
+	const reported = fromStore(reports);
+	const asks = createAsks<AskKind, Refusal>(reports.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -70,6 +75,27 @@
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// A revealed question's report, on the screen it's on: its reasons close as the next one comes.
+	const reporting: Reporting = {
+		get open() {
+			return game === null ? null : openOn(reported.current, enterOf(game));
+		},
+		get taken() {
+			return reported.current.taken;
+		},
+		get busy() {
+			return !screen.live || waiting('report');
+		},
+		press(index) {
+			if (game !== null) reports.press(enterOf(game), index);
+		},
+		close: () => reports.close(),
+		pick(reason) {
+			const report = game === null ? null : reports.pick(enterOf(game), reason);
+			if (report !== null) play.send('report', report);
+		},
+	};
 
 	// The server's time, read a few times a second during a question only, where the timer moves from
 	// the options' opening to answering's close.
@@ -182,9 +208,9 @@
 		{:else if game.phase === 'question'}
 			<Question view={game.view} />
 		{:else if game.phase === 'reveal'}
-			<Reveal view={game.view} />
+			<Reveal view={game.view} {screen} {play} {reporting} />
 		{:else}
-			<GameOver view={game.view} {play} {points} />
+			<GameOver view={game.view} {screen} {play} {reporting} sending={waiting('finish')} />
 		{/if}
 		<ActionNote
 			{kit}
