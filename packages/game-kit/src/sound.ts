@@ -6,7 +6,9 @@
 /** Each effect's file, by its name. */
 export const SOUND_FILES = {
 	basta: new URL('./sounds/basta.mp3', import.meta.url).href,
+	blackjack: new URL('./sounds/blackjack.mp3', import.meta.url).href,
 	correct: new URL('./sounds/correct.mp3', import.meta.url).href,
+	deal: new URL('./sounds/deal.mp3', import.meta.url).href,
 	flip: new URL('./sounds/flip.mp3', import.meta.url).href,
 	gameWin: new URL('./sounds/game_win.mp3', import.meta.url).href,
 	lose: new URL('./sounds/lose.mp3', import.meta.url).href,

@@ -1,3 +1,5 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SOUND_FILES, SOUND_GAINS, soundsOf, ticker, type GameSound } from './sound';
 
@@ -20,6 +22,20 @@ describe('the sound effects', () => {
 		const files = Object.values(SOUND_FILES);
 		for (const url of files) expect(url).toMatch(/\/sounds\/[a-z_]+\.mp3$/);
 		expect(new Set(files).size).toBe(files.length);
+	});
+
+	it('has the cards’ effects: a card dealt, and a 21 on the deal', () => {
+		expect(SOUND_FILES.deal).toMatch(/\/sounds\/deal\.mp3$/);
+		expect(SOUND_FILES.blackjack).toMatch(/\/sounds\/blackjack\.mp3$/);
+	});
+
+	it('lists each effect’s file in docs/sounds.md, with its source and license', () => {
+		const table = readFileSync(new URL('../../../docs/sounds.md', import.meta.url), 'utf8');
+		for (const url of Object.values(SOUND_FILES)) {
+			const file = url.slice(url.lastIndexOf('/') + 1);
+			const row = table.split(/\r?\n/).find((line) => line.startsWith(`| \`${file}\` |`));
+			expect(row, file).toMatch(/\| [^|]+ \| [^|]+ \| CC0 1\.0 \|$/);
+		}
 	});
 
 	it("loads a game's effects as it asks for them, and plays each by its name", () => {
