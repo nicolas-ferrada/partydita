@@ -117,6 +117,14 @@ A game is a module in `games/<id>/` (`AGENTS.md`, rule 6), which its package exp
 
 Its name, in every language the app ships (`GameName`), it ships apart, from its own folder (`games/<id>/src/name/`, a locale file each, exported as `@partydita/<id>/name`), so that the app names a game that runs, or ran, without loading the game: the registry imports only that part with the entry. A game this app doesn't have, as a newer server's, is "a game". The names live with each game, rather than in the core's dictionaries or in the registry's code, so that a new game touches nothing of the core, and its Spanish stays in Spanish locale files.
 
+Its card, which the table's choice draws as its tile (§ 3.8), it ships beside its name, the same way (`games/<id>/src/card/`, exported as `@partydita/<id>/card`), as data (game-kit's `GameCard`, `@partydita/game-kit/card`):
+
+- **Its line:** what the game is, in a few words, in the production client's voice, a locale file each.
+- **Its color,** one of the palette's, which fills its tile.
+- **Its scene:** flat SVG shapes on a 120-unit square, in the palette's colors with the plaza's ink outline, drawn with game-kit's pieces (`inked`, `sparkle`, `letters`, and `PROP` for the props' colors the palette has none for). The page draws it as it is, so it holds shapes alone: no style attribute, which Discord's policy refuses, nothing that runs or loads, and no id (`sceneProblems`, which a test runs on every listed game's card).
+
+The registry imports the cards with the names, into the entry: the six weigh about 2 KB brotli together, with game-kit's pieces and its palette (`@partydita/game-kit/palette`), so the tiles show at once [M: § 7.20].
+
 The lobby's context (`LobbyContext`) gives the lobby everything it uses, injected, and the lobby looks nothing up, nor knows where it shows, a table in the plaza or anywhere else:
 
 - **The room's lobby** (`room`), a store of snapshots (`LobbySnapshot`), each replaced whole by the next: the game the room picked, this one or another, with its options in the game's own shape for its own reader (§ 3.3); the language of the games' words; who's in the room, in its order, bots included, each with whether they host it, are the player, a bot, away or watching; and the room's bots, while the room tells them: whether one more fits, and whether bots only watch this game. While the room opens again, it's as it last was.
@@ -485,6 +493,12 @@ The client follows the player's stay in a room (§ 3.6) from its start, whether 
 At the table (§ 3.4), its panel takes the screen under the strip, or the table centered on a wide screen (§ 3.2), or all of a narrow screen with no strip, and the 2D plaza's button opens the same one. It names the table, the game table, as the plaza's "Sit at the game table" and the 2D plaza do (`decisions.md`, 2026-11-09). It has the way back to the plaza and, while the plaza draws, the switch that hides it. Before a game:
 
 - **Every game this app has** is launched from there (§ 3.2, `GameLobby.svelte`), as the registry lists them (`listedGames`): with one, its lobby, the game's own, the Impostor's as § 3.9 tells, Hidden Word's as § 3.12, Tutti Frutti's as § 3.13, Rate's as § 3.14, Trivia's as § 3.15 and Dilemma's as § 3.16 do, or that it's locked; with several, the host's pick among them, and the pick's lobby (§ 3.2), in 3D and in the 2D plaza alike.
+- **The pick** is a grid of the games' tiles (`GameChoice.svelte`, `GameTile.svelte`, `decisions.md`, 2026-11-09), each drawn from its game's card (§ 3.2) and its registry line alone, so that the grid's code names no game:
+  - **A tile:** its scene filling it over its color, and its name and line over a dark fade at its foot. A game the registry marks as a mode (`mode`), as the Zapping, is a wide banner over the rest (`tileOrder`), its scene at its end.
+  - **The grid:** two to a row on a phone held upright, four from 600 px wide, as on a computer, where it's centered over the plaza, and on a short screen, under 500 px tall, as on a phone turned sideways, as many as fit at 120 px or more, 104 px tall.
+  - **For the host,** each tile is a button, which a tap, a click, Enter, Space and a controller's A press, and which Tab and the d-pad reach. The keyboard's and a controller's place is a thick yellow ring, and the tile grows by 4%, not with less motion. The room's pick, as the host comes back to change it, has a pink border, "Picked", and the focus. A locked game (`available: false`) is greyed, with "Locked" taped across its corner and "Coming soon" in place of its line, and can't be pressed.
+  - **For everyone else,** the same tiles with nothing to press, as the host's choice to wait for.
+  - **Screen readers** hear each tile's name, its line or why it's locked, and "Picked" or "Locked", and none of its scene.
 - **While a game runs,** a game this app has takes the panel's place with its own screen (§ 3.2), and for any other the panel says the game would appear there.
 
 ### 3.9 The Impostor's screens (`games/impostor`)
