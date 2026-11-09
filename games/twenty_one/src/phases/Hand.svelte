@@ -104,6 +104,7 @@
 			hidden={face.hidden}
 			status={status.text}
 			tone={status.tone}
+			settled={settled !== null}
 			place={place(id)}
 			deck={fromDeck}
 		/>

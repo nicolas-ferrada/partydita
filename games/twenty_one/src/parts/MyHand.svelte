@@ -1,13 +1,13 @@
 <script lang="ts">
 	// The player's own hand as it's played and as it settles, as the production client draws it, on
 	// their screen alone: ringed in pink while it waits on them; "Your hand" and its total, both of a
-	// soft one, which shakes as it goes over 21, and none until their own view of it comes; a 21 on
-	// the deal cheered with its words and confetti, or one a hit made with its own, only as news;
-	// their cards, in from the deck with the deal where this screen saw it dealt; while it's played,
-	// that the others see only the first; and, while it's open, Hit and Stand side by side, which wait
-	// while either is on its way, or, once it's done, how it stands, waiting for the others. Once the
-	// hand settled, how it stands alone, until every hand turned, then how it ended, with the points
-	// it scored.
+	// soft one while it's played and the one it settled with once it settled, which shakes as it goes
+	// over 21, and none until their own view of it comes; a 21 on the deal cheered with its words and
+	// confetti, or one a hit made with its own, only as news; their cards, in from the deck with the
+	// deal where this screen saw it dealt; while it's played, that the others see only the first; and,
+	// while it's open, Hit and Stand side by side, which wait while either is on its way, or, once it's
+	// done, how it stands, waiting for the others. Once the hand settled, how it stands alone, until
+	// every hand turned, then how it ended, with the points it scored.
 	import { Confetti, GameButton, Panel, Pop, Shake } from '@partydita/game-kit';
 	import {
 		TWENTY_ONE_BEST,
@@ -63,7 +63,7 @@
 
 	// Until their own view of the hand comes, their cards show as the table's, with no total.
 	const known = $derived(mine.hidden === 0);
-	const total = $derived(known ? totalText(play.t, mine.cards) : '');
+	const total = $derived(known ? totalText(play.t, mine.cards, settled) : '');
 	const over = $derived(known && twentyOneHandValue(mine.cards).total > TWENTY_ONE_BEST);
 	const state = $derived(play.t(`state.${stateOf(mine, !settled)}`));
 	const count = $derived(mine.cards.length + mine.hidden);
@@ -96,7 +96,7 @@
 				hidden={mine.hidden}
 				width={CARD_WIDTHS.own}
 				overlap={overlaps(count, true)}
-				label={rowLabel(play.t, mine.cards, mine.hidden)}
+				label={rowLabel(play.t, mine.cards, mine.hidden, settled)}
 				{place}
 				{deck}
 			/>
