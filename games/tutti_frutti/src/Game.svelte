@@ -24,6 +24,8 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		sheetOf,
+		standingsIn,
 		TICK_UNDER_SECONDS,
 		type GameContext,
 		type Timers,
@@ -44,8 +46,8 @@
 	import RoundResult from './phases/RoundResult.svelte';
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
-	import { standingsIn } from './ranked';
-	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
+	import { RANKING } from './ranked';
+	import { refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { gainedOf } from './result';
 	import { screenOf } from './screen';
 	import { tuttiFruttiSounds } from './sounds';
@@ -57,7 +59,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, RefusalText>(given.act, refusalOf);
+	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -160,16 +162,7 @@
 		return now - gained;
 	});
 
-	const sheet = $derived(
-		game === null
-			? []
-			: standingsIn(game.view).map(({ id, total }) => ({
-					id,
-					seat: play.seatOf(id),
-					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
-					total,
-				})),
-	);
+	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view, RANKING), play));
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
@@ -181,7 +174,7 @@
 		{kit}
 		note={asked.current.note}
 		step={screen.step}
-		say={(text) => sayRefusal(t, text)}
+		say={(refusal) => sayRefusal(t, kit, refusal)}
 		onretry={asks.retry}
 	/>
 {/snippet}

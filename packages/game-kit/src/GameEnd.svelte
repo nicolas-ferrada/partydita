@@ -1,9 +1,10 @@
 <script lang="ts">
 	// A game's end, as the production client's games draw it: confetti, the top three on the podium,
 	// rising one after another, or a trophy alone, the game's headline, as who won, and a line under
-	// it where it has one, everyone with their place and points, what the game adds under them, and
-	// when the room goes back to the lobby, by the phase's deadline. The host may go back now. The
-	// game says what each line says, whether the podium stands, and how its players and points read.
+	// it where it has one, everyone with their place and points, and a line under each one's name
+	// where the game has one, what the game adds under them, and when the room goes back to the
+	// lobby, by the phase's deadline. The host may go back now. The game says what each line says,
+	// whether the podium stands, and how its players and points read.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import Confetti from './Confetti.svelte';
@@ -30,6 +31,7 @@
 		seatOf,
 		nameOf,
 		labelOf,
+		detailOf,
 		points = (count) => pointsOf(kit, count),
 		hosting,
 		disabled,
@@ -54,6 +56,8 @@
 		nameOf: (id: string) => string;
 		/** Who `id` is, as the ranking names them, as with "(you)". */
 		labelOf: (id: string) => string;
+		/** A line under the name of `id` in the ranking, as how many they got right, or '' for none. */
+		detailOf?: (id: string) => string;
 		/** How the game words each total, where it does otherwise than game-kit. */
 		points?: PointsFormat;
 		/** "Back to the lobby" shows, as only the host's screen has it. */
@@ -94,7 +98,13 @@
 	<ol class="rows">
 		{#each standings as { id, total, place } (id)}
 			<li>
-				<ScoreRow {place} seat={seatOf(id)} name={labelOf(id)} points={points(total)} />
+				<ScoreRow
+					{place}
+					seat={seatOf(id)}
+					name={labelOf(id)}
+					detail={detailOf?.(id) ?? ''}
+					points={points(total)}
+				/>
 			</li>
 		{/each}
 	</ol>

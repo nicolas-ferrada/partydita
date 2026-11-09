@@ -3,11 +3,11 @@
 	// after another, who won as the server names them, everyone with their place and points, and when
 	// the room goes back to the lobby, by the phase's deadline. The host may go back now. A game that
 	// ended for too few players says so, with a trophy for a podium.
-	import { GameEnd, namesList } from '@partydita/game-kit';
+	import { GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
 	import { impostorFinish, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { Play } from '../play';
-	import { standingsIn } from '../ranked';
+	import { RANKING } from '../ranked';
 	import type { Screen } from '../screen';
 
 	let {
@@ -25,8 +25,7 @@
 		note: Snippet;
 	} = $props();
 
-	const standings = $derived(standingsIn(view));
-	const podium = $derived(view.endReason !== 'not_enough_players' && standings.length > 1);
+	const standings = $derived(standingsIn(view, RANKING));
 	const winners = $derived(
 		namesList(
 			view.winners.map((id) => play.nameOf(id)),
@@ -40,7 +39,7 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	{podium}
+	podium={podiumShows(view, standings)}
 	headline={view.endReason === 'not_enough_players'
 		? play.kit('kit.notEnough')
 		: play.t(view.winners.length === 1 ? 'over.won' : 'over.wonMany', { names: winners })}

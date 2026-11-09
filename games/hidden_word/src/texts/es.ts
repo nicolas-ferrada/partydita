@@ -55,9 +55,6 @@ export const es: GameTranslation<typeof en> = {
 	'refused.lengthOne': 'Tiene 1 letra',
 	'refused.badGuess': 'Escribe la palabra, solo con letras.',
 	'refused.blockedWord': 'Esa palabra no está permitida. Prueba con otra.',
-	'refused.notHost': 'Solo el anfitrión puede hacer eso.',
-	'refused.noGame': 'El juego terminó.',
-	'refused.unexpected': 'Algo falló ({code})',
 
 	'lobby.pickGame': 'Elige un juego',
 	'option.words': 'Palabras',

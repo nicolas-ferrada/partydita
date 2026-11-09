@@ -32,14 +32,7 @@ describe('a letter typed on a physical keyboard', () => {
 });
 
 describe('a physical key while the word is risked', () => {
-	const press = (key: string, extra: Partial<KeyPress> = {}): KeyPress => ({
-		key,
-		ctrlKey: false,
-		metaKey: false,
-		altKey: false,
-		isComposing: false,
-		...extra,
-	});
+	const press = (key: string): KeyPress => ({ key });
 	const at = { alphabet: SPANISH, guessed: ['a', 'x'], full: false, controlFocused: false };
 
 	it('types a letter of the alphabet not asked yet, accented ones as their plain letter', () => {
@@ -50,13 +43,9 @@ describe('a physical key while the word is risked', () => {
 		expect(typedKey(press('á'), at)).toBeNull();
 	});
 
-	it('leaves Ctrl, Cmd and Alt combinations alone, and a word being composed', () => {
-		expect(typedKey(press('p', { ctrlKey: true }), at)).toBeNull();
-		expect(typedKey(press('p', { metaKey: true }), at)).toBeNull();
-		expect(typedKey(press('p', { altKey: true }), at)).toBeNull();
-		expect(typedKey(press('Backspace', { ctrlKey: true }), at)).toBeNull();
-		expect(typedKey(press('p', { isComposing: true }), at)).toBeNull();
+	it('types nothing for a key that names no letter, as one of a word being composed', () => {
 		expect(typedKey(press('Process'), at)).toBeNull();
+		expect(typedKey(press('Shift'), at)).toBeNull();
 	});
 
 	it('erases the last letter with Backspace', () => {

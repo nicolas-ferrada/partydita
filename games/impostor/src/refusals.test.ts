@@ -11,8 +11,8 @@ import {
 	IMPOSTOR_VOTE_ERROR_CODES,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { englishOf } from './fixtures';
-import { refusalOf, sayRefusal } from './refusals';
+import { englishOf, kit } from './fixtures';
+import { refusalOf, sayOwnRefusal, sayRefusal } from './refusals';
 import { en } from './texts/en';
 
 // Codes none of the game's actions is refused with for a reason the player can act on: the room's
@@ -33,15 +33,20 @@ describe('refusalOf', () => {
 		]);
 		for (const code of codes) {
 			if (isStale(code)) continue;
-			const text = refusalOf(code);
-			expect(en[text], code).toBeDefined();
-			expect(text === 'refused.unexpected', code).toBe(UNEXPECTED.includes(code));
+			const refusal = refusalOf(code);
+			if (refusal.kind === 'own') expect(en[refusal.text], code).toBeDefined();
+			expect(refusal.kind === 'unexpected', code).toBe(UNEXPECTED.includes(code));
 		}
 	});
 
+	it('says those every game says alike in game-kit’s words', () => {
+		for (const code of ['not_in_game', 'not_host', 'rate_limited', 'spectator', 'no_game'])
+			expect(refusalOf(code).kind, code).toBe('shared');
+	});
+
 	it('takes a code it doesn’t know, or one of Object’s own names, as unexpected', () => {
-		expect(refusalOf('a_newer_code')).toBe('refused.unexpected');
-		expect(refusalOf('constructor')).toBe('refused.unexpected');
+		expect(refusalOf('a_newer_code')).toEqual({ kind: 'unexpected', code: 'a_newer_code' });
+		expect(refusalOf('constructor')).toEqual({ kind: 'unexpected', code: 'constructor' });
 	});
 });
 
@@ -49,9 +54,19 @@ describe('sayRefusal', () => {
 	const t = englishOf(en);
 
 	it('says a clue too long with the words a clue takes, as the contract says them', () => {
-		expect(sayRefusal(t, 'refused.clueTooLong')).toBe(
+		expect(sayRefusal(t, kit, refusalOf('clue_too_long'))).toBe(
 			`Too long: ${IMPOSTOR_CLUE_WORDS} words at most.`,
 		);
-		expect(sayRefusal(t, 'refused.clueRepeated')).toBe(en['refused.clueRepeated']);
+		expect(sayOwnRefusal(t, 'refused.clueTooLong')).toBe(
+			`Too long: ${IMPOSTOR_CLUE_WORDS} words at most.`,
+		);
+		expect(sayRefusal(t, kit, refusalOf('clue_repeated'))).toBe(en['refused.clueRepeated']);
+	});
+
+	it('says the rest in game-kit’s words, and one that went wrong with its code', () => {
+		expect(sayRefusal(t, kit, refusalOf('not_host'))).toBe(kit('kit.refused.notHost'));
+		expect(sayRefusal(t, kit, refusalOf('a_newer_code'))).toBe(
+			kit('kit.refused.unexpected', { code: 'a_newer_code' }),
+		);
 	});
 });

@@ -36,33 +36,3 @@ export function suspectOf(view: Pick<ImpostorView, 'suspicions'>, you: string): 
 		? (view.suspicions[you] ?? null)
 		: null;
 }
-
-/** The player's last tap on the vote: whom, in which ballot, and the private view as it was then. */
-export interface VoteTap {
-	readonly id: string;
-	/** The ballot it was cast in, as its round and whether it's the runoff. */
-	readonly ballot: string;
-	/** The player's private view when they tapped, to tell a newer one. */
-	readonly heard: unknown;
-}
-
-/**
- * The vote the screen shows: the player's last tap, at once, while its vote is on its way, and the
- * one the server holds, from the private view, once the tap's request was refused or got no
- * answer, a newer private view came, or the ballot is another. So a change the room didn't take
- * never shows as the player's vote.
- */
-export function shownVote(
-	tap: VoteTap | null,
-	now: {
-		readonly ballot: string;
-		readonly heard: unknown;
-		/** The latest vote's request was refused or got no answer. */
-		readonly failed: boolean;
-		/** The vote the private view holds, or null. */
-		readonly server: string | null;
-	},
-): string | null {
-	const current = tap !== null && tap.ballot === now.ballot && tap.heard === now.heard;
-	return current && !now.failed ? tap.id : now.server;
-}

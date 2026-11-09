@@ -96,6 +96,21 @@ describe('GameEnd', () => {
 		expect(rowsOf(html)[3]).toBe('4. Dani 4 pts');
 	});
 
+	it('says a line under each one’s name where the game has one, as how many they got right', () => {
+		const right: Readonly<Record<string, number>> = { 'p-ana': 7, 'p-beto': 6, 'p-caro': 3 };
+		const html = draw({
+			detailOf: (id: string) => (id in right ? `${right[id]}/10 right` : ''),
+		});
+		expect(rowsOf(html)).toEqual([
+			`1. Ana 7/10 right ${kit('kit.points', { count: 15 })}`,
+			`1. ${kit('kit.you', { name: 'Beto' })} 6/10 right ${kit('kit.points', { count: 15 })}`,
+			`3. Caro 3/10 right ${kit('kit.points', { count: 6 })}`,
+			`4. Dani ${kit('kit.points', { count: 4 })}`,
+		]);
+		expect(html.match(/class="detail[^"]*">\d+\/10 right</g)).toHaveLength(3);
+		expect(draw()).not.toContain('class="detail');
+	});
+
 	it('stands a trophy alone where the game stands no podium', () => {
 		const html = draw({ podium: false });
 		expect(html).not.toContain('class="podium');
