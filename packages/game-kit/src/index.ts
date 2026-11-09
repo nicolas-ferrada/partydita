@@ -13,7 +13,14 @@ export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
-export { createAsks, isStale, type AskNote, type Asks, type AsksState } from './asks';
+export {
+	createAsks,
+	isStale,
+	type AskNote,
+	type AskOptions,
+	type Asks,
+	type AsksState,
+} from './asks';
 export { default as BigCountdown } from './BigCountdown.svelte';
 export { default as Card } from './Card.svelte';
 export { CATEGORY_NAMES, categoryIcon, categoryName, type CategoryKey } from './categories';
@@ -39,7 +46,7 @@ export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as Fold } from './Fold.svelte';
-export { followKeyboard } from './keyboard';
+export { followKeyboard, type FollowOptions } from './keyboard';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as Header } from './Header.svelte';
@@ -85,7 +92,7 @@ export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
-export { serverNow, type ServerNow } from './serverNow.svelte';
+export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
 	SOUND_FILES,
 	SOUND_GAINS,

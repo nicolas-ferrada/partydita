@@ -17,12 +17,24 @@ export function keyboardCover({ layoutHeight, visibleTop, visibleHeight }: Viewp
 	return Math.max(0, Math.round(layoutHeight - visibleTop - visibleHeight));
 }
 
+export interface FollowOptions {
+	/**
+	 * Scroll into view only the control that has the focus, rather than the whole node, as one field
+	 * of many over a bar that the keyboard lifts.
+	 */
+	readonly focused?: boolean;
+}
+
 /**
  * Keeps `node` in sight while the focus is in it: as the keyboard opens, or the visible part moves,
  * it marks the node with `data-keyboard` and sets `--keyboard` to how much the keyboard covers, for
- * its style to sit above it, and scrolls it into view. Returns the function that stops it.
+ * its style to sit above it, and scrolls it into view, or only what has the focus. Returns the
+ * function that stops it.
  */
-export function followKeyboard(node: HTMLElement): () => void {
+export function followKeyboard(
+	node: HTMLElement,
+	{ focused: only = false }: FollowOptions = {},
+): () => void {
 	const { ownerDocument: document } = node;
 	const window = document.defaultView;
 	const visible = window?.visualViewport ?? null;
@@ -41,7 +53,8 @@ export function followKeyboard(node: HTMLElement): () => void {
 				: 0;
 		node.style.setProperty('--keyboard', `${cover}px`);
 		node.toggleAttribute('data-keyboard', cover > 0);
-		if (focused) node.scrollIntoView({ block: 'nearest' });
+		// After the cover is set, so that the scroll lays the page out with it.
+		if (focused) (only ? document.activeElement : node)?.scrollIntoView({ block: 'nearest' });
 	};
 	// Once per frame at most: the visible part moves on every frame while the keyboard slides.
 	const soon = (): void => {

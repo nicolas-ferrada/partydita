@@ -1,6 +1,8 @@
 import { isStale } from '@partydita/game-kit';
 import {
 	END_GAME_ERROR_CODES,
+	isErrorCode,
+	TUTTI_FRUTTI_BASTA_ERROR_CODES,
 	TUTTI_FRUTTI_CATEGORY_ERROR_CODES,
 	TUTTI_FRUTTI_CATEGORY_NAME,
 	TUTTI_FRUTTI_HOST_ERROR_CODES,
@@ -22,6 +24,21 @@ describe('refusalOf', () => {
 
 	it('says each code a player’s category may be refused with in its own words', () => {
 		const codes = TUTTI_FRUTTI_CATEGORY_ERROR_CODES.filter((code) => !isStale(code));
+		const texts = codes.map(refusalOf);
+		expect(texts).not.toContain('refused.unexpected');
+		expect(new Set(texts).size).toBe(codes.length);
+	});
+
+	it('says why STOP! wasn’t taken in its own words, where the sheet can be refused', () => {
+		const codes = [
+			'basta_incomplete',
+			'basta_disabled',
+			'too_early',
+			'too_late',
+			'answer_too_long',
+		];
+		for (const code of codes)
+			expect(isErrorCode(TUTTI_FRUTTI_BASTA_ERROR_CODES, code), code).toBe(true);
 		const texts = codes.map(refusalOf);
 		expect(texts).not.toContain('refused.unexpected');
 		expect(new Set(texts).size).toBe(codes.length);

@@ -68,6 +68,22 @@ describe('createAsks', () => {
 		expect(asks.state.waiting).toEqual(['ack']);
 	});
 
+	it('sends one without the step where the game says its round guards it', async () => {
+		const room = fakeRoom();
+		const asks = newAsks(room);
+		void asks.send('mark', action('mark', 2), 7, { atStep: false });
+		expect(room.asked).toEqual([
+			{ action: expect.objectContaining({ payload: { round: 2 } }), options: {} },
+		]);
+		await room.answer(refused('too_early'));
+		expect(asks.state.note).toEqual({
+			kind: 'refused',
+			ask: 'mark',
+			text: 'refused: too_early',
+			step: 7,
+		});
+	});
+
 	it('says nothing once it’s done', async () => {
 		const room = fakeRoom();
 		const asks = newAsks(room);
