@@ -1,6 +1,6 @@
 // Tutti Frutti's options: what the host may pick for it in the lobby, the category deck, the
 // presets the app offers, and the options as the room holds them.
-import { arrayOf, number, object, oneOf, string, type Reader } from './parse';
+import { among, arrayOf, number, object, oneOf, string, type Reader } from './parse';
 import { selectGame, type Action, type SelectGameErrorCode } from './roomActions';
 import { normalizeTuttiFruttiText } from './tuttiFruttiLetterCheck';
 
@@ -360,11 +360,6 @@ export function readTuttiFruttiOptions(options: unknown): TuttiFruttiOptions {
 }
 
 type Range = { readonly min: number; readonly max: number };
-
-const among =
-	(values: readonly unknown[]) =>
-	(value: unknown): boolean =>
-		values.includes(value);
 
 const whole =
 	({ min, max }: Range) =>

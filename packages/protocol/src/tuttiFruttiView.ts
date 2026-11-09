@@ -7,6 +7,7 @@ import {
 	number,
 	object,
 	oneOf,
+	filled,
 	ProtocolError,
 	recordOf,
 	string,
@@ -312,12 +313,6 @@ const tuttiFruttiView: Reader<TuttiFruttiView> = object((view) => ({
 	options: view.required('options', viewOptions),
 	audience: view.required('audience', flag),
 }));
-
-/** A part the phase always has: null there is off-shape. */
-function filled<T>(value: T | null, at: string, expected: string): T {
-	if (value === null) throw new ProtocolError(at, expected);
-	return value;
-}
 
 type PhaseCheck<Phase extends TuttiFruttiPhase> = (
 	view: TuttiFruttiView,

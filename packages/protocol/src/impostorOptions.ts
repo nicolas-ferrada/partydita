@@ -1,7 +1,7 @@
 // The Impostor's options: what the host may pick for it in the lobby, the presets the app offers,
 // and the options as the room holds them.
 import type { ContentLocale } from './locales';
-import { number, object, oneOf, string, type Reader } from './parse';
+import { among, number, object, oneOf, string, type Reader } from './parse';
 import { selectGame, type Action, type SelectGameErrorCode } from './roomActions';
 
 /** For `rounds`, `laps` and `turnSec`: the server picks by how many are seated. */
@@ -192,11 +192,6 @@ export function readImpostorOptions(options: unknown): ImpostorOptions {
 
 const CATEGORIES: readonly unknown[] = [IMPOSTOR_MIX, ...Object.values(IMPOSTOR_CATEGORIES).flat()];
 const REGIONS: readonly unknown[] = [NEUTRAL_REGION, ...Object.values(IMPOSTOR_REGIONS).flat()];
-
-const among =
-	(values: readonly unknown[]) =>
-	(value: unknown): boolean =>
-		values.includes(value);
 
 const whole =
 	({ min, max }: { readonly min: number; readonly max: number }) =>
