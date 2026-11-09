@@ -1,6 +1,8 @@
 // The Impostor's English texts, the production client's own. Their keys are every key the game has,
 // and a {name} in a text is a parameter. Nothing here copies a server's limit: a game rule the API
 // documents comes in as a parameter, and a refusal says what it didn't take.
+import { CATEGORY_NAMES } from '@partydita/game-kit';
+
 export const en = {
 	// The header over every phase: the phase's title and the round.
 	'phase.role_reveal': 'Your role',
@@ -23,8 +25,6 @@ export const en = {
 	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
 
 	// Who's who, when a view names someone who isn't at the table, and a list of names.
-	'name.audience': 'The audience',
-	'name.gone': 'Someone who left',
 	and: 'and',
 	// One who has no seat this round.
 	watching: 'You’re watching this round. You’ll play from the next one.',
@@ -98,14 +98,6 @@ export const en = {
 	// The game's end.
 	'over.won': '{names} won!',
 	'over.wonMany': '{names} won!',
-	'over.notEnough': 'Too few players left',
-	'over.lobbyIn': 'Back to the lobby in {seconds} s',
-	'over.toLobby': 'Back to the lobby',
-
-	// The host's end of the game, asked first.
-	'host.endGame': 'End game',
-	'host.endAsk': 'End the game for everyone?',
-	'host.cancel': 'Cancel',
 
 	// Why the room didn't take something, by its code.
 	'refused.notInGame': 'You don’t have a seat in this game.',
@@ -128,9 +120,6 @@ export const en = {
 	'refused.watching': 'You’re watching this round.',
 	'refused.noGame': 'The game is over.',
 	'refused.unexpected': 'Something went wrong.',
-	// An action the room never answered, which may or may not have gone through.
-	unanswered: 'The room didn’t answer, so it may not have gone through.',
-	retry: 'Try again',
 
 	// The lobby: the options outside the pace, and the advanced ones, which the pace sets too.
 	'lobby.wordsFrom': 'Words from',
@@ -149,68 +138,10 @@ export const en = {
 	'option.timersDouble': '×2',
 	'option.seconds': '{seconds} s',
 
-	// The categories, in the player's language whatever language the room's words are in.
+	// The categories, in the player's language whatever language the room's words are in: the mix,
+	// then each word category by game-kit's name for it.
 	'category.mix': 'Mix (a random one each round)',
-	'category.animals': 'Animals',
-	'category.fruits_vegetables': 'Fruits & vegetables',
-	'category.food': 'Food',
-	'category.desserts': 'Desserts & sweets',
-	'category.drinks': 'Drinks',
-	'category.home_objects': 'Around the house',
-	'category.kitchen': 'In the kitchen',
-	'category.clothing': 'Clothes & accessories',
-	'category.jobs': 'Jobs',
-	'category.sports': 'Sports',
-	'category.city_places': 'Places in town',
-	'category.nature': 'Nature & landscapes',
-	'category.transport': 'Transportation',
-	'category.instruments': 'Musical instruments',
-	'category.school_office': 'School & office',
-	'category.toys_games': 'Toys & games',
-	'category.fantasy': 'Fantasy & fairy tales',
-	'category.technology': 'Tech & gadgets',
-	'category.space': 'Space & sky',
-	'category.celebrations': 'Parties & holidays',
-	'category.sea_beach': 'Sea & beach',
-	'category.body': 'Body parts',
-	'category.tools': 'Tools',
-	'category.dinosaurs': 'Dinosaurs & prehistory',
-	'category.health': 'Health & first aid',
-	'category.travel': 'Travel & airports',
-	'category.halloween': 'Halloween & horror',
-	'category.cars': 'Cars',
-	'category.places': 'Where are we?',
-	'category.music': 'Music & concerts',
-	'category.camping': 'Camping',
-	'category.farm': 'Farm & countryside',
-	'category.circus': 'Circus & fair',
-	'category.video_games': 'Video games',
-	'category.retro_games': 'Retro games',
-	'category.mobile_games': 'Mobile games',
-	'category.nintendo': 'Nintendo characters',
-	'category.game_characters': 'Video game characters',
-	'category.pokemon': 'Pokémon',
-	'category.minecraft': 'Minecraft',
-	'category.game_stuff': 'Video game stuff',
-	'category.gamer_slang': 'Gamer slang',
-	'category.gaming_gear': 'Consoles & gaming gear',
-	'category.internet': 'Internet & memes',
-	'category.apps': 'Apps & social media',
-	'category.anime': 'Anime & manga',
-	'category.anime_characters': 'Anime characters',
-	'category.superheroes': 'Superheroes & villains',
-	'category.roblox': 'Roblox',
-	'category.fortnite': 'Fortnite',
-	'category.league_of_legends': 'League of Legends',
-	'category.among_us': 'Among Us',
-	'category.zelda': 'Zelda',
-	'category.free_fire': 'Free Fire',
-	'category.clash_royale': 'Clash Royale',
-	'category.valorant': 'Valorant',
-	'category.gta': 'GTA',
-	'category.genshin': 'Genshin Impact',
-	// One a newer server offers, which this app has no name for yet.
-	'category.other': 'Another category',
+	...CATEGORY_NAMES.en,
 	// Where the words are from, by the room's language: no regional word forms first, then each
 	// region by its country.
 	'region.neutralEs': 'Neutral',

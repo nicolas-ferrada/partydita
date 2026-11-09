@@ -11,13 +11,11 @@ import {
 	type ImpostorOptions,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { CATEGORY_ICONS, OTHER_CATEGORY } from '../icons';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 import {
 	CATEGORY_CHOICES,
 	CATEGORY_ORDER,
-	categoryIcon,
 	categoryName,
 	DISCUSSION_CHOICES,
 	paceChange,
@@ -94,22 +92,22 @@ describe('the Impostor’s categories', () => {
 		expect(CATEGORY_CHOICES[0]).toBe(IMPOSTOR_MIX);
 	});
 
-	it('each have a name of their own in both languages, and an icon', () => {
+	it('each have a name of their own in both languages, the mix’s the game’s own', () => {
 		for (const id of CATEGORY_CHOICES) {
-			expect(categoryName(id), id).not.toBe('category.other');
+			expect(categoryName(id), id).toBe(`category.${id}`);
+			expect(en[categoryName(id)], id).toBeTruthy();
 			expect(es[categoryName(id)], id).toBeTruthy();
 		}
-		for (const id of CATEGORY_ORDER) expect(categoryIcon(id), id).toBe(CATEGORY_ICONS[id]);
 	});
 
-	it('name and draw one this app doesn’t know as another category', () => {
+	it('name one this app doesn’t know as another category', () => {
 		for (const id of ['a_newer_one', 'constructor', 'other']) {
 			expect(categoryName(id), id).toBe('category.other');
-			expect(categoryIcon(id), id).toBe(OTHER_CATEGORY);
 		}
 	});
 
-	it('use the production client’s names', () => {
+	it('take game-kit’s names, the production client’s, into the game’s texts', () => {
+		expect(en['category.mix']).toBe('Mix (a random one each round)');
 		expect(en['category.fruits_vegetables']).toBe('Fruits & vegetables');
 		expect(es['category.gaming_gear']).toBe('Consolas y setup gamer');
 	});

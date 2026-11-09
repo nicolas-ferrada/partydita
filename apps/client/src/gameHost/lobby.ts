@@ -46,10 +46,14 @@ export interface LaunchedLobby {
 }
 
 /** Launches a game's lobby for one stay in the room, for a place to attach where it shows. */
-export type LobbyLauncher = (
-	game: ListedGame,
-	connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
-) => LaunchedLobby;
+export interface LobbyLauncher {
+	(
+		game: ListedGame,
+		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+	): LaunchedLobby;
+	/** Takes Back for a layer of the place's own, as a lobby's layers do, until the function returned. */
+	claimBack(onBack: () => void): () => void;
+}
 
 /** Back for the layers of a game's lobby, such as its rules over it: the last one's takes it. */
 export interface LobbyBack {
@@ -99,7 +103,10 @@ export function lobbyLauncher({
 	memory = () => FORGETFUL,
 	back = lobbyBack(),
 }: LobbyLauncherOptions): LobbyLauncher {
-	return (game, connection) => {
+	const launch = (
+		game: ListedGame,
+		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
+	): LaunchedLobby => {
 		const state = createStore<LobbyShown>('loading');
 		let module: GameModule | undefined;
 		let loading = false;
@@ -180,4 +187,5 @@ export function lobbyLauncher({
 			},
 		};
 	};
+	return Object.assign(launch, { claimBack: (onBack: () => void) => back.claim(onBack) });
 }

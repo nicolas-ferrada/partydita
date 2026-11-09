@@ -2,7 +2,8 @@
 	// The first screen: the app's name, where it runs, the language switch and the build's commit,
 	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, and the table's panel takes the rest; or on a wide screen, the table's panel goes
+	// the top, and the table's panel takes the rest, and further to a slim band while the game there
+	// needs the screen's height; or on a wide screen, the table's panel goes
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
@@ -53,7 +54,7 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { gameAt, type GameRegistry } from './gameHost/registry';
+	import { gamesAt, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -64,7 +65,7 @@
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
-	import { MOVE_MS } from './move';
+	import { MOVE_EASE, MOVE_MS } from './move';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
@@ -84,6 +85,7 @@
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import SoundMenu from './sound/SoundMenu.svelte';
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
+	import { stripShape } from './stripShape';
 	import TablePanel from './TablePanel.svelte';
 	import { TABLE_NAMES } from './tables';
 	import TermsNotice from './TermsNotice.svelte';
@@ -195,9 +197,10 @@
 		openPage: OpenPage | undefined;
 	} = $props();
 
-	// How long the views take to move, which the styles below read, from its one source, which the
-	// end-of-round moment counts on too.
+	// How long the views take to move, and how, which the styles below read, from their one source,
+	// which the end-of-round moment counts on too.
 	document.body.style.setProperty('--move-time', `${MOVE_MS}ms`);
+	document.body.style.setProperty('--move-ease', MOVE_EASE);
 	// The plaza's ink and its tables' wood, which the table's rim is drawn in.
 	document.body.style.setProperty('--plaza-ink', INK);
 	document.body.style.setProperty('--plaza-wood', P.wood);
@@ -383,15 +386,28 @@
 		host.showGame(view.kind === 'table' && view.table === gameTable);
 	});
 
+	// Whether the strip shows over the game, at its table.
+	const gameStrip = $derived(
+		view.kind === 'table' && view.table === gameTable && !plazaHidden && shown,
+	);
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
 	// draws the cues the game asks of it.
 	$effect(() => {
-		const strip = view.kind === 'table' && view.table === gameTable && !plazaHidden && shown;
 		host.showStrip(
-			strip && plaza.kind === 'drawn'
+			gameStrip && view.kind === 'table' && plaza.kind === 'drawn'
 				? { fromLeft: plaza.plaza.seatsFromLeft(view.table), cues: plaza.plaza }
 				: null,
 		);
+	});
+	// While the game needs the screen's height, its strip along the top shrinks to a slim band; beside
+	// the game centered on a wide screen, nothing changes.
+	const heightState = $derived(fromStore(host.height));
+	const shape = $derived(stripShape(centeringState.current, gameStrip && heightState.current));
+	const band = $derived(shape.kind === 'band');
+	// The plaza that drew frames the tables for it, as the page resizes, which can move the game, and
+	// as the game needs the height or lets it go.
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setStripShape(shape);
 	});
 
 	/**
@@ -401,12 +417,9 @@
 	 * the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
-		// Before the views, so that a table they take it to is framed for the strip it rests in; and
-		// told the game's width again as the page resizes, so that the table is framed in the space
-		// the game leaves.
-		const stopShaping = centering.subscribe(({ centered: on, width }) =>
-			created.setStripShape(on ? { kind: 'beside', column: width } : { kind: 'wide' }),
-		);
+		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
+		// it's told again as the strip changes shape, or the game's width, above.
+		created.setStripShape(untrack(() => shape));
 		let disconnect: (() => void) | undefined = views.connect(created);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
@@ -434,7 +447,6 @@
 			};
 		});
 		return () => {
-			stopShaping();
 			stopWatching();
 			stopCapping();
 			stopHolding();
@@ -514,7 +526,14 @@
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
-	class={{ plaza: true, strip: atTable, centered, moment: grown, stowed: plazaHidden || tooSlow }}
+	class={{
+		plaza: true,
+		strip: atTable,
+		centered,
+		band,
+		moment: grown,
+		stowed: plazaHidden || tooSlow,
+	}}
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
@@ -718,11 +737,11 @@
 	</div>
 {/if}
 
-<!-- Under the strip, or centered in the plaza beside the table, or the whole screen when there's no
-     strip to show. Out of reach while the end-of-round moment covers it, so that A and Enter skip
-     the moment rather than press a control under it. -->
+<!-- Under the strip, or beside its band, or centered in the plaza beside the table, or the whole
+     screen when there's no strip to show. Out of reach while the end-of-round moment covers it, so
+     that A and Enter skip the moment rather than press a control under it. -->
 <div
-	class={{ table: true, open: atTable, centered, full: !shown || plazaHidden }}
+	class={{ table: true, open: atTable, centered, band, full: !shown || plazaHidden }}
 	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -732,6 +751,7 @@
 			{host}
 			state={hosted}
 			shown={gameShown}
+			{band}
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
@@ -744,7 +764,8 @@
 		{#if panelTable && !gameShown}
 			<TablePanel
 				table={panelTable}
-				game={gameAt(games, panelTable)}
+				games={gamesAt(games, panelTable)}
+				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				launch={launchLobby}
@@ -845,8 +866,14 @@
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
 		--strip: 30vh;
 		/* How the views move into each other: the strip and the panel share it, and it's about as
-		   long as the plaza's camera takes to move. Its length, --move-time, is set from the script. */
-		--move: var(--move-time) cubic-bezier(0.3, 0, 0.15, 1);
+		   long as the plaza's camera takes to move. Its length, --move-time, and its easing,
+		   --move-ease, are set from the script. */
+		--move: var(--move-time) var(--move-ease);
+		/* The slim band the strip along the top shrinks to while a game needs the screen's height: as
+		   tall as the game's screen's buttons stacked two to a side, which take --band-side on each
+		   side of it. */
+		--band: 100px;
+		--band-side: 60px;
 		/* Where a table's panel goes centered over the plaza (centered.ts), it's a table: --column
 		   wide, rim included, as the script sets it for the page's width; clear of the screen's top
 		   and foot by --table-edge, its rim of wood --table-rim wide and its corners rounded by
@@ -863,10 +890,10 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, or on a wide screen opens a gap in its middle for the
-	   panel to show through, and hidden it moves out of sight past the screen's top, its canvas kept.
-	   While its WebGL context is lost, the canvas is clear, and the plaza's ink shows through it
-	   rather than a blank page. */
+	   to the strip, over the table's panel, and further to the band while a game needs the height,
+	   or on a wide screen opens a gap in its middle for the panel to show through, and hidden it
+	   moves out of sight past the screen's top, its canvas kept. While its WebGL context is lost, the
+	   canvas is clear, and the plaza's ink shows through it rather than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
@@ -877,6 +904,8 @@
 		background: rgb(29 20 64);
 		transition:
 			height var(--move),
+			width var(--move),
+			right var(--move),
 			clip-path var(--move),
 			transform var(--move),
 			visibility 0s;
@@ -959,6 +988,14 @@
 		height: var(--strip);
 	}
 
+	/* While the game needs the screen's height, the strip along the top shrinks to a slim band,
+	   between the game's screen's buttons, which take its sides. */
+	.plaza.strip.band {
+		right: var(--band-side);
+		width: calc(100% - 2 * var(--band-side));
+		height: var(--band);
+	}
+
 	/* On a wide screen, the plaza keeps the whole screen, and the table shows through the gap in its
 	   middle, as wide as it, with the plaza on both sides of it. */
 	.plaza.strip.centered {
@@ -968,9 +1005,11 @@
 		--gap-round: var(--table-round);
 	}
 
-	/* The end-of-round moment: the strip grows to the whole screen over the game, or the gap closes
-	   over it, and back. */
+	/* The end-of-round moment: the strip, or its band, grows to the whole screen over the game, or
+	   the gap closes over it, and back. */
 	.plaza.strip.moment {
+		right: 0;
+		width: 100%;
 		height: 100%;
 		--gap-left: 50%;
 		--gap-right: 50%;
@@ -982,6 +1021,8 @@
 		visibility: hidden;
 		transition:
 			height var(--move),
+			width var(--move),
+			right var(--move),
 			clip-path var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
@@ -1300,6 +1341,11 @@
 	}
 
 	.table.open.full {
+		padding-top: 0;
+	}
+
+	/* Beside the band, the game's screen's buttons take its sides, from the screen's top. */
+	.table.open.band {
 		padding-top: 0;
 	}
 

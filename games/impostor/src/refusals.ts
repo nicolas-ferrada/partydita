@@ -1,7 +1,7 @@
-// Why the room didn't take one of the game's actions, as the player reads it, from its code. A code
-// that says the action came too late (`STALE_ERROR_CODES`) says nothing: the screen has moved on.
+// Why the room didn't take one of the game's actions, as the player reads it, from its code. Of one
+// that came too late, game-kit's asks say nothing: the screen has moved on.
 import type { GameTranslate } from '@partydita/game-kit';
-import { IMPOSTOR_CLUE_WORDS, STALE_ERROR_CODES } from '@partydita/protocol';
+import { IMPOSTOR_CLUE_WORDS } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 /** A refusal's text. */
@@ -28,11 +28,6 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	spectator: 'refused.watching',
 	no_game: 'refused.noGame',
 };
-
-/** Whether a refusal's code says only that the action came too late, which the player isn't told. */
-export function isStale(code: string): boolean {
-	return (STALE_ERROR_CODES as readonly string[]).includes(code);
-}
 
 /** The text of a refusal's code. Any code but these, as one this app doesn't know, is unexpected. */
 export function refusalOf(code: string): RefusalText {

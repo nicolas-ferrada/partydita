@@ -8,6 +8,7 @@
 		GameButton,
 		Icon,
 		ICONS,
+		namesList,
 		Podium,
 		pointsOf,
 		ScoreRow,
@@ -19,7 +20,6 @@
 	import type { Play } from '../play';
 	import { standingsIn } from '../ranked';
 	import type { Screen } from '../screen';
-	import { namesList } from '../words';
 
 	let {
 		view,
@@ -64,7 +64,7 @@
 	{/if}
 	<p class="headline" role="status">
 		{view.endReason === 'not_enough_players'
-			? play.t('over.notEnough')
+			? play.kit('kit.notEnough')
 			: play.t(view.winners.length === 1 ? 'over.won' : 'over.wonMany', { names: winners })}
 	</p>
 	<ol class="rows">
@@ -80,7 +80,7 @@
 		{/each}
 	</ol>
 	{#if seconds !== null}
-		<p class="lobby">{play.t('over.lobbyIn', { seconds })}</p>
+		<p class="lobby">{play.kit('kit.lobbyIn', { seconds })}</p>
 	{/if}
 	{#if screen.hosting}
 		<div class="back">
@@ -88,7 +88,7 @@
 				disabled={!screen.live || sending}
 				onclick={() => play.send('finish', impostorFinish(view.round))}
 			>
-				{play.t('over.toLobby')}
+				{play.kit('kit.toLobby')}
 			</GameButton>
 		</div>
 	{/if}

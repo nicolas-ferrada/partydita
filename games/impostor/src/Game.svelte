@@ -8,9 +8,12 @@
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
 	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows.
 	import {
-		Dialog,
+		ActionNote,
+		categoryIcon,
+		createAsks,
+		EndGameButton,
+		EndGameDialog,
 		Frame,
-		GameButton,
 		Header,
 		Icon,
 		IconButton,
@@ -27,11 +30,9 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
-	import { createAsks, type AskKind } from './asks';
+	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { categoryIcon } from './lobby/choices';
 	import { followMoments, outcomeText } from './moment';
-	import Note from './parts/Note.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -42,6 +43,7 @@
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
 	import { rankedOf } from './ranked';
+	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
@@ -53,7 +55,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks(given.act);
+	const asks = createAsks<AskKind, RefusalText>(given.act, refusalOf);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -88,7 +90,9 @@
 		},
 		seatOf: (id) => screen.seats.get(id),
 		nameOf: (id) =>
-			id === AUDIENCE_SEAT ? t('name.audience') : (screen.seats.get(id)?.name ?? t('name.gone')),
+			id === AUDIENCE_SEAT
+				? kit('scoreboard.audience')
+				: (screen.seats.get(id)?.name ?? kit('scoreboard.gone')),
 		labelOf: (id) =>
 			nameOf(kit, play.nameOf(id), {
 				you: id === screen.you,
@@ -188,7 +192,13 @@
 </script>
 
 {#snippet note()}
-	<Note note={asked.current.note} step={screen.step} {play} onretry={asks.retry} />
+	<ActionNote
+		{kit}
+		note={asked.current.note}
+		step={screen.step}
+		say={(text) => sayRefusal(t, text)}
+		onretry={asks.retry}
+	/>
 {/snippet}
 
 <div class="impostor" out:fade={{ duration: exit() }}>
@@ -231,14 +241,11 @@
 						onclick={() => (layer = 'rules')}
 					/>
 					{#if screen.hosting}
-						<GameButton
-							text
-							narrow
+						<EndGameButton
+							{kit}
 							disabled={!screen.live || waiting('end')}
 							onclick={() => (layer = 'end')}
-						>
-							{t('host.endGame')}
-						</GameButton>
+						/>
 					{/if}
 				{/snippet}
 			</Header>
@@ -253,22 +260,13 @@
 					onclose={close}
 				/>
 			{:else if layer === 'end'}
-				<Dialog claimBack={play.claimBack} onclose={close}>
-					{t('host.endAsk')}
-					{#snippet actions()}
-						<GameButton text narrow onclick={close}>{t('host.cancel')}</GameButton>
-						<GameButton
-							narrow
-							disabled={!screen.live}
-							onclick={() => {
-								close();
-								play.send('end', endGame());
-							}}
-						>
-							{t('host.endGame')}
-						</GameButton>
-					{/snippet}
-				</Dialog>
+				<EndGameDialog
+					{kit}
+					disabled={!screen.live}
+					claimBack={play.claimBack}
+					onclose={close}
+					onend={() => play.send('end', endGame())}
+				/>
 			{:else if layer === 'scores'}
 				<ScoreSheet {kit} rows={sheet} claimBack={play.claimBack} onclose={close} />
 			{/if}

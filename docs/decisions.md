@@ -187,6 +187,27 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **The strip and the 2D:** the screen keeps the production client's 2D, as how many point at each player; the strip's pointing adds who.
 - **Why:** each game's port follows "The games play as they do in the production client", and `AGENTS.md` rule 2 keeps the server's numbers out of the app.
 
+## 2026-11-08 · A table hosts a family of games [D]
+
+- **Decision:** each of the plaza's four tables hosts a family of games, and the host picks one of them at the table, through the room, as a game is picked in the lobby: Words (Tutti Frutti and Hidden Word), Trivia (Quiz, Rate and Dilemma), 21 (Twenty-one, and Doubt when it comes) and the Impostor. Which table hosts which games is data: each game's line in the registry names its table, and a table is named after its family. A table with one game goes straight to its lobby, as before.
+  - **Everyone at the table** sees the host's pick, which the room holds, and its lobby. The host may go back from that lobby to the table's choice to change it.
+  - **A locked game** shows in its family as locked, and can't be picked.
+- **Why:** there are eight games to pick and four tables, and Hidden Word was the first game without one. Families keep the plaza as it is, with no more weight in it, and they follow the thresholds' groups of games.
+- **Alternatives:**
+  - **A new table for each game:** eight tables crowd the plaza, and each one is more to draw and to load on every device.
+  - **A menu of every game, with the tables only decorative:** the plaza stops being where the games are played from.
+
+## 2026-11-08 · On a phone, the strip shrinks to a band while a game needs the height [D]
+
+- **Decision:** where the strip sits along the top, as on a phone held upright or turned sideways, while a game says it needs the screen's height, the strip shrinks to a slim band of the table's seated faces, and it grows back on its own as the game lets go. Hidden Word asks on the player's turn, and Tutti Frutti while the player writes. On a computer, where the game is centered over the plaza, nothing changes.
+  - **The band** is 100 px tall, and the game's screen's buttons ("Back to the plaza", the sound and "Hide plaza") go round at its sides, rather than take a row of their own under it. It still shows who sits at the table and their cues, and the end-of-round moment grows from it and shrinks back to it.
+  - **The game only asks.** It says it needs the height and lets go, and knows nothing of the layout or the platform (`AGENTS.md`, rule 5): what that changes is the client's.
+- **Why:** on a phone, the strip took 30% of the height, and the buttons a row under it. Hidden Word's turn takes about 715 px at the production client's sizes: at 390×844 it had 531 px, and at 360×640, 336. With the band, it has 744 and 540. The band frames the faces bigger than the strip did on a phone in portrait, so its cues still read.
+- **Rejected alternatives:**
+  - **Hiding the strip while a game needs the height:** who's at the table and their cues would go just as it's the player's turn. The player can already hide it.
+  - **Keeping the strip and compacting the game:** each game's screen would part from the production client's on phones, against "The games play as they do in the production client", and at 360×640 no compaction leaves the game enough.
+  - **The band with the buttons in their own row under it:** that row takes 60 px, and 112 where its words wrap on a phone 360 px wide, which would leave the band 77 px at most at 390×844, and nothing at 360×640.
+
 ## Open
 
 - **The final license,** when the repo opens.

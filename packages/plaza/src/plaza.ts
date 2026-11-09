@@ -122,16 +122,16 @@ export interface Plaza {
 	 */
 	sitAt(table: TableId, seat?: number): void;
 	/**
-	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen, or
-	 * beside a game's column centered over the host, in the space to the column's left, taken as a
-	 * share of the host's width on every frame, as the host resizes. At a table, the camera moves
-	 * from one to the other on the same blend as every move, unless it's in close for the
-	 * end-of-round moment, which then comes back to the new one. Told a new column for the same
-	 * shape, as the page resizes, it frames the table in the space that column leaves, with no move.
-	 * Wide until it's told.
+	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen; a slim
+	 * band there, which frames the faces of those seated; or beside a game's column centered over the
+	 * host, in the space to the column's left, taken as a share of the host's width on every frame,
+	 * as the host resizes. At a table, the camera moves from one to the other on the same blend as
+	 * every move, unless it's in close for the end-of-round moment, which then comes back to the new
+	 * one. Told a new column for the same shape, as the page resizes, it frames the table in the space
+	 * that column leaves, with no move. Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;
-	/** The places of `table`'s seats, as its strip shows them from left to right, in either shape. */
+	/** The places of `table`'s seats, as its strip shows them from left to right, in any shape. */
 	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
 	standUp(): void;

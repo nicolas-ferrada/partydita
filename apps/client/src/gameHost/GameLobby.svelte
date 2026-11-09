@@ -1,38 +1,46 @@
 <script lang="ts">
-	// What shows where a game is launched from before it starts, a table in the plaza today, and any
-	// other place that launches a game later. A locked game says so, and its lobby never loads. Out
-	// of a room, it says to get into one first, and while the room opens, that the player is getting
-	// in. While a game runs, it says the game would appear there. Otherwise, the game's own lobby,
-	// which loads with the game: the place knows nothing of the game, and the game nothing of the
-	// place.
+	// What shows where games are launched from before one starts, a table in the plaza today, and
+	// any other place that launches games later. Out of a room, it says to get into one first, and
+	// while the room opens, that the player is getting in. While a game runs, it says the game would
+	// appear there. Otherwise, a lone game's own lobby, which loads with the game, or for a lone game
+	// that's locked, that it is, and its lobby never loads; and among several, the host's pick and
+	// its lobby. The place knows nothing of the games, and the games nothing of the place.
 	import type { RoomConnection } from '@partydita/core';
 	import type { I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
+	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
 
 	let {
 		i18n,
-		game,
+		games,
+		open,
 		connection,
 		launch,
 	}: {
 		i18n: I18n;
-		/** The game launched from here. */
-		game: ListedGame;
+		/** The games launched from here, one at least. */
+		games: readonly ListedGame[];
+		/** Whether the player is at the table, rather than away with the panel still drawn. */
+		open: boolean;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
-		/** Launches the game's lobby for a stay. */
+		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
 	// The room as it is, or as it last was while it opens again.
 	const room = $derived(stay && 'room' in stay.current ? stay.current.room : undefined);
+	const live = $derived(stay?.current.phase === 'in');
+	const only = $derived(games.length === 1 ? games[0] : undefined);
+	// Which games launch from here, which another place's differ by.
+	const place = $derived(games.map((game) => game.id).join(' '));
 </script>
 
-{#if !game.entry.available}
+{#if only && !only.entry.available}
 	<p>{i18n.t('game.locked')}</p>
 {:else if connection === undefined}
 	<p>{i18n.t('table.noRoom')}</p>
@@ -41,9 +49,15 @@
 {:else if room.view.game !== null}
 	<p>{i18n.t('table.placeholder')}</p>
 {:else}
-	<!-- A new stay starts the lobby over, with nothing on its way. -->
+	<!-- A new stay, or another place, starts over, with nothing on its way. -->
 	{#key connection}
-		<LobbyStage {i18n} {game} {connection} {launch} />
+		{#key place}
+			{#if only}
+				<LobbyStage {i18n} game={only} {connection} {launch} />
+			{:else}
+				<GameChoice {i18n} {games} {room} {live} {open} {connection} {launch} />
+			{/if}
+		{/key}
 	{/key}
 {/if}
 

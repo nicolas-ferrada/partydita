@@ -3,3 +3,10 @@
 // the table's panel moving along. About as long as the plaza's camera takes to move. The page's
 // styles read it as `--move-time`, and the moment counts on it to end in time.
 export const MOVE_MS = 700;
+
+/**
+ * How the views move into each other: quick off the mark and settling gently, as the camera's
+ * blend does. The page's styles read it as `--move-ease`, and a move made from the script takes it
+ * too, so that it keeps pace with them.
+ */
+export const MOVE_EASE = 'cubic-bezier(0.3, 0, 0.15, 1)';

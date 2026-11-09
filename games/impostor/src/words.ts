@@ -1,5 +1,5 @@
 // How the Impostor writes what the view says, as the production client does: each player's clues
-// this round, a missed turn included, and a list of names.
+// this round, a missed turn included.
 import type { ImpostorView } from '@partydita/protocol';
 
 /** A player's clues this round, in order: each one's words, or null for a turn that gave none. */
@@ -12,10 +12,4 @@ export function cluesLine(view: Pick<ImpostorView, 'clues'>, id: string, noClue:
 	return cluesOf(view, id)
 		.map((text) => text ?? noClue)
 		.join(' · ');
-}
-
-/** Names as a sentence lists them: "Ana, Beto and Caro", with the language's `and`. */
-export function namesList(names: readonly string[], and: string): string {
-	if (names.length < 2) return names.join('');
-	return `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1) ?? ''}`;
 }

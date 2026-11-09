@@ -11,7 +11,7 @@ import { TABLES, tableOf } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
-import { besideView, spaceBeside, stripView, type StripShape } from './strip';
+import { bandView, besideView, spaceBeside, stripView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 
@@ -247,4 +247,115 @@ describe('the strip changing shape at a table', () => {
 		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
 		for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
 	});
+});
+
+// A game needing the screen's height on a phone: at its table, the client shrinks the strip along
+// the top to a slim band, as wide as the screen less a side for the screen's buttons on each, on the
+// layout's move, while the camera moves from the strip's view to the band's, and back as the game
+// lets go.
+describe('the strip shrinking to the band at a table', () => {
+	it.each([
+		['a phone in portrait', 390, 844, 'tutti'],
+		['a small phone in portrait', 360, 640, 'tutti'],
+		['a phone turned sideways', 844, 390, 'tutti'],
+		['a phone in portrait, at a table of six', 390, 844, 'impostor'],
+		['a small phone, at a table of six', 360, 640, 'impostor'],
+	] as const)(
+		'moves between the strip and the band without a jump on %s',
+		(_, width, height, id) => {
+			const crowd = createCrowd({
+				members: [
+					{ design: PLAYER, ...PLAYER_START, wanders: false, gait: { speed: 2.6, cadence: 13 } },
+				],
+				grid: createPlazaGrid(),
+				ground: groundHeight,
+				random: createRandom(1),
+				wander: false,
+			});
+			const plazaView: View = () => OVERVIEW;
+			const director = createDirector(plazaView);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+			const table = tableOf(id);
+			const strip: Size = { w: width, h: height * 0.3 };
+			const band: Size = { w: width - 120, h: 100 };
+			let host = strip;
+			let time = 0;
+			const frames: { shot: Shot; aspect: number; host: Size }[] = [];
+			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
+				for (let t = 0; t < seconds; t += DT) {
+					host = at(t);
+					time += DT;
+					crowd.step(DT, time);
+					director.step(DT);
+					const aspect = host.w / host.h;
+					frames.push({ shot: director.shot(aspect), aspect, host });
+				}
+			};
+			const resizing =
+				(from: Size, to: Size) =>
+				(t: number): Size => {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+				};
+
+			visit.sitAt(id, 0);
+			run(4);
+			expect(director.settled).toBe(true);
+			const start = frames.length;
+			visit.setShape({ kind: 'band' });
+			run(3, resizing(strip, band));
+			expect(director.settled).toBe(true);
+			expect(frames.at(-1)?.shot).toEqual(bandView(table)(band.w / band.h));
+			visit.setShape({ kind: 'wide' });
+			run(3, resizing(band, strip));
+			expect(director.settled).toBe(true);
+			expect(frames.at(-1)?.shot).toEqual(stripView(table)(strip.w / strip.h));
+
+			const camera = new PerspectiveCamera();
+			const head = new Vector3();
+			// Where each seat's sitter shows on the host on each frame, in pixels, and whether they all do.
+			const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
+				applyShot(camera, shot, aspect);
+				return table.seats.map(({ x, height: y, z }) => {
+					head.set(x, y + 0.6, z).project(camera);
+					return {
+						x: ((head.x + 1) / 2) * w,
+						y: ((1 - head.y) / 2) * h,
+						in: Math.abs(head.x) < 1 && Math.abs(head.y) < 1,
+					};
+				});
+			});
+			// How wide a view the host shows on each frame, in metres where it aims.
+			const across = frames.map(
+				({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
+			);
+			let widens = 0;
+			let moved = 0;
+			let lurch = 0;
+			for (let i = start; i < frames.length; i++) {
+				const a = across[i - 1] ?? Number.NaN;
+				const b = across[i] ?? Number.NaN;
+				widens = Math.max(widens, Math.abs(Math.log(b / a)));
+				for (const [seat, now] of (shown[i] ?? []).entries()) {
+					const p = shown[i - 1]?.[seat];
+					const q = shown[i - 2]?.[seat];
+					if (!p || !q) continue;
+					const step = { x: now.x - p.x, y: now.y - p.y };
+					const before = { x: p.x - q.x, y: p.y - q.y };
+					moved = Math.max(moved, Math.hypot(step.x, step.y));
+					lurch = Math.max(lurch, Math.hypot(step.x - before.x, step.y - before.y));
+				}
+				expect(
+					shown[i]?.every((seat) => seat.in),
+					`frame ${i - start}`,
+				).toBe(true);
+			}
+			// The view changes by a few percent a frame, and each sitter on screen by a few pixels, their
+			// pace by less: a cut would halve the view, or double it, in one frame, and leap them across
+			// the band. Nobody seated at the table is ever cut off on the way.
+			expect(widens).toBeLessThan(0.1);
+			expect(moved).toBeLessThan(Math.min(width, height) / 12);
+			expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+		},
+	);
 });

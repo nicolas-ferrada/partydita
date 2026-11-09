@@ -12,8 +12,10 @@ import { createTableVisit } from './tableVisit';
 const DT = 1 / 30;
 const GAIT = { speed: 2.6, cadence: 13 };
 
-// The strip along the top, and the whole canvas beside a game's column centered over it.
+// The strip along the top, the slim band there, and the whole canvas beside a game's column
+// centered over it.
 const WIDE = { kind: 'wide' } as const;
+const BAND = { kind: 'band' } as const;
 const BESIDE = { kind: 'beside', column: 560 } as const;
 
 const plazaView: View = () => ({
@@ -346,6 +348,36 @@ describe('createTableVisit', () => {
 		run(3);
 		visit.setShape(BESIDE);
 		expect(director.view).toBe(beside);
+	});
+
+	it('moves the camera from the strip to the band and back, as a game needs the height', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('tutti');
+		run(10);
+		const wide = director.view;
+		visit.setShape(BAND);
+		const band = director.view;
+		expect(band).not.toBe(wide);
+		run(3);
+		expect(director.settled).toBe(true);
+		// The band frames the faces of those seated, closer than the strip's wide shot of the table.
+		expect(director.shot(270 / 100).dist).toBeLessThan(wide(270 / 100).dist);
+		visit.setShape(WIDE);
+		expect(director.view).toBe(wide);
+		run(3);
+		visit.setShape(BAND);
+		expect(director.view).toBe(band);
+	});
+
+	it('sits the player at a table framed for the band, if that’s the strip’s shape', () => {
+		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		const band = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		band.visit.setShape(BAND);
+		wide.visit.sitAt('tutti');
+		band.visit.sitAt('tutti');
+		expect(band.director.view).not.toBe(wide.director.view);
+		band.run(10);
+		expect(band.director.settled).toBe(true);
 	});
 
 	it('stays in close as the strip changes shape, and comes back to the new one', () => {

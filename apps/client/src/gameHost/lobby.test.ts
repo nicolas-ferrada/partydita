@@ -13,7 +13,7 @@ import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-ki
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
-import { gameAt, type GameRegistry, type ListedGame } from './registry';
+import { gamesAt, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
 const LUNA = 'p-luna';
@@ -133,7 +133,7 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
 	const registry = registryWith(() => loads(quiz.module));
-	const game = gameAt(registry, 'trivia') as ListedGame;
+	const [game] = gamesAt(registry, 'trivia') as [ListedGame];
 	const stay = fakeStay();
 	const back = lobbyBack();
 	const launch = lobbyLauncher({
@@ -274,6 +274,17 @@ describe('a game’s lobby where it’s launched from', () => {
 });
 
 describe('Back in a game’s lobby', () => {
+	it('is claimed by the place too, for a layer of its own, through the launcher', () => {
+		const back = lobbyBack();
+		const launch = lobbyLauncher({ locale: () => 'en', report() {}, back });
+		const taken: string[] = [];
+		const giveUp = launch.claimBack(() => taken.push('choice'));
+		expect(back.back()).toBe(true);
+		expect(taken).toEqual(['choice']);
+		giveUp();
+		expect(back.back()).toBe(false);
+	});
+
 	it('goes to the last layer of the lobby that claimed it, until it gives it up', async () => {
 		const { quiz, launched, back } = setUp();
 		launched.attach(target());
