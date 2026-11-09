@@ -1,8 +1,11 @@
 <script lang="ts">
 	// The production client's look for whatever a game draws inside it: its palette, which each piece
-	// reads as a custom property, and its type, Roboto where the device has it and the system's font
-	// elsewhere, with nothing downloaded. It takes no room of its own.
+	// reads as a custom property, its type, Roboto where the device has it and the system's font
+	// elsewhere, with nothing downloaded, and the width a card, a lone button or a field keeps of its
+	// own, the production client's column's (--kit-piece), centered where the page gives the column
+	// more room. It takes no room of its own.
 	import type { Snippet } from 'svelte';
+	import { COLUMN_WIDTH } from './column';
 	import { PALETTE, rgbOf } from './palette';
 
 	let { children }: { children: Snippet } = $props();
@@ -37,6 +40,7 @@
 	style:--kit-pink-rgb={rgbOf(PALETTE.pink)}
 	style:--kit-yellow-rgb={rgbOf(PALETTE.yellow)}
 	style:--kit-on-surface-rgb={rgbOf(PALETTE.onSurface)}
+	style:--kit-piece="{COLUMN_WIDTH}px"
 >
 	{@render children()}
 </div>

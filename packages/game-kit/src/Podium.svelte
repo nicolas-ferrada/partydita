@@ -58,10 +58,15 @@
 </div>
 
 <style>
+	/* No wider than the production client's column, so that its steps stand as tall as wide, and
+	   centered in a wider one. */
 	.podium {
 		display: flex;
 		align-items: flex-end;
 		justify-content: center;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin-inline: auto;
 	}
 
 	.slot {
