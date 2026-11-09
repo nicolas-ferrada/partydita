@@ -65,6 +65,7 @@ export { nameOf, pointsOf, type PointsFormat, type SheetRow } from './points';
 export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
+export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
 export { default as RulesDialog } from './RulesDialog.svelte';

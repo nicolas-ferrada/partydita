@@ -1,0 +1,54 @@
+// What every game's screen reads from the room's snapshot besides its own views: a view read with
+// the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
+// they host, play or watch, whether the room is live, its step, the phase's deadline, and who's who.
+import { ProtocolError } from '@partydita/protocol';
+import type { GameSeat, GameSnapshot } from './context';
+
+/** Reads what's off the API's shape as nothing to draw; any other failure is a mistake here. */
+export function orNull<T>(read: () => T): T | null {
+	try {
+		return read();
+	} catch (error) {
+		if (error instanceof ProtocolError) return null;
+		throw error;
+	}
+}
+
+/** What a game's screen reads of the room, the same for every game. A snapshot, replaced whole. */
+export interface ScreenRoom {
+	/** The player's own id. */
+	readonly you: string;
+	/** The player hosts the room, so the host's controls are theirs. */
+	readonly hosting: boolean;
+	/** The room is live. While it opens again, nothing goes out. */
+	readonly live: boolean;
+	/** The room's step, which every action on this phase carries. */
+	readonly step: number;
+	/** When the phase closes, on the server's clock, or null. Only the server closes it. */
+	readonly deadline: number | null;
+	/** Who plays, by id. */
+	readonly seats: ReadonlyMap<string, GameSeat>;
+}
+
+export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
+	return {
+		you: snapshot.you,
+		hosting: snapshot.host === snapshot.you,
+		live: snapshot.live,
+		step: snapshot.step,
+		deadline: snapshot.deadline,
+		seats: new Map(snapshot.seats.map((seat) => [seat.id, seat])),
+	};
+}
+
+/**
+ * Whether the player has no seat in what the view plays, so that they watch until it lets them in:
+ * the room says they watch, or the view's `players` leave them out. Without a view to read, the room
+ * alone says.
+ */
+export function watchingOf(
+	snapshot: GameSnapshot,
+	players: readonly string[] | undefined,
+): boolean {
+	return snapshot.watching || (players !== undefined && !players.includes(snapshot.you));
+}
