@@ -41,6 +41,7 @@
 	});
 </script>
 
+<!-- One who's away shows by their faint face alone, as in the production client's ranking. -->
 <GameEnd
 	kit={play.kit}
 	clock={play.clock}

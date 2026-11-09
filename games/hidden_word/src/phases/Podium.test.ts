@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	ANA,
 	BETO,
+	CARO,
 	contextOf,
 	DANI,
 	kit,
+	SEATS,
 	snapshotOf,
 	translatorOf,
 	VIEWS,
@@ -27,13 +29,18 @@ const t = LANGUAGES.en;
 const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =>
 	render(Game, { props: { context: contextOf(room, texts) } }).body.replace(/<!--.*?-->/g, '');
 
-/** Each item of a list, as it reads: what screen readers skip, its tags and the spaces between gone. */
-function rowsOf(html: string, list: string): string[] {
+/** Each item of a list, as drawn. */
+function itemsOf(html: string, list: string): string[] {
 	const found = new RegExp(`<(?:ol|ul) class="${list}[^"]*"[^>]*>([\\s\\S]*?)</(?:ol|ul)>`).exec(
 		html,
 	)?.[1];
-	return [...(found ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => {
-		let said = row ?? '';
+	return [...(found ?? '').matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(([, row]) => row ?? '');
+}
+
+/** Each item of a list, as it reads: what screen readers skip, its tags and the spaces between gone. */
+function rowsOf(html: string, list: string): string[] {
+	return itemsOf(html, list).map((row) => {
+		let said = row;
 		// Innermost first, until none is left, as an avatar holds its own hidden initial.
 		for (let before = ''; before !== said;) {
 			before = said;
@@ -83,6 +90,23 @@ describe('the game’s end', () => {
 			`3. Caro ${t('points', { count: 6 })}`,
 			`4. Dani ${t('points', { count: 4 })}`,
 		]);
+	});
+
+	it('marks one who’s away by their faint face alone in the ranking, never in words, and not on the podium, as the production client', () => {
+		const seats = SEATS.map((seat) => (seat.id === CARO ? { ...seat, away: true } : seat));
+		const html = draw(snapshotOf('game_over', { seats }));
+		expect(stepsOf(html)).toEqual([
+			`Ana ${t('points', { count: 12 })} 2`,
+			`Beto ${t('points', { count: 15 })} 1`,
+			`Caro ${t('points', { count: 6 })} 3`,
+		]);
+		expect(itemsOf(html, 'rows').map((row) => /class="face away[\s"]/.test(row))).toEqual([
+			false,
+			false,
+			true,
+			false,
+		]);
+		expect(rowsOf(html, 'rows')[2]).toBe(`3. Caro ${t('points', { count: 6 })}`);
 	});
 
 	it('shares the first place in a tie, on the podium too, and names everyone tied', () => {

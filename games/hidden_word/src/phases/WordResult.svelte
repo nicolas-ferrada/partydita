@@ -74,6 +74,7 @@
 			<RankedList ids={view.players} {before} after={view.scores} rowHeight={34}>
 				{#snippet row(id, points)}
 					{@const gained = result.points[id] ?? 0}
+					<!-- One who's away shows by their faint face alone, as in the production client's list. -->
 					<ScoreRow
 						seat={play.seatOf(id)}
 						name={play.labelOf(id, { away: false })}

@@ -9,7 +9,8 @@
 	// options fill the height, side by side where the place is wide enough, wider then than the
 	// column, up to the production client's widest; a low place asks less of the question, and a tight
 	// one puts the header in one row. Meanwhile, the game asks for the screen's height, and lets go on
-	// the game's end.
+	// the game's end. The strip over it reacts at each reveal and at the game's end, and its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -30,11 +31,12 @@
 		Timer,
 		type GameContext,
 	} from '@partydita/game-kit';
-	import { endGame } from '@partydita/protocol';
+	import { endGame, type DilemmaSide } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
+	import { cueStrip } from './cues';
 	import { halfFocus } from './halfFocus';
 	import { duelShows, enterOf, headerOf, wideOf } from './header';
 	import { categoryIconOf } from './icons';
@@ -45,6 +47,7 @@
 	import type { Play } from './play';
 	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { screenOf } from './screen';
+	import { dilemmaSounds } from './sounds';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -60,6 +63,19 @@
 	const game = $derived(screen.game);
 	const heading = $derived(game && headerOf(game, screen.deadline));
 
+	const cue = cueStrip(given.strip);
+	$effect(() => cue(game));
+
+	// As the room's news comes, and the pick's last seconds a few times a second while it waits on
+	// the player, as the pick tells the side it shows as theirs.
+	const sounds = dilemmaSounds(given.sound, given.clock);
+	let shown: DilemmaSide | null = null;
+	$effect(() => sounds.hear(screen));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen, shown), 250);
+		return () => window.clearInterval(timer);
+	});
+
 	const play: Play = {
 		t,
 		kit,
@@ -70,7 +86,9 @@
 		seatOf: (id) => screen.seats.get(id),
 		...namesOf(kit, () => screen),
 		send(kind, action) {
-			if (screen.live) void asks.send(kind, action, screen.step);
+			if (!screen.live) return;
+			sounds.asked(kind);
+			void asks.send(kind, action, screen.step);
 		},
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
@@ -233,6 +251,7 @@
 				said={asked.current.note}
 				heard={room.current.private}
 				focus={halves}
+				onshown={(side) => (shown = side)}
 			/>
 		{:else if game.phase === 'reveal'}
 			<Reveal view={game.view} {play} watching={screen.watching} {layout} />

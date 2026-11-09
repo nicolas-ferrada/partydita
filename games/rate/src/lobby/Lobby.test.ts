@@ -5,6 +5,7 @@
 // production client's values.
 import {
 	FORGETFUL,
+	localeName,
 	type LobbyContext,
 	type LobbyMember,
 	type LobbySnapshot,
@@ -130,7 +131,9 @@ describe('Rate’s lobby', () => {
 	it('offers the words’ language outside the pace', () => {
 		const markup = draw(lobbyOf('p-sol'));
 		expect(markup).toContain(kit('kit.gameLanguage'));
-		expect(markup).toMatch(/aria-pressed="true"[^>]*lang="es"[^>]*>Español</);
+		expect(markup).toMatch(
+			new RegExp(`aria-pressed="true"[^>]*lang="es"[^>]*>${localeName('es')}<`),
+		);
 	});
 
 	it('keeps the advanced options closed until the host opens them', () => {
@@ -206,8 +209,10 @@ describe('the advanced options', () => {
 
 	it('name every row in Spanish', () => {
 		const markup = advanced({}, translatorOf(es));
-		for (const label of ['Rondas', 'Tiempo para escribir', 'Tiempo para adivinar']) {
-			expect(rowOf(markup, label).choices, label).toHaveLength(label === 'Rondas' ? 5 : 4);
+		const rows = { rounds: 5, writeSec: 4, rateSec: 4 } as const;
+		for (const [option, choices] of Object.entries(rows)) {
+			const label = es[`option.${option as keyof typeof rows}`];
+			expect(rowOf(markup, label).choices, label).toHaveLength(choices);
 		}
 	});
 });
