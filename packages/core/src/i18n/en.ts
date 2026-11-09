@@ -400,6 +400,14 @@ export const en = {
 	// A game's action the room never answered, which may or may not have gone through.
 	'kit.unanswered': 'The room didn’t answer, so it may not have gone through.',
 	'kit.retry': 'Try again',
+	// Why the room didn't take a game's action, for the codes every game says alike: no seat, only
+	// the host, too fast, watching and no game; and any other, which went wrong, with its code.
+	'kit.refused.notInGame': 'You don’t have a seat in this game.',
+	'kit.refused.notHost': 'Only the host can do that.',
+	'kit.refused.rateLimited': 'Too fast. Wait a moment, then try again.',
+	'kit.refused.watching': 'You’re watching this round.',
+	'kit.refused.noGame': 'The game is over.',
+	'kit.refused.unexpected': 'Something went wrong ({code})',
 	// An option of a question, by its letter on screen, as a screen reader says it, with whether
 	// it's the right answer or the player's own, and how many more picked it than its faces show.
 	'kit.option': 'Option {letter}: {text}',
