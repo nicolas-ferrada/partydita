@@ -23,7 +23,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 ## The plaza
 
 - **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
-- **It has tables and a stage.** The tables launch the games, and the stage is for live events.
+- **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
 - **Later:**
   - the players' houses, which others can visit;
   - public plazas to meet more people (a separate decision).
