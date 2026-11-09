@@ -9,6 +9,7 @@ import {
 	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_DECK,
 	TUTTI_FRUTTI_GAMER,
+	TUTTI_FRUTTI_PRESET_MINUTES,
 	TUTTI_FRUTTI_PRESETS,
 	TUTTI_FRUTTI_RANGES,
 	TUTTI_FRUTTI_WRITE_SECONDS,
@@ -94,6 +95,12 @@ describe('the presets', () => {
 		expect(TUTTI_FRUTTI_PRESETS.quick).toMatchObject(pace(2, 5, 60));
 		expect(TUTTI_FRUTTI_PRESETS.normal).toMatchObject(pace(3, 6, 60));
 		expect(TUTTI_FRUTTI_PRESETS.long).toMatchObject(pace(5, 8, 90));
+	});
+
+	it('each say about how long they play', () => {
+		expect(Object.keys(TUTTI_FRUTTI_PRESET_MINUTES)).toEqual(Object.keys(TUTTI_FRUTTI_PRESETS));
+		const { quick, normal, long } = TUTTI_FRUTTI_PRESET_MINUTES;
+		expect(quick < normal && normal < long).toBe(true);
 	});
 
 	it('set every option but the gamer categories, Normal at the server’s defaults', () => {

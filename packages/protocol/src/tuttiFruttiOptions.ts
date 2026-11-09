@@ -313,8 +313,9 @@ const PACE = {
 } as const satisfies Omit<TuttiFruttiOptions, 'rounds' | 'categoryCount' | 'writeSec' | 'gamer'>;
 
 /**
- * The presets the server's API suggests, Normal at its defaults. Each sets every option but
- * `gamer`, so that picking one sets the game's pace and keeps the gamer categories as they were.
+ * The presets the server's API suggests, Normal at its defaults, each about
+ * `TUTTI_FRUTTI_PRESET_MINUTES` long. Each sets every option but `gamer`, so that picking one sets
+ * the game's pace and keeps the gamer categories as they were.
  */
 export const TUTTI_FRUTTI_PRESETS = {
 	quick: { ...PACE, rounds: 2, categoryCount: 5, writeSec: 60 },
@@ -323,6 +324,13 @@ export const TUTTI_FRUTTI_PRESETS = {
 } as const satisfies Readonly<Record<string, Omit<TuttiFruttiOptions, 'gamer'>>>;
 
 export type TuttiFruttiPreset = keyof typeof TUTTI_FRUTTI_PRESETS;
+
+/** About how long a game at each preset plays, in minutes, as the lobby says it. */
+export const TUTTI_FRUTTI_PRESET_MINUTES = {
+	quick: 4,
+	normal: 6,
+	long: 13,
+} as const satisfies Readonly<Record<TuttiFruttiPreset, number>>;
 
 // Ids and numbers read as plain strings and numbers, so that a value a newer server takes, such as
 // a new category, still reads: only what the app sends is held to the ranges.
