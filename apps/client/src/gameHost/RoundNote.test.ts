@@ -1,0 +1,68 @@
+// What the app says in a round's place while the round's game isn't there, drawn to HTML: that it
+// loads, that it failed to, with "Try again", and the card of a game this version doesn't have, with
+// the platform's way to the new version where it has one, in English and Spanish.
+import { translator, type Locale, type Platform } from '@partydita/core';
+import type { I18n } from '@partydita/ui';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import RoundNote from './RoundNote.svelte';
+import type { RoundNote as Note } from './rounds';
+import { createStore } from './store';
+
+const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+
+const RELOAD: Platform['relaunch'] = { available: true, label: 'newVersion.reload', run() {} };
+
+function draw(note: Note, locale: Locale = 'en', relaunch: Platform['relaunch'] = RELOAD): string {
+	return render(RoundNote, {
+		props: { i18n: i18nIn(locale), note: createStore(note), retry() {}, relaunch },
+	}).body.replace(/<!--.*?-->/gs, '');
+}
+
+/** The words of `html`, as a screen reader hears them in order. */
+const words = (html: string): string =>
+	html
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** Each button's words, in order. */
+const buttons = (html: string): string[] =>
+	[...html.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)].map(([, inside]) => words(inside ?? ''));
+
+describe('a round’s note', () => {
+	it.each<Locale>(['en', 'es'])('says the round’s game is loading, as a status (%s)', (locale) => {
+		const t = translator(locale);
+		const html = draw('loading', locale);
+		expect(html).toContain('role="status"');
+		expect(words(html)).toBe(t('game.loading'));
+		expect(buttons(html)).toEqual([]);
+	});
+
+	it.each<Locale>(['en', 'es'])('says its game failed to load, with “Try again” (%s)', (locale) => {
+		const t = translator(locale);
+		const html = draw('failed', locale);
+		expect(html).toContain('role="alert"');
+		expect(words(html)).toBe(`${t('game.loadFailed')} ${t('failure.retry')}`);
+		expect(buttons(html)).toEqual([t('failure.retry')]);
+	});
+
+	it.each<Locale>(['en', 'es'])(
+		'shows the card of a game this version doesn’t have, with the platform’s way to the new one (%s)',
+		(locale) => {
+			const t = translator(locale);
+			const html = draw('missing', locale);
+			expect(html).toContain('role="status"');
+			expect(words(html)).toBe(`${t('game.roundMissing')} ${t('newVersion.reload')}`);
+			expect(buttons(html)).toEqual([t('newVersion.reload')]);
+			const closing = draw('missing', locale, { ...RELOAD, label: 'newVersion.closeActivity' });
+			expect(buttons(closing)).toEqual([t('newVersion.closeActivity')]);
+		},
+	);
+
+	it('shows the card with no button where the platform has no way to the new version', () => {
+		const html = draw('missing', 'en', { available: false });
+		expect(words(html)).toBe(translator('en')('game.roundMissing'));
+		expect(buttons(html)).toEqual([]);
+	});
+});
