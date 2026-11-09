@@ -272,6 +272,18 @@ describe('createLabels', () => {
 		}
 	});
 
+	it('keeps a name at a table over its spot as its spot moves fast, rather than lag', () => {
+		const { tags, update, camera } = setUp();
+		const { x, y, z } = OVERVIEW.target;
+		const out = { x: 0, y: 0 };
+		for (let frame = 0; frame < 10; frame++) {
+			const along = x - 0.5 + 0.1 * frame;
+			update([[1, 'Ana', false, along, y + 1.4, z, true]]);
+			screenSpot(camera, new Vector3(along, y + 1.4, z), WIDTH, HEIGHT, out);
+			expect(spotOf(tags()[0]), `${frame}`).toEqual({ x: Math.round(out.x), y: Math.round(out.y) });
+		}
+	});
+
 	it('puts a name at a table in its new place at once with less motion', () => {
 		const { tags, update } = setUp(true);
 		update([

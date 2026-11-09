@@ -105,12 +105,16 @@ interface Tag {
 	width: number;
 	/** How wide it was cut short to, or NaN while whole. */
 	cut: number;
-	/** How far over its spot and across from it it shows, gliding to where it's placed. */
-	raised: number;
-	across: number;
-	/** The spot it hung from last, or NaN while hidden. */
+	/**
+	 * Where it shows, gliding to where it's placed; the spot it hung from last, and where it was
+	 * placed last: each NaN while hidden.
+	 */
+	shownX: number;
+	shownY: number;
 	spotX: number;
 	spotY: number;
+	toX: number;
+	toY: number;
 	/** The update that last showed it. */
 	seen: number;
 }
@@ -184,10 +188,12 @@ export function createLabels(
 			y: Number.NaN,
 			width: Number.NaN,
 			cut: Number.NaN,
-			raised: 0,
-			across: 0,
+			shownX: Number.NaN,
+			shownY: Number.NaN,
 			spotX: Number.NaN,
 			spotY: Number.NaN,
+			toX: Number.NaN,
+			toY: Number.NaN,
 			seen: 0,
 		};
 		tags.set(key, tag);
@@ -215,20 +221,31 @@ export function createLabels(
 	};
 
 	/**
-	 * Moves how far over and across from its spot `tag` shows toward `to`, by `by` CSS pixels at
-	 * the most: at once where it shows anew, as after being hidden, or with less motion.
+	 * Moves where `tag` shows toward where it's placed, `to`, and puts it there: at once where it
+	 * shows anew, as after being hidden, or with less motion; else by GLIDE a second, besides as far
+	 * as both its spot, now (`x`, `y`), and its place moved, so that it keeps up with them as they
+	 * move on, as with someone walking by or a name held at the space's side, but never jumps with
+	 * its place.
 	 */
-	const glide = (tag: Tag, to: Placed, by: number): void => {
-		const up = to.raised - tag.raised;
-		const side = to.across - tag.across;
-		const off = Math.hypot(up, side);
+	const glide = (tag: Tag, to: Placed, x: number, y: number, dt: number): void => {
+		const along = Math.min(
+			Math.hypot(x - tag.spotX, y - tag.spotY),
+			Math.hypot(to.x - tag.toX, to.y - tag.toY),
+		);
+		const by = GLIDE * dt + along;
+		const off = Math.hypot(to.x - tag.shownX, to.y - tag.shownY);
 		if (!(off > by) || Number.isNaN(tag.x) || reducedMotion) {
-			tag.raised = to.raised;
-			tag.across = to.across;
-			return;
+			tag.shownX = to.x;
+			tag.shownY = to.y;
+		} else {
+			tag.shownX += ((to.x - tag.shownX) / off) * by;
+			tag.shownY += ((to.y - tag.shownY) / off) * by;
 		}
-		tag.raised += (up / off) * by;
-		tag.across += (side / off) * by;
+		tag.spotX = x;
+		tag.spotY = y;
+		tag.toX = to.x;
+		tag.toY = to.y;
+		put(tag, tag.shownX, tag.shownY);
 	};
 
 	return {
@@ -256,15 +273,15 @@ export function createLabels(
 				}
 				if (!screenSpot(camera, at.set(x, y, z), width, height, spot)) {
 					if (!Number.isNaN(tag.x)) tag.element.style.display = 'none';
-					tag.x = tag.y = tag.spotX = tag.spotY = Number.NaN;
+					tag.x = tag.y = Number.NaN;
+					tag.shownX = tag.shownY = tag.spotX = tag.spotY = tag.toX = tag.toY = Number.NaN;
 					return;
 				}
 				if (stack) atTable.push({ key, x: spot.x, y: spot.y, width: 0, tag });
 				else {
 					cutTo(tag, Infinity);
-					tag.raised = tag.across = 0;
-					tag.spotX = spot.x;
-					tag.spotY = spot.y;
+					tag.shownX = tag.spotX = tag.toX = spot.x;
+					tag.shownY = tag.spotY = tag.toY = spot.y;
 					put(tag, spot.x, spot.y);
 				}
 			});
@@ -295,13 +312,7 @@ export function createLabels(
 					const placed = stacked.get(key);
 					if (!placed) continue;
 					cutTo(tag, placed.width);
-					// Also as far as its spot moved, so that one held at the space's side as its spot
-					// moves on, its place there and not over its spot, keeps up with it.
-					glide(tag, placed, GLIDE * dt + Math.hypot(x - tag.spotX, y - tag.spotY));
-					tag.spotX = x;
-					tag.spotY = y;
-					// From the spot it was placed by, as far over and across as it has glided.
-					put(tag, placed.x - placed.across + tag.across, placed.y + placed.raised - tag.raised);
+					glide(tag, placed, x, y, dt);
 				}
 			}
 			for (const [key, tag] of tags) {
