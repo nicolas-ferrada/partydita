@@ -12,7 +12,7 @@
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { createClueDraft } from '../draft';
 	import type { Play } from '../play';
-	import { sayRefusal } from '../refusals';
+	import { sayOwnRefusal } from '../refusals';
 
 	let {
 		round,
@@ -126,7 +126,7 @@
 	</div>
 	<p class="auto">{play.t('clues.autoSend')}</p>
 	{#if tooLong && refused === undefined}
-		<p class="long" role="status">{sayRefusal(play.t, 'refused.clueTooLong')}</p>
+		<p class="long" role="status">{sayOwnRefusal(play.t, 'refused.clueTooLong')}</p>
 	{/if}
 	<div class="said">{@render children?.()}</div>
 </div>

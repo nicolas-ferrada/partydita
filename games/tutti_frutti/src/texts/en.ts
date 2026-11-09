@@ -43,17 +43,12 @@ export const en = {
 	'closing.late': 'Your last changes didn’t make it in time',
 	'closing.unsure': 'Your answers may not have gone through',
 
-	// Why the room didn't take one of the game's actions, by its code.
-	'refused.notInGame': 'You don’t have a seat in this game.',
+	// Why the room didn't take one of the game's actions, by the game's own codes: game-kit says
+	// those every game says alike.
 	'refused.wrongPhase': 'That can’t be done now.',
-	'refused.watching': 'You’re watching this round.',
-	'refused.notHost': 'Only the host can do that.',
-	'refused.noGame': 'The game is over.',
-	'refused.rateLimited': 'Too fast. Wait a moment, then try again.',
 	'refused.tooLate': 'Too late: time ran out.',
 	'refused.badCategory': 'Write a category of {min} to {max} characters, no links.',
 	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
-	'refused.unexpected': 'Something went wrong.',
 	'refused.bastaIncomplete': 'Some categories are still missing or don’t start with the letter.',
 	'refused.bastaOff': 'Nobody can call STOP! in this game.',
 	'refused.tooEarly': 'Wait for the letter first.',

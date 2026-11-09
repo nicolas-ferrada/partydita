@@ -331,7 +331,7 @@
 					{kit}
 					note={asked.current.note}
 					step={screen.step}
-					say={(refusal) => sayRefusal(t, refusal, game ? tilesOf(game.view.board) : 0)}
+					say={(refusal) => sayRefusal(t, kit, refusal, game ? tilesOf(game.view.board) : 0)}
 					onretry={asks.retry}
 					centered
 				/>

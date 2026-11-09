@@ -3,11 +3,12 @@
 // categories come from and how many, the rounds, the letters, the writing's time, who may call STOP!
 // and the timers. The pace the room's options match is the one whose every option they hold, the
 // gamer categories aside; none is "Custom".
-import { PACES, type Pace } from '@partydita/game-kit';
+import { matchingPace, type Pace } from '@partydita/game-kit';
 import {
 	TUTTI_FRUTTI_BASTA_MODES,
 	TUTTI_FRUTTI_CATEGORY_MODES,
 	TUTTI_FRUTTI_PRESET_MINUTES,
+	TUTTI_FRUTTI_PRESETS,
 	TUTTI_FRUTTI_RANGES,
 	TUTTI_FRUTTI_TIME_SCALES,
 	TUTTI_FRUTTI_WRITE_SECONDS,
@@ -17,7 +18,6 @@ import {
 	type TuttiFruttiOptions,
 } from '@partydita/protocol';
 import type { en } from '../texts/en';
-import { holds } from './options';
 
 /** One of the game's texts, by its key. */
 type TextKey = keyof typeof en;
@@ -27,7 +27,7 @@ export const PACE_MINUTES: Readonly<Record<Pace, number>> = TUTTI_FRUTTI_PRESET_
 
 /** The pace whose every option the room holds, the gamer categories aside, or null for "Custom". */
 export function paceOf(options: TuttiFruttiOptions): Pace | null {
-	return PACES.find((pace) => holds(options, { kind: 'pace', pace })) ?? null;
+	return matchingPace(TUTTI_FRUTTI_PRESETS, options);
 }
 
 const range = ({ min, max }: { readonly min: number; readonly max: number }): readonly number[] =>

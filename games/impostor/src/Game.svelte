@@ -43,7 +43,7 @@
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
 	import { standingsIn } from './ranked';
-	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
+	import { refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
@@ -55,7 +55,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, RefusalText>(given.act, refusalOf);
+	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -194,7 +194,7 @@
 		{kit}
 		note={asked.current.note}
 		step={screen.step}
-		say={(text) => sayRefusal(t, text)}
+		say={(refusal) => sayRefusal(t, kit, refusal)}
 		onretry={asks.retry}
 	/>
 {/snippet}
