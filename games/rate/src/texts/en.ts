@@ -30,6 +30,20 @@ export const en = {
 	'refused.noIdeasLeft': 'No ideas left this round.',
 	'refused.ownBut': 'It’s your but: you can’t guess it.',
 
+	// The round's result: its highlights, each a but with its author and what it was, and Ready,
+	// with how many are.
+	'result.clear': 'The clearest clue',
+	'result.missed': 'Lost in translation',
+	'result.quote': '“{text}” · {name}',
+	'result.clearDetail': 'it was a {target} · +{points} for its author',
+	'result.missedDetail': 'it was a {target} · the table said {average}',
+	'result.ready': 'Ready · {ready}/{total}',
+	// The game's end: who won, one or many, joined as a sentence joins them, or that nobody scored.
+	'over.wins': '{names} wins!',
+	'over.win': '{names} win!',
+	'over.nobody': 'Nobody scored this time',
+	and: 'and',
+
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',
 	'option.rounds': 'Rounds',
