@@ -49,7 +49,7 @@
 {/snippet}
 
 <div class="order" bind:clientWidth={width} {@attach follow}>
-	<ol class={{ seats: true, narrow: layout.narrow }}>
+	<ol class="seats" style:gap="{layout.gap}px">
 		{#each order.seats as id, i (id)}
 			{@const current = id === order.current}
 			<li aria-current={current || undefined}>
@@ -97,10 +97,6 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	.seats.narrow {
-		gap: 4px;
 	}
 
 	li {
