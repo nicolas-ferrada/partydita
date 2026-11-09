@@ -90,7 +90,12 @@ function fakeQuiz({ failing = false } = {}) {
 /** The registry with the fake game in it, launched from the trivia table: all the client learns of it. */
 function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
 	return {
-		quiz: { name: { en: 'Trivia night', es: es.title }, load, available },
+		quiz: {
+			name: { en: 'Trivia night', es: es.title },
+			wheel: { en: 'Answer fast', es: '[es] Answer fast' },
+			load,
+			available,
+		},
 	};
 }
 
@@ -138,6 +143,7 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	const stay = fakeStay();
 	const back = lobbyBack();
 	const launch = lobbyLauncher({
+		registry,
 		locale: () => locale,
 		report: (error) => reported.push(error),
 		back,
@@ -213,6 +219,20 @@ describe('a game’s lobby where it’s launched from', () => {
 		);
 	});
 
+	it('names the other games for it, in the language on screen as it switches', async () => {
+		const { quiz, launched, setLocale } = setUp();
+		launched.attach(target());
+		await settled();
+		const { games } = quiz.lobbies[0]?.context ?? expect.unreachable();
+		const rounds = () => games?.rounds.map((round) => [round.id, round.name(), round.line()]);
+		expect(games?.name('quiz')).toBe('Trivia night');
+		expect(games?.name('rate')).toBeNull();
+		expect(rounds()).toEqual([['quiz', 'Trivia night', 'Answer fast']]);
+		setLocale('es');
+		expect(games?.name('quiz')).toBe('[es] Trivia night');
+		expect(rounds()).toEqual([['quiz', '[es] Trivia night', '[es] Answer fast']]);
+	});
+
 	it('sends its actions to the room, and gives it how they went', async () => {
 		const { quiz, stay, launched } = setUp();
 		launched.attach(target());
@@ -277,7 +297,7 @@ describe('a game’s lobby where it’s launched from', () => {
 describe('Back in a game’s lobby', () => {
 	it('is claimed by the place too, for a layer of its own, through the launcher', () => {
 		const back = lobbyBack();
-		const launch = lobbyLauncher({ locale: () => 'en', report() {}, back });
+		const launch = lobbyLauncher({ registry: {}, locale: () => 'en', report() {}, back });
 		const taken: string[] = [];
 		const giveUp = launch.claimBack(() => taken.push('choice'));
 		expect(back.back()).toBe(true);

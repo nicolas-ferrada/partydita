@@ -1,15 +1,17 @@
 // A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
 // lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
-// the room's actions, its texts and game-kit's, what the game keeps on the device, and Back while a
-// layer of its own shows, until the place lets it go. The room's lobby is the room's view and who's online, as the stay keeps them. A
-// module that failed to load, or a lobby to mount, says so, and loads or mounts again on "Try again".
+// the room's actions, its texts and game-kit's, what the game keeps on the device, Back while a
+// layer of its own shows, and the other games by name, until the place lets it go. The room's lobby
+// is the room's view and who's online, as the stay keeps them. A module that failed to load, or a
+// lobby to mount, says so, and loads or mounts again on "Try again".
 import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
 import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
 // Its own module, so that the entry takes none of game-kit's components with it.
 import { FORGETFUL } from '@partydita/game-kit/memory';
 import { membersOf } from '../roomMembers';
 import type { GameMemories } from './memory';
-import type { ListedGame } from './registry';
+import { otherGames } from './otherGames';
+import type { GameRegistry, ListedGame } from './registry';
 import { createStore, type Store } from './store';
 import { gameTranslator, kitTranslator } from './texts';
 
@@ -84,6 +86,8 @@ export function lobbyBack(): LobbyBack {
 }
 
 export interface LobbyLauncherOptions {
+	/** The games this app has, which a lobby is told by name. */
+	readonly registry: GameRegistry;
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
 	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
@@ -98,11 +102,13 @@ const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
 	'room' in now ? now.room : undefined;
 
 export function lobbyLauncher({
+	registry,
 	locale,
 	report,
 	memory = () => FORGETFUL,
 	back = lobbyBack(),
 }: LobbyLauncherOptions): LobbyLauncher {
+	const games = otherGames(registry, locale);
 	const launch = (
 		game: ListedGame,
 		connection: Pick<RoomConnection, 'subscribe' | 'state' | 'act'>,
@@ -125,6 +131,7 @@ export function lobbyLauncher({
 				kit: kitTranslator(locale),
 				memory: memory(game.id),
 				claimBack: (onBack) => back.claim(onBack),
+				games,
 			};
 			try {
 				mounted = module.mountLobby(target, context);
