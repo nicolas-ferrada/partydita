@@ -84,6 +84,17 @@ describe('createAsks', () => {
 		});
 	});
 
+	it('settles with how it went, for a game that follows it itself', async () => {
+		const room = fakeRoom();
+		const asks = newAsks(room);
+		const done = asks.send('vote', action('vote', 2, 'p-dani'), 7);
+		const blocked = asks.send('mark', action('mark', 2), 7);
+		await room.answer(DONE, 0);
+		await room.answer(refused('blocked_word'), 1);
+		expect(await done).toEqual(DONE);
+		expect(await blocked).toEqual(refused('blocked_word'));
+	});
+
 	it('says nothing once it’s done', async () => {
 		const room = fakeRoom();
 		const asks = newAsks(room);
