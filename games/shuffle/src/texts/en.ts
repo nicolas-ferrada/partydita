@@ -29,6 +29,23 @@ export const en = {
 	roundResult: 'Round {n}: {game}',
 	'phase.game_over': 'Shuffle over!',
 
+	// The standings: the match points each place gets, as the API documents them, joined; each row's
+	// place in the round just played; and one the round gave nothing.
+	byPlace: 'By place: {points}',
+	place: '#{n}',
+	noPoints: 'no points',
+
+	// The podium: who won, their names joined, how a tie at the top was settled, and each row's
+	// rounds won.
+	and: 'and',
+	'over.wonOne': '{names} wins!',
+	'over.wonMany': '{names} win!',
+	'over.tiebreak': 'Tiebreak: most rounds won',
+	'over.shared': 'Shared victory',
+	'over.roundsWonNone': 'no rounds won',
+	'over.roundsWonOne': '1 round won',
+	'over.roundsWon': '{count} rounds won',
+
 	// The lobby: the advanced options, which the pace sets too.
 	'lobby.pickGame': 'Pick a game',
 	'option.stages': 'Rounds',

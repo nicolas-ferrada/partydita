@@ -7,7 +7,8 @@
 	// the podium, the header says the match is over. In a round, the banner stands over the round's
 	// place, which takes the rest of the screen whole, and steps aside while the player types where
 	// the screen is cramped. While the room opens again, nothing goes out. A refusal says why under the
-	// banner. The match's games are named by the app, and one this version doesn't have is "a game".
+	// banner, and on the podium at its foot. The match's games are named by the app, and one this
+	// version doesn't have is "a game". The standings and the podium play their sounds as news.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -30,7 +31,7 @@
 	} from '@partydita/game-kit';
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { endGame, shuffleSkip, type Action } from '@partydita/protocol';
+	import { endGame, shuffleFinish, shuffleSkip, type Action } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
@@ -44,6 +45,8 @@
 	import Standings from './phases/Standings.svelte';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { shuffleSounds } from './sounds';
+	import { lastRoundOf } from './standings';
 	import type { en } from './texts/en';
 
 	let { context }: { context: RoundsContext<typeof en> } = $props();
@@ -76,6 +79,9 @@
 		void asks.send(kind, action, screen.step, { atStep });
 	};
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	const sounds = shuffleSounds(given.sound);
+	$effect(() => sounds.hear(screen));
 
 	// A layer of the match's own over its screen: the rules, the skip or the end asked, or everyone's
 	// points.
@@ -141,6 +147,10 @@
 		}}
 		onend={() => (layer = 'end')}
 	/>
+	{@render note()}
+{/snippet}
+
+{#snippet note()}
 	<ActionNote
 		{kit}
 		note={asked.current.note}
@@ -243,29 +253,41 @@
 							{/if}
 						{/snippet}
 					</Header>
-					<ActionNote
-						{kit}
-						note={asked.current.note}
-						step={screen.step}
-						say={(refusal) => sayRefusal(kit, refusal)}
-						onretry={asks.retry}
-					/>
 				{/if}
 			{/snippet}
 
 			{#if game === null}
 				<p class="unknown">{t('unknown')}</p>
+				{@render note()}
 			{:else if game.phase === 'spin'}
 				<Spin {t} next={nameOf(game.view.next)} />
 			{:else if game.phase === 'standings'}
 				<Standings
-					title={t('roundResult', {
-						n: game.view.stage,
-						game: nameOf(game.view.history[game.view.history.length - 1]?.game ?? ''),
-					})}
+					{t}
+					{kit}
+					view={game.view}
+					game={nameOf(lastRoundOf(game.view).game)}
+					seatOf={who.seatOf}
+					labelOf={(id) => names.labelOf(id, { away: false })}
+					{points}
 				/>
 			{:else if game.phase === 'game_over'}
-				<GameOver />
+				<GameOver
+					{t}
+					{kit}
+					clock={given.clock}
+					view={game.view}
+					deadline={screen.deadline}
+					seatOf={who.seatOf}
+					nameOf={names.nameOf}
+					labelOf={(id) => names.labelOf(id, { away: false })}
+					gameNameOf={nameOf}
+					{points}
+					hosting={screen.hosting}
+					disabled={!screen.live || waiting('finish')}
+					onback={() => send('finish', shuffleFinish())}
+					{note}
+				/>
 			{/if}
 		</Frame>
 	{/if}
