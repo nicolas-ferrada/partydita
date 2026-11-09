@@ -13,6 +13,7 @@
 		type TuttiFruttiGroup,
 		type TuttiFruttiPhaseViews,
 	} from '@partydita/protocol';
+	import { ownCategory } from '../categories';
 	import GroupCard from '../parts/GroupCard.svelte';
 	import type { Play } from '../play';
 	import { canObject, marked, objectingOf, reviewAt, stepOf, type Marks } from '../review';
@@ -39,10 +40,7 @@
 	const ready = $derived(view.ready.includes(screen.you));
 	// The game's bots never say they're ready, and the room never waits for them.
 	const count = $derived(readyOf(view, play.seatOf, { bots: false }));
-	const own = $derived(
-		step !== null &&
-			(step.category.id.startsWith('player_') || step.category.id.startsWith('custom_')),
-	);
+	const own = $derived(step !== null && ownCategory(step.category.id));
 
 	// The player's taps while their objections are on their way.
 	let marks = $state.raw<Marks | null>(null);

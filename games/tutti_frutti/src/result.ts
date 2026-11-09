@@ -7,6 +7,7 @@ import type {
 	TuttiFruttiRoundResult,
 	TuttiFruttiView,
 } from '@partydita/protocol';
+import { ownCategory } from './categories';
 
 /** A record's own value for `key`: never Object's, for an id such as `constructor`. */
 const own = <Value>(record: Readonly<Record<string, Value>>, key: string): Value | undefined =>
@@ -90,7 +91,7 @@ export function yourRoundOf(
 		return {
 			id: category.id,
 			name: category.name,
-			written: category.id.startsWith('player_') || category.id.startsWith('custom_'),
+			written: ownCategory(category.id),
 			text: blocked ? null : (group?.text ?? wrong?.text ?? null),
 			blocked,
 			struck: blocked || wrong !== undefined || group?.valid === false,
