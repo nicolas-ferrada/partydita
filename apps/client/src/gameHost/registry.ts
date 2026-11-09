@@ -7,6 +7,7 @@ import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { name as impostorName } from '@partydita/impostor/name';
 import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
 import { name as quizName } from '@partydita/quiz/name';
+import { name as rateName } from '@partydita/rate/name';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
 
 export interface GameEntry {
@@ -36,6 +37,11 @@ export const GAMES: GameRegistry = {
 	tutti_frutti: {
 		name: tuttiFruttiName,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
+		available: true,
+	},
+	rate: {
+		name: rateName,
+		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 	},
 	hidden_word: {

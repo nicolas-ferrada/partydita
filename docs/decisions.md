@@ -270,6 +270,31 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Two rows of seats:** the back row's benches are what took the plaza's room and caught walkers, and on a phone the back row's names fell on the front row's.
 - **What it costs:** one row of twelve is about twice as wide as two rows of six, so the views that frame every seat show those seated smaller: 31 px a metre in the strip on a phone in portrait, where two rows showed 41; 33 on a phone turned sideways, where they showed 44; 23 on the band, where they showed 30 to 35; and 29 beside a game at 1440×900, where they showed 48.
 
+## 2026-11-09 · How Rate's port meets the production client [D]
+
+- **Decision:** Rate plays as the production client's: its lobby, its texts, its phases, its timers, its sounds and its pieces, the yellow number, the 1–10 grid, the guess tiles and the round's highlights. Where it differs, or where the production client said nothing:
+  - **"x of y have guessed" counts the view's own numbers,** how many of those who may guess the but on screen did, out of how many may (`guessed`, `guessers`), which the server counts as it does to reveal the but and sends again as people come and go. It's never counted here: the author is secret, so this screen can't tell who may guess. Who guessed (`raters`) only draws faces.
+  - **Who's done, everywhere else,** as "x of y have written" and Ready, counts as game-kit counts who's ready: the people at the table who are here, bots included, and anyone who did it before stepping away, never the audience's seat, so that it never reads "3/2" nor waits on one who's away.
+  - **The round's moment** moves in on the author of the round's clearest clue, at the round's result, once a round, in the production client's words: "The clearest clue", with the but and its author. A round with no clear but at the table has none.
+  - **The strip's cues** never give the author away: nothing while everyone writes nor while a but is guessed, not even who has guessed it, since the one who never does would be its author. As each but is revealed, its author stands out, the table is glad for whoever guessed it exactly, and the author is glad when the table read them, or surprised when it missed them. The round's best and the game's winners are glad too.
+  - **The height:** on a phone, the game asks for the screen's height while the player can write, so that the strip shrinks to its band.
+  - **With the phone's keyboard open,** the field that docks over it carries the player's number beside it, which they need while they type, and where the screen is cramped, what they answer, the round's line, shows over it. The production client docked nothing.
+  - **A whole average** reads as the language writes a whole number, "3", rather than with its decimal, "3,0", as the production client's number format writes it; any other keeps its one decimal, "4.7" or "4,7".
+  - **The paces** are the production client's, about 3, 5 and 12 minutes, whatever the table's size.
+  - **"Another idea" waits, dimmed, while its ask is on its way,** so that one press asks for one idea. The production client spent two on a double tap.
+  - **The reveal's "hit" sound** copies no number: a guess hits where it's the but's number, and the author where their points reach what a guess one away scores, as the API documents it (`RATE_GUESS_POINTS`).
+  - **The pick shows at once,** the guess yellow as it's tapped, then as the room holds it (game-kit's shown choice): a guess the room refused or never answered shows the one it holds.
+  - **Points read "pts",** as the production client words them, and a game ended early says "Too few players left", with no number.
+  - **The refusals every game says alike** are game-kit's; Rate keeps its own codes' words, a but's length with the lengths the API documents. One that came too late, or in a phase that's over, says nothing, as in the production client. Two refusals it never worded get words in its voice: "No ideas left this round." and "It's your but: you can't guess it.", which the production client said only as something gone wrong.
+  - **Every action carries the step** the player acted on, as the Impostor's do: none has to cross a phase.
+  - **Nothing a player types or picks is ever logged.**
+- **Why:** the games play as they do in the production client (2026-11-08), the server decides and the app copies none of its numbers (`AGENTS.md`, rules 1 and 2), and the author of each but stays secret until its reveal, on the strip as on the screen.
+- **Rejected alternatives:**
+  - **Counting who may guess as the production client did,** those here less one: it assumed the author was here, so it read one too few as the author stepped away, and the audience's seat could take the count past its total.
+  - **The round's moment on its top scorer,** "won the round", as Tutti Frutti's: it isn't Rate's story, the but that read best, and the production client has no such words for it.
+  - **A whole average with its decimal, "3,0":** a whole number written with a decimal reads oddly, and the language's own format needs nothing new.
+  - **Longer paces for a bigger table:** with twelve, a round lasts about five minutes, but the production client's lengths are what players know.
+
 ## 2026-11-09 · How Trivia's port meets the production client [D]
 
 - **Decision:** Trivia plays as the production client's: its header with the question's category, the question read alone until its options open, the four options in their colors, the reveal, the podium, its texts and its sounds. Where it differs, or where the new client adds something:
