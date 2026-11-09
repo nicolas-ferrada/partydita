@@ -49,12 +49,25 @@ export const en = {
 	'refused.notHost': 'Only the host can do that.',
 	'refused.noGame': 'The game is over.',
 	'refused.rateLimited': 'Too fast. Wait a moment, then try again.',
+	'refused.tooLate': 'Too late: time ran out.',
+	'refused.badCategory': 'Write a category of {min} to {max} characters, no links.',
+	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
 	'refused.unexpected': 'Something went wrong.',
 	'refused.bastaIncomplete': 'Some categories are still missing or don’t start with the letter.',
 	'refused.bastaOff': 'Nobody can call STOP! in this game.',
 	'refused.tooEarly': 'Wait for the letter first.',
-	'refused.tooLate': 'Too late: that time is over.',
 	'refused.answerTooLong': 'One of your answers is too long.',
+
+	// Before round 1, each player writes a category, and one of them is drawn.
+	'category.help':
+		'Write a category for everyone to play. Nobody will know it was yours until the end.',
+	'category.hint': 'E.g. A Simpsons character',
+	'category.send': 'Done',
+	'category.change': 'Change',
+	'category.yours': 'Your category: {name}',
+	'category.progress': 'Done: {done} of {total}',
+	'draw.help': 'One of your categories is played.',
+	'draw.played': 'Playing “{name}”',
 
 	// The lobby: the gamer categories outside the pace, and the advanced options, which the pace sets.
 	'lobby.gamer': 'Gamer categories',

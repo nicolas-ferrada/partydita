@@ -40,7 +40,7 @@
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
 	import { rankedOf } from './ranked';
-	import { refusalOf, type RefusalText } from './refusals';
+	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import type { en } from './texts/en';
 
@@ -136,20 +136,20 @@
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
 
-{#snippet letterBox()}
-	{#if heading?.letter}
-		<LetterBox letter={heading.letter} />
-	{/if}
-{/snippet}
-
 {#snippet note()}
 	<ActionNote
 		{kit}
 		note={asked.current.note}
 		step={screen.step}
-		say={(text) => t(text)}
+		say={(text) => sayRefusal(t, text)}
 		onretry={asks.retry}
 	/>
+{/snippet}
+
+{#snippet letterBox()}
+	{#if heading?.letter}
+		<LetterBox letter={heading.letter} />
+	{/if}
 {/snippet}
 
 <div
@@ -234,9 +234,16 @@
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'category_write'}
-			<CategoryWrite {screen} {play} />
+			<CategoryWrite
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('category')}
+				said={asked.current.note}
+				{note}
+			/>
 		{:else if game.phase === 'category_draw'}
-			<CategoryDraw />
+			<CategoryDraw view={game.view} {screen} {play} />
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
 			<Writing
 				view={game.view}
@@ -253,8 +260,8 @@
 		{:else}
 			<GameOver />
 		{/if}
-		<!-- The writing says it where its bar is. -->
-		{#if game?.phase !== 'writing' && game?.phase !== 'closing'}
+		<!-- The phases with a field or a bar say it there. -->
+		{#if game?.phase !== 'category_write' && game?.phase !== 'writing' && game?.phase !== 'closing'}
 			{@render note()}
 		{/if}
 	</Frame>
