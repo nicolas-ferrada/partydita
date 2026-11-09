@@ -728,6 +728,72 @@ describe('createGameHost: Back', () => {
 	});
 });
 
+describe('createGameHost: the screen’s height', () => {
+	it('says the game needs the height while it asks, until it lets go', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const told: boolean[] = [];
+		host.height.subscribe((needs) => told.push(needs));
+		enter().in(roomWith());
+		await loaded();
+		expect(host.height.state).toBe(false);
+		const letGo = mountedOf({ game }).context.claimHeight();
+		expect(host.height.state).toBe(true);
+		letGo();
+		expect(host.height.state).toBe(false);
+		expect(told).toEqual([false, true, false]);
+	});
+
+	it('needs it until every ask lets go, each only its own, however often', async () => {
+		const { host, game, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const first = context.claimHeight();
+		const second = context.claimHeight();
+		first();
+		first();
+		expect(host.height.state).toBe(true);
+		second();
+		expect(host.height.state).toBe(false);
+		// Asked again after letting go, it needs it again.
+		const third = context.claimHeight();
+		expect(host.height.state).toBe(true);
+		third();
+		expect(host.height.state).toBe(false);
+	});
+
+	it('lets go of the asks of a game that ended, while its exit plays and after', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		const letGo = context.claimHeight();
+		stay.in(roomWith({ game: null }));
+		expect(host.height.state).toBe(false);
+		// The game, unmounting, asks again and lets go: nothing comes of either.
+		context.claimHeight();
+		letGo();
+		expect(host.height.state).toBe(false);
+		// The next game starts with nothing asked, whatever the last one left.
+		stay.in(roomWith({ step: 7 }));
+		await loaded();
+		expect(host.height.state).toBe(false);
+		game.exit();
+		await settled();
+		expect(host.height.state).toBe(false);
+	});
+
+	it('lets go of the asks of a game as the stay ends', async () => {
+		const { host, game, rooms, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		mountedOf({ game }).context.claimHeight();
+		rooms.set({ kind: 'none' });
+		expect(host.height.state).toBe(false);
+	});
+});
+
 describe('createGameHost: a game this app doesn’t have', () => {
 	it.each(['tutti_frutti', 'a_newer_game'])(
 		'says %s is missing, loads nothing, and the room goes on',
@@ -799,6 +865,28 @@ describe('createGameHost: a game that fails to mount', () => {
 		await settled();
 		expect(host.back('impostor')).toBe(false);
 		expect(onBack).not.toHaveBeenCalled();
+	});
+
+	it('gives the screen its height back even if it asked for it before it failed', async () => {
+		const failing = (game: ReturnType<typeof fakeGame>): GameRegistry => ({
+			impostor: {
+				table: 'impostor',
+				name: NAME,
+				available: true,
+				load: () =>
+					Promise.resolve({
+						...game.module,
+						mount(_target, context) {
+							context.claimHeight();
+							throw new Error('broken');
+						},
+					}),
+			},
+		});
+		const { host, enter } = setUp(failing);
+		enter().in(roomWith());
+		await settled();
+		expect(host.height.state).toBe(false);
 	});
 });
 

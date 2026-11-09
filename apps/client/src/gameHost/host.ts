@@ -4,7 +4,8 @@
 // the room's changes and its reconnections, and is taken away, once its exit has played, when the
 // game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
 // strip shows, and the end-of-round moment it asks for plays over its screen while the player
-// looks at it, until the phase moves on. Its sounds play through the page's, until it ends, and it
+// looks at it, until the phase moves on. The screen is told while it says it needs the screen's
+// height, until it lets go or ends. Its sounds play through the page's, until it ends, and it
 // keeps what it needs on the device. Whether it started while the player was in the room, the room's
 // news says, and the game is told. A game this app doesn't have is only said to be missing, and the
 // room goes on.
@@ -97,6 +98,11 @@ export interface GameHost {
 	/** The end-of-round moment that plays over the game's screen, as the screen draws it, or null. */
 	readonly moment: Readable<MomentShown | null>;
 	/**
+	 * Whether the game running needs the screen's height now: an ask of its own holds
+	 * (`GameContext.claimHeight`). The screen decides what that means for its layout.
+	 */
+	readonly height: Readable<boolean>;
+	/**
 	 * Tells the host whether the player looks at the game's screen, at its table: a moment plays only
 	 * while they do, and one that plays ends as they look away.
 	 */
@@ -140,6 +146,8 @@ interface Hosted {
 	readonly strip: Store<StripState>;
 	/** The game's layers that claimed Back, in the order they did: the last one takes it. */
 	readonly claims: { readonly onBack: () => void }[];
+	/** The game's asks for the screen's height that it hasn't let go. */
+	readonly heights: Set<object>;
 	/** The cues the game asks of the strip, kept for a strip that shows later. */
 	cues: StripCues;
 	view: RoomView;
@@ -202,6 +210,7 @@ export function createGameHost({
 	memory = () => FORGETFUL,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
+	const height = createStore(false);
 	let current: Hosted | undefined;
 	let missing = false;
 	// Games whose exit still plays, by the table they were played at, the latest last.
@@ -216,6 +225,9 @@ export function createGameHost({
 	// The stay whose news is heard, and a game the room said started before its view came.
 	let listening: { readonly connection: RoomConnection; readonly stop: () => void } | undefined;
 	let heardStart: string | undefined;
+
+	/** Tells whether the game running needs the screen's height: a game that ended needs nothing. */
+	const tellHeight = (): void => height.set(current !== undefined && current.heights.size > 0);
 
 	const tell = (): void => {
 		const last = [...leaving].at(-1);
@@ -310,6 +322,15 @@ export function createGameHost({
 					if (index >= 0) hosted.claims.splice(index, 1);
 				};
 			},
+			claimHeight() {
+				// Its own entry, so that each ask lets go of itself alone, however often.
+				const ask = {};
+				hosted.heights.add(ask);
+				tellHeight();
+				return () => {
+					if (hosted.heights.delete(ask)) tellHeight();
+				};
+			},
 			memory: memory(hosted.id),
 			sound: {
 				load: (urls) => sound.load(urls),
@@ -324,8 +345,11 @@ export function createGameHost({
 			hosted.status = 'playing';
 		} catch (error) {
 			target.remove();
-			// A layer of a game that failed to mount never closes, and mustn't keep Back from the screen.
+			// A layer of a game that failed to mount never closes, and mustn't keep Back from the screen,
+			// nor an ask of it the screen's height.
 			hosted.claims.length = 0;
+			hosted.heights.clear();
+			tellHeight();
 			hosted.status = 'failed';
 			report(error);
 		}
@@ -354,6 +378,7 @@ export function createGameHost({
 		const ended = current;
 		current = undefined;
 		if (!ended) return;
+		tellHeight();
 		moments.end();
 		drawer?.setCues(NO_CUES);
 		drawer?.endReactions();
@@ -430,6 +455,7 @@ export function createGameHost({
 			room: createStore({ ...snapshot, started }),
 			strip: createStore(stripOf(room.view), sameStrip),
 			claims: [],
+			heights: new Set(),
 			cues: NO_CUES,
 			view: room.view,
 			started,
@@ -490,6 +516,12 @@ export function createGameHost({
 			subscribe: moments.subscribe,
 			get state() {
 				return moments.state;
+			},
+		},
+		height: {
+			subscribe: height.subscribe,
+			get state() {
+				return height.state;
 			},
 		},
 		showGame(shown) {

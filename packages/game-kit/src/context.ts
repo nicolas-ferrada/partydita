@@ -1,7 +1,8 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
 // the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
-// its own shows, the page's sound, and what it keeps on the device. All of it is injected: a game looks nothing up, and never
-// sees the connection, the platform, the app's menus, the gamepad, the plaza or the audio itself.
+// its own shows, the screen's height while it needs it, the page's sound, and what it keeps on the
+// device. All of it is injected: a game looks nothing up, and never sees the connection, the
+// platform, the app's menus, the layout, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action } from '@partydita/protocol';
 import type { GameMemory } from './memory';
@@ -161,6 +162,13 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * calls as it closes. The app's own menus over the game still take Back first.
 	 */
 	claimBack(onBack: () => void): () => void;
+	/**
+	 * Says the game needs the screen's height for now, as while its keys or a field the phone's
+	 * keyboard opens over take most of it: what the app gives it for it is the app's, and the game
+	 * knows nothing of it. Returns the function that lets this ask go, once it no longer needs it; the
+	 * game needs the height until every ask lets go, and a game that ends lets go of all of its own.
+	 */
+	claimHeight(): () => void;
 	/**
 	 * Plays the game's sound effects, which it names through game-kit (`soundsOf`), as the room's
 	 * news comes: never ahead of it.
