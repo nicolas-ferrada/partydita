@@ -15,6 +15,7 @@
 		EndGameButton,
 		EndGameDialog,
 		followKeyboard,
+		followMoments,
 		Frame,
 		Header,
 		IconButton,
@@ -23,7 +24,6 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
-		standingsOf,
 		TICK_UNDER_SECONDS,
 		type GameContext,
 		type Timers,
@@ -35,7 +35,7 @@
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
-	import { followMoments, momentWords } from './moment';
+	import { momentWords, roundMomentBetween } from './moment';
 	import LetterBox from './parts/LetterBox.svelte';
 	import CategoryDraw from './phases/CategoryDraw.svelte';
 	import CategoryWrite from './phases/CategoryWrite.svelte';
@@ -44,7 +44,7 @@
 	import RoundResult from './phases/RoundResult.svelte';
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
-	import { rankedOf } from './ranked';
+	import { standingsIn } from './ranked';
 	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { gainedOf } from './result';
 	import { screenOf } from './screen';
@@ -132,6 +132,7 @@
 	// so that the ranking never shows first.
 	let held = $state(false);
 	const moments = followMoments(
+		roundMomentBetween,
 		given.strip,
 		(moment) => momentWords(t, play.nameOf, moment),
 		(on) => (held = on),
@@ -159,20 +160,16 @@
 		return now - gained;
 	});
 
-	const sheet = $derived.by(() => {
-		if (game === null) return [];
-		const ids = rankedOf(game.view);
-		return standingsOf(
-			Object.fromEntries(ids.map((id) => [id, game.view.scores[id] ?? 0])),
-			ids,
-			game.view.winners,
-		).map(({ id, total }) => ({
-			id,
-			seat: play.seatOf(id),
-			name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
-			total,
-		}));
-	});
+	const sheet = $derived(
+		game === null
+			? []
+			: standingsIn(game.view).map(({ id, total }) => ({
+					id,
+					seat: play.seatOf(id),
+					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+					total,
+				})),
+	);
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>

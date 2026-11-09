@@ -7,6 +7,7 @@
 	// letters, and its Enter key says "next", or "done" on the sheet's last field.
 	import { ICONS as KIT_ICONS, TextField } from '@partydita/game-kit';
 	import { TUTTI_FRUTTI_ANSWER_MAX, type TuttiFruttiCategory } from '@partydita/protocol';
+	import { ownCategory } from '../categories';
 	import { markOf } from '../fields';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
@@ -40,7 +41,7 @@
 	} = $props();
 
 	const mark = $derived(markOf(text, letter, articles));
-	const own = $derived(category.id.startsWith('player_') || category.id.startsWith('custom_'));
+	const own = $derived(ownCategory(category.id));
 	const helper = $derived(
 		mark.says === 'article' ? play.t('writing.article', { letter }) : category.hint,
 	);

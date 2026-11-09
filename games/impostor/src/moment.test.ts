@@ -1,8 +1,8 @@
-import type { StripMoment } from '@partydita/game-kit';
+import { followMoments, type StripMoment } from '@partydita/game-kit';
 import type { ImpostorPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { DANI, englishOf, snapshotOf, VIEWS } from './fixtures';
-import { followMoments, outcomeText, roundMomentBetween, type RoundMoment } from './moment';
+import { outcomeText, roundMomentBetween, type RoundMoment } from './moment';
 import { screenOf } from './screen';
 import { en } from './texts/en';
 
@@ -22,7 +22,7 @@ describe('roundMomentBetween', () => {
 		for (const outcome of ['caught', 'caught_guessed', 'escaped'] as const)
 			expect(roundMomentBetween(gameIn('impostor_guess'), resultOf(outcome))).toEqual({
 				round: 2,
-				impostor: DANI,
+				focus: DANI,
 				outcome,
 				guess: 'pear',
 			});
@@ -43,26 +43,22 @@ describe('roundMomentBetween', () => {
 	});
 });
 
-describe('followMoments', () => {
-	function setUp() {
+describe('the round’s moment, followed', () => {
+	it('asks for it once, on the impostor, until the phase’s end, and holds the screen meanwhile', async () => {
 		const asked: StripMoment[] = [];
 		const gives: (() => void)[] = [];
 		const held: boolean[] = [];
 		const follow = followMoments(
+			roundMomentBetween,
 			{
 				moment: (moment) => {
 					asked.push(moment);
 					return new Promise<void>((resolve) => gives.push(resolve));
 				},
 			},
-			({ impostor, outcome }: RoundMoment) => ({ title: `${impostor} was it`, detail: outcome }),
+			({ focus, outcome }: RoundMoment) => ({ title: `${focus} was it`, detail: outcome }),
 			(on) => void held.push(on),
 		);
-		return { asked, gives, held, follow };
-	}
-
-	it('asks for the round’s moment once, until the phase’s end, and holds the screen meanwhile', async () => {
-		const { asked, gives, held, follow } = setUp();
 		follow(gameIn('impostor_guess'), 50_000);
 		follow(resultOf('caught'), 60_000);
 		expect(asked).toEqual([
@@ -75,40 +71,6 @@ describe('followMoments', () => {
 		gives.shift()?.();
 		await settled();
 		expect(held).toEqual([true, false]);
-	});
-
-	it('never plays a round’s moment twice, whatever comes between', () => {
-		const { asked, follow } = setUp();
-		follow(gameIn('impostor_guess'), null);
-		follow(resultOf('caught'), null);
-		follow(null, null);
-		follow(gameIn('impostor_guess'), null);
-		follow(resultOf('caught'), null);
-		expect(asked).toHaveLength(1);
-		follow(gameIn('role_reveal', { round: 3 }), null);
-		follow(resultOf('escaped', 3), null);
-		expect(asked).toHaveLength(2);
-	});
-
-	it('asks for none on a screen that comes in on the result, and holds nothing back', () => {
-		const { asked, held, follow } = setUp();
-		follow(resultOf('caught'), 60_000);
-		expect(asked).toEqual([]);
-		expect(held).toEqual([]);
-	});
-
-	it('lets go of what it holds only as the latest moment gives the screen back', async () => {
-		const { gives, held, follow } = setUp();
-		follow(gameIn('impostor_guess'), null);
-		follow(resultOf('caught'), null);
-		follow(gameIn('role_reveal', { round: 3 }), null);
-		follow(resultOf('escaped', 3), null);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true]);
-		gives.shift()?.();
-		await settled();
-		expect(held).toEqual([true, true, false]);
 	});
 });
 

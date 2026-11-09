@@ -6,16 +6,16 @@
 	// objections that count and how many void it, all as the server counts them; the answers that
 	// didn't start with the letter, those with a word that isn't allowed, and who gave none; and
 	// "Ready", with how many people are. One who watches sees it all, and can't object or be ready.
-	import { Enter, GameButton, namesList } from '@partydita/game-kit';
+	import { Enter, GameButton, namesList, readyOf } from '@partydita/game-kit';
 	import {
 		tuttiFruttiReviewReady,
 		tuttiFruttiSetObjection,
 		type TuttiFruttiGroup,
 		type TuttiFruttiPhaseViews,
 	} from '@partydita/protocol';
+	import { ownCategory } from '../categories';
 	import GroupCard from '../parts/GroupCard.svelte';
 	import type { Play } from '../play';
-	import { readyOf } from '../result';
 	import { canObject, marked, objectingOf, reviewAt, stepOf, type Marks } from '../review';
 	import type { Screen } from '../screen';
 
@@ -38,11 +38,9 @@
 	const step = $derived(stepOf(view));
 	const at = $derived(reviewAt(view));
 	const ready = $derived(view.ready.includes(screen.you));
-	const count = $derived(readyOf(view, play.seatOf));
-	const own = $derived(
-		step !== null &&
-			(step.category.id.startsWith('player_') || step.category.id.startsWith('custom_')),
-	);
+	// The game's bots never say they're ready, and the room never waits for them.
+	const count = $derived(readyOf(view, play.seatOf, { bots: false }));
+	const own = $derived(step !== null && ownCategory(step.category.id));
 
 	// The player's taps while their objections are on their way.
 	let marks = $state.raw<Marks | null>(null);

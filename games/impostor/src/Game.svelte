@@ -13,6 +13,7 @@
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
+		followMoments,
 		Frame,
 		Header,
 		Icon,
@@ -22,7 +23,6 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
-		standingsOf,
 		type GameContext,
 		type Timers,
 	} from '@partydita/game-kit';
@@ -32,7 +32,7 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { followMoments, outcomeText } from './moment';
+	import { outcomeText, roundMomentBetween } from './moment';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -42,7 +42,7 @@
 	import Vote from './phases/Vote.svelte';
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
-	import { rankedOf } from './ranked';
+	import { standingsIn } from './ranked';
 	import { refusalOf, sayRefusal, type RefusalText } from './refusals';
 	import { screenOf } from './screen';
 	import { impostorSounds } from './sounds';
@@ -114,9 +114,10 @@
 	// so that the ranking never shows first.
 	let held = $state(false);
 	const moments = followMoments(
+		roundMomentBetween,
 		given.strip,
-		({ impostor, outcome, guess }) => ({
-			title: t('round.impostorWas', { name: play.nameOf(impostor) }),
+		({ focus, outcome, guess }) => ({
+			title: t('round.impostorWas', { name: play.nameOf(focus) }),
 			detail: outcomeText(t, guess === undefined ? { outcome } : { outcome, guess }),
 		}),
 		(on) => (held = on),
@@ -172,19 +173,16 @@
 		return now - gained;
 	});
 
-	const sheet = $derived.by(() => {
-		if (game === null) return [];
-		const ids = rankedOf(game.view);
-		return standingsOf(
-			Object.fromEntries(ids.map((id) => [id, game.view.scores[id] ?? 0])),
-			ids,
-		).map(({ id, total }) => ({
-			id,
-			seat: play.seatOf(id),
-			name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
-			total,
-		}));
-	});
+	const sheet = $derived(
+		game === null
+			? []
+			: standingsIn(game.view).map(({ id, total }) => ({
+					id,
+					seat: play.seatOf(id),
+					name: nameOf(kit, play.nameOf(id), { you: id === screen.you }),
+					total,
+				})),
+	);
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
