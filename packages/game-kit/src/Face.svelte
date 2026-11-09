@@ -1,28 +1,37 @@
 <script lang="ts">
 	// A player's avatar in a game, faint while they're away, as the production client draws it. One
-	// with no seat, who left or the audience's seat, keeps the room an avatar takes, so that a list
-	// stays lined up.
+	// who left, named, draws faint too, by their initial on their color, as the app draws one with no
+	// picture, since the room keeps no avatar of theirs. One with no seat and no name, and the
+	// audience's seat, keep the room an avatar takes, so that a list stays lined up.
+	import { AUDIENCE_SEAT } from '@partydita/protocol';
 	import { Avatar } from '@partydita/ui';
 	import type { GameSeat } from './context';
 
 	let {
 		seat,
+		left,
 		size = 30,
 	}: {
 		/** Their seat, or undefined for one who left or the audience's seat. */
 		seat: GameSeat | undefined;
+		/** Who they are where they have no seat, as a view that keeps one who left names them. */
+		left?: { readonly id: string; readonly name: string };
 		/** In CSS pixels. */
 		size?: number;
 	} = $props();
+
+	const gone = $derived(seat === undefined && left?.id !== AUDIENCE_SEAT ? left : undefined);
 </script>
 
 <span
-	class={{ face: true, away: seat?.away === true }}
+	class={{ face: true, away: seat?.away === true || gone !== undefined }}
 	style:width="{size}px"
 	style:height="{size}px"
 >
 	{#if seat}
 		<Avatar id={seat.id} nickname={seat.name} avatar={seat.avatar} {size} />
+	{:else if gone}
+		<Avatar id={gone.id} nickname={gone.name} avatar={null} {size} />
 	{/if}
 </span>
 
