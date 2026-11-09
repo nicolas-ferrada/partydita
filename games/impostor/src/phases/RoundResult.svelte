@@ -3,7 +3,8 @@
 	// who the impostor was, then everyone ranked by their points, sliding from how they stood before
 	// the round to how they stand now while the points count up, each with their clues and what they
 	// gained. The ranking and the impostor's beat wait for the round's moment to give the screen back.
-	// The host moves on to the next round.
+	// The host moves on to the next round; as a round of a match, which plays just the one, to the
+	// match's results.
 	import {
 		Face,
 		GameButton,
@@ -27,6 +28,7 @@
 		screen,
 		play,
 		board = true,
+		asRound = false,
 		sending,
 		note,
 	}: {
@@ -35,7 +37,9 @@
 		play: Play;
 		/** Whether the ranking shows: not while the round's moment plays over the screen. */
 		board?: boolean;
-		/** "Next round" is on its way. */
+		/** Whether the game plays as a round of a match, which the host's press ends. */
+		asRound?: boolean;
+		/** The host's press is on its way. */
 		sending: boolean;
 		note: Snippet;
 	} = $props();
@@ -85,7 +89,7 @@
 				disabled={!screen.live || sending}
 				onclick={() => play.send('next', impostorNextRound(view.round))}
 			>
-				{play.t('round.next')}
+				{play.t(asRound ? 'round.results' : 'round.next')}
 			</GameButton>
 		</div>
 	{/if}

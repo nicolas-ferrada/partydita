@@ -7,7 +7,16 @@ import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { GAME_OVER_PHASE, IMPOSTOR_PHASES, type ImpostorPhase } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { ANA, contextOf, kit, PRIVATE, SEATED_PHASES, snapshotOf, translatorOf } from './fixtures';
+import {
+	ANA,
+	BETO,
+	contextOf,
+	kit,
+	PRIVATE,
+	SEATED_PHASES,
+	snapshotOf,
+	translatorOf,
+} from './fixtures';
 import Game from './Game.svelte';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -19,6 +28,9 @@ const draw = (room: GameSnapshot, t: GameTranslate<typeof en>): string =>
 	render(Game, { props: { context: contextOf(room, t) } }).body.replace(/<!--.*?-->/g, '');
 
 const escaped = (text: string): string => text.replace(/&/g, '&amp;');
+
+/** A button whose words are `text`, alone. */
+const button = (text: string): RegExp => new RegExp(`<button[^>]*>\\s*${text}\\s*</button>`);
 
 /** The player's points in the header, which open everyone's. */
 const CHIP = `title="${kit('kit.scores')}"`;
@@ -63,6 +75,14 @@ describe('Game as a round of a match', () => {
 			expect(draw(round(at('role_reveal')), t), language).not.toContain(escaped(t('startLine')));
 		}
 	});
+
+	it('moves the host on to the results at the round’s result, never to a next round', () => {
+		for (const [language, t] of Object.entries(LANGUAGES)) {
+			const html = draw(round(at('round_result', { host: BETO })), t);
+			expect(html, language).toMatch(button(t('round.results')));
+			expect(html, language).not.toContain(t('round.next'));
+		}
+	});
 });
 
 describe('Game on its own', () => {
@@ -75,6 +95,14 @@ describe('Game on its own', () => {
 					expect(html, `${language} ${phase}`).toContain(CHIP);
 				}
 			}
+		}
+	});
+
+	it('moves the host on to the next round at the round’s result, as it always did', () => {
+		for (const [language, t] of Object.entries(LANGUAGES)) {
+			const html = draw(at('round_result', { host: BETO }), t);
+			expect(html, language).toMatch(button(t('round.next')));
+			expect(html, language).not.toMatch(button(t('round.results')));
 		}
 	});
 });

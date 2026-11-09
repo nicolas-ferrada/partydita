@@ -79,6 +79,7 @@ export const es: GameTranslation<typeof en> = {
 	'round.wordWas': 'La palabra era',
 	'round.impostorWas': 'El impostor era {name}',
 	'round.next': 'Siguiente ronda',
+	'round.results': 'Resultados',
 
 	'over.won': '¡Ganó {names}!',
 	'over.wonMany': '¡Ganaron {names}!',

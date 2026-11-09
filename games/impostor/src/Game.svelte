@@ -303,6 +303,7 @@
 				{screen}
 				{play}
 				board={!held}
+				{asRound}
 				sending={waiting('next')}
 				{note}
 			/>

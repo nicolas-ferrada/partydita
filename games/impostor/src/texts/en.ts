@@ -94,6 +94,9 @@ export const en = {
 	'round.wordWas': 'The word was',
 	'round.impostorWas': 'The impostor was {name}',
 	'round.next': 'Next round',
+	// As a round of a match, where the host's press leads to the match's results: Trivia's and
+	// Dilemma's word for what follows their last question or dilemma.
+	'round.results': 'Results',
 
 	// The game's end.
 	'over.won': '{names} won!',
