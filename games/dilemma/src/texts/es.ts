@@ -41,6 +41,8 @@ export const es: GameTranslation<typeof en> = {
 	'over.win': '¡Ganaron {names}!',
 	'over.nobody': 'Nadie sumó puntos',
 	'over.dilemmas': 'Los dilemas de la partida',
+	'over.a': 'A',
+	'over.b': 'B',
 
 	'refused.watching': 'Estás mirando este dilema.',
 

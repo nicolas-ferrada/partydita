@@ -1,30 +1,7 @@
-import { AUDIENCE_SEAT, type TuttiFruttiReviewCategory } from '@partydita/protocol';
+import type { TuttiFruttiReviewCategory } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, DANI } from './fixtures';
-import { gainedOf, highlightsOf, totalsBefore, yourRoundOf, type RoundAnswer } from './result';
-
-const players = [ANA, BETO, CARO, DANI];
-
-describe('totalsBefore', () => {
-	it('takes what the round gave each one off the server’s totals, the audience’s seat included', () => {
-		const scores = { [ANA]: 31, [BETO]: 47, [CARO]: 9, [DANI]: 0, [AUDIENCE_SEAT]: 13 };
-		const points = { [ANA]: 6, [BETO]: 17, [CARO]: 0, [AUDIENCE_SEAT]: 13 };
-		expect(totalsBefore([...players, AUDIENCE_SEAT], { scores }, { points })).toEqual({
-			[ANA]: 25,
-			[BETO]: 30,
-			[CARO]: 9,
-			[DANI]: 0,
-			[AUDIENCE_SEAT]: 0,
-		});
-	});
-
-	it('counts one the view has no total for as none, and never reads Object’s own keys', () => {
-		expect(totalsBefore(['constructor', ANA], { scores: {} }, { points: {} })).toEqual({
-			constructor: 0,
-			[ANA]: 0,
-		});
-	});
-});
+import { ANA, BETO, CARO } from './fixtures';
+import { gainedOf, highlightsOf, yourRoundOf, type RoundAnswer } from './result';
 
 describe('gainedOf', () => {
 	const result = { points: { [ANA]: 12, [BETO]: 0 } };

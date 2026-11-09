@@ -27,6 +27,16 @@ describe('gameTranslator', () => {
 		expect(t('score', { points: 12000 })).toBe(`[es] ${(12000).toLocaleString('es')} points`);
 	});
 
+	it('writes a decimal the language’s way, and a whole number without decimals', () => {
+		let locale: Locale = 'en';
+		const t = gameTranslator(TEXTS, () => locale);
+		expect(t('score', { points: 4.7 })).toBe('4.7 points');
+		expect(t('score', { points: 3 })).toBe('3 points');
+		locale = 'es';
+		expect(t('score', { points: 4.7 })).toBe('[es] 4,7 points');
+		expect(t('score', { points: 3 })).toBe('[es] 3 points');
+	});
+
 	it('shows a key its texts lack as it is written', () => {
 		expect(gameTranslator(TEXTS, () => 'en')('nothing')).toBe('nothing');
 	});
