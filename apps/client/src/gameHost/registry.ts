@@ -23,6 +23,8 @@ import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
 import { card as rateCard } from '@partydita/rate/card';
 import { name as rateName } from '@partydita/rate/name';
+import { card as shuffleCard } from '@partydita/shuffle/card';
+import { name as shuffleName } from '@partydita/shuffle/name';
 import { card as tuttiFruttiCard } from '@partydita/tutti_frutti/card';
 import { name as tuttiFruttiName } from '@partydita/tutti_frutti/name';
 import { card as twentyOneCard } from '@partydita/twenty_one/card';
@@ -87,6 +89,14 @@ export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
 
 /** Each game comes with its own threshold, and joins the list then. */
 export const GAMES: GameRegistry = {
+	shuffle: {
+		name: shuffleName,
+		card: shuffleCard,
+		load: async () => (await import('@partydita/shuffle')).default,
+		available: true,
+		mode: true,
+		playsRounds: true,
+	},
 	impostor: {
 		name: impostorName,
 		card: impostorCard,

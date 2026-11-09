@@ -2,7 +2,9 @@ import { LOCALES } from '@partydita/core';
 import type { GameModule, RoundsModule } from '@partydita/game-kit';
 import { sceneProblems } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
+import { SHUFFLE_PRESETS } from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
+import { choiceShows, tileOrder } from './choice';
 import { fakeCard } from './fakeCard';
 import {
 	gameEntry,
@@ -23,6 +25,7 @@ const LOAD_MS = 30_000;
 describe('GAMES', () => {
 	it('lists every game this app has at the table, in the lobby’s order', () => {
 		expect(listedGames(GAMES).map(({ id }) => id)).toEqual([
+			'shuffle',
 			'impostor',
 			'tutti_frutti',
 			'rate',
@@ -83,8 +86,26 @@ describe('GAMES', () => {
 		}
 	});
 
-	it('marks none of today’s games as a mode, which plays a bit of the others', () => {
-		for (const [id, entry] of Object.entries(GAMES)) expect(entry.mode, id).toBeUndefined();
+	it('marks the Zapping alone as a mode, which plays a bit of the others, and the game that plays their rounds', () => {
+		for (const [id, entry] of Object.entries(GAMES)) {
+			expect(entry.mode === true, id).toBe(id === 'shuffle');
+			expect(entry.playsRounds === true, id).toBe(id === 'shuffle');
+		}
+		expect(gameEntry(GAMES, 'shuffle')?.available).toBe(true);
+	});
+
+	it('draws the Zapping first in the table’s game choice, as its wide banner', () => {
+		expect(tileOrder(listedGames(GAMES)).map(({ id }) => id)[0]).toBe('shuffle');
+	});
+
+	it('opens a new room, which holds the Zapping at its defaults, on its lobby', () => {
+		// A new room holds the Zapping picked, as the API says, at its defaults, which are Normal's.
+		const selected = { id: 'shuffle', options: SHUFFLE_PRESETS.normal };
+		for (const hosting of [true, false]) {
+			const shows = choiceShows(listedGames(GAMES), selected, { hosting, changing: null });
+			expect(shows.kind, String(hosting)).toBe('lobby');
+			expect(shows.kind === 'lobby' && shows.game.id, String(hosting)).toBe('shuffle');
+		}
 	});
 });
 
