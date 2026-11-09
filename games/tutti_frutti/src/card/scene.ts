@@ -2,7 +2,7 @@
 import { inked, letters, PROP, sparkle } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
 
-const { ink, mint, pink, yellow } = PALETTE;
+const { ink, mint, pink, red, yellow } = PALETTE;
 
 // The pencil's sharpened wood.
 const SHAVED = '#F4C99B';
@@ -15,7 +15,7 @@ const cherries =
 	`<path d="M29,96 Q33,82 46,73" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>` +
 	`<path d="M47,99 Q45,86 46,73" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>` +
 	`<path d="M46,73 Q56,63 67,70 Q56,77 46,73 Z" fill="${mint}" ${inked(2.5)}/>` +
-	`<circle cx="29" cy="99" r="9.5" fill="${PROP.red}" ${inked(3)}/><circle cx="47" cy="102" r="9.5" fill="${PROP.red}" ${inked(3)}/>` +
+	`<circle cx="29" cy="99" r="9.5" fill="${red}" ${inked(3)}/><circle cx="47" cy="102" r="9.5" fill="${red}" ${inked(3)}/>` +
 	`<circle cx="26" cy="96" r="2.4" fill="#fff" opacity=".8"/><circle cx="44" cy="99" r="2.4" fill="#fff" opacity=".8"/>`;
 
 const pencil =

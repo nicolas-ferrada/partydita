@@ -1,8 +1,8 @@
 // 21's scene on its tile: an ace and a king, tilted apart, and two chips.
-import { inked, letters, PROP, sparkle } from '@partydita/game-kit/card';
+import { inked, letters, sparkle } from '@partydita/game-kit/card';
 import { PALETTE } from '@partydita/game-kit/palette';
 
-const { ink, pink, yellow } = PALETTE;
+const { ink, pink, red, yellow } = PALETTE;
 
 // A suit's shape, about 20 units across, around its center.
 const SPADE =
@@ -25,7 +25,7 @@ const card = (
 
 const cards =
 	`<g transform="rotate(-12 44 66)">${card(22, 34, 'A', ink, SPADE, 1.35, 36)}</g>` +
-	`<g transform="rotate(10 74 64)">${card(52, 32, 'K', PROP.red, HEART, 1.4, 34)}</g>`;
+	`<g transform="rotate(10 74 64)">${card(52, 32, 'K', red, HEART, 1.4, 34)}</g>`;
 
 const chip = (x: number, y: number, fill: string) =>
 	`<circle cx="${x}" cy="${y}" r="11" fill="${fill}" ${inked(3)}/>` +
