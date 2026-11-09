@@ -4,6 +4,7 @@
 // keeps on this device.
 import type {
 	ActionOutcome,
+	BackClaim,
 	GameMemory,
 	GameSeat,
 	GameTranslate,
@@ -41,8 +42,11 @@ export interface Play extends Names {
 	 * as the but's draft.
 	 */
 	act(action: Action<string>): Promise<ActionOutcome>;
-	/** Takes Back while a layer of the screen's own shows, such as a question. */
-	claimBack(onBack: () => void): () => void;
+	/**
+	 * Takes Back while a layer of the screen's own shows, such as a question, or while its field has
+	 * the focus, as `claim` says (`BackClaim`).
+	 */
+	claimBack(onBack: () => void, claim?: BackClaim): () => void;
 	/** The game's sounds, for what the player presses, as Send and each guess tap. */
 	readonly sound: Sounds;
 	/** What the game keeps on this device, such as the tips the player has seen. */
