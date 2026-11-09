@@ -108,6 +108,9 @@ interface Tag {
 	/** How far over its spot and across from it it shows, gliding to where it's placed. */
 	raised: number;
 	across: number;
+	/** The spot it hung from last, or NaN while hidden. */
+	spotX: number;
+	spotY: number;
 	/** The update that last showed it. */
 	seen: number;
 }
@@ -183,6 +186,8 @@ export function createLabels(
 			cut: Number.NaN,
 			raised: 0,
 			across: 0,
+			spotX: Number.NaN,
+			spotY: Number.NaN,
 			seen: 0,
 		};
 		tags.set(key, tag);
@@ -217,7 +222,7 @@ export function createLabels(
 		const up = to.raised - tag.raised;
 		const side = to.across - tag.across;
 		const off = Math.hypot(up, side);
-		if (off <= by || Number.isNaN(tag.x) || reducedMotion) {
+		if (!(off > by) || Number.isNaN(tag.x) || reducedMotion) {
 			tag.raised = to.raised;
 			tag.across = to.across;
 			return;
@@ -251,13 +256,15 @@ export function createLabels(
 				}
 				if (!screenSpot(camera, at.set(x, y, z), width, height, spot)) {
 					if (!Number.isNaN(tag.x)) tag.element.style.display = 'none';
-					tag.x = tag.y = Number.NaN;
+					tag.x = tag.y = tag.spotX = tag.spotY = Number.NaN;
 					return;
 				}
 				if (stack) atTable.push({ key, x: spot.x, y: spot.y, width: 0, tag });
 				else {
 					cutTo(tag, Infinity);
 					tag.raised = tag.across = 0;
+					tag.spotX = spot.x;
+					tag.spotY = spot.y;
 					put(tag, spot.x, spot.y);
 				}
 			});
@@ -284,12 +291,16 @@ export function createLabels(
 						stacked,
 					);
 				}
-				for (const { key, tag } of atTable) {
+				for (const { key, x, y, tag } of atTable) {
 					const placed = stacked.get(key);
 					if (!placed) continue;
 					cutTo(tag, placed.width);
+					// Also as far as its spot moved, so that one held at the space's side as its spot
+					// moves on, its place there and not over its spot, keeps up with it.
+					glide(tag, placed, GLIDE * dt + Math.hypot(x - tag.spotX, y - tag.spotY));
+					tag.spotX = x;
+					tag.spotY = y;
 					// From the spot it was placed by, as far over and across as it has glided.
-					glide(tag, placed, GLIDE * dt);
 					put(tag, placed.x - placed.across + tag.across, placed.y + placed.raised - tag.raised);
 				}
 			}

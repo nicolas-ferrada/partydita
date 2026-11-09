@@ -256,6 +256,22 @@ describe('createLabels', () => {
 		expect(steps.filter((step) => step > 0).length).toBeGreaterThan(3);
 	});
 
+	it('keeps a name held at the space’s side there as its spot moves on, rather than lag', () => {
+		const { tags, update, camera } = setUp();
+		const space = { left: WIDTH - 60, right: WIDTH, top: 0, band: false };
+		const { x, y, z } = OVERVIEW.target;
+		const out = { x: 0, y: 0 };
+		for (let frame = 0; frame < 10; frame++) {
+			// Someone walking toward the space, fast, still to its left.
+			const along = x - 1 + 0.08 * frame;
+			expect(screenSpot(camera, new Vector3(along, y + 1.4, z), WIDTH, HEIGHT, out)).toBe(true);
+			expect(out.x).toBeLessThan(space.left - 40);
+			update([[1, 'Ana', false, along, y + 1.4, z, true]], space);
+			const [ana] = tags();
+			expect(spotOf(ana).x, `${frame}`).toBe(Math.round(space.left + (ana?.offsetWidth ?? 0) / 2));
+		}
+	});
+
 	it('puts a name at a table in its new place at once with less motion', () => {
 		const { tags, update } = setUp(true);
 		update([
