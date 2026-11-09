@@ -1,24 +1,11 @@
 // The plaza's walkable ground: the paving between the houses, the stage and the lawns, what takes
 // room on it, and how high it stands, all from the plaza's layout.
-import {
-	FOUNTAIN,
-	IMPOSTOR,
-	IMPOSTOR_POST,
-	LAWN_CORNER,
-	LAWN_HEIGHT,
-	LAWNS,
-	PROPS,
-	STAGE,
-	TRIVIA_SIGN,
-	TUTTI_HOURGLASS,
-	TUTTI_TILE,
-	type Prop,
-} from '../layout';
+import { FOUNTAIN, LAWN_CORNER, LAWN_HEIGHT, LAWNS, PROPS, STAGE, type Prop } from '../layout';
 import { TABLES } from '../tables';
 import { createNavGrid, type Bounds, type NavGrid, type Obstacle } from './grid';
 
 /** Where avatars may stand: the paving, short of the houses' doorsteps and the lawns' far side. */
-export const BOUNDS: Bounds = { x0: -10.1, x1: 11.6, z0: -5.7, z1: 7.7 };
+export const BOUNDS: Bounds = { x0: -10.1, x1: 11.6, z0: -5.7, z1: 9.7 };
 
 /**
  * How far an avatar's middle keeps from anything in its way: about its body's radius, so it
@@ -26,7 +13,7 @@ export const BOUNDS: Bounds = { x0: -10.1, x1: 11.6, z0: -5.7, z1: 7.7 };
  */
 export const CLEARANCE = 0.38;
 
-/** Fine enough to pass between the tables, and coarse enough for a quick search across the plaza. */
+/** Fine enough to pass round the table's ends, and coarse enough for a quick search across it. */
 const CELL = 0.35;
 
 const circle = (x: number, z: number, r: number): Obstacle => ({ kind: 'circle', x, z, r });
@@ -49,25 +36,11 @@ function footprint(prop: Prop): Obstacle {
 	}
 }
 
-const post = (IMPOSTOR_POST.deg * Math.PI) / 180;
-
-/**
- * What stands on the paving: the fountain, the tables, their back rows' benches and what goes with
- * them, the stage, props.
- */
+/** What stands on the paving: the fountain, the table, the stage, props. */
 export const OBSTACLES: readonly Obstacle[] = [
 	// The fountain's basin.
 	circle(FOUNTAIN.x, FOUNTAIN.z, 1.75),
-	...TABLES.flatMap((table) => [table.footprint, ...table.benches]),
-	// Beside them: the Impostor's lamp post, Tutti Frutti's hourglass and tile, and Trivia's sign.
-	circle(
-		IMPOSTOR.x + Math.cos(post) * IMPOSTOR_POST.r,
-		IMPOSTOR.z + Math.sin(post) * IMPOSTOR_POST.r,
-		0.15,
-	),
-	circle(TUTTI_HOURGLASS.x, TUTTI_HOURGLASS.z, 0.45),
-	circle(TUTTI_TILE.x, TUTTI_TILE.z, 0.35),
-	circle(TRIVIA_SIGN.x, TRIVIA_SIGN.z, 0.2),
+	...TABLES.map((table) => table.footprint),
 	// The stage, and its steps in front: the clearance takes in the rest of them.
 	{
 		kind: 'rect',

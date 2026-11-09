@@ -14,7 +14,11 @@ export interface Bounds {
 	readonly z1: number;
 }
 
-/** What an obstacle covers on the ground: a circle, or a rectangle by its half sizes. */
+/**
+ * What an obstacle covers on the ground: a circle, a rectangle by its half sizes, or a curved band,
+ * round at its ends: the ground within `half` of the arc `r` round (x, z), `sweep` degrees to either
+ * side of `middle` degrees, as a shot's azimuth counts them (0 toward +x, 90 toward +z).
+ */
 export type Obstacle =
 	| { readonly kind: 'circle'; readonly x: number; readonly z: number; readonly r: number }
 	| {
@@ -23,7 +27,31 @@ export type Obstacle =
 			readonly z: number;
 			readonly hx: number;
 			readonly hz: number;
+	  }
+	| {
+			readonly kind: 'arc';
+			readonly x: number;
+			readonly z: number;
+			readonly r: number;
+			readonly half: number;
+			readonly middle: number;
+			readonly sweep: number;
 	  };
+
+const DEG = Math.PI / 180;
+
+/** How far (x, z) stands from the curved band `o`: negative within it. */
+export function fromArc(o: Extract<Obstacle, { kind: 'arc' }>, x: number, z: number): number {
+	const dx = x - o.x;
+	const dz = z - o.z;
+	// How far round from its middle, the short way.
+	const turn = Math.atan2(dz, dx) - o.middle * DEG;
+	const off = Math.atan2(Math.sin(turn), Math.cos(turn));
+	if (Math.abs(off) <= o.sweep * DEG) return Math.abs(Math.hypot(dx, dz) - o.r) - o.half;
+	// Past an end, from that end of its middle line.
+	const end = (o.middle + Math.sign(off) * o.sweep) * DEG;
+	return Math.hypot(dx - o.r * Math.cos(end), dz - o.r * Math.sin(end)) - o.half;
+}
 
 export interface NavGrid {
 	readonly bounds: Bounds;
@@ -52,6 +80,7 @@ const DIAGONAL = Math.SQRT2;
 /** Whether (x, z) is inside the obstacle grown by `clearance` on every side. */
 function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
 	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
+	if (o.kind === 'arc') return fromArc(o, x, z) < clearance;
 	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
 }
 

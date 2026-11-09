@@ -54,7 +54,7 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { gamesAt, type GameRegistry } from './gameHost/registry';
+	import { listedGames, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -87,7 +87,6 @@
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
 	import { stripShape } from './stripShape';
 	import TablePanel from './TablePanel.svelte';
-	import { TABLE_NAMES } from './tables';
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
 	import type { VersionWatch } from './version/watch';
@@ -715,7 +714,7 @@
 {#if shown && !atTable && near && !asking}
 	<div class="sit" {@attach inertWhile(covered)}>
 		<Button onclick={() => views.sit(near)}>
-			{i18n.t('table.sit', { table: i18n.t(TABLE_NAMES[near]) })}
+			{i18n.t('table.sit')}
 		</Button>
 	</div>
 {/if}
@@ -757,8 +756,7 @@
 		/>
 		{#if panelTable && !gameShown}
 			<TablePanel
-				table={panelTable}
-				games={gamesAt(games, panelTable)}
+				games={listedGames(games)}
 				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}

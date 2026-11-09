@@ -20,7 +20,7 @@ interface Size {
 	readonly w: number;
 	readonly h: number;
 }
-const TABLE = tableOf('impostor');
+const TABLE = tableOf('games');
 const GAIT = { speed: 2.6, cadence: 13 };
 
 /** Where `point` shows on a canvas of `aspect` framed by `shot`, from -1 to 1 each way. */
@@ -222,17 +222,32 @@ describe('closeUpView', () => {
 		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
 	});
 
-	it('keeps the side it looks from where they were first found, as they move to another seat', () => {
-		const [middle, beside] = [TABLE.seats[0], TABLE.seats[2]];
-		if (!middle || !beside) throw new Error('no seat');
-		let at: Point = { x: beside.x, y: 0, z: beside.z };
+	it('reads what stands at the table turned as it stands, along the curve of its top', () => {
+		// Alone at a table, a long board beside the line to their face, turned to run along it.
+		const seat = { x: 0, z: 0, facing: 0, height: 0 };
+		const board = { x: 0.4, z: 1.2, hx: 1, hz: 0.05, high: 1.5 };
+		const alone = { ...TABLE, seats: [seat], strip: { ...TABLE.strip, az: 90 } };
+		const along = closeUpView({ ...alone, blockers: [{ ...board, turn: Math.PI / 2 }] }, () => ({
+			...seat,
+			y: 0,
+		}))(1.6);
+		expect(along).toMatchObject({ az: 90, el: 10 });
+		// Across the line, the same board is in the way.
+		const across = closeUpView({ ...alone, blockers: [board] }, () => ({ ...seat, y: 0 }))(1.6);
+		expect(across.az !== 90 || across.el !== 10).toBe(true);
+	});
+
+	it('keeps the angles it looks from where they were first found, as they move to another seat', () => {
+		const [middle, behindBuzzer] = [TABLE.seats[0], TABLE.seats[1]];
+		if (!middle || !behindBuzzer) throw new Error('no seat');
+		let at: Point = { x: behindBuzzer.x, y: 0, z: behindBuzzer.z };
 		const view = closeUpView(TABLE, () => at);
-		const side = view(1.6).az;
-		// At the seat beside the middle one, it turns to see past the end seat, which the middle
-		// one doesn't need as far.
-		expect(closeUpView(TABLE, () => ({ x: middle.x, y: 0, z: middle.z }))(1.6).az).not.toBe(side);
+		const first = view(1.6);
+		// At the seat behind the buzzer, it rises over it, which the seat beside it doesn't need.
+		const fresh = closeUpView(TABLE, () => ({ x: middle.x, y: 0, z: middle.z }))(1.6);
+		expect(fresh.el).toBeLessThan(first.el);
 		at = { x: middle.x, y: 0, z: middle.z };
-		expect(view(1.6).az).toBe(side);
+		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
 	});
 });
 
@@ -337,7 +352,7 @@ describe.each(TABLE.seats.map((_, place) => place))(
 						return (from.w + (to.w - from.w) * k) / (from.h + (to.h - from.h) * k);
 					};
 
-				visit.sitAt('impostor');
+				visit.sitAt('games');
 				run(3);
 				expect(director.settled).toBe(true);
 				const start = shots.length;
@@ -382,7 +397,10 @@ describe.each(TABLE.seats.map((_, place) => place))(
 				// host as it shrinks steps back while the host is still tall, and comes in again: a
 				// frame takes no more of the way the camera goes than of the way between the two.
 				for (const leg of legs) expect(leg.step).toBeLessThan(Math.max(way, leg.path) / 8);
-				expect(lurch).toBeLessThan(0.25);
+				// Nor does its pace change much from one frame to the next: by a share of the way, which
+				// is longer from as far back as the table's row of seats is framed beside a game, or by
+				// 25 cm on a short way.
+				expect(lurch).toBeLessThan(Math.max(0.25, way / 28));
 				// On the way in, it never swings out: it only ever comes closer to them. The band looks at
 				// their face from about as near as the close-up does on a phone in portrait, with a wider
 				// angle: from it, the camera stays about as far, no more than 4% further than the further

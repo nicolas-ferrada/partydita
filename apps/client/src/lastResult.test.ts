@@ -13,7 +13,7 @@ import { lastResultOf } from './lastResult';
 const QUIZ = { en: 'Trivia night', es: '[es] Trivia night' };
 
 const GAMES: GameRegistry = {
-	quiz: { name: QUIZ, load: () => new Promise(() => {}), table: 'trivia', available: true },
+	quiz: { name: QUIZ, load: () => new Promise(() => {}), available: true },
 };
 
 /** The last result, as the room's panel tells it with this app's games. */

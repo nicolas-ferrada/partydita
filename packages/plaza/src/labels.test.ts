@@ -17,6 +17,16 @@ class FakeElement {
 	dir = '';
 	/** How many times its transform was written. */
 	moves = 0;
+	/** How many times it was measured. */
+	measured = 0;
+	/** As wide as the page would set its text: 7 px a letter, and its padding. */
+	get offsetWidth(): number {
+		this.measured++;
+		return this.style.display === 'none' ? 0 : 7 * this.textContent.length + 14;
+	}
+	get offsetHeight(): number {
+		return this.style.display === 'none' ? 0 : 19;
+	}
 	readonly ownerDocument = { createElement: () => new FakeElement() };
 	constructor() {
 		const style = this.style;
@@ -52,9 +62,12 @@ function setUp() {
 	});
 	const layer = host.children[0];
 	const tags = (): FakeElement[] => layer?.children ?? [];
-	const update = (next: Parameters<ShowName>[]): void => {
+	const update = (
+		next: Parameters<ShowName>[],
+		space = { left: 0, right: WIDTH, top: 0, band: false },
+	): void => {
 		names = next;
-		labels.update(camera, WIDTH, HEIGHT);
+		labels.update(camera, WIDTH, HEIGHT, space);
 	};
 	return { host, layer, labels, tags, update, camera };
 }
@@ -87,8 +100,8 @@ describe('createLabels', () => {
 	it('shows each name given, as text, over its spot', () => {
 		const { tags, update } = setUp();
 		update([
-			[1, 'Ana', false, -2, 1.4, 0],
-			[2, '<b>Beto</b>', false, 2, 1.4, 0],
+			[1, 'Ana', false, -2, 1.4, 0, false],
+			[2, '<b>Beto</b>', false, 2, 1.4, 0, false],
 		]);
 		expect(tags().map((t) => t.textContent)).toEqual(['Ana', '<b>Beto</b>']);
 		expect(tags().map((t) => t.style.display)).toEqual(['', '']);
@@ -101,22 +114,22 @@ describe('createLabels', () => {
 
 	it('moves a name only when its spot moves on screen', () => {
 		const { tags, update } = setUp();
-		update([[1, 'Ana', false, 0, 1.4, 0]]);
-		update([[1, 'Ana', false, 0.0001, 1.4, 0]]);
+		update([[1, 'Ana', false, 0, 1.4, 0, false]]);
+		update([[1, 'Ana', false, 0.0001, 1.4, 0, false]]);
 		const [ana] = tags();
 		expect(ana?.moves).toBe(1);
-		update([[1, 'Ana', false, 1, 1.4, 0]]);
+		update([[1, 'Ana', false, 1, 1.4, 0, false]]);
 		expect(ana?.moves).toBe(2);
 	});
 
 	it('renames, fades the name of whoever is away, and brings it back', () => {
 		const { tags, update } = setUp();
-		update([[1, 'Ana', false, 0, 1.4, 0]]);
-		update([[1, 'Ana B', true, 0, 1.4, 0]]);
+		update([[1, 'Ana', false, 0, 1.4, 0, false]]);
+		update([[1, 'Ana B', true, 0, 1.4, 0, false]]);
 		const [ana] = tags();
 		expect(ana?.textContent).toBe('Ana B');
 		expect(Number(ana?.style.opacity)).toBeLessThan(1);
-		update([[1, 'Ana B', false, 0, 1.4, 0]]);
+		update([[1, 'Ana B', false, 0, 1.4, 0, false]]);
 		expect(ana?.style.opacity).toBe('');
 	});
 
@@ -124,18 +137,81 @@ describe('createLabels', () => {
 		const { tags, update, camera } = setUp();
 		const behind = camera.position.clone().add(camera.getWorldDirection(new Vector3()).negate());
 		update([
-			[1, 'Ana', false, 0, 1.4, 0],
-			[2, 'Beto', false, behind.x, behind.y, behind.z],
+			[1, 'Ana', false, 0, 1.4, 0, false],
+			[2, 'Beto', false, behind.x, behind.y, behind.z, false],
 		]);
 		expect(tags().map((t) => t.style.display)).toEqual(['', 'none']);
-		update([[2, 'Beto', false, 0, 1.4, 0]]);
+		update([[2, 'Beto', false, 0, 1.4, 0, false]]);
 		expect(tags().map((t) => t.textContent)).toEqual(['Beto']);
 		expect(tags()[0]?.style.display).toBe('');
 	});
 
+	/** Where a tag's foot's middle goes, as its transform puts it. */
+	const spotOf = (t: FakeElement | undefined): { x: number; y: number } => {
+		const [, x = 'NaN', y = 'NaN'] =
+			/translate\((-?\d+)px, (-?\d+)px\)/.exec(t?.style.transform ?? '') ?? [];
+		return { x: Number(x), y: Number(y) };
+	};
+
+	it('places the names of those at a table told to stack so that none covers another', () => {
+		const { tags, update } = setUp();
+		update([
+			[1, 'Ana', false, -0.1, 1.4, 0, true],
+			[2, 'Valentina', false, 0, 1.4, 0, true],
+			[3, 'Juan Pablo', false, 0.1, 1.4, 0, true],
+		]);
+		const boxes = tags().map((t) => {
+			const { x, y } = spotOf(t);
+			const width = t.offsetWidth;
+			return { left: x - width / 2, right: x + width / 2, top: y - 19, bottom: y };
+		});
+		boxes.forEach((a, i) => {
+			for (const b of boxes.slice(i + 1))
+				expect(a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom).toBe(
+					false,
+				);
+		});
+	});
+
+	it('leaves the names not told to stack where they hang, over each other or not', () => {
+		const { tags, update } = setUp();
+		update([
+			[1, 'Ana', false, 0, 1.4, 0, false],
+			[2, 'Beto', false, 0, 1.4, 0, false],
+		]);
+		const [ana, beto] = tags();
+		expect(spotOf(ana)).toEqual(spotOf(beto));
+	});
+
+	it('keeps stacked names within the space given, cut short where they fit no other way', () => {
+		const { tags, update } = setUp();
+		const space = { left: 100, right: 220, top: 0, band: false };
+		update(
+			[1, 2, 3, 4, 5, 6].map((k) => [k, 'Bartholomew', false, (k - 3.5) * 0.05, 1.4, 0, true]),
+			space,
+		);
+		const below = Math.max(...tags().map((t) => spotOf(t).y));
+		for (const t of tags()) {
+			const { x, y } = spotOf(t);
+			const width = Math.min(
+				t.offsetWidth,
+				Number.parseFloat(t.style.maxWidth ?? '') + 14 || Infinity,
+			);
+			expect(x - width / 2).toBeGreaterThanOrEqual(space.left);
+			expect(x + width / 2).toBeLessThanOrEqual(space.right);
+			expect(y).toBeLessThanOrEqual(below);
+		}
+	});
+
+	it('measures each name once, not on every frame', () => {
+		const { tags, update } = setUp();
+		for (let frame = 0; frame < 5; frame++) update([[1, 'Ana', false, 0, 1.4, 0, true]]);
+		expect(tags()[0]?.measured).toBe(1);
+	});
+
 	it('takes every name off the page when disposed of', () => {
 		const { host, labels, update } = setUp();
-		update([[1, 'Ana', false, 0, 1.4, 0]]);
+		update([[1, 'Ana', false, 0, 1.4, 0, false]]);
 		labels.dispose();
 		expect(host.children).toHaveLength(0);
 	});

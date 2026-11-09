@@ -1,13 +1,8 @@
-// The plaza's tables as the screens name and list them, each after the family of games it hosts.
-import type { MessageKey } from '@partydita/core';
+// The plaza's table, where every game is played, as the client knows it: the one the screens seat
+// the player at, and the one every game this app has is launched from and played at.
 import type { TableId } from '@partydita/plaza';
 
-export const TABLE_NAMES = {
-	impostor: 'table.impostor',
-	tutti: 'table.tutti',
-	trivia: 'table.trivia',
-	twentyOne: 'table.twentyOne',
-} as const satisfies Record<TableId, MessageKey>;
+export const TABLE: TableId = 'games';
 
 /** Every table, in the order the screens list them. */
-export const TABLES = Object.keys(TABLE_NAMES) as readonly TableId[];
+export const TABLES: readonly TableId[] = [TABLE];

@@ -4,6 +4,7 @@
 // Every screen works it out from the room's view alone, so they all agree without asking anyone.
 import type { SeatRef, TableId } from '@partydita/plaza';
 import type { RoomView } from '@partydita/protocol';
+import { TABLE } from '../tables';
 import { gameEntry, type GameRegistry } from './registry';
 
 /** The room's members in the order they take the seats of the running game's table. */
@@ -13,9 +14,9 @@ export function tableOrder(view: RoomView): readonly string[] {
 	return [...ids('player'), ...ids('spectator')];
 }
 
-/** The table of the game running in `view`, if this app has the game. */
+/** The table of the game running in `view`, the one table, if this app has the game. */
 export function gameTable(view: RoomView, registry: GameRegistry): TableId | undefined {
-	return view.game ? gameEntry(registry, view.game.id)?.table : undefined;
+	return view.game && gameEntry(registry, view.game.id) ? TABLE : undefined;
 }
 
 /**

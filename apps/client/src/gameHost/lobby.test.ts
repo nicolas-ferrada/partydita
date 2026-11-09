@@ -13,7 +13,7 @@ import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-ki
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
-import { gamesAt, type GameRegistry, type ListedGame } from './registry';
+import { listedGames, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
 const LUNA = 'p-luna';
@@ -89,7 +89,7 @@ function fakeQuiz({ failing = false } = {}) {
 /** The registry with the fake game in it, launched from the trivia table: all the client learns of it. */
 function registryWith(load: () => Promise<GameModule>, available = true): GameRegistry {
 	return {
-		quiz: { name: { en: 'Trivia night', es: es.title }, load, table: 'trivia', available },
+		quiz: { name: { en: 'Trivia night', es: es.title }, load, available },
 	};
 }
 
@@ -133,7 +133,7 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
 	const registry = registryWith(() => loads(quiz.module));
-	const [game] = gamesAt(registry, 'trivia') as [ListedGame];
+	const [game] = listedGames(registry) as [ListedGame];
 	const stay = fakeStay();
 	const back = lobbyBack();
 	const launch = lobbyLauncher({

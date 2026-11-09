@@ -1,23 +1,18 @@
-// The plaza's world: the sky, the light, the ground, the houses, the tables, the stage and every
+// The plaza's world: the sky, the light, the ground, the houses, the table, the stage and every
 // prop, built once and then merged into a few draw calls.
 import type * as THREE from 'three';
 import { placed } from './kit/shapes';
 import { PROPS, type Prop } from './layout';
 import { mergeStatic } from './merge';
-import { buildBackRows } from './props/backRows';
 import { buildBench } from './props/bench';
 import { buildFountain } from './props/fountain';
-import { buildImpostor } from './props/impostor';
-import type { ImpostorLight } from './props/impostorLamp';
 import { buildLampPost } from './props/lampPost';
 import { buildMast } from './props/mast';
 import { buildPot } from './props/pot';
 import { buildStage } from './props/stage';
 import type { SignLogo } from './props/stageSign';
+import { buildTable } from './props/table';
 import { buildPalm, buildTree } from './props/trees';
-import { buildTrivia } from './props/trivia';
-import { buildTutti } from './props/tutti';
-import { buildTwentyOne } from './props/twentyOne';
 import type { SceneKit } from './sceneKit';
 import { buildFacades } from './world/facades';
 import { buildGround } from './world/ground';
@@ -34,7 +29,6 @@ export interface World {
 	/** The houses' facades, from the facade atlas. */
 	readonly facades: THREE.Texture;
 	readonly logo: SignLogo;
-	readonly impostorLight: ImpostorLight;
 }
 
 /** A prop from the layout, built by its kind. */
@@ -67,15 +61,11 @@ export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object
 	buildSkyline(root);
 	const houses = buildHouses(kit, root);
 	const logo = buildStage(kit, root);
-	const impostorLight = buildImpostor(kit, root);
-	buildTutti(kit, root);
-	buildTrivia(kit, root);
-	buildTwentyOne(kit, root);
-	buildBackRows(kit, root);
+	buildTable(kit, root);
 	buildFountain(kit, root);
 	buildProps(kit, root);
 	mergeStatic(root, kit);
 	// After the merge: the facades are one mesh already.
 	const facades = buildFacades(houses, root);
-	return { sky, sun, facades, logo, impostorLight };
+	return { sky, sun, facades, logo };
 }

@@ -1,7 +1,7 @@
-// A table's panel drawn to HTML, from the registry alone: a table with no game says it's coming, a
-// lone game that's locked says so and never launches its lobby, and an available one launches its
-// lobby in a room. A table that hosts a family of games, fake ones, offers the host the pick among
-// them, tells everyone else the host picks, and launches the room's pick's lobby for everyone there.
+// The table's panel drawn to HTML, from the registry alone: a lone game that's locked says so and
+// never launches its lobby, and an available one launches its lobby in a room. Several games, fake
+// ones, offer the host the pick among them, tell everyone else the host picks, and launch the room's
+// pick's lobby for everyone there.
 import {
 	translator,
 	type RoomConnection,
@@ -9,12 +9,16 @@ import {
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
-import type { TableId } from '@partydita/plaza';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
-import { gamesAt, type GameEntry, type GameRegistry, type ListedGame } from './gameHost/registry';
+import {
+	listedGames,
+	type GameEntry,
+	type GameRegistry,
+	type ListedGame,
+} from './gameHost/registry';
 import TablePanel from './TablePanel.svelte';
 
 const t = translator('en');
@@ -66,8 +70,8 @@ function stay(state: RoomConnectionState): RoomConnection {
 const inRoom = (extra: Partial<RoomView> = {}, you = LUNA) =>
 	stay({ phase: 'in', room: room(extra, you) });
 
-/** A game, fake, at `table`: all the client learns of it is its line, and how often it loads. */
-function fake(en: string, table: TableId, available = true) {
+/** A game, fake: all the client learns of it is its line, and how often it loads. */
+function fake(en: string, available = true) {
 	let loads = 0;
 	const entry: GameEntry = {
 		name: { en, es: `[es] ${en}` },
@@ -75,29 +79,28 @@ function fake(en: string, table: TableId, available = true) {
 			loads += 1;
 			return new Promise(() => {});
 		},
-		table,
 		available,
 	};
 	return { entry, loads: () => loads };
 }
 
-/** A second game, fake, launched alone from the trivia table. */
+/** A game, fake, alone at the table. */
 function registryWith(available: boolean): { registry: GameRegistry; loads: () => number } {
-	const quiz = fake('Trivia night', 'trivia', available);
+	const quiz = fake('Trivia night', available);
 	return { registry: { quiz: quiz.entry }, loads: quiz.loads };
 }
 
-// Three fake games at the Words table, one of them locked.
-const fruit = fake('Fruit salad', 'tutti');
-const secret = fake('Secret word', 'tutti');
-const locked = fake('Locked riddle', 'tutti', false);
+// Three fake games, one of them locked.
+const fruit = fake('Fruit salad');
+const secret = fake('Secret word');
+const locked = fake('Locked riddle', false);
 const WORDS: GameRegistry = {
 	tutti_frutti: fruit.entry,
 	hidden_word: secret.entry,
 	quiz: locked.entry,
 };
 
-function draw(registry: GameRegistry, connection: RoomConnection | undefined, table: TableId) {
+function draw(registry: GameRegistry, connection: RoomConnection | undefined) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = Object.assign(
 		(game: ListedGame): LaunchedLobby => {
@@ -116,8 +119,7 @@ function draw(registry: GameRegistry, connection: RoomConnection | undefined, ta
 	);
 	const html = render(TablePanel, {
 		props: {
-			table,
-			games: gamesAt(registry, table),
+			games: listedGames(registry),
 			open: true,
 			i18n,
 			connection,
@@ -144,23 +146,17 @@ function buttons(html: string): { text: string; disabled: boolean }[] {
 	);
 }
 
-describe('a table’s panel', () => {
-	it('names the table after the family of games it hosts', () => {
-		const { html } = draw(WORDS, inRoom(), 'tutti');
-		expect(t('table.tutti')).toBe('Words');
-		expect(html).toContain(t('table.tutti'));
-	});
-
-	it('says a table with no game this app has is coming soon', () => {
-		const { html, launches } = draw({}, inRoom(), 'trivia');
-		expect(html).toContain(t('table.soon'));
-		expect(launches).toEqual([]);
+describe('the table’s panel', () => {
+	it('names the table', () => {
+		const { html } = draw(WORDS, inRoom());
+		expect(t('table.name')).toBe('Game table');
+		expect(html).toContain(t('table.name'));
 	});
 
 	it('says a locked game is locked, and never launches its lobby, in a room or out of one', () => {
 		const { registry, loads } = registryWith(false);
 		for (const connection of [inRoom(), undefined]) {
-			const { html, launches } = draw(registry, connection, 'trivia');
+			const { html, launches } = draw(registry, connection);
 			expect(html).toContain(t('game.locked'));
 			expect(html).not.toContain(t('table.noRoom'));
 			expect(launches).toEqual([]);
@@ -170,7 +166,7 @@ describe('a table’s panel', () => {
 
 	it('launches an available game’s own lobby in a room, which says it loads', () => {
 		const { registry } = registryWith(true);
-		const { html, launches } = draw(registry, inRoom(), 'trivia');
+		const { html, launches } = draw(registry, inRoom());
 		expect(launches).toEqual(['quiz']);
 		expect(html).toContain(t('game.loading'));
 		expect(html).not.toContain(t('game.locked'));
@@ -183,11 +179,13 @@ describe('a table’s panel', () => {
 			[stay({ phase: 'connecting' }), t('room.connecting')],
 			[inRoom({ game: running }), t('table.placeholder')],
 		];
-		for (const registry of [registryWith(true).registry, WORDS]) {
-			const table = registry === WORDS ? 'tutti' : 'trivia';
+		for (const [games, registry] of [
+			['one game', registryWith(true).registry],
+			['several', WORDS],
+		] as const) {
 			for (const [connection, says] of cases) {
-				const { html, launches } = draw(registry, connection, table);
-				expect(html, `${table}: ${says}`).toContain(says);
+				const { html, launches } = draw(registry, connection);
+				expect(html, `${games}: ${says}`).toContain(says);
 				expect(html).not.toContain(t('table.pick'));
 				expect(launches).toEqual([]);
 			}
@@ -195,12 +193,12 @@ describe('a table’s panel', () => {
 	});
 });
 
-describe('a table with one game', () => {
+describe('the table with one game', () => {
 	it('goes straight to its lobby, with no choice, whatever game the room holds', () => {
 		const { registry } = registryWith(true);
 		for (const selectedGame of [null, { id: 'impostor', options: {} }]) {
 			for (const you of [LUNA, SOL]) {
-				const { html, launches } = draw(registry, inRoom({ selectedGame }, you), 'trivia');
+				const { html, launches } = draw(registry, inRoom({ selectedGame }, you));
 				expect(launches).toEqual(['quiz']);
 				expect(html).not.toContain(t('table.pick'));
 				expect(html).not.toContain(t('table.change'));
@@ -210,9 +208,9 @@ describe('a table with one game', () => {
 	});
 });
 
-describe('a table with a family of games', () => {
+describe('the table with several games', () => {
 	it('offers the host each of its games to pick, in the lobby’s order, before any lobby', () => {
-		const { html, launches } = draw(WORDS, inRoom(), 'tutti');
+		const { html, launches } = draw(WORDS, inRoom());
 		expect(html).toContain(t('table.pick'));
 		expect(buttons(html)).toEqual([
 			{ text: 'Fruit salad', disabled: false },
@@ -226,7 +224,7 @@ describe('a table with a family of games', () => {
 
 	it('shows a locked game as locked, which can’t be picked, to the host and everyone else', () => {
 		for (const you of [LUNA, SOL]) {
-			const { html } = draw(WORDS, inRoom({}, you), 'tutti');
+			const { html } = draw(WORDS, inRoom({}, you));
 			expect(html).toContain('Locked riddle');
 			expect(html).toContain(t('table.locked'));
 			expect(buttons(html).filter(({ text }) => text.includes('Locked riddle'))).toEqual(
@@ -236,7 +234,7 @@ describe('a table with a family of games', () => {
 	});
 
 	it('tells everyone else the host picks, with the games and nothing to press but the way back', () => {
-		const { html, launches } = draw(WORDS, inRoom({}, SOL), 'tutti');
+		const { html, launches } = draw(WORDS, inRoom({}, SOL));
 		expect(html).toContain(t('table.waitPick', { name: 'Luna' }));
 		expect(html).not.toContain(t('table.pick'));
 		expect(html).toContain('Fruit salad');
@@ -245,13 +243,9 @@ describe('a table with a family of games', () => {
 		expect(launches).toEqual([]);
 	});
 
-	it('keeps the choice while the room holds a game of another table, or one locked here', () => {
+	it('keeps the choice while the room holds a game this app doesn’t have, or one locked here', () => {
 		for (const id of ['impostor', 'quiz']) {
-			const { html, launches } = draw(
-				WORDS,
-				inRoom({ selectedGame: { id, options: {} } }),
-				'tutti',
-			);
+			const { html, launches } = draw(WORDS, inRoom({ selectedGame: { id, options: {} } }));
 			expect(html, id).toContain(t('table.pick'));
 			expect(launches, id).toEqual([]);
 		}
@@ -260,7 +254,7 @@ describe('a table with a family of games', () => {
 	it('shows everyone at the table the room’s pick, named, and launches its lobby', () => {
 		const selectedGame = { id: 'hidden_word', options: {} };
 		for (const you of [LUNA, SOL]) {
-			const { html, launches } = draw(WORDS, inRoom({ selectedGame }, you), 'tutti');
+			const { html, launches } = draw(WORDS, inRoom({ selectedGame }, you));
 			expect(launches, you).toEqual(['hidden_word']);
 			expect(html).toContain('Secret word');
 			expect(html).not.toContain('Fruit salad');
@@ -271,8 +265,8 @@ describe('a table with a family of games', () => {
 
 	it('gives the host alone the way back from the pick’s lobby to the choice, to change it', () => {
 		const selectedGame = { id: 'tutti_frutti', options: {} };
-		const host = draw(WORDS, inRoom({ selectedGame }, LUNA), 'tutti').html;
-		const guest = draw(WORDS, inRoom({ selectedGame }, SOL), 'tutti').html;
+		const host = draw(WORDS, inRoom({ selectedGame }, LUNA)).html;
+		const guest = draw(WORDS, inRoom({ selectedGame }, SOL)).html;
 		expect(buttons(host)).toContainEqual({ text: t('table.change'), disabled: false });
 		expect(guest).not.toContain(t('table.change'));
 	});
@@ -281,7 +275,6 @@ describe('a table with a family of games', () => {
 		const choosing = draw(
 			WORDS,
 			stay({ phase: 'reconnecting', room: room() } as RoomConnectionState),
-			'tutti',
 		);
 		expect(buttons(choosing.html).filter(({ text }) => text !== t('table.back'))).toEqual([
 			{ text: 'Fruit salad', disabled: true },
@@ -292,7 +285,6 @@ describe('a table with a family of games', () => {
 		const picked = draw(
 			WORDS,
 			stay({ phase: 'reconnecting', room: room({ selectedGame }) } as RoomConnectionState),
-			'tutti',
 		);
 		expect(buttons(picked.html)).toContainEqual({ text: t('table.change'), disabled: true });
 	});

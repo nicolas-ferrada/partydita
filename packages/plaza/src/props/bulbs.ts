@@ -1,27 +1,11 @@
-// Rows of light bulbs: still ones, which the merge folds into the unlit draw, and a chasing row,
-// one mesh whose colors step four times a second.
+// A chasing row of light bulbs: one mesh whose colors step four times a second.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { dynamic, noLine } from '../kit/marks';
 import { add, sph } from '../kit/shapes';
 import type { SceneKit } from '../sceneKit';
 
-export const BULB = '#FFE6A8';
-
-/** A still row: plain unlit spheres. */
-export function bulbRow(
-	{ materials, retess }: SceneKit,
-	parent: THREE.Object3D,
-	points: readonly THREE.Vector3[],
-	r: number,
-	color = BULB,
-): void {
-	const geometry = retess.geometry(sph(r, 10, 8));
-	const material = noLine(materials.basic(color));
-	const g = new THREE.Group();
-	for (const p of points) add(geometry, material, p.x, p.y, p.z, g, { cast: false });
-	parent.add(g);
-}
+const BULB = '#FFE6A8';
 
 /** Bulbs lit two in three, the lit ones moving along the row; with less motion, all lit and still. */
 export function chasingBulbs(

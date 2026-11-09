@@ -11,7 +11,6 @@ const GAMES: GameRegistry = {
 	impostor: {
 		name: { en: 'A game', es: '[es] A game' },
 		load: () => new Promise(() => {}),
-		table: 'impostor',
 		available: true,
 	},
 };
@@ -53,7 +52,7 @@ function roomOf(ids: readonly string[], game: GameState | null = null): RoomSnap
 }
 
 const sitting = (seat: SeatRef): Walk => ({ kind: 'sitting', at: { x: 0, z: 0 }, seat });
-const impostor = (seat: number): SeatRef => ({ table: 'impostor', seat });
+const impostor = (seat: number): SeatRef => ({ table: 'games', seat });
 const walksOf =
 	(walks: Readonly<Record<string, Walk>>) =>
 	(id: string): Walk | undefined =>
@@ -73,9 +72,9 @@ describe('botSeats', () => {
 		expect(botSeats(roomOf(IDS), GAMES, walksOf({ beto: sitting(impostor(0)) })).size).toBe(0);
 	});
 
-	it('seats no bot while the host sits at a table with no game this app has', () => {
-		const walks = walksOf({ ana: sitting({ table: 'trivia', seat: 0 }) });
-		expect(botSeats(roomOf(IDS), GAMES, walks).size).toBe(0);
+	it('seats no bot while the host sits at the table and this app has no game', () => {
+		const walks = walksOf({ ana: sitting({ table: 'games', seat: 0 }) });
+		expect(botSeats(roomOf(IDS), {}, walks).size).toBe(0);
 	});
 
 	it('seats the bots where the host sits in its lobby, in the seats no person holds', () => {
@@ -90,10 +89,10 @@ describe('botSeats', () => {
 	});
 
 	it('stands the bots by the table past its seats, in the room’s order', () => {
-		const people = seatPlaces('impostor').map((_, seat) => `p${seat}`);
+		const people = seatPlaces('games').map((_, seat) => `p${seat}`);
 		const walks = Object.fromEntries(people.map((id, seat) => [id, sitting(impostor(seat))]));
 		const seats = botSeats(roomOf([...people, '@bot:1', '@bot:2']), GAMES, walksOf(walks));
-		const past = seatPlaces('impostor').length;
+		const past = seatPlaces('games').length;
 		expect(Object.fromEntries(seats)).toEqual({
 			'@bot:1': impostor(past),
 			'@bot:2': impostor(past + 1),
@@ -115,7 +114,7 @@ describe('nextBotWalk', () => {
 
 	it('places a bot found with a seat in it, as if it sat down long ago', () => {
 		expect(nextBotWalk('@bot:1', undefined, impostor(2), NOW)).toEqual({
-			walk: { kind: 'sitting', at: seatPlaces('impostor')[2], seat: impostor(2) },
+			walk: { kind: 'sitting', at: seatPlaces('games')[2], seat: impostor(2) },
 			began: LONG_AGO,
 			until: null,
 		});
@@ -138,7 +137,7 @@ describe('nextBotWalk', () => {
 		const seated = nextBotWalk('@bot:1', undefined, impostor(2), NOW);
 		const moved = nextBotWalk('@bot:1', seated, impostor(1), NOW);
 		expect(moved).toEqual({
-			walk: { kind: 'sitting', at: seatPlaces('impostor')[2], seat: impostor(1) },
+			walk: { kind: 'sitting', at: seatPlaces('games')[2], seat: impostor(1) },
 			began: NOW,
 			until: null,
 		});
@@ -150,7 +149,7 @@ describe('nextBotWalk', () => {
 		const time = strollAt('@bot:1', NOW).next - 10;
 		const step = strollAt('@bot:1', time);
 		const up = nextBotWalk('@bot:1', seated, undefined, time);
-		expect(up.walk).toEqual({ kind: 'walking', at: seatPlaces('impostor')[1], to: step.walk.to });
+		expect(up.walk).toEqual({ kind: 'walking', at: seatPlaces('games')[1], to: step.walk.to });
 		expect(up.began).toBe(time);
 		expect(up.until).not.toBeNull();
 		const arrives = up.until ?? 0;
@@ -169,7 +168,7 @@ describe('nextBotWalk', () => {
 				for (const time of [from - 10, from - 1_000, from + 10]) {
 					let walk = nextBotWalk(id, seated, undefined, time);
 					let where = botPlace(walk, time);
-					expect(apart(where, seatPlaces('impostor')[bot]!)).toBeLessThan(1e-9);
+					expect(apart(where, seatPlaces('games')[bot]!)).toBeLessThan(1e-9);
 					for (let t = time + 100; t <= time + 60_000; t += 100) {
 						walk = nextBotWalk(id, walk, undefined, t);
 						const here = botPlace(walk, t);
@@ -196,7 +195,7 @@ describe('botPlace', () => {
 			began: LONG_AGO,
 			until: null,
 		});
-		expect(botPlace(seated(0), NOW)).toEqual(seatPlaces('impostor')[0]);
-		expect(botPlace(seated(seatPlaces('impostor').length), NOW)).toEqual(standPlace('impostor'));
+		expect(botPlace(seated(0), NOW)).toEqual(seatPlaces('games')[0]);
+		expect(botPlace(seated(seatPlaces('games').length), NOW)).toEqual(standPlace('games'));
 	});
 });
