@@ -29,6 +29,7 @@
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
 	import TurnOrder from './parts/TurnOrder.svelte';
+	import Podium from './phases/Podium.svelte';
 	import Turn from './phases/Turn.svelte';
 	import WordResult from './phases/WordResult.svelte';
 	import type { Play } from './play';
@@ -209,6 +210,8 @@
 			<Turn view={game.view} />
 		{:else if game.phase === 'word_result'}
 			<WordResult view={game.view} {screen} {play} sending={waiting('ready')} />
+		{:else}
+			<Podium view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
 		<ActionNote
 			{kit}
