@@ -7,7 +7,6 @@
 		GameEnd,
 		Icon,
 		ICONS as KIT_ICONS,
-		nameOf,
 		namesList,
 		podiumShows,
 		standingsIn,
@@ -52,7 +51,7 @@
 	{headline}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
-	labelOf={(id) => nameOf(play.kit, play.nameOf(id), { you: id === screen.you })}
+	labelOf={(id) => play.labelOf(id, { away: false })}
 	{points}
 	hosting={screen.hosting}
 	disabled={!screen.live || sending}
