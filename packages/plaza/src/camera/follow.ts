@@ -3,14 +3,28 @@
 // never moves faster than the player walks.
 import { PLAYER_GAIT } from '../avatars/gait';
 import { blendAt, stepBlend } from '../blend';
+import { OVERVIEW_ASPECT } from '../overview';
 import type { Shot } from '../shot';
-import { coverOf, followShot, type Spot } from './frame';
+import { coverOf, followFraming, followShot, halfWidth, type Spot } from './frame';
 
 /**
- * How quickly the camera catches up with where it should look, per second: see stepBlend. It never
- * overshoots, so it suits reduced motion as it is.
+ * How quickly the camera catches up with where it should look, per second, where its view is as
+ * wide as the overview's: see stepBlend. It never overshoots, so it suits reduced motion as it is.
  */
 export const FOLLOW_RATE = 8;
+
+/**
+ * How quickly the camera catches up with the player walking on a screen of `aspect`, width over
+ * height: at FOLLOW_RATE where its view is as wide as the overview's, as on any screen down to about
+ * 5:4 (followFraming), and as much quicker as its view is narrower. At one rate, it would lag as
+ * many metres behind a player walking at a pace on any screen, so a bigger share of a narrow one:
+ * on a phone in portrait, walking into a front corner, the side of the player's body went past the
+ * screen's edge.
+ */
+export function followRate(aspect: number): number {
+	const width = (shape: number) => halfWidth(followFraming(shape), shape);
+	return FOLLOW_RATE * Math.max(1, width(OVERVIEW_ASPECT) / width(aspect));
+}
 
 export interface FollowCamera {
 	/**
@@ -32,8 +46,15 @@ function approach(from: Spot, to: Spot, step: number): Spot {
 }
 
 export function createFollowCamera(): FollowCamera {
+	// Where the camera looks is the sum of two parts. The first eases after the player walking, as
+	// quickly as followRate says. The second is what moved where it should look with no walk, which
+	// it has yet to make up: a cover easing in or out, or the player put somewhere at once. That
+	// eases away at FOLLOW_RATE on a screen of any shape, so it moves the camera as gently on a
+	// narrow screen as on a wide one.
 	const x = blendAt(0);
 	const z = blendAt(0);
+	const restX = blendAt(0);
+	const restZ = blendAt(0);
 	let covered = blendAt(0);
 	let framedFor = Number.NaN;
 	// What the blends ease after: where the camera should look, or on its way there, for where it
@@ -46,6 +67,15 @@ export function createFollowCamera(): FollowCamera {
 	// the player. A player moved further in a frame, as one put somewhere at once, moves it as far.
 	let aim: Spot = { x: 0, z: 0 };
 	let last: Spot = { x: 0, z: 0 };
+	/** Moves `aim` to `to` with no walk: the first part takes it at once, and the second eases it in. */
+	const moveAim = (to: Spot): void => {
+		const shift = { x: to.x - aim.x, z: to.z - aim.z };
+		aim = to;
+		x.value += shift.x;
+		z.value += shift.z;
+		restX.value -= shift.x;
+		restZ.value -= shift.z;
+	};
 	return {
 		update(dt, player, aspect, cover = 0) {
 			const coveredBefore = covered.value;
@@ -61,10 +91,12 @@ export function createFollowCamera(): FollowCamera {
 				// A cover easing in or out moves it as before, however fast: the player isn't walking it.
 				if (covered.value !== coveredBefore) {
 					const before = followShot(player, aspect, coveredBefore).target;
-					aim = { x: aim.x + goal.target.x - before.x, z: aim.z + goal.target.z - before.z };
+					moveAim({ x: aim.x + goal.target.x - before.x, z: aim.z + goal.target.z - before.z });
 				}
+				const pace = PLAYER_GAIT.speed * dt;
+				aim = approach(aim, goal.target, pace);
 				const walked = Math.hypot(player.x - last.x, player.z - last.z);
-				aim = approach(aim, goal.target, Math.max(PLAYER_GAIT.speed * dt, walked));
+				if (walked > pace) moveAim(approach(aim, goal.target, walked - pace));
 			}
 			last = { x: player.x, z: player.z };
 			x.goal = aim.x;
@@ -75,11 +107,21 @@ export function createFollowCamera(): FollowCamera {
 					b.value = b.goal;
 					b.velocity = 0;
 				}
+				for (const b of [restX, restZ]) {
+					b.value = 0;
+					b.velocity = 0;
+				}
 			} else {
-				stepBlend(x, FOLLOW_RATE, dt);
-				stepBlend(z, FOLLOW_RATE, dt);
+				const rate = followRate(aspect);
+				stepBlend(x, rate, dt);
+				stepBlend(z, rate, dt);
+				stepBlend(restX, FOLLOW_RATE, dt);
+				stepBlend(restZ, FOLLOW_RATE, dt);
 			}
-			return { ...goal, target: { x: x.value, y: goal.target.y, z: z.value } };
+			return {
+				...goal,
+				target: { x: x.value + restX.value, y: goal.target.y, z: z.value + restZ.value },
+			};
 		},
 	};
 }
