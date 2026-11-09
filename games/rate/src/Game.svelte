@@ -101,7 +101,7 @@
 			return screen.live ? asks.send(kind, action, screen.step) : Promise.resolve(null);
 		},
 		act: (action) => given.act(action, { atStep: screen.step }),
-		claimBack: (onBack) => given.claimBack(onBack),
+		claimBack: (onBack, claim) => given.claimBack(onBack, claim),
 		sound: sounds,
 		memory: given.memory,
 	};

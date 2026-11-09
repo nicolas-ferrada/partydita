@@ -253,7 +253,7 @@ export function createGameHost({
 		const scopes = current ? scopesOf(current) : [];
 		height.set(scopes.some((scope) => scope.height));
 		if (!current) return;
-		current.covered.set(current.rounds?.scopes().some(({ back }) => back !== undefined) ?? false);
+		current.covered.set(current.rounds?.scopes().some(({ covers }) => covers) ?? false);
 		const next = layCues(scopes.map(({ cues }) => cues));
 		if (sameCues(drawn, next)) return;
 		drawn = next;
