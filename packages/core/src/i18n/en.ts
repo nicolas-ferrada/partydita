@@ -321,6 +321,14 @@ export const en = {
 	'table.locked': 'Locked',
 	'table.soon': 'Coming soon',
 	'table.picked': 'Picked',
+	// A game the room opens on its own once the night has played the room's mark of games, as the
+	// night's awards: how many more it waits for, how many the night played once it's open, and,
+	// for everyone but the host, who opens it.
+	'table.nightSoon': 'Opens in {count} more games',
+	'table.nightSoonOne': 'Opens in 1 more game',
+	'table.nightPlayed': '{count} games played',
+	'table.nightPlayedOne': '1 game played',
+	'table.nightHost': '{name} can open the awards',
 
 	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
 	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.

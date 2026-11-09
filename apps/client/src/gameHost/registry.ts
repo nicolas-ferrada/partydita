@@ -1,8 +1,10 @@
 // The games this app has, the one place that lists them: each game's name and card, its line on the
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
-// and whether it's a mode of the others. Every one is launched from and played at the plaza's one
-// table, so that a game joins it with its one line.
+// whether it's a mode of the others, and how the room starts one it never picks. Every one is
+// launched from and played at the plaza's one table, so that a game joins it with its one line.
+import { card as awardsCard } from '@partydita/awards/card';
+import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
 import { name as dilemmaName } from '@partydita/dilemma/name';
 import type { GameModule, GameName, WheelLine } from '@partydita/game-kit';
@@ -11,7 +13,7 @@ import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
-import { GAME_IDS, readGameId, type GameId } from '@partydita/protocol';
+import { GAME_IDS, openAwards, readGameId, type Action, type GameId } from '@partydita/protocol';
 import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
 import { card as rateCard } from '@partydita/rate/card';
@@ -44,6 +46,23 @@ export interface GameEntry {
 	 * table's choice draws it as a wide banner over the rest. Not a mode when left out.
 	 */
 	readonly mode?: boolean;
+	/**
+	 * How the room starts it, where the host never picks it: the host's press on its tile sends
+	 * the room's own action, and it starts at once, with no lobby. Left out, the host picks it
+	 * through the room, and its lobby shows.
+	 */
+	readonly opens?: GameOpening;
+}
+
+/** How the room starts a game it never picks, as the night's awards. */
+export interface GameOpening {
+	/** The room's action that starts it. */
+	readonly action: () => Action<string>;
+	/**
+	 * Whether the room keeps it locked until the night, the games played since the room opened or
+	 * the last time it ran, reaches the room's mark, as the room's view tells them (`session`).
+	 */
+	readonly waitsForNight: boolean;
 }
 
 export type GameRegistry = Readonly<Partial<Record<GameId, GameEntry>>>;
@@ -85,6 +104,13 @@ export const GAMES: GameRegistry = {
 		card: quizCard,
 		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
+	},
+	awards: {
+		name: awardsName,
+		card: awardsCard,
+		load: async () => (await import('@partydita/awards')).default,
+		available: true,
+		opens: { action: openAwards, waitsForNight: true },
 	},
 };
 

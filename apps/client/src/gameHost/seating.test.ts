@@ -1,7 +1,8 @@
 import type { GameState, PlayerRole, RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { TABLE } from '../tables';
 import { fakeCard } from './fakeCard';
-import type { GameRegistry } from './registry';
+import { GAMES as APP_GAMES, type GameRegistry } from './registry';
 import { atTable, gameSeat, gameTable, tableOrder } from './seating';
 
 const GAMES: GameRegistry = {
@@ -66,6 +67,18 @@ describe('gameSeat', () => {
 	it('moves those after a member who leaves one seat in', () => {
 		const view = viewOf([member('beto'), member('cata')]);
 		expect(gameSeat(view, GAMES, 'cata')).toEqual({ table: 'games', seat: 1 });
+	});
+
+	it('seats everyone at the one table for the night’s awards, as for any game this app has', () => {
+		// The room seats its connected members as the ceremony starts, and everyone else watches.
+		const awards: GameState = { id: 'awards', phase: 'intro', deadline: null, view: {} };
+		const view = viewOf([member('ana'), member('zoe', 'spectator'), member('beto')], awards);
+		expect(gameTable(view, APP_GAMES)).toBe(TABLE);
+		expect(['ana', 'beto', 'zoe'].map((id) => gameSeat(view, APP_GAMES, id))).toEqual([
+			{ table: TABLE, seat: 0 },
+			{ table: TABLE, seat: 1 },
+			{ table: TABLE, seat: 2 },
+		]);
 	});
 
 	it('seats nobody in the lobby, at a game this app doesn’t have, or out of the room', () => {
