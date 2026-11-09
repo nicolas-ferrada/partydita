@@ -13,7 +13,7 @@ import type { GameModule, LobbyContext, LobbySnapshot } from '@partydita/game-ki
 import { selectGame, type Action, type RoomPlayer, type RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { lobbyBack, lobbyLauncher, lobbySnapshot } from './lobby';
-import { gameAt, type GameRegistry, type ListedGame } from './registry';
+import { gamesAt, type GameRegistry, type ListedGame } from './registry';
 
 const SOL = 'p-sol';
 const LUNA = 'p-luna';
@@ -133,7 +133,7 @@ function setUp({ failing = false, loads = (module: GameModule) => Promise.resolv
 	let locale: Locale = 'en';
 	const reported: unknown[] = [];
 	const registry = registryWith(() => loads(quiz.module));
-	const game = gameAt(registry, 'trivia') as ListedGame;
+	const [game] = gamesAt(registry, 'trivia') as [ListedGame];
 	const stay = fakeStay();
 	const back = lobbyBack();
 	const launch = lobbyLauncher({
