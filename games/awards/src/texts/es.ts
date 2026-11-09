@@ -20,6 +20,8 @@ export const es: GameTranslation<typeof en> = {
 	anotherGame: 'Otro juego',
 	drumroll: 'Y el premio es para…',
 	quote: '«{text}» · {context}',
+	momentDetail: '{names} · {line}',
+	and: 'y',
 
 	'award.lucky': 'Suertudo',
 	'award.lucky.lineOne': 'Un 21 de entrada',

@@ -1360,6 +1360,38 @@ describe('createGameHost: rounds of other games', () => {
 		]);
 	});
 
+	it('lets nothing of a round outlive it, and keeps the match’s reactions that come after it', async () => {
+		const { host, context, quiz, rate, play } = await aMatch();
+		const strip = fakeDrawer();
+		host.showStrip({ fromLeft: [1, 0, 2], cues: strip.drawer });
+		// A round whose game points, stands one out and reacts, as the Impostor's vote does.
+		const first = await play('quiz');
+		const { strip: cues } = roundOf(quiz).context;
+		cues.point({ ana: 'beto' });
+		cues.turn('cata');
+		cues.react(['ana'], 'surprise');
+		// The room leaves the round for the standings: the round goes, then the match is glad for its
+		// first.
+		void first.round.unmount();
+		context.strip.react(['beto'], 'joy');
+		expect(strip.drawn.slice(4)).toEqual([
+			['cues', { pointing: {}, turn: null }],
+			['endReactions'],
+			['react', ['beto'], 'joy'],
+		]);
+		// Gone, it asks for nothing more, and the next round, which doesn't react, ends none of the
+		// match's as it goes.
+		cues.react(['ana'], 'surprise');
+		cues.turn('ana');
+		const next = await play('rate');
+		roundOf(rate).context.strip.turn('ana');
+		void next.round.unmount();
+		expect(strip.drawn.slice(7)).toEqual([
+			['cues', { pointing: {}, turn: 'ana' }],
+			['cues', { pointing: {}, turn: null }],
+		]);
+	});
+
 	it('ends a round’s end-of-round moment as the round goes, and the match’s plays on', async () => {
 		const { host, context, quiz, play } = await aMatch();
 		host.showGame(true);

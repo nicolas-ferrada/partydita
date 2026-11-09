@@ -6,6 +6,7 @@ import { openAwards, SHUFFLE_PRESETS, SHUFFLE_WHEEL } from '@partydita/protocol'
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { choiceShows, tileOrder } from './choice';
 import { fakeCard } from './fakeCard';
+import { otherGames } from './otherGames';
 import {
 	gameEntry,
 	gameNameOf,
@@ -58,6 +59,12 @@ describe('GAMES', () => {
 		}
 	});
 
+	it('marks the night’s awards as naming no winners, and only them', () => {
+		for (const { id, entry } of listedGames(GAMES)) {
+			expect(entry.namesWinners, id).toBe(id === 'awards' ? false : undefined);
+		}
+	});
+
 	// Each game's module loads in a case of its own, given more than vitest's 5 s: loading one
 	// compiles its components, and the first also game-kit's, which a machine busy with the other
 	// workspaces' tests takes longer for. One case for them all would grow with every game it lists.
@@ -84,6 +91,17 @@ describe('GAMES', () => {
 	it('gives the games a Zapping match can play a round of, as the API’s contract lists them, their line on the wheel', () => {
 		const rounds = listedGames(GAMES).filter(({ entry }) => entry.wheel !== undefined);
 		expect(rounds.map(({ id }) => id)).toEqual(SHUFFLE_WHEEL);
+	});
+
+	it('hands a Zapping match the wheel’s games the API’s contract lists, in its order, each one its round player plays', () => {
+		for (const locale of LOCALES) {
+			const { rounds } = otherGames(GAMES, () => locale);
+			expect(
+				rounds.map(({ id }) => id),
+				locale,
+			).toEqual(SHUFFLE_WHEEL);
+			for (const { id } of rounds) expect(roundEntry(GAMES, id), `${id} ${locale}`).toBeDefined();
+		}
 	});
 
 	it('says each line on the wheel in every language, and in no other', () => {

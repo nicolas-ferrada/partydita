@@ -65,9 +65,18 @@ export interface LastResult {
 	readonly gameId: string;
 	/** Points by id, the audience's seat and bots included. Empty when the host ended the game. */
 	readonly scores: Readonly<Record<string, number>>;
+	/**
+	 * The winners the game's podium named, ties sharing, in the server's order: the match's in the
+	 * Zapping, never a round's. They need not be the top `scores`, since a game may break a tie on
+	 * points and one who left mid-game wins nothing, so they're never worked out from them. The
+	 * audience's seat and bots included. None when nobody won, when the host ended the game, also
+	 * from the podium, and after the night's awards, which name no winner. Left out only in a result
+	 * the room kept from before the API had it, which names nobody.
+	 */
+	readonly winners?: readonly string[];
 	/** When it ended. */
 	readonly at: number;
-	/** The names of those in `scores` who are no longer in the room, by id. */
+	/** The names of those in `scores` or `winners` who are no longer in the room, by id. */
 	readonly names?: Readonly<Record<string, string>>;
 }
 
@@ -167,6 +176,7 @@ const roomBots: Reader<RoomBots> = object((bots) => ({
 const lastResult: Reader<LastResult> = object((result) => ({
 	gameId: result.required('gameId', string),
 	scores: result.required('scores', recordOf(number)),
+	...result.optional('winners', arrayOf(string)),
 	at: result.required('at', number),
 	...result.optional('names', recordOf(string)),
 }));

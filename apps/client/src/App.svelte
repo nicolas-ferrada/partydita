@@ -1267,6 +1267,12 @@
 		}
 	}
 
+	@media (prefers-reduced-motion: reduce) {
+		.sit {
+			animation: none;
+		}
+	}
+
 	/* At a table, the plaza's ink, under everything: where the table goes centered over the plaza,
 	   it shows around the table wherever the plaza moves away, as it hides or shrinks to the strip.
 	   It goes once the move back to the plaza is over. */

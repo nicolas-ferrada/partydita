@@ -436,6 +436,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **In a round, the header shows neither the game's count of rounds nor the player's points,** and so no sheet of everyone's: the match's banner holds them. Where the title is the count, as Trivia's question, Dilemma's dilemma and 21's hand, the header has no title at all, as the production client's, and the category's chip keeps to the row's end; Dilemma's tight header in one row loses its title too. game-kit's header takes a title of none for it, which drops the title's row when nothing else is in it.
   - **Everything else shows as on its own,** the timer, the rules' "?", the category, the letter, and the host's "End game", which ends the whole match.
   - **The line as the game starts** follows the round's snapshot, which never says it started, so a game reads nothing more for it.
+  - **21's hand deals as its round starts,** as a game's first hand does where the game started on this screen, though the round's snapshot never says it started: in a round, 21 deals the hand on its first screen where it was dealt within the time a deal is news on the server's clock, the 3 s within which its 21 on the deal is cheered, since a round's game is mounted as its round starts. A screen that comes in later in the round shows the cards in place, as on joining a game that runs. Its first screen plays no sound for the deal, as a game started on this screen plays none.
   - **On its own,** every game's header is as it was: a game reads the round from its snapshot, false or left out on its own.
 - **Why:** the games play as they do in the production client (2026-11-08). In a round, "Round 1/1" and the game's own points say nothing, and the wheel has already said the game's line.
 - **Rejected alternatives:**
@@ -443,6 +444,9 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A start line hidden by the round as well:** two sources for one rule, when the round's snapshot already says the game didn't start on its own.
   - **An empty title kept in a round:** an empty heading a screen reader may announce, and a row with nothing in it over 21's points.
   - **The lines' numbers as parameters** from the contract's short hands: one number a line, most of them written as words, and the production client writes them in.
+  - **A round's snapshot saying it started where the match saw it start,** for 21's deal: every game would show its line again in a round, or hide it by a rule of its own.
+  - **A second flag in game-kit's snapshot,** the round seen starting on this screen, set by the Zapping: a field of every game's contract for one game's motion, and the Zapping following the match from before each round to set it.
+  - **Every round's first screen of 21 dealing,** whenever its hand was dealt: a screen that comes in late in the round, as on opening the app again, would deal a hand it never saw dealt.
 - **What it costs:** the seven lines in two languages load with the entry, as the names do: it grew from 105.05 to 105.38 KB brotli.
 
 ## 2026-11-09 · How the Zapping's port meets the production client [D]
@@ -475,6 +479,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The skip with the step, sent again once on `stale_action`:** the second try carries whatever step the screen has by then, which defeats the step's guard.
   - **The card's wheel of six slices turning on its own in the spin:** it would land on a color that says nothing of the pick, and turn out of step with the names.
   - **A second "too soon" kept quiet,** as the production client's: the host's yes would be lost with nothing said.
+
+## 2026-11-09 · The lobby names the last game's winners
+
+- **Decision:** back in the lobby, the room's panel names the last game's winners as the room's view gives them (`lastResult.winners`): the ones the game's podium named, in the server's order, never worked out from the points. In words:
+  - **Who won:** "Caro won." / "Ganó Caro.", and several, "Pixel and Luna (you) won." / "Ganaron Pixel y Luna (tú).", joined as a game's podium joins them. The player is marked "(you)", as the panel's line already did; the audience's seat is "The audience", as on the podium; one who left goes by the name the room kept for them, or else "Someone who left".
+  - **No winners,** told apart by what the view documents:
+    - with no points kept, the host ended the game, from the podium too: the panel's text as it was, "The host ended it, so no points were kept.";
+    - with points kept, nobody won: "Nobody won." / "Nadie ganó.";
+    - after a game whose end names no winners, the night's awards: only "Last game: Tonight's Awards", with no second line. Their registry line says so (`namesWinners`), so that the panel names no game.
+  - **A result without `winners`,** kept from before the API had them, still says who had the most points, as before.
+- **Why:** who won is the server's to say (`AGENTS.md`, rule 1), and a game may break a tie on points or leave out one who left, so the top totals aren't the winners. The words echo the podium's headline ("¡Ganó Caro!"), quietly, after the fact. An empty list means one of three things, and the points kept and the registry tell them apart without the client guessing: no text says more than the view does.
+- **Rejected alternatives:**
+  - **One text for every empty list,** as "No winners this time.": after the awards, which crown an MVP, it reads wrong.
+  - **A label, "Winner: Caro":** Spanish would need "Ganador" or "Ganadora", by a gender the app doesn't know.
+  - **The awards told apart by their id** in the panel: a system asking for a game's name instead of reading its data.
+  - **"You won!" for the player:** one more text for one case, where the line already marks the player.
 
 ## Open
 
