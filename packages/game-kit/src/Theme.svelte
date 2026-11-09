@@ -36,6 +36,7 @@
 	style:--kit-bottom-rgb={rgbOf(PALETTE.bottom)}
 	style:--kit-pink-rgb={rgbOf(PALETTE.pink)}
 	style:--kit-yellow-rgb={rgbOf(PALETTE.yellow)}
+	style:--kit-ink-rgb={rgbOf(PALETTE.ink)}
 	style:--kit-on-surface-rgb={rgbOf(PALETTE.onSurface)}
 >
 	{@render children()}

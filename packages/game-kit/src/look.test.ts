@@ -1,10 +1,14 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
-// the game, and the timer urgent from the seconds a phase says.
+// the game, the timer urgent from the seconds a phase says, the yellow panel, and the yellow and
+// the outlined buttons.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import GameButton from './GameButton.svelte';
 import Header from './Header.svelte';
+import { ICONS } from './icons';
+import Panel from './Panel.svelte';
 
 const kit = translator('en');
 
@@ -53,5 +57,46 @@ describe('Header', () => {
 		expect(hasClass(header({ urgentUnder: 10 }), 'urgent')).toBe(true);
 		expect(hasClass(header(), 'urgent')).toBe(false);
 		expect(hasClass(header({ deadline: 4_000 }), 'urgent')).toBe(true);
+	});
+});
+
+describe('Panel', () => {
+	const children = snippet('<p>STOP!</p>');
+
+	it('rings a highlight in yellow where it says, and in pink otherwise', () => {
+		const yellow = draw(Panel, { highlight: true, yellow: true, children });
+		expect(hasClass(yellow, 'highlight')).toBe(true);
+		expect(hasClass(yellow, 'yellow')).toBe(true);
+		expect(hasClass(draw(Panel, { highlight: true, children }), 'yellow')).toBe(false);
+	});
+});
+
+describe('GameButton', () => {
+	const children = snippet('<span>STOP!</span>');
+	const onclick = () => {};
+
+	it('fills the main action in yellow where it says, as a button still', () => {
+		const html = draw(GameButton, { onclick, children, yellow: true });
+		expect(html).toMatch(/^<button type="button"/);
+		expect(hasClass(html, 'filled')).toBe(true);
+		expect(hasClass(html, 'yellow')).toBe(true);
+	});
+
+	it('draws a lesser action in an outline, with its icon before its words', () => {
+		const html = draw(GameButton, { onclick, children, outlined: true, icon: ICONS.lightbulb });
+		expect(html).toMatch(/^<button type="button"/);
+		expect(hasClass(html, 'outlined')).toBe(true);
+		expect(hasClass(html, 'filled')).toBe(false);
+		expect(html.indexOf('<svg')).toBeGreaterThan(-1);
+		expect(html.indexOf('<svg')).toBeLessThan(html.indexOf('STOP!'));
+		expect(html).toContain('width="18"');
+	});
+
+	it('draws no icon where it has none, and stays pink and filled by default', () => {
+		const html = draw(GameButton, { onclick, children });
+		expect(html).not.toContain('<svg');
+		expect(hasClass(html, 'filled')).toBe(true);
+		expect(hasClass(html, 'yellow')).toBe(false);
+		expect(hasClass(html, 'outlined')).toBe(false);
 	});
 });

@@ -1,13 +1,20 @@
 <script lang="ts">
-	// A game's button, as the production client's: the main action filled in pink, as wide as its
-	// column, and a lesser one, such as the host's, as pink words. Ringed when the keyboard or a
-	// gamepad reaches it, and dimmed while it can't be pressed.
+	// A game's button, as the production client's: the main action filled in pink, or in yellow with
+	// dark, heavy words, as the call that stops a round, as wide as its column; a lesser one, such as
+	// the host's, as pink words, or as pink words in an outline, as one that opens another way to
+	// play. An icon may stand before its words. Ringed when the keyboard or a gamepad reaches it, and
+	// dimmed while it can't be pressed.
 	import type { Snippet } from 'svelte';
+	import Icon from './Icon.svelte';
+	import type { IconShape } from './icons';
 
 	let {
 		onclick,
 		children,
 		text = false,
+		outlined = false,
+		yellow = false,
+		icon,
 		narrow = false,
 		disabled = false,
 		describedby,
@@ -16,6 +23,12 @@
 		children: Snippet;
 		/** A lesser action: pink words rather than a pink fill. */
 		text?: boolean;
+		/** A lesser action that stands out a little more: pink words in an outline. */
+		outlined?: boolean;
+		/** The main action filled in yellow rather than pink, its words dark and heavy. */
+		yellow?: boolean;
+		/** Before its words. */
+		icon?: IconShape;
 		/** As wide as its words, as beside a field, rather than as wide as its column. */
 		narrow?: boolean;
 		/** Can't be pressed now: dimmed, and out of the keyboard's and a gamepad's reach. */
@@ -23,15 +36,28 @@
 		/** The id of a text that says more about it. */
 		describedby?: string;
 	} = $props();
+
+	const filled = $derived(!text && !outlined);
 </script>
 
 <button
 	type="button"
-	class={{ button: true, filled: !text, text, narrow }}
+	class={{
+		button: true,
+		filled,
+		yellow: filled && yellow,
+		text,
+		outlined: outlined && !text,
+		iconed: icon !== undefined,
+		narrow,
+	}}
 	aria-describedby={describedby}
 	{disabled}
 	{onclick}
 >
+	{#if icon}
+		<Icon {icon} size={18} />
+	{/if}
 	{@render children()}
 </button>
 
@@ -66,6 +92,13 @@
 		letter-spacing: normal;
 	}
 
+	.yellow {
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font-size: 18px;
+		font-weight: 900;
+	}
+
 	.text {
 		min-height: 40px;
 		padding: 8px 12px;
@@ -75,6 +108,36 @@
 		font-size: 14px;
 		font-weight: 500;
 		letter-spacing: 0.1px;
+	}
+
+	/* Its outline is inside its size, as the production client draws it, so the padding is 1px less. */
+	.outlined {
+		min-height: 40px;
+		padding: 7px 23px;
+		border: 1px solid var(--kit-outline);
+		border-radius: 20px;
+		background: transparent;
+		color: var(--kit-pink);
+		font-size: 14px;
+		font-weight: 500;
+		letter-spacing: 0.1px;
+	}
+
+	/* An icon takes the room of the padding before it, as the production client's buttons do. */
+	.iconed {
+		gap: 8px;
+	}
+
+	.filled.iconed {
+		padding-left: 16px;
+	}
+
+	.outlined.iconed {
+		padding-left: 15px;
+	}
+
+	.text.iconed {
+		padding-right: 16px;
 	}
 
 	.narrow {
@@ -87,7 +150,12 @@
 			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
 		}
 
-		.text:hover:not(:disabled) {
+		.yellow:hover:not(:disabled) {
+			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+		}
+
+		.text:hover:not(:disabled),
+		.outlined:hover:not(:disabled) {
 			background: rgb(var(--kit-pink-rgb) / 8%);
 		}
 	}
@@ -96,7 +164,12 @@
 		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
 	}
 
-	.text:active:not(:disabled) {
+	.yellow:active:not(:disabled) {
+		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 10%), rgb(var(--kit-ink-rgb) / 10%));
+	}
+
+	.text:active:not(:disabled),
+	.outlined:active:not(:disabled) {
 		background: rgb(var(--kit-pink-rgb) / 10%);
 	}
 
@@ -106,9 +179,14 @@
 		cursor: default;
 	}
 
-	.text:disabled {
+	.text:disabled,
+	.outlined:disabled {
 		color: rgb(var(--kit-on-surface-rgb) / 38%);
 		cursor: default;
+	}
+
+	.outlined:disabled {
+		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
 	}
 
 	.button:focus {
