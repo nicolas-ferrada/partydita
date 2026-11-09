@@ -2,11 +2,16 @@
 // how a match scores or that the pick can change, the two halves with the disc between them, the
 // player's pick ringed with "Your pick" and the other side faded, the compact halves, and who has
 // picked, counted as who's ready is; and one who watches, over halves they can't press.
-import { namesOf, type GameSeat, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
+import {
+	namesOf,
+	placeFocus,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { DILEMMA_POINTS, type DilemmaPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { halfFocus } from './halfFocus';
 import {
 	ANA,
 	BETO,
@@ -53,7 +58,15 @@ function drawChoose(room: GameSnapshot, layout: DuelLayout): string {
 	};
 	const view = screen.game?.view as DilemmaPhaseViews['choose'];
 	return render(Choose, {
-		props: { view, play, screen, layout, said: undefined, heard: room.private, focus: halfFocus() },
+		props: {
+			view,
+			play,
+			screen,
+			layout,
+			said: undefined,
+			heard: room.private,
+			focus: placeFocus('data-half'),
+		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
