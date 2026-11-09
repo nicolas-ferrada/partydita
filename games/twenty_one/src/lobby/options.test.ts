@@ -63,7 +63,7 @@ describe('what the advanced options offer', () => {
 
 	it('is only what the server takes: each choice goes out as offered', () => {
 		for (const hands of HAND_CHOICES)
-			expect(changeTwentyOne(lobby(), { hands }), `${hands}`).not.toBe(null);
+			expect(changeTwentyOne(lobby(), { hands }), `${hands}`).not.toBeNull();
 		for (const decideSec of DECIDE_CHOICES)
 			expect(changeTwentyOne(lobby(), { decideSec }), `${decideSec}`).not.toBeNull();
 	});
