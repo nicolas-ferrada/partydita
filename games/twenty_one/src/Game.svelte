@@ -11,7 +11,8 @@
 	// snapshot to the next, which hand this screen saw dealt, whose cards fly in, what of the player's
 	// own hand is news, and where Hit or Stand had the focus, which the next hand gives back. Every
 	// hand turns face up at its moment on the server's clock, and until then the points stand where
-	// they were before it.
+	// they were before it. The strip over it reacts as every hand turns and at the game's end, and its
+	// sounds play as the room's news comes and as every hand turns.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -38,6 +39,7 @@
 	import { fade } from 'svelte/transition';
 	import { askTwentyOne, type AskKind } from './asks';
 	import { cheerAfter, heldOf, type Cheer, type Held } from './cheer';
+	import { cueStrip } from './cues';
 	import { sawDealt, seenOf, type Seen } from './deal';
 	import { countdownOf, enterOf, needsHeight, titleOf } from './header';
 	import GameOver from './phases/GameOver.svelte';
@@ -46,6 +48,7 @@
 	import { pointsShown, standingsShown } from './points';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { heardOf, twentyOneSounds } from './sounds';
 	import type { en } from './texts/en';
 	import { followTurn, turnAwaited } from './turn';
 
@@ -149,6 +152,19 @@
 		const at = turnAwaited(game);
 		if (at === null || turned) return;
 		return readAt(given.clock, at, readAgain, timers);
+	});
+
+	// The strip reacts as every hand turns on this screen, and at the game's end.
+	const cue = cueStrip(given.strip);
+	$effect(() => cue({ game, turned }));
+
+	// As the room's news comes and every hand turns, once what the screen cheers is told, and the
+	// hand's last seconds a few times a second while it waits on the player.
+	const sounds = twentyOneSounds(given.sound, given.clock);
+	$effect(() => sounds.hear(heardOf(screen, turned, cheer)));
+	$effect(() => {
+		const timer = window.setInterval(() => sounds.tick(screen), 250);
+		return () => window.clearInterval(timer);
 	});
 
 	// The points as the server counts them, but where they stood before the hand until it turned.
