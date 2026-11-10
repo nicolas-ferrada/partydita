@@ -103,11 +103,12 @@
 	);
 
 	// What of the player's own hand is news, as it comes: a 21 on the deal, on the server's clock
-	// within its first seconds, or a 21 a hit made.
+	// within its first seconds, or a 21 a hit made. None on a stream page, where the hand is the
+	// player's own until every hand turned, and no longer news once it turned.
 	let held: Held | null = null;
 	let cheer = $state.raw<Cheer | null>(null);
 	$effect.pre(() => {
-		const now = heldOf(game, screen.own, screen.you);
+		const now = screen.onStream ? null : heldOf(game, screen.own, screen.you);
 		const before = held;
 		held = now;
 		cheer = untrack(() => cheerAfter(cheer, before, now, given.clock.now()));

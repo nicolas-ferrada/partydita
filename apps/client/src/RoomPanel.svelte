@@ -11,9 +11,10 @@
 	// and who won, as its podium named them. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience instead says
-	// it's full, with "Leave" alone, which leaves at once too. Under who's in the room, folded away
-	// with them, how many are in its audience, while anyone is, and always for the host, whose count
-	// opens the audience's list.
+	// it's full, with "Leave" alone, which leaves at once too. While anyone in the room streams, its
+	// mark over the code says the room is live, and the streamer's row says they are, after their
+	// name. Under who's in the room, folded away with them, how many are in its audience, while
+	// anyone is, and always for the host, whose count opens the audience's list.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
@@ -22,13 +23,14 @@
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { AudienceIcon, Button, LevelChip, MemberFace, type I18n } from '@partydita/ui';
+	import { AudienceIcon, Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
+	import { isLive } from './liveRoom';
 	import type { Menu } from './menu';
 	import LiveDoor from './LiveDoor.svelte';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
@@ -103,6 +105,8 @@
 	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
 	const game = $derived(audience ? undefined : runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
+	// Live while anyone in it streams, for the audience too.
+	const live = $derived(isLive(snapshot));
 	const lastText = $derived(last ? sayOutcome(i18n, last.outcome) : '');
 	const host = $derived(members.find((member) => member.host));
 	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
@@ -155,8 +159,13 @@
 <section class="panel" aria-labelledby="{id}-name">
 	<div class="top">
 		<h2 id="{id}-name">
-			<span class="label">{i18n.t('room.label')}</span>
+			<span class={{ label: true, hidden: live }}>{i18n.t('room.label')}</span>
 			<span class="code">{room.code}</span>
+			{#if live}
+				<span class="mark">
+					<LiveChip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} />
+				</span>
+			{/if}
 		</h2>
 		<button
 			type="button"
@@ -235,6 +244,12 @@
 									label={i18n.t('member.levelLabel', { level: member.level })}
 								/>
 							{/if}
+							{#if member.live}
+								<LiveChip
+									text={i18n.t('live.chip')}
+									label={i18n.t('live.memberLabel', { name: member.name })}
+								/>
+							{/if}
 						</span>
 						{#if tags.length > 0}
 							<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
@@ -244,7 +259,7 @@
 				{#if member.you || choicesFor(members, member).length > 0}
 					<button
 						type="button"
-						class={{ member: true, away: member.away }}
+						class={{ member: true, away: member.away, live: member.live }}
 						aria-haspopup="dialog"
 						onclick={() => (member.you ? onProfile() : onMember(member.id))}
 					>
@@ -345,6 +360,14 @@
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		opacity: 0.8;
+	}
+
+	/* While the room is live, its mark over the code, in the label's place, which screen readers
+	   still hear: narrower than the code in English and Spanish, so that the line keeps its width,
+	   and no taller than the buttons beside it. */
+	.mark {
+		display: flex;
+		order: -1;
 	}
 
 	.code {
@@ -528,6 +551,11 @@
 		color: inherit;
 		font: inherit;
 		text-align: start;
+	}
+
+	/* A streamer's pill grows by their LIVE chip, so that it doesn't cut their name shorter. */
+	.member.live {
+		max-width: 16em;
 	}
 
 	button.member {

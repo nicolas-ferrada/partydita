@@ -7,11 +7,15 @@
 	// the pick shows at once, ringed and the rest dimmed, then as the room holds it, and "Answer sent"
 	// once the room has it. The options stay reachable once spent, so that the d-pad keeps its place.
 	// Who answered shows under them, never what. One who watches reads that they play from the next
-	// question, over dimmed options they can't press. No question takes the focus.
+	// question, over dimmed options they can't press. On a stream page, which has no private view,
+	// no option shows as their pick: once the room says they answered, every option is dimmed, and
+	// "Answer sent" shows over "Hidden on stream", as the production client covers it. No question
+	// takes the focus.
 	import {
 		AnswerTile,
 		DoneRow,
 		Enter,
+		HiddenOnStream,
 		Icon,
 		ICONS,
 		Panel,
@@ -49,7 +53,8 @@
 		sending: boolean;
 		/**
 		 * Whether the question still waits on the player's pick, each time that changes: until they
-		 * pick, for one who plays it. Where answering's last seconds tick.
+		 * pick, for one who plays it, or on a stream page until the room says they answered. Where
+		 * answering's last seconds tick.
 		 */
 		onwaiting?: (waits: boolean) => void;
 	} = $props();
@@ -70,15 +75,19 @@
 				})
 			: null,
 	);
-	const looks = $derived(looksOf(order, { picked, pressable: playing && screen.live }));
-	const sent = $derived(picked !== null && !sending);
+	// On a stream page, which has no private view, that they answered, as the room says to everyone.
+	const sentOnStream = $derived(screen.onStream && playing && view.answered.includes(screen.you));
+	const looks = $derived(
+		looksOf(order, { picked, pressable: playing && screen.live && !sentOnStream }),
+	);
+	const sent = $derived((picked !== null && !sending) || sentOnStream);
 
-	const waits = $derived(playing && picked === null);
+	const waits = $derived(playing && picked === null && !sentOnStream);
 	$effect(() => onwaiting?.(waits));
 
 	/** Answers with the option at `place` on screen, and says whether it did. */
 	const answer = (place: number): boolean => {
-		if (!canAnswer({ playing, live: screen.live, reading, picked })) return false;
+		if (sentOnStream || !canAnswer({ playing, live: screen.live, reading, picked })) return false;
 		const choice = order[place];
 		const action = choice === undefined ? null : quizAnswer(view, choice);
 		if (choice === undefined || action === null) return false;
@@ -129,6 +138,9 @@
 				<Icon icon={ICONS.checkCircle} size={18} />
 				<span>{play.t('question.sent')}</span>
 			</p>
+		{/if}
+		{#if sentOnStream}
+			<p class="covered"><HiddenOnStream kit={play.kit} compact /></p>
 		{/if}
 		<div class="answered">
 			<DoneRow
@@ -205,11 +217,17 @@
 		font-weight: 700;
 	}
 
+	.covered {
+		margin-bottom: 8px;
+		text-align: center;
+	}
+
 	.answered {
 		margin-top: 8px;
 	}
 
-	.sent + .answered {
+	.sent + .answered,
+	.covered + .answered {
 		margin-top: 0;
 	}
 </style>

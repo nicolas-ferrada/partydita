@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The clues, one turn each, as the production client lists them: the player's card, the lap, every
-	// player in the room's order with their clues so far, whose turn it is in pink, and under them the
-	// player's field on their own turn, or whose turn it is. The host may skip someone else's turn.
+	// The clues, one turn each, as the production client lists them: the player's card, or on a
+	// stream page "Hidden on stream" in its place, the lap, every player in the room's order with
+	// their clues so far, whose turn it is in pink, and under them the player's field on their own
+	// turn, or whose turn it is. The host may skip someone else's turn.
 	import { GameButton, Panel } from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
@@ -12,7 +13,7 @@
 	import type { AskNote } from '../asks';
 	import ClueRow from '../parts/ClueRow.svelte';
 	import Composer from '../parts/Composer.svelte';
-	import SecretCard from '../parts/SecretCard.svelte';
+	import OwnCard from '../parts/OwnCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -44,7 +45,12 @@
 	{#if screen.watching}
 		<Panel><p class="watching">{play.t('watching')}</p></Panel>
 	{:else}
-		<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} />
+		<OwnCard
+			card={screen.card}
+			hideWord={view.options.hideWord}
+			{play}
+			onStream={screen.onStream}
+		/>
 	{/if}
 	<p class="lap">
 		{play.t('clues.lap', { lap: Math.min(Math.max(view.lap, 1), view.laps), laps: view.laps })}

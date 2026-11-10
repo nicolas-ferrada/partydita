@@ -254,6 +254,14 @@ export const es: Messages = {
 	'room.lastNone': 'Nadie sumó puntos.',
 	'room.full': 'Esta sala está llena, así que por ahora no puedes entrar.',
 
+	'live.chip': 'En vivo',
+	'live.memberLabel': '{name} está en vivo',
+	'live.roomLabel': 'Esta sala está en vivo',
+	'live.noticeOne': '{names} está transmitiendo: lo que escribas puede salir en su stream.',
+	'live.noticeMany': '{names} están transmitiendo: lo que escribas puede salir en su stream.',
+	'live.noticeAnd': 'y',
+	'live.gotIt': 'Entendido',
+
 	'door.streamingOne': '{names} está transmitiendo',
 	'door.streamingMany': '{names} están transmitiendo',
 	'door.and': 'y',

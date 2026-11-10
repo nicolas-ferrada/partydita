@@ -1,5 +1,5 @@
-// The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// and the version file.
+// The app's logic below the UI, with no DOM: session, a room's connection and a stream screen's
+// stay, i18n, the Platform interface, and the version file.
 export {
 	createApiClient,
 	type ApiClient,
@@ -69,6 +69,12 @@ export type { RoomSession } from './room/opening';
 export type { RoomSnapshot } from './room/snapshot';
 export type { OpenSocket, RoomSocket, SocketEvents } from './room/socket';
 export type { RoomConnectionState, RoomExit } from './room/state';
+export {
+	createStreamStay,
+	type StreamStay,
+	type StreamStayOptions,
+	type StreamStayState,
+} from './room/streamStay';
 export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
 export type { Timers } from './timers';
