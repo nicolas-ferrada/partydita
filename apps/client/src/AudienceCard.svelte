@@ -11,12 +11,12 @@
 	// but a screen reader reads a new invitation as it shows, and a focus left on nothing by a button
 	// that went, as an invitation turned down, goes to the card's main button.
 	import type { RoomConnection, RoomSnapshot, Timers } from '@partydita/core';
+	import { CROWD } from '@partydita/game-kit/crowdIcon';
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { createAudienceAsks } from './audienceAsks';
-	import AudienceIcon from './AudienceIcon.svelte';
 	import { audienceCardOf, readAsInvitationEnds } from './inAudience';
 
 	let {
@@ -102,8 +102,8 @@
 {#if card}
 	<section class="card" aria-labelledby="{id}-title" {onfocusin} {onfocusout}>
 		<div class="head">
-			<span class="face" style:background={PALETTE.sky} style:color={PALETTE.ink}>
-				<AudienceIcon size={20} />
+			<span class="face" style:background={PALETTE.sky} aria-hidden="true">
+				<svg viewBox="0 0 24 24"><path d={CROWD.d} fill={PALETTE.ink} /></svg>
 			</span>
 			<h3 id="{id}-title">{i18n.t('inAudience.title')}</h3>
 		</div>
@@ -183,6 +183,11 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
+	}
+
+	.face svg {
+		width: 20px;
+		height: 20px;
 	}
 
 	h3 {
