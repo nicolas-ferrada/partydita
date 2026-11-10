@@ -183,9 +183,13 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none.
+	// The player's total, as the server counts it: one who watches has none, nor does someone in the
+	// audience, since the seat's points aren't theirs, so that none of its gains floats as theirs.
+	// Everyone's points still name the seat as theirs.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		game === null || screen.watching || screen.inAudience
+			? null
+			: (game.view.scores[screen.you] ?? 0),
 	);
 
 	const points = (count: number): string => t('points', { count });

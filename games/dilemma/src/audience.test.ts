@@ -110,6 +110,13 @@ const lineOf = (html: string): { text: string; gained: boolean } | undefined => 
 
 const CROWD = /class="crowd[\s"]/g;
 
+/** The header's points chip, as it reads. */
+const chipOf = (html: string): string | undefined =>
+	/<button[^>]*class="chip[^"]*"[^>]*>[\s\S]*?<span class="label[^"]*">([\s\S]*?)<\/span>/
+		.exec(html)?.[1]
+		?.replace(/<[^>]+>/g, '')
+		.trim();
+
 describe('Dilemma in the audience', () => {
 	describe.each(LANGUAGES)('in %s', (_, t, words) => {
 		it('offers the seat’s halves to vote on, both open, with how a match scores', () => {
@@ -120,8 +127,18 @@ describe('Dilemma in the audience', () => {
 			]);
 			expect(html).toContain(t('choose.score', { points: DILEMMA_POINTS.match }));
 			expect(html).not.toContain(words.watching);
-			// The seat's points in the header, as a player's.
-			expect(html).toContain(t('points', { count: AUDIENCE_VIEWS.choose.scores[AUDIENCE_SEAT] }));
+		});
+
+		it('keeps the seat’s points off their own chip, so that none of its gains floats as theirs', () => {
+			for (const phase of ['choose', 'reveal'] as const) {
+				const html = draw(audienceSnapshotOf(phase), t);
+				expect(chipOf(html), phase).toBe(kit('kit.scores'));
+				expect(chipOf(draw(snapshotOf(phase), t)), phase).not.toBe(kit('kit.scores'));
+			}
+			// Everyone's points still name the seat as theirs.
+			expect(draw(audienceSnapshotOf('game_over'), t)).toContain(
+				kit('kit.you', { name: kit('scoreboard.audience') }),
+			);
 		});
 
 		it('rings their vote, keeps the other side pressable to change it, and says they can', () => {

@@ -107,6 +107,13 @@ const letterFor = (you: string, option: number): string =>
 const FLAG = /<button[^>]*class="flag/;
 const CROWD = /class="crowd[\s"]/g;
 
+/** The header's points chip, as it reads. */
+const chipOf = (html: string): string | undefined =>
+	/<button[^>]*class="chip[^"]*"[^>]*>[\s\S]*?<span class="label[^"]*">([\s\S]*?)<\/span>/
+		.exec(html)?.[1]
+		?.replace(/<[^>]+>/g, '')
+		.trim();
+
 describe('Trivia in the audience', () => {
 	describe.each(LANGUAGES)('in %s', (_, t) => {
 		it('offers the seat’s options to vote on, every one open, in the seat’s order', () => {
@@ -120,8 +127,18 @@ describe('Trivia in the audience', () => {
 			);
 			expect(html).not.toContain(t('watching'));
 			expect(html).not.toContain(t('question.change'));
-			// The seat's points in the header, as a player's.
-			expect(html).toContain(t('points', { count: AUDIENCE_VIEWS.question.scores[AUDIENCE_SEAT] }));
+		});
+
+		it('keeps the seat’s points off their own chip, so that none of its gains floats as theirs', () => {
+			for (const phase of ['question', 'reveal'] as const) {
+				const html = draw(audienceSnapshotOf(phase), t);
+				expect(chipOf(html), phase).toBe(kit('kit.scores'));
+				expect(chipOf(draw(snapshotOf(phase), t)), phase).not.toBe(kit('kit.scores'));
+			}
+			// Everyone's points still name the seat as theirs.
+			expect(draw(audienceSnapshotOf('game_over'), t)).toContain(
+				kit('kit.you', { name: kit('scoreboard.audience') }),
+			);
 		});
 
 		it('rings their vote, keeps every other option open to change it, and says they can', () => {
