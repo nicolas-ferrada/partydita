@@ -1,6 +1,7 @@
-// Who the player may vote for, and how many point at each player, as the public view says them. The
-// server counts the votes; this only reads what it sent.
-import type { ImpostorView } from '@partydita/protocol';
+// Who the player may vote for, whom the audience's vote on a ballot named, and how many point at
+// each player, as the public view says them. The server counts the votes; this only reads what it
+// sent.
+import type { ImpostorReveal, ImpostorView } from '@partydita/protocol';
 
 /**
  * Whom the player may vote for: in a runoff its candidates, else every seated player, never
@@ -14,6 +15,20 @@ export function ballotOf(
 		(id) =>
 			id !== you && (!view.runoff || view.candidates === null || view.candidates.includes(id)),
 	);
+}
+
+/**
+ * Whom an option of a closed ballot names, as the room counts the audience's vote on it: by its
+ * place among those the ballot offered, a runoff's candidates in their order, else every seated
+ * player in the room's. Undefined where there's none there.
+ */
+export function ballotOptionOf(
+	view: Pick<ImpostorView, 'players' | 'candidates'>,
+	reveal: Pick<ImpostorReveal, 'runoff'>,
+	index: number,
+): string | undefined {
+	const offered = reveal.runoff ? (view.candidates ?? view.players) : view.players;
+	return index >= 0 ? offered[index] : undefined;
 }
 
 /** How many seated players point at each player, by the one pointed at: only those with any. */

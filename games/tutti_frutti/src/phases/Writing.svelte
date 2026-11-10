@@ -14,6 +14,11 @@
 	// sends any, each field is covered (`CoveredAnswer.svelte`), as the production client covers it:
 	// no STOP! bar, whose count is of their answers, and no line of how their last save went; the
 	// sheet locks as the room closes the writing or its time runs out on the server's clock.
+	//
+	// Someone in the audience writes its seat's sheet, each save of theirs their vote, in a round the
+	// seat plays, as a player writes theirs, with what plays of it at the foot in place of STOP!,
+	// which the audience never calls. The room keeps no view of it, so the device keeps it for the
+	// round, which a reload brings back.
 	import { leaveOnBack, Panel, serverNow } from '@partydita/game-kit';
 	import {
 		tuttiFruttiCallBasta,
@@ -23,7 +28,9 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { bastaOf, filledOf, nextEmpty } from '../fields';
+	import type { KeptSheets } from '../keptSheet';
 	import Answer from '../parts/Answer.svelte';
+	import AudienceHelp from '../parts/AudienceHelp.svelte';
 	import BastaBar from '../parts/BastaBar.svelte';
 	import Closing from '../parts/Closing.svelte';
 	import CoveredAnswer from '../parts/CoveredAnswer.svelte';
@@ -37,6 +44,7 @@
 		closing,
 		screen,
 		play,
+		kept,
 		sending,
 		note,
 		onwaiting,
@@ -46,6 +54,8 @@
 		closing: boolean;
 		screen: Screen;
 		play: Play;
+		/** The audience's sheet, as the device keeps it. */
+		kept: KeptSheets;
 		/** The player's STOP! is on its way. */
 		sending: boolean;
 		/** What the room said of the player's last ask. */
@@ -76,6 +86,9 @@
 	const writes = $derived(!screen.watching && !screen.onStream);
 	const covered = $derived(!screen.watching && screen.onStream);
 
+	// In the audience, what the device kept of the round's sheet, which no private view says.
+	const keptNow = $derived(writes && screen.inAudience ? kept.of(view) : null);
+
 	$effect(() => {
 		if (!writes) return;
 		sheet.see({
@@ -85,12 +98,19 @@
 			writeEndsAt: view.writeEndsAt,
 			live: screen.live,
 			saved: screen.answers,
+			kept: keptNow,
 		});
 	});
 
-	// Until the sheet sees the round, what the server has of it.
+	// Until the sheet sees the round, what the server has of it, or the device kept.
 	const mine = $derived(written.current.round === view.round ? written.current : null);
-	const texts = $derived(mine?.texts ?? screen.answers ?? {});
+	const texts = $derived(mine?.texts ?? screen.answers ?? keptNow ?? {});
+
+	// In the audience, the device keeps the sheet as it's written, every change, so that a reload
+	// finds it all, whatever went out.
+	$effect(() => {
+		if (writes && screen.inAudience && mine !== null) kept.keep(view, mine.texts);
+	});
 
 	const now = serverNow({ now: () => play.clock.now() });
 	const timeUp = $derived(now.now !== null && now.now >= view.writeEndsAt);
@@ -105,7 +125,8 @@
 		),
 	);
 	const say = $derived(bastaOf(view.options.bastaMode, filled, ids.length));
-	const ready = $derived(say.kind === 'ready' && screen.live && !sending);
+	// The audience never calls STOP!.
+	const ready = $derived(say.kind === 'ready' && screen.live && !sending && !screen.inAudience);
 
 	const bar = $derived(writes && !intro && !locked);
 
@@ -161,15 +182,19 @@
 </script>
 
 {#snippet foot()}
-	<BastaBar
-		{filled}
-		total={ids.length}
-		{say}
-		disabled={!screen.live || sending}
-		{play}
-		onbasta={basta}
-		{note}
-	/>
+	{#if screen.inAudience}
+		<AudienceHelp text={play.t('audience.help')} {note} />
+	{:else}
+		<BastaBar
+			{filled}
+			total={ids.length}
+			{say}
+			disabled={!screen.live || sending}
+			{play}
+			onbasta={basta}
+			{note}
+		/>
+	{/if}
 {/snippet}
 
 {#if screen.watching}

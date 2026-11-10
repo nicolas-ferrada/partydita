@@ -19,6 +19,8 @@ export type Refusal = GameRefusal<RefusalText>;
 
 const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	wrong_phase: 'refused.wrongPhase',
+	// A vote from the audience with nothing to vote on now, as the room says it for every game.
+	too_late: 'refused.wrongPhase',
 	not_your_turn: 'refused.notYourTurn',
 	clue_empty: 'refused.clueEmpty',
 	clue_too_long: 'refused.clueTooLong',

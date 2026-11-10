@@ -71,6 +71,9 @@ export const es: GameTranslation<typeof en> = {
 	'guess.oneTry': 'Te queda 1 intento',
 	'guess.tries': 'Te quedan {count} intentos',
 
+	'audience.detective': 'Esperando: el público no da pista, solo vota.',
+	'audience.guess': '¿Cuál es la palabra? El público también adivina.',
+
 	'round.escaped': '¡El impostor escapó!',
 	'round.caughtGuessed': 'Lo atraparon, pero adivinó la palabra',
 	'round.caught': 'Lo atraparon y no alcanzó a adivinar',

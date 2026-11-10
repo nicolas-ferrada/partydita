@@ -1,0 +1,44 @@
+<script lang="ts">
+	// What someone in the audience reads at the foot of their sheet, where a player's STOP! bar is, as
+	// the production client says it: what plays of what they write. Under what the room said of their
+	// last ask, if anything. With the phone's keyboard open over the page's foot, it sits right above
+	// the keyboard, as the bar does.
+	import type { Snippet } from 'svelte';
+
+	let {
+		text,
+		note,
+	}: {
+		/** The game's words for what plays of the audience's sheets. */
+		text: string;
+		/** What the room said of the player's last ask. */
+		note: Snippet;
+	} = $props();
+</script>
+
+<div class="foot">
+	<div class="column">
+		{@render note()}
+		<p class="help">{text}</p>
+	</div>
+</div>
+
+<style>
+	/* Lifted by as much as the phone's keyboard covers the page's foot, which the game marks. */
+	.foot {
+		padding: 8px 16px 12px;
+		margin-bottom: var(--keyboard, 0px);
+	}
+
+	/* No wider than the production client's column, centered in a wider one. */
+	.column {
+		max-width: var(--kit-piece);
+		margin-inline: auto;
+	}
+
+	.help {
+		margin: 0;
+		color: rgb(255 255 255 / 70%);
+		text-align: center;
+	}
+</style>

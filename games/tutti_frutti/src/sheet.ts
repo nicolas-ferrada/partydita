@@ -4,8 +4,10 @@
 // writing locks, as someone calls STOP! or its time runs out on the server's clock. While the room
 // opens again nothing goes, and back, the sheet goes again where it differs from what the server
 // has. What the server has comes into the fields the player left empty and never typed in, never
-// over what they wrote. The last save says whether it went: sent, too late, or maybe not, which
-// the player can send again. Nothing it holds is ever logged.
+// over what they wrote; where no private view says it, as in the audience, what the device kept of
+// the round fills the sheet as the round comes, and goes once more. The last save says whether it
+// went: sent, too late, or maybe not, which the player can send again. Nothing it holds is ever
+// logged.
 import {
 	isStale,
 	READ_EVERY_MS,
@@ -33,6 +35,12 @@ export interface SheetRound {
 	readonly live: boolean;
 	/** The answers the server has, as the player's private view says, or null. */
 	readonly saved: Answers | null;
+	/**
+	 * The answers this device kept of the round, where no private view says what the server has,
+	 * as in the audience: they fill the sheet as the round comes, unless the server says, and go
+	 * once more, since the server may not have had the last of them.
+	 */
+	readonly kept?: Answers | null;
 }
 
 /**
@@ -174,8 +182,11 @@ export function createSheet({ save, basta, clock, timers }: SheetOptions): Sheet
 		at = next;
 		touched = new Set();
 		final = undefined;
-		const texts = Object.fromEntries(next.categories.map((id) => [id, next.saved?.[id] ?? '']));
-		sent = keyOf(texts);
+		const from = next.saved ?? next.kept ?? {};
+		const texts = Object.fromEntries(next.categories.map((id) => [id, from[id] ?? '']));
+		// What the device kept, the server may lack: it goes once, unless it's empty.
+		const unsure = next.saved === null && Object.values(texts).some((text) => text !== '');
+		sent = unsure ? undefined : keyOf(texts);
 		set({ round: next.round, texts, locked: false, delivery: null });
 	};
 
@@ -227,6 +238,7 @@ export function createSheet({ save, basta, clock, timers }: SheetOptions): Sheet
 			if (!other) refill(next.saved);
 			watchEnd();
 			if (!next.open) lock();
+			if (other && sent === undefined) draft();
 			if (!back) return;
 			// The server may have lost what went out with the socket: what it has now says.
 			if (!state.locked) {

@@ -61,11 +61,12 @@ export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[]
 /**
  * Whether the phase on screen still waits on the player: their but, while they write; their guess,
  * while they may guess the but on screen; and their Ready, at the round's result. One who watches is
- * waited on for nothing.
+ * waited on for nothing, and neither is someone in the audience, whose seat plays with their vote or
+ * without it.
  */
 export function waitsOnYou(screen: Screen): boolean {
-	const { game, you, watching } = screen;
-	if (!game || watching) return false;
+	const { game, you, watching, inAudience } = screen;
+	if (!game || watching || inAudience) return false;
 	switch (game.phase) {
 		case 'writing':
 			return writesOf(screen) === true && !game.view.ready.includes(you);
