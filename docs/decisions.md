@@ -651,7 +651,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS; the room's 30 seconds before counting its owner off air cover the reload.
   - **Showing again, the page checks its socket at once:** OBS hides a source out of view as a browser hides a tab, which slows its timers.
   - **A screen pushed out by another of its owner's** (`replaced`, a third screen in the room) asks again only at the API's pace for a screen in a room, so that screens past the room's limit take turns rather than push each other out as fast as they can ask.
-  - **None of it weighs on the entry but the route:** the stream page, the stay, where it goes and OBS's report are chunks or subpaths of their own, and the entry grows by 0.40 KB brotli.
+  - **None of it weighs on the entry but the route:** the stream page, the stay, where it goes and OBS's report are chunks or subpaths of their own, and the entry grows by 0.38 KB brotli.
 - **Why:**
   - **OBS as the switch:** a page OBS shows is the only one that can tell it's on air: a browser, Discord's Activity and a phone can't tell they're being captured. It takes the switch and its states off the streamer's way, and they can't forget to turn it on or off.
   - **Rule 3's words:** the old ones, "In stream mode, that view is hidden", read as hiding the streamer's secrets on their own screen too, which contradicts the production client and the stream page as decided: the streamer's game as they see it, with only their secrets covered.
