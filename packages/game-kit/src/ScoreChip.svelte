@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The player's points in a game's header, as the production client's chip: a trophy and their
 	// total, which counts up as it grows, with what they gained floating up from its end, or beside it,
-	// within its row, in a game's header, whose title keeps the room over the row. One who doesn't
-	// play reads "Points". A press opens everyone's points.
+	// within its row, in a game's header, whose title keeps the room over the row: as far beside it as
+	// the row leaves room, and back over its end where it's wider than that. One who doesn't play reads
+	// "Points". A press opens everyone's points.
 	import { untrack } from 'svelte';
 	import CountUp from './CountUp.svelte';
 	import Icon from './Icon.svelte';
@@ -83,13 +84,15 @@
 			{/if}
 		</span>
 	</button>
-	{#if gain}
-		{#key gain.total}
-			<span class="gain" aria-hidden="true" style:--rise="{RISE}px" {@attach float}>
-				{kit('kit.gained', { points: gain.points })}
-			</span>
-		{/key}
-	{/if}
+	<span class="room">
+		{#if gain}
+			{#key gain.total}
+				<span class="gain" aria-hidden="true" style:--rise="{RISE}px" {@attach float}>
+					{kit('kit.gained', { points: gain.points })}
+				</span>
+			{/key}
+		{/if}
+	</span>
 </span>
 
 <style>
@@ -158,13 +161,32 @@
 		pointer-events: none;
 	}
 
+	/* In a game's header, the chip's place spans the room its row leaves it, up to the gap the row
+	   keeps before its next control. */
+	.beside {
+		flex: auto;
+	}
+
+	/* That room, after the chip. It's 0 wide before it grows, so that what floats in it never widens
+	   the row's points and sends the row's controls to a second line. */
+	.beside .room {
+		display: flex;
+		flex: 1 1 0;
+		justify-content: flex-end;
+		align-items: flex-start;
+		width: 0;
+		min-width: 0;
+	}
+
 	/* By the chip's end, over its border and 4 px clear of its words, and clear of what's over its
 	   row: one line 16 px tall, it starts as far under the row's top as it rises, so that it ends
-	   level with that top, never over it. */
+	   level with that top, never over it. Its auto margin takes what room is left after it. A gain
+	   wider than the room leaves none, and an auto margin takes nothing then, so the room's end holds
+	   it: it goes back over the chip's end by just what it lacks, never over the row's next control. */
 	.beside .gain {
-		top: var(--rise);
-		right: auto;
-		left: calc(100% - 6px);
+		position: static;
+		flex: none;
+		margin: var(--rise) auto 0 -6px;
 		line-height: 1;
 		white-space: nowrap;
 	}
