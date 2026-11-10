@@ -4,6 +4,7 @@ import {
 	createSession,
 	UNAVAILABLE,
 	type Fetch,
+	type Platform,
 	type Session,
 	type SessionStore,
 	type Timers,
@@ -25,6 +26,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { SignInState } from './activitySignIn';
+import { audienceMemory } from './audienceMemory';
 import type { Step } from './maintenance';
 import { createReadyToPlay } from './readyToPlay';
 import { addressedRoom, createRooms, stayEnd, type Rooms, type StayOutcome } from './rooms';
@@ -276,6 +278,11 @@ interface SetUpOptions {
 	readonly signIn?: ReturnType<typeof store<SignInState>>;
 	/** Where a provider's sign-in brought the page back, how it went. */
 	readonly back?: LoginReturn;
+	/**
+	 * The device's storage, where the page keeps the room whose audience the player is in, as the
+	 * app does, and whose first socket goes back to it. None keeps nothing.
+	 */
+	readonly storage?: Platform['storage'];
 }
 
 /**
@@ -289,9 +296,11 @@ function setUp({
 	activity,
 	signIn,
 	back,
+	storage,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
+	const memory = storage === undefined ? undefined : audienceMemory(storage);
 	let kept = saved === 'none' ? undefined : sessionToken(saved === 'consent');
 	const device: SessionStore = {
 		savedSession: () => kept,
@@ -343,9 +352,11 @@ function setUp({
 				timers: clock.timers,
 				now: clock.now,
 				random: () => 0,
+				...(memory === undefined ? {} : { audience: memory.wasIn(room.roomId) }),
 			}),
 		onMaintenance: (step) => steps.push(step),
 	});
+	memory?.follow(rooms);
 	return { server, clock, sockets, session, webSignIn, rooms, steps };
 }
 
@@ -640,6 +651,86 @@ describe('leaving a room', () => {
 			expect(addressedRoom(rooms.state)).toBeUndefined();
 		},
 	);
+});
+
+describe('the audience across a reload', () => {
+	const IN_AUDIENCE: Welcome = { ...WELCOME, audience: { points: 40 } };
+	const OTHER: RoomRef = { roomId: '7c1e'.repeat(16), code: 'ZQWD' };
+
+	/** The device's storage, which outlives the page. */
+	function device(): Platform['storage'] {
+		const kept = new Map<string, string>();
+		return {
+			available: true,
+			get: (key) => kept.get(key),
+			set(key, value) {
+				kept.set(key, value);
+				return true;
+			},
+		};
+	}
+
+	/** A page the room's `welcome` put in its audience, opened as `options` say. */
+	async function inAudience(options: SetUpOptions) {
+		const page = setUp(options);
+		await settle();
+		const socket = page.sockets.last();
+		socket.open();
+		socket.receive(IN_AUDIENCE);
+		return page;
+	}
+
+	/** The path of the first socket a page opens to `room`, with the ticket it gets. */
+	const firstPath = (room: RoomRef, ticket: string, audience: boolean) =>
+		roomSocketPath(room.roomId, ticket, 'web', { audience });
+
+	it('opens the first socket to that room asking to go back to the audience', async () => {
+		const storage = device();
+		await inAudience({ storage, linked: ROOM.code });
+		// The page loads again, with the room's code in its address.
+		const { sockets } = setUp({ storage, linked: ROOM.code });
+		await settle();
+		expect(sockets.opened.map((socket) => socket.path)).toEqual([firstPath(ROOM, 'tkt-1', true)]);
+	});
+
+	it('does so for the Activity’s room, which the page finds again with no code', async () => {
+		const storage = device();
+		await inAudience({ storage, activity: INSTANCE });
+		const { sockets } = setUp({ storage, activity: INSTANCE });
+		await settle();
+		expect(sockets.last().path).toBe(firstPath(ROOM, 'tkt-1', true));
+	});
+
+	it('opens a socket to another room as anyone new', async () => {
+		const storage = device();
+		await inAudience({ storage, linked: ROOM.code });
+		const server = fakeServer();
+		server.answer(`/api/rooms/by-code/${OTHER.code}`, { status: 200, body: OTHER });
+		server.answer(`/api/rooms/${OTHER.roomId}/ticket`, { status: 200, body: { ticket: 'tkt-7' } });
+		const { sockets } = setUp({ storage, server, linked: OTHER.code });
+		await settle();
+		expect(sockets.last().path).toBe(firstPath(OTHER, 'tkt-7', false));
+	});
+
+	it('opens the first socket as anyone new after the player left', async () => {
+		const storage = device();
+		const { rooms } = await inAudience({ storage, linked: ROOM.code });
+		rooms.leave();
+		const reloaded = setUp({ storage });
+		await reloaded.rooms.join(ROOM.code);
+		await settle();
+		expect(reloaded.sockets.last().path).toBe(firstPath(ROOM, 'tkt-1', false));
+	});
+
+	it('opens the first socket as anyone new after a member’s welcome', async () => {
+		const storage = device();
+		const { sockets } = await inAudience({ storage, linked: ROOM.code });
+		// Seated, as an invitation accepted does.
+		sockets.last().receive({ ...WELCOME, seq: 2 });
+		const reloaded = setUp({ storage, linked: ROOM.code });
+		await settle();
+		expect(reloaded.sockets.last().path).toBe(firstPath(ROOM, 'tkt-1', false));
+	});
 });
 
 describe('a stay the host ends', () => {

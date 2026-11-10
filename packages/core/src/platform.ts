@@ -9,7 +9,10 @@ import type { Thermal } from './thermal';
 /** The kind of device, as a platform that knows it reports it. */
 export type Device = 'desktop' | 'mobile';
 
-/** Preferences saved on the device. Nothing else is kept there. */
+/**
+ * Preferences saved on the device, and the few small things the app keeps with them: what each game
+ * keeps, and the id of the room whose audience the player is in.
+ */
 export interface PreferenceStorage {
 	/** The saved value, or undefined when there's none or the device can't read it now. */
 	get(key: string): string | undefined;
