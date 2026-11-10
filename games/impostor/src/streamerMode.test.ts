@@ -39,7 +39,7 @@ const streaming = (
 ): GameSnapshot => ({ ...snapshotOf(phase, extra), streamerMode: true });
 
 /** The secret card, face down, as game-kit draws it. */
-const FACE_DOWN = /<button type="button" class="face svelte-[\w-]+" aria-pressed="false">/;
+const FACE_DOWN = /<button type="button" class="face down svelte-[\w-]+" aria-pressed="false">/;
 
 /** Each run of text between the markup's tags, trimmed. */
 const textsOf = (html: string): string[] =>
