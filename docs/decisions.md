@@ -573,6 +573,45 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
   - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
 
+## 2026-11-10 · How profiles meet the production client
+
+- **Decision:** profiles show as the production client's: each player's level and rank, their numbers by game, their achievements, who they play with and their last games on "Your profile", the player's own; a card of each other player; and what a game just gave the player (`architecture.md` § 3.20). Where it differs, or where the new client had to say how, the founder's calls are marked **[D]**:
+  - **The profile's totals are the server's** **[D]**: `GET /api/profile` gives the player's games played and won and their favorite game, as a card does, and "12 games · 3 won" shows them as they came. The production client added up its games' list, which leaves out a retired game that still counts.
+  - **What the API documents of how a player progresses is only shown** **[D]**: the ranks' levels, the founders' level, each achievement's goal and that a game with bots counts only with two people or more are protocol constants, as 21's hand value is. The XP rules and the levels' costs never come in: the server sends each level, the XP into it and the XP it needs.
+  - **The guest's "60 days"** on "Your profile", as the production client words why a guest's play can be lost, is the API's documented time a session can go unused and still be renewed, one protocol constant, only shown, as above.
+  - **Where "Your profile" opens** **[D]**: from the player in the screen's bar, which opened the account screen before, and from the player's own row in the room's panel. Its "Edit your account" opens the account screen over it, and closing that comes back to the profile, asked for again, since the nickname or the avatar may have changed. A sign-in that comes back to the account screen still opens the account screen alone.
+  - **Cards only from the room's panel** **[D]**, in Threshold 8: at a table, levels and rings show, but a card needs standing up. From a game's lobby later, if it's missed.
+  - **The card goes in the member's dialog** **[D]**, under their name, with the dialog's choices, reporting and the host's, at its foot, in view while the card scrolls.
+  - **"Lv 7" shows in the room's panel and a game's lobby** **[D]**: not in the bar, where a phone has little room and the ring says the rank, nor in a game's rows and podiums, as the production client's.
+  - **Every avatar wears its player's rank** **[D]**, a game's included, through a page-wide slot of levels, as the portraits are provided; never the avatar picker's choices.
+  - **The session is renewed after a level up** **[D]**, once per piece of news that raised it, so that the bar's ring and the next room show the new level: one more exception to "nothing calls the server again by itself" (`architecture.md` § 3.1).
+  - **What a game gave the player** **[D]** is the production client's card, for 5 s, or 7 s with a level up or an achievement, which a press closes; a game starting closes it too, it never takes the focus, and its close button is in reach of the keyboard and a controller.
+  - **No sound, and no cheer in the plaza** **[D]**, for a level up, as the production client has none.
+  - **A guest** **[D]** sees on "Your profile" the production client's notice, with the account screen's sign-in buttons; the card after a game says to keep it "by signing in from your profile", where the production client said "from the home screen", which this client doesn't have.
+  - **The beta's notice** shows on "Your profile", under its head, to everyone while the server still makes founders (`foundersOpen`), in the production client's words, and never in the room, where the production client showed it under every lobby; a player who isn't a founder also reads "Founder: level 3 of 5" there. The beta's progress still resets at launch, and being a founder is what carries over, so the line still holds; the profile is where the progress shows. This one was the agent's call.
+  - **No link to the community** **[D]** in Threshold 8: one parity ticket for every community link, in Threshold 10.
+  - **The Daily Trivia** **[D]**: its two achievements, and the part of a game's XP it doubled, show as the server sends them, as the production client's. The Daily Trivia itself comes to this client before the switch, in Threshold 10 (`plan.md`).
+  - **Achievements in the production client's groups** **[D]**: the whole pack's first, then each game's, the games in the registry's order, which is the production client's, then the Daily Trivia's.
+  - **Achievements this version doesn't know** come last, in a group of their own, "More achievements" / "Más logros".
+  - **Achievements' hints** **[D]** in the production client's words, their numbers written in, and a test ties each to the API's goal: a `{goal}` parameter doesn't fit every one, as "5 questions or more" and "7 days in a row" are conditions, not goals.
+  - **What this version doesn't know** **[D]**: "A new achievement" / "Un logro nuevo", with a trophy and no hint, and "Another game" / "Otro juego", where the production client showed their raw ids.
+  - **Numbers in the language's format** **[D]**, "best 2,710", where the production client wrote "2710". Spanish writes no separator under 10,000, as every game's points here.
+  - **Nothing behind a hover** **[D]**: the founder's badge says what it means to screen readers right after its word, and a card's achievement shows its hint in place, under its group's tiles, at a press, a tap, a click, Enter, Space or a controller's A, one at a time, where the production client used tooltips.
+  - **"Your profile"'s frame comes with the entry,** so that it opens at once and takes the focus, and what it shows is a chunk of its own, fetched as it first opens: meanwhile the frame says it's loading, and a chunk that doesn't come says the device couldn't connect, with "Try again".
+  - **The keyboard and a controller reach every part:** each section, each group of achievements and each recent game takes the focus, since Tab and the d-pad move only between what does, so that each comes into view as the profile scrolls, where the production client scrolled under a finger or a wheel.
+  - **The head shows the player as the bar does,** their avatar, name and guest's badge as their session has them, at once, while the profile loads, as the production client's; the rest is the profile's.
+  - **"Played with"** shows each face as it is now, without a ring, since the profile doesn't say their level, and "Sol 12" as the production client writes it, which screen readers hear as "Sol, 12 games".
+  - **"Founder: level 5 of 5"** for a player past the founders' level who isn't one, as a guest can be, as the production client caps it, rather than "level 7 of 5".
+  - **A recent game's time** is on a 24-hour clock in both languages, and "today" and "yesterday" go by the device's calendar, as the production client's.
+- **Why:** the games play as they do in the production client (2026-11-08), and so do the profiles. Every number is the server's (`AGENTS.md`, rules 1 and 2), the profile is the player's own (rule 3), and everything has to be within reach of the keyboard and a controller (rule 14). The founder's calls answered the questions the production client's profiles left open here: a plaza for a home screen, a room's panel for a lobby, and a page that loads what it shows as it needs it.
+- **Rejected alternatives:**
+  - **The player's own card for the profile's totals,** a second call each time it opens, which the server's totals made unneeded.
+  - **The profile as the top of the account screen:** one longer screen, where the account's controls would sit under the numbers.
+  - **"See profile" in the member's dialog,** opening the card in a dialog of its own: one more press, and one more layer for Back.
+  - **The beta's line under every lobby,** as the production client's: the room is where the games are, and the line speaks of the player's own progress.
+  - **The whole of "Your profile" in the entry:** about 9 KB brotli more for every player, for a screen opened now and then. **Its frame in the chunk too:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave the screen covered with nothing to say why.
+  - **Only the profile's buttons in a controller's reach:** the d-pad would stop at "Edit your account", and the sections under it would never come into view.
+
 ## Open
 
 - **The final license,** when the repo opens.
