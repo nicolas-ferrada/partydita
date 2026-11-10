@@ -260,6 +260,7 @@ export const es: Messages = {
 	'door.body': 'Tu apodo, tu avatar y lo que escribas pueden salir en su stream.',
 	'door.join': 'Entrar',
 	'door.back': 'Volver',
+	'door.timedOut': 'Pasó el tiempo para entrar a la sala.',
 
 	'member.you': 'Tú',
 	'member.host': 'Anfitrión',

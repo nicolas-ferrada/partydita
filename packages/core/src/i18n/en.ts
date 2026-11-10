@@ -322,13 +322,15 @@ export const en = {
 	'room.full': 'This room is full, so you can’t join it right now.',
 
 	// The door of a room where someone streams, to a newcomer: who streams, one or several, joined as
-	// a podium joins them; what may show on their stream; and coming in or going back.
+	// a podium joins them; what may show on their stream; coming in or going back; and, once the time
+	// to answer ran out, why the player is out.
 	'door.streamingOne': '{names} is streaming',
 	'door.streamingMany': '{names} are streaming',
 	'door.and': 'and',
 	'door.body': 'Your nickname, your avatar and what you write may show on their stream.',
 	'door.join': 'Join',
 	'door.back': 'Go back',
+	'door.timedOut': 'The time to join the room ran out.',
 
 	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
 	// the host's role, removing them or blocking them, each asked first, and why the room refused.
