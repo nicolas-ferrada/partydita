@@ -61,15 +61,31 @@ describe('canAnswer', () => {
 	const open = { playing: true, live: true, reading: false, picked: null };
 
 	it('takes an answer from one who plays, once the options open, while nothing’s picked', () => {
-		expect(canAnswer(open)).toBe(true);
+		expect(canAnswer(open, 1)).toBe(true);
 	});
 
 	it('takes none while the question is read, once picked, from one who watches, or while the room opens again', () => {
-		expect(canAnswer({ ...open, reading: true })).toBe(false);
-		expect(canAnswer({ ...open, picked: 2 })).toBe(false);
-		expect(canAnswer({ ...open, picked: 0 })).toBe(false);
-		expect(canAnswer({ ...open, playing: false })).toBe(false);
-		expect(canAnswer({ ...open, live: false })).toBe(false);
+		expect(canAnswer({ ...open, reading: true }, 1)).toBe(false);
+		expect(canAnswer({ ...open, picked: 2 }, 1)).toBe(false);
+		expect(canAnswer({ ...open, picked: 0 }, 1)).toBe(false);
+		expect(canAnswer({ ...open, playing: false }, 1)).toBe(false);
+		expect(canAnswer({ ...open, live: false }, 1)).toBe(false);
+	});
+
+	it('takes another vote from someone in the audience, whose last counts, but never the same again', () => {
+		const voting = { ...open, audience: true };
+		expect(canAnswer(voting, 1)).toBe(true);
+		expect(canAnswer({ ...voting, picked: 2 }, 1)).toBe(true);
+		expect(canAnswer({ ...voting, picked: 0 }, 3)).toBe(true);
+		expect(canAnswer({ ...voting, picked: 1 }, 1)).toBe(false);
+		expect(canAnswer({ ...voting, picked: 0 }, 0)).toBe(false);
+	});
+
+	it('takes no vote from the audience while the question is read, before its seat sits, or while the room opens again', () => {
+		const voting = { ...open, audience: true, picked: 2 };
+		expect(canAnswer({ ...voting, reading: true }, 1)).toBe(false);
+		expect(canAnswer({ ...voting, playing: false }, 1)).toBe(false);
+		expect(canAnswer({ ...voting, live: false }, 1)).toBe(false);
 	});
 });
 
@@ -98,6 +114,27 @@ describe('looksOf', () => {
 			'dimmed',
 			'dimmed',
 			'mine',
+		]);
+	});
+
+	it('keeps the rest open to someone in the audience, whose vote can change, while they can pick', () => {
+		expect(looksOf(ORDER, { picked: 0, pressable: true, changeable: true })).toEqual([
+			'open',
+			'open',
+			'mine',
+			'open',
+		]);
+		expect(looksOf(ORDER, { picked: null, pressable: true, changeable: true })).toEqual([
+			'open',
+			'open',
+			'open',
+			'open',
+		]);
+		expect(looksOf(ORDER, { picked: 0, pressable: false, changeable: true })).toEqual([
+			'dimmed',
+			'dimmed',
+			'mine',
+			'dimmed',
 		]);
 	});
 

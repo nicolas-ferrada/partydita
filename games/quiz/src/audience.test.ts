@@ -1,0 +1,255 @@
+// Trivia with an audience, drawn to HTML in English and Spanish through the game's screen: someone in
+// the audience gets the seat's options to vote on as a player does, every one open, in the seat's
+// order; at the reveal, their own vote marked, never the seat's, with no points and no report; and
+// the seat named as theirs. Everyone gets the audience's line under the reveal, by the letter of the
+// option on their own screen, only once the room says it, and the audience's top under the game's
+// end. As a round of the Zapping, alike.
+import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import { AUDIENCE_SEAT, type QuizPhaseViews } from '@partydita/protocol';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import {
+	ANA,
+	AUDIENCE_VIEWS,
+	audienceSnapshotOf,
+	BETO,
+	CARO,
+	contextOf,
+	crowdOf,
+	kit,
+	playOf,
+	reportingOf,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+} from './fixtures';
+import Game from './Game.svelte';
+import { optionOrder } from './order';
+import Question from './phases/Question.svelte';
+import Reveal from './phases/Reveal.svelte';
+import { screenOf } from './screen';
+import { en } from './texts/en';
+import { es } from './texts/es';
+
+const LANGUAGES = [
+	['English', translatorOf(en)],
+	['Spanish', translatorOf(es)],
+] as const;
+
+/** The screen's HTML, the question's options open, without the markers Svelte leaves. */
+const draw = (room: GameSnapshot, t: GameTranslate<typeof en>): string =>
+	render(Game, { props: { context: contextOf(room, t) } }).body.replace(/<!--.*?-->/g, '');
+
+/** The view of `phase` as someone in the audience's screen reads it. */
+function viewIn<Phase extends 'question' | 'reveal'>(
+	phase: Phase,
+	room: GameSnapshot = audienceSnapshotOf(phase),
+): QuizPhaseViews[Phase] {
+	const game = screenOf(room).game;
+	if (game?.phase !== phase) throw new Error(`no ${phase}`);
+	return game.view as QuizPhaseViews[Phase];
+}
+
+/** The reveal on its own, as the root hands it down, where the screen kept `voted` as their vote. */
+const revealWith = (voted: number | null, t: GameTranslate<typeof en>): string =>
+	render(Reveal, {
+		props: {
+			view: viewIn('reveal'),
+			screen: screenOf(audienceSnapshotOf('reveal')),
+			play: { ...playOf(t), you: AUDIENCE_SEAT, votedOn: () => voted },
+			reporting: reportingOf(),
+		},
+	}).body.replace(/<!--.*?-->/g, '');
+
+/** The question on its own, as the root hands it down, where the screen kept `voted` as their vote. */
+const questionWith = (
+	voted: number | null,
+	t: GameTranslate<typeof en>,
+	{ sending = false, live = true }: { sending?: boolean; live?: boolean } = {},
+): string =>
+	render(Question, {
+		props: {
+			view: viewIn('question'),
+			screen: screenOf(audienceSnapshotOf('question', { live })),
+			play: { ...playOf(t), you: AUDIENCE_SEAT, votedOn: () => voted },
+			reading: false,
+			said: undefined,
+			heard: null,
+			sending,
+		},
+	}).body.replace(/<!--.*?-->/g, '');
+
+/** Each option's tile, in its place's order: whether it's a button a press reaches, and its look. */
+const tilesOf = (html: string): { button: boolean; look: string; fill: string; label: string }[] =>
+	[
+		...html.matchAll(
+			/<(button|div) ([^>]*\bclass="tile\b[^"]*"[^>]*)>\s*<span class="fill([^"]*)"[^>]*?background-color: var\(--kit-(\w+)\)/g,
+		),
+	].map(([, tag, attributes = '', fill = '', color = '']) => ({
+		button: tag === 'button' && /aria-disabled="false"/.test(attributes),
+		look: /\bmine\b/.test(fill) ? 'mine' : /\bfaded\b/.test(fill) ? 'faded' : 'open',
+		fill: color,
+		label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
+	}));
+
+/** The audience's line under the reveal, as it reads, or undefined where it doesn't show. */
+const lineOf = (html: string): string | undefined =>
+	/<p class="line[^"]*">[\s\S]*?<span class="words[^"]*">\s*([^<]*?)\s*<\/span>/.exec(html)?.[1];
+
+/** How the player did, as it reads, or undefined where it doesn't show. */
+const saidOf = (html: string): string | undefined =>
+	/<p class="said[^"]*" role="status">\s*([^<]*?)\s*<\/p>/.exec(html)?.[1];
+
+/** The letter of the place `option` shows at on the screen of `you`, on the question revealed. */
+const letterFor = (you: string, option: number): string =>
+	'ABCD'[optionOrder(you, 3, 4).indexOf(option)] ?? '';
+
+const FLAG = /<button[^>]*class="flag/;
+const CROWD = /class="crowd[\s"]/g;
+
+/** The header's points chip, as it reads. */
+const chipOf = (html: string): string | undefined =>
+	/<button[^>]*class="chip[^"]*"[^>]*>[\s\S]*?<span class="label[^"]*">([\s\S]*?)<\/span>/
+		.exec(html)?.[1]
+		?.replace(/<[^>]+>/g, '')
+		.trim();
+
+describe('Trivia in the audience', () => {
+	describe.each(LANGUAGES)('in %s', (_, t) => {
+		it('offers the seat’s options to vote on, every one open, in the seat’s order', () => {
+			const html = draw(audienceSnapshotOf('question'), t);
+			const tiles = tilesOf(html);
+			expect(tiles).toHaveLength(4);
+			expect(tiles.every(({ button, look }) => button && look === 'open')).toBe(true);
+			const options = VIEWS.question.question.options;
+			expect(tiles.map(({ label }) => label.replace(/^kit\.option \w /, ''))).toEqual(
+				optionOrder(AUDIENCE_SEAT, 3, 4).map((option) => options[option]),
+			);
+			expect(html).not.toContain(t('watching'));
+			expect(html).not.toContain(t('question.change'));
+		});
+
+		it('keeps the seat’s points off their own chip, so that none of its gains floats as theirs', () => {
+			for (const phase of ['question', 'reveal'] as const) {
+				const html = draw(audienceSnapshotOf(phase), t);
+				expect(chipOf(html), phase).toBe(kit('kit.scores'));
+				expect(chipOf(draw(snapshotOf(phase), t)), phase).not.toBe(kit('kit.scores'));
+			}
+			// Everyone's points still name the seat as theirs.
+			expect(draw(audienceSnapshotOf('game_over'), t)).toContain(
+				kit('kit.you', { name: kit('scoreboard.audience') }),
+			);
+		});
+
+		it('rings their vote, keeps every other option open to change it, and says they can', () => {
+			const place = optionOrder(AUDIENCE_SEAT, 3, 4).indexOf(2);
+			const html = questionWith(2, t);
+			const tiles = tilesOf(html);
+			expect(tiles.map(({ look }) => look)).toEqual(
+				[0, 1, 2, 3].map((at) => (at === place ? 'mine' : 'open')),
+			);
+			// The one already theirs takes no press; any other does.
+			expect(tiles.map(({ button }) => button)).toEqual([0, 1, 2, 3].map((at) => at !== place));
+			expect(html).toContain(t('question.sent'));
+			expect(html).toContain(t('question.change'));
+			// While it's on its way, it shows at once, without "Answer sent".
+			const sending = questionWith(2, t, { sending: true });
+			expect(tilesOf(sending)[place]?.look).toBe('mine');
+			expect(sending).not.toContain(t('question.sent'));
+			expect(sending).toContain(t('question.change'));
+			// While the room opens again, nothing can be pressed, and the vote stays.
+			const away = tilesOf(questionWith(2, t, { live: false }));
+			expect(away.every(({ button }) => !button)).toBe(true);
+			expect(away[place]?.look).toBe('mine');
+		});
+
+		it('says they watch, over options they can’t press, until the seat sits', () => {
+			const html = draw(audienceSnapshotOf('question', { view: VIEWS.question }), t);
+			expect(html).toContain(t('watching'));
+			expect(tilesOf(html).every(({ button }) => !button)).toBe(true);
+		});
+
+		it('marks the member’s own vote at the reveal, never the seat’s, with no points', () => {
+			// The seat answered Canberra, the right one; this member voted Sydney.
+			const wrong = revealWith(0, t);
+			const tiles = tilesOf(wrong);
+			const place = optionOrder(AUDIENCE_SEAT, 3, 4);
+			expect(tiles[place.indexOf(0)]?.fill).toBe('coral');
+			expect(tiles[place.indexOf(1)]?.fill).toBe('mint');
+			expect(tiles.filter(({ fill }) => fill === 'coral')).toHaveLength(1);
+			expect(saidOf(wrong)).toBe(t('reveal.wrong'));
+			// Right, as the seat: "Correct!", and no gain floats, since the seat's 910 aren't theirs.
+			const right = revealWith(1, t);
+			expect(tilesOf(right).filter(({ fill }) => fill === 'coral')).toEqual([]);
+			expect(saidOf(right)).toBe(t('reveal.rightVote'));
+			expect(right).not.toContain(t('reveal.right', { points: 910 }));
+			expect(saidOf(revealWith(null, t))).toBe(t('reveal.none'));
+		});
+
+		it('names the seat as theirs, draws its crowd, and offers no report', () => {
+			const html = draw(audienceSnapshotOf('reveal'), t);
+			expect(html).toContain(kit('kit.you', { name: kit('scoreboard.audience') }));
+			// Among who picked Canberra, and in the ranking.
+			expect(html.match(CROWD)?.length).toBeGreaterThanOrEqual(2);
+			expect(html).not.toMatch(FLAG);
+			const over = draw(audienceSnapshotOf('game_over'), t);
+			expect(over).toContain(kit('kit.you', { name: kit('scoreboard.audience') }));
+			expect(over).toContain('class="audience');
+			expect(over).not.toMatch(FLAG);
+		});
+
+		it('plays alike as a round of the Zapping', () => {
+			const round = (phase: 'question' | 'reveal'): GameSnapshot => ({
+				...audienceSnapshotOf(phase),
+				asRound: true,
+			});
+			const tiles = tilesOf(draw(round('question'), t));
+			expect(tiles.every(({ button, look }) => button && look === 'open')).toBe(true);
+			expect(lineOf(draw(round('reveal'), t))).toBe(
+				kit('kit.audienceLine', { option: letterFor(AUDIENCE_SEAT, 1), percent: 64 }),
+			);
+		});
+	});
+});
+
+describe('the audience’s line', () => {
+	/** The reveal as `you` sees it, with the room's audience as `crowd`. */
+	const revealFor = (you: string, crowd = crowdOf()): string =>
+		draw({ ...snapshotOf('reveal', { you, view: AUDIENCE_VIEWS.reveal }), crowd }, LANGUAGES[0][1]);
+
+	it('shows to everyone under the options, by the letter of its option on their own screen', () => {
+		for (const you of [ANA, BETO, CARO, AUDIENCE_SEAT]) {
+			const html = revealFor(you);
+			expect(lineOf(html), you).toBe(
+				kit('kit.audienceLine', { option: letterFor(you, 1), percent: 64 }),
+			);
+			expect(html.indexOf('class="line'), you).toBeGreaterThan(html.lastIndexOf('class="tile'));
+		}
+		expect(new Set([ANA, BETO, CARO].map((you) => letterFor(you, 1))).size).toBeGreaterThan(1);
+	});
+
+	it('shows to someone in the audience too', () => {
+		expect(lineOf(draw(audienceSnapshotOf('reveal'), LANGUAGES[1][1]))).toBe(
+			kit('kit.audienceLine', { option: letterFor(AUDIENCE_SEAT, 1), percent: 64 }),
+		);
+	});
+
+	it('shows nothing while the room holds the vote back, for another question or another game', () => {
+		const last = crowdOf().last;
+		expect(lineOf(revealFor(BETO, crowdOf({ last: null })))).toBeUndefined();
+		if (last === null) throw new Error('the crowd’s last vote is missing');
+		expect(lineOf(revealFor(BETO, crowdOf({ last: { ...last, key: '2' } })))).toBeUndefined();
+		expect(
+			lineOf(revealFor(BETO, crowdOf({ last: { ...last, game: 'dilemma' } }))),
+		).toBeUndefined();
+		expect(lineOf(draw(snapshotOf('reveal'), LANGUAGES[0][1]))).toBeUndefined();
+	});
+
+	it('never shows while the question is open', () => {
+		const html = draw(
+			{ ...snapshotOf('question', { view: AUDIENCE_VIEWS.question }), crowd: crowdOf() },
+			LANGUAGES[0][1],
+		);
+		expect(lineOf(html)).toBeUndefined();
+	});
+});

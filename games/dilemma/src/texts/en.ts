@@ -40,6 +40,10 @@ export const en = {
 	'reveal.unanimous': 'Unanimous! +{points}',
 	'reveal.likeYouOne': '1 picked like you +{points}',
 	'reveal.likeYou': '{count} picked like you +{points}',
+	// Someone in the audience, by their own vote, with no points, since the seat's aren't theirs.
+	'reveal.unanimousVote': 'Unanimous!',
+	'reveal.likeYouVoteOne': '1 picked like you',
+	'reveal.likeYouVote': '{count} picked like you',
 	'reveal.alone': 'Only you',
 	'reveal.none': 'You didn’t pick',
 	'reveal.next': 'Next dilemma',

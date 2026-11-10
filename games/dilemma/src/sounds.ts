@@ -1,7 +1,8 @@
 // Dilemma's sounds, at the moments the production client plays them, each brought by the room's
 // news: nothing as a dilemma opens, the reveal's beat being the sound; at the reveal, right for those
 // on the side the view says more picked, wrong for one alone on theirs against two or more, and the
-// reveal for everyone else, one who watches included; and the game's end plays a win for its
+// reveal for everyone else, one who watches included, someone in the audience by their own vote,
+// never the seat's; and the game's end plays a win for its
 // winners and the reveal for everyone else. Only what changed since the screen before plays: a
 // screen that comes mid-phase, as the first after joining a game that runs, plays nothing, nor does
 // the same phase coming back as the room opens again. The player's pick taps as they make it or
@@ -18,8 +19,9 @@ import {
 import type { DilemmaSide } from '@partydita/protocol';
 import type { AskKind } from './asks';
 import { headerOf } from './header';
-import { entered, fareOf } from './news';
+import { entered, fareOf, fareOfVote } from './news';
 import type { Screen } from './screen';
+import { NO_VOTES, votedOn, type VotesState } from './vote';
 
 /** Every effect Dilemma plays, fetched as it mounts. */
 export const DILEMMA_SOUNDS = [
@@ -31,16 +33,28 @@ export const DILEMMA_SOUNDS = [
 	'wrong',
 ] as const satisfies readonly SoundEffect[];
 
-/** The effects that `now` brings, coming after `before`. None after nothing. */
-export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[] {
+/**
+ * The effects that `now` brings, coming after `before`, in the audience by the vote the screen
+ * keeps as theirs (`votes`). None after nothing.
+ */
+export function soundsBetween(
+	before: Screen | null,
+	now: Screen,
+	votes: VotesState = NO_VOTES,
+): SoundEffect[] {
 	const was = before?.game;
-	const { game, you, watching } = now;
+	const { game, you, watching, inAudience } = now;
 	if (!was || !game || !entered(was, game)) return [];
 	switch (game.phase) {
 		case 'choose':
 			return [];
 		case 'reveal': {
-			const fare = watching ? 'neither' : fareOf(game.view.result, you);
+			const { result, index } = game.view;
+			const fare = watching
+				? 'neither'
+				: inAudience
+					? fareOfVote(result, votedOn(votes, index))
+					: fareOf(result, you);
 			return [fare === 'bigger' ? 'correct' : fare === 'alone' ? 'wrong' : 'reveal'];
 		}
 		case 'game_over':
@@ -67,8 +81,11 @@ export function waitsOnYou(
 }
 
 export interface DilemmaSounds extends Sounds {
-	/** Give it each screen the game draws: it plays what changed since the one before. */
-	hear(screen: Screen): void;
+	/**
+	 * Give it each screen the game draws, with the vote kept as theirs in the audience: it plays what
+	 * changed since the one before.
+	 */
+	hear(screen: Screen, votes?: VotesState): void;
 	/**
 	 * Give it the screen a few times a second, with the side it shows as the player's: each of the
 	 * pick's last seconds ticks once, on the header's timer.
@@ -85,8 +102,8 @@ export function dilemmaSounds(sound: GameSound, clock: ServerClock): DilemmaSoun
 	let before: Screen | null = null;
 	return {
 		play: sounds.play,
-		hear(screen) {
-			for (const effect of soundsBetween(before, screen)) sounds.play(effect);
+		hear(screen, votes = NO_VOTES) {
+			for (const effect of soundsBetween(before, screen, votes)) sounds.play(effect);
 			before = screen;
 		},
 		tick(screen, shown) {
