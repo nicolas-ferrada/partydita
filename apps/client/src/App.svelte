@@ -899,7 +899,7 @@
 					editing={accountOpen}
 					onEdit={() => account.setOpen(true)}
 					onMaintenance={(step) => maintenance.report(step)}
-					bind:loading={profileLoading}
+					onLoading={(loading) => (profileLoading = loading)}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote

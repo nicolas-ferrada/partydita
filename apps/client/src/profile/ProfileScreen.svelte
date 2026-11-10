@@ -3,16 +3,19 @@
 	// profile as it opens, loaded again each time the account screen over it closes, since the
 	// nickname or the avatar may have changed there, keeping what shows meanwhile. While it loads it
 	// says so, and a failure says why, with "Try again", or shows as the maintenance screen. A
-	// session_revoked forgets the session, and the screen closes. It's the player's own: nothing of
+	// session_revoked forgets the session, and the screen closes. Each opening asks for its own, and
+	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
 	// it is logged or reported. A chunk of its own, which the entry never carries.
-	import type { Failure, Session } from '@partydita/core';
-	import type { MyProfile, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import type { Session } from '@partydita/core';
+	import type { OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import type { I18n } from '@partydita/ui';
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
 	import type { Departure } from '../webSignIn';
 	import { loadMyProfile } from './myProfile';
+	import { createProfileLoad } from './profileLoad';
 	import ProfileView from './ProfileView.svelte';
 
 	let {
@@ -24,7 +27,7 @@
 		editing,
 		onEdit,
 		onMaintenance,
-		loading = $bindable(false),
+		onLoading,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with. */
@@ -43,45 +46,27 @@
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** Whether the profile is on its way, which the frame it's in says to screen readers. */
-		loading?: boolean;
+		onLoading: (loading: boolean) => void;
 	} = $props();
 
-	// What the server said, replaced whole by each answer, and when it came, which the recent games'
-	// days are told from.
-	let profile = $state.raw<MyProfile>();
-	let now = $state(0);
-	let failure = $state.raw<Extract<Failure, { kind: 'note' }>>();
-	// Asked to load again while it loads, as the account screen closing just as it opened.
-	let again = false;
-
-	/** Loads the profile, keeping what shows meanwhile: the maintenance screen's "Try again" repeats it. */
-	const load = async (): Promise<void> => {
-		if (loading) {
-			again = true;
-			return;
-		}
-		loading = true;
-		failure = undefined;
-		const loaded = await loadMyProfile(session);
-		loading = false;
-		if (loaded.kind === 'loaded') {
-			profile = loaded.profile;
-			now = Date.now();
-		} else if (loaded.kind === 'maintenance') onMaintenance(load);
-		else if (loaded.kind === 'note') failure = loaded;
-		// Signed out: the screen closes.
-		if (again) {
-			again = false;
-			void load();
-		}
-	};
+	// This opening's own asks, and what they showed, replaced whole by each answer.
+	const opening = createProfileLoad({
+		load: () => loadMyProfile(session),
+		now: () => Date.now(),
+		onLoading: (loading) => onLoading(loading),
+		onMaintenance: (step) => onMaintenance(step),
+	});
+	const shown = fromStore(opening);
+	onDestroy(() => opening.stop());
 
 	// As it opens, and again as the account screen over it closes.
+	let opened = false;
 	let edited = false;
 	$effect(() => {
 		const over = editing;
 		untrack(() => {
-			if (!over && (profile === undefined || edited)) void load();
+			if (!over && (!opened || edited)) void opening.load();
+			opened = true;
 			edited = over;
 		});
 	});
@@ -91,10 +76,10 @@
 	{i18n}
 	{games}
 	{player}
-	{profile}
-	{now}
-	{failure}
-	onRetry={() => void load()}
+	profile={shown.current.profile}
+	now={shown.current.at}
+	failure={shown.current.failure}
+	onRetry={() => void opening.load()}
 	{onEdit}
 	{signInWith}
 	{onMaintenance}
