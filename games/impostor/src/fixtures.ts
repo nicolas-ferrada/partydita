@@ -1,9 +1,12 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. The word is "apple", and only a civilian's private view has it until the round's result.
+// Someone in the audience gets the audience's seat as theirs (`audienceOf`), which the view seats
+// as a detective once it's in its scores (`seatedView`).
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameCrowd,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -171,6 +174,8 @@ export function snapshotOf(
 		live = true,
 		step = 7,
 		deadline = 60_000,
+		inAudience,
+		crowd,
 	}: {
 		view?: unknown;
 		own?: unknown;
@@ -180,6 +185,8 @@ export function snapshotOf(
 		live?: boolean;
 		step?: number;
 		deadline?: number | null;
+		inAudience?: boolean;
+		crowd?: GameCrowd;
 	} = {},
 ): GameSnapshot {
 	return {
@@ -194,7 +201,31 @@ export function snapshotOf(
 		watching,
 		live,
 		started: false,
+		...(inAudience === undefined ? {} : { inAudience }),
+		...(crowd === undefined ? {} : { crowd }),
 	};
+}
+
+/** `phase`'s view with the audience's seat sitting, as the view seats it: in the scores. */
+export function seatedView(phase: ImpostorPhase): object {
+	const view = VIEWS[phase] as { readonly scores: Readonly<Record<string, number>> };
+	return { ...view, scores: { [AUDIENCE_SEAT]: 1, ...view.scores } };
+}
+
+/**
+ * The room as someone in the audience gets it in `phase`: the audience's seat as theirs, sitting
+ * unless the view says otherwise, with no private view, as the Impostor has none for the seat.
+ */
+export function audienceOf(
+	phase: ImpostorPhase,
+	options: Parameters<typeof snapshotOf>[1] = {},
+): GameSnapshot {
+	return snapshotOf(phase, {
+		view: seatedView(phase),
+		you: AUDIENCE_SEAT,
+		inAudience: true,
+		...options,
+	});
 }
 
 /** The game's texts in a language, as the app fills them in. */

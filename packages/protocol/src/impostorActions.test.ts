@@ -3,9 +3,11 @@ import { GAME_ERROR_CODES } from './games';
 import {
 	IMPOSTOR_ERROR_CODES,
 	impostorAckRole,
+	impostorBallotKey,
 	impostorCastVote,
 	impostorDraftClue,
 	impostorFinish,
+	impostorGuessKey,
 	impostorGuessWord,
 	impostorMarkSuspect,
 	impostorNextRound,
@@ -94,5 +96,17 @@ describe('the Impostor’s actions', () => {
 		const other: ImpostorVoteErrorCode = 'clue_contains_word';
 		expect(impostorSubmitClue(1, 0, 'red').errors).toContain(code);
 		expect(impostorCastVote(1, caro).errors).not.toContain(other);
+	});
+});
+
+describe('the keys the room keeps the audience’s votes under', () => {
+	it('name a ballot by its round, a runoff’s with an r', () => {
+		expect(impostorBallotKey(2, false)).toBe('v2');
+		expect(impostorBallotKey(2, true)).toBe('v2r');
+		expect(impostorBallotKey(10, false)).toBe('v10');
+	});
+
+	it('name the guess of the word by its round', () => {
+		expect(impostorGuessKey(3)).toBe('g3');
 	});
 });
