@@ -1,0 +1,23 @@
+/* Google Sans Medium, which Google's branding guidelines ask of the text on its sign-in button
+   (https://developers.google.com/identity/branding-guidelines), shipped with the app as Roboto is,
+   and drawn nowhere else. It never asks the device for a Google Sans of its own (no local()).
+
+   Google Sans 14.000, under the SIL Open Font License, with no reserved name (google-sans-OFL.txt
+   beside it). The file is the subset Google Fonts itself makes of its Medium for the letters of
+   that button's texts in English and Spanish: its css2 API, family=Google+Sans:wght@500, with
+   text= those texts. Its unicode-range is the one that answer gives, which holds every letter
+   they use, so a browser fetches it for that button alone. A text that needs another letter needs
+   a new subset: the test beside it says so. Text shows at once in the next font of its list, and
+   swaps to Google Sans as it comes. */
+
+@font-face {
+	font-family: 'Google Sans';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('./google-sans-500-button.woff2') format('woff2');
+	unicode-range:
+		U+20, U+43, U+47, U+49, U+53, U+61, U+63, U+65, U+67-69, U+6C, U+6E-6F, U+72-75, U+77, U+CD,
+		U+E1, U+E9, U+ED, U+F3, U+FA, U+106-107, U+13A, U+144, U+155, U+15A-15B, U+1F4-1F5, U+301,
+		U+1E83;
+}
