@@ -36,6 +36,7 @@ import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
+import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { afterPaintIdle } from './paint';
@@ -274,6 +275,8 @@ const lastRoom = keepLastRoom(rooms);
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
+// A room that goes live with the player in it tells them who streams, once, under the bar.
+const liveNote = createLiveNote(rooms);
 // A room that reconnects may follow a deploy: the version watch checks for a newer build.
 checkVersionOnReconnect(rooms, version);
 // A nickname or avatar saved on the account screen in a room reaches the room.
@@ -408,6 +411,7 @@ mount(App, {
 		rooms,
 		plazaRoom,
 		reconnecting,
+		liveNote,
 		leaving,
 		inRoom: { unfolded, members, invite, profile, lastRoom },
 		afterGame,

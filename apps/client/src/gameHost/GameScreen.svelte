@@ -5,14 +5,15 @@
 	// mounts the game in, which takes the rest of the screen, under the strip or without one. While
 	// the strip is a slim band, its buttons go round, at its sides, the way back on one and the other
 	// two stacked on the other, and the game's place moves up with the strip, never jumping as they
-	// change. While the game's module loads, it says so, and one that failed to load says why, with
-	// "Try again". It stays on the page, hidden while the game isn't what the player looks at, so that
+	// change. While anyone in the room streams, the room's mark says it's live beside the way back, and
+	// under it in the band. While the game's module loads, it says so, and one that failed to load
+	// says why, with "Try again". It stays on the page, hidden while the game isn't what the player looks at, so that
 	// the game stays mounted while they're elsewhere. While the player types in the game where the
 	// visible part of the page is too short for it all, as on a phone turned sideways with its keyboard
 	// open, its buttons step aside, and it says how far down the page that part starts, for the page to
 	// show the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, LiveChip, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
@@ -26,6 +27,7 @@
 		canHide,
 		plazaHidden,
 		tooSlow = false,
+		live = false,
 		muted,
 		soundOpen,
 		typing = $bindable(null),
@@ -47,6 +49,8 @@
 		plazaHidden: boolean;
 		/** Whether the plaza hid itself, too slow on this device, and hasn't been shown since. */
 		tooSlow?: boolean;
+		/** Whether anyone in the room streams, which makes it live. */
+		live?: boolean;
 		/** Whether the player turned the sound off, which the button shows. */
 		muted: boolean;
 		/** Whether the sound menu is open. */
@@ -115,13 +119,20 @@
 	<div class="actions">
 		<!-- The same buttons in the band, round, so that the focus stays on one as it changes, and named
 		     by the same words, there for screen readers alone. -->
-		<div class="back">
-			<Button quiet onclick={onBack}>
-				<span class="label">{i18n.t('table.back')}</span>
-				{#if band}
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-				{/if}
-			</Button>
+		<div class="lead">
+			<div class="back">
+				<Button quiet onclick={onBack}>
+					<span class="label">{i18n.t('table.back')}</span>
+					{#if band}
+						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+					{/if}
+				</Button>
+			</div>
+			{#if live}
+				<span class="mark">
+					<LiveChip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} />
+				</span>
+			{/if}
 		</div>
 		<div class="end">
 			<button
@@ -201,6 +212,17 @@
 		padding: 8px 12px;
 	}
 
+	/* The way back, and the room's mark beside it while it's live. */
+	.lead {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.mark {
+		display: flex;
+	}
+
 	.end {
 		display: flex;
 		gap: 8px;
@@ -224,6 +246,19 @@
 	.band .end {
 		flex-direction: column;
 		gap: 4px;
+	}
+
+	/* In the band, the room's mark hangs under the way back, which stays where it was, from near the
+	   screen's edge and as wide as its words need: "En vivo" goes a few pixels past the side, over
+	   the band's edge. */
+	.band .lead {
+		position: relative;
+	}
+
+	.band .mark {
+		position: absolute;
+		top: calc(100% + 4px);
+		left: -4px;
 	}
 
 	.band .back :global(button),

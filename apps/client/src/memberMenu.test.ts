@@ -19,6 +19,7 @@ function member(id: string, extra: Partial<Member> = {}): Member {
 		you: false,
 		bot: false,
 		level: null,
+		live: false,
 		...extra,
 	};
 }

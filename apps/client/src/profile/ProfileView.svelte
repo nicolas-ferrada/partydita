@@ -3,7 +3,8 @@
 	// none added up or worked out here: its head; the beta's notice while the server still makes
 	// founders; "Edit your account"; for a guest, what that means, with the ways to sign in; then, once
 	// the profile is there, with no game played, what it will show, or each game's numbers; the
-	// achievements, by group; who the player played with, where there's anyone; and their recent
+	// achievements, by group; who the player played with, where there's anyone, but not while they're
+	// live in the room they're in, since its names are current and unfiltered; and their recent
 	// games, when each ended and their place in it, in yellow where they won. While it loads it says
 	// so, and a failure says why, with "Try again". It shows only on the player's own screen.
 	// Each section, and each recent game, takes the focus, so that Tab and a controller's d-pad bring
@@ -34,6 +35,7 @@
 		onEdit,
 		signInWith,
 		onMaintenance,
+		live = false,
 	}: {
 		i18n: I18n;
 		/** The games this app has, which name the profile's. */
@@ -55,6 +57,8 @@
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
+		/** Whether the player is live in the room they're in, where their stream may show this. */
+		live?: boolean;
 	} = $props();
 
 	const id = $props.id();
@@ -107,7 +111,7 @@
 		<div class="card">
 			<AchievementList {i18n} {games} achievements={profile.achievements} />
 		</div>
-		{#if profile.playedWith.length > 0}
+		{#if profile.playedWith.length > 0 && !live}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<section class="card reach" aria-labelledby="{id}-with" tabindex="0">
 				<h3 id="{id}-with">{i18n.t('profile.playedWith')}</h3>

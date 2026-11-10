@@ -321,6 +321,18 @@ export const en = {
 	// To a newcomer the room put in its audience instead.
 	'room.full': 'This room is full, so you can’t join it right now.',
 
+	// A room where someone streams: the chip that says so, shown in capitals, on the streamer's row
+	// and for the room, and what screen readers hear in its place; and the notice to a member already
+	// inside as it goes live, or coming back while it is, naming who streams, one or several, with the
+	// button that dismisses it.
+	'live.chip': 'Live',
+	'live.memberLabel': '{name} is live',
+	'live.roomLabel': 'This room is live',
+	'live.noticeOne': '{names} is streaming: what you write may show on their stream.',
+	'live.noticeMany': '{names} are streaming: what you write may show on their stream.',
+	'live.noticeAnd': 'and',
+	'live.gotIt': 'Got it',
+
 	// The door of a room where someone streams, to a newcomer: who streams, one or several, joined as
 	// a podium joins them; what may show on their stream; coming in or going back; and, once the time
 	// to answer ran out, why the player is out.
