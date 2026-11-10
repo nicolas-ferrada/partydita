@@ -8,7 +8,8 @@
 	// no number this round, who is told they play from the next. On a stream page, "Hidden on
 	// stream" takes the place of the numbers, the guess and the author's panel alike, as the
 	// production client covers them. How many of those who may guess it did shows for everyone, as
-	// the view counts them: the author is secret, so it's never counted here.
+	// the view counts them: the author is secret, so it's never counted here. Someone in the audience
+	// guesses as a player does, once the view seats it, their tap staying theirs.
 	import { HiddenOnStream, Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
@@ -39,7 +40,9 @@
 	const part = $derived(ratingPartOf(screen));
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
 	let tapped = $state.raw<ChoiceTap<number> | null>(null);
-	const picked = $derived(shownGuess(tapped, { view, heard, said, rating: screen.rating }));
+	const picked = $derived(
+		shownGuess(tapped, { view, heard, said, rating: screen.rating, audience: screen.inAudience }),
+	);
 
 	const guess = (value: number): void => {
 		const action = rateGuess(view, value);

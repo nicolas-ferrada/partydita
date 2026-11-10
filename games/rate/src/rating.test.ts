@@ -3,7 +3,7 @@ import { RATE_GUESS, rateGuess } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRateAsks } from './asks';
-import { contextOf, PRIVATE, snapshotOf, translatorOf, VIEWS } from './fixtures';
+import { audienceOf, contextOf, PRIVATE, snapshotOf, translatorOf, VIEWS } from './fixtures';
 import Game from './Game.svelte';
 import { GUESSES, guessTap, ratingPartOf, shownGuess } from './rating';
 import { refusalOf } from './refusals';
@@ -44,6 +44,11 @@ describe('ratingPartOf', () => {
 		expect(partOf({ ...PRIVATE.rating(0), own: true })).toBe('waiting');
 		// The writing's, as the rating starts.
 		expect(partOf(PRIVATE.writing())).toBe('waiting');
+	});
+
+	it('gives someone in the audience the numbers once the view seats it, which never wrote a but', () => {
+		expect(ratingPartOf(screenOf(audienceOf('rating')))).toBe('guess');
+		expect(ratingPartOf(screenOf(audienceOf('rating', { view: VIEWS.rating })))).toBe('watching');
 	});
 });
 
@@ -102,6 +107,19 @@ describe('shownGuess', () => {
 		const none = { own: false, guess: null };
 		expect(shownGuess(tap, now({ view: { ...view, index: 2 }, rating: none }))).toBeNull();
 		expect(shownGuess(tap, now({ view: { ...view, round: 2 }, rating: none }))).toBeNull();
+	});
+
+	it('keeps the tap of someone in the audience as theirs, whom no view tells it, until the but changes', () => {
+		const audience = (change: Partial<Parameters<typeof shownGuess>[1]> = {}) =>
+			now({ heard: null, rating: null, audience: true, ...change });
+		const tap = guessTap(view, 5, null);
+		expect(shownGuess(null, audience())).toBeNull();
+		expect(shownGuess(tap, audience())).toBe(5);
+		// A fresh view of the seat, as after a reconnection, says nothing of their vote.
+		expect(shownGuess(tap, audience({ heard: { ...heard } }))).toBe(5);
+		expect(shownGuess(tap, audience({ view: { ...view, index: 2 } }))).toBeNull();
+		const unanswered = { kind: 'unanswered', ask: 'guess', step: 7 } as const;
+		expect(shownGuess(tap, audience({ said: unanswered }))).toBeNull();
 	});
 });
 

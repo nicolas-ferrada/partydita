@@ -6,10 +6,12 @@
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
-	// leaves the field. One who watches is told they'll play from the next round. On a stream page,
-	// "Hidden on stream" takes the place of the field, "Done" and what the player wrote, over how many
-	// are done, as the production client covers them.
+	// leaves the field. One who watches is told they'll play from the next round, and someone in the
+	// audience that it writes no category. On a stream page, "Hidden on stream" takes the place of the
+	// field, "Done" and what the player wrote, over how many are done, as the production client
+	// covers them.
 	import {
+		AudienceWait,
 		followKeyboard,
 		GameButton,
 		HiddenOnStream,
@@ -90,7 +92,13 @@
 </script>
 
 <div class="phase">
-	{#if screen.watching}
+	{#if screen.inAudience}
+		<p class="help">{play.t('category.help')}</p>
+		<div class="audience">
+			<AudienceWait text={play.t('audience.noCategory')} />
+		</div>
+		{@render note()}
+	{:else if screen.watching}
 		<p class="help">{play.t('category.help')}</p>
 		<div class="watching">
 			<Panel><p>{play.t('watching')}</p></Panel>
@@ -159,9 +167,10 @@
 		text-align: center;
 	}
 
-	/* As the production client spaces it: 12 px under what to write, and 10 px over how many are
+	/* As the production client spaces them: 12 px under what to write, and 10 px over how many are
 	   done. */
-	.covered {
+	.covered,
+	.audience {
 		margin-top: 12px;
 	}
 

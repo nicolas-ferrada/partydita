@@ -5,8 +5,9 @@
 	// shown at once and then as the view has it once the room answered; what an answer is worth, the
 	// objections that count and how many void it, all as the server counts them; the answers that
 	// didn't start with the letter, those with a word that isn't allowed, and who gave none; and
-	// "Ready", with how many people are. One who watches sees it all, and can't object or be ready.
-	import { Enter, GameButton, namesList, readyOf } from '@partydita/game-kit';
+	// "Ready", with how many people are. One who watches sees it all, and can't object or be ready,
+	// nor can someone in the audience, who's told so where its seat played the round.
+	import { AudienceWait, Enter, GameButton, namesList, readyOf } from '@partydita/game-kit';
 	import {
 		tuttiFruttiReviewReady,
 		tuttiFruttiSetObjection,
@@ -37,6 +38,8 @@
 
 	const step = $derived(stepOf(view));
 	const at = $derived(reviewAt(view));
+	// The player objects and says they're ready: one at the table, never the audience.
+	const votes = $derived(!screen.watching && !screen.inAudience);
 	const ready = $derived(view.ready.includes(screen.you));
 	// The game's bots never say they're ready, and the room never waits for them.
 	const count = $derived(readyOf(view, play.seatOf, { bots: false }));
@@ -70,8 +73,10 @@
 				{play.t('review.progress', { position: step.position, count: step.count })}
 			</span>
 		</div>
-		{#if !screen.watching}
+		{#if votes}
 			<p class="muted">{play.t('review.tap')}</p>
+		{:else if screen.inAudience && !screen.watching}
+			<div class="wait"><AudienceWait text={play.t('audience.noObjection')} /></div>
 		{/if}
 		<ul class="cards">
 			{#each category.groups as group, i (group.id)}
@@ -84,7 +89,7 @@
 							players={view.players}
 							{play}
 							objecting={shown(group)}
-							{...canObject(group, screen.you, screen.watching)
+							{...canObject(group, screen.you, !votes)
 								? { onobject: () => object(group), disabled: !screen.live }
 								: {}}
 						/>
@@ -108,7 +113,7 @@
 		{#if category.empty.length > 0}
 			<p class="muted">{play.t('review.empty', { names: names(category.empty) })}</p>
 		{/if}
-		{#if !screen.watching}
+		{#if votes}
 			<div class="ready">
 				<GameButton
 					disabled={ready || !screen.live || readying}
@@ -171,6 +176,10 @@
 	}
 
 	.wrong {
+		margin-top: 6px;
+	}
+
+	.wait {
 		margin-top: 6px;
 	}
 
