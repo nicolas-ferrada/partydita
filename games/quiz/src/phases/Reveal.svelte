@@ -52,7 +52,7 @@
 					{place}
 					text={view.question.options[option] ?? ''}
 					{look}
-					pickers={pickers.map((id) => play.seatOf(id))}
+					pickers={pickers.map((id) => ({ id, seat: play.seatOf(id) }))}
 				/>
 			{/snippet}
 			{#if look === 'right'}
