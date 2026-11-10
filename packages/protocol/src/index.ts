@@ -34,6 +34,23 @@ export {
 	type RoomAudience,
 } from './audience';
 export {
+	ACCEPT_INVITE_ERROR_CODES,
+	acceptInvite,
+	AUDIENCE_FIRST_ERROR_CODES,
+	declineInvite,
+	INVITE_ERROR_CODES,
+	inviteToPlay,
+	moveToAudience,
+	raiseHand,
+	setAudienceFirst,
+	TAKE_SEAT_ERROR_CODES,
+	takeSeat,
+	type AcceptInviteErrorCode,
+	type AudienceFirstErrorCode,
+	type InviteErrorCode,
+	type TakeSeatErrorCode,
+} from './audienceActions';
+export {
 	AVATAR_KEY,
 	AVATAR_PHOTO_ERROR_CODES,
 	AVATAR_PRESETS,
