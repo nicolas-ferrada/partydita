@@ -254,6 +254,13 @@ export const es: Messages = {
 	'room.lastNone': 'Nadie sumó puntos.',
 	'room.full': 'Esta sala está llena, así que por ahora no puedes entrar.',
 
+	'door.streamingOne': '{names} está transmitiendo',
+	'door.streamingMany': '{names} están transmitiendo',
+	'door.and': 'y',
+	'door.body': 'Tu apodo, tu avatar y lo que escribas pueden salir en su stream.',
+	'door.join': 'Entrar',
+	'door.back': 'Volver',
+
 	'member.you': 'Tú',
 	'member.host': 'Anfitrión',
 	'member.away': 'Ausente',
