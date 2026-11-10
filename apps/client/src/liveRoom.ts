@@ -1,6 +1,6 @@
 // Whether a room is live, as its view says by who streams (`players[].live`, whose streamer mode is
-// on or whose OBS is on air): while anyone in it does, the player included. And whether the player
-// themselves streams there. When each starts and stops counting is the server's.
+// on): while anyone in it does, the player included. And whether the player themselves streams
+// there. When each starts and stops counting is the server's.
 import type { RoomSnapshot } from '@partydita/core';
 
 /** Whether anyone in the room streams, which makes it live. */
