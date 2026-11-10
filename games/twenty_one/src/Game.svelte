@@ -267,6 +267,7 @@
 				{dealing}
 				{cheer}
 				deciding={waiting('decide')}
+				failed={asked.current.note?.ask === 'decide'}
 				focus={actions}
 				{turned}
 			/>

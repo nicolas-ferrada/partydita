@@ -23,6 +23,7 @@
 			{@const gained = seatResultOf(view, id)?.points ?? 0}
 			<ScoreRow
 				seat={play.seatOf(id)}
+				{id}
 				name={play.labelOf(id, { away: false })}
 				gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
 				points={pointsOf(play.kit, points)}

@@ -9,11 +9,23 @@
 	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
 	// how each hand ended and everyone's points, sliding from where they stood before the hand. On a
 	// stream page, until every hand turned, the player's own hand shows as the table shows anyone's,
-	// with "Hidden on stream" over the rest of it, as the production client covers it.
-	import { namesList, Panel, Pop, type PlaceFocus } from '@partydita/game-kit';
+	// with "Hidden on stream" over the rest of it, as the production client covers it. In the
+	// audience, the player's hand is the audience's seat's, whose decisions they vote on, their vote
+	// kept until the decision is another; and once every hand turned, under the player's hand, for
+	// everyone, the audience's last decision of the hand, once the room shows it.
+	import {
+		AudienceLine,
+		namesList,
+		Panel,
+		Pop,
+		type ChoiceTap,
+		type PlaceFocus,
+	} from '@partydita/game-kit';
 	import type { TwentyOneGame } from '@partydita/protocol';
+	import { decisionKeyOf, handVoteKeyOf, votedOf, voteWordOf } from '../audience';
 	import type { Cheer } from '../cheer';
 	import { dealPlaceOf, type DealPlace } from '../deal';
+	import { TWENTY_ONE } from '../lobby/options';
 	import { decisionOf, mineOf, openOf, type Decision } from '../mine';
 	import Deck from '../parts/Deck.svelte';
 	import HandRow from '../parts/HandRow.svelte';
@@ -38,6 +50,7 @@
 		dealing,
 		cheer,
 		deciding,
+		failed = false,
 		focus,
 		turned,
 	}: {
@@ -50,6 +63,8 @@
 		cheer: Cheer | null;
 		/** A hit or a stand is on its way. */
 		deciding: boolean;
+		/** The last hit or stand was refused or got no answer. */
+		failed?: boolean;
 		/** Hit's and Stand's places, which the next hand's take the focus back in. */
 		focus: PlaceFocus;
 		/** Every hand of the result turned face up, on the server's clock. */
@@ -77,6 +92,21 @@
 	const open = $derived(!covered && openOf(game, mine));
 	const cheered = $derived(!covered && cheer?.hand === view.hand ? cheer.kind : null);
 
+	// In the audience, the member's last vote, on the decision it was for: the room answers it with no
+	// view, so it's kept here until the decision is another.
+	let tap = $state.raw<ChoiceTap<Decision> | null>(null);
+	const question = $derived(
+		screen.inAudience && open && mine !== null ? decisionKeyOf(view.hand, mine) : null,
+	);
+	const voted = $derived(
+		question === null ? null : votedOf(tap, { question, heard: screen.own, failed }),
+	);
+
+	// The audience's last decision of the hand, once every hand turned and the room shows it.
+	const voteKey = $derived(
+		ended === null ? null : handVoteKeyOf(screen.crowd?.last ?? null, view.hand),
+	);
+
 	const caption = $derived.by(() => {
 		if (settled !== null) {
 			const seats = mine === null ? [] : [play.you, ...rows.rivals];
@@ -96,8 +126,10 @@
 	const place = (id: string): DealPlace | null => (dealing ? dealPlaceOf(view, id) : null);
 
 	const decide = (decision: Decision): void => {
-		const action = decisionOf(view, decision, { open, deciding });
-		if (action !== null) play.send('decide', action);
+		const action = decisionOf(view, decision, { open, deciding, voted });
+		if (action === null) return;
+		if (question !== null) tap = { choice: decision, question, heard: screen.own };
+		play.send('decide', action);
 	};
 </script>
 
@@ -162,9 +194,21 @@
 			deck={fromDeck}
 			settled={settled !== null}
 			result={ended === null ? null : seatResultOf(ended, play.you)}
+			audience={screen.inAudience}
+			{voted}
 		/>
 	{/if}
 </div>
+{#if voteKey !== null}
+	<div class="audience">
+		<AudienceLine
+			kit={play.kit}
+			game={TWENTY_ONE}
+			{voteKey}
+			option={(index) => voteWordOf(play.t, index)}
+		/>
+	</div>
+{/if}
 <div class="rows">
 	{#each rows.rivals as id (id)}
 		{@render row(id)}
@@ -230,6 +274,10 @@
 	.watching {
 		font-weight: 700;
 		text-align: center;
+	}
+
+	.audience {
+		margin-top: 6px;
 	}
 
 	.rows {
