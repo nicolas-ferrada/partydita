@@ -2,15 +2,18 @@
 	// A game's end, as the production client's games draw it: confetti, the top three on the podium,
 	// rising one after another, or a trophy alone, or neither, the game's headline, as who won, and a
 	// line under it where it has one, everyone with their place and points, and a line under each
-	// one's name where the game has one, or each one's row as the game draws it, what the game adds
-	// under them, and when the room goes back to the lobby, by the phase's deadline. The host may go
-	// back now. The game says what each line says, whether the podium or the trophy stands, and how
-	// its players and points read.
+	// one's name where the game has one, or each one's row as the game draws it, the audience's top,
+	// where the room's audience, as the frame over it tells, has anyone in it, so that every game has
+	// it, what the game adds under them, and when the room goes back to the lobby, by the phase's
+	// deadline. The host may go back now. The game says what each line says, whether the podium or the
+	// trophy stands, and how its players and points read.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
+	import AudienceTop from './AudienceTop.svelte';
 	import Confetti from './Confetti.svelte';
 	import type { GameSeat } from './context';
 	import { secondsLeft } from './countdown';
+	import { crowdUnder } from './crowd';
 	import GameButton from './GameButton.svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
@@ -86,6 +89,8 @@
 
 	const time = serverNow({ now: () => clock.now() });
 	const seconds = $derived(secondsLeft(deadline, time.now));
+	const crowd = crowdUnder();
+	const audienceTop = $derived(crowd()?.top ?? []);
 </script>
 
 <div class="end">
@@ -126,6 +131,9 @@
 			</li>
 		{/each}
 	</ol>
+	{#if audienceTop.length > 0}
+		<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
+	{/if}
 	{@render children?.()}
 	{#if seconds !== null}
 		<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
@@ -179,6 +187,10 @@
 		margin: 12px 0 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	.audience {
+		margin-top: 8px;
 	}
 
 	.lobby {

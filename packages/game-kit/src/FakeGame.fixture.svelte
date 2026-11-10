@@ -1,34 +1,57 @@
 <script lang="ts">
 	// A fake game, for the tests alone: never imported by a game. It draws its room with game-kit's
-	// pieces as every game does, knowing nothing of a stream page beyond handing its frame the room's
-	// reading: the host's "End game" in its header, its line as it starts, a first-time tip and the
-	// host's own "Next" in its vote, and the game's end with the host's "Back to the lobby".
+	// pieces as every game does, knowing nothing of a stream page nor of the audience beyond handing its
+	// frame the room's reading: the host's "End game" in its header, its line as it starts, a
+	// first-time tip, everyone's points and the host's own "Next" in its vote, with the audience's wait
+	// line for someone in it, the audience's line under its reveal, and the game's end with the host's
+	// "Back to the lobby". Its view may say who plays (`players`), their points (`scores`) and the key
+	// of the vote its reveal shows (`key`); without them, the seats play, with no points.
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import AudienceLine from './AudienceLine.svelte';
+	import AudienceWait from './AudienceWait.svelte';
 	import type { GameContext } from './context';
 	import EndGameButton from './EndGameButton.svelte';
 	import Frame from './Frame.svelte';
 	import GameButton from './GameButton.svelte';
 	import GameEnd from './GameEnd.svelte';
 	import Header from './Header.svelte';
+	import { namesOf, pointsOf } from './points';
 	import { screenRoomOf } from './reading';
+	import ScoreRow from './ScoreRow.svelte';
 	import { standingsOf } from './standings';
 	import Tip from './Tip.svelte';
 	import { takeTip } from './tips';
 
 	let { context }: { context: GameContext } = $props();
 
+	/** The fake game's id, as its audience's votes name it. */
+	const GAME = 'fake';
+	const LETTERS = ['A', 'B', 'C', 'D'];
+
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
 	const screen = $derived(screenRoomOf(room.current));
-	const ids = $derived([...screen.seats.keys()]);
+	const names = namesOf(kit, () => screen);
+	const view = $derived(
+		room.current.view as {
+			readonly players?: readonly string[];
+			readonly scores?: Readonly<Record<string, number>>;
+			readonly key?: string;
+		},
+	);
+	const ids = $derived(view.players ?? [...screen.seats.keys()]);
+	const standings = $derived(
+		standingsOf(Object.fromEntries(ids.map((id) => [id, view.scores?.[id] ?? 0])), ids),
+	);
 </script>
 
 <Frame
 	{kit}
 	live={screen.live}
 	onStream={screen.onStream}
+	crowd={screen.crowd}
 	enter={room.current.phase}
 	startLine={room.current.started ? t('startLine') : null}
 >
@@ -43,20 +66,38 @@
 	{/snippet}
 	{#if room.current.phase === 'vote'}
 		<Tip text={t('tip')} when={true} take={() => takeTip(given.memory, 'vote')} />
+		{#if screen.inAudience}
+			<AudienceWait text={t('wait')} />
+		{/if}
+		<ol class="points">
+			{#each standings as { id, total, place } (id)}
+				<li>
+					<ScoreRow
+						{place}
+						seat={screen.seats.get(id)}
+						{id}
+						name={names.labelOf(id)}
+						points={pointsOf(kit, total)}
+					/>
+				</li>
+			{/each}
+		</ol>
 		{#if screen.hosting}
 			<GameButton text onclick={() => {}}>{t('next')}</GameButton>
 		{/if}
+	{:else if room.current.phase === 'reveal'}
+		<AudienceLine {kit} game={GAME} voteKey={view.key ?? ''} option={(i) => LETTERS[i] ?? '?'} />
 	{:else}
 		<GameEnd
 			{kit}
 			clock={given.clock}
 			deadline={null}
-			standings={standingsOf(Object.fromEntries(ids.map((id) => [id, 0])), ids)}
+			{standings}
 			podium={false}
 			headline={t('over')}
 			seatOf={(id) => screen.seats.get(id)}
-			nameOf={(id) => screen.seats.get(id)?.name ?? id}
-			labelOf={(id) => screen.seats.get(id)?.name ?? id}
+			nameOf={names.nameOf}
+			labelOf={(id) => names.labelOf(id)}
 			hosting={screen.hosting}
 			disabled={!screen.live}
 			onback={() => {}}
