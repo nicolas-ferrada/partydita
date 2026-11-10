@@ -49,6 +49,8 @@
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
 	import { hasEntry, showsEntry } from './entry';
+	// The app's own Roboto, the page's type below and every game's.
+	import './fonts/roboto.css';
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
 	import type { LobbyLauncher } from './gameHost/lobby';
@@ -868,13 +870,15 @@
 {/if}
 
 <style>
+	/* Roboto, the app's own, as every game's theme draws in: the system's font only while it comes,
+	   or for a character it lacks. */
 	:global(html) {
 		color-scheme: light dark;
 		font-family:
+			Roboto,
 			system-ui,
 			-apple-system,
 			'Segoe UI',
-			Roboto,
 			sans-serif;
 		line-height: 1.4;
 		-webkit-text-size-adjust: 100%;

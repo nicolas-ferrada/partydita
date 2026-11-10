@@ -76,9 +76,10 @@ export default defineConfig(({ command, mode }) => ({
 		// `npm run check:size` weighs the files, brotli, against the budgets in tools/size/budget.ts.
 		// Vite's own warning judges raw sizes against a number of its own, so it's turned off.
 		chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
-		// A sound is fetched for Web Audio, which Discord's CSP lets reach the page's own origin and
-		// never a data: URL, so none is inlined into the code, however small. A file of its own also
-		// keeps its bytes out of the chunk that names it.
-		assetsInlineLimit: (file) => (file.endsWith('.mp3') ? false : undefined),
+		// A sound is fetched for Web Audio, and a font for the page's text, which Discord's CSP lets
+		// reach the page's own origin and never a data: URL, so neither is inlined into the code or
+		// the stylesheet, however small. A file of its own also keeps its bytes out of the chunk that
+		// names it, and a font's subset is fetched only for a character in its range.
+		assetsInlineLimit: (file) => (/\.(mp3|woff2)$/.test(file) ? false : undefined),
 	},
 }));

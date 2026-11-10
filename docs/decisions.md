@@ -183,7 +183,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **Identical:** the category icons rather than emoji; the players in the room's order in every phase; questions only where the production client asks one (ending the game), so skipping a turn and opening the vote go at a press; "Custom" once the options differ from the last pace this device set, kept on the device, with no change to the contract; the phases coming in, the game's line as it starts (as the room says it started) and the first-time tips (each once on the device); the background, the header, the card, the lists, the discussion, the vote, the verdict's suspense, the round's result, the podium; and the lobby's look and controls, with only the advanced options the production client offers.
   - **Kept from the new client:** the controls wait, dimmed, while the room opens again, under the production client's banner; and a clue's draft too long says so before it's sent.
   - **The server's numbers:** none of its internal limits shows, as a clue's letters; a game rule shows only as the contract says it (`IMPOSTOR_CLUE_WORDS`) or the views do; the verdict's moment counts from when the screen saw the result come, never from a copied length of the phase; and what only a server's number could say, as the automatic rounds' count, is left out.
-  - **The look:** Roboto where the device has it, the system's font elsewhere, nothing downloaded. The games and game-kit's pieces take the production client's buttons and colors; the app's own screens stay as they are.
+  - **The look:** Roboto where the device has it, the system's font elsewhere, nothing downloaded. (The type, replaced on 2026-11-10: the app ships its own Roboto, "Every screen draws in the app's own Roboto, as heavy as the production client's".) The games and game-kit's pieces take the production client's buttons and colors; the app's own screens stay as they are.
   - **The strip and the 2D:** the screen keeps the production client's 2D, as how many point at each player; the strip's pointing adds who.
 - **Why:** each game's port follows "The games play as they do in the production client", and `AGENTS.md` rule 2 keeps the server's numbers out of the app.
 
@@ -519,6 +519,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Next round," as the production client's:** in a match, the next round is the match's, of another game.
   - **"Continue":** a word no game here uses, which says less than "Results".
   - **The standings named:** after the match's last round, the press leads to its podium.
+
+## 2026-11-10 · Every screen draws in the app's own Roboto, as heavy as the production client's
+
+- **Decision:** the app ships Roboto, and every screen, the app's own and every game's, draws its text in it, on every platform, never in a Roboto of the device's.
+  - **Two faces:** Regular for every weight up to 500, and Bold from 600 up. The production client ships Roboto's regular face alone, draws 500 as it is, and thickens it alike for 600 to 900, about as heavy as Roboto Bold (`architecture.md` § 7.22).
+  - **What it ships:** Roboto 3.015, Google Fonts' Latin and Latin Extended subsets as woff2, in the app's own files with their license, the SIL Open Font License (`apps/client/src/fonts/`). Latin holds every letter and sign of English and Spanish; a browser fetches Latin Extended only for a character in it, as one in a player's name.
+  - **Never in the way:** the text shows at once in the system's font and swaps to Roboto as it comes (`font-display: swap`).
+- **Why:** in the founder's playtest, the text looked heavier than the production client's, which reads better. The app named Roboto but shipped none, so a PC drew its system font, Segoe UI on Windows, whose 800 and 900 are its Black, and a phone its own Roboto, or its maker's font, with real heavy faces: both much heavier than the production client's at the weights its games use most.
+- **Rejected alternatives:**
+  - **Roboto's regular face alone, the browser thickening it** for 600 and up, as the production client does: one file fewer, and Chromium thickens it much as the production client's renderer does, but each browser thickens a face its own way, so Safari, on an iPhone, would draw it differently.
+  - **A face for each weight,** Medium for 500 and Black for 900: heavier than the production client's at those weights, and more to fetch.
+  - **The device's own Roboto first** (`local()`): a phone's may be another version, with heavier faces, and a computer has none.
+  - **The `@fontsource/roboto` package:** 532 files and 4.4 MB to install for four that rarely change, and its stylesheets give each weight a face of its own and an older format the app doesn't need.
 
 ## Open
 

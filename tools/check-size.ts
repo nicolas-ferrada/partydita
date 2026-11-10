@@ -28,7 +28,7 @@ const report = judge(
 	[
 		{
 			subject: 'The entry',
-			heading: 'Entry, loaded before the app is interactive',
+			heading: 'Entry, loaded before the app is interactive, and its fonts',
 			paths: entry,
 			budget: ENTRY_BUDGET,
 		},
