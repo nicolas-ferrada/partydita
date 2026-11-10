@@ -1,5 +1,6 @@
 // The Discord platform, created for a page that Discord opened as an Activity.
 import {
+	browserClipboard,
 	identityStorage,
 	preferenceStorage,
 	UNAVAILABLE,
@@ -148,6 +149,9 @@ export function createDiscordPlatform({
 				started.then((discord) => discord.openExternalLink(url)).catch(() => {});
 			},
 		},
+		// The SDK has no command to copy: the browser's own clipboard, inside the Activity's frame,
+		// where Discord allows the frame to write to it. Where it doesn't, a copy fails.
+		clipboard: browserClipboard(() => window.navigator.clipboard),
 		storage: preferenceStorage(() => window.localStorage),
 		lifecycle: { available: true, ready: () => ready },
 		// Discord sends its ready signal once per Activity, so a reloaded page would never get it.
