@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Everyone's points, from the score chip, at any moment of a game, as the production client's
-	// sheet lists them: most first, each with their place, avatar, name and total, as the server
-	// counted them.
+	// sheet lists them: most first, each with their place, avatar, the audience's seat's crowd
+	// included, name and total, as the server counted them.
 	import Face from './Face.svelte';
 	import { pointsOf, type PointsFormat, type SheetRow } from './points';
 	import Sheet from './Sheet.svelte';
@@ -31,7 +31,7 @@
 		{#each rows as row, i (row.id)}
 			<li>
 				<span class="place">{i + 1}</span>
-				<Face seat={row.seat} size={26} />
+				<Face seat={row.seat} id={row.id} size={26} />
 				<span class="name">{row.name}</span>
 				<span class="total">{points(row.total)}</span>
 			</li>

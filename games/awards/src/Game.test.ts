@@ -191,3 +191,23 @@ describe('Game', () => {
 		expect(buttonsOf(header)).toEqual([`${kit('kit.endGame')} (off)`]);
 	});
 });
+
+describe('the audience’s top', () => {
+	const TOP = [{ id: 'p-zoe', name: 'Zoe', points: 120 }];
+	/** The game's end, with the room's audience whose top is `top`. */
+	const withTop = (top: typeof TOP): GameSnapshot => ({
+		...snapshotOf('table'),
+		crowd: { count: 2, top, last: null },
+	});
+
+	it('shows under the game’s end where it has anyone, after the ranking', () => {
+		const html = draw(withTop(TOP));
+		expect(html).toMatch(/<div class="audience[^"]*">[\s\S]*?>Zoe<[\s\S]*?>120</);
+		expect(html.indexOf('class="rows')).toBeLessThan(html.indexOf('class="audience'));
+	});
+
+	it('shows nothing where it has nobody, or where the screen knows nothing of the audience', () => {
+		expect(draw(withTop([]))).not.toContain('class="audience');
+		expect(draw(snapshotOf('table'))).not.toContain('class="audience');
+	});
+});
