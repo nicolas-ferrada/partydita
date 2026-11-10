@@ -15,7 +15,6 @@ describe('writeClientMessage', () => {
 			{ t: 'join' },
 			actMessage(leaveRoom(), 'k3j9x0aa'),
 			{ t: 'walk', ...(buildWalk({ pos: [1.234, 2], to: [3, 4] }) as Walk) },
-			{ t: 'on_air', on: true },
 		];
 		expect(messages.map((message) => JSON.parse(writeClientMessage(message)))).toEqual([
 			{ t: 'ping', cid: 'p1234567' },
@@ -23,7 +22,6 @@ describe('writeClientMessage', () => {
 			{ t: 'join' },
 			{ t: 'act', cid: 'k3j9x0aa', type: 'room.leave' },
 			{ t: 'walk', pos: [1.23, 2], to: [3, 4] },
-			{ t: 'on_air', on: true },
 		]);
 	});
 });
