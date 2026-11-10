@@ -182,6 +182,23 @@ export function impostorCastVote(round: number, target: string): Action<Impostor
 	return { type: 'game.cast_vote', payload: { round, target }, errors: IMPOSTOR_VOTE_ERROR_CODES };
 }
 
+/**
+ * The key the room keeps the audience's vote on a ballot under (`AudienceVote`), the vote its seat
+ * casts with `impostorCastVote`: `v<round>`, and a runoff's `v<round>r`. Its count is by the place
+ * of whom it named among those the ballot offered: a runoff's candidates, else the seated players.
+ */
+export function impostorBallotKey(round: number, runoff: boolean): string {
+	return `v${round}${runoff ? 'r' : ''}`;
+}
+
+/**
+ * The key the room keeps the audience's guess of the word under (`AudienceVote`), the guess its
+ * seat makes with `impostorGuessWord`: `g<round>`. Its count is by the option's index.
+ */
+export function impostorGuessKey(round: number): string {
+	return `g${round}`;
+}
+
 /** The caught impostor's pick, in `impostor_guess`: an index into the guess's options. */
 export function impostorGuessWord(round: number, option: number): Action<ImpostorGuessErrorCode> {
 	return {

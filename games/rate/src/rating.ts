@@ -4,7 +4,9 @@
 // which has none of their view, "Hidden on stream" over all of it. Their own view of the but comes
 // right after the view that put it on screen, so until it does, neither the panel nor the numbers
 // show: the last but's could tell them wrong. The guess shows at once as it's tapped, then
-// as the room holds it (game-kit's shown choice).
+// as the room holds it (game-kit's shown choice). Someone in the audience, whose seat never wrote a
+// but and has no number, gets the numbers once the view seats it, and their tap stays theirs, since
+// no private view says it.
 import { shownChoice, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 import { RATE_GUESS, type RateView } from '@partydita/protocol';
 import type { AskKind } from './asks';
@@ -25,11 +27,12 @@ export const GUESSES: readonly number[] = Array.from(
 export type RatingPart = 'guess' | 'own' | 'watching' | 'hidden' | 'waiting';
 
 export function ratingPartOf(
-	screen: Pick<Screen, 'watching' | 'onStream' | 'number' | 'rating'>,
+	screen: Pick<Screen, 'watching' | 'onStream' | 'inAudience' | 'number' | 'rating'>,
 ): RatingPart {
 	if (screen.watching) return 'watching';
 	// Whether the but is theirs, their number and their guess are all their own view's.
 	if (screen.onStream) return 'hidden';
+	if (screen.inAudience) return 'guess';
 	if (screen.number === null) return 'watching';
 	if (screen.rating === null) return 'waiting';
 	return screen.rating.own ? 'own' : 'guess';
@@ -50,6 +53,7 @@ export function guessTap(
 /**
  * The guess the numbers show as the player's: their last tap while it's on its way, and the one the
  * room holds once it was refused or got no answer, their view of the but came again, or the but is
+ * another. In the audience, where no view says it, the tap stays until it went nowhere or the but is
  * another.
  */
 export function shownGuess(
@@ -62,6 +66,8 @@ export function shownGuess(
 		readonly said: AskNote<AskKind, Refusal> | undefined;
 		/** Their guess of the but on screen, as the room holds it. */
 		readonly rating: OwnRating | null;
+		/** The player is in the audience. False where left out. */
+		readonly audience?: boolean;
 	},
 ): number | null {
 	return shownChoice(tap, {
@@ -69,5 +75,6 @@ export function shownGuess(
 		heard: now.heard,
 		failed: now.said?.ask === 'guess',
 		server: now.rating?.guess ?? null,
+		audience: now.audience === true,
 	});
 }

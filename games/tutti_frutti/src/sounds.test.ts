@@ -1,7 +1,18 @@
 import { SOUND_FILES, type GameSound, type SoundEffect } from '@partydita/game-kit';
 import { TUTTI_FRUTTI_PHASES, type TuttiFruttiPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, DANI, PRIVATE, snapshotOf, VIEWS, WRITE_ENDS_AT, ZOE } from './fixtures';
+import {
+	ANA,
+	audienceSnapshotOf,
+	BETO,
+	CARO,
+	DANI,
+	PRIVATE,
+	snapshotOf,
+	VIEWS,
+	WRITE_ENDS_AT,
+	ZOE,
+} from './fixtures';
 import { screenOf, type Screen } from './screen';
 import { soundsBetween, TUTTI_FRUTTI_SOUNDS, tuttiFruttiSounds, waitsOnYou } from './sounds';
 
@@ -141,6 +152,14 @@ describe('waitsOnYou', () => {
 
 	it('waits on nothing without a phase this app can read', () => {
 		expect(waitsOnYou(screenOf(snapshotOf('a_newer_phase')), true)).toBe(false);
+	});
+
+	it('waits on someone in the audience only for their sheet, never for a "Ready"', () => {
+		const audience = (phase: TuttiFruttiPhase): Screen => screenOf(audienceSnapshotOf(phase));
+		expect(waitsOnYou(audience('writing'), true)).toBe(true);
+		expect(waitsOnYou(audience('writing'), false)).toBe(false);
+		for (const phase of ['category_write', 'review', 'round_result'] as const)
+			expect(waitsOnYou(audience(phase), true), phase).toBe(false);
 	});
 });
 

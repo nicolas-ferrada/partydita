@@ -2,7 +2,8 @@
 // view, what the player's private view holds for the phase and the round on screen, and who's who.
 // The private view isn't sent again after each save, and one of an earlier phase may linger a
 // moment: it's read only in its own phase, and only for the round the public view is in. A stream
-// page reads none.
+// page reads none. Someone in the room's audience plays as its seat in the rounds the view says it
+// plays, never among the players, and has no private view.
 import {
 	orNull,
 	privateViewOf,
@@ -25,7 +26,10 @@ export interface Screen extends ScreenRoom {
 	 * The next one it can read draws again.
 	 */
 	readonly game: TuttiFruttiGame | null;
-	/** The player has no seat this round: they watch until the next one lets them in. */
+	/**
+	 * The player has no seat this round: they watch until the next one lets them in. In the audience,
+	 * its seat doesn't play this round.
+	 */
 	readonly watching: boolean;
 	/** The category the player wrote, as the server cleaned it, while the players write theirs. */
 	readonly category: string | null;
@@ -36,7 +40,10 @@ export interface Screen extends ScreenRoom {
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readTuttiFruttiGame(snapshot));
 	const own = orNull(() => readTuttiFruttiPrivate(privateViewOf(snapshot)));
-	const watching = watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
+	const watching =
+		snapshot.inAudience === true
+			? snapshot.watching || game?.view.audience !== true
+			: watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
 	// A seated player's own view of the round on screen: one of the round before is left out.
 	const fresh = !watching && own?.role === 'player' && own.round === game?.view.round ? own : null;
 	const phase = game?.phase;

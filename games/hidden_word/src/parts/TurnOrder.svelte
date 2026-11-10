@@ -43,6 +43,7 @@
 	<span class={{ ring: true, current }}>
 		<Face
 			seat={play.seatOf(id)}
+			{id}
 			size={current ? (layout.small ? 30 : 34) : layout.small ? 24 : 26}
 		/>
 	</span>

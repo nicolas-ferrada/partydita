@@ -1,6 +1,6 @@
-import { RATE_PHASES } from '@partydita/protocol';
+import { AUDIENCE_SEAT, RATE_PHASES } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, NUMBER, PRIVATE, snapshotOf, VIEWS, ZOE } from './fixtures';
+import { ANA, audienceOf, BETO, NUMBER, PRIVATE, snapshotOf, VIEWS, ZOE } from './fixtures';
 import { screenOf } from './screen';
 
 describe('screenOf', () => {
@@ -72,5 +72,31 @@ describe('screenOf', () => {
 		const off = screenOf(snapshotOf('rating', { own: { round: 1, role: 'player' } }));
 		expect(off).toMatchObject({ number: null, writing: null, rating: null });
 		expect(off.game?.phase).toBe('rating');
+	});
+});
+
+describe('screenOf, for someone in the audience', () => {
+	it('plays the audience’s seat where the view seats it, and watches until it does', () => {
+		for (const phase of RATE_PHASES) {
+			expect(screenOf(audienceOf(phase)), phase).toMatchObject({
+				you: AUDIENCE_SEAT,
+				inAudience: true,
+				watching: false,
+			});
+			const unseated = screenOf(audienceOf(phase, { view: VIEWS[phase] }));
+			expect(unseated.watching, phase).toBe(true);
+		}
+	});
+
+	it('reads no number, but or guess from a private view, as Rate has none for the seat', () => {
+		const owns = {
+			writing: PRIVATE.writing(),
+			rating: PRIVATE.rating(),
+			reveal: PRIVATE.reveal(),
+		} as const;
+		for (const [phase, own] of Object.entries(owns)) {
+			const screen = screenOf(audienceOf(phase as keyof typeof owns, { own }));
+			expect(screen, phase).toMatchObject({ number: null, writing: null, rating: null });
+		}
 	});
 });

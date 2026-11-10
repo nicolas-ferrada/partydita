@@ -95,6 +95,12 @@ export const en = {
 	'result.yours': 'Your round',
 	'result.blocked': '•••',
 	'result.none': '—',
+	// Someone in the audience, whose seat fills a sheet each round it plays: what plays of it, and
+	// what the audience doesn't do.
+	'audience.help': 'You’re in the audience: in each category, what most of it wrote is played.',
+	'audience.noCategory': 'Waiting: the audience writes no category.',
+	'audience.noObjection': 'Waiting: the audience doesn’t object, only the players do.',
+	'audience.round': 'The audience’s round',
 	// The game's end: who won, how a tie broke, and who wrote each category, now told.
 	'over.wins': '{names} wins!',
 	'over.win': '{names} win!',

@@ -4,8 +4,8 @@
 	// burst, smaller on a short place, as the turn draws it there. Then everyone at the table ranked
 	// by their points, sliding from where they stood before the word to where they stand now while
 	// the points count up, with what the word gave each, once the word's moment gives the screen back.
-	// Everyone who plays says they're ready for the next word; the server moves on once all those here
-	// are, or when the phase ends.
+	// Everyone who plays says they're ready for the next word, never the audience, which the room
+	// doesn't wait for; the server moves on once all those here are, or when the phase ends.
 	import {
 		GameButton,
 		Pop,
@@ -77,6 +77,7 @@
 					<!-- One who's away shows by their faint face alone, as in the production client's list. -->
 					<ScoreRow
 						seat={play.seatOf(id)}
+						{id}
 						name={play.labelOf(id, { away: false })}
 						gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
 						points={play.t('points', { count: points })}
@@ -85,7 +86,7 @@
 			</RankedList>
 		</div>
 	{/if}
-	{#if !screen.watching}
+	{#if !screen.watching && !screen.inAudience}
 		<div class="ready">
 			<GameButton
 				disabled={ready || !screen.live || sending}

@@ -11,7 +11,8 @@
 	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
 	// turn it is and reacts as the word goes, and as a word's result comes, its moment moves in on
 	// whoever got it, or whose mistake popped the balloon, which the ranking waits for. Its sounds
-	// play as the room's news comes.
+	// play as the room's news comes. Someone in the room's audience plays its seat's turns as their
+	// own, each letter they press a vote, which shows as theirs until the turn moves on.
 	import {
 		ActionNote,
 		createAsks,
@@ -31,7 +32,9 @@
 		ScoreSheet,
 		sheetOf,
 		Shake,
+		shownChoice,
 		standingsIn,
+		type ChoiceTap,
 		type GameContext,
 	} from '@partydita/game-kit';
 	import { endGame } from '@partydita/protocol';
@@ -39,6 +42,7 @@
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
 	import type { AskKind } from './asks';
+	import { audienceLetterKey } from './audienceLetter';
 	import { tilesOf } from './board';
 	import { cueStrip } from './cues';
 	import { nextAsk, NOT_ASKING } from './heightAsk';
@@ -138,13 +142,41 @@
 		layer = null;
 	};
 
-	/** It's the player's own turn, and they play this word. */
+	/** It's the player's own turn, and they play this word: in the audience, its seat's. */
 	const yours = $derived(
 		game?.phase === 'turn' && game.view.turnOf === screen.you && !screen.watching,
 	);
 
-	// The word the player risks on their turn.
-	const risking = createRisking(() => (yours && game?.phase === 'turn' ? game.view : null));
+	// The word the player risks on their turn: never the audience, which only asks for letters.
+	const risking = createRisking(() =>
+		yours && !screen.inAudience && game?.phase === 'turn' ? game.view : null,
+	);
+
+	// In the audience, the letter the player voted for on the seat's turn: shown as they press it,
+	// and kept once the room took it, which says nothing more of it, until the turn moves on. Raw,
+	// so that it's only ever replaced whole.
+	let tapped = $state.raw<ChoiceTap<string> | null>(null);
+	const voted = $derived(
+		game?.phase === 'turn' && screen.inAudience
+			? shownChoice(tapped, {
+					question: game.view.turn,
+					heard: null,
+					failed: asked.current.note?.ask === 'letter',
+					server: null,
+					audience: true,
+				})
+			: null,
+	);
+	/** A letter the player asked for, as it goes: in the audience, their vote. */
+	const pressed = (letter: string): void => {
+		if (game?.phase === 'turn' && screen.inAudience)
+			tapped = { choice: letter, question: game.view.turn, heard: null };
+	};
+
+	// The key of the audience's vote under the letter its seat just asked for, for everyone.
+	const voteKey = $derived(
+		game?.phase === 'turn' ? audienceLetterKey(screen.crowd?.last ?? null, game.view) : null,
+	);
 
 	// The game's own place, as the page lays it out, which the turn's layout follows.
 	let width = $state<number>();
@@ -185,7 +217,7 @@
 	{#if game?.phase === 'turn'}
 		{@const id = game.view.turnOf}
 		<span class="whose">
-			<Face seat={play.seatOf(id)} size={26} />
+			<Face seat={play.seatOf(id)} {id} size={26} />
 			{#if yours}
 				<Pop trigger={game.view.turn} to={1.2} inline>
 					<span class="chip">{t('phase.yourTurn')}</span>
@@ -204,9 +236,11 @@
 			{play}
 			{risking}
 			mine={yours}
+			audience={screen.inAudience}
 			live={screen.live}
 			sending={waiting('letter') || waiting('guess')}
 			short={layout.short}
+			onletter={pressed}
 		/>
 	{/if}
 {/snippet}
@@ -300,6 +334,9 @@
 				{play}
 				watching={screen.watching}
 				mine={yours}
+				audience={screen.inAudience}
+				{voted}
+				{voteKey}
 				{risking}
 				short={layout.short}
 			/>
