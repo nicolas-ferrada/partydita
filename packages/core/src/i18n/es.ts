@@ -478,6 +478,19 @@ export const es: Messages = {
 	'achievements.steady.name': 'Constante',
 	'achievements.steady.hint': 'Haz 30 Trivias del día',
 
+	'afterGame.xp': '+{xp} XP',
+	'afterGame.levelUp': '¡Subiste a nivel {level}!',
+	'afterGame.daily': '×2 por la Trivia del día: +{xp} XP',
+	'afterGame.newRank': '¡Nuevo rango: {rank}! Tu foto estrena marco.',
+	'afterGame.founder': '¡Ahora eres Fundador!',
+	'afterGame.guest':
+		'Como invitado, esto queda solo en este dispositivo. Guárdalo entrando con tu cuenta desde tu perfil.',
+	'afterGame.achievement': 'Logro: {name}',
+	'afterGame.otherLevelUp': '{name} subió a nivel {level}',
+	'afterGame.othersLevelUp': '{names} subieron de nivel',
+	'afterGame.and': 'y',
+	'afterGame.close': 'Cerrar',
+
 	'language.label': 'Idioma',
 	'language.name': 'Español',
 

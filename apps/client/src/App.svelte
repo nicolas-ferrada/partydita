@@ -35,7 +35,9 @@
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
 	// plaza, fades the screen out of its way and back, or shows as a card. While the server is in
 	// maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the characters'
-	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere.
+	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere. After a
+	// game, a card at the top says for a few seconds what it gave the player and who else went up a
+	// level, over everything but the menus, the dialogs and the maintenance screen.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -75,6 +77,8 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
+	import type { AfterGame } from './profile/afterGame';
+	import AfterGameLayer from './profile/AfterGameLayer.svelte';
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	import Readout from './Readout.svelte';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
@@ -124,6 +128,7 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		afterGame,
 		games,
 		launchLobby,
 		host,
@@ -189,6 +194,8 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** What a game gave the player and who else went up a level, for its card. */
+		afterGame: AfterGame;
 		/** The games this app has: their names, and the plaza's tables they're launched from. */
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
@@ -816,6 +823,15 @@
 {/if}
 
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
+
+<!-- After "Sit at", so that it goes over it, and before the menus and dialogs, which go over it. A
+     guest keeps what they play by signing in where the platform can sign them in here. -->
+<AfterGameLayer
+	{i18n}
+	{afterGame}
+	guest={player?.kind === 'guest' && signInWith !== undefined}
+	{covered}
+/>
 
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}

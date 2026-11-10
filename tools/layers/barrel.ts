@@ -1,6 +1,6 @@
 // game-kit's barrel exports its Svelte components, and a value imported from it brings them, with
 // their styles, into the client's entry. The client imports only types from it, and a value from a
-// subpath with no component in it, as `@partydita/game-kit/standings`.
+// subpath, which brings only what it names, as `@partydita/game-kit/standings`.
 import ts from 'typescript';
 
 const CLIENT = 'apps/client/';
