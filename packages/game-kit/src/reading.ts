@@ -1,9 +1,10 @@
 // What every game's screen reads from the room's snapshot besides its own views: a view read with
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
-// they host, play or watch, whether the room is live, its step, the phase's deadline, who's who, and
-// whether the screen is a stream page, where the player never hosts.
+// they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
+// whether the screen is a stream page, where the player never hosts, whether the player is in the
+// audience, playing as its seat, and the room's audience as everyone sees it.
 import { ProtocolError } from '@partydita/protocol';
-import type { GameSeat, GameSnapshot } from './context';
+import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
 /** Reads what's off the API's shape as nothing to draw; any other failure is a mistake here. */
 export function orNull<T>(read: () => T): T | null {
@@ -17,7 +18,7 @@ export function orNull<T>(read: () => T): T | null {
 
 /** What a game's screen reads of the room, the same for every game. A snapshot, replaced whole. */
 export interface ScreenRoom {
-	/** The player's own id. */
+	/** The player's own id: the audience's seat's, where they're in the audience. */
 	readonly you: string;
 	/**
 	 * The player hosts the room, so the host's controls are theirs: never on a stream page, where
@@ -29,6 +30,16 @@ export interface ScreenRoom {
 	 * player's private view, and tells its frame, which leaves out what a stream has no use for.
 	 */
 	readonly onStream: boolean;
+	/**
+	 * The player is in the room's audience, playing as its seat: their moves are votes, which the room
+	 * keeps with no view of them, and their private view, where the game has one, is the seat's.
+	 */
+	readonly inAudience: boolean;
+	/**
+	 * The room's audience as everyone sees it, or null where the screen knows nothing of it: the game
+	 * hands it to its frame, under which game-kit's pieces show it.
+	 */
+	readonly crowd: GameCrowd | null;
 	/** The room is live. While it opens again, nothing goes out. */
 	readonly live: boolean;
 	/** The room's step, which every action on this phase carries. */
@@ -45,6 +56,8 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 		you: snapshot.you,
 		hosting: !onStream && snapshot.host === snapshot.you,
 		onStream,
+		inAudience: snapshot.inAudience === true,
+		crowd: snapshot.crowd ?? null,
 		live: snapshot.live,
 		step: snapshot.step,
 		deadline: snapshot.deadline,
@@ -54,8 +67,8 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 
 /**
  * Whether the player has no seat in what the view plays, so that they watch until it lets them in:
- * the room says they watch, or the view's `players` leave them out. Without a view to read, the room
- * alone says.
+ * the room says they watch, or the view's `players` leave them out, as they leave out the audience's
+ * seat until it sits. Without a view to read, the room alone says.
  */
 export function watchingOf(
 	snapshot: GameSnapshot,

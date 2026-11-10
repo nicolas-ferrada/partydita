@@ -61,6 +61,13 @@ describe('namesOf', () => {
 		expect(names.labelOf(AUDIENCE_SEAT)).toBe('scoreboard.audience');
 	});
 
+	it('names the audience’s seat as the player’s, “(you)”, where they’re in the audience', () => {
+		const names = namesOf(kit, () => ({ ...screenOf(seated), you: AUDIENCE_SEAT }));
+		expect(names.nameOf(AUDIENCE_SEAT)).toBe('scoreboard.audience');
+		expect(names.labelOf(AUDIENCE_SEAT)).toBe('kit.you scoreboard.audience');
+		expect(names.labelOf('p-beto')).toBe('Beto');
+	});
+
 	it('names one who left as such', () => {
 		const names = namesOf(kit, () => screenOf(seated));
 		expect(names.nameOf('p-gone')).toBe('scoreboard.gone');
@@ -100,6 +107,17 @@ describe('sheetOf', () => {
 			{ id: 'p-beto', seat: seats[1], name: 'kit.you Beto', total: 12 },
 			{ id: AUDIENCE_SEAT, seat: undefined, name: 'The audience', total: 7 },
 			{ id: 'p-ana', seat: seats[0], name: 'Ana', total: 0 },
+		]);
+	});
+
+	it('names the audience’s seat “(you)” on the sheet of someone in the audience', () => {
+		const standings = [
+			{ id: AUDIENCE_SEAT, total: 7, place: 1, tied: false },
+			{ id: 'p-beto', total: 3, place: 2, tied: false },
+		];
+		expect(sheetOf(standings, { ...who, you: AUDIENCE_SEAT })).toEqual([
+			{ id: AUDIENCE_SEAT, seat: undefined, name: 'kit.you The audience', total: 7 },
+			{ id: 'p-beto', seat: seats[1], name: 'Beto', total: 3 },
 		]);
 	});
 
