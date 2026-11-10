@@ -1,7 +1,7 @@
 <script lang="ts">
 	// What the secret card holds in streamer mode, as the player's own card says it, small enough for
-	// the card: their word, big in yellow, or the masks, that they're the impostor, and the category
-	// only the impostor needs. Each size is a share of the card's width.
+	// the card: their word, big in yellow, or the masks and that they're the impostor. The category
+	// stays in the header, where everyone reads it. Each size is a share of the card's width.
 	import { Icon } from '@partydita/game-kit';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
@@ -15,10 +15,9 @@
 	<span class="word">{card.word}</span>
 {:else}
 	<span class="impostor">
-		<Icon icon={ICONS.masks} size={18} />
+		<Icon icon={ICONS.masks} size={22} />
 		<span>{play.t('card.impostor')}</span>
 	</span>
-	<span class="muted">{play.t('card.category', { name: card.category.name })}</span>
 {/if}
 
 <style>
@@ -36,8 +35,8 @@
 	.impostor {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
-		font-size: max(12px, calc(var(--card) * 0.075));
+		gap: 6px;
+		font-size: calc(var(--card) * 0.09);
 		font-weight: 900;
 	}
 </style>
