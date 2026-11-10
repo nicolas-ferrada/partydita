@@ -69,16 +69,6 @@ export interface Invite {
 	toRoom(room: RoomInvite): Promise<InviteOutcome>;
 }
 
-/** Copying text to the clipboard, for the player to paste elsewhere. */
-export interface Clipboard {
-	/**
-	 * Copies `text`, and settles with whether it could. It never rejects: a refusal settles as
-	 * false. A browser copies only right after the player presses something, so it's called straight
-	 * from the press, with nothing awaited before it.
-	 */
-	copy(text: string): Promise<boolean>;
-}
-
 /** How the player leaves this version of the app for a newer one that's out. */
 export interface Relaunch {
 	/** What the button that does it says, such as reloading or closing the app. */
@@ -136,11 +126,6 @@ export interface Platform {
 	 * Discord's Activity frame. Unavailable where a link opens in a new tab by itself.
 	 */
 	readonly externalLinks: Capability<ExternalLinks>;
-	/**
-	 * Copying text to the clipboard, such as the OBS link. Where the platform has one, a copy may
-	 * still fail, as in a frame not allowed to write to it.
-	 */
-	readonly clipboard: Capability<Clipboard>;
 	readonly storage: Capability<PreferenceStorage>;
 	readonly lifecycle: Capability<Lifecycle>;
 	/** Leaving this version for a newer one, where the platform has a way. */

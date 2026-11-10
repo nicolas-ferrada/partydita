@@ -1,5 +1,5 @@
 import { translator, type Platform, type ThermalState } from '@partydita/core';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDiscordPlatform, type DiscordOptions } from './platform';
 
 const QUERY = new URLSearchParams({
@@ -528,47 +528,5 @@ describe('the Discord platform’s relaunch', () => {
 		const relaunch = relaunchOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
 		expect(() => relaunch.run(translator('en'))).not.toThrow();
 		await settle();
-	});
-});
-
-describe('the Discord platform’s clipboard', () => {
-	const LINK = 'https://partydita.com/?layer-name=Partydita#obs=stream-screen-test-key&lang=es';
-
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
-
-	/** The page's window, as the Activity's frame has it, its clipboard writing with `writeText`. */
-	const frameWith = (writeText: (text: string) => Promise<void>) =>
-		vi.stubGlobal('window', { navigator: { clipboard: { writeText } } });
-
-	it('copies through the browser’s clipboard inside the Activity’s frame, before the SDK is ready', async () => {
-		const writeText = vi.fn(() => Promise.resolve());
-		frameWith(writeText);
-		const sdk = fakeSdk(() => new Promise(() => {}));
-		const { clipboard } = createDiscordPlatform({
-			clientId: '123',
-			query: QUERY,
-			loadSdk: sdk.loadSdk,
-		});
-		if (!clipboard.available) throw new Error('the Discord clipboard should be available');
-		await expect(clipboard.copy(LINK)).resolves.toBe(true);
-		expect(writeText).toHaveBeenCalledWith(LINK);
-	});
-
-	it('says it didn’t copy where Discord doesn’t allow the frame to write to the clipboard', async () => {
-		frameWith(() =>
-			Promise.reject(new DOMException('Write permission denied.', 'NotAllowedError')),
-		);
-		const { clipboard } = createDiscordPlatform({ clientId: undefined, query: QUERY });
-		if (!clipboard.available) throw new Error('the Discord clipboard should be available');
-		await expect(clipboard.copy(LINK)).resolves.toBe(false);
-	});
-
-	it('is unavailable where the frame has no clipboard', () => {
-		vi.stubGlobal('window', { navigator: {} });
-		expect(createDiscordPlatform({ clientId: undefined, query: QUERY }).clipboard).toEqual({
-			available: false,
-		});
 	});
 });
