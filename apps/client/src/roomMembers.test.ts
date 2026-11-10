@@ -53,7 +53,7 @@ describe('the room’s members', () => {
 			player(MAR, 'Mar'),
 		];
 		const members = membersOf(snapshot(view(players, SOL), [SOL, LUNA]));
-		const plain = { watching: false, bot: false };
+		const plain = { watching: false, bot: false, level: 1 };
 		expect(members).toEqual([
 			{ id: SOL, name: 'Sol', avatar: 'p:bee', host: true, away: false, you: false, ...plain },
 			{ id: LUNA, name: 'Luna', avatar: null, host: false, away: false, you: true, ...plain },
@@ -98,6 +98,17 @@ describe('the room’s members', () => {
 		const players = [player(LUNA, 'Luna'), player(BOT, 'Robotina', { platform: 'bot' })];
 		const [, bot] = membersOf(snapshot(view(players, LUNA), [LUNA]));
 		expect(bot).toMatchObject({ bot: true, away: false });
+	});
+
+	it('carry each person’s level as the room tells it, and none for a bot or one it doesn’t know', () => {
+		const players = [
+			player(LUNA, 'Luna', { level: 7 }),
+			player(SOL, 'Sol', { level: null }),
+			// A bot has none, even if a room ever said one.
+			player(BOT, 'Robotina', { platform: 'bot', level: 3 }),
+		];
+		const members = membersOf(snapshot(view(players, LUNA), [LUNA, SOL]));
+		expect(members.map((member) => member.level)).toEqual([7, null, null]);
 	});
 
 	it('have no host in an empty room’s view', () => {
@@ -146,6 +157,7 @@ describe('a member’s tags', () => {
 			watching: false,
 			you: false,
 			bot: false,
+			level: 1,
 		};
 		expect(tagsOf(base)).toEqual([]);
 		expect(tagsOf({ ...base, you: true, host: true })).toEqual(['member.you', 'member.host']);
