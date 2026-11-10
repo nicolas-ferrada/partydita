@@ -16,6 +16,7 @@ import { createWatchConnection, type WatchConnection } from './connection';
 import { TIMED_OUT, withinStep } from './opening';
 import type { RoomSnapshot } from './snapshot';
 import type { OpenSocket } from './socket';
+import type { RoomExit } from './state';
 
 export interface StreamStayOptions {
 	/** The key of the stream screen's link (`readObsLink`). */
@@ -59,6 +60,12 @@ export interface StreamStay {
 	 * same twice in a row goes once.
 	 */
 	onAir(on: boolean): void;
+	/**
+	 * For the page showing again, which may have slept through the room: checks the room's socket
+	 * as a member's stay does in the foreground, and asks for a fresh `welcome`. A socket that
+	 * doesn't answer in time is lost, and the stay asks where to go. With no socket, it does nothing.
+	 */
+	checkNow(): void;
 	/** Stops for good: lets go of the room's socket, and asks nothing again. */
 	stop(): void;
 }
@@ -76,7 +83,8 @@ interface Watching {
  * `OBS_ASK_WAITING_MS`. In a room, it asks after `OBS_ASK_SHOWING_MS` whether to stay. An answer
  * with a watch ticket opens that room's socket, which only watches. Once that socket is lost, as a
  * close or a heartbeat with no answer, it asks where to go again after the room's backoff
- * (`RECONNECT_BACKOFF`), showing the room as it last was meanwhile. A failed ask changes nothing it
+ * (`RECONNECT_BACKOFF`), or after `OBS_ASK_SHOWING_MS` where another screen of its owner took its
+ * place (`replaced`), showing the room as it last was meanwhile. A failed ask changes nothing it
  * shows, and the next one waits as long as the last answer said. Only `bad_link` ends it.
  */
 export function createStreamStay({
@@ -144,13 +152,18 @@ export function createStreamStay({
 		}
 	};
 
-	/** The room's socket is gone: it asks where to go once the backoff has passed. */
-	const lost = (welcomed: boolean): void => {
+	/**
+	 * The room's socket is gone: it asks where to go once the backoff has passed, or, where another
+	 * screen of its owner took its place, after the showing pace, so that two screens past the
+	 * room's limit don't push each other out as fast as they can ask.
+	 */
+	const lost = (welcomed: boolean, exit: RoomExit): void => {
 		letGo();
 		if (!welcomed) losses += 1;
 		// An answer on its way was asked for the socket that's gone.
 		asks += 1;
-		askAfter(reconnectDelay(losses, random));
+		const replaced = exit.why === 'closed' && exit.reason === 'replaced';
+		askAfter(replaced ? OBS_ASK_SHOWING_MS : reconnectDelay(losses, random));
 	};
 
 	/** Opens the room's socket with the ticket, and keeps its room while it lasts. */
@@ -177,7 +190,7 @@ export function createStreamStay({
 					shown = connection;
 					show({ phase: 'in', room: connectionState.room });
 				} else if (connectionState.phase === 'out') {
-					lost(welcomed);
+					lost(welcomed, connectionState.exit);
 				}
 			}),
 		);
@@ -254,6 +267,9 @@ export function createStreamStay({
 			if (on === onAir) return;
 			onAir = on;
 			if (watching !== undefined) tellOnAir(watching.connection);
+		},
+		checkNow() {
+			watching?.connection.checkNow();
 		},
 		stop() {
 			over = true;

@@ -390,6 +390,25 @@ describe('createStreamStay', () => {
 			}
 		});
 
+		// Its owner's third screen in the room closes the oldest: two would push each other out over
+		// and over if each came back at once.
+		it('waits the showing pace after another screen of its owner took its place (4009 replaced)', async () => {
+			const { server, sockets, stay, enter, advance } = await setUp();
+			enter();
+			const shown = stay.state;
+			sockets.last().close(4009, 'replaced');
+			await advance(OBS_ASK_SHOWING_MS - 1);
+			expect(server.asks).toHaveLength(1);
+			expect(stay.state).toBe(shown);
+			await advance(1);
+			expect(server.bodies()[1]).toEqual({ key: KEY });
+			expect(sockets.opened).toHaveLength(2);
+			enter();
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(server.asks).toHaveLength(3);
+		});
+
 		it('goes back to asking when its socket goes dead', async () => {
 			const { server, sockets, stay, enter, advance } = await setUp();
 			enter();
@@ -601,6 +620,36 @@ describe('createStreamStay', () => {
 			expect(sockets.opened).toHaveLength(2);
 			enter();
 			expect(sent(sockets.last())).toEqual([{ t: 'on_air', on: true }]);
+		});
+
+		// OBS hides a source that's not in view as a browser hides a tab, and its timers slow down.
+		it('checks its socket at once when asked, as the page shows again: a dead one goes back to asking', async () => {
+			const { server, sockets, stay, enter, advance } = await setUp();
+			stay.onAir(true);
+			enter();
+			stay.checkNow();
+			expect(sockets.last().frames).toContain('{"t":"hb"}');
+			expect(sent(sockets.last()).at(-1)).toEqual({ t: 'hello' });
+			// The fresh welcome hears OBS's word again.
+			sockets.last().receive(welcome(6));
+			expect(sent(sockets.last()).at(-1)).toEqual({ t: 'on_air', on: true });
+			sockets.last().deaf = true;
+			stay.checkNow();
+			await advance(HEARTBEAT_ANSWER_MS);
+			expect(sockets.opened[0]?.closedWith).toBeNull();
+			await advance(firstMs);
+			expect(server.bodies().at(-1)).toEqual({ key: KEY });
+			expect(sockets.opened).toHaveLength(2);
+		});
+
+		it('checks nothing, and asks nothing, when asked with no socket', async () => {
+			const server = fakeServer();
+			server.where = null;
+			const { stay, sockets, advance } = await setUp({ server });
+			stay.checkNow();
+			await advance(0);
+			expect(server.asks).toHaveLength(1);
+			expect(sockets.opened).toHaveLength(0);
 		});
 
 		it('says nothing of OBS until it’s told', async () => {
