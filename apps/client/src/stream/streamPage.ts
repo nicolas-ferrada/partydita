@@ -1,0 +1,87 @@
+// The stream page, a chunk of its own that an OBS link loads in place of the app: the stream screen's
+// stay in the room its owner is in, with no session, told by the platform whether OBS is on air and
+// checking its socket as the page shows again; the avatars' rank rings and flat portraits; a newer
+// build reloaded into between games; and the page drawn in the link's language. No sign-in, no
+// consent, no plaza, no sound and no controls.
+import {
+	createApiClient,
+	DEFAULT_LOCALE,
+	matchLocale,
+	translator,
+	type Platform,
+} from '@partydita/core';
+import { createStreamStay } from '@partydita/core/streamStay';
+import { obsLink, type ObsLinkParts } from '@partydita/protocol';
+import { provideLevels, providePortraits } from '@partydita/ui';
+import { mount } from 'svelte';
+import { flatPortrait } from '../flatPortrait';
+import { levelsOf } from '../levels';
+import { afterPaintIdle } from '../paint';
+import { createPortraits } from '../portraits';
+import { pageSockets } from '../roomSocket';
+import { fetchVersionFile } from '../version/file';
+import { createVersionWatch } from '../version/watch';
+import { reloadIntoNewer } from './newerBuild';
+import StreamPage from './StreamPage.svelte';
+
+/**
+ * For as long as the page lives, from what the OBS link carried, its key kept in memory only, and
+ * the platform, which says whether OBS is on air.
+ */
+export function startStreamPage(link: ObsLinkParts, platform: Pick<Platform, 'onAir'>): void {
+	// OBS's browser has no language of its own: the link names the streamer's.
+	const locale = (link.lang === undefined ? undefined : matchLocale(link.lang)) ?? DEFAULT_LOCALE;
+	document.documentElement.lang = locale;
+
+	const stay = createStreamStay({
+		key: link.key,
+		api: createApiClient((path, request) => window.fetch(path, request)),
+		openSocket: pageSockets(window),
+		timers: window,
+		now: () => performance.now(),
+		random: () => Math.random(),
+	});
+	// Where OBS can't say, the room hears nothing, and the owner is live only by their own mode.
+	const { onAir } = platform;
+	if (onAir.available) onAir.subscribe((on) => stay.onAir(on));
+	// OBS hides a source out of view as a browser hides a tab, slowing its timers.
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') stay.checkNow();
+	});
+
+	reloadIntoNewer({
+		version: createVersionWatch({
+			build: __BUILD_NUMBER__,
+			fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
+			document,
+			timers: window,
+			now: () => performance.now(),
+		}),
+		stay,
+		// The address lost the link as the page started: it goes back in, rebuilt from the key, for
+		// the reload to open the stream page again, which takes it out at once. A reload with
+		// nothing but a new hash would only change the hash.
+		reload() {
+			window.history.replaceState(null, '', obsLink(window.location.origin, link.key, locale));
+			window.location.reload();
+		},
+	});
+
+	// Never in 3D: the stream page has no plaza, and needs no graphics card.
+	const portraits = createPortraits({
+		paint3D: () => Promise.reject(new Error('The stream page draws portraits flat')),
+		drawFlat: (character) => flatPortrait(document, character),
+		address: (picture) => URL.createObjectURL(picture),
+		idle: afterPaintIdle,
+	});
+	portraits.setMode('flat');
+	providePortraits(portraits);
+	provideLevels({
+		subscribe: (run) =>
+			stay.subscribe((state) =>
+				run(levelsOf(state.phase === 'in' ? state.room.view : undefined, undefined)),
+			),
+	});
+
+	mount(StreamPage, { target: document.body, props: { t: translator(locale), stay } });
+}
