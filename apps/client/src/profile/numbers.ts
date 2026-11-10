@@ -14,9 +14,12 @@ export function gameTitle(i18n: Texts, games: GameRegistry, id: string): string 
 
 /** "12 games · 3 won". */
 export function gamesLine(i18n: Pick<I18n, 't'>, played: number, won: number): string {
-	const games =
-		played === 1 ? i18n.t('profile.gamesOne') : i18n.t('profile.games', { count: played });
-	return `${games} · ${wonOf(i18n, won)}`;
+	return `${gamesOf(i18n, played)} · ${wonOf(i18n, won)}`;
+}
+
+/** "12 games". */
+export function gamesOf(i18n: Pick<I18n, 't'>, games: number): string {
+	return games === 1 ? i18n.t('profile.gamesOne') : i18n.t('profile.games', { count: games });
 }
 
 /** "Favorite: Trivia", or nothing where there's no favorite. */

@@ -85,9 +85,8 @@ export const en = {
 	'beforeYouPlay.outdated':
 		'This version of Partydita is out of date. Open it again to get the new one.',
 
-	// The account screen, which the player in the screen's bar opens: who they are, their nickname,
-	// their avatar and the accounts they sign in with. The bar's button names whose account it is.
-	'account.open': 'Your account ({name})',
+	// The account screen, which "Your profile" opens: who they are, their nickname, their avatar and
+	// the accounts they sign in with.
 	'account.title': 'Your account',
 	'account.close': 'Close',
 	'account.loading': 'Loading your account…',
@@ -172,6 +171,34 @@ export const en = {
 	'profile.playedOne': '1 played',
 	'profile.best': 'best {points}',
 	'profile.anotherGame': 'Another game',
+
+	// "Your profile", which the player in the screen's bar opens, as the production client words it:
+	// the bar's button, naming whose profile it is; its title, its close and its loading; the way to
+	// the account screen; how far the player is from being a founder, and the beta's notice, while
+	// the server still makes founders; what playing as a guest means; with no game played, what it
+	// will show; its sections; when a recent game ended, today, yesterday or on its date; and the
+	// player's place in it, or none where they scored nothing.
+	'profile.open': 'Your profile ({name})',
+	'profile.title': 'Your profile',
+	'profile.close': 'Close',
+	'profile.loading': 'Loading your profile…',
+	'profile.edit': 'Edit your account',
+	'profile.founderProgress': 'Founder: level {level} of {goal}',
+	'profile.beta':
+		'Beta · progress resets at launch. Reach level {level} before then, with an account, and you’re a Founder for good',
+	'profile.guestTitle': 'You’re playing as a guest',
+	'profile.guestWhy':
+		'What you play stays only on this device: it’s lost if you clear its data, switch devices or don’t play for {days} days. With an account you have it everywhere, Discord included, and it’s how you become a Founder.',
+	'profile.empty':
+		'Play a game and you’ll see your level, your numbers and your achievements here.',
+	'profile.byGame': 'By game',
+	'profile.playedWith': 'Played with',
+	'profile.recent': 'Recent games',
+	'profile.today': 'today {time}',
+	'profile.yesterday': 'yesterday {time}',
+	'profile.place': '#{place} of {players}',
+	'profile.noPlace': 'no points · {players} players',
+	'profile.noPlaceOne': 'no points · 1 player',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.

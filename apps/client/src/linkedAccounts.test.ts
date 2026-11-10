@@ -7,7 +7,7 @@ import {
 	type WebSignInProvider,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { accountsOffer, LINK_START, SIGN_IN_START } from './linkedAccounts';
+import { accountsOffer, guestSignIns, LINK_START, SIGN_IN_START } from './linkedAccounts';
 import { createWebSignIn } from './webSignIn';
 
 const ID = '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11';
@@ -23,6 +23,13 @@ function me(kind: AccountKind, accounts: LinkedAccount[]): Me {
 const DISCORD: LinkedAccount = { provider: 'discord' };
 const GOOGLE: LinkedAccount = { provider: 'google' };
 const STEAM: LinkedAccount = { provider: 'steam' };
+
+describe('guestSignIns', () => {
+	it('offers each web provider where the page can leave for it, and none elsewhere', () => {
+		expect(guestSignIns(true)).toEqual(['discord', 'google']);
+		expect(guestSignIns(false)).toEqual([]);
+	});
+});
 
 describe('accountsOffer', () => {
 	it('offers a guest a sign-in with each web provider, and nothing where the page can’t leave', () => {

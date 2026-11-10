@@ -19,7 +19,7 @@ import {
 } from '@partydita/protocol';
 
 /** What every call can come to besides its own outcomes. */
-type Failed =
+export type Failed =
 	/** The server is in maintenance: its screen shows, and its "Try again" runs the step again. */
 	| Extract<Failure, { kind: 'maintenance' }>
 	/** The account no longer exists, and the session is forgotten: the screen closes. */

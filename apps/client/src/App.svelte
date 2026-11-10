@@ -16,8 +16,11 @@
 	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
 	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
-	// player opens the account screen, which covers everything under the maintenance screen, as the
-	// graphics menu does, and shows why a sign-in that came back to it failed. A signed-in session
+	// player opens "Your profile", as the player's own row in the room's panel does, which covers
+	// everything under the maintenance screen, as the graphics menu does, its code coming as it first
+	// opens; its "Edit your account" opens the account screen over it, which covers everything under
+	// the maintenance screen the same way, and shows why a sign-in that came back to it failed, and
+	// closing that comes back to the profile. A signed-in session
 	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
@@ -39,7 +42,14 @@
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { INK, P } from '@partydita/plaza/palette';
-	import { Avatar, Button, inertWhile, LanguageSwitch, type I18n } from '@partydita/ui';
+	import {
+		Avatar,
+		Button,
+		FailureNote,
+		inertWhile,
+		LanguageSwitch,
+		type I18n,
+	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
 	import AccountScreen from './AccountScreen.svelte';
@@ -73,6 +83,8 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
+	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
+	import type ProfileScreenType from './profile/ProfileScreen.svelte';
 	import Readout from './Readout.svelte';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -80,6 +92,7 @@
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
+	import ScreenPanel from './ScreenPanel.svelte';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -108,6 +121,7 @@
 		menu,
 		volume,
 		soundMenu,
+		myProfile,
 		account,
 		maintenance,
 		version,
@@ -149,6 +163,8 @@
 		volume: VolumeSetting;
 		/** Whether the sound menu is open. */
 		soundMenu: Menu;
+		/** Whether "Your profile" is open. */
+		myProfile: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
@@ -245,6 +261,7 @@
 	const menuOpen = $derived(menuState.current);
 	const soundMenuState = $derived(fromStore(soundMenu));
 	const soundOpen = $derived(soundMenuState.current);
+	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
@@ -263,8 +280,35 @@
 			? sessionState.current?.user
 			: undefined,
 	);
-	// The account screen, for a player who's in.
+	// "Your profile" and the account screen, for a player who's in.
+	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
+	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
+	// opens, and again as it opens or on "Try again" after it failed to come. Meanwhile its frame
+	// says it's loading, or that it couldn't connect.
+	let ProfileScreen = $state.raw<typeof ProfileScreenType>();
+	let profileCodeFailed = $state(false);
+	let fetchingProfile = false;
+	const fetchProfile = (): void => {
+		if (fetchingProfile || ProfileScreen !== undefined) return;
+		fetchingProfile = true;
+		profileCodeFailed = false;
+		import('./profile/ProfileScreen.svelte').then(
+			(module) => {
+				fetchingProfile = false;
+				ProfileScreen = module.default;
+			},
+			() => {
+				fetchingProfile = false;
+				profileCodeFailed = true;
+			},
+		);
+	};
+	$effect(() => {
+		if (profileOpen) untrack(fetchProfile);
+	});
+	// Whether the profile is on its way, which its frame tells screen readers.
+	let profileLoading = $state(false);
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -309,11 +353,11 @@
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
 	);
-	// Whether the graphics menu, the sound menu, the account screen, the dialog that asks to confirm
-	// leaving the room, a member's menu or the maintenance screen covers the screen: what's under it
-	// is inert, and the player stands still.
+	// Whether the graphics menu, the sound menu, "Your profile", the account screen, the dialog that
+	// asks to confirm leaving the room, a member's menu or the maintenance screen covers the screen:
+	// what's under it is inert, and the player stands still.
 	const covered = $derived(
-		menuOpen || soundOpen || accountOpen || leavingOpen || memberOpen || down,
+		menuOpen || soundOpen || profileOpen || accountOpen || leavingOpen || memberOpen || down,
 	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
@@ -566,10 +610,10 @@
 		<div class="player">
 			<button
 				type="button"
-				aria-label={i18n.t('account.open', { name: player.name })}
+				aria-label={i18n.t('profile.open', { name: player.name })}
 				aria-haspopup="dialog"
-				aria-expanded={accountOpen}
-				onclick={() => account.setOpen(true)}
+				aria-expanded={profileOpen}
+				onclick={() => myProfile.setOpen(true)}
 			>
 				<Avatar
 					id={player.id}
@@ -671,6 +715,7 @@
 					member = id;
 					inRoom.members.setOpen(true);
 				}}
+				onProfile={() => myProfile.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
 			/>
@@ -833,6 +878,40 @@
 		claimBack={inRoom.members.claimBack}
 		onClose={() => inRoom.members.setOpen(false)}
 	/>
+{/if}
+
+<!-- Kept behind the account screen opened from it, and behind the maintenance screen, inert. -->
+{#if profileOpen && player}
+	<div {@attach inertWhile(down || accountOpen)}>
+		<ScreenPanel
+			title={i18n.t('profile.title')}
+			close={i18n.t('profile.close')}
+			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
+			onClose={() => myProfile.setOpen(false)}
+		>
+			{#if ProfileScreen}
+				<ProfileScreen
+					{i18n}
+					{session}
+					{player}
+					{games}
+					{signInWith}
+					editing={accountOpen}
+					onEdit={() => account.setOpen(true)}
+					onMaintenance={(step) => maintenance.report(step)}
+					bind:loading={profileLoading}
+				/>
+			{:else if profileCodeFailed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchProfile}
+				/>
+			{:else}
+				<p class="waiting" role="status">{i18n.t('profile.loading')}</p>
+			{/if}
+		</ScreenPanel>
+	</div>
 {/if}
 
 <!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
@@ -1026,7 +1105,13 @@
 		gap: 16px;
 	}
 
-	/* The signed-in player, which opens their account: their avatar, and their nickname cut short
+	/* "Your profile" while its code comes, where the profile will say it loads. */
+	.waiting {
+		font-size: 0.875rem;
+		text-align: center;
+	}
+
+	/* The signed-in player, which opens their profile: their avatar, and their nickname cut short
 	   where it doesn't fit, on a finger-sized pill no wider than they are. */
 	.player {
 		display: flex;
