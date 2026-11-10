@@ -91,7 +91,6 @@ export const en = {
 	'account.title': 'Your account',
 	'account.close': 'Close',
 	'account.loading': 'Loading your account…',
-	'account.level': 'Level {level}',
 	'account.nickname': 'Nickname',
 	'account.nicknameLimit': 'Up to {max} characters.',
 	'account.save': 'Save',
@@ -146,6 +145,33 @@ export const en = {
 		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
+
+	// A player's profile, card and progress after a game, as the production client says them: the
+	// level with its rank's name, each rank by name, the XP into the level of the XP it needs and
+	// what's left to the next, the founder's badge and what it means, the guest's badge, how many
+	// games and wins, the favorite game, a game's own line, and a game this app doesn't have. A key
+	// that ends in "One" is its text for 1.
+	'profile.level': 'Level {level} · {rank}',
+	'profile.rank.bronze': 'Bronze',
+	'profile.rank.silver': 'Silver',
+	'profile.rank.gold': 'Gold',
+	'profile.rank.platinum': 'Platinum',
+	'profile.rank.diamond': 'Diamond',
+	'profile.xp': '{into}/{needed} XP',
+	'profile.xpToNext': '{left} XP to level {level}',
+	'profile.xpToNextOne': '1 XP to level {level}',
+	'profile.founder': 'Founder',
+	'profile.founderMeans': 'Reached level {level} during the beta',
+	'profile.guest': 'Guest',
+	'profile.games': '{count} games',
+	'profile.gamesOne': '1 game',
+	'profile.won': '{count} won',
+	'profile.wonOne': '1 won',
+	'profile.favorite': 'Favorite: {game}',
+	'profile.played': '{count} played',
+	'profile.playedOne': '1 played',
+	'profile.best': 'best {points}',
+	'profile.anotherGame': 'Another game',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.
@@ -293,6 +319,10 @@ export const en = {
 	// A bot in the room, and the host's way to take one out.
 	'member.bot': 'Bot',
 	'member.removeBot': 'Remove {name}',
+	// A member's level after their name, as short as the production client's chip, and as a screen
+	// reader says it.
+	'member.level': 'Lv {level}',
+	'member.levelLabel': 'Level {level}',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
@@ -336,11 +366,13 @@ export const en = {
 	'table.nightPlayedOne': '1 game played',
 	'table.nightHost': '{name} can open the awards',
 
-	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
-	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.
+	// Every game's lobby, from game-kit: who's in the room, the host's bots, and that a game alone
+	// with bots is practice. Then why the room refused one of the lobby's actions. Each game says the
+	// rest of its lobby in its own texts.
 	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
+	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP',
 	'lobby.notHost': 'Only the host can do that.',
 	'lobby.inGame': 'A game is already on.',
 	'lobby.unknownGame': 'This game can’t be played right now.',

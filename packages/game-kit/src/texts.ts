@@ -62,6 +62,8 @@ export type KitKey = Extract<
 	| 'member.watching'
 	| 'member.away'
 	| 'member.removeBot'
+	| 'member.level'
+	| 'member.levelLabel'
 	| 'avatar.label'
 >;
 

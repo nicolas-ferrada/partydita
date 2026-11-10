@@ -14,3 +14,4 @@ export { createI18n, type I18n } from './i18n.svelte';
 export { inertWhile } from './inert';
 export { createKeyActions, type KeyActions, type KeyActionsOptions } from './keys';
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
+export { default as LevelChip } from './LevelChip.svelte';

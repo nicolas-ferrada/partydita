@@ -1,6 +1,7 @@
 // Who's in the room, as its panel lists them: the room's view in its own order, each member with
 // whether they host it, are away, only watch the game running, are a bot or are the player
-// themselves, from the view and who is online. And whether the player is one of them at all.
+// themselves, and their level, from the view and who is online. And whether the player is one of
+// them at all.
 import type { MessageKey, RoomSnapshot } from '@partydita/core';
 
 /** A member as the panel shows them. */
@@ -19,6 +20,8 @@ export interface Member {
 	readonly you: boolean;
 	/** A bot: no one reports it, takes it out or hands it the host's role. */
 	readonly bot: boolean;
+	/** Their profile level, or null for a bot and for one whose level the room doesn't know. */
+	readonly level: number | null;
 }
 
 // The platform the room's view names a bot by, where it names a player's.
@@ -26,7 +29,7 @@ const BOT = 'bot';
 
 /**
  * The room's members, in the room's order, players and spectators alike. A bot is never away: only
- * people connect.
+ * people connect. Nor has it a level: only people have a profile.
  */
 export function membersOf(room: RoomSnapshot): readonly Member[] {
 	const online = new Set(room.online);
@@ -41,6 +44,7 @@ export function membersOf(room: RoomSnapshot): readonly Member[] {
 			watching: player.role === 'spectator',
 			you: player.id === room.you,
 			bot,
+			level: bot ? null : player.level,
 		};
 	});
 }

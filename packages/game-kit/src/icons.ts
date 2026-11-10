@@ -1,8 +1,8 @@
 // The icons game-kit's pieces draw, and a game's lobby and screen may draw too, as the production
 // client draws them: Material Icons' round set (https://fonts.google.com/icons), from the
 // @material-design-icons/svg package, version 0.14.15, under its license in
-// material-icons-license.txt beside this file. The timer is its outlined set's, as the production
-// client's is. Each is the path of a 24-unit square, filled.
+// material-icons-license.txt beside this file. The timer and the bot are its outlined set's, as the
+// production client's are. Each is the path of a 24-unit square, filled.
 
 /** An icon's path, in a 24-unit square, or in its own square where it says. */
 export interface IconShape {
@@ -60,6 +60,9 @@ export const ICONS = {
 	),
 	check: shape(
 		'M9 16.17 5.53 12.7a.996.996 0 1 0-1.41 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71a.996.996 0 1 0-1.41-1.41L9 16.17z',
+	),
+	smartToy: shape(
+		'M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zm-2 10H6V7h12v12zm-9-6c-.83 0-1.5-.67-1.5-1.5S8.17 10 9 10s1.5.67 1.5 1.5S9.83 13 9 13zm7.5-1.5c0 .83-.67 1.5-1.5 1.5s-1.5-.67-1.5-1.5.67-1.5 1.5-1.5 1.5.67 1.5 1.5zM8 15h8v2H8v-2z',
 	),
 } as const satisfies Readonly<Record<string, IconShape>>;
 
