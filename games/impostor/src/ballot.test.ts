@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ballotOf, suspectOf, suspicionsOn } from './ballot';
+import { ballotOf, ballotOptionOf, suspectOf, suspicionsOn } from './ballot';
 import { ANA, BETO, CARO, DANI } from './fixtures';
 
 const players = [ANA, BETO, CARO, DANI];
@@ -12,6 +12,29 @@ describe('ballotOf', () => {
 	it('lets them vote only among the tied in a runoff, still in the room’s order', () => {
 		expect(ballotOf({ players, runoff: true, candidates: [ANA, BETO] }, BETO)).toEqual([ANA]);
 		expect(ballotOf({ players, runoff: true, candidates: [DANI, ANA] }, BETO)).toEqual([ANA, DANI]);
+	});
+});
+
+describe('ballotOptionOf', () => {
+	it('names a first ballot’s option among every seated player, in the room’s order', () => {
+		const view = { players, candidates: null };
+		expect(ballotOptionOf(view, { runoff: false }, 0)).toBe(ANA);
+		expect(ballotOptionOf(view, { runoff: false }, 3)).toBe(DANI);
+	});
+
+	it('names a runoff’s option among its candidates, in their order', () => {
+		const view = { players, candidates: [DANI, ANA] };
+		expect(ballotOptionOf(view, { runoff: true }, 0)).toBe(DANI);
+		expect(ballotOptionOf(view, { runoff: true }, 1)).toBe(ANA);
+	});
+
+	it('names a first ballot’s option among the players, though the runoff’s candidates are out', () => {
+		expect(ballotOptionOf({ players, candidates: [DANI, ANA] }, { runoff: false }, 0)).toBe(ANA);
+	});
+
+	it('names nobody past the options, nor before them', () => {
+		expect(ballotOptionOf({ players, candidates: null }, { runoff: false }, 4)).toBeUndefined();
+		expect(ballotOptionOf({ players, candidates: null }, { runoff: false }, -1)).toBeUndefined();
 	});
 });
 

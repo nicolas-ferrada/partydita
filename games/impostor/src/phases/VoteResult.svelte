@@ -2,10 +2,14 @@
 	// The vote's result, as the production client's beat of suspense: the face of who got the most
 	// votes and their name, dots one at a time, and at the moment the game set, the verdict pops, in
 	// yellow for the impostor; a tie, with whom the runoff is between, or no votes. Then every vote
-	// falls in, one after another, who voted for whom. No count of each one's votes.
-	import { Enter, Face, Icon, lessMotion, namesList, Pop } from '@partydita/game-kit';
-	import type { ImpostorPhaseViews } from '@partydita/protocol';
+	// falls in, one after another, who voted for whom, the audience's seat with its crowd. No count of
+	// each one's votes. Under them, for everyone, whom the audience named and its share of the
+	// audience's votes, while the room's last vote is this ballot's.
+	import { AudienceLine, Enter, Face, Icon, lessMotion, namesList, Pop } from '@partydita/game-kit';
+	import { impostorBallotKey, type ImpostorPhaseViews } from '@partydita/protocol';
+	import { ballotOptionOf } from '../ballot';
 	import { ICONS } from '../icons';
+	import { IMPOSTOR } from '../lobby/options';
 	import type { Play } from '../play';
 
 	let {
@@ -25,6 +29,12 @@
 	const reveal = $derived(view.reveal);
 	const accused = $derived(reveal.accusedId);
 	const votes = $derived(Object.entries(reveal.votes));
+
+	/** Whom an option of the audience's vote named, by name. */
+	const optionName = (index: number): string => {
+		const id = ballotOptionOf(view, reveal, index);
+		return id === undefined ? '' : play.nameOf(id);
+	};
 
 	const due = (): boolean => {
 		const now = play.clock.now();
@@ -103,16 +113,22 @@
 							target: play.nameOf(target),
 						})}
 					>
-						<Face seat={play.seatOf(voter)} size={22} />
+						<Face seat={play.seatOf(voter)} id={voter} size={22} />
 						<span class="name">{play.nameOf(voter)}</span>
 						<span class="arrow"><Icon icon={ICONS.arrow} size={14} /></span>
-						<Face seat={play.seatOf(target)} size={22} />
+						<Face seat={play.seatOf(target)} id={target} size={22} />
 						<span class="name">{play.nameOf(target)}</span>
 					</span>
 				</Enter>
 			</li>
 		{/each}
 	</ul>
+	<AudienceLine
+		kit={play.kit}
+		game={IMPOSTOR}
+		voteKey={impostorBallotKey(view.round, reveal.runoff)}
+		option={optionName}
+	/>
 </div>
 
 <style>

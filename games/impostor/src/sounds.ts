@@ -66,10 +66,11 @@ export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[]
 
 /**
  * Whether the phase on screen still waits on the player: their card to confirm, their clue, their
- * readiness, their vote or their guess. One who watches is waited on for nothing.
+ * readiness, their vote or their guess. One who watches is waited on for nothing, and neither is
+ * someone in the audience, whose seat plays with their vote or without it.
  */
-export function waitsOnYou({ game, you, watching }: Screen): boolean {
-	if (!game || watching) return false;
+export function waitsOnYou({ game, you, watching, inAudience }: Screen): boolean {
+	if (!game || watching || inAudience) return false;
 	switch (game.phase) {
 		case 'role_reveal':
 			return !game.view.acks.includes(you);
