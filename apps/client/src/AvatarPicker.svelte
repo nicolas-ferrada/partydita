@@ -135,12 +135,14 @@
 			onkeydown={moveFocus}
 		/>
 		<span class="picture">
+			<!-- A choice rather than the player: no ring of their rank. -->
 			<Avatar
 				id={playerId}
 				{nickname}
 				avatar={option.key}
 				size={44}
 				label={i18n.t('avatar.label', { name: nickname })}
+				framed={false}
 			/>
 		</span>
 		<span class={captioned ? 'caption' : 'hidden'}>{name(option)}</span>
