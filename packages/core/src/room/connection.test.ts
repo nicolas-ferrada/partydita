@@ -7,6 +7,7 @@ import {
 	HEARTBEAT_ANSWER_MS,
 	HEARTBEAT_INTERVAL_MS,
 	moveToAudience,
+	NORMAL_CLOSE,
 	OPENING_STEP_MS,
 	OVERDUE_NUDGE,
 	RECONNECT_BACKOFF,
@@ -833,7 +834,9 @@ describe('createRoomConnection', () => {
 					enter();
 					sockets.last().close(code, reason);
 					expect(connection.state.phase).toBe('out');
-					if (reason === 'expired') {
+					if (code === NORMAL_CLOSE) {
+						expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+					} else if (reason === 'expired') {
 						expect(connection.state).toEqual({ phase: 'out', exit: { why: 'gone' } });
 					} else if (reason === 'maintenance') {
 						expect(connection.state).toEqual({
@@ -1123,6 +1126,28 @@ describe('createRoomConnection', () => {
 			connection.retry();
 			await settle();
 			expect(sockets.last().path).toBe(member);
+		});
+
+		it('ends the stay as left on a normal close the player didn’t ask for here, as their own leave does', async () => {
+			for (const reason of ['left', '']) {
+				const { server, sockets, connection, advance } = await setUp();
+				sockets.last().open();
+				sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+				connection.join();
+				sockets.last().receive(welcome(5, AUDIENCE));
+				// The player left from another of their sockets, which the room closes this one after.
+				sockets.last().close(NORMAL_CLOSE, reason);
+				expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+				await advance(60_000);
+				expect(server.callsTo(TICKET)).toBe(1);
+				// Opened again, neither the audience nor the yes at the door is the player's any more.
+				connection.retry();
+				await settle();
+				expect(sockets.last().path).toBe(member);
+				sockets.last().open();
+				sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+				expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+			}
 		});
 	});
 

@@ -11,6 +11,7 @@ import {
 import {
 	CLOSE_CODES,
 	CONSENT_VERSION,
+	NORMAL_CLOSE,
 	RECONNECT_BACKOFF,
 	roomSocketPath,
 	signInAsGuest,
@@ -624,6 +625,21 @@ describe('leaving a room', () => {
 		expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
 		expect(rooms.state).toEqual({ kind: 'none' });
 	});
+
+	it.each(['left', ''])(
+		'from another tab or device takes the player back to their own plaza, saying they left (reason %j)',
+		async (reason) => {
+			const { rooms, sockets } = setUp();
+			await rooms.join(ROOM.code);
+			const { socket, connection } = await welcomed(rooms, sockets);
+			// The room closes this socket normally as the player leaves from another of theirs.
+			socket.close(NORMAL_CLOSE, reason);
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+			expect(rooms.state).toEqual({ kind: 'none', ended: 'room.left' });
+			// Out of the room, a reload doesn't go back in by itself.
+			expect(addressedRoom(rooms.state)).toBeUndefined();
+		},
+	);
 });
 
 describe('a stay the host ends', () => {
@@ -689,7 +705,7 @@ const LOST: StayOutcome = { kind: 'stopped', text: 'room.lost', again: 'failure.
  * to come back by itself. A reason or a code the protocol adds fails the test until it's here.
  */
 const ENDS: Readonly<Record<string, StayOutcome>> = {
-	left: LOST,
+	left: { kind: 'home', ended: 'room.left' },
 	room_full: { kind: 'home', ended: 'room.fullNow' },
 	audience_full: { kind: 'home', ended: 'room.audienceFull' },
 	too_many_connections: { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' },
@@ -866,7 +882,7 @@ describe('a stay that won’t open its room again by itself', () => {
 });
 
 describe('stayEnd', () => {
-	it('says why where the player can try again, and nothing where the stay ended itself', () => {
+	it('says why where the player can try again, and nothing where the session ended the stay', () => {
 		for (const text of ['failure.offline', 'failure.unexpected', 'failure.wait'] as const) {
 			expect(
 				stayEnd({ why: 'failed', failure: { kind: 'note', text, retry: text !== 'failure.wait' } }),
@@ -882,7 +898,9 @@ describe('stayEnd', () => {
 		});
 		// A reason this app doesn't know can work again.
 		expect(stayEnd({ why: 'closed', reason: 'constructor', code: 4999 })).toEqual(LOST);
-		expect(stayEnd({ why: 'left' })).toBeUndefined();
+		// The player's own leave here ends the stay before its connection says so: only a normal close
+		// from the room, as they leave from another tab or device, comes this way.
+		expect(stayEnd({ why: 'left' })).toEqual({ kind: 'home', ended: 'room.left' });
 		expect(stayEnd({ why: 'signed_out' })).toBeUndefined();
 	});
 });

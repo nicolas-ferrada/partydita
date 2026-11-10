@@ -280,8 +280,10 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
-	// Why the player is back in their own plaza: the host took them out of the room, the room is
-	// gone, or it, or its audience, has no place for them.
+	// Why the player is back in their own plaza: the room says they left it, as from another tab or
+	// device, the host took them out of it, the room is gone, or it, or its audience, has no place
+	// for them.
+	'room.left': 'You left that room.',
 	'room.removed': 'The host removed you from the room. You can come back with its code.',
 	'room.blocked': 'The host blocked you from that room. You can’t come back while it lasts.',
 	'room.gone': 'That room no longer exists.',

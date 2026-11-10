@@ -5,6 +5,7 @@ import {
 	advanceRoom,
 	buildWalk,
 	leaveRoom,
+	NORMAL_CLOSE,
 	obsSocketPath,
 	OPENING_STEP_MS,
 	readServerMessage,
@@ -289,6 +290,12 @@ function connect(
 		walks.clear();
 		failures = 0;
 		helloAsked = false;
+		// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so was
+		// the audience the player left, here or, as the room's normal close says, elsewhere.
+		if (exit.why === 'left') {
+			saidYes = false;
+			inAudience = false;
+		}
 		set({ phase: 'out', exit });
 	};
 
@@ -529,16 +536,12 @@ function connect(
 			if (state.phase === 'out') return;
 			// Without a cid: nothing waits for its answer, since the socket closes right behind it.
 			if (state.phase === 'in') transmit({ t: 'act', type: leaveRoom().type });
-			// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so
-			// was the audience the player leaves.
-			saidYes = false;
-			inAudience = false;
-			drop(1000);
+			drop(NORMAL_CLOSE);
 			end({ why: 'left' });
 		},
 		close() {
 			if (state.phase === 'out') return;
-			drop(1000);
+			drop(NORMAL_CLOSE);
 			end({ why: 'left' });
 		},
 	};
