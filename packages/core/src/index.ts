@@ -48,7 +48,6 @@ export type {
 	Invite,
 	InviteOutcome,
 	Lifecycle,
-	OnAir,
 	Platform,
 	PreferenceStorage,
 	Relaunch,

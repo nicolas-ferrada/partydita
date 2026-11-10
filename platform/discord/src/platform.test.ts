@@ -195,17 +195,6 @@ describe('createDiscordPlatform', () => {
 		expect(roomPlatformFor(undefined)).toBe('discord');
 	});
 
-	it('never tells whether it’s on air, with OBS giving the page its status or not', () => {
-		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		vi.stubGlobal('window', Object.assign(new EventTarget(), { obsstudio: { getStatus() {} } }));
-		try {
-			const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
-			expect(platform.onAir).toEqual({ available: false });
-		} finally {
-			vi.unstubAllGlobals();
-		}
-	});
-
 	// Its SDK reads Discord's locale only once authenticated with a token not every sign-in gives.
 	it('reports no locale', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
