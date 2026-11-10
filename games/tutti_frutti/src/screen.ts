@@ -1,9 +1,11 @@
 // What Tutti Frutti's screen draws, read from the room's snapshot alone: the phase and its public
 // view, what the player's private view holds for the phase and the round on screen, and who's who.
 // The private view isn't sent again after each save, and one of an earlier phase may linger a
-// moment: it's read only in its own phase, and only for the round the public view is in.
+// moment: it's read only in its own phase, and only for the round the public view is in. A stream
+// page reads none.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -33,7 +35,7 @@ export interface Screen extends ScreenRoom {
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readTuttiFruttiGame(snapshot));
-	const own = orNull(() => readTuttiFruttiPrivate(snapshot.private));
+	const own = orNull(() => readTuttiFruttiPrivate(privateViewOf(snapshot)));
 	const watching = watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
 	// A seated player's own view of the round on screen: one of the round before is left out.
 	const fresh = !watching && own?.role === 'player' && own.round === game?.view.round ? own : null;
