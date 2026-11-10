@@ -9,7 +9,9 @@
 	// why, and no answer offers "Try again". A member who's no longer in the room says so. Each step
 	// opens with the focus on its safe choice, "Close" or "Cancel", so that a press meant for
 	// something else never acts, and the dialog gives the focus back to what had it. "Close",
-	// "Cancel", a tap outside, Escape and B close it, but not while an action is on its way.
+	// "Cancel", a tap outside, Escape and B close it, but not while an action is on its way. Kept
+	// behind the maintenance screen, no step takes the focus, and once the screen goes, the step
+	// showing then does.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason } from '@partydita/protocol';
 	import { Button, FailureNote, MemberFace, type I18n } from '@partydita/ui';
@@ -29,6 +31,7 @@
 		games,
 		cardOf,
 		claimBack,
+		covered = false,
 		onClose,
 	}: {
 		i18n: I18n;
@@ -42,6 +45,8 @@
 		cardOf: (member: string) => MemberCard<typeof PlayerCard>;
 		/** Takes Back (Escape, B) while it shows, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
+		/** Whether the maintenance screen covers it, which then has the focus. */
+		covered?: boolean;
 		onClose: () => void;
 	} = $props();
 
@@ -119,9 +124,21 @@
 		};
 	};
 
-	// Each step starts with the focus on its safe choice.
+	// Each step starts with the focus on its safe choice, but not under the maintenance screen, which
+	// has it: a step that comes there, as when the room's stay ends with maintenance, would take it
+	// in the moment before the dialog turns inert, and at any time where the browser has no inert.
+	// Reading `covered` runs this again as the screen goes, while the dialog may still be inert for a
+	// moment: the focus then comes once it no longer is, unless the screen gave it back to what had
+	// it, which may have gone with the step it was on.
 	const focusSafe = (part: HTMLElement) => {
-		part.querySelector<HTMLElement>('.safe button')?.focus();
+		if (covered) return;
+		const safe = part.querySelector<HTMLElement>('.safe button');
+		safe?.focus();
+		if (safe && document.activeElement !== safe) {
+			void tick().then(() => {
+				if ((document.activeElement ?? document.body) === document.body) safe.focus();
+			});
+		}
 	};
 </script>
 

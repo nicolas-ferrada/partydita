@@ -1,8 +1,8 @@
 import { ApiError, NetworkError } from '@partydita/core';
 import { AUDIENCE_SEAT, type ApiRequest, type ProfileCard } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
+import { createMaintenance, type Step } from './maintenance';
 import { createMemberCard, type CardPlace } from './memberCard';
-import type { Step } from './maintenance';
 
 const LUNA = 'p-luna';
 
@@ -37,9 +37,9 @@ const settle = () => new Promise<void>((done) => setTimeout(done, 0));
 /**
  * A member's card over a session whose calls the test answers one by one, and code that comes when
  * the test says. It records each call's path, every place the card goes through, and the steps that
- * met maintenance.
+ * met maintenance, which it also hands `report`, if any.
  */
-function setup(member: string) {
+function setup(member: string, report?: (step: Step) => void) {
 	const calls: { path: string; answer: ReturnType<typeof deferred<unknown>> }[] = [];
 	const views: ReturnType<typeof deferred<typeof VIEW>>[] = [];
 	const steps: Step[] = [];
@@ -57,7 +57,10 @@ function setup(member: string) {
 			views.push(view);
 			return view.promise;
 		},
-		onMaintenance: (step) => steps.push(step),
+		onMaintenance: (step) => {
+			steps.push(step);
+			report?.(step);
+		},
 	});
 	const places: CardPlace<typeof VIEW>[] = [];
 	card.subscribe((place) => places.push(place));
@@ -170,6 +173,29 @@ describe('a member’s card', () => {
 		void setUp.steps[0]?.();
 		expect(setUp.calls).toHaveLength(2);
 		await setUp.answer(CARD);
+		expect(setUp.card.place).toEqual({ kind: 'shown', card: CARD, view: VIEW });
+	});
+
+	it('is asked for again by the maintenance screen’s "Try again" while the menu stays, once per press, the screen staying while maintenance holds', async () => {
+		const maintenance = createMaintenance();
+		const setUp = setup(LUNA, (step) => maintenance.report(step));
+		await setUp.answer(new ApiError(503, { error: 'maintenance' }));
+		const screen: boolean[] = [];
+		maintenance.subscribe(({ shown }) => screen.push(shown));
+		const pressed = maintenance.retry();
+		expect(setUp.calls.map(({ path }) => path)).toEqual([
+			`/api/profile/${LUNA}/card`,
+			`/api/profile/${LUNA}/card`,
+		]);
+		await setUp.answer(new ApiError(503, { error: 'maintenance' }));
+		await pressed;
+		expect(screen.every(Boolean)).toBe(true);
+		expect(setUp.card.place).toEqual({ kind: 'loading' });
+		const again = maintenance.retry();
+		expect(setUp.calls).toHaveLength(3);
+		await setUp.answer(CARD);
+		await again;
+		expect(screen.indexOf(false)).toBe(screen.length - 1);
 		expect(setUp.card.place).toEqual({ kind: 'shown', card: CARD, view: VIEW });
 	});
 
