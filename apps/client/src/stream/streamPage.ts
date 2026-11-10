@@ -3,13 +3,7 @@
 // checking its socket as the page shows again; the link forgotten in the tab once it no longer
 // works; the avatars' rank rings and flat portraits; a newer build reloaded into between games; and
 // the page drawn in the link's language. No sign-in, no consent, no plaza, no sound and no controls.
-import {
-	createApiClient,
-	DEFAULT_LOCALE,
-	matchLocale,
-	translator,
-	type Platform,
-} from '@partydita/core';
+import { createApiClient, pickLocale, translator, type Platform } from '@partydita/core';
 import { createStreamStay } from '@partydita/core/streamStay';
 import type { ObsLinkParts } from '@partydita/protocol';
 import { provideLevels, providePortraits } from '@partydita/ui';
@@ -26,15 +20,20 @@ import { reloadIntoNewer } from './newerBuild';
 import StreamPage from './StreamPage.svelte';
 
 /**
- * For as long as the page lives, from the OBS link it was opened with, or the one the tab kept, and
- * the platform, which says whether OBS is on air.
+ * For as long as the page lives, from the OBS link it was opened with, or the one the tab kept, the
+ * platform, which says whether OBS is on air, and the page's own build. The build is the entry's to
+ * give, so that this chunk is the same from one build to the next.
  */
-export function startStreamPage(link: ObsLinkParts, platform: Pick<Platform, 'onAir'>): void {
+export function startStreamPage(
+	link: ObsLinkParts,
+	platform: Pick<Platform, 'onAir'>,
+	build: number,
+): void {
 	const { key, lang } = link;
 	// In the tab too, so that OBS's own refresh opens the stream page again.
 	const tab = keepLink(() => window.sessionStorage, link);
 	// OBS's browser has no language of its own: the link names the streamer's.
-	const locale = (lang === undefined ? undefined : matchLocale(lang)) ?? DEFAULT_LOCALE;
+	const locale = pickLocale({ saved: undefined, platform: lang, browser: [] });
 	document.documentElement.lang = locale;
 
 	const stay = createStreamStay({
@@ -62,7 +61,7 @@ export function startStreamPage(link: ObsLinkParts, platform: Pick<Platform, 'on
 	if (tab.kept) {
 		reloadIntoNewer({
 			version: createVersionWatch({
-				build: __BUILD_NUMBER__,
+				build,
 				fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
 				document,
 				timers: window,

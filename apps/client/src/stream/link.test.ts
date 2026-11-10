@@ -18,14 +18,19 @@ function tabStorage() {
 	};
 }
 
-/** A page opened at `address` in a tab with `storage`, which keeps every address it's given. */
-function page(address: string, storage: LinkPage['storage']) {
+/**
+ * A page opened at `address` in a tab whose storage `storage` reaches, which may throw, and which
+ * keeps every address it's given.
+ */
+function page(address: string, storage: () => LinkPage['sessionStorage']) {
 	const url = new URL(address, 'https://partydita.test');
 	const replaced: string[] = [];
 	const opened: LinkPage = {
 		location: { search: url.search, hash: url.hash, pathname: url.pathname },
 		history: { replaceState: (_data, _unused, next) => replaced.push(next) },
-		storage,
+		get sessionStorage() {
+			return storage();
+		},
 	};
 	return { opened, replaced };
 }

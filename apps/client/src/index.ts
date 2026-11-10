@@ -80,13 +80,12 @@ const platform = pickPlatform(
 errorReports.setPlatform(platform.id);
 // An OBS link, or the one the tab keeps as OBS reloads the source, opens the stream page, a chunk of
 // its own, and nothing else of the app starts.
-const obs = takeObsLink({
-	location: window.location,
-	history: window.history,
-	storage: () => window.sessionStorage,
-});
-if (obs) void import('./stream/streamPage').then((page) => page.startStreamPage(obs, platform));
-else startApp();
+const obs = takeObsLink(window);
+if (obs) {
+	void import('./stream/streamPage').then((page) =>
+		page.startStreamPage(obs, platform, __BUILD_NUMBER__),
+	);
+} else startApp();
 
 /** Starts the app, for any page but the stream page. */
 function startApp(): void {

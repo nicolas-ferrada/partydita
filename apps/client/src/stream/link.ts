@@ -7,12 +7,12 @@ import { readObsLink, type ObsLinkParts } from '@partydita/protocol';
 /** The item the tab keeps the stream page's link in, written as the link's own hash. */
 export const KEPT_LINK = 'partydita:obs';
 
-/** The part of the page that holds its address and the tab's storage. */
+/** The part of the page that holds its address and the tab's storage, as the window does. */
 export interface LinkPage {
 	readonly location: { readonly search: string; readonly hash: string; readonly pathname: string };
 	readonly history: { replaceState(data: null, unused: string, url: string): void };
 	/** The tab's session storage. Reaching it may throw, as where the browser blocks storage. */
-	readonly storage: () => Pick<Storage, 'getItem'>;
+	readonly sessionStorage: Pick<Storage, 'getItem'>;
 }
 
 /**
@@ -23,15 +23,14 @@ export interface LinkPage {
  */
 export function takeObsLink(page: LinkPage): ObsLinkParts | undefined {
 	const { location } = page;
-	const parts = readObsLink(location);
-	if (parts !== undefined) {
-		page.history.replaceState(null, '', location.pathname);
-		return parts;
+	let parts = readObsLink(location);
+	if (parts) page.history.replaceState(null, '', location.pathname);
+	else if (!location.search && !location.hash) {
+		try {
+			parts = readObsLink({ search: '', hash: page.sessionStorage.getItem(KEPT_LINK) ?? '' });
+		} catch {
+			// The tab can't be read: no link.
+		}
 	}
-	if (location.search !== '' || location.hash !== '') return undefined;
-	try {
-		return readObsLink({ search: '', hash: page.storage().getItem(KEPT_LINK) ?? '' });
-	} catch {
-		return undefined;
-	}
+	return parts;
 }

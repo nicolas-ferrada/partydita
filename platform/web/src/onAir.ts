@@ -23,8 +23,8 @@ export function obsOnAir(page: ObsPage | undefined): Capability<OnAir> {
 			let stop: (() => void) | undefined;
 			let stopped = false;
 			// Called on `obsstudio`, as OBS's own examples call it.
-			report ??= import('./obsReport').then(({ obsReport }) =>
-				obsReport(page, (answer) => (getStatus as GetStatus).call(studio, answer)),
+			report ??= import('./obsReport').then((loaded) =>
+				loaded.obsReport(page, (answer) => (getStatus as GetStatus).call(studio, answer)),
 			);
 			void report.then((onAir) => {
 				if (!stopped) stop = onAir.subscribe(run);
