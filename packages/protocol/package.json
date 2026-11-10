@@ -2,7 +2,10 @@
 	"name": "@partydita/protocol",
 	"private": true,
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./obsTicket": "./src/obsTicket.ts"
+	},
 	"scripts": {
 		"typecheck": "tsc"
 	}

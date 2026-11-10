@@ -347,19 +347,15 @@ export {
 } from './loginReturn';
 export {
 	getObsKey,
-	getObsTicket,
-	OBS_ASK_SHOWING_MS,
-	OBS_ASK_WAITING_MS,
 	OBS_KEY_ERROR_CODES,
-	OBS_TICKET_ERROR_CODES,
 	parseObsKey,
-	parseObsTicket,
 	type ObsKey,
 	type ObsKeyErrorCode,
 	type ObsKeyRequest,
-	type ObsTicket,
-	type ObsTicketErrorCode,
 } from './obs';
+// Where the stream screen goes is a subpath of its own, `@partydita/protocol/obsTicket`: only the
+// stream page asks it, and the client's entry, which imports this barrel, doesn't carry it.
+export type { ObsTicket, ObsTicketErrorCode } from './obsTicket';
 export { obsLink, readObsLink, type ObsLinkParts } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {

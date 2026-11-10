@@ -140,7 +140,7 @@ export interface WatchConnectionOptions {
  */
 export type WatchConnection = Pick<
 	RoomConnection,
-	'subscribe' | 'state' | 'onMessage' | 'send' | 'clock'
+	'subscribe' | 'state' | 'onMessage' | 'send' | 'clock' | 'checkNow'
 > & {
 	/** Lets go of the socket for good, closing it normally, and tells the room nothing. */
 	close(): void;
