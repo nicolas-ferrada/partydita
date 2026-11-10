@@ -33,7 +33,7 @@ import { gameMemories } from './gameHost/memory';
 import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
-import { gameSeat } from './gameHost/seating';
+import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
@@ -113,7 +113,7 @@ function startApp(): void {
 	// went reads the failure from start(). Until someone does, it isn't an unhandled one.
 	session.start().catch(() => {});
 	const graphics = createGraphicsSetting(platform.storage);
-	const views = createViews(plazaCovered, gameSeatAt);
+	const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 	// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
 	// top of a narrow one, and moves between them as the page changes shape.
 	const centering = followCentered(window);
@@ -245,7 +245,8 @@ function startApp(): void {
 		});
 	// The game running in the room, while it's one this app has: its module loads as it starts, and it
 	// plays under the strip until it ends, when the version watch checks for a newer build. As it
-	// starts, the player sits at its table, in their seat there. The end-of-round moment it asks for
+	// starts, the player sits at its table, in their seat there, or from the room's audience, watches it
+	// with no seat, and goes back to their plaza as it ends. The end-of-round moment it asks for
 	// shows as a card, with the strip left as it is, while the player asks for less motion. What each
 	// game keeps on the device, the same while it runs and in its lobby. A round of another game, in the
 	// game that plays them, says in its place while its game loads or failed to, and for a game this
@@ -329,6 +330,14 @@ function startApp(): void {
 		const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
 		const seat = room && gameSeat(room.view, GAMES, room.you);
 		return seat?.table === table ? seat.seat : undefined;
+	}
+
+	// Whether the player watches the game running at `table` from the room's audience, where it's one
+	// this app has, for a table they sit at by themselves. A declaration, as the one below.
+	function watchesGameAt(table: TableId): boolean {
+		const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
+		const room = stay && 'room' in stay && stay.room.audience !== undefined ? stay.room : undefined;
+		return room !== undefined && gameTable(room.view, GAMES) === table;
 	}
 
 	// Whether something covers the plaza, the entry until the player has entered included: no table

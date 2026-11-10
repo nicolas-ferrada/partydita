@@ -377,6 +377,8 @@ export const es: Messages = {
 	'table.nightPlayedOne': '1 partida jugada',
 	'table.nightHost': '{name} puede abrir los premios',
 
+	'audienceGame.watch': 'Ver la partida',
+
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',
 	'lobby.botsWatch': 'Los bots no juegan este juego: miran.',

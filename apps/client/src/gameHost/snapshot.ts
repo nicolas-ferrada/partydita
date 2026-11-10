@@ -2,9 +2,10 @@
 // on its phase carries, who plays it, who the player is and who hosts, and the room's audience as
 // everyone sees it, from the room's snapshot, whether the game started while the player was in the
 // room, which the host heard, and that it plays on its own: the room's game is never a round of
-// another's match.
+// another's match. Someone in the room's audience plays as its seat.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
+import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { membersOf } from '../roomMembers';
 
 /**
@@ -21,6 +22,8 @@ export function gameSnapshot(
 	if (!game) return undefined;
 	const members = membersOf(room);
 	const { count, top, last } = room.view.audience;
+	// The room sends someone in its audience the seat's private view, where the game has one.
+	const inAudience = room.audience !== undefined;
 	return {
 		phase: game.phase,
 		deadline: game.deadline,
@@ -31,12 +34,13 @@ export function gameSnapshot(
 		seats: members
 			.filter(({ watching }) => !watching)
 			.map(({ id, name, avatar, bot, away }) => ({ id, name, avatar, bot, away })),
-		you: room.you,
+		you: inAudience ? AUDIENCE_SEAT : room.you,
 		host: room.view.hostId,
 		watching: members.some(({ you, watching }) => you && watching),
 		live,
 		started,
 		asRound: false,
+		...(inAudience ? { inAudience } : {}),
 		// Only what a game shows of it: never who's in it, who asked to play or who's invited.
 		crowd: { count, top, last },
 	};

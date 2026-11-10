@@ -48,6 +48,8 @@
 	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere. After a
 	// game, a card at the top says for a few seconds what it gave the player and who else went up a
 	// level, over everything but the menus, the dialogs and the maintenance screen.
+	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
+	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -476,6 +478,9 @@
 	const centeringState = $derived(fromStore(centering));
 	const centered = $derived(centeringState.current.centered);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
+	// The player watches the game from the room's audience, with no seat at its table: the game takes
+	// the screen as with the plaza hidden, which draws nothing meanwhile, and has no strip.
+	const watching = $derived(view.kind === 'table' && view.audience);
 	const tooSlowAtTable = $derived(hiddenTooSlow !== undefined && view === hiddenTooSlow);
 	// Dismissed in this session: the device may not remember it.
 	let softwareDismissed = $state(false);
@@ -528,6 +533,10 @@
 	// The table of the game this app has running, where its screen takes the table panel's place.
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+	// The same, for the player to watch from the room's audience: none once it ended, as its exit plays.
+	const watchable = $derived(
+		stayRoom?.audience !== undefined && hosted.kind !== 'ending' ? gameTable : undefined,
+	);
 	// The end-of-round moment that plays over the game's screen, which only plays while the player
 	// looks at it: the plaza grows over the whole screen for it, unless it's a card.
 	const momentState = $derived(fromStore(host.moment));
@@ -539,7 +548,7 @@
 
 	// Whether the strip shows over the game, at its table.
 	const gameStrip = $derived(
-		view.kind === 'table' && view.table === gameTable && !plazaHidden && shown,
+		view.kind === 'table' && view.table === gameTable && !plazaHidden && !watching && shown,
 	);
 	// The strip over the game, while it shows: the game lines its players up with it, and the plaza
 	// draws the cues the game asks of it.
@@ -649,9 +658,10 @@
 	});
 
 	// While the 2D plaza shows in place of the 3D one, the room is told where it has the player: at
-	// the table open, or in the plaza. Not while a 3D plaza walks them, nor while one loads.
+	// the table open, or in the plaza, where they stand while they watch from the audience, with no
+	// seat. Not while a 3D plaza walks them, nor while one loads.
 	$effect(() => {
-		plazaRoom.setFlat(flat ? (view.kind === 'table' ? view.table : null) : undefined);
+		plazaRoom.setFlat(flat ? (view.kind === 'table' && !watching ? view.table : null) : undefined);
 	});
 
 	$effect(() => {
@@ -694,7 +704,7 @@
 		centered,
 		band,
 		moment: grown,
-		stowed: plazaHidden || tooSlow || typingAside,
+		stowed: plazaHidden || watching || tooSlow || typingAside,
 		typing: typingAside,
 	}}
 	data-plaza={plaza.kind}
@@ -846,6 +856,7 @@
 				onAudience={() => inRoom.audience.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
+				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 			/>
 			{#if hosted.kind === 'missing'}
 				<MissingGame {i18n} />
@@ -904,7 +915,7 @@
 		centered,
 		over: centered && shown,
 		band,
-		full: !shown || plazaHidden,
+		full: !shown || plazaHidden || watching,
 		moment: grown,
 		typing: typingAside,
 	}}
@@ -919,7 +930,7 @@
 			state={hosted}
 			shown={gameShown}
 			{band}
-			canHide={shown}
+			canHide={shown && !watching}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
 			live={roomLive}
@@ -938,7 +949,7 @@
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				launch={launchLobby}
-				canHide={shown}
+				canHide={shown && !watching}
 				{plazaHidden}
 				tooSlow={tooSlowAtTable}
 				onBack={views.back}

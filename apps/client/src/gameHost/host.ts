@@ -1,8 +1,10 @@
-// The game host: while a game this app has runs in the room the player is a member of, its module
-// loads by itself, a chunk of its own, and the game is mounted in the stage under the strip, given
-// the room as far as it needs it, and Back while a layer of its own shows. It stays mounted through
-// the room's changes and its reconnections, and is taken away, once its exit has played, when the
-// game ends or the stay does. The cues the game asks of the strip are kept, and drawn while the
+// The game host: while a game this app has runs in the room the player is in, as one of its
+// members or in its audience, its module loads by itself, a chunk of its own, and the game is
+// mounted in the stage under the strip, given the room as far as it needs it, and Back while a
+// layer of its own shows. It stays mounted through the room's changes and its reconnections, and
+// is mounted anew as the player moves to the audience; it's taken away, once its exit has played,
+// when the game ends or the stay does. Someone in the audience has no seat at the table, and their
+// game never has the strip. The cues the game asks of the strip are kept, and drawn while the
 // strip shows, and the end-of-round moment it asks for plays over its screen while the player
 // looks at it, until the phase moves on. The screen is told while it says it needs the screen's
 // height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
@@ -33,7 +35,6 @@ import {
 	type ServerMessage,
 } from '@partydita/protocol';
 import { followStay } from '../followStay';
-import { isMember } from '../roomMembers';
 import type { Rooms } from '../rooms';
 import { TABLE } from '../tables';
 import { layCues, NO_CUES, sameCues } from './cues';
@@ -56,7 +57,7 @@ import { createStore, type Store } from './store';
 
 /** What the host shows: a snapshot, replaced whole by the next one. */
 export type HostState =
-	/** No game runs, or none the player is a member of the room for. */
+	/** No game runs, or none the player is in the room for. */
 	| { readonly kind: 'none' }
 	/** A game this app doesn't have runs: a card says so, and the room goes on. */
 	| { readonly kind: 'missing' }
@@ -156,6 +157,8 @@ interface Hosted {
 	readonly table: TableId;
 	readonly entry: GameEntry;
 	readonly connection: RoomConnection;
+	/** Mounted for someone in the room's audience, as its seat, with no seat at the table. */
+	readonly audience: boolean;
 	readonly room: Store<GameSnapshot>;
 	readonly strip: Store<StripState>;
 	/** Whether a layer of a round it plays covers the round's place. */
@@ -273,8 +276,8 @@ export function createGameHost({
 		);
 	};
 
-	const stripOf = (view: RoomView): StripState =>
-		fromLeft === null ? NO_STRIP : { shown: true, atTable: atTable(view, fromLeft) };
+	const stripOf = ({ view, audience }: Pick<Hosted, 'view' | 'audience'>): StripState =>
+		fromLeft === null || audience ? NO_STRIP : { shown: true, atTable: atTable(view, fromLeft) };
 
 	/**
 	 * Plays the moment a game, or its round, asks for, in what's left of its phase on the server's
@@ -397,8 +400,11 @@ export function createGameHost({
 		);
 	};
 
-	/** Lets the game go, if any, and every round of it: its exit plays, and the game's end is told. */
-	const end = (): void => {
+	/**
+	 * Lets the game go, if any, and every round of it: its exit plays, and the game's end is told,
+	 * unless it's only `remounted`, as the player moves to the audience.
+	 */
+	const end = (remounted = false): void => {
 		const ended = current;
 		current = undefined;
 		if (!ended) return;
@@ -411,7 +417,7 @@ export function createGameHost({
 		drawer?.setCues(NO_CUES);
 		drawer?.endReactions();
 		if (ended.mounted) leave(ended.table, ended.mounted);
-		onEnd?.();
+		if (!remounted) onEnd?.();
 	};
 
 	/**
@@ -453,7 +459,8 @@ export function createGameHost({
 
 	const see = (now: RoomConnectionState | undefined, connection: RoomConnection | undefined) => {
 		listen(connection);
-		const room = now && 'room' in now && isMember(now.room) ? now.room : undefined;
+		// Never a stream screen's, whose page draws the game its own way.
+		const room = now && 'room' in now && now.room.watch === undefined ? now.room : undefined;
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;
 		missing = game !== null && entry === undefined;
@@ -464,31 +471,44 @@ export function createGameHost({
 			return;
 		}
 		const { id } = game;
-		if (current && current.id === id && current.connection === connection) {
+		const audience = snapshot.inAudience === true;
+		// The same game in the same stay, which the player may now play from the audience.
+		const same =
+			current && current.id === id && current.connection === connection ? current : undefined;
+		if (same && same.audience === audience) {
 			// Before the game sees the phase that follows, and may ask for a moment of its own.
 			if (snapshot.step !== momentStep) moments.end();
-			current.view = room.view;
-			current.room.set({ ...snapshot, started: current.started });
-			current.strip.set(stripOf(room.view));
+			same.view = room.view;
+			same.room.set({ ...snapshot, started: same.started });
+			same.strip.set(stripOf(same));
 			return;
 		}
-		end();
-		const started = heardStart === id;
+		end(same !== undefined);
+		// Mounted anew for the audience, it started when it did.
+		const started = heardStart === id || same?.started === true;
 		heardStart = undefined;
 		const hosted: Hosted = {
 			id,
 			table: TABLE,
 			entry,
 			connection,
+			audience,
 			room: createStore({ ...snapshot, started }),
-			strip: createStore(stripOf(room.view), sameStrip),
+			strip: createStore(stripOf({ view: room.view, audience }), sameStrip),
 			covered: createStore(false),
 			view: room.view,
 			started,
 			status: 'loading',
 		};
 		current = hosted;
-		load(hosted);
+		if (same?.loaded) {
+			// Its module is in already: mounted at once, as it was.
+			hosted.loaded = same.loaded;
+			mount(hosted);
+			tell();
+		} else {
+			load(hosted);
+		}
 	};
 
 	followStay(rooms, see);
@@ -529,7 +549,7 @@ export function createGameHost({
 				drawer = shown;
 				if (current) drawer?.setCues(drawn);
 			}
-			if (current) current.strip.set(stripOf(current.view));
+			if (current) current.strip.set(stripOf(current));
 		},
 		back(table) {
 			if (current?.table === table && moments.end()) return true;
