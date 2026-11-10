@@ -89,7 +89,7 @@
 		{/if}
 		<span class="authors">
 			{#each group.authors as id (id)}
-				<Face seat={play.seatOf(id)} size={22} />
+				<Face seat={play.seatOf(id)} {id} size={22} />
 			{/each}
 			<span class="muted">{own ? `${play.t('review.yourAnswer')} · ${authors}` : authors}</span>
 		</span>
