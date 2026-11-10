@@ -32,7 +32,10 @@
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
+	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
+	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
+	// While the player streams there, "Your profile" leaves out who they played with. While a game
+	// this app has runs, its screen takes the place of its table's panel, and
 	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
 	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
@@ -76,6 +79,9 @@
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
+	import type { LiveNote } from './liveNote';
+	import LiveNotice from './LiveNotice.svelte';
+	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import { createMemberCard } from './memberCard';
@@ -140,6 +146,7 @@
 		rooms,
 		plazaRoom,
 		reconnecting,
+		liveNote,
 		leaving,
 		inRoom,
 		afterGame,
@@ -195,6 +202,8 @@
 		plazaRoom: PlazaRoom;
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
+		/** Who streams, while the notice that the room is live shows. */
+		liveNote: LiveNote;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -348,11 +357,14 @@
 	const rosterState = $derived(fromStore(plazaRoom));
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
-	const game = $derived(
-		stayState && 'room' in stayState.current
-			? runningGame(stayState.current.room, games)
-			: undefined,
+	const stayRoom = $derived(
+		stayState && 'room' in stayState.current ? stayState.current.room : undefined,
 	);
+	const game = $derived(stayRoom && runningGame(stayRoom, games));
+	// Whether anyone in the room streams, which the game's screen marks, and whether the player does,
+	// whose profile then leaves out who they played with.
+	const roomLive = $derived(isLive(stayRoom));
+	const youLive = $derived(streamsHere(stayRoom));
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
@@ -415,6 +427,9 @@
 	const reconnectingState = $derived(fromStore(reconnecting));
 	// Not at a table either, where the bar it shows under is out of the way.
 	const reconnectingNotice = $derived(reconnectingState.current && !atTable);
+	const liveNoteState = $derived(fromStore(liveNote));
+	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
+	const streamers = $derived(atTable ? undefined : liveNoteState.current);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -706,6 +721,9 @@
 	{#if termsNotice}
 		<TermsNotice {i18n} onReview={consent.review} />
 	{/if}
+	{#if streamers}
+		<LiveNotice {i18n} names={streamers} onDismiss={liveNote.dismiss} />
+	{/if}
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
 	{/if}
@@ -813,6 +831,7 @@
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
+			live={roomLive}
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
@@ -935,6 +954,7 @@
 					onEdit={() => account.setOpen(true)}
 					onMaintenance={(step) => maintenance.report(step)}
 					onLoading={(loading) => (profileLoading = loading)}
+					live={youLive}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote

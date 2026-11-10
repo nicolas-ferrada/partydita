@@ -1,8 +1,9 @@
 // What every game's screen reads from the room's snapshot besides its own views: a view read with
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
 // they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
-// whether the screen is a stream page, where the player never hosts, whether the player is in the
-// audience, playing as its seat, and the room's audience as everyone sees it.
+// whether the screen is a stream page, where the player never hosts and no private view is read,
+// whether the player is in the audience, playing as its seat, and the room's audience as everyone
+// sees it.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
@@ -63,6 +64,15 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 		deadline: snapshot.deadline,
 		seats: new Map(snapshot.seats.map((seat) => [seat.id, seat])),
 	};
+}
+
+/**
+ * The player's private view, for the game's own reader to read, as the screen may draw it: the one
+ * the snapshot holds, but never one on a stream page, which draws "Hidden on stream" in its place
+ * whatever came, so that no secret reaches the stream even with a bug.
+ */
+export function privateViewOf(snapshot: GameSnapshot): unknown {
+	return snapshot.onStream === true ? null : snapshot.private;
 }
 
 /**

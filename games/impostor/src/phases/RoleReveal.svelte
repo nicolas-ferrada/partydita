@@ -1,11 +1,11 @@
 <script lang="ts">
 	// The round starts, as the production client deals it: each seated player's card flips in, their
 	// word or that they're the impostor, and "Got it", which stays, dimmed, once they've said it, over
-	// how many are ready, never what anyone's card says. One who watches is told they'll play the
-	// next round.
+	// how many are ready, never what anyone's card says; on a stream page, "Hidden on stream" in the
+	// card's place. One who watches is told they'll play the next round.
 	import { GameButton, Panel } from '@partydita/game-kit';
 	import { impostorAckRole, type ImpostorPhaseViews } from '@partydita/protocol';
-	import SecretCard from '../parts/SecretCard.svelte';
+	import OwnCard from '../parts/OwnCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -30,7 +30,13 @@
 		<Panel><p class="watching">{play.t('watching')}</p></Panel>
 	{:else}
 		<div class="card">
-			<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} big />
+			<OwnCard
+				card={screen.card}
+				hideWord={view.options.hideWord}
+				{play}
+				onStream={screen.onStream}
+				big
+			/>
 		</div>
 		<GameButton
 			disabled={seen || !screen.live || screen.card.kind === 'none' || waiting}

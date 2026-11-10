@@ -123,7 +123,7 @@ export {
 	type PointsView,
 	type Ranking,
 } from './ranking';
-export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
+export { orNull, privateViewOf, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';

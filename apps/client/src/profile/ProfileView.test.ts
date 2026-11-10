@@ -91,6 +91,7 @@ interface Drawn {
 	readonly locale?: Locale;
 	readonly signIn?: boolean;
 	readonly failure?: boolean;
+	readonly live?: boolean;
 }
 
 function draw({
@@ -99,6 +100,7 @@ function draw({
 	locale = 'en',
 	signIn = false,
 	failure = false,
+	live = false,
 }: Drawn = {}): string {
 	return render(ProfileView, {
 		props: {
@@ -112,6 +114,7 @@ function draw({
 			onEdit() {},
 			signInWith: signIn ? async () => ({ kind: 'leaving' }) as const : undefined,
 			onMaintenance() {},
+			live,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -259,6 +262,17 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(text).toContain('Sol 12');
 		expect(text).toContain(`Sol, ${t('profile.games', { count: 12 })}`);
 		expect(text).toContain(`Caro, ${t('profile.gamesOne')}`);
+	});
+
+	it('hides who the player played with while they’re live in their room, and shows it after', () => {
+		const live = textOf(draw({ locale, live: true }));
+		expect(live).not.toContain(t('profile.playedWith'));
+		expect(live).not.toContain(`Sol, ${t('profile.games', { count: 12 })}`);
+		// The rest stays: the games, the achievements and the recent games.
+		expect(live).toContain(t('profile.byGame'));
+		expect(live).toContain(t('profile.recent'));
+
+		expect(textOf(draw({ locale, live: false }))).toContain(t('profile.playedWith'));
 	});
 
 	it('says why the profile didn’t come, with “Try again”', () => {

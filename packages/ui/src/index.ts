@@ -16,3 +16,4 @@ export { inertWhile } from './inert';
 export { createKeyActions, type KeyActions, type KeyActionsOptions } from './keys';
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
 export { default as LevelChip } from './LevelChip.svelte';
+export { default as LiveChip } from './LiveChip.svelte';

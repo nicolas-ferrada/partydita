@@ -1,7 +1,8 @@
 // The room's panel drawn to HTML, unfolded in a lobby: the player's own row and another person's
-// open a dialog, and a bot's doesn't; and each member's level right after their name, in short and
-// in words for screen readers, in every language the app ships, and none for a bot or for one whose
-// level the room doesn't know.
+// open a dialog, and a bot's doesn't; each member's level right after their name, in short and in
+// words for screen readers, in every language the app ships, and none for a bot or for one whose
+// level the room doesn't know; and while anyone streams, the LIVE chip on the streamer's row and
+// the room's mark in its first line, each with its words for screen readers.
 import {
 	LOCALES,
 	translator,
@@ -23,6 +24,8 @@ const BOT = '@bot:1';
 
 /** The level chip, its scoped class beside its own. */
 const CHIP = /class="chip[\s"]/;
+/** The word the LIVE chip shows. */
+const LIVE = /<span class="word[^"]*" aria-hidden="true">/;
 
 const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer => ({
 	id,
@@ -35,8 +38,12 @@ const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): Room
 	...extra,
 });
 
-/** Luna's room in its lobby: Luna at level 7, Sol whose level it doesn't know, and a bot. */
-function room(): RoomSnapshot {
+/**
+ * Luna's room in its lobby: Luna at level 7, Sol whose level it doesn't know, and a bot; those in
+ * `live` streaming.
+ */
+function room(live: readonly string[] = []): RoomSnapshot {
+	const streaming = (id: string) => (live.includes(id) ? { live: true as const } : {});
 	const view: RoomView = {
 		id: 'room-8c1f2e',
 		code: 'QX7P',
@@ -45,8 +52,8 @@ function room(): RoomSnapshot {
 		hostId: LUNA,
 		contentLocale: 'en',
 		players: [
-			player(LUNA, 'Luna', { level: 7 }),
-			player(SOL, 'Sol', { level: null }),
+			player(LUNA, 'Luna', { level: 7, ...streaming(LUNA) }),
+			player(SOL, 'Sol', { level: null, ...streaming(SOL) }),
 			player(BOT, 'Pixel', { platform: 'bot', level: null }),
 		],
 		selectedGame: null,
@@ -98,11 +105,25 @@ function panelIn(locale: Locale, state: RoomConnectionState): string {
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
-/** Each member’s row, as HTML, in the room’s order. */
-function rowsIn(locale: Locale): string[] {
-	const html = panelIn(locale, { phase: 'in', room: room() });
-	return [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
-}
+/** The panel in the room, as HTML, with those in `live` streaming. */
+const inRoomIn = (locale: Locale, live: readonly string[] = []): string =>
+	panelIn(locale, { phase: 'in', room: room(live) });
+
+/** Each member's row, as HTML, in the room's order. */
+const rowsIn = (locale: Locale, live: readonly string[] = []): string[] =>
+	[...inRoomIn(locale, live).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+
+/** The panel's first line, as HTML: its code, the fold and the buttons. */
+const firstLineIn = (locale: Locale, live: readonly string[] = []): string =>
+	/<div class="top[^"]*">(.*?)<p class="status/s.exec(inRoomIn(locale, live))?.[1] ?? '';
+
+/** What screen readers hear of some HTML: its text, without what's hidden from them. */
+const heard = (html: string): string =>
+	html
+		.replace(/<span[^>]*aria-hidden="true"[^>]*>[^<]*<\/span>/g, '')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 
 describe('the room’s panel', () => {
 	it('makes the player’s own row a button that opens a dialog, their profile, as another person’s opens their menu', () => {
@@ -130,6 +151,42 @@ describe('the room’s panel', () => {
 		const [luna = ''] = rowsIn(locale);
 		expect(luna).toContain(`<span aria-hidden="true">${t('member.level', { level: 7 })}</span>`);
 		expect(luna).toContain(`>${t('member.levelLabel', { level: 7 })}</span>`);
+	});
+
+	it('marks the streamer’s row after their name, as live in words for screen readers', () => {
+		const t = translator('en');
+		const [luna = '', sol = '', bot = ''] = rowsIn('en', [SOL]);
+		expect(sol).toMatch(LIVE);
+		expect(sol.indexOf('Sol')).toBeLessThan(sol.search(LIVE));
+		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
+		expect(luna).not.toMatch(LIVE);
+		expect(bot).not.toMatch(LIVE);
+
+		// Luna, at level 7, streams too: her mark comes after her level's.
+		const [both = ''] = rowsIn('en', [LUNA]);
+		expect(both.search(CHIP)).toBeLessThan(both.search(LIVE));
+		expect(both.search(LIVE)).toBeLessThan(both.indexOf(t('member.you')));
+	});
+
+	it('marks the room as live in its first line, after its code, while anyone streams', () => {
+		expect(firstLineIn('en')).not.toMatch(LIVE);
+		expect(firstLineIn('en', [LUNA])).toMatch(LIVE);
+		const line = firstLineIn('en', [SOL]);
+		expect(line).toMatch(LIVE);
+		expect(line.indexOf('QX7P')).toBeLessThan(line.search(LIVE));
+		expect(line.search(LIVE)).toBeLessThan(line.indexOf('aria-controls'));
+		// Once nobody streams, no row is marked either.
+		expect(rowsIn('en').join('')).not.toMatch(LIVE);
+	});
+
+	it.each(LOCALES)('shows its word and says what is live in words, in %s', (locale) => {
+		const t = translator(locale);
+		const line = firstLineIn(locale, [SOL]);
+		expect(line).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
+		expect(heard(line)).toContain(t('live.roomLabel'));
+		const [, sol = ''] = rowsIn(locale, [SOL]);
+		expect(sol).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
+		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
 	});
 });
 

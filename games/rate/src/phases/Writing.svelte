@@ -12,10 +12,13 @@
 	// holds goes as `but.ts` says. A refused but gives the field the focus back, its words selected
 	// where they're still the ones sent, but not the one that went by itself as the time ran out. B or
 	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
-	// round, is told they play from the next round.
+	// round, is told they play from the next round. On a stream page, "Hidden on stream" takes the
+	// place of the number, the field, the but and its ideas, over how many have written, as the
+	// production client covers them.
 	import {
 		followKeyboard,
 		GameButton,
+		HiddenOnStream,
 		Icon,
 		ICONS,
 		leaveOnBack,
@@ -146,6 +149,11 @@
 			<Panel><p>{play.t('watching')}</p></Panel>
 		</div>
 		{@render note()}
+	{:else if screen.onStream}
+		<div class="covered">
+			<HiddenOnStream kit={play.kit} />
+		</div>
+		<p class="progress">{play.t('writing.progress', progress)}</p>
 	{:else if writes === true && screen.number !== null}
 		<div class="number">
 			<span>{play.t('writing.number')}</span>
@@ -245,6 +253,10 @@
 		margin-top: 14px;
 		font-weight: 700;
 		text-align: center;
+	}
+
+	.covered {
+		margin-top: 14px;
 	}
 
 	/* The player's secret number, big, in yellow: the but has to bring the 10 down to it. */

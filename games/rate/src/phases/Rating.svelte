@@ -5,10 +5,11 @@
 	// then as the room holds it: a guess it refused, or that got no answer, shows the one it holds, as
 	// their view of the but coming again does. Another tap changes it until the reveal. Its author is
 	// told it's theirs, with their number, and has nothing to pick, and so has one who watches or has
-	// no number this round, who is told they play from the next. How many of those who may guess it
-	// did shows for everyone, as the view counts them: the author is secret, so it's never counted
-	// here.
-	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
+	// no number this round, who is told they play from the next. On a stream page, "Hidden on
+	// stream" takes the place of the numbers, the guess and the author's panel alike, as the
+	// production client covers them. How many of those who may guess it did shows for everyone, as
+	// the view counts them: the author is secret, so it's never counted here.
+	import { HiddenOnStream, Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
 	import ButCard from '../parts/ButCard.svelte';
@@ -57,6 +58,10 @@
 	{#if part === 'watching'}
 		<div class="part">
 			<Panel><p class="panel">{play.t('watching')}</p></Panel>
+		</div>
+	{:else if part === 'hidden'}
+		<div class="part">
+			<HiddenOnStream kit={play.kit} />
 		</div>
 	{:else if part === 'own' && screen.number !== null}
 		<div class="part">
