@@ -633,6 +633,7 @@ export {
 	type ShuffleFinishErrorCode,
 	type ShuffleSkipErrorCode,
 } from './shuffleActions';
+export { shuffleRoundVoteKey } from './shuffleAudience';
 export {
 	readShuffleEvent,
 	type KnownShuffleEvent,
