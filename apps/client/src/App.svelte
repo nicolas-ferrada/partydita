@@ -28,12 +28,12 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and a member's menu, from their row, with their card, and the host's list
-	// of the room's audience, from its count, its code coming once the player hosts a room, which
-	// cover everything the same way.
-	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
-	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
-	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
+	// graphics menu does, and offers watching from the audience instead; a member's menu, from
+	// their row, with their card; and the host's list of the room's audience, from its count, its
+	// code coming once the player hosts a room; which cover everything the same way.
+	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
+	// At a table it waits for the player to stand up. The 3D plaza's camera keeps the player below
+	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
@@ -1025,9 +1025,10 @@
 	</div>
 {/if}
 
-{#if leavingOpen && !down}
+{#if leavingOpen && !down && roomsNow.kind === 'room'}
 	<LeaveRoom
 		{i18n}
+		connection={roomsNow.connection}
 		onStay={() => leaving.setOpen(false)}
 		onLeave={() => {
 			leaving.setOpen(false);

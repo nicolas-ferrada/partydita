@@ -45,6 +45,9 @@ export const en = {
 	'guess.erase': 'Delete',
 	'guess.send': 'Send',
 	'guess.cancel': 'Cancel',
+	// The audience's turn, to someone in it: a letter each, and the most voted is asked for.
+	'audience.turn': 'The audience’s turn: vote a letter. The most voted one is asked for.',
+	'audience.voted': 'You voted for {letter}. The most voted one is asked for.',
 
 	// The word's result.
 	'result.guessed': '{name} guessed it!',
