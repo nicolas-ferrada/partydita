@@ -45,7 +45,7 @@
 	// game, a card at the top says for a few seconds what it gave the player and who else went up a
 	// level, over everything but the menus, the dialogs and the maintenance screen.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
-	// the plaza drawing nothing.
+	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -461,6 +461,10 @@
 	// The table of the game this app has running, where its screen takes the table panel's place.
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+	// The same, for the player to watch from the room's audience: none once it ended, as its exit plays.
+	const watchable = $derived(
+		stayRoom?.audience !== undefined && hosted.kind !== 'ending' ? gameTable : undefined,
+	);
 	// The end-of-round moment that plays over the game's screen, which only plays while the player
 	// looks at it: the plaza grows over the whole screen for it, unless it's a card.
 	const momentState = $derived(fromStore(host.moment));
@@ -761,6 +765,7 @@
 				onProfile={() => myProfile.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
+				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 			/>
 			{#if hosted.kind === 'missing'}
 				<MissingGame {i18n} />

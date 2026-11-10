@@ -421,6 +421,10 @@ export const en = {
 	'table.nightPlayedOne': '1 game played',
 	'table.nightHost': '{name} can open the awards',
 
+	// To someone in the room's audience, in the plaza while a game runs: the way to it, which they
+	// watch with no seat at its table.
+	'audienceGame.watch': 'Watch the game',
+
 	// Every game's lobby, from game-kit: who's in the room, the host's bots, and that a game alone
 	// with bots is practice. Then why the room refused one of the lobby's actions. Each game says the
 	// rest of its lobby in its own texts.
