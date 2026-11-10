@@ -10,8 +10,9 @@
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
 	// and who won, as its podium named them. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
-	// "Join" and "Go back", which leaves at once. A room that put them in its audience instead says
-	// it's full, with "Leave" alone, which leaves at once too. While anyone in the room streams, its
+	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
+	// it with nothing to open, and under them, the audience's card, with "Leave" alone, which leaves
+	// at once too. While anyone in the room streams, its
 	// mark over the code says the room is live, and the streamer's row says they are, after their
 	// name.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
@@ -25,6 +26,7 @@
 	import { Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import AudienceCard from './AudienceCard.svelte';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
@@ -96,9 +98,15 @@
 		const outcome = stay.current.phase === 'out' ? stayEnd(stay.current.exit) : undefined;
 		return outcome?.kind === 'stopped' ? outcome : undefined;
 	});
-	// The room put the player in its audience, as when it's full: they're not one of its members.
+	// The room put the player in its audience, as when it's full: they're not one of its members, and
+	// see who is with nothing to open. While the stay has the room, its card.
 	const audience = $derived(snapshot !== undefined && !isMember(snapshot));
-	const members = $derived(snapshot && !audience ? membersOf(snapshot) : []);
+	const inAudience = $derived(
+		'room' in stay.current && stay.current.room.audience !== undefined
+			? stay.current.room
+			: undefined,
+	);
+	const members = $derived(snapshot ? membersOf(snapshot) : []);
 	const game = $derived(audience ? undefined : runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
 	// Live while anyone in it streams, for the audience too.
@@ -163,7 +171,6 @@
 			class="toggle"
 			aria-expanded={open.current}
 			aria-controls="{id}-members"
-			hidden={audience}
 			onclick={() => unfolded.setOpen(!open.current)}
 		>
 			<svg class="people" viewBox="0 0 24 24" aria-hidden="true">
@@ -187,8 +194,8 @@
 		</div>
 	</div>
 	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
-	<p class={{ status: true, said: connecting || audience }} role="status">
-		{connecting ? i18n.t('room.connecting') : audience ? i18n.t('room.full') : ''}
+	<p class={{ status: true, said: connecting }} role="status">
+		{connecting ? i18n.t('room.connecting') : ''}
 	</p>
 	{#if door}
 		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
@@ -218,7 +225,7 @@
 		id="{id}-members"
 		class="members"
 		aria-label={i18n.t('room.members')}
-		hidden={!open.current || audience}
+		hidden={!open.current}
 		{@attach keepFocus(open.current)}
 	>
 		{#each members as member (member.id)}
@@ -247,7 +254,7 @@
 						{/if}
 					</span>
 				{/snippet}
-				{#if member.you || choicesFor(members, member).length > 0}
+				{#if !audience && (member.you || choicesFor(members, member).length > 0)}
 					<button
 						type="button"
 						class={{ member: true, away: member.away, live: member.live }}
@@ -274,6 +281,9 @@
 			</li>
 		{/each}
 	</ul>
+	{#if inAudience}
+		<AudienceCard {i18n} {connection} room={inAudience} />
+	{/if}
 	{#if botNote}
 		<div class="note" role="alert">
 			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
@@ -424,15 +434,6 @@
 	.actions {
 		display: flex;
 		gap: 6px;
-	}
-
-	/* In the audience, with no members to fold, and the buttons still at the line's end. */
-	.toggle[hidden] {
-		display: none;
-	}
-
-	.toggle[hidden] + .actions {
-		margin-left: auto;
 	}
 
 	/* Narrower than the screens' other buttons, to keep the line. */

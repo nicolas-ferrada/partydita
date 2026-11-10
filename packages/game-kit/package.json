@@ -16,6 +16,7 @@
 		"./names": "./src/names.ts",
 		"./palette": "./src/palette.ts",
 		"./Pop": "./src/Pop.svelte",
+		"./serverMoment": "./src/serverMoment.ts",
 		"./standings": "./src/standings.ts"
 	},
 	"scripts": {

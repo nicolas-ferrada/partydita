@@ -318,8 +318,6 @@ export const en = {
 	'room.lastYou': '{name} (you)',
 	'room.lastEnded': 'The host ended it, so no points were kept.',
 	'room.lastNone': 'Nobody scored.',
-	// To a newcomer the room put in its audience instead.
-	'room.full': 'This room is full, so you can’t join it right now.',
 
 	// A room where someone streams: the chip that says so, shown in capitals, on the streamer's row
 	// and for the room, and what screen readers hear in its place; and the notice to a member already
@@ -343,6 +341,30 @@ export const en = {
 	'door.join': 'Join',
 	'door.back': 'Go back',
 	'door.timedOut': 'The time to join the room ran out.',
+
+	// The card of a player in the room's audience: that they're in it, what they do there, and their
+	// points; "Move to the players", which takes a seat or asks the host for one; the hand they
+	// raised, which they lower again; a room with no seat to give, or nobody playing; the host's
+	// invitation, turned down or taken; and why the room refused, from its code.
+	'inAudience.title': 'You’re in the audience',
+	'inAudience.vote': 'You vote in every game and earn your own points.',
+	'inAudience.points': 'Your points: {points}',
+	'inAudience.play': 'Move to the players',
+	'inAudience.asked': 'You asked to play: the host picks.',
+	'inAudience.cancel': 'Cancel',
+	'inAudience.full': 'The room is full: when a seat frees up, you can move to the players.',
+	'inAudience.nobody': 'Nobody is playing: move to the players to start.',
+	'inAudience.invited': 'You’re invited to play!',
+	'inAudience.decline': 'No, thanks',
+	'inAudience.accept': 'Play',
+	'inAudience.noInvite': 'That invitation is gone.',
+	'inAudience.gameRunning': 'You can move to the players when this game ends.',
+	'inAudience.noSeat': 'There’s no free seat.',
+	'inAudience.blocked': 'The host blocked you from this room.',
+	// In a member's dialog that asks to confirm leaving, the way to the audience instead, and what it
+	// does.
+	'toAudience.watch': 'Watch from the audience',
+	'toAudience.body': 'You leave your seat for the audience. Your points in this game stay.',
 
 	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
 	// the host's role, removing them or blocking them, each asked first, and why the room refused.
