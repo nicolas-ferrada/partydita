@@ -609,7 +609,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The profile as the top of the account screen:** one longer screen, where the account's controls would sit under the numbers.
   - **"See profile" in the member's dialog,** opening the card in a dialog of its own: one more press, and one more layer for Back.
   - **The beta's line under every lobby,** as the production client's: the room is where the games are, and the line speaks of the player's own progress.
-  - **The whole of "Your profile" in the entry:** about 9 KB brotli more for every player, for a screen opened now and then. **Its frame in the chunk too:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave the screen covered with nothing to say why.
+  - **The whole of "Your profile" in the entry:** about 10 KB brotli more for every player, for a screen opened now and then. **Its frame in the chunk too:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave the screen covered with nothing to say why.
   - **Only the profile's buttons in a controller's reach:** the d-pad would stop at "Edit your account", and the sections under it would never come into view.
 
 ## Open
