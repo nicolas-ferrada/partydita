@@ -173,6 +173,11 @@ export const en = {
 	'profile.best': 'best {points}',
 	'profile.anotherGame': 'Another game',
 
+	// A member's card, in their menu: the heading of their numbers by game, as the production client
+	// says it, and what its place says while it loads.
+	'profile.byGame': 'By game',
+	'profile.cardLoading': 'Loading their profile…',
+
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.
 	'nickname.taco': 'Dancing Taco',
