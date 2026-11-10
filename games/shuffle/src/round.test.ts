@@ -1,4 +1,5 @@
 import type { GameSnapshot } from '@partydita/game-kit';
+import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, DEADLINE, snapshotOf, VIEWS, ZOE } from './fixtures';
 import { roundIn, roundKeyOf, roundRoomOf } from './round';
@@ -67,6 +68,23 @@ describe('the round’s room', () => {
 		const streamed = inRound('impostor', 'clues', { change: { onStream: true } });
 		expect(roundIn(streamed)?.room.onStream).toBe(true);
 		expect(roundIn(inRound('impostor', 'clues'))?.room.onStream).toBeUndefined();
+	});
+
+	it('is the audience’s where the match is: the seat as the player, its private view and the room’s audience', () => {
+		const seat = { hand: ['7h', 'Kd'] };
+		const top = [{ id: ZOE, name: 'Zoe', points: 40 }];
+		const crowd = { count: 3, top, last: null };
+		const match = inRound('twenty_one', 'turns', {
+			own: seat,
+			change: { inAudience: true, you: AUDIENCE_SEAT, crowd },
+		});
+		expect(roundIn(match)?.room).toMatchObject({
+			inAudience: true,
+			you: AUDIENCE_SEAT,
+			private: seat,
+			crowd: { count: 3, top },
+		});
+		expect(roundIn(inRound('impostor', 'clues'))?.room.inAudience).toBeUndefined();
 	});
 
 	it('says it’s a round, and never that it started, whatever the room said of the match', () => {

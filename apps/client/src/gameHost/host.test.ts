@@ -16,14 +16,15 @@ import type {
 	StripMoment,
 } from '@partydita/game-kit';
 import type { TableId } from '@partydita/plaza';
-import type {
-	Action,
-	GameId,
-	GameState,
-	PlayerRole,
-	RoomPlayer,
-	RoomRef,
-	ServerMessage,
+import {
+	AUDIENCE_SEAT,
+	type Action,
+	type GameId,
+	type GameState,
+	type PlayerRole,
+	type RoomPlayer,
+	type RoomRef,
+	type ServerMessage,
 } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
@@ -66,7 +67,10 @@ interface RoomOptions {
 	readonly players?: readonly RoomPlayer[];
 	readonly private?: unknown;
 	readonly step?: number;
+	/** The player is in the room's audience, rather than one of its members. */
 	readonly audience?: true;
+	/** The socket is a stream screen's. */
+	readonly watch?: true;
 }
 
 /** The room as the connection keeps it: Ana, Beto (the player) and Cata, with `game` running. */
@@ -76,6 +80,7 @@ function roomWith({
 	private: own = { role: 'civilian' },
 	step = 3,
 	audience,
+	watch,
 }: RoomOptions = {}): RoomSnapshot {
 	return {
 		you: 'beto',
@@ -106,6 +111,7 @@ function roomWith({
 		private: own,
 		online: players.map(({ id }) => id),
 		...(audience ? { audience: { points: 0 } } : {}),
+		...(watch ? { watch: true } : {}),
 	};
 }
 
@@ -483,11 +489,89 @@ describe('createGameHost: loading and mounting', () => {
 		expect(host.state).toEqual({ kind: 'none' });
 	});
 
-	it('mounts nothing for the room’s audience, which isn’t one of its members', async () => {
+	it('mounts nothing for a stream screen, whose page draws the game its own way', async () => {
 		const { host, loads, enter } = setUp();
-		enter().in(roomWith({ audience: true }));
+		enter().in(roomWith({ watch: true }));
 		expect(loads).toHaveLength(0);
 		expect(host.state).toEqual({ kind: 'none' });
+	});
+});
+
+describe('createGameHost: from the room’s audience', () => {
+	it('mounts the game with the seat as the player, its private view and the room’s audience, until it ends', async () => {
+		const { host, game, stage, enter, loaded } = setUp();
+		const stay = enter();
+		const seat = { hand: ['7h', 'Kd'] };
+		stay.in(roomWith({ audience: true, private: seat }));
+		await loaded();
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		const { context, target } = mountedOf({ game });
+		expect(stage.children).toEqual([target]);
+		expect(context.room.state).toMatchObject({
+			you: AUDIENCE_SEAT,
+			inAudience: true,
+			private: seat,
+			crowd: { count: 0, top: [], last: null },
+		});
+		stay.in(roomWith({ audience: true, private: seat, game: { ...IMPOSTOR, phase: 'vote' } }));
+		expect(context.room.state).toMatchObject({ phase: 'vote', you: AUDIENCE_SEAT });
+		expect(game.mounts).toHaveLength(1);
+		stay.in(roomWith({ audience: true, game: null }));
+		expect(game.unmounted()).toBe(1);
+		expect(host.state).toEqual({ kind: 'ending', table: 'games' });
+	});
+
+	it('sends the audience’s moves on the stay, as a member’s', async () => {
+		const { game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ audience: true }));
+		await loaded();
+		const { context } = mountedOf({ game });
+		const vote: Action<'stale'> = {
+			type: 'game.cast_vote',
+			payload: { round: 1, target: 'ana' },
+			errors: [],
+		};
+		await expect(context.act(vote, { atStep: 3 })).resolves.toMatchObject({ ok: true });
+		expect(stay.acted).toEqual([[vote, { atStep: 3 }]]);
+	});
+
+	it('never shows the audience’s game a strip, which has no seat for them', async () => {
+		const { host, game, enter, loaded } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ audience: true }));
+		await loaded();
+		const { context } = mountedOf({ game });
+		host.showStrip({ fromLeft: [1, 0, 2], cues: fakeDrawer().drawer });
+		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
+		stay.in(roomWith({ audience: true, step: 4 }));
+		expect(context.strip.state).toEqual({ shown: false, atTable: [] });
+	});
+
+	it('mounts the game anew as the player moves to the audience mid-game, which goes on as it started', async () => {
+		const { host, game, enter, loaded, ends } = setUp();
+		const stay = enter();
+		stay.in(roomWith({ game: null }));
+		stay.hear(GAME_STARTED);
+		stay.in(roomWith());
+		await loaded();
+		const member = mountedOf({ game });
+		expect(member.context.room.state).toMatchObject({ you: 'beto', started: true });
+		stay.in(roomWith({ audience: true, private: null }));
+		expect(game.unmounted()).toBe(1);
+		// Its module is in already.
+		expect(game.mounts).toHaveLength(2);
+		const watching = mountedOf({ game });
+		expect(watching.context).not.toBe(member.context);
+		expect(watching.context.room.state).toMatchObject({
+			you: AUDIENCE_SEAT,
+			inAudience: true,
+			private: null,
+			started: true,
+		});
+		expect(host.state).toEqual({ kind: 'playing', table: 'games' });
+		// The game didn't end: no version check.
+		expect(ends()).toBe(0);
 	});
 });
 
@@ -1210,7 +1294,7 @@ function fakeMatch() {
  * A match running at the table, from a fake registry: the game that plays rounds of the others, and
  * two games it plays rounds of, each with its own texts.
  */
-async function aMatch() {
+async function aMatch({ audience }: Pick<RoomOptions, 'audience'> = {}) {
 	const match = fakeMatch();
 	const quiz = fakeGame('quiz', 'Quiz says hello');
 	const rate = fakeGame('rate', 'Rate says hello');
@@ -1226,7 +1310,7 @@ async function aMatch() {
 		rate: { ...listing, name: NAME, load: () => Promise.resolve(rate.module) },
 	}));
 	const stay = set.enter();
-	stay.in(roomWith({ game: SHUFFLE }));
+	stay.in(roomWith({ game: SHUFFLE, ...(audience ? { audience } : {}) }));
 	await settled();
 	const mounted = match.mounts.at(-1);
 	if (!mounted) throw new Error('No match mounted');
@@ -1263,6 +1347,25 @@ describe('createGameHost: rounds of other games', () => {
 		stay.in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
 		await settled();
 		expect('rounds' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('plays a round for someone in the audience with the audience’s room the match hands in, and sends their moves', async () => {
+		const { host, context, quiz, stay, play } = await aMatch({ audience: true });
+		expect(context.room.state).toMatchObject({ you: AUDIENCE_SEAT, inAudience: true });
+		host.showStrip({ fromLeft: [1, 0, 2], cues: fakeDrawer().drawer });
+		const { room } = await play('quiz');
+		const given = roundOf(quiz).context;
+		expect(given.room).toBe(room);
+		expect(given.room.state).toMatchObject({
+			you: AUDIENCE_SEAT,
+			inAudience: true,
+			crowd: { count: 0, top: [], last: null },
+			asRound: true,
+		});
+		expect(given.strip.state).toEqual({ shown: false, atTable: [] });
+		const answer: Action<'stale'> = { type: 'game.answer', payload: { index: 2 }, errors: [] };
+		await given.act(answer, { atStep: 3 });
+		expect(stay.acted).toEqual([[answer, { atStep: 3 }]]);
 	});
 
 	it('plays a round in the match’s place, with its own texts and memory, the room the match hands in, and the room’s actions and strip', async () => {

@@ -88,7 +88,12 @@ const holding = <Value>(value: Value) => ({
 });
 
 /** The panel as HTML, with the stay where `state` says, and no comments. */
-function panelIn(locale: Locale, state: RoomConnectionState, unfolded = true): string {
+function panelIn(
+	locale: Locale,
+	state: RoomConnectionState,
+	unfolded = true,
+	{ onWatch }: { readonly onWatch?: (() => void) | undefined } = {},
+): string {
 	const clock = { now: () => NOW };
 	const connection = { ...holding(state), state, clock } as unknown as RoomConnection;
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
@@ -107,6 +112,7 @@ function panelIn(locale: Locale, state: RoomConnectionState, unfolded = true): s
 			onAudience() {},
 			onLeave() {},
 			onLeaveNow() {},
+			onWatch,
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
@@ -193,6 +199,48 @@ describe('the room’s panel', () => {
 		const [, sol = ''] = rowsIn(locale, [SOL]);
 		expect(sol).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
 		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
+	});
+});
+
+describe('the room’s panel in the audience while a game runs', () => {
+	/** Luna's room running Trivia, the player in its audience. */
+	function watching(locale: Locale, onWatch?: () => void, unfolded = true): string {
+		const lobby = room();
+		const game = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		return panelIn(
+			locale,
+			{
+				phase: 'in',
+				room: { ...lobby, you: 'p-zoe', view: { ...lobby.view, game }, audience: { points: 40 } },
+			},
+			unfolded,
+			{ onWatch },
+		);
+	}
+
+	it.each(LOCALES)('says which game runs, with "Watch the game" to go to it, in %s', (locale) => {
+		const t = translator(locale);
+		const html = watching(locale, () => {});
+		const name = GAMES.quiz?.name[locale] ?? '';
+		expect(html).toContain(`>${t('room.gameOn', { game: name })}</span>`);
+		expect(html).toMatch(new RegExp(`<button[^>]*>${t('audienceGame.watch')}</button>`));
+		expect(html.indexOf(t('room.gameOn', { game: name }))).toBeLessThan(
+			html.indexOf(t('audienceGame.watch')),
+		);
+	});
+
+	it('offers no way to a game where none is given', () => {
+		expect(watching('en')).not.toContain(translator('en')('audienceGame.watch'));
+	});
+
+	it('keeps the game and the way to it in view with who’s in the room folded away', () => {
+		const t = translator('en');
+		const html = watching('en', () => {}, false);
+		const name = GAMES.quiz?.name.en ?? '';
+		expect(html).toMatch(/<ul[^>]*class="members[^"]*"[^>]*hidden/);
+		const way = html.indexOf(t('audienceGame.watch'));
+		expect(way).toBeGreaterThan(html.indexOf(t('room.gameOn', { game: name })));
+		expect(way).toBeLessThan(html.indexOf('class="members'));
 	});
 });
 

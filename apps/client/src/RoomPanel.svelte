@@ -15,7 +15,8 @@
 	// at once too. While anyone in the room streams, its
 	// mark over the code says the room is live, and the streamer's row says they are, after their
 	// name. Under who's in the room, folded away with them, how many are in its audience, while
-	// anyone is, and always for the host, whose count opens the audience's list.
+	// anyone is, and always for the host, whose count opens the audience's list. To someone in the
+	// audience, while a game runs, it says which, with "Watch the game".
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
@@ -55,6 +56,7 @@
 		onAudience,
 		onLeave,
 		onLeaveNow,
+		onWatch,
 	}: {
 		i18n: I18n;
 		room: RoomRef;
@@ -86,6 +88,11 @@
 		 * to give up.
 		 */
 		onLeaveNow: () => void;
+		/**
+		 * Takes the player in the room's audience to the game running, which they watch with no seat:
+		 * left out while there's none of this app's to watch, or they're one of the room's members.
+		 */
+		onWatch?: (() => void) | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -112,7 +119,7 @@
 			: undefined,
 	);
 	const members = $derived(snapshot ? membersOf(snapshot) : []);
-	const game = $derived(audience ? undefined : runningGame(snapshot, games));
+	const game = $derived(runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
 	// Live while anyone in it streams, for the audience too.
 	const live = $derived(isLive(snapshot));
@@ -223,6 +230,11 @@
 			{/if}
 		{/if}
 	</p>
+	{#if onWatch}
+		<div class="way">
+			<Button onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
+		</div>
+	{/if}
 	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
 	<p class="hidden" role="status">{hostText}</p>
 	{#if stopped}
@@ -503,6 +515,11 @@
 
 	.status .game {
 		font-weight: 600;
+	}
+
+	/* The way to the game for the audience, under its name. */
+	.way {
+		margin-top: 6px;
 	}
 
 	.members {

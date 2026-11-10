@@ -1,5 +1,5 @@
 import type { RoomSnapshot } from '@partydita/core';
-import type { PlayerRole, RoomPlayer } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type PlayerRole, type RoomPlayer } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { gameSnapshot } from './snapshot';
 
@@ -77,6 +77,32 @@ describe('gameSnapshot', () => {
 		const audience = { ...room.view.audience, top, last, count: 4, hands: [], seats: 2 };
 		const snapshot = gameSnapshot({ ...room, view: { ...room.view, audience } }, true);
 		expect(snapshot?.crowd).toEqual({ count: 4, top, last });
+	});
+
+	it('gives someone in the audience the seat as theirs, its private view and the room’s audience', () => {
+		const players = [member('ana'), member('beto')];
+		const room = roomOf('zoe', players, ['ana', 'beto']);
+		const top = [{ id: 'zoe', name: 'Zoe', points: 40 }];
+		const audience = { ...room.view.audience, top, count: 2 };
+		const seat = { hand: ['7h', 'Kd'] };
+		const snapshot = gameSnapshot(
+			{ ...room, view: { ...room.view, audience }, private: seat, audience: { points: 40 } },
+			true,
+		);
+		expect(snapshot).toMatchObject({
+			you: AUDIENCE_SEAT,
+			inAudience: true,
+			private: seat,
+			watching: false,
+			host: 'ana',
+			crowd: { count: 2, top, last: null },
+		});
+		expect(snapshot?.seats.map(({ id }) => id)).toEqual(['ana', 'beto']);
+	});
+
+	it('says nothing of the audience to a member', () => {
+		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
+		expect(gameSnapshot(room, true)?.inAudience).toBeUndefined();
 	});
 
 	it('says the game started while the player was in the room, where the host heard it', () => {
