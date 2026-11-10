@@ -577,6 +577,23 @@ export const en = {
 	'achievements.steady.name': 'Steady',
 	'achievements.steady.hint': 'Play 30 Daily Trivias',
 
+	// The card after a game, as the production client words it: the XP the game gave, the level it
+	// took the player to, the part the Daily Trivia doubled, a new rank, becoming a founder, a guest's
+	// way to keep it, each achievement it unlocked, who else went up a level, one or several joined
+	// with "and", and the button that closes it.
+	'afterGame.xp': '+{xp} XP',
+	'afterGame.levelUp': 'You reached level {level}!',
+	'afterGame.daily': '×2 for the Daily Trivia: +{xp} XP',
+	'afterGame.newRank': 'New rank: {rank}! Your photo gets a new frame.',
+	'afterGame.founder': 'You’re a Founder now!',
+	'afterGame.guest':
+		'As a guest, this stays on this device only. Keep it by signing in from your profile.',
+	'afterGame.achievement': 'Achievement: {name}',
+	'afterGame.otherLevelUp': '{name} reached level {level}',
+	'afterGame.othersLevelUp': '{names} leveled up',
+	'afterGame.and': 'and',
+	'afterGame.close': 'Close',
+
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
 	'language.name': 'English',
