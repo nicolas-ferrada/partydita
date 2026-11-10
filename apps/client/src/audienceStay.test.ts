@@ -16,8 +16,7 @@ import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { createMoveToAudience } from './audienceAsks';
-import { GAMES } from './gameHost/registry';
-import RoomPanel from './RoomPanel.svelte';
+import AudienceCard from './AudienceCard.svelte';
 
 const LUNA = 'p-5b0f3c2e';
 const BETO = 'p-9e4a1b77';
@@ -112,31 +111,15 @@ async function setUp() {
 	return { connection, sent, receive: (message: object) => receive(message) };
 }
 
-/** The room's panel over the stay, as HTML. */
-function panelOf(connection: RoomConnection, locale: Locale): string {
-	const holding = <Value>(value: Value) => ({
-		subscribe(run: (value: Value) => void) {
-			run(value);
-			return () => {};
-		},
-	});
+/**
+ * The audience's card over the stay as the room's panel gives it the room, as HTML: nothing while
+ * the stay has no room with the player in its audience.
+ */
+function cardOver(connection: RoomConnection, locale: Locale): string {
+	const { state } = connection;
+	if (!('room' in state) || state.room.audience === undefined) return '';
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
-	return render(RoomPanel, {
-		props: {
-			i18n,
-			room: ROOM,
-			connection,
-			games: GAMES,
-			unfolded: { ...holding(true), setOpen() {} },
-			invite: undefined,
-			profile: { ...holding(undefined), note: undefined },
-			lastRoom: { of: () => undefined },
-			onMember() {},
-			onProfile() {},
-			onLeave() {},
-			onLeaveNow() {},
-		},
-	}).body;
+	return render(AudienceCard, { props: { i18n, connection, room: state.room } }).body;
 }
 
 describe('the audience’s card over the stay', () => {
@@ -146,11 +129,11 @@ describe('the audience’s card over the stay', () => {
 			const t = translator(locale);
 			const { connection, receive } = await setUp();
 			receive(welcome(3, 40));
-			expect(panelOf(connection, locale)).toContain(`>${t('inAudience.points', { points: 40 })}<`);
+			expect(cardOver(connection, locale)).toContain(`>${t('inAudience.points', { points: 40 })}<`);
 			receive({ t: 'audience_me', points: 55 });
-			expect(panelOf(connection, locale)).toContain(`>${t('inAudience.points', { points: 55 })}<`);
+			expect(cardOver(connection, locale)).toContain(`>${t('inAudience.points', { points: 55 })}<`);
 			receive({ t: 'audience_me', points: 1210 });
-			expect(panelOf(connection, locale)).toContain(
+			expect(cardOver(connection, locale)).toContain(
 				`>${t('inAudience.points', { points: 1210 })}<`,
 			);
 		},
@@ -160,7 +143,7 @@ describe('the audience’s card over the stay', () => {
 		const t = translator('en');
 		const { connection, sent, receive } = await setUp();
 		receive(welcome(3));
-		expect(panelOf(connection, 'en')).not.toContain(t('inAudience.title'));
+		expect(cardOver(connection, 'en')).not.toContain(t('inAudience.title'));
 
 		let moved = 0;
 		const move = createMoveToAudience({
@@ -183,7 +166,7 @@ describe('the audience’s card over the stay', () => {
 		expect(moved).toBe(1);
 
 		receive(welcome(4, 0));
-		const html = panelOf(connection, 'en');
+		const html = cardOver(connection, 'en');
 		expect(html).toContain(`>${t('inAudience.title')}</h3>`);
 		expect(html).toContain(`>${t('inAudience.points', { points: 0 })}</p>`);
 	});

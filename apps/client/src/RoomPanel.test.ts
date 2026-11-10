@@ -3,7 +3,7 @@
 // words for screen readers, in every language the app ships, and none for a bot or for one whose
 // level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
 // room's mark in its first line, each with its words for screen readers; and to a player in the
-// room's audience, who's in it with nothing to open, and the audience's card as the view says.
+// room's audience, who's in it with nothing to open.
 import {
 	LOCALES,
 	translator,
@@ -12,12 +12,7 @@ import {
 	type RoomConnectionState,
 	type RoomSnapshot,
 } from '@partydita/core';
-import {
-	AUDIENCE_INVITE_MS,
-	type RoomAudience,
-	type RoomPlayer,
-	type RoomView,
-} from '@partydita/protocol';
+import type { RoomAudience, RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -268,20 +263,6 @@ describe('the room’s panel in its audience', () => {
 	const audienceIn = (locale: Locale, room: RoomSnapshot): string =>
 		panelIn(locale, { phase: 'in', room });
 
-	/** The audience's card, as HTML. */
-	const cardIn = (html: string): string =>
-		/<section class="card[^"]*"[^>]*>(.*?)<\/section>/s.exec(html)?.[1] ?? '';
-
-	/** A button whose text ends with `text`, after any icon. */
-	const button = (text: string) =>
-		new RegExp(`<button[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`, 's');
-
-	/** Whether the button whose text ends with `text` can't be pressed. */
-	const dimmed = (html: string, text: string): boolean =>
-		new RegExp(`<button[^>]*disabled[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`, 's').test(
-			html,
-		);
-
 	it('shows who’s in the room with nothing to open, and no "Invite"', () => {
 		const t = translator('en');
 		const html = audienceIn('en', inAudience());
@@ -290,89 +271,15 @@ describe('the room’s panel in its audience', () => {
 		expect(rows.join('')).toContain('Luna');
 		for (const row of rows) expect(row).not.toContain('<button');
 		expect(html).toContain('aria-controls');
-		expect(html).not.toMatch(button(t('room.invite')));
+		expect(html).not.toContain(`>${t('room.invite')}</button>`);
 	});
 
-	it.each(LOCALES)(
-		'shows the card with the player’s points as the room sent them, in %s',
-		(locale) => {
-			const t = translator(locale);
-			const card = cardIn(audienceIn(locale, inAudience({}, { points: 1250 })));
-			expect(card).toContain(`>${t('inAudience.title')}</h3>`);
-			expect(card).toContain(`>${t('inAudience.vote')}</p>`);
-			expect(card).toContain(`>${t('inAudience.points', { points: 1250 })}</p>`);
-			expect(card).toMatch(button(t('inAudience.play')));
-			expect(dimmed(card, t('inAudience.play'))).toBe(false);
-		},
-	);
-
-	it('says that a full room seats nobody where the audience takes the seats, under a button that can’t be pressed', () => {
+	it('no longer says the room is full, and leaves the card’s place to its own code', () => {
 		const t = translator('en');
-		const card = cardIn(audienceIn('en', inAudience({ seats: 0 })));
-		expect(dimmed(card, t('inAudience.play'))).toBe(true);
-		expect(card).toContain(`>${t('inAudience.full')}</p>`);
-	});
-
-	it('raises the hand where the host picks, the room full or not', () => {
-		const t = translator('en');
-		const full = cardIn(audienceIn('en', inAudience({ hostPicks: true, seats: 0 })));
-		expect(dimmed(full, t('inAudience.play'))).toBe(false);
-		expect(full).toContain(`>${t('inAudience.full')}</p>`);
-		const free = cardIn(audienceIn('en', inAudience({ hostPicks: true })));
-		expect(free).toMatch(button(t('inAudience.play')));
-		expect(free).not.toContain(t('inAudience.full'));
-	});
-
-	it.each(LOCALES)(
-		'says the player asked to play while the view holds their hand, with "Cancel", in %s',
-		(locale) => {
-			const t = translator(locale);
-			const hands = [{ id: BETO, name: 'Beto', avatar: null }];
-			const card = cardIn(audienceIn(locale, inAudience({ hostPicks: true, seats: 0, hands })));
-			expect(card).toContain(`>${t('inAudience.asked')}</p>`);
-			expect(card).toMatch(button(t('inAudience.cancel')));
-			expect(card).not.toMatch(button(t('inAudience.play')));
-			expect(card).not.toContain(t('inAudience.full'));
-		},
-	);
-
-	it.each(LOCALES)('says nobody is playing where no person is a member, in %s', (locale) => {
-		const t = translator(locale);
-		const card = cardIn(audienceIn(locale, inAudience({}, { players: [] })));
-		expect(card).toContain(`>${t('inAudience.nobody')}</p>`);
-		expect(card).toMatch(button(t('inAudience.play')));
-	});
-
-	it.each(LOCALES)(
-		'shows the host’s invitation to the player while it lasts, as a status, in %s',
-		(locale) => {
-			const t = translator(locale);
-			const fresh = inAudience({ invite: { id: BETO, name: 'Beto', at: NOW - 1_000 } });
-			const card = cardIn(audienceIn(locale, fresh));
-			expect(card).toMatch(
-				new RegExp(`<p class="invited said[^"]*" role="status">.*${t('inAudience.invited')}`, 's'),
-			);
-			expect(card).toMatch(button(t('inAudience.decline')));
-			expect(card).toMatch(button(t('inAudience.accept')));
-		},
-	);
-
-	it('shows no invitation once it’s over, nor one to someone else, but keeps the status there for the next', () => {
-		const t = translator('en');
-		const stale = inAudience({
-			invite: { id: BETO, name: 'Beto', at: NOW - AUDIENCE_INVITE_MS },
-		});
-		const other = inAudience({ invite: { id: SOL, name: 'Sol', at: NOW } });
-		for (const snapshot of [stale, other]) {
-			const card = cardIn(audienceIn('en', snapshot));
-			expect(card).not.toContain(t('inAudience.invited'));
-			expect(card).not.toMatch(button(t('inAudience.accept')));
-			expect(card).toMatch(/<p class="invited[^"]*" role="status">\s*<\/p>/);
-		}
-	});
-
-	it('shows no card to a member', () => {
-		const t = translator('en');
-		expect(inRoomIn('en')).not.toContain(t('inAudience.title'));
+		const html = audienceIn('en', inAudience({ seats: 0 }));
+		expect(html).not.toMatch(/<p class="status said[^"]*" role="status">/);
+		// The card comes in a chunk of its own as the panel shows, which a page drawn to HTML never
+		// fetches.
+		expect(html).not.toContain(t('inAudience.title'));
 	});
 });

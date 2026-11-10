@@ -26,7 +26,7 @@
 	import { Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import AudienceCard from './AudienceCard.svelte';
+	import AudiencePlace from './AudiencePlace.svelte';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
@@ -282,7 +282,7 @@
 		{/each}
 	</ul>
 	{#if inAudience}
-		<AudienceCard {i18n} {connection} room={inAudience} />
+		<AudiencePlace {i18n} {connection} room={inAudience} />
 	{/if}
 	{#if botNote}
 		<div class="note" role="alert">

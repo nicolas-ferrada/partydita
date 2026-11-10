@@ -6,7 +6,7 @@ import {
 	type RoomView,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { audienceCardOf, readAsInvitationEnds } from './audienceCard';
+import { audienceCardOf, readAsInvitationEnds } from './inAudience';
 
 const LUNA = 'p-5b0f3c2e';
 const BETO = 'p-9e4a1b77';
