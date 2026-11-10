@@ -132,10 +132,13 @@
 		keepSpot(memory ?? FORGETFUL, next);
 	};
 
-	let card = $state<HTMLElement>();
-	/** The press going on: where it went down, the card's box and spot then, and whether it drags. */
+	/**
+	 * The press going on: what it went down on, the card or "Move", where, the card's box and spot
+	 * then, and whether it drags.
+	 */
 	let press: {
 		id: number;
+		on: Element | null;
 		x: number;
 		y: number;
 		from: CardBox;
@@ -262,6 +265,7 @@
 		swallowNext = false;
 		press = {
 			id: event.pointerId,
+			on: event.target instanceof Element ? event.target.closest('button') : null,
 			x: event.clientX,
 			y: event.clientY,
 			from: box,
@@ -281,8 +285,9 @@
 			if (Math.hypot(x, y) < DRAG_PX) return;
 			press.dragging = true;
 			dragging = true;
-			// From here on, the press's events go to the card, so that the click it ends with does too.
-			card?.setPointerCapture(event.pointerId);
+			// From here on, the press's events go to what it went down on, which takes presses where the
+			// card's box doesn't, so that the click it ends with does too.
+			press.on?.setPointerCapture(event.pointerId);
 		}
 		spot = spotAt({ left: press.from.left + x, top: press.from.top + y }, area);
 	};
@@ -330,7 +335,6 @@
 	style:--card="{box.width - HANDLE}px"
 	style:--handle="{HANDLE}px"
 	role="group"
-	bind:this={card}
 	onpointerdown={down}
 	onclickcapture={swallow}
 >
@@ -371,13 +375,15 @@
 	/* Over everything in the game's place but its own layers, as a question, which cover it, where
 	   the player put it: placed on the screen, or in the game's place, from the place's top left, so
 	   that it moves with it. A finger that drags it never scrolls the page. The card, and "Move"
-	   beside its top. */
+	   beside its top. Only those two take a press: the rest of its box, as under "Move" beside the
+	   card, lets it through to the game under it. */
 	.secret {
 		position: fixed;
 		z-index: 20;
 		box-sizing: border-box;
 		display: flex;
 		align-items: flex-start;
+		pointer-events: none;
 		touch-action: none;
 		-webkit-touch-callout: none;
 		user-select: none;
@@ -399,7 +405,8 @@
 		color: var(--kit-ink);
 	}
 
-	.dragging {
+	.dragging .face,
+	.dragging .move {
 		cursor: grabbing;
 	}
 
@@ -411,6 +418,7 @@
 		margin: 0;
 		padding: 0;
 		font: inherit;
+		pointer-events: auto;
 		touch-action: none;
 		-webkit-tap-highlight-color: transparent;
 	}
