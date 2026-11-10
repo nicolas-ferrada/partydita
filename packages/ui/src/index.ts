@@ -1,5 +1,6 @@
 // What every screen shares: its look, the state it reads, the gamepad and keys driving it, and a
 // cover keeping what's behind it out of their reach.
+export { default as AudienceIcon } from './AudienceIcon.svelte';
 export { default as Avatar } from './avatar/Avatar.svelte';
 export { provideLevels, type Levels } from './avatar/levels';
 export { default as MemberFace } from './avatar/MemberFace.svelte';
