@@ -129,6 +129,7 @@ function fakeConnection() {
 		clock: { now: () => 1_234 },
 		walk: () => false,
 		checkNow() {},
+		join() {},
 		retry() {},
 		leave() {},
 	};

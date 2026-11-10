@@ -99,6 +99,7 @@ function fakeConnection() {
 		clock: { now: () => null },
 		walk: () => false,
 		checkNow: () => {},
+		join: () => {},
 		retry: () => {},
 		leave: () => {},
 	};

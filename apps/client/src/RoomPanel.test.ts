@@ -7,6 +7,7 @@ import {
 	translator,
 	type Locale,
 	type RoomConnection,
+	type RoomConnectionState,
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
@@ -66,12 +67,11 @@ const holding = <Value>(value: Value) => ({
 	},
 });
 
-/** Each member's row, as HTML, in the room's order. */
-function rowsIn(locale: Locale): string[] {
-	const state = { phase: 'in', room: room() } as const;
+/** The panel as HTML, with the stay where `state` says, and no comments. */
+function panelIn(locale: Locale, state: RoomConnectionState): string {
 	const connection = { ...holding(state), state } as unknown as RoomConnection;
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
-	const html = render(RoomPanel, {
+	return render(RoomPanel, {
 		props: {
 			i18n,
 			room: { roomId: 'room-8c1f2e', code: 'QX7P' },
@@ -87,6 +87,11 @@ function rowsIn(locale: Locale): string[] {
 			onLeaveNow() {},
 		},
 	}).body.replace(/<!--.*?-->/g, '');
+}
+
+/** Each member’s row, as HTML, in the room’s order. */
+function rowsIn(locale: Locale): string[] {
+	const html = panelIn(locale, { phase: 'in', room: room() });
 	return [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 }
 
@@ -116,5 +121,52 @@ describe('the room’s panel', () => {
 		const [luna = ''] = rowsIn(locale);
 		expect(luna).toContain(`<span aria-hidden="true">${t('member.level', { level: 7 })}</span>`);
 		expect(luna).toContain(`>${t('member.levelLabel', { level: 7 })}</span>`);
+	});
+});
+
+describe('the room’s panel at the door of a room where someone streams', () => {
+	/** A button that says `text`, as the panel draws it. */
+	const button = (text: string) => new RegExp(`<button[^>]*>${text}</button>`);
+
+	it.each(LOCALES)('says who streams, one or several, and asks first, in %s', (locale) => {
+		const t = translator(locale);
+		const one = panelIn(locale, { phase: 'door', streamers: ['Luna'] });
+		const several = panelIn(locale, { phase: 'door', streamers: ['Luna', 'Sol', 'Caro'] });
+		expect(one).toContain(`>${t('door.streamingOne', { names: 'Luna' })}</h3>`);
+		expect(several).toContain(
+			`>${t('door.streamingMany', { names: `Luna, Sol ${t('door.and')} Caro` })}</h3>`,
+		);
+		for (const html of [one, several]) {
+			expect(html).toContain(`>${t('door.body')}</p>`);
+			expect(html).toMatch(button(t('door.join')));
+			expect(html).toMatch(button(t('door.back')));
+			expect(html).not.toContain(t('room.connecting'));
+		}
+	});
+
+	it('takes the focus on itself, never on "Join", named by its title', () => {
+		const html = panelIn('en', { phase: 'door', streamers: ['Luna'] });
+		const door = /<section class="door[^"]*" tabindex="-1" aria-labelledby="([^"]+)"/.exec(html);
+		expect(door).not.toBeNull();
+		expect(html).toContain(`<h3 id="${door?.[1] ?? ''}"`);
+		expect(html).not.toContain('autofocus');
+	});
+
+	it('says the player is getting in, with no door, while the room opens', () => {
+		const t = translator('en');
+		const html = panelIn('en', { phase: 'connecting' });
+		expect(html).toContain(t('room.connecting'));
+		expect(html).not.toContain(t('door.body'));
+	});
+
+	it.each(LOCALES)('says the door’s time ran out, with "Try again", in %s', (locale) => {
+		const t = translator(locale);
+		const html = panelIn(locale, {
+			phase: 'out',
+			exit: { why: 'closed', reason: 'live_timeout', code: 4011 },
+		});
+		expect(html).toContain(`>${t('door.timedOut')}</p>`);
+		expect(html).toMatch(button(t('failure.retry')));
+		expect(html).not.toContain(t('door.body'));
 	});
 });
