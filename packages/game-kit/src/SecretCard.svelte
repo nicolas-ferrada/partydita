@@ -57,9 +57,14 @@
 	let up = $state(false);
 
 	// Down again each time the game says so, and as it starts: never up again by itself, even where
-	// what it says comes back to what it was, as a phase's name in the next round.
+	// what it says comes back to what it was, as a phase's name in the next round. What it says is
+	// compared, not merely read: a game reads it off each snapshot, which a fresh one replaces with
+	// the same value, as a clue coming in, and that leaves the card as it is.
+	let said = untrack(() => turnDownOn);
 	$effect.pre(() => {
-		void turnDownOn;
+		const now = turnDownOn;
+		if (now === said) return;
+		said = now;
 		untrack(() => {
 			up = false;
 		});
