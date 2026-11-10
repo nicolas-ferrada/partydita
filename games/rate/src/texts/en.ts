@@ -25,9 +25,11 @@ export const en = {
 	// it guesses each but after.
 	'audience.writing': 'Waiting: the audience doesn’t write, it only votes.',
 
-	// The writing: the player's secret number, what to write, the field and Send, their but as the
-	// room keeps it, an idea to take, and how many wrote theirs.
+	// The writing: the player's secret number, or in streamer mode that it's in the secret card, what
+	// to write, the field and Send, their but as the room keeps it, an idea to take, and how many wrote
+	// theirs.
 	'writing.number': 'Your number',
+	'writing.inCard': 'Your number is in your secret card',
 	'writing.help':
 		'Write the but that brings the 10 down to your number. If the table guesses it, you score too.',
 	'writing.hint': 'the flaw that leaves them at your number…',
@@ -39,9 +41,10 @@ export const en = {
 	'writing.anotherIdeaOne': 'Another idea (1 left)',
 	'writing.noMoreIdeas': 'No more ideas',
 	'writing.progress': '{ready} of {total} have written',
-	// The first time the player writes, over the field: what to write for their number, an example,
-	// and what a guess's lowest number, its middle and its highest mean.
+	// The first time the player writes, over the field: what to write for their number, never said in
+	// streamer mode, an example, and what a guess's lowest number, its middle and its highest mean.
 	'tip.write': 'Write a “but” that brings them down to {number}.',
+	'tip.writeInCard': 'Write a “but” that brings them down to your number.',
 	'tip.example': 'For a 9: “…but claps when the plane lands”',
 	'tip.lowest': 'deal-breaker',
 	'tip.middle': 'I’d think twice',
@@ -49,9 +52,12 @@ export const en = {
 
 	// Which of the round's buts is on screen, in the rating and its reveal.
 	butOf: 'But {n} of {total}',
-	// The rating: the guess's points, the author's own but and how many guessed.
+	// The rating: the guess's points, the author's own but, with their number or in streamer mode
+	// where it is, and how many guessed.
 	'rating.help': 'What was their number? Exact: +{exact} · 1 off: +{oneAway} · 2 off: +{twoAway}',
 	'rating.own': 'It’s your but (your number: {number}): let’s see if they read you…',
+	'rating.ownInCard':
+		'It’s your but (your number is in your secret card): let’s see if they read you…',
 	'rating.count': '{guessed} of {guessers} have guessed',
 	// A but's reveal: its number, what the table said, who wrote it, and everyone's guess, the
 	// player's own as "you".

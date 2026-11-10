@@ -9,7 +9,8 @@
 	// the writing to each but's reveal, the screen needs its height. The strip over it stands out each
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
 	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
-	// the room's news comes.
+	// the room's news comes. In streamer mode, the player's number shows only in the secret card, face
+	// down in a corner, which turns down at each new round.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -23,6 +24,7 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		SecretCard,
 		sheetOf,
 		standingsIn,
 		TICK_UNDER_SECONDS,
@@ -46,6 +48,7 @@
 	import type { Play } from './play';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { secretOf } from './secret';
 	import { rateSounds } from './sounds';
 	import type { en } from './texts/en';
 
@@ -60,6 +63,7 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+	const secret = $derived(secretOf(screen));
 	// As a round of a match, whose banner over it says which round and holds the match's points, the
 	// header shows neither the round's number nor the points.
 	const asRound = $derived(room.current.asRound ?? false);
@@ -155,6 +159,15 @@
 	/>
 {/snippet}
 
+{#snippet secretCard()}
+	{#if secret}
+		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+			<span class="yours">{t('writing.number')}</span>
+			<span class="number">{secret.number}</span>
+		</SecretCard>
+	{/if}
+{/snippet}
+
 <div class="rate" out:fade={{ duration: exit() }}>
 	<Frame
 		{kit}
@@ -164,6 +177,7 @@
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
 			<Header
@@ -274,5 +288,18 @@
 		padding: 24px 0;
 		text-align: center;
 		opacity: 0.85;
+	}
+
+	/* In the secret card, as the number's yellow box says it, each size a share of the card's width. */
+	.yours {
+		color: rgb(255 255 255 / 70%);
+		font-size: max(11px, calc(var(--card) * 0.06));
+	}
+
+	.number {
+		color: var(--kit-yellow);
+		font-size: calc(var(--card) * 0.2);
+		font-weight: 900;
+		line-height: 1.1;
 	}
 </style>

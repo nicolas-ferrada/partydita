@@ -22,6 +22,7 @@ export const es: GameTranslation<typeof en> = {
 	'audience.writing': 'Esperando: el público no escribe, solo vota.',
 
 	'writing.number': 'Tu número',
+	'writing.inCard': 'Tu número está en tu carta secreta',
 	'writing.help':
 		'Escribe el pero que baja el 10 hasta tu número. Si la mesa le atina, sumas tú también.',
 	'writing.hint': 'el defecto que lo deja en tu número…',
@@ -34,6 +35,7 @@ export const es: GameTranslation<typeof en> = {
 	'writing.noMoreIdeas': 'Sin más ideas',
 	'writing.progress': '{ready} de {total} ya escribieron',
 	'tip.write': 'Escribe un «pero» que lo deje en {number}.',
+	'tip.writeInCard': 'Escribe un «pero» que lo deje en tu número.',
 	'tip.example': 'Para un 9: «…pero aplaude cuando aterriza el avión»',
 	'tip.lowest': 'imperdonable',
 	'tip.middle': 'me lo pienso',
@@ -42,6 +44,7 @@ export const es: GameTranslation<typeof en> = {
 	butOf: 'Pero {n} de {total}',
 	'rating.help': '¿Qué número le tocó? Exacto: +{exact} · a 1: +{oneAway} · a 2: +{twoAway}',
 	'rating.own': 'Es tu pero (tu número: {number}): a ver si te leen…',
+	'rating.ownInCard': 'Es tu pero (tu número está en tu carta secreta): a ver si te leen…',
 	'rating.count': '{guessed} de {guessers} ya adivinaron',
 	'reveal.wasA': 'Era un',
 	'reveal.average': 'La mesa le puso {average} en promedio',
