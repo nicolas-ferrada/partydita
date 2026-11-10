@@ -1379,10 +1379,32 @@
 			grid-column: 1 / -1;
 		}
 
-		main.over.signed .stream,
 		main.over.signed .language,
 		main.over.signed .settings {
 			grid-row: 2 / span 2;
+		}
+
+		/* The camera goes at the end of the nickname's row, over the gear, so that the texts beside
+		   the controls keep their width, and the bar its height. */
+		main.over.streams {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+		}
+
+		main.over.streams .player {
+			grid-column: 1 / span 2;
+		}
+
+		main.over.streams .stream {
+			grid-column: 3;
+			grid-row: 1;
+		}
+
+		main.over.streams .language {
+			grid-column: 2;
+		}
+
+		main.over.streams .settings {
+			grid-column: 3;
 		}
 	}
 
