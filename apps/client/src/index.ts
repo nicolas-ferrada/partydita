@@ -3,8 +3,9 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the games' sounds and their volume, the camera's OBS link, the views, the menus, the
-// maintenance screen's store and the controls that drive them, the characters' portraits every
+// setting, the games' sounds and their volume, the device's streamer mode, which every room
+// connection says and the room is told as it changes, the views, the menus, the maintenance
+// screen's store and the controls that drive them, the characters' portraits every
 // avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
 // screen. Error reports start before it all, on either page.
 // First, so that it runs before the other modules and catches their errors too.
@@ -41,7 +42,6 @@ import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
-import { obsLinker } from './obsLinks';
 import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
@@ -54,6 +54,7 @@ import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
 import { roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
+import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
@@ -64,6 +65,7 @@ import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
+import { createStreamerMode } from './streamerMode';
 import { takeObsLink } from './stream/link';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
@@ -132,10 +134,9 @@ function startApp(): void {
 		volume: () => VOLUME_GAINS[volume.current],
 		now: () => performance.now(),
 	});
-	// The camera's sheet, "Drag to OBS", with the player's OBS link to the stream page, at the site's
-	// public origin, which OBS opens outside the app, in the language on screen.
-	const obsSheet = createMenu();
-	const linkToObs = obsLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
+	// The player's streamer mode, which the device keeps, and the camera's sheet, which turns it.
+	const streamerMode = createStreamerMode(platform.storage);
+	const streamerSheet = createMenu();
 	// "Your profile", and the account screen it opens over it.
 	const myProfile = createMenu();
 	const account = createMenu();
@@ -158,7 +159,7 @@ function startApp(): void {
 		if (state === null) {
 			account.setOpen(false);
 			myProfile.setOpen(false);
-			obsSheet.setOpen(false);
+			streamerSheet.setOpen(false);
 		}
 	});
 	// Where the platform signs the player in by itself, it does as the page starts, while the plaza
@@ -231,6 +232,7 @@ function startApp(): void {
 				now: () => performance.now(),
 				random: () => Math.random(),
 				audience: audienceRoom.wasIn(room.roomId),
+				live: () => streamerMode.on,
 			}),
 		onMaintenance: (step) => maintenance.report(step),
 	});
@@ -310,6 +312,8 @@ function startApp(): void {
 	const liveNote = createLiveNote(rooms);
 	// A room that reconnects may follow a deploy: the version watch checks for a newer build.
 	checkVersionOnReconnect(rooms, version);
+	// Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
+	tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 	// A nickname or avatar saved on the account screen in a room reaches the room.
 	const profile = followProfile({ session, rooms });
 	// What a game gave the player and who else went up a level, on a card for a few seconds, and the
@@ -354,7 +358,7 @@ function startApp(): void {
 			maintenance.state.shown ||
 			menu.open ||
 			soundMenu.open ||
-			obsSheet.open ||
+			streamerSheet.open ||
 			myProfile.open ||
 			account.open ||
 			leaving.open ||
@@ -372,9 +376,8 @@ function startApp(): void {
 	// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
 	// profile", the account screen, the dialog that asks to confirm leaving the room, a member's menu
 	// or the host's audience list open, B and Escape close it, the account screen first where it's open
-	// over the profile, or cancel the confirmation the account screen or the audience's list shows, or
-	// close the link to copy by hand the camera's sheet shows, and A and Enter only press what has the
-	// focus. At a game's
+	// over the profile, or cancel the confirmation the account screen or the audience's list shows,
+	// and A and Enter only press what has the focus. At a game's
 	// table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 	// and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 	// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
@@ -384,7 +387,7 @@ function startApp(): void {
 		if (
 			menu.back() ||
 			soundMenu.back() ||
-			obsSheet.back() ||
+			streamerSheet.back() ||
 			account.back() ||
 			myProfile.back() ||
 			leaving.back() ||
@@ -445,8 +448,8 @@ function startApp(): void {
 			menu,
 			volume,
 			soundMenu,
-			obsSheet,
-			linkToObs,
+			streamerSheet,
+			streamerMode,
 			myProfile,
 			account,
 			maintenance,
