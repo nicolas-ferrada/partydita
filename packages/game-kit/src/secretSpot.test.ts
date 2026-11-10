@@ -71,8 +71,8 @@ describe('the spot the device keeps', () => {
 });
 
 describe('cardSize', () => {
-	it('is 200 by 110 on a computer’s 1440×900', () => {
-		expect(cardSize({ width: 1440, height: 900 })).toEqual({ width: 200, height: 110 });
+	it('is 240 by 132 on a computer’s 1440×900, with "Move" beside the card', () => {
+		expect(cardSize({ width: 1440, height: 900 })).toEqual({ width: 240, height: 132 });
 	});
 
 	it('is smaller on a phone, held upright or sideways, and on a small one', () => {
@@ -83,22 +83,22 @@ describe('cardSize', () => {
 		]) {
 			const size = cardSize(viewport);
 			const at = `${viewport.width}×${viewport.height}`;
-			expect(size, at).toEqual({ width: 152, height: 84 });
+			expect(size, at).toEqual({ width: 180, height: 99 });
 		}
 	});
 
 	it('is in whole pixels, a share of the screen between the two', () => {
-		expect(cardSize({ width: 1200, height: 800 })).toEqual({ width: 168, height: 92 });
+		expect(cardSize({ width: 1200, height: 800 })).toEqual({ width: 200, height: 110 });
 		const odd = cardSize({ width: 1111, height: 777 });
 		expect(Number.isInteger(odd.width) && Number.isInteger(odd.height)).toBe(true);
 	});
 
 	it('keeps a short screen’s room, by its height', () => {
-		expect(cardSize({ width: 1440, height: 400 }).width).toBeLessThan(200);
+		expect(cardSize({ width: 1440, height: 400 }).width).toBeLessThan(240);
 	});
 
-	it('never grows past 200 by 110, however big the screen', () => {
-		expect(cardSize({ width: 3840, height: 2160 })).toEqual({ width: 200, height: 110 });
+	it('never grows past 240 by 132, however big the screen', () => {
+		expect(cardSize({ width: 3840, height: 2160 })).toEqual({ width: 240, height: 132 });
 	});
 });
 
@@ -108,7 +108,7 @@ describe('cardArea', () => {
 		const table = { left: 316, top: 44, width: 808, height: 812 };
 		expect(cardArea(screen, table)).toEqual({
 			screen,
-			card: { width: 200, height: 110 },
+			card: { width: 240, height: 132 },
 			within: { left: 0, top: 0, ...screen },
 			whole: true,
 		});
@@ -131,10 +131,10 @@ describe('cardArea', () => {
 	});
 
 	it('is anywhere only where a margin has room for the card and its gap on both sides', () => {
-		// The card is 152 wide on this screen, and needs 168.
+		// The card is 180 wide on this screen, and needs 196.
 		const screen = { width: 1000, height: 700 };
-		expect(cardArea(screen, { left: 168, top: 0, width: 664, height: 700 }).whole).toBe(true);
-		expect(cardArea(screen, { left: 167, top: 0, width: 666, height: 700 }).whole).toBe(false);
+		expect(cardArea(screen, { left: 196, top: 0, width: 608, height: 700 }).whole).toBe(true);
+		expect(cardArea(screen, { left: 195, top: 0, width: 610, height: 700 }).whole).toBe(false);
 		// Either side will do: the place may sit off the middle.
 		expect(cardArea(screen, { left: 0, top: 0, width: 700, height: 700 }).whole).toBe(true);
 	});
@@ -149,12 +149,12 @@ describe('where the card sits on a computer', () => {
 		{ width: 1440, height: 900 },
 		{ left: 316, top: 44, width: 808, height: 812 },
 	);
-	const card = { width: 200, height: 110 };
+	const card = { width: 240, height: 132 };
 
 	it('sits at the bottom right at first, its gap from both edges', () => {
 		expect(cardBox(FIRST_SPOT, area)).toEqual({
-			left: 1440 - CARD_GAP - 200,
-			top: 900 - CARD_GAP - 110,
+			left: 1440 - CARD_GAP - 240,
+			top: 900 - CARD_GAP - 132,
 			...card,
 		});
 	});
@@ -168,16 +168,16 @@ describe('where the card sits on a computer', () => {
 		]) {
 			expect(cardBox(spotAt(at, area), area), JSON.stringify(at)).toEqual({ ...at, ...card });
 		}
-		expect(spotAt({ left: 620, top: 395 }, area)).toEqual({ x: 0.5, y: 0.5 });
+		expect(spotAt({ left: 600, top: 384 }, area)).toEqual({ x: 0.5, y: 0.5 });
 	});
 
 	it('stays whole, against the edge, where it’s let go past it', () => {
 		const right = spotAt({ left: 1400, top: -60 }, area);
 		expect(right).toEqual({ x: 1, y: 0 });
-		expect(cardBox(right, area)).toMatchObject({ left: 1232, top: 8 });
+		expect(cardBox(right, area)).toMatchObject({ left: 1192, top: 8 });
 		const left = spotAt({ left: -300, top: 2000 }, area);
 		expect(left).toEqual({ x: 0, y: 1 });
-		expect(cardBox(left, area)).toMatchObject({ left: 8, top: 782 });
+		expect(cardBox(left, area)).toMatchObject({ left: 8, top: 760 });
 	});
 
 	it('keeps its part of the screen, whole, as the screen turns or resizes', () => {
@@ -200,7 +200,7 @@ describe('where the card sits on a computer', () => {
 
 describe('where the card sits on a phone', () => {
 	const screen = { width: 390, height: 844 };
-	const card = { width: 152, height: 84 };
+	const card = { width: 180, height: 99 };
 	/** The game's place under the strip, or under the slim band while the game needs the height. */
 	const underStrip = cardArea(screen, { left: 0, top: 365, width: 390, height: 479 });
 	const underBand = cardArea(screen, { left: 0, top: 100, width: 390, height: 744 });
@@ -211,8 +211,8 @@ describe('where the card sits on a phone', () => {
 	});
 
 	it('sits at the bottom right at first, its gap from the place’s edges, at the screen’s foot', () => {
-		expect(cardBox(FIRST_SPOT, underStrip)).toEqual({ left: 230, top: 479 - 8 - 84, ...card });
-		expect(onScreen(cardBox(FIRST_SPOT, underBand), underBand)).toEqual({ left: 230, top: 752 });
+		expect(cardBox(FIRST_SPOT, underStrip)).toEqual({ left: 202, top: 479 - 8 - 99, ...card });
+		expect(onScreen(cardBox(FIRST_SPOT, underBand), underBand)).toEqual({ left: 202, top: 737 });
 	});
 
 	it('keeps the spot on the screen, wherever the place starts', () => {
@@ -233,12 +233,15 @@ describe('where the card sits on a phone', () => {
 			left: 100,
 			top: CARD_GAP,
 		});
-		expect(spotAt({ left: 100, top: -200 }, underStrip).y).toBeCloseTo((365 + 8 - 8) / 744, 6);
+		expect(spotAt({ left: 100, top: -200 }, underStrip).y).toBeCloseTo(
+			(365 + CARD_GAP - CARD_GAP) / (844 - 99 - 2 * CARD_GAP),
+			6,
+		);
 	});
 
 	it('stays whole in a place too small for it, against its top left', () => {
 		const tiny = cardArea(screen, { left: 0, top: 794, width: 390, height: 50 });
-		expect(cardBox({ x: 1, y: 1 }, tiny)).toMatchObject({ left: 230, top: CARD_GAP });
+		expect(cardBox({ x: 1, y: 1 }, tiny)).toMatchObject({ left: 202, top: CARD_GAP });
 		expect(cardBox({ x: 1, y: 0 }, tiny)).toMatchObject({ top: CARD_GAP });
 	});
 });

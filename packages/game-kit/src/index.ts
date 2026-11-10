@@ -13,7 +13,7 @@
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
 // A question's answer tiles, and its chips: to pick, and a label. And the room's audience: its vote
 // under a reveal, its top, which the game's end shows, and what someone in it waits for. And the
-// secret card, which a game draws in streamer mode.
+// secret card, which a game draws in streamer mode, and how much words shrink to fit their room.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -60,6 +60,7 @@ export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
 export { default as Face } from './Face.svelte';
 export { default as FilterChip } from './FilterChip.svelte';
+export { fitScale } from './fit';
 export { default as Fold } from './Fold.svelte';
 export { followKeyboard, type FollowOptions } from './keyboard';
 export { leaveOnBack } from './leaveOnBack';

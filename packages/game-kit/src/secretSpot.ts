@@ -16,18 +16,22 @@ export const CARD_GAP = 8;
 /** How far a press of an arrow or the d-pad moves the card, in CSS pixels. */
 export const NUDGE_PX = 16;
 
-/** The card's width at most and at least, in CSS pixels: 200 on a computer, less on a phone. */
-const WIDEST = 200;
-const NARROWEST = 152;
+/**
+ * The card's width at most and at least, "Move" beside it included, in CSS pixels: 240 on a
+ * computer, a sixth of its 1440, which a webcam's usual box over a stream covers; less on a phone,
+ * where three of 21's cards still read side by side.
+ */
+const WIDEST = 240;
+const NARROWEST = 180;
 
 /**
  * The card's width as a share of the screen's width, and at most of its height, between the two, so
  * that it grows with a computer's window and keeps a short one's room.
  */
-const WIDTH_SHARE = 0.14;
+const WIDTH_SHARE = 1 / 6;
 const HEIGHT_SHARE = 0.4;
 
-/** The card's height for its width: 110 for 200. */
+/** The card's height for its width: 132 for 240, nearly a webcam's 16:9. */
 const SHAPE = 0.55;
 
 /** A width and a height, in CSS pixels. */

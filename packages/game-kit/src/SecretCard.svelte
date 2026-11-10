@@ -1,18 +1,21 @@
 <script lang="ts">
 	// The secret card, which a game draws in streamer mode, in its frame's `secret`: what would break
 	// the game if a viewer saw it, as the player's word, in one small card on their own screen, where
-	// they put it for a streamer's webcam to cover it. Face down, it shows only "Secret" and how to
-	// turn it, and its content isn't on the page at all, for screen readers either; a press turns it
-	// up, and another down, and it turns down by itself as the game says. It floats over the game,
-	// over the margin beside the game's place too where there's one, as on a computer, and goes
-	// wherever it's dragged, whole on the screen; "Move" moves it by the arrows or the d-pad, for the
-	// keyboard and a gamepad. The device keeps where it is, the same for every game (`secretSpot.ts`).
+	// they put it for a streamer's webcam to cover it. Face down, it shows only its back, "Secret" and
+	// how to turn it, and its content isn't on the page at all, for screen readers either; a press
+	// turns it over as a card turns, and another back, at once with less motion, and it turns down by
+	// itself, at once, as the game says. Face up, the secret takes its middle, and how to turn it back
+	// sits small at its foot. It floats over the game, over the margin beside the game's place too
+	// where there's one, as on a computer, and goes wherever it's dragged, whole on the screen; "Move",
+	// a small round button beside its top, moves it by the arrows or the d-pad, for the keyboard and a
+	// gamepad. The device keeps where it is, the same for every game (`secretSpot.ts`).
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { PAD_PRESS, type PadButton } from '@partydita/ui';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
 	import { FORGETFUL, type GameMemory } from './memory';
+	import { EASE, lessMotion } from './motion';
 	import {
 		cardArea,
 		cardBox,
@@ -42,30 +45,54 @@
 		memory?: GameMemory | undefined;
 		/** The card turns face down as this changes, as a new round, or the hands turning. */
 		turnDownOn: string | number;
-		/** The secret, drawn only while the card is face up. */
+		/**
+		 * The secret, drawn only while the card is face up, in its middle, each size a share of the
+		 * card's width (`--card`), which it never spills out of.
+		 */
 		children: Snippet;
 	} = $props();
 
 	/** How far a press moves before it's a drag rather than a press, in CSS pixels. */
 	const DRAG_PX = 6;
+	/** How long each half of a turn takes, in milliseconds: edge-on, then the other side in. */
+	const HALF_TURN_MS = 150;
+	/** The room "Move" takes beside the card, its gap included, in CSS pixels. */
+	const HANDLE = 30;
 
 	const where = secretPlaceOf();
 	let spot = $state.raw<CardSpot>(spotIn(untrack(() => memory) ?? FORGETFUL));
 	let up = $state(false);
 
+	/** The card's press, which is the card itself, and turns. */
+	let face = $state<HTMLElement>();
+	/**
+	 * The turn under way, null while none is, and the side it lands on until the half, null after,
+	 * as the side it landed on turns in.
+	 */
+	let turning: { motion: Animation; to: boolean | null } | null = null;
+
+	const stopTurning = (): void => {
+		turning?.motion.cancel();
+		turning = null;
+	};
+
 	// Down again each time the game says so, and as it starts: never up again by itself, even where
 	// what it says comes back to what it was, as a phase's name in the next round. What it says is
 	// compared, not merely read: a game reads it off each snapshot, which a fresh one replaces with
-	// the same value, as a clue coming in, and that leaves the card as it is.
+	// the same value, as a clue coming in, and that leaves the card as it is. It goes down at once,
+	// a turn under way stopped, since what it holds may already be the next round's.
 	let said = untrack(() => turnDownOn);
 	$effect.pre(() => {
 		const now = turnDownOn;
 		if (now === said) return;
 		said = now;
 		untrack(() => {
+			stopTurning();
 			up = false;
 		});
 	});
+
+	$effect(() => stopTurning);
 
 	// The screen and the game's place, as they are now: where the card can go, and its size, follow
 	// them. Drawn to HTML, there's no screen, and the card takes its smallest size.
@@ -120,8 +147,42 @@
 	/** A drag just ended, and the click it may end with is no press. */
 	let swallowNext = false;
 
+	/** A half of a turn about the card's upright middle, from `from` degrees to `to`. */
+	const turnFrames = (from: number, to: number): Keyframe[] =>
+		[from, to].map((angle) => ({ transform: `perspective(800px) rotateY(${angle}deg)` }));
+
+	// Pressed, the card turns over as a card does: away until it's edge-on, then in with its other
+	// side, which shows only from that half, so that neither side ever shows the other's. Pressed
+	// again before the half, it stays as it was; after it, it turns back from there.
 	const turn = (): void => {
-		up = !up;
+		const halfway = turning !== null && turning.to !== null;
+		stopTurning();
+		if (halfway) return;
+		const to = !up;
+		const leaf = face;
+		if (leaf === undefined || lessMotion()) {
+			up = to;
+			return;
+		}
+		const away = leaf.animate(turnFrames(0, 90), {
+			duration: HALF_TURN_MS,
+			easing: EASE.in,
+			fill: 'forwards',
+		});
+		turning = { motion: away, to };
+		away.onfinish = () => {
+			if (turning?.motion !== away) return;
+			up = to;
+			const back = leaf.animate(turnFrames(-90, 0), {
+				duration: HALF_TURN_MS,
+				easing: EASE.outCubic,
+			});
+			away.cancel();
+			turning = { motion: back, to: null };
+			back.onfinish = () => {
+				if (turning?.motion === back) turning = null;
+			};
+		};
 	};
 
 	// "Move", for the keyboard and a gamepad: pressed, the arrows or the d-pad move the card a small
@@ -261,35 +322,34 @@
 </script>
 
 <div
-	class={[
-		'secret',
-		!area.whole && 'inside',
-		up && 'up',
-		moving && 'moving',
-		dragging && 'dragging',
-	]}
+	class={['secret', !area.whole && 'inside', moving && 'moving', dragging && 'dragging']}
 	style:left="{box.left}px"
 	style:top="{box.top}px"
 	style:width="{box.width}px"
 	style:height="{box.height}px"
-	style:--card="{box.width}px"
+	style:--card="{box.width - HANDLE}px"
+	style:--handle="{HANDLE}px"
 	role="group"
 	bind:this={card}
 	onpointerdown={down}
 	onclickcapture={swallow}
 >
-	<button type="button" class="face" aria-pressed={up} onclick={turn}>
+	<button
+		type="button"
+		class={['face', up ? 'up' : 'down']}
+		aria-pressed={up}
+		onclick={turn}
+		bind:this={face}
+	>
 		<span class="said">{kit(up ? 'kit.secretUp' : 'kit.secretDown')}</span>
+		{#if up}
+			<span class="body">{@render children()}</span>
+		{:else}
+			<span class="back" aria-hidden="true">{kit('kit.secret')}</span>
+		{/if}
 		<span class="hint">
-			<Icon icon={up ? ICONS.visibilityOff : ICONS.visibility} size={14} />
+			<Icon icon={up ? ICONS.visibilityOff : ICONS.visibility} size={up ? 12 : 14} />
 			<span class="words">{kit(up ? 'kit.secretHide' : 'kit.secretSee')}</span>
-		</span>
-		<span class="body">
-			{#if up}
-				{@render children()}
-			{:else}
-				<span class="back" aria-hidden="true">{kit('kit.secret')}</span>
-			{/if}
 		</span>
 	</button>
 	<button
@@ -302,7 +362,7 @@
 		onblur={stop}
 		{@attach padMoves}
 	>
-		<Icon icon={ICONS.openWith} size={18} />
+		<Icon icon={ICONS.openWith} size={16} />
 	</button>
 	<span class="heard" role="status">{heard === null ? '' : kit(heard)}</span>
 </div>
@@ -310,28 +370,18 @@
 <style>
 	/* Over everything in the game's place but its own layers, as a question, which cover it, where
 	   the player put it: placed on the screen, or in the game's place, from the place's top left, so
-	   that it moves with it. A finger that drags it never scrolls the page. Its back in the game's
-	   pink and lilac, as a card's back, with dark words; its face dark, with the secret in white. */
+	   that it moves with it. A finger that drags it never scrolls the page. The card, and "Move"
+	   beside its top. */
 	.secret {
 		position: fixed;
 		z-index: 20;
 		box-sizing: border-box;
 		display: flex;
-		border: 2px solid rgb(255 255 255 / 55%);
-		border-radius: 14px;
-		background: linear-gradient(135deg, var(--kit-pink), var(--kit-lilac));
-		box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
-		color: var(--kit-ink);
+		align-items: flex-start;
 		touch-action: none;
 		-webkit-touch-callout: none;
 		user-select: none;
 		-webkit-user-select: none;
-	}
-
-	.secret.up {
-		border-color: rgb(255 255 255 / 30%);
-		background: var(--kit-top);
-		color: #fff;
 	}
 
 	.secret.inside {
@@ -345,38 +395,94 @@
 	}
 
 	.moving .move {
-		background: rgb(255 255 255 / 35%);
-		opacity: 1;
+		background: #fff;
+		color: var(--kit-ink);
 	}
 
 	.dragging {
-		box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
 		cursor: grabbing;
 	}
 
 	/* Its two presses side by side, so that a d-pad goes from one to the other: the card, which turns
-	   it, and "Move" along its side. */
+	   it, and "Move" beside it. */
 	.face,
 	.move {
 		box-sizing: border-box;
 		margin: 0;
-		border: 0;
-		background: transparent;
-		color: inherit;
+		padding: 0;
 		font: inherit;
 		touch-action: none;
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* The card, ringed in white as a playing card is, and as round as the game's panels. What it
+	   holds never spills out of it. */
 	.face {
+		position: relative;
 		display: flex;
 		flex: 1;
 		flex-direction: column;
+		align-items: center;
+		align-self: stretch;
 		min-width: 0;
-		padding: 0 4px 6px 8px;
-		border-radius: 12px 0 0 12px;
+		overflow: hidden;
+		border: 3px solid #fff;
+		border-radius: 16px;
+		box-shadow: 0 4px 16px rgb(0 0 0 / 40%);
 		text-align: center;
 		cursor: pointer;
+	}
+
+	.dragging .face {
+		box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
+	}
+
+	/* Its back, as the games' cards' backs: the palette's pink to lilac under a fine lattice, with a
+	   thin frame inside, and "Secret" in the middle in dark words, over how to turn it. */
+	.down {
+		justify-content: center;
+		gap: calc(var(--card) * 0.045);
+		padding: 10px;
+		background:
+			repeating-linear-gradient(45deg, rgb(255 255 255 / 14%) 0 1.5px, transparent 1.5px 12px),
+			repeating-linear-gradient(-45deg, rgb(255 255 255 / 14%) 0 1.5px, transparent 1.5px 12px),
+			linear-gradient(135deg, var(--kit-pink), var(--kit-lilac));
+		color: var(--kit-ink);
+	}
+
+	.down::before {
+		content: '';
+		position: absolute;
+		inset: 5px;
+		border: 1.5px solid rgb(255 255 255 / 65%);
+		border-radius: 11px;
+		pointer-events: none;
+	}
+
+	.back {
+		font-size: calc(var(--card) * 0.13);
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	/* Its face, dark as the game's own panels, with the secret in its middle. */
+	.up {
+		padding: 6px 8px 5px;
+		background: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 4%)), var(--kit-top);
+		color: #fff;
+	}
+
+	.body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		align-items: center;
+		align-self: stretch;
+		justify-content: center;
+		min-height: 0;
+		line-height: 1.15;
 	}
 
 	/* Its state and its moves, for screen readers alone: the back's words, the hint and the dashed
@@ -391,16 +497,29 @@
 		white-space: nowrap;
 	}
 
-	/* How to turn it, along its top. */
+	/* How to turn it: on its back, a dark pill under "Secret"; on its face, quiet at its foot. */
 	.hint {
-		display: flex;
+		display: inline-flex;
 		flex: none;
 		align-items: center;
 		gap: 4px;
-		height: 28px;
-		font-size: max(11px, calc(var(--card) * 0.06));
+		max-width: 100%;
+		font-size: max(11px, calc(var(--card) * 0.065));
 		font-weight: 700;
-		opacity: 0.85;
+		line-height: 1.2;
+	}
+
+	.down .hint {
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: var(--kit-ink);
+		color: #fff;
+	}
+
+	.up .hint {
+		margin-top: 3px;
+		color: rgb(255 255 255 / 60%);
+		font-size: max(10px, calc(var(--card) * 0.055));
 	}
 
 	.hint .words {
@@ -410,43 +529,34 @@
 		white-space: nowrap;
 	}
 
-	/* What's under it: "Secret" on its back, or the secret, centered in what the hint leaves. */
-	.body {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		min-height: 0;
-		overflow: hidden;
-		line-height: 1.2;
-		overflow-wrap: anywhere;
-	}
-
-	.back {
-		font-size: calc(var(--card) * 0.12);
-		font-weight: 900;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-	}
-
-	/* Its icon at the top, in line with the hint. */
+	/* "Move": small and round beside the card's top, ringed in white as the card is, dark over the
+	   plaza and over the game alike. */
 	.move {
 		display: flex;
 		flex: none;
+		align-items: center;
 		justify-content: center;
-		width: 30px;
-		padding: 5px 0 0;
-		border-radius: 0 12px 12px 0;
-		opacity: 0.85;
+		width: calc(var(--handle) - 4px);
+		height: calc(var(--handle) - 4px);
+		margin-left: 4px;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: var(--kit-top);
+		box-shadow: 0 2px 8px rgb(0 0 0 / 40%);
+		color: #fff;
 		cursor: grab;
 	}
 
-	/* The ring inside each press, so that it says which of the two has the focus. */
+	/* The ring on each press, so that it says which of the two has the focus: inside the card's white
+	   edge, and round "Move". */
 	.face:focus,
 	.move:focus {
 		outline: 3px solid #0b62d6;
 		outline-offset: -3px;
+	}
+
+	.move:focus {
+		outline-offset: 2px;
 	}
 
 	:global(html:not([data-gamepad])) .face:focus:not(:focus-visible),
