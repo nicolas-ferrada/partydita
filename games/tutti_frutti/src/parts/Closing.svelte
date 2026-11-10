@@ -2,7 +2,7 @@
 	// The writing's close over the locked sheet, as the production client's yellow banner: who called
 	// STOP!, which shakes, or that the time is up, either beating once, and under it how the player's
 	// last save went: on its way, sent, too late, or that it may not have gone through, with
-	// "Try again"; none where nothing was saved, as on a stream page.
+	// "Try again".
 	import { GameButton, Icon, ICONS as KIT_ICONS, Panel, Pop, Shake } from '@partydita/game-kit';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
@@ -19,21 +19,18 @@
 		round: number;
 		/** Who called STOP!, by name, or null as the time ran out. */
 		by: string | null;
-		/** How the player's last save went, or null where the screen saves nothing. */
-		delivery: Delivery | null;
+		delivery: Delivery;
 		play: Play;
 		onretry: () => void;
 	} = $props();
 
 	const said = $derived(
-		delivery === null
-			? null
-			: {
-					sending: play.t('closing.sending'),
-					sent: play.t('closing.sent'),
-					late: play.t('closing.late'),
-					unsure: play.t('closing.unsure'),
-				}[delivery],
+		{
+			sending: play.t('closing.sending'),
+			sent: play.t('closing.sent'),
+			late: play.t('closing.late'),
+			unsure: play.t('closing.unsure'),
+		}[delivery],
 	);
 </script>
 
@@ -45,17 +42,15 @@
 			</p>
 		</Pop>
 	</Shake>
-	{#if said !== null}
-		<div class="delivery">
-			<p role="status">
-				<Icon icon={delivery === 'sent' ? KIT_ICONS.checkCircle : ICONS.cloudUpload} size={16} />
-				<span>{said}</span>
-			</p>
-			{#if delivery === 'unsure'}
-				<GameButton text narrow onclick={onretry}>{play.kit('kit.retry')}</GameButton>
-			{/if}
-		</div>
-	{/if}
+	<div class="delivery">
+		<p role="status">
+			<Icon icon={delivery === 'sent' ? KIT_ICONS.checkCircle : ICONS.cloudUpload} size={16} />
+			<span>{said}</span>
+		</p>
+		{#if delivery === 'unsure'}
+			<GameButton text narrow onclick={onretry}>{play.kit('kit.retry')}</GameButton>
+		{/if}
+	</div>
 </Panel>
 
 <style>
