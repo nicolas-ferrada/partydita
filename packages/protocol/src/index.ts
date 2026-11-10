@@ -1,7 +1,7 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
 // parsers that check what it answers, and its error codes; the 3D character's key; the room
-// socket's messages both ways, with its actions and its codes; and each game's views, actions and
-// events.
+// socket's messages both ways, with its actions and its codes; each game's views, actions and
+// events; and the ranks and achievements profiles show.
 export {
 	changeProfile,
 	deleteAccount,
@@ -23,6 +23,7 @@ export {
 	type Unlink,
 	type UnlinkErrorCode,
 } from './account';
+export { ACHIEVEMENTS, readAchievementId, type AchievementId } from './achievements';
 export {
 	AVATAR_KEY,
 	AVATAR_PHOTO_ERROR_CODES,
@@ -317,6 +318,33 @@ export {
 	type LoginReturn,
 } from './loginReturn';
 export { ProtocolError, type Parse } from './parse';
+export {
+	getMyProfile,
+	getProfileCard,
+	hasCard,
+	MY_PROFILE_ERROR_CODES,
+	parseMyProfile,
+	parseProfileCard,
+	PROFILE_CARD_ERROR_CODES,
+	type Achievement,
+	type CardHolderId,
+	type GameTotals,
+	type MyProfile,
+	type MyProfileErrorCode,
+	type PlayedWithPlayer,
+	type ProfileCard,
+	type ProfileCardErrorCode,
+	type ProfileLevel,
+	type RecentGame,
+} from './profiles';
+export {
+	FOUNDERS_LEVEL,
+	isPractice,
+	PEOPLE_TO_COUNT_WITH_BOTS,
+	RANKS,
+	rankOf,
+	type Rank,
+} from './progression';
 export {
 	PROVIDERS,
 	WEB_SIGN_IN_PROVIDERS,
