@@ -5,12 +5,12 @@
 	// play" creates a guest with that nickname in the same press: nothing is sent before it. A
 	// nickname the server refuses says why under the field, which takes the focus back; any other
 	// failure shows under the button, or as the maintenance screen. Where the platform signs in with
-	// a provider by redirect, a button for each, under it, sends the whole page there, and says so
-	// while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them,
+	// a provider by redirect, a button for each, under it, as that provider's rules draw it, sends
+	// the whole page there, and says so while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them,
 	// with "Try again" where picking up its session may still work. It opens with the focus on the
 	// field, and fits the part of the screen a phone's keyboard leaves, keeping the button in view
 	// while the player types.
-	import type { Failure, MessageKey, Session } from '@partydita/core';
+	import type { Failure, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
@@ -22,6 +22,7 @@
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
+	import ProviderButton from './ProviderButton.svelte';
 	import type { OpenPage } from './siteLinks';
 	import type { Departure, WebSignInState } from './webSignIn';
 
@@ -54,11 +55,6 @@
 		/** The server says this version is out of date, which the new-version notice then says too. */
 		onOutdated: () => void;
 	} = $props();
-
-	const PROVIDER_NAMES = {
-		discord: 'provider.discord',
-		google: 'provider.google',
-	} as const satisfies Record<WebSignInProvider, MessageKey>;
 
 	const id = $props.id();
 	// Once per showing, so that switching the language swaps it for the same one in the other.
@@ -233,11 +229,13 @@
 			<p class="or">{i18n.t('entry.or')}</p>
 			<div class="providers" aria-busy={leaving !== undefined}>
 				{#each WEB_SIGN_IN_PROVIDERS as provider (provider)}
-					<Button quiet onclick={() => void leaveFor(provider)}>
-						{i18n.t(leaving === provider ? 'entry.opening' : 'entry.continueWith', {
-							provider: i18n.t(PROVIDER_NAMES[provider]),
-						})}
-					</Button>
+					<ProviderButton
+						{i18n}
+						{provider}
+						action="continue"
+						leaving={leaving === provider}
+						onclick={() => void leaveFor(provider)}
+					/>
 				{/each}
 			</div>
 			{#if notLeft?.departure.kind === 'note'}

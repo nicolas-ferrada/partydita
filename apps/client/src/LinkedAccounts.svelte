@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The accounts a player signs in with, on the account screen. A guest has none, and signs in
-	// with a provider, which keeps everything. An account lists each linked one, links a provider it
-	// doesn't have, and unlinks one while another stays, once the player confirms what that means:
-	// for Discord, that its Activity would create a new account. "Cancel", Escape and B cancel that
-	// confirmation, and only it, but not while the unlinking is on its way. Linking and signing in
-	// send the whole page to the provider, and come back to this screen. Where the page can't leave,
+	// with a provider, which keeps everything. An account lists each linked one, beside its
+	// provider's own mark, links a provider it doesn't have, and unlinks one while another stays,
+	// once the player confirms what that means: for Discord, that its Activity would create a new
+	// account. "Cancel", Escape and B cancel that confirmation, and only it, but not while the
+	// unlinking is on its way. Linking and signing in, each the provider's own button, send the
+	// whole page to the provider, and come back to this screen. Where the page can't leave,
 	// the linked accounts are only listed. Why a press couldn't, or why the sign-in that came back
 	// failed, shows under them, with "Try again" where picking up its session may still work.
 	import type { Failure, Session } from '@partydita/core';
@@ -14,6 +15,8 @@
 	import { unlink, type Unlinked } from './account';
 	import { accountsOffer, LINK_START, SIGN_IN_START } from './linkedAccounts';
 	import type { Step } from './maintenance';
+	import { ROW_MARKS } from './marks/marks';
+	import ProviderButton from './ProviderButton.svelte';
 	import { PROVIDER_NAMES } from './providers';
 	import type { Departure, WebSignInState } from './webSignIn';
 
@@ -155,24 +158,35 @@
 		<p>{i18n.t('account.guest')}</p>
 		{#if offer.signIn.length > 0}
 			<p>{i18n.t('account.guestSignIn')}</p>
-			<div class="buttons">
+			<div class="providers">
 				{#each offer.signIn as provider (provider)}
-					<Button quiet onclick={() => void leaveFor(provider, SIGN_IN_START)}>
-						{i18n.t(leaving === provider ? 'entry.opening' : 'account.signInWith', {
-							provider: providerName(provider),
-						})}
-					</Button>
+					<ProviderButton
+						{i18n}
+						{provider}
+						action="signIn"
+						leaving={leaving === provider}
+						onclick={() => void leaveFor(provider, SIGN_IN_START)}
+					/>
 				{/each}
 			</div>
 		{/if}
 	{:else}
 		<ul>
 			{#each offer.linked as row (row.provider)}
+				{@const mark = ROW_MARKS[row.provider]}
 				<li>
 					<div class="row">
-						<span class="provider">
-							<strong>{providerName(row.provider)}</strong>
-							<span class="linked">{i18n.t('account.linked')}</span>
+						<span class="who">
+							<!-- The provider's own mark: its name beside it says it to a screen reader. -->
+							{#if mark?.round}
+								<span class="mark round"><img src={mark.src} alt="" /></span>
+							{:else if mark}
+								<img class="mark" src={mark.src} alt="" />
+							{/if}
+							<span class="provider">
+								<strong>{providerName(row.provider)}</strong>
+								<span class="linked">{i18n.t('account.linked')}</span>
+							</span>
 						</span>
 						{#if row.unlink && confirming !== row.provider}
 							<span data-unlink={row.provider}>
@@ -211,15 +225,14 @@
 				</li>
 			{/each}
 			{#each offer.link as provider (provider)}
-				<li>
-					<div class="row">
-						<span class="provider"><strong>{providerName(provider)}</strong></span>
-						<Button quiet onclick={() => void leaveFor(provider, LINK_START)}>
-							{i18n.t(leaving === provider ? 'entry.opening' : 'account.link', {
-								provider: providerName(provider),
-							})}
-						</Button>
-					</div>
+				<li class="link">
+					<ProviderButton
+						{i18n}
+						{provider}
+						action="link"
+						leaving={leaving === provider}
+						onclick={() => void leaveFor(provider, LINK_START)}
+					/>
 				</li>
 			{/each}
 		</ul>
@@ -293,6 +306,43 @@
 		min-height: 44px;
 	}
 
+	/* A provider still to link is its own button, under the linked ones, on no box of its own. */
+	li.link {
+		padding: 0;
+		background: none;
+	}
+
+	.who {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	/* Google's icon button at 24 px, and Discord's symbol as wide, at its own 1.32:1. */
+	.mark {
+		flex: none;
+		width: 24px;
+		height: 24px;
+		object-fit: contain;
+	}
+
+	/* Google's icon-only button as its guidelines' download draws it at 40 px: a white circle in a
+	   1 px #747775 ring inside its edge, and the G, 20 px, centered: at 24 px, the G is 12. */
+	.round {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid #747775;
+		border-radius: 50%;
+		background: #fff;
+	}
+
+	.round img {
+		width: 12px;
+		height: 12px;
+	}
+
 	.provider {
 		display: flex;
 		flex-direction: column;
@@ -306,6 +356,12 @@
 	.buttons {
 		display: flex;
 		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	/* The providers' buttons one under the other, each as wide as the screen. */
+	.providers {
+		display: grid;
 		gap: 8px;
 	}
 

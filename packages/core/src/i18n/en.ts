@@ -36,8 +36,9 @@ export const en = {
 	'entry.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	// The terms this version asks players to accept are no longer the current ones.
 	'entry.outdated': 'This version of Partydita is out of date. Open it again to get the new one.',
-	// Under the guest's button, the other way in: signing in with a provider, such as Discord, whose
-	// button says so while the page goes there.
+	// Under the guest's button, the other way in: signing in with a provider, such as Discord, and a
+	// line under its button while the page goes there. Google's button only ever says one of the
+	// texts Google allows: "Continue with Google" or "Sign in with Google".
 	'entry.or': 'or',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
