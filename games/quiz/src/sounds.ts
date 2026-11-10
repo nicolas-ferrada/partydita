@@ -1,10 +1,11 @@
 // Trivia's sounds, at the moments the production client plays them, each brought by the room's news:
 // a question's reveal plays right or wrong as the player answered it, in the audience as they voted,
-// never as the seat did, and the reveal where they gave no answer or watched it; and the game's end plays a win for its winners and the reveal for
-// everyone else. A question coming or opening plays nothing. Only what changed since the screen
-// before plays: a screen that comes mid-phase, as the first after joining a game that runs, plays
-// nothing, nor does the same screen coming back as the room opens again. The player's answer taps as
-// they pick it, and each of answering's last seconds ticks while the question still waits on them.
+// never as the seat did, and the reveal where they gave no answer or watched it; and the game's end
+// plays a win for its winners and the reveal for everyone else. A question coming or opening plays
+// nothing. Only what changed since the screen before plays: a screen that comes mid-phase, as the
+// first after joining a game that runs, plays nothing, nor does the same screen coming back as the
+// room opens again. The player's answer taps as they pick it, and each of answering's last seconds
+// ticks while the question still waits on them.
 import {
 	secondsLeft,
 	soundsOf,

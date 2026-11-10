@@ -11,9 +11,8 @@
 	// is thanked once the room takes it, and its reasons close as the next question comes. Someone in
 	// the audience answers as the audience's seat, each answer a vote they may change, which the
 	// screen keeps as theirs, since no view says it. The game asks for the screen's height from the
-	// first question to the podium. The strip over it is glad
-	// for those who got a question right as it's revealed, and for the game's winners, and its sounds
-	// play as the room's news comes.
+	// first question to the podium. The strip over it is glad for those who got a question right as
+	// it's revealed, and for the game's winners, and its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,

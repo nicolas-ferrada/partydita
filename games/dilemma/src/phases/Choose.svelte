@@ -9,10 +9,10 @@
 	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
 	// which brings it back after a reconnection too. The player changes it until the pick closes.
 	// Someone in the audience picks as its seat, each pick a vote, which shows as the screen keeps it.
-	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in the
-	// place of the one that last had the focus takes it. On a stream page, which has no private view,
-	// no half shows as their pick: once the room says they picked, which everyone sees, "Picked" says
-	// so beside "Hidden on stream", under the halves, as the production client covers it.
+	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in
+	// the place of the one that last had the focus takes it. On a stream page, which has no private
+	// view, no half shows as their pick: once the room says they picked, which everyone sees, "Picked"
+	// says so beside "Hidden on stream", under the halves, as the production client covers it.
 	import {
 		DoneRow,
 		HiddenOnStream,
