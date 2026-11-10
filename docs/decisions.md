@@ -522,7 +522,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-10 · Every screen draws in the app's own Roboto, as heavy as the production client's
 
-- **Decision:** the app ships Roboto, and every screen, the app's own and every game's, draws its text in it, on every platform, never in a Roboto of the device's.
+- **Decision:** the app ships Roboto, and every screen, the app's own and every game's, draws its text in it, on every platform, never in a Roboto of the device's. (One exception since: Google's sign-in button draws in Google Sans Medium, as Google asks, "The providers' buttons follow the providers' own rules".)
   - **Two faces:** Regular for every weight up to 500, and Bold from 600 up. The production client ships Roboto's regular face alone, draws 500 as it is, and thickens it alike for 600 to 900, about as heavy as Roboto Bold (`architecture.md` § 7.22).
   - **What it ships:** Roboto 3.015, Google Fonts' Latin and Latin Extended subsets as woff2, in the app's own files with their license, the SIL Open Font License (`apps/client/src/fonts/`). Latin holds every letter and sign of English and Spanish; a browser fetches Latin Extended only for a character in it, as one in a player's name.
   - **Never in the way:** the text shows at once in the system's font and swaps to Roboto as it comes (`font-display: swap`).
@@ -611,6 +611,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The beta's line under every lobby,** as the production client's: the room is where the games are, and the line speaks of the player's own progress.
   - **The whole of "Your profile" in the entry:** about 10 KB brotli more for every player, for a screen opened now and then. **Its frame in the chunk too:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave the screen covered with nothing to say why.
   - **Only the profile's buttons in a controller's reach:** the d-pad would stop at "Edit your account", and the sections under it would never come into view.
+
+## 2026-11-10 · The providers' buttons follow the providers' own rules
+
+- **Decision:** every button that signs in with Google or Discord, or links one, is drawn as that provider's published rules ask, on the entry, the account screen and a guest's "Your profile", from one component (`apps/client/src/ProviderButton.svelte`), and each linked account's row shows its provider's own mark.
+  - **Google's** is the light theme of its branding guidelines (https://developers.google.com/identity/branding-guidelines), scaled from their 40 px to the app's 44: white, a 1 px #747775 ring inside its edge, #1F1F1F text in Google Sans Medium at 14/20 times 1.1, 12, 10 and 12 px of padding times 1.1, and a pill, one of the two shapes Google offers, as the app's buttons are. Its "G" is Google's own pixels, cropped from the guidelines' download, and its text is always one of the three they allow: "Continue with Google" on the entry and to link it, "Sign in with Google" for a guest, in the app's language, as they encourage. Its states are the ones Google's own HTML button has: a shadow and a layer of its ink at 8% under the pointer, 12% while pressed.
+  - **Discord's** is the flexible button of Discord's sign-in buttons' guidelines (its Social SDK's branding guidelines, and https://discord.com/branding): its colors and type are the app's to choose, so Blurple (#5865F2) and white words in the app's own Roboto, and its mark is Discord's white symbol, unchanged, at its own 1.32:1, as tall to the eye as Google's G beside it, with room between it, the words and the edges.
+  - **While the page leaves for a provider,** its button keeps its text, as Google's must, its mark and text dimmed to 38% as Google dims its own, the white staying white, and a line under it says the page is on its way, "Opening Google…". Discord's does the same, so that both behave alike.
+  - **A linked account's row** shows Google's round icon button, its G on white in its ring, or Discord's white symbol, at 24 px. Steam has no mark yet: it isn't offered on the web.
+  - **The files come with the build** (`apps/client/src/marks/`, `apps/client/src/fonts/`), each with where it comes from and its terms beside it: no page fetches anything from a provider's servers.
+  - **Google Sans Medium** is the subset Google Fonts itself makes for the letters of Google's button's texts in English and Spanish, 3.8 KB, fetched only where Google's button shows. A test fails when a text of that button needs a letter it lacks.
+- **Why:** both providers publish rules for these buttons, Google's guidelines are required for its app verification, and the production client follows them. The app's plain outlined buttons, text alone, followed neither, as the founder's test of Threshold 8 found.
+- **Rejected alternatives:**
+  - **Roboto for Google's text,** which the app ships: the guidelines name Google Sans Medium alone, and the app ships no Roboto Medium, so it would have been another 22 KB face.
+  - **Google Fonts' whole Latin subset of Google Sans Medium,** 23 KB, or every letter of English and Spanish, 11 KB: for a button with a handful of words.
+  - **The guidelines' SVG of the G:** it draws its gradient with HTML and CSS inside a `<foreignObject>`, which asks every browser to lay out a page inside a picture; the PNG is the same G as pixels.
+  - **"Opening Google…" on Google's button,** as the buttons said before: not a text Google allows.
+  - **Discord's logo, symbol and wordmark, after the words,** as the flexible button's own examples draw it: the symbol before the words, which name Discord, pairs it with Google's, which Google's guidelines ask to be about the same size and weight as any other sign-in button, and Discord's brand page allows the symbol where the brand is clearly visible.
 
 ## Open
 
