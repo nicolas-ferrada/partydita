@@ -1,8 +1,10 @@
 // The answer tile drawn to HTML, in each of its looks, as the production client draws Trivia's
 // options: the color and the letter of its place, the option's words, the mark of how it stands,
-// the faces of who picked it, and what a screen reader says of it. One the player may press is a
-// button, and stays one once spent, which a press no longer reaches; one at the reveal isn't.
+// the faces of who picked it, the audience's seat as its crowd, and what a screen reader says of it.
+// One the player may press is a button, and stays one once spent, which a press no longer reaches;
+// one at the reveal isn't.
 import { translator } from '@partydita/core';
+import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import AnswerTile from './AnswerTile.svelte';
@@ -12,14 +14,18 @@ import type { TileLook } from './tile';
 
 const kit = translator('en');
 
-const seat = (id: string): GameSeat => ({ id, name: id, avatar: null, bot: false, away: false });
+/** One who picked a tile, by id, with their seat. */
+const picker = (id: string): { id: string; seat: GameSeat } => ({
+	id,
+	seat: { id, name: id, avatar: null, bot: false, away: false },
+});
 
 /** The tile's HTML, without the markers Svelte leaves for hydration. */
 function draw(
 	look: TileLook,
 	{
 		place = 0,
-		pickers = [] as GameSeat[],
+		pickers = [] as { id: string; seat: GameSeat | undefined }[],
 		onpick = undefined as (() => void) | undefined,
 		language = kit,
 	} = {},
@@ -105,13 +111,26 @@ describe('AnswerTile', () => {
 	});
 
 	it('shows up to four faces of who picked it, each ringed, then how many more', () => {
-		const four = draw('right', { pickers: ['a', 'b', 'c', 'd'].map(seat) });
+		const four = draw('right', { pickers: ['a', 'b', 'c', 'd'].map(picker) });
 		expect(four.match(/class="ring[\s"]/g)).toHaveLength(4);
 		expect(four).not.toContain('class="more');
-		const six = draw('neutral', { pickers: ['a', 'b', 'c', 'd', 'e', 'f'].map(seat) });
+		const six = draw('neutral', { pickers: ['a', 'b', 'c', 'd', 'e', 'f'].map(picker) });
 		expect(six.match(/class="ring[\s"]/g)).toHaveLength(4);
 		expect(six).toMatch(/<span class="more[^"]*">\+2<\/span>/);
 		expect(draw('neutral')).not.toContain('class="ring');
+	});
+
+	it('draws the audience’s seat among who picked it as its crowd, never an empty face', () => {
+		const html = draw('right', {
+			pickers: [
+				picker('a'),
+				{ id: AUDIENCE_SEAT, seat: undefined },
+				{ id: 'p-gone', seat: undefined },
+			],
+		});
+		expect(html.match(/class="ring[\s"]/g)).toHaveLength(3);
+		expect(html.match(/class="crowd[\s"]/g)).toHaveLength(1);
+		expect(html).toContain(`<path d="${ICONS.groups.d}"`);
 	});
 
 	it('says what it is in Spanish', () => {

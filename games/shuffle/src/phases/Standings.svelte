@@ -59,7 +59,7 @@
 				{@const won = wonIn(last, id)}
 				<span class="row">
 					<span class="place">{place === null ? '' : t('place', { n: place })}</span>
-					<Face seat={seatOf(id)} size={28} />
+					<Face seat={seatOf(id)} {id} size={28} />
 					<span class="name">{labelOf(id)}</span>
 					{#if won > 0}
 						<span class="won">

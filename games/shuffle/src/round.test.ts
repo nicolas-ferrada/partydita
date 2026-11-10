@@ -99,7 +99,7 @@ describe('the round’s room', () => {
 	it('is built from the round in progress alone, never from the room’s prefixed phase', () => {
 		const match = inRound('tutti_frutti', 'writing');
 		const current = { game: 'tutti_frutti', phase: 'writing', deadline: null, view: { at: 1 } };
-		expect(roundRoomOf(match, current)).toEqual({
+		expect(roundRoomOf(match, { stage: 2, spinAt: -1_000, current })).toEqual({
 			...match,
 			phase: 'writing',
 			deadline: null,

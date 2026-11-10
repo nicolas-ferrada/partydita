@@ -8,10 +8,11 @@
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
-	// is thanked once the room takes it, and its reasons close as the next question comes. The game
-	// asks for the screen's height from the first question to the podium. The strip over it is glad
-	// for those who got a question right as it's revealed, and for the game's winners, and its sounds
-	// play as the room's news comes.
+	// is thanked once the room takes it, and its reasons close as the next question comes. Someone in
+	// the audience answers as the audience's seat, each answer a vote they may change, which the
+	// screen keeps as theirs, since no view says it. The game asks for the screen's height from the
+	// first question to the podium. The strip over it is glad for those who got a question right as
+	// it's revealed, and for the game's winners, and its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		CompactChip,
@@ -51,6 +52,7 @@
 	import { screenOf } from './screen';
 	import { quizSounds } from './sounds';
 	import type { en } from './texts/en';
+	import { createVotes, votedOn } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -58,10 +60,15 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	// Every action goes through the reports, which hear the room take one.
+	// Every action goes through the reports, which hear the room take one, and the votes, which hear
+	// what the room made of an answer from the audience, "Try again" included.
 	const reports = createReports(given.act);
 	const reported = fromStore(reports);
-	const asks = createAsks<AskKind, Refusal>(reports.act, refusalOf, { quiet: QUIET_CODES });
+	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
+	// no view of it, so the question shows it and the reveal marks it, never the seat's.
+	const votes = createVotes(reports.act);
+	const voted = fromStore(votes);
+	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -74,7 +81,7 @@
 	// still waits on the player's pick, as the question tells.
 	const sounds = quizSounds(given.sound, given.clock);
 	let answering = false;
-	$effect(() => sounds.hear(screen));
+	$effect(() => sounds.hear(screen, voted.current));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen, answering), 250);
 		return () => window.clearInterval(timer);
@@ -100,6 +107,13 @@
 			sounds.asked(kind);
 			void asks.send(kind, action, screen.step, askOptionsOf(kind));
 		},
+		vote(sent, action) {
+			if (!screen.live) return;
+			sounds.asked('answer');
+			votes.cast(action, sent);
+			void asks.send('answer', action, screen.step, askOptionsOf('answer'));
+		},
+		votedOn: (index) => votedOn(voted.current, index),
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
 
@@ -166,9 +180,13 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none.
+	// The player's total, as the server counts it: one who watches has none, nor does someone in the
+	// audience, since the seat's points aren't theirs, so that none of its gains floats as theirs.
+	// Everyone's points still name the seat as theirs.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		game === null || screen.watching || screen.inAudience
+			? null
+			: (game.view.scores[screen.you] ?? 0),
 	);
 
 	const points = (count: number): string => t('points', { count });
