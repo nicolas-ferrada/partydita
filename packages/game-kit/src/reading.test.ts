@@ -69,6 +69,17 @@ describe('screenRoomOf', () => {
 		expect(screenRoomOf(snapshotOf({ live: false })).live).toBe(false);
 	});
 
+	it('says whether the screen is a stream page: not where the snapshot leaves it out', () => {
+		expect(screenRoomOf(snapshotOf()).onStream).toBe(false);
+		expect(screenRoomOf(snapshotOf({ onStream: false })).onStream).toBe(false);
+		expect(screenRoomOf(snapshotOf({ onStream: true })).onStream).toBe(true);
+	});
+
+	it('never has the player host on a stream page, so that no host control shows there', () => {
+		expect(screenRoomOf(snapshotOf({ host: BETO.id, onStream: true })).hosting).toBe(false);
+		expect(screenRoomOf(snapshotOf({ host: BETO.id, onStream: false })).hosting).toBe(true);
+	});
+
 	it('knows each seat by its id', () => {
 		const { seats } = screenRoomOf(snapshotOf());
 		expect(seats.get(ANA.id)?.name).toBe('Ana');

@@ -64,6 +64,13 @@ export interface GameSnapshot {
 	 */
 	readonly asRound?: boolean;
 	/**
+	 * This screen is a stream page: the streamer's game as the stream draws it, never one of the
+	 * player's own screens. It has no private view, and it draws "Hidden on stream" wherever the game
+	 * would have drawn one; the player never hosts there (`screenRoomOf`), and game-kit's pieces
+	 * leave out its first-time tips and its line as it starts. False, or left out, everywhere else.
+	 */
+	readonly onStream?: boolean;
+	/**
 	 * Whether the room is live. While it opens again, the snapshot is the room as it last was, and
 	 * an action fails as offline. Coming back, a game sends again what the server may have lost
 	 * with the socket.
