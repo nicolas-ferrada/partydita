@@ -1,5 +1,4 @@
-// The client's entry: picks the platform and, at an OBS link, loads the stream page alone.
-// Elsewhere it starts the translations, the watch for a newer version,
+// The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
@@ -7,7 +6,7 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, the characters' portraits every
 // avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
-// screen. Error reports start before it all, on either page.
+// screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -66,7 +65,6 @@ import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
-import { takeObsLink } from './stream/link';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnReconnect } from './version/onReconnect';
@@ -81,396 +79,383 @@ const platform = pickPlatform(
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
 );
 errorReports.setPlatform(platform.id);
-// An OBS link, or the one the tab keeps as OBS reloads the source, opens the stream page, a chunk of
-// its own, and nothing else of the app starts.
-const obs = takeObsLink(window);
-if (obs) {
-	void import('./stream/streamPage').then((page) =>
-		page.startStreamPage(obs, platform, __BUILD_NUMBER__),
-	);
-} else startApp();
-
-/** Starts the app, for any page but the stream page. */
-function startApp(): void {
-	// The room the page was opened with, read before a provider's sign-in that came back with it takes
-	// its parameters out of the address.
-	const linked = roomInAddress(window.location.search);
-	// Some web views list no languages and only name one.
-	const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
-	// For as long as the page lives. The room's reconnecting and a game's end call its check().
-	const version = createVersionWatch({
-		build: __BUILD_NUMBER__,
-		fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
-		document,
-		timers: window,
-		now: () => performance.now(),
-	});
-	const session = createSession({
-		api: hearOutdated(
-			createApiClient((path, request) => window.fetch(path, request)),
-			version.outdated,
-		),
-		identity: platform.identity,
-	});
-	// Renewed in the background: the first screen never waits for it. Whoever needs to know how it
-	// went reads the failure from start(). Until someone does, it isn't an unhandled one.
-	session.start().catch(() => {});
-	const graphics = createGraphicsSetting(platform.storage);
-	const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
-	// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
-	// top of a narrow one, and moves between them as the page changes shape.
-	const centering = followCentered(window);
-	const menu = createMenu();
-	// The games' sounds, at the volume the player picks from the sound menu, through one audio context
-	// for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
-	const volume = createVolumeSetting(platform.storage);
-	const soundMenu = createMenu();
-	const sound = createPageSound({
-		window,
-		document,
-		activated: () => activatedNow(navigator),
-		createAudio: () => webAudio(window),
-		fetchFile: fetchSound((url) => window.fetch(url)),
-		volume: () => VOLUME_GAINS[volume.current],
-		now: () => performance.now(),
-	});
-	// The player's streamer mode, which the device keeps, and the camera's sheet, which turns it.
-	const streamerMode = createStreamerMode(platform.storage);
-	const streamerSheet = createMenu();
-	// "Your profile", and the account screen it opens over it.
-	const myProfile = createMenu();
-	const account = createMenu();
-	// The dialog that asks to confirm leaving the room.
-	const leaving = createMenu();
-	// Who's in the room, in its panel, which shows them until the player folds it away, and a member's
-	// menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
-	// as the screen turns.
-	const unfolded = createMenu();
-	foldForShape(window, unfolded);
-	const members = createMenu();
-	// The host's list of the room's audience, from the panel's count.
-	const audience = createMenu();
-	const maintenance = createMaintenance();
-	// A session forgotten at a table brings the entry back over the plaza, with the player standing.
-	// Forgotten on the account screen, "Your profile" or the camera's sheet, it closes them: the account
-	// no longer exists.
-	session.subscribe((state) => {
-		if (showsEntry(platform.identity, state)) views.back();
-		if (state === null) {
-			account.setOpen(false);
-			myProfile.setOpen(false);
-			streamerSheet.setOpen(false);
-		}
-	});
-	// Where the platform signs the player in by itself, it does as the page starts, while the plaza
-	// loads, and again on a press. "Before you play" shows over the plaza, with the player standing.
-	const signIn =
-		platform.identity.available && platform.identity.signIn.available
-			? createActivitySignIn({
-					session,
-					platform: platform.identity.signIn,
-					onMaintenance: (step) => maintenance.report(step),
-				})
-			: undefined;
-	signIn?.subscribe((state) => {
-		if (state.kind === 'terms') views.back();
-	});
-	void signIn?.start();
-	// Where a provider's sign-in takes the whole page there and back, the page reads how the one that
-	// sent it back went as it starts, while the plaza loads.
-	const webSignIn =
-		platform.identity.available && platform.identity.redirect.available
-			? createWebSignIn({
-					session,
-					redirect: platform.identity.redirect,
-					onMaintenance: (step) => maintenance.report(step),
-				})
-			: undefined;
-	void webSignIn?.start();
-	// One that came back to the account screen opens it again once the player is in, and why it failed
-	// shows there until the screen closes.
-	if (webSignIn) reopenAccount({ webSignIn, session, account });
-	// Once the start is over, a signed-in session that still doesn't carry the current terms gets
-	// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
-	// the account screen, only the note under the bar says so: the player came for their account.
-	// Where the platform signs the player in by itself, once it first has, a "Try again" included, and
-	// a session whose account no longer exists signs in again.
-	const consent = createSessionConsent({
-		session,
-		signInAgain: signIn ? () => void signIn.retry() : undefined,
-	});
-	consent.subscribe((state) => {
-		if (state.kind === 'terms') views.back();
-	});
-	checkConsentAfterStart({
-		consent,
-		started: Promise.all([session.start().catch(() => {}), webSignIn?.start()]),
-		signIn,
-		ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
-	});
-
-	// Once the player may play, the room the page was opened with, else the Activity's room, where the
-	// app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
-	// room whose audience the player is in is kept on the device, by its id alone, so that after a
-	// reload its first socket goes back to the audience rather than take a free place by surprise.
-	const openSocket = pageSockets(window);
-	const audienceRoom = audienceMemory(platform.storage);
-	const rooms = createRooms({
-		session,
-		ready: createReadyToPlay({ session, signIn, webSignIn }),
-		activityRoom: platform.activityRoom,
-		// A room created now holds its content in the player's language.
-		locale: () => i18n.locale,
-		linked,
-		connect: (room) =>
-			createRoomConnection({
-				room,
+// The room the page was opened with, read before a provider's sign-in that came back with it takes
+// its parameters out of the address.
+const linked = roomInAddress(window.location.search);
+// Some web views list no languages and only name one.
+const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
+// For as long as the page lives. The room's reconnecting and a game's end call its check().
+const version = createVersionWatch({
+	build: __BUILD_NUMBER__,
+	fetchFile: () => fetchVersionFile((path, init) => window.fetch(path, init)),
+	document,
+	timers: window,
+	now: () => performance.now(),
+});
+const session = createSession({
+	api: hearOutdated(
+		createApiClient((path, request) => window.fetch(path, request)),
+		version.outdated,
+	),
+	identity: platform.identity,
+});
+// Renewed in the background: the first screen never waits for it. Whoever needs to know how it
+// went reads the failure from start(). Until someone does, it isn't an unhandled one.
+session.start().catch(() => {});
+const graphics = createGraphicsSetting(platform.storage);
+const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
+// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
+// top of a narrow one, and moves between them as the page changes shape.
+const centering = followCentered(window);
+const menu = createMenu();
+// The games' sounds, at the volume the player picks from the sound menu, through one audio context
+// for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
+const volume = createVolumeSetting(platform.storage);
+const soundMenu = createMenu();
+const sound = createPageSound({
+	window,
+	document,
+	activated: () => activatedNow(navigator),
+	createAudio: () => webAudio(window),
+	fetchFile: fetchSound((url) => window.fetch(url)),
+	volume: () => VOLUME_GAINS[volume.current],
+	now: () => performance.now(),
+});
+// The player's streamer mode, which the device keeps, and the camera's sheet, which turns it.
+const streamerMode = createStreamerMode(platform.storage);
+const streamerSheet = createMenu();
+// "Your profile", and the account screen it opens over it.
+const myProfile = createMenu();
+const account = createMenu();
+// The dialog that asks to confirm leaving the room.
+const leaving = createMenu();
+// Who's in the room, in its panel, which shows them until the player folds it away, and a member's
+// menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
+// as the screen turns.
+const unfolded = createMenu();
+foldForShape(window, unfolded);
+const members = createMenu();
+// The host's list of the room's audience, from the panel's count.
+const audience = createMenu();
+const maintenance = createMaintenance();
+// A session forgotten at a table brings the entry back over the plaza, with the player standing.
+// Forgotten on the account screen, "Your profile" or the camera's sheet, it closes them: the account
+// no longer exists.
+session.subscribe((state) => {
+	if (showsEntry(platform.identity, state)) views.back();
+	if (state === null) {
+		account.setOpen(false);
+		myProfile.setOpen(false);
+		streamerSheet.setOpen(false);
+	}
+});
+// Where the platform signs the player in by itself, it does as the page starts, while the plaza
+// loads, and again on a press. "Before you play" shows over the plaza, with the player standing.
+const signIn =
+	platform.identity.available && platform.identity.signIn.available
+		? createActivitySignIn({
 				session,
-				platform: platform.roomPlatform,
-				openSocket,
-				timers: window,
-				now: () => performance.now(),
-				random: () => Math.random(),
-				audience: audienceRoom.wasIn(room.roomId),
-				live: () => streamerMode.on,
-			}),
-		onMaintenance: (step) => maintenance.report(step),
-	});
-	audienceRoom.follow(rooms);
-	// The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
-	// room. The 2D plaza lists them instead.
-	const plazaRoom = createPlazaRoom({
-		rooms,
-		timers: window,
-		now: () => performance.now(),
-		games: GAMES,
-	});
-	// A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
-	// as any uncaught error, and the room goes on.
-	const reportGame = (error: unknown): void =>
-		queueMicrotask(() => {
-			throw error;
-		});
-	// The game running in the room, while it's one this app has: its module loads as it starts, and it
-	// plays under the strip until it ends, when the version watch checks for a newer build. As it
-	// starts, the player sits at its table, in their seat there, or from the room's audience, watches it
-	// with no seat, and goes back to their plaza as it ends. The end-of-round moment it asks for
-	// shows as a card, with the strip left as it is, while the player asks for less motion. What each
-	// game keeps on the device, the same while it runs and in its lobby. A round of another game, in the
-	// game that plays them, says in its place while its game loads or failed to, and for a game this
-	// version doesn't have, the version watch checks for a newer build, which the card there offers.
-	const memory = gameMemories(platform.storage);
-	const host = createGameHost({
-		rooms,
-		registry: GAMES,
-		locale: () => i18n.locale,
-		timers: window,
-		onEnd: () => version.check(),
-		report: reportGame,
-		reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-		sound,
-		memory,
-		roundNotes(place, note, retry) {
-			const shown = mount(RoundNote, {
-				target: place,
-				props: { i18n, note, retry, relaunch: platform.relaunch },
-			});
-			return () => void unmount(shown);
-		},
-		onMissingRound: () => version.check(),
-	});
-	// A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
-	const lobbyLayers = lobbyBack();
-	const launchLobby = lobbyLauncher({
-		registry: GAMES,
-		locale: () => i18n.locale,
-		report: reportGame,
-		memory,
-		back: lobbyLayers,
-	});
-	seatAtGames(rooms, GAMES, views);
-	// The address carries the room the player is in, or waits to get into, so that a reload comes back
-	// to it, and only that one. Out of a room, there's nothing to confirm leaving, no member's menu and
-	// no audience's list.
-	rooms.subscribe((state) => {
-		showRoomInAddress(window, addressedRoom(state));
-		if (state.kind !== 'room') {
-			leaving.setOpen(false);
-			members.setOpen(false);
-			audience.setOpen(false);
-		}
-	});
-	// Taken out of the room at a table, the player stands up, for the panel to say why.
-	standUpWhenStayEnds(rooms, views);
-	// A stay that's over leaves its panel showing the room as it last was, under why.
-	const lastRoom = keepLastRoom(rooms);
-	// Back in the foreground, the stay checks its socket, which the page may have slept through.
-	checkStayOnForeground(document, rooms);
-	// A room that takes more than a moment to reconnect says so under the bar.
-	const reconnecting = createReconnectingNote({ rooms, timers: window });
-	// A room that goes live with the player in it tells them who streams, once, under the bar.
-	const liveNote = createLiveNote(rooms);
-	// A room that reconnects may follow a deploy: the version watch checks for a newer build.
-	checkVersionOnReconnect(rooms, version);
-	// Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
-	tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
-	// A nickname or avatar saved on the account screen in a room reaches the room.
-	const profile = followProfile({ session, rooms });
-	// What a game gave the player and who else went up a level, on a card for a few seconds, and the
-	// session renewed after a level up, which it carries.
-	const afterGame = followAfterGame({ rooms, session, timers: window });
-	// Friends are invited the platform's own way, where it has one, with the site's link to the room,
-	// its preview in the language on screen as the player invites.
-	const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
-	const invites = platform.invite;
-	const invite = invites.available
-		? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
+				platform: platform.identity.signIn,
+				onMaintenance: (step) => maintenance.report(step),
+			})
 		: undefined;
-	// A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
-	// the player is in, or waits to get into, from the entry and the account screen alike.
-	const signInWith: WebSignIn['signInWith'] | undefined =
-		webSignIn &&
-		((provider, start = {}) =>
-			webSignIn.signInWith(provider, startWithRoom(start, addressedRoom(rooms.state))));
+signIn?.subscribe((state) => {
+	if (state.kind === 'terms') views.back();
+});
+void signIn?.start();
+// Where a provider's sign-in takes the whole page there and back, the page reads how the one that
+// sent it back went as it starts, while the plaza loads.
+const webSignIn =
+	platform.identity.available && platform.identity.redirect.available
+		? createWebSignIn({
+				session,
+				redirect: platform.identity.redirect,
+				onMaintenance: (step) => maintenance.report(step),
+			})
+		: undefined;
+void webSignIn?.start();
+// One that came back to the account screen opens it again once the player is in, and why it failed
+// shows there until the screen closes.
+if (webSignIn) reopenAccount({ webSignIn, session, account });
+// Once the start is over, a signed-in session that still doesn't carry the current terms gets
+// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
+// the account screen, only the note under the bar says so: the player came for their account.
+// Where the platform signs the player in by itself, once it first has, a "Try again" included, and
+// a session whose account no longer exists signs in again.
+const consent = createSessionConsent({
+	session,
+	signInAgain: signIn ? () => void signIn.retry() : undefined,
+});
+consent.subscribe((state) => {
+	if (state.kind === 'terms') views.back();
+});
+checkConsentAfterStart({
+	consent,
+	started: Promise.all([session.start().catch(() => {}), webSignIn?.start()]),
+	signIn,
+	ask: webSignIn?.destination.open === 'account' ? 'remind' : 'ask',
+});
 
-	// The player's seat at `table`, where a game this app has runs there and they're one of the room's
-	// members, for a table they sit at by themselves. A declaration, as the one below.
-	function gameSeatAt(table: TableId): number | undefined {
-		const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
-		const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
-		const seat = room && gameSeat(room.view, GAMES, room.you);
-		return seat?.table === table ? seat.seat : undefined;
-	}
-
-	// Whether the player watches the game running at `table` from the room's audience, where it's one
-	// this app has, for a table they sit at by themselves. A declaration, as the one below.
-	function watchesGameAt(table: TableId): boolean {
-		const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
-		const room = stay && 'room' in stay && stay.room.audience !== undefined ? stay.room : undefined;
-		return room !== undefined && gameTable(room.view, GAMES) === table;
-	}
-
-	// Whether something covers the plaza, the entry until the player has entered included: no table
-	// opens then, whatever asks for it. A declaration, so that the views above can take it: they call
-	// it only when a table is asked for, once all it reads exists.
-	function plazaCovered(): boolean {
-		return (
-			maintenance.state.shown ||
-			menu.open ||
-			soundMenu.open ||
-			streamerSheet.open ||
-			myProfile.open ||
-			account.open ||
-			leaving.open ||
-			members.open ||
-			audience.open ||
-			showsEntry(platform.identity, session.state) ||
-			signIn?.state.kind === 'terms' ||
-			webSignIn?.state.kind === 'terms' ||
-			consent.state.kind === 'terms'
-		);
-	}
-
-	// For as long as the page lives. With no control focused, A and Enter sit at the table the player
-	// stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-	// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
-	// profile", the account screen, the dialog that asks to confirm leaving the room, a member's menu
-	// or the host's audience list open, B and Escape close it, the account screen first where it's open
-	// over the profile, or cancel the confirmation the account screen or the audience's list shows,
-	// and A and Enter only press what has the focus. At a game's
-	// table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
-	// and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
-	// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
-	// again. Over the entry and "Before you play", A and Enter only press what has the focus.
-	const back = (): void => {
-		if (maintenance.state.shown) return;
-		if (
-			menu.back() ||
-			soundMenu.back() ||
-			streamerSheet.back() ||
-			account.back() ||
-			myProfile.back() ||
-			leaving.back() ||
-			members.back() ||
-			audience.back()
-		) {
-			return;
-		}
-		const { view } = views.state;
-		if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
-		if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
-		else views.back();
-	};
-	const action = (): void => {
-		if (maintenance.state.shown) void maintenance.retry();
-		else if (!host.skipMoment()) views.action();
-	};
-	createGamepadNavigation({ window, onAction: action, onBack: back });
-	createKeyActions({ window, onAction: action, onBack: back });
-
-	// Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
-	// the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat
-	// where it can't: the first screen tells it which.
-	const portraits = createPortraits({
-		paint3D: async (onLost) =>
-			(await import('@partydita/plaza')).createPortraitRenderer({ onLost }),
-		drawFlat: (character) => flatPortrait(document, character),
-		address: (picture) => URL.createObjectURL(picture),
-		idle: afterPaintIdle,
-	});
-	providePortraits(portraits);
-	// Every avatar of a player wears their rank's ring, a game's too: by their level in the room, and
-	// the player's own by their session where the room doesn't say it.
-	provideLevels(followLevels({ session, rooms }));
-
-	// The strip is capped lower on a phone, and the plaza's quality starts on the device's first tier.
-	// The platform says which this is when it knows, and otherwise a finger as the main pointer says
-	// phone.
-	const device =
-		platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
-
-	mount(App, {
-		target: document.body,
-		props: {
-			platform,
-			i18n,
-			commit: __BUILD_COMMIT__,
-			plazaLoader: browserLoader({
-				window,
-				walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
-				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
-				device,
-			}),
-			readout: import.meta.env.VITE_PLAZA_READOUT === '1',
-			views,
-			centering,
-			graphics,
-			menu,
-			volume,
-			soundMenu,
-			streamerSheet,
-			streamerMode,
-			myProfile,
-			account,
-			maintenance,
-			version,
+// Once the player may play, the room the page was opened with, else the Activity's room, where the
+// app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
+// room whose audience the player is in is kept on the device, by its id alone, so that after a
+// reload its first socket goes back to the audience rather than take a free place by surprise.
+const openSocket = pageSockets(window);
+const audienceRoom = audienceMemory(platform.storage);
+const rooms = createRooms({
+	session,
+	ready: createReadyToPlay({ session, signIn, webSignIn }),
+	activityRoom: platform.activityRoom,
+	// A room created now holds its content in the player's language.
+	locale: () => i18n.locale,
+	linked,
+	connect: (room) =>
+		createRoomConnection({
+			room,
 			session,
-			consent,
-			signIn,
-			webSignIn,
-			signInWith,
-			rooms,
-			plazaRoom,
-			reconnecting,
-			liveNote,
-			leaving,
-			inRoom: { unfolded, members, audience, invite, profile, lastRoom },
-			afterGame,
-			games: GAMES,
-			launchLobby,
-			host,
-			portraits,
-			openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
-		},
+			platform: platform.roomPlatform,
+			openSocket,
+			timers: window,
+			now: () => performance.now(),
+			random: () => Math.random(),
+			audience: audienceRoom.wasIn(room.roomId),
+			live: () => streamerMode.on,
+		}),
+	onMaintenance: (step) => maintenance.report(step),
+});
+audienceRoom.follow(rooms);
+// The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
+// room. The 2D plaza lists them instead.
+const plazaRoom = createPlazaRoom({
+	rooms,
+	timers: window,
+	now: () => performance.now(),
+	games: GAMES,
+});
+// A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
+// as any uncaught error, and the room goes on.
+const reportGame = (error: unknown): void =>
+	queueMicrotask(() => {
+		throw error;
 	});
+// The game running in the room, while it's one this app has: its module loads as it starts, and it
+// plays under the strip until it ends, when the version watch checks for a newer build. As it
+// starts, the player sits at its table, in their seat there, or from the room's audience, watches it
+// with no seat, and goes back to their plaza as it ends. The end-of-round moment it asks for
+// shows as a card, with the strip left as it is, while the player asks for less motion. What each
+// game keeps on the device, the same while it runs and in its lobby. A round of another game, in the
+// game that plays them, says in its place while its game loads or failed to, and for a game this
+// version doesn't have, the version watch checks for a newer build, which the card there offers.
+const memory = gameMemories(platform.storage);
+const host = createGameHost({
+	rooms,
+	registry: GAMES,
+	locale: () => i18n.locale,
+	timers: window,
+	onEnd: () => version.check(),
+	report: reportGame,
+	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+	sound,
+	memory,
+	roundNotes(place, note, retry) {
+		const shown = mount(RoundNote, {
+			target: place,
+			props: { i18n, note, retry, relaunch: platform.relaunch },
+		});
+		return () => void unmount(shown);
+	},
+	onMissingRound: () => version.check(),
+});
+// A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
+const lobbyLayers = lobbyBack();
+const launchLobby = lobbyLauncher({
+	registry: GAMES,
+	locale: () => i18n.locale,
+	report: reportGame,
+	memory,
+	back: lobbyLayers,
+});
+seatAtGames(rooms, GAMES, views);
+// The address carries the room the player is in, or waits to get into, so that a reload comes back
+// to it, and only that one. Out of a room, there's nothing to confirm leaving, no member's menu and
+// no audience's list.
+rooms.subscribe((state) => {
+	showRoomInAddress(window, addressedRoom(state));
+	if (state.kind !== 'room') {
+		leaving.setOpen(false);
+		members.setOpen(false);
+		audience.setOpen(false);
+	}
+});
+// Taken out of the room at a table, the player stands up, for the panel to say why.
+standUpWhenStayEnds(rooms, views);
+// A stay that's over leaves its panel showing the room as it last was, under why.
+const lastRoom = keepLastRoom(rooms);
+// Back in the foreground, the stay checks its socket, which the page may have slept through.
+checkStayOnForeground(document, rooms);
+// A room that takes more than a moment to reconnect says so under the bar.
+const reconnecting = createReconnectingNote({ rooms, timers: window });
+// A room that goes live with the player in it tells them who streams, once, under the bar.
+const liveNote = createLiveNote(rooms);
+// A room that reconnects may follow a deploy: the version watch checks for a newer build.
+checkVersionOnReconnect(rooms, version);
+// Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
+tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
+// A nickname or avatar saved on the account screen in a room reaches the room.
+const profile = followProfile({ session, rooms });
+// What a game gave the player and who else went up a level, on a card for a few seconds, and the
+// session renewed after a level up, which it carries.
+const afterGame = followAfterGame({ rooms, session, timers: window });
+// Friends are invited the platform's own way, where it has one, with the site's link to the room,
+// its preview in the language on screen as the player invites.
+const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
+const invites = platform.invite;
+const invite = invites.available
+	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
+	: undefined;
+// A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
+// the player is in, or waits to get into, from the entry and the account screen alike.
+const signInWith: WebSignIn['signInWith'] | undefined =
+	webSignIn &&
+	((provider, start = {}) =>
+		webSignIn.signInWith(provider, startWithRoom(start, addressedRoom(rooms.state))));
+
+// The player's seat at `table`, where a game this app has runs there and they're one of the room's
+// members, for a table they sit at by themselves. A declaration, as the one below.
+function gameSeatAt(table: TableId): number | undefined {
+	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
+	const room = stay && 'room' in stay && isMember(stay.room) ? stay.room : undefined;
+	const seat = room && gameSeat(room.view, GAMES, room.you);
+	return seat?.table === table ? seat.seat : undefined;
 }
+
+// Whether the player watches the game running at `table` from the room's audience, where it's one
+// this app has, for a table they sit at by themselves. A declaration, as the one below.
+function watchesGameAt(table: TableId): boolean {
+	const stay = rooms.state.kind === 'room' ? rooms.state.connection.state : undefined;
+	const room = stay && 'room' in stay && stay.room.audience !== undefined ? stay.room : undefined;
+	return room !== undefined && gameTable(room.view, GAMES) === table;
+}
+
+// Whether something covers the plaza, the entry until the player has entered included: no table
+// opens then, whatever asks for it. A declaration, so that the views above can take it: they call
+// it only when a table is asked for, once all it reads exists.
+function plazaCovered(): boolean {
+	return (
+		maintenance.state.shown ||
+		menu.open ||
+		soundMenu.open ||
+		streamerSheet.open ||
+		myProfile.open ||
+		account.open ||
+		leaving.open ||
+		members.open ||
+		audience.open ||
+		showsEntry(platform.identity, session.state) ||
+		signIn?.state.kind === 'terms' ||
+		webSignIn?.state.kind === 'terms' ||
+		consent.state.kind === 'terms'
+	);
+}
+
+// For as long as the page lives. With no control focused, A and Enter sit at the table the player
+// stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
+// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
+// profile", the account screen, the dialog that asks to confirm leaving the room, a member's menu
+// or the host's audience list open, B and Escape close it, the account screen first where it's open
+// over the profile, or cancel the confirmation the account screen or the audience's list shows,
+// and A and Enter only press what has the focus. At a game's
+// table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
+// and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
+// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
+// again. Over the entry and "Before you play", A and Enter only press what has the focus.
+const back = (): void => {
+	if (maintenance.state.shown) return;
+	if (
+		menu.back() ||
+		soundMenu.back() ||
+		streamerSheet.back() ||
+		account.back() ||
+		myProfile.back() ||
+		leaving.back() ||
+		members.back() ||
+		audience.back()
+	) {
+		return;
+	}
+	const { view } = views.state;
+	if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
+	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
+	else views.back();
+};
+const action = (): void => {
+	if (maintenance.state.shown) void maintenance.retry();
+	else if (!host.skipMoment()) views.action();
+};
+createGamepadNavigation({ window, onAction: action, onBack: back });
+createKeyActions({ window, onAction: action, onBack: back });
+
+// Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
+// the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat
+// where it can't: the first screen tells it which.
+const portraits = createPortraits({
+	paint3D: async (onLost) => (await import('@partydita/plaza')).createPortraitRenderer({ onLost }),
+	drawFlat: (character) => flatPortrait(document, character),
+	address: (picture) => URL.createObjectURL(picture),
+	idle: afterPaintIdle,
+});
+providePortraits(portraits);
+// Every avatar of a player wears their rank's ring, a game's too: by their level in the room, and
+// the player's own by their session where the room doesn't say it.
+provideLevels(followLevels({ session, rooms }));
+
+// The strip is capped lower on a phone, and the plaza's quality starts on the device's first tier.
+// The platform says which this is when it knows, and otherwise a finger as the main pointer says
+// phone.
+const device =
+	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
+
+mount(App, {
+	target: document.body,
+	props: {
+		platform,
+		i18n,
+		commit: __BUILD_COMMIT__,
+		plazaLoader: browserLoader({
+			window,
+			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
+			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
+			device,
+		}),
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+		views,
+		centering,
+		graphics,
+		menu,
+		volume,
+		soundMenu,
+		streamerSheet,
+		streamerMode,
+		myProfile,
+		account,
+		maintenance,
+		version,
+		session,
+		consent,
+		signIn,
+		webSignIn,
+		signInWith,
+		rooms,
+		plazaRoom,
+		reconnecting,
+		liveNote,
+		leaving,
+		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
+		afterGame,
+		games: GAMES,
+		launchLobby,
+		host,
+		portraits,
+		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
+	},
+});

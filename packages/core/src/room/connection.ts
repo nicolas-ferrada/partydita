@@ -1,12 +1,10 @@
 // A player's stay in a room: its socket opened with a ticket, the room kept as its messages say, and
-// the socket kept checked and opened again whenever it drops, until the stay is over. A stream
-// screen's socket in a room is kept the same way, but only watches, and only once.
+// the socket kept checked and opened again whenever it drops, until the stay is over.
 import {
 	advanceRoom,
 	buildWalk,
 	leaveRoom,
 	NORMAL_CLOSE,
-	obsSocketPath,
 	OPENING_STEP_MS,
 	readServerMessage,
 	roomSocketPath,
@@ -124,33 +122,6 @@ export interface RoomConnection {
 	leave(): void;
 }
 
-export interface WatchConnectionOptions {
-	/** The room, as the stream screen's ask named it. */
-	readonly roomId: string;
-	/** The watch ticket the ask gave, which opens this one socket with no session. */
-	readonly ticket: string;
-	readonly openSocket: OpenSocket;
-	readonly timers: Timers;
-	/** A clock in milliseconds that never goes back, such as `performance.now()`. */
-	readonly now: () => number;
-	/** A random number in [0, 1), as `Math.random`. */
-	readonly random: () => number;
-}
-
-/**
- * A stream screen's socket in a room, which only watches: kept as a member's is, with the room, the
- * server's clock and the heartbeat, but it sends no action, no walk and no overdue nudge. It opens
- * once, with the ticket it was given: once the socket is lost, for whatever reason, it's `out`, and
- * nothing opens it again. The stream screen asks where to go instead.
- */
-export type WatchConnection = Pick<
-	RoomConnection,
-	'subscribe' | 'state' | 'onMessage' | 'send' | 'clock' | 'checkNow'
-> & {
-	/** Lets go of the socket for good, closing it normally, and tells the room nothing. */
-	close(): void;
-};
-
 /** The socket of the try under way. */
 interface Current {
 	readonly socket: RoomSocket;
@@ -167,23 +138,17 @@ interface Current {
  * failure says the stay is over: a socket that drops, or doesn't answer the heartbeat, opens again
  * with a new ticket after the contract's backoff.
  */
-export function createRoomConnection(options: RoomConnectionOptions): RoomConnection {
-	return connect(options);
-}
-
-/** Starts opening a stream screen's socket at once, with the one ticket it was given. */
-export function createWatchConnection(options: WatchConnectionOptions): WatchConnection {
-	return connect(options);
-}
-
-/**
- * A member's connection, which asks for each try's ticket with the session, or a stream screen's,
- * given its one ticket: `session` tells them apart.
- */
-function connect(
-	options: RoomConnectionOptions | WatchConnectionOptions,
-): RoomConnection & WatchConnection {
-	const { openSocket, timers, now, random } = options;
+export function createRoomConnection({
+	room,
+	session,
+	platform,
+	openSocket,
+	timers,
+	now,
+	random,
+	audience = false,
+	live = () => false,
+}: RoomConnectionOptions): RoomConnection {
 	let state: RoomConnectionState = { phase: 'connecting' };
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const listeners = new Set<(message: ServerMessage) => void>();
@@ -203,14 +168,14 @@ function connect(
 	// The last `welcome` put the player in the audience, or the page had them in it before a reload:
 	// every try goes back to it, so that a free place is never taken by surprise. Kept through the
 	// end of a stay, for "Play here".
-	let inAudience = 'session' in options && options.audience === true;
+	let inAudience = audience;
 	// The player said yes at this room's door in this stay, as the contract asks to remember.
 	let saidYes = false;
 
 	const set = (next: RoomConnectionState): void => {
 		state = next;
 		// Before the subscribers, who may move the state on again: the nudge follows the last one.
-		nudge?.follow(state.phase === 'in' ? state.room.view : undefined);
+		nudge.follow(state.phase === 'in' ? state.room.view : undefined);
 		// A subscriber may end itself or another while they're called.
 		for (const run of [...runs]) run(state);
 	};
@@ -250,20 +215,16 @@ function connect(
 		newCid,
 		ping: (cid) => transmit({ t: 'ping', cid }),
 		// A phase that starts with a `welcome` is timed on the welcome's time, which the pings correct.
-		changed: () => nudge?.clockChanged(),
+		changed: () => nudge.clockChanged(),
 	});
 
-	// A stream screen only watches: it sends no action, and so no nudge.
-	const nudge =
-		'session' in options
-			? createOverdueNudge({
-					timers,
-					random,
-					serverNow: () => clock.now(),
-					// Its outcome changes nothing: the next `state` closes the phase, or the nudge goes again.
-					advance: () => void actions.act(advanceRoom()),
-				})
-			: undefined;
+	const nudge = createOverdueNudge({
+		timers,
+		random,
+		serverNow: () => clock.now(),
+		// Its outcome changes nothing: the next `state` closes the phase, or the nudge goes again.
+		advance: () => void actions.act(advanceRoom()),
+	});
 
 	const clearStep = (): void => {
 		if (stepTimer !== undefined) timers.clearTimeout(stepTimer);
@@ -312,8 +273,6 @@ function connect(
 
 	/** Tries again once the backoff has passed, saying the room is opening meanwhile. */
 	const later = (): void => {
-		// A stream screen's socket opens only once: its screen asks where to go instead.
-		if (!('session' in options)) return end({ why: 'closed', reason: '' });
 		if (snapshot === undefined) {
 			if (state.phase !== 'connecting') set({ phase: 'connecting' });
 		} else if (state.phase !== 'reconnecting') {
@@ -426,17 +385,11 @@ function connect(
 		for (const listener of [...listeners]) listener(message);
 	};
 
-	/** Where a try's socket opens, with its ticket: a member's, or a stream screen's. */
-	const socketPath = (ticket: string): string =>
-		'session' in options
-			? roomSocketPath(options.room.roomId, ticket, options.platform, {
-					live: options.live?.() ?? false,
-					audience: inAudience,
-				})
-			: obsSocketPath(options.roomId, ticket);
-
 	const open = (mine: number, ticket: string): void => {
-		const path = socketPath(ticket);
+		const path = roomSocketPath(room.roomId, ticket, platform, {
+			live: live(),
+			audience: inAudience,
+		});
 		let socket: Current;
 		try {
 			socket = {
@@ -469,9 +422,6 @@ function connect(
 	/** One try at opening the room's socket. */
 	const attempt = async (): Promise<void> => {
 		clearRetry();
-		// Only a member asks for tickets: a stream screen has only the one it was given.
-		if (!('session' in options)) return;
-		const { room, session } = options;
 		const mine = ++generation;
 		if (failures > 0 && failures % RESOLVE_AFTER_FAILURES === 0) {
 			const gone = await roomGone(session, room, timers);
@@ -485,8 +435,7 @@ function connect(
 		else open(mine, outcome.ticket);
 	};
 
-	if ('session' in options) void attempt();
-	else open(++generation, options.ticket);
+	void attempt();
 
 	return {
 		subscribe(run) {
@@ -550,11 +499,6 @@ function connect(
 			if (state.phase === 'out') return;
 			// Without a cid: nothing waits for its answer, since the socket closes right behind it.
 			if (state.phase === 'in') transmit({ t: 'act', type: leaveRoom().type });
-			drop(NORMAL_CLOSE);
-			end({ why: 'left' });
-		},
-		close() {
-			if (state.phase === 'out') return;
 			drop(NORMAL_CLOSE);
 			end({ why: 'left' });
 		},

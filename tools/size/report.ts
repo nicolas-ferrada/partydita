@@ -50,8 +50,7 @@ export function judge(files: readonly MeasuredFile[], budgeted: readonly Budgete
 /** Whether any group is over its budget. */
 export const overBudget = ({ groups }: SizeReport): boolean => groups.some(({ over }) => over > 0);
 
-/** A size in KB, as the report writes it. */
-export const kb = (bytes: number): string => `${(bytes / KB).toFixed(2)} KB`;
+const kb = (bytes: number): string => `${(bytes / KB).toFixed(2)} KB`;
 
 /** One row per file, raw and brotli, under the heading of its group, and the rest apart. */
 export function formatTable({ groups, rest }: SizeReport): string[] {

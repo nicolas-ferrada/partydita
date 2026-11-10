@@ -1,7 +1,6 @@
 // The web platform, created from what the browser offers.
 import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
 import { createWebInvite } from './invite';
-import { obsOnAir } from './onAir';
 import { createSignInRedirect } from './redirect';
 
 export function createWebPlatform(): Platform {
@@ -39,8 +38,6 @@ export function createWebPlatform(): Platform {
 		thermal: UNAVAILABLE,
 		// A browser has no call the players share.
 		speaking: UNAVAILABLE,
-		// Only OBS's browser source tells its page whether OBS is on air. Tests run without a window.
-		onAir: obsOnAir(typeof window === 'undefined' ? undefined : window),
 		purchases: UNAVAILABLE,
 	};
 }
