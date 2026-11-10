@@ -34,7 +34,8 @@
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
 	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
-	// While a game this app has runs, its screen takes the place of its table's panel, and
+	// While the player streams there, "Your profile" leaves out who they played with. While a game
+	// this app has runs, its screen takes the place of its table's panel, and
 	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
 	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
@@ -80,7 +81,7 @@
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { LiveNote } from './liveNote';
 	import LiveNotice from './LiveNotice.svelte';
-	import { isLive } from './liveRoom';
+	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import { createMemberCard } from './memberCard';
@@ -360,8 +361,10 @@
 		stayState && 'room' in stayState.current ? stayState.current.room : undefined,
 	);
 	const game = $derived(stayRoom && runningGame(stayRoom, games));
-	// Whether anyone in the room streams, which the game's screen marks.
+	// Whether anyone in the room streams, which the game's screen marks, and whether the player does,
+	// whose profile then leaves out who they played with.
 	const roomLive = $derived(isLive(stayRoom));
+	const youLive = $derived(streamsHere(stayRoom));
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
@@ -951,6 +954,7 @@
 					onEdit={() => account.setOpen(true)}
 					onMaintenance={(step) => maintenance.report(step)}
 					onLoading={(loading) => (profileLoading = loading)}
+					live={youLive}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote

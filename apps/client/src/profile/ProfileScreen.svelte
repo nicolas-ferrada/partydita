@@ -28,6 +28,7 @@
 		onEdit,
 		onMaintenance,
 		onLoading,
+		live,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with. */
@@ -47,6 +48,8 @@
 		onMaintenance: (step: Step) => void;
 		/** Whether the profile is on its way, which the frame it's in says to screen readers. */
 		onLoading: (loading: boolean) => void;
+		/** Whether the player is live in the room they're in, where their stream may show this. */
+		live: boolean;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -83,4 +86,5 @@
 	{onEdit}
 	{signInWith}
 	{onMaintenance}
+	{live}
 />
