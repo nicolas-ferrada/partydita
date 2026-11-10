@@ -8,6 +8,7 @@ export const EASE = {
 	outBack: 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
 	inOutCubic: 'cubic-bezier(0.645, 0.045, 0.355, 1)',
 	out: 'cubic-bezier(0, 0, 0.58, 1)',
+	in: 'cubic-bezier(0.42, 0, 1, 1)',
 } as const;
 
 /** Fast at first, settling at the end, as `EASE.outCubic`, for a tween. */

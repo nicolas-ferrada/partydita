@@ -48,9 +48,11 @@ describe('SecretCard', () => {
 		const html = drawCard(locale);
 		expect(html).not.toContain(SECRET);
 		expect(said(html)).toBe(
-			`${kit('kit.secretDown')} ${kit('kit.secretSee')} ${kit('kit.secret')}`,
+			`${kit('kit.secretDown')} ${kit('kit.secret')} ${kit('kit.secretSee')}`,
 		);
-		expect(html).toMatch(/<button type="button" class="face svelte-[\w-]+" aria-pressed="false">/);
+		expect(html).toMatch(
+			/<button type="button" class="face down svelte-[\w-]+" aria-pressed="false">/,
+		);
 		expect(html).toContain(path(ICONS.visibility.d));
 	});
 
