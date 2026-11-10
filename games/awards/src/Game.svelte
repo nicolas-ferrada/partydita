@@ -168,6 +168,7 @@
 	<Frame
 		{kit}
 		live={screen.live}
+		onStream={screen.onStream}
 		enter={enterOf(game)}
 		covered={layer !== null}
 		after={next === 'none' ? undefined : nextButton}

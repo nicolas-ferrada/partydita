@@ -321,6 +321,17 @@ export const en = {
 	// To a newcomer the room put in its audience instead.
 	'room.full': 'This room is full, so you can’t join it right now.',
 
+	// The door of a room where someone streams, to a newcomer: who streams, one or several, joined as
+	// a podium joins them; what may show on their stream; coming in or going back; and, once the time
+	// to answer ran out, why the player is out.
+	'door.streamingOne': '{names} is streaming',
+	'door.streamingMany': '{names} are streaming',
+	'door.and': 'and',
+	'door.body': 'Your nickname, your avatar and what you write may show on their stream.',
+	'door.join': 'Join',
+	'door.back': 'Go back',
+	'door.timedOut': 'The time to join the room ran out.',
+
 	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
 	// the host's role, removing them or blocking them, each asked first, and why the room refused.
 	'member.you': 'You',
@@ -495,6 +506,9 @@ export const en = {
 	'kit.rightAnswer': 'Right answer',
 	'kit.yourAnswer': 'Your answer',
 	'kit.andMore': '+{count}',
+	// On a stream page, wherever a game would have drawn the player's private view, which never
+	// reaches the stream.
+	'kit.hiddenOnStream': 'Hidden on stream',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

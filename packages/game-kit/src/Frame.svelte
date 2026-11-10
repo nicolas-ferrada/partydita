@@ -18,6 +18,8 @@
 	// never comes in again with it, so that the focus stays on it as the phase changes.
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
 	// scroll where the player left it.
+	// On a stream page, the game's line as it starts never shows, and the frame tells game-kit's
+	// pieces under it, so that no first-time tip shows either.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -27,12 +29,14 @@
 	import { phaseTop } from './phaseTop';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
+	import { tellOnStream } from './streamPage';
 	import type { KitTranslate } from './texts';
 	import Theme from './Theme.svelte';
 
 	let {
 		kit,
 		live,
+		onStream,
 		enter,
 		startLine = null,
 		covered = false,
@@ -49,6 +53,11 @@
 		kit: KitTranslate;
 		/** The room is live: while it opens again, the banner shows. */
 		live: boolean;
+		/**
+		 * The screen is a stream page, as the game reads it of the room (`screenRoomOf`): its line as it
+		 * starts never shows, nor does a first-time tip under it.
+		 */
+		onStream: boolean;
 		/** What the phase comes in again on, as its phase, its round and its runoff. */
 		enter: string;
 		/** The game's line as it starts, while it shows, or null. */
@@ -86,6 +95,7 @@
 	} = $props();
 
 	returnFocus(() => covered);
+	tellOnStream(() => onStream);
 
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.
@@ -155,7 +165,7 @@
 					</div>
 				{/if}
 			</div>
-			{#if startLine !== null}
+			{#if startLine !== null && !onStream}
 				<StartLine text={startLine} />
 			{/if}
 		</div>

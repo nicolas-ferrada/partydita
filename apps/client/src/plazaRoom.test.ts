@@ -179,6 +179,7 @@ function fakeConnection(serverNow: () => number) {
 			return true;
 		},
 		checkNow() {},
+		join() {},
 		retry() {},
 		leave() {},
 	};

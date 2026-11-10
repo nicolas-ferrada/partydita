@@ -34,7 +34,7 @@ const HIDDEN: TipLook = { room: false, visible: false };
 const SHOWN: TipLook = { room: true, visible: true };
 const FADED: TipLook = { room: true, visible: false };
 
-function setUp(hold: number | undefined, { seen = false } = {}) {
+function setUp(hold: number | undefined, { seen = false, onStream = false } = {}) {
 	const time = fakeTime();
 	let look = HIDDEN;
 	const take = vi.fn(() => !seen);
@@ -43,6 +43,7 @@ function setUp(hold: number | undefined, { seen = false } = {}) {
 		take,
 		timers: time.timers,
 		show: (now) => void (look = now),
+		onStream: () => onStream,
 	});
 	return { ...time, tip, take, look: () => look };
 }
@@ -131,6 +132,17 @@ describe('createTipShow', () => {
 		tip.see(MOMENT);
 		expect(look()).toEqual(HIDDEN);
 		expect(take).toHaveBeenCalledOnce();
+	});
+
+	it('never shows on a stream page, nor takes the tip, so that the device never counts it as seen', () => {
+		const { tip, take, look, pending } = setUp(7_000, { onStream: true });
+		tip.see(MOMENT);
+		tip.see({ when: false, done: false });
+		tip.see(MOMENT);
+		tip.see({ when: true, done: true });
+		expect(look()).toEqual(HIDDEN);
+		expect(take).not.toHaveBeenCalled();
+		expect(pending()).toBe(0);
 	});
 
 	it('stops its time as it goes with its screen', () => {

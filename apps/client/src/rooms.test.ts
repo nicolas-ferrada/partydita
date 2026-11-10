@@ -697,7 +697,7 @@ const ENDS: Readonly<Record<string, StayOutcome>> = {
 	removed: { kind: 'home', ended: 'room.removed' },
 	not_member: LOST,
 	replaced: { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' },
-	live_timeout: LOST,
+	live_timeout: { kind: 'stopped', text: 'door.timedOut', again: 'failure.retry' },
 	not_live: LOST,
 	expired: { kind: 'home', ended: 'room.gone' },
 	maintenance: { kind: 'maintenance' },
@@ -768,6 +768,28 @@ describe('a stay that won’t open its room again by itself', () => {
 			expect(addressedRoom(rooms.state)).toBeUndefined();
 		},
 	);
+
+	it('says the door’s time ran out, and its "Try again" meets the door again', async () => {
+		const { rooms, sockets } = setUp();
+		await rooms.join(ROOM.code);
+		await settle();
+		const connection = rooms.state.kind === 'room' ? rooms.state.connection : undefined;
+		if (!connection) throw new Error('Not in the room');
+		sockets.last().open();
+		sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+		sockets.last().close(4011, 'live_timeout');
+		expect(connection.state.phase === 'out' && stayEnd(connection.state.exit)).toEqual({
+			kind: 'stopped',
+			text: 'door.timedOut',
+			again: 'failure.retry',
+		});
+		expect(rooms.state).toMatchObject({ kind: 'room', connection });
+		connection.retry();
+		await settle();
+		sockets.last().open();
+		sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+		expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+	});
 
 	it('takes the player back to their own plaza once its code finds no room, saying it’s gone', async () => {
 		const { rooms, sockets, server, clock } = setUp();

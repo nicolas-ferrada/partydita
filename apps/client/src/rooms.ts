@@ -71,6 +71,7 @@ export type StayOutcome =
 				| 'room.replaced'
 				| 'room.noPlace'
 				| 'room.lost'
+				| 'door.timedOut'
 				| 'failure.unexpected'
 				| 'failure.offline'
 				| 'failure.wait'
@@ -94,6 +95,8 @@ const CLOSED = new Map<string, StayOutcome>([
 	['audience_full', { kind: 'home', ended: 'room.audienceFull' }],
 	['replaced', { kind: 'stopped', text: 'room.replaced', again: 'room.playHere' }],
 	['too_many_connections', { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' }],
+	// The player never answered the door of a room where someone streams: trying again meets it again.
+	['live_timeout', { kind: 'stopped', text: 'door.timedOut', again: 'failure.retry' }],
 ]);
 
 const GONE: StayOutcome = { kind: 'home', ended: 'room.gone' };
