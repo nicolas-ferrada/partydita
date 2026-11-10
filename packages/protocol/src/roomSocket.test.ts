@@ -10,10 +10,22 @@ describe('roomSocketPath', () => {
 		);
 	});
 
+	it('asks to go back to the audience only for a player who was in it', () => {
+		expect(roomSocketPath(roomId, 'tkt', 'web', { audience: true })).toBe(
+			`/api/rooms/${roomId}/ws?ticket=tkt&platform=web&audience=1`,
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web', { audience: false })).toBe(
+			roomSocketPath(roomId, 'tkt', 'web'),
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web')).not.toContain('audience');
+	});
+
 	it('keeps the room within the path and the ticket within its parameter', () => {
 		const path = roomSocketPath('../x', 'a&platform=bot', 'web');
 		expect(path).toBe('/api/rooms/..%2Fx/ws?ticket=a%26platform%3Dbot&platform=web');
 		expect(new URLSearchParams(path.split('?')[1]).getAll('platform')).toEqual(['web']);
+		const sly = roomSocketPath(roomId, 'a&audience=1', 'web');
+		expect(new URLSearchParams(sly.split('?')[1]).has('audience')).toBe(false);
 	});
 
 	it('takes only the platforms a player plays on', () => {

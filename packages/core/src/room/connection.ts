@@ -98,6 +98,13 @@ export interface RoomConnection {
 	 * opening again, it tries now.
 	 */
 	checkNow(): void;
+	/**
+	 * "Join", at the door of a room where someone streams: says yes, and the room lets the player in
+	 * with a `welcome`, meanwhile opening as before the door. The yes holds for the rest of the stay:
+	 * the door that comes again on a reconnection is gone through by itself, with nothing shown.
+	 * Anywhere but at the door, it does nothing.
+	 */
+	join(): void;
 	/** Opens the room again once the stay is over, as "Play here" or "Try again" do. */
 	retry(): void;
 	/** Leaves the room for good, giving up the seat: tells the room, and closes the socket normally. */
@@ -145,6 +152,11 @@ export function createRoomConnection({
 	let retryTimer: number | undefined;
 	// A `hello` went out, and its `welcome` hasn't come yet.
 	let helloAsked = false;
+	// The last `welcome` put the player in the audience: every try goes back to it, so that a free
+	// place is never taken by surprise. Kept through the end of a stay, for "Play here".
+	let inAudience = false;
+	// The player said yes at this room's door in this stay, as the contract asks to remember.
+	let saidYes = false;
 
 	const set = (next: RoomConnectionState): void => {
 		state = next;
@@ -276,6 +288,12 @@ export function createRoomConnection({
 		if (!helloAsked) helloAsked = transmit({ t: 'hello' });
 	};
 
+	/** Goes through the door: the room's `welcome` is the opening's next step. */
+	const knock = (): void => {
+		transmit({ t: 'join' });
+		startStep(generation);
+	};
+
 	/** The socket's first message, a `welcome` or the door's: opening is over. */
 	const answered = (socket: Current): void => {
 		clearStep();
@@ -289,6 +307,7 @@ export function createRoomConnection({
 		socket.welcomed = true;
 		failures = 0;
 		helloAsked = false;
+		inAudience = message.audience !== undefined;
 		snapshot = snapshotOf(message);
 		walks.clear();
 		for (const [id, walk] of Object.entries(message.walks ?? {})) walks.set(id, walk);
@@ -304,6 +323,7 @@ export function createRoomConnection({
 				return welcome(socket, message);
 			case 'live':
 				answered(socket);
+				if (saidYes) return knock();
 				return set({ phase: 'door', streamers: message.streamers });
 			case 'err':
 				if (message.cid === undefined) socket.said = message.code;
@@ -346,10 +366,11 @@ export function createRoomConnection({
 	};
 
 	const open = (mine: number, ticket: string): void => {
+		const path = roomSocketPath(room.roomId, ticket, platform, { audience: inAudience });
 		let socket: Current;
 		try {
 			socket = {
-				socket: openSocket(roomSocketPath(room.roomId, ticket, platform), {
+				socket: openSocket(path, {
 					open: () => {
 						if (mine !== generation) return;
 						socket.open = true;
@@ -435,6 +456,16 @@ export function createRoomConnection({
 				void attempt();
 			}
 		},
+		join() {
+			if (state.phase !== 'door') return;
+			saidYes = true;
+			knock();
+			set(
+				snapshot === undefined
+					? { phase: 'connecting' }
+					: { phase: 'reconnecting', room: snapshot },
+			);
+		},
 		retry() {
 			if (state.phase !== 'out') return;
 			set({ phase: 'connecting' });
@@ -445,6 +476,10 @@ export function createRoomConnection({
 			if (state.phase === 'out') return;
 			// Without a cid: nothing waits for its answer, since the socket closes right behind it.
 			if (state.phase === 'in') transmit({ t: 'act', type: leaveRoom().type });
+			// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so
+			// was the audience the player leaves.
+			saidYes = false;
+			inAudience = false;
 			drop(1000);
 			end({ why: 'left' });
 		},

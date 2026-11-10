@@ -21,6 +21,16 @@ const pixel = {
 	level: null,
 };
 const bots = { max: 3, seats: 1, humansOnly: ['quiz'] };
+const audience = {
+	top: [],
+	last: null,
+	invite: null,
+	first: false,
+	count: 0,
+	hands: [],
+	seats: 9,
+	hostPicks: false,
+};
 const lobby = {
 	id: 'a3f9'.repeat(16),
 	code: 'KMRT',
@@ -33,7 +43,7 @@ const lobby = {
 	lastResult: { gameId: 'impostor', scores: { [luna.id]: 3, '@publico': 1 }, at: 1793551000000 },
 	session: { played: 2, since: 1793549000000, awardsFrom: 5 },
 	game: null,
-	audience: { count: 0 },
+	audience,
 };
 
 const read = (value: unknown) => roomView(value, 'view');
@@ -83,15 +93,29 @@ describe('roomView', () => {
 		expect(read({ ...lobby, session: ready }).session).toEqual(ready);
 	});
 
+	it('reads the audience whole, as everyone in the room sees it', () => {
+		const busy = {
+			top: [{ id: luna.id, name: 'Luna', points: 40 }],
+			last: { game: 'quiz', key: '3', counts: [2, 1], value: 0 },
+			invite: { id: luna.id, name: 'Luna', at: 1793551000000 },
+			first: true,
+			count: 2,
+			hands: [{ id: luna.id, name: 'Luna', avatar: null }],
+			seats: 0,
+			hostPicks: true,
+		};
+		expect(read({ ...lobby, audience: busy }).audience).toEqual(busy);
+	});
+
 	it('leaves out what no screen reads yet, and fields it doesn’t know', () => {
 		const full = {
 			...lobby,
 			session: { ...lobby.session, rounds: 1 },
-			audience: { top: [], last: null, invite: null, first: false, count: 2, hands: [], seats: 9 },
+			audience: { ...audience, mood: 'loud' },
 			players: [{ ...luna, badge: 'founder' }, pixel],
 			bots: { ...bots, next: '@bot:2' },
 		};
-		expect(read(full)).toEqual({ ...lobby, audience: { count: 2 }, bots });
+		expect(read(full)).toEqual({ ...lobby, bots });
 	});
 
 	it('refuses an off-shape view', () => {
@@ -115,6 +139,8 @@ describe('roomView', () => {
 			{ ...lobby, lastResult: { ...lobby.lastResult, winners: { [luna.id]: true } } },
 			{ ...lobby, lastResult: { ...lobby.lastResult, winners: [luna.id, 3] } },
 			{ ...lobby, audience: {} },
+			{ ...lobby, audience: { count: 2 } },
+			{ ...lobby, audience: { ...audience, hands: undefined } },
 			{ ...lobby, bots: { max: 3, seats: 1 } },
 			{ ...lobby, bots: { ...bots, seats: '1' } },
 			{ ...lobby, session: undefined },

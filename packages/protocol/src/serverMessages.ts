@@ -1,5 +1,6 @@
 // What a room's socket receives: each message checked, and one of a type this app doesn't know left
 // out, since the server may add types at any time.
+import { raisedHand, type RaisedHand } from './audience';
 import {
 	arrayOf,
 	nullable,
@@ -140,10 +141,21 @@ export interface LiveMessage {
 	readonly streamers: readonly string[];
 }
 
-/** The audience changed: it updates the view's `audience`. */
+/**
+ * The audience changed: someone came, went, or raised or lowered a hand, or who gives the places
+ * changed with who's here. It updates the view's `audience` with these parts, keeping the rest.
+ * With a big audience, the room spaces them out.
+ */
 export interface CrowdMessage {
 	readonly t: 'crowd';
+	/** How many people are in the audience now. */
 	readonly count: number;
+	/** Those who asked to play, first come first. */
+	readonly hands: readonly RaisedHand[];
+	/** The places the host can give now, as the room counts them. */
+	readonly seats: number;
+	/** The host gives the places now (`RoomAudience.hostPicks`). */
+	readonly hostPicks: boolean;
 }
 
 /** To someone in the audience: their points. */
@@ -269,6 +281,9 @@ const live: Reader<LiveMessage> = object((message) => ({
 const crowd: Reader<CrowdMessage> = object((message) => ({
 	t: 'crowd',
 	count: message.required('count', number),
+	hands: message.required('hands', arrayOf(raisedHand)),
+	seats: message.required('seats', number),
+	hostPicks: message.required('hostPicks', oneOf([true, false])),
 }));
 
 const audienceMe: Reader<AudienceMeMessage> = object((message) => ({
