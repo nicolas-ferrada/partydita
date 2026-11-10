@@ -3,8 +3,18 @@
 // unchanged, so its room is the round's game, phase, deadline and views as they are, with the room's
 // step, seats and who's who: an action on it goes as the room's own. It says it's a round, whose
 // banner holds the match's round and points, and never that it started, since the wheel said its line.
-import { orNull, type GameSnapshot } from '@partydita/game-kit';
-import { readShuffleGame, type ShuffleRound, type ShuffleView } from '@partydita/protocol';
+// The room's audience is the match's, but for its last vote, which the room keeps under the match:
+// the round's game gets it only where it's this round's, under its own name and key, so that no game
+// knows of the match, and never another round's, of the same game or not.
+import { orNull, type GameCrowd, type GameSnapshot } from '@partydita/game-kit';
+import {
+	readShuffleGame,
+	shuffleRoundVoteKey,
+	type AudienceVote,
+	type ShuffleRound,
+	type ShuffleView,
+} from '@partydita/protocol';
+import { SHUFFLE } from './lobby/options';
 
 /** The round in progress, read from the match's room. */
 export interface RoundInPlay {
@@ -16,12 +26,31 @@ export interface RoundInPlay {
 	readonly room: GameSnapshot;
 }
 
+/** A round of the match, as its view names it: its stage, the wheel's spin it came from, and itself. */
+type Round = Pick<ShuffleView, 'stage' | 'spinAt'> & { readonly current: ShuffleRound };
+
 /**
- * The room of the round `current` as its game draws it, from the match's `snapshot`: its phase, its
- * deadline and its view, the player's private view, which is the round game's own, passed through,
- * and the rest as the match's.
+ * The room's `last` vote as the game of `round` reads it: one kept under the match for this round,
+ * under the round game's own name and key; none for another round's, nor for any other.
  */
-export function roundRoomOf(snapshot: GameSnapshot, current: ShuffleRound): GameSnapshot {
+function roundVoteOf(last: AudienceVote | null, round: Round): AudienceVote | null {
+	if (last === null || last.game !== SHUFFLE) return null;
+	const key = shuffleRoundVoteKey(last.key, round);
+	return key === null ? null : { ...last, game: round.current.game, key };
+}
+
+/** The room's audience as the game of `round` reads it: the match's, with its last vote, if this round's. */
+function roundCrowdOf(crowd: GameCrowd, round: Round): GameCrowd {
+	return { ...crowd, last: roundVoteOf(crowd.last, round) };
+}
+
+/**
+ * The room of the round in progress, `round`, as its game draws it, from the match's `snapshot`: its
+ * phase, its deadline and its view, the player's private view, which is the round game's own, passed
+ * through, the room's audience with only this round's last vote, and the rest as the match's.
+ */
+export function roundRoomOf(snapshot: GameSnapshot, round: Round): GameSnapshot {
+	const { current } = round;
 	return {
 		...snapshot,
 		phase: current.phase,
@@ -29,6 +58,7 @@ export function roundRoomOf(snapshot: GameSnapshot, current: ShuffleRound): Game
 		view: current.view,
 		started: false,
 		asRound: true,
+		...(snapshot.crowd === undefined ? {} : { crowd: roundCrowdOf(snapshot.crowd, round) }),
 	};
 }
 
@@ -50,10 +80,9 @@ export function roundKeyOf({
 export function roundIn(snapshot: GameSnapshot): RoundInPlay | null {
 	const game = orNull(() => readShuffleGame(snapshot));
 	if (game?.phase !== 'round') return null;
-	const { current } = game.view;
 	return {
 		key: roundKeyOf(game.view),
-		game: current.game,
-		room: roundRoomOf(snapshot, current),
+		game: game.view.current.game,
+		room: roundRoomOf(snapshot, game.view),
 	};
 }

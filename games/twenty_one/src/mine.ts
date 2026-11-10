@@ -2,7 +2,7 @@
 // their own view of the hand on screen, which only they get, or until it comes, as the table shows
 // them, the first card and backs; done as their own view says, a 21 or a bust the table doesn't
 // show, or as the table does, a stand; the state a hand reads, from its cards' value, shown and
-// never decided; and the hit or stand a press sends, one at a time.
+// never decided; and the hit or stand a press sends, one at a time, which in the audience votes.
 import {
 	isTwoCardTwentyOne,
 	TWENTY_ONE_BEST,
@@ -76,13 +76,19 @@ export type Decision = 'hit' | 'stand';
 
 /**
  * What a press of `decision` sends, for the hand in `view`: one card, or the stand, while the hand
- * is `open`; nothing while one is on its way (`deciding`), so that one press is one card.
+ * is `open`; nothing while one is on its way (`deciding`), so that one press is one card. In the
+ * audience, where a press is a vote on the seat's decision, nothing for the one already shown as
+ * theirs (`voted`): only the other changes it.
  */
 export function decisionOf(
 	view: { readonly hand: number },
 	decision: Decision,
-	{ open, deciding }: { readonly open: boolean; readonly deciding: boolean },
+	{
+		open,
+		deciding,
+		voted = null,
+	}: { readonly open: boolean; readonly deciding: boolean; readonly voted?: Decision | null },
 ): Action<string> | null {
-	if (!open || deciding) return null;
+	if (!open || deciding || voted === decision) return null;
 	return decision === 'hit' ? twentyOneHit(view) : twentyOneStand(view);
 }

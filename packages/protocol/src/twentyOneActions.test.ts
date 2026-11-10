@@ -3,9 +3,12 @@ import { GAME_ERROR_CODES } from './games';
 import type { Action } from './roomActions';
 import {
 	TWENTY_ONE_ERROR_CODES,
+	TWENTY_ONE_VOTES,
 	twentyOneFinish,
 	twentyOneHit,
 	twentyOneStand,
+	twentyOneVoteHand,
+	twentyOneVoteKey,
 	type TwentyOneDecisionErrorCode,
 	type TwentyOneHostErrorCode,
 } from './twentyOneActions';
@@ -69,5 +72,28 @@ describe('21’s actions', () => {
 		const other: TwentyOneHostErrorCode = 'done';
 		expect(twentyOneHit(view).errors).toContain(code);
 		expect(twentyOneFinish().errors).not.toContain(other);
+	});
+});
+
+describe('the audience’s votes on its seat’s decisions', () => {
+	it('count a hit, then a stand, as the room counts them', () => {
+		expect(TWENTY_ONE_VOTES).toEqual(['hit', 'stand']);
+	});
+
+	it('are kept under the hand and the seat’s card count as the decision opened', () => {
+		expect(twentyOneVoteKey(3, 2)).toBe('3:2');
+		expect(twentyOneVoteKey(12, 5)).toBe('12:5');
+	});
+
+	it('name the hand they’re on', () => {
+		expect(twentyOneVoteHand('3:2')).toBe(3);
+		expect(twentyOneVoteHand('12:5')).toBe(12);
+		expect(twentyOneVoteHand(twentyOneVoteKey(7, 4))).toBe(7);
+	});
+
+	it('name no hand where a key is off that shape', () => {
+		for (const key of ['', '3', '3:', ':2', '03:2', '3:02', '3:2:1', 'v3', 'a:2', '3:b', ' 3:2']) {
+			expect(twentyOneVoteHand(key), key).toBeNull();
+		}
 	});
 });
