@@ -32,7 +32,9 @@
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. While a game this app has runs, its screen takes the place of its table's panel, and
+	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
+	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
+	// While a game this app has runs, its screen takes the place of its table's panel, and
 	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
 	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
@@ -76,6 +78,8 @@
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
+	import type { LiveNote } from './liveNote';
+	import LiveNotice from './LiveNotice.svelte';
 	import { isLive } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
@@ -141,6 +145,7 @@
 		rooms,
 		plazaRoom,
 		reconnecting,
+		liveNote,
 		leaving,
 		inRoom,
 		afterGame,
@@ -196,6 +201,8 @@
 		plazaRoom: PlazaRoom;
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
+		/** Who streams, while the notice that the room is live shows. */
+		liveNote: LiveNote;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -417,6 +424,9 @@
 	const reconnectingState = $derived(fromStore(reconnecting));
 	// Not at a table either, where the bar it shows under is out of the way.
 	const reconnectingNotice = $derived(reconnectingState.current && !atTable);
+	const liveNoteState = $derived(fromStore(liveNote));
+	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
+	const streamers = $derived(atTable ? undefined : liveNoteState.current);
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -707,6 +717,9 @@
 	{/if}
 	{#if termsNotice}
 		<TermsNotice {i18n} onReview={consent.review} />
+	{/if}
+	{#if streamers}
+		<LiveNotice {i18n} names={streamers} onDismiss={liveNote.dismiss} />
 	{/if}
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
