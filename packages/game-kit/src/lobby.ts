@@ -25,6 +25,8 @@ export interface LobbyMember {
 	/** The player themselves. */
 	readonly you: boolean;
 	readonly bot: boolean;
+	/** Their profile level, or null for a bot and for one whose level the room doesn't know. */
+	readonly level: number | null;
 }
 
 /** The room's bots, as it tells them in the lobby. */

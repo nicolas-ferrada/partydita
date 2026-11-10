@@ -1,7 +1,7 @@
 // Who's in the room, as a game's lobby lists them, drawn to HTML: everyone in the room's order with
-// what they are in words, and the host's way to add and take out bots, only where the room tells its
-// bots.
-import { translator } from '@partydita/core';
+// their level and what they are in words, the host's way to add and take out bots, only where the
+// room tells its bots, and a warning that a game alone with bots is practice.
+import { LOCALES, translator, type Locale } from '@partydita/core';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { LobbyBots, LobbyMember } from './lobby';
@@ -19,44 +19,85 @@ const member = (id: string, name: string, extra: Partial<LobbyMember> = {}): Lob
 	watching: false,
 	you: false,
 	bot: false,
+	level: null,
 	...extra,
 });
 
 /** A bot's button that takes it out, its scoped class beside its own. */
 const DROP = /class="drop[\s"]/;
 const DROPS = new RegExp(DROP.source, 'g');
+/** The level chip, its scoped class beside its own. */
+const CHIP = /class="chip[\s"]/;
 
-const SOL = member('p-sol', 'Sol', { host: true });
+const SOL = member('p-sol', 'Sol', { host: true, level: 7 });
 const LUNA = member('p-luna', 'Luna', { away: true });
 const BOT = member('@bot:1', 'Robotina', { bot: true });
+const PLAY: LobbyBots = { more: true, watch: false };
 
 interface Drawn {
 	readonly html: string;
 	/** Each row's text, its parts apart by single spaces. */
 	readonly rows: readonly string[];
+	/** Each row's HTML. */
+	readonly rowsHtml: readonly string[];
 }
 
-function draw(you: string, bots: LobbyBots | null = { more: true, watch: false }): Drawn {
-	const members = [SOL, LUNA, BOT].map((each) => ({ ...each, you: each.id === you }));
+function drawMembers(
+	members: readonly LobbyMember[],
+	bots: LobbyBots | null = PLAY,
+	locale: Locale = 'en',
+): Drawn {
 	const html = render(LobbyPlayers, {
-		props: { kit: t, members, bots, onAddBot() {}, onRemoveBot() {} },
+		props: { kit: translator(locale), members, bots, onAddBot() {}, onRemoveBot() {} },
 	}).body.replace(/<!--.*?-->/g, '');
-	const rows = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) =>
-		(row ?? '')
+	const rowsHtml = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+	const rows = rowsHtml.map((row) =>
+		row
 			.replace(/<[^>]+>/g, ' ')
 			.replace(/\s+/g, ' ')
 			.trim(),
 	);
-	return { html, rows };
+	return { html, rows, rowsHtml };
 }
 
+const draw = (you: string, bots: LobbyBots | null = PLAY): Drawn =>
+	drawMembers(
+		[SOL, LUNA, BOT].map((each) => ({ ...each, you: each.id === you })),
+		bots,
+	);
+
+/** The chip's words, as a row's text has them: shown, then said. */
+const chip = (level: number, locale: Locale = 'en') => {
+	const say = translator(locale);
+	return `${say('member.level', { level })} ${say('member.levelLabel', { level })}`;
+};
+
 describe('LobbyPlayers', () => {
-	it('lists everyone in the room’s order, saying in words what each one is', () => {
+	it('lists everyone in the room’s order, with their level and what each one is in words', () => {
 		expect(draw(LUNA.id).rows).toEqual([
-			`Sol ${t('member.host')}`,
+			`Sol ${chip(7)} ${t('member.host')}`,
 			`${t('kit.you', { name: 'Luna' })} ${t('member.away')}`,
 			`Robotina ${t('member.bot')}`,
 		]);
+	});
+
+	it('shows the level right after the name, and none for a bot or one without a level', () => {
+		const { rowsHtml } = draw(LUNA.id);
+		const [sol = '', luna = '', bot = ''] = rowsHtml;
+		expect(sol).toMatch(CHIP);
+		expect(sol.indexOf('Sol')).toBeLessThan(sol.search(CHIP));
+		expect(sol.search(CHIP)).toBeLessThan(sol.indexOf(t('member.host')));
+		expect(luna).not.toMatch(CHIP);
+		expect(bot).not.toMatch(CHIP);
+	});
+
+	it.each(LOCALES)('says the level to screen readers in words, in %s', (locale) => {
+		const say = translator(locale);
+		const { rows, rowsHtml } = drawMembers([SOL], PLAY, locale);
+		expect(rows[0]).toContain(chip(7, locale));
+		expect(rowsHtml[0]).toContain(
+			`<span aria-hidden="true">${say('member.level', { level: 7 })}</span>`,
+		);
 	});
 
 	it('lets the host take each bot out, and add one while one more fits', () => {
@@ -82,5 +123,20 @@ describe('LobbyPlayers', () => {
 	it('says bots would watch a game they don’t play, when there are any', () => {
 		expect(draw(LUNA.id, { more: true, watch: true }).html).toContain(t('lobby.botsWatch'));
 		expect(draw(LUNA.id, { more: true, watch: false }).html).not.toContain(t('lobby.botsWatch'));
+	});
+
+	it('warns one person with a bot that plays that the game is practice, beside a bot’s icon', () => {
+		const alone = { ...SOL, you: true };
+		const { html } = drawMembers([alone, BOT]);
+		const line = html.match(/<p class="practice[^"]*">(.*?)<\/p>/s)?.[1] ?? '';
+		expect(line).toContain(t('lobby.botsPractice'));
+		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
+		// Not with two people, not where bots only watch, and not without bots.
+		const people = [alone, member('p-mar', 'Mar')];
+		expect(drawMembers([...people, BOT]).html).not.toContain(t('lobby.botsPractice'));
+		expect(drawMembers([alone, BOT], { more: true, watch: true }).html).not.toContain(
+			t('lobby.botsPractice'),
+		);
+		expect(drawMembers([alone]).html).not.toContain(t('lobby.botsPractice'));
 	});
 });

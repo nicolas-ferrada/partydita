@@ -259,6 +259,8 @@ export const es: Messages = {
 	'member.noAnswer': 'La sala no respondió, así que puede que no se haya hecho.',
 	'member.bot': 'Bot',
 	'member.removeBot': 'Sacar a {name}',
+	'member.level': 'Nv {level}',
+	'member.levelLabel': 'Nivel {level}',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
@@ -295,6 +297,7 @@ export const es: Messages = {
 	'lobby.players': 'Jugadores ({count})',
 	'lobby.addBot': 'Agregar un bot',
 	'lobby.botsWatch': 'Los bots no juegan este juego: miran.',
+	'lobby.botsPractice': 'Jugando solo con bots: es de práctica, no suma XP',
 	'lobby.notHost': 'Solo el anfitrión puede hacer eso.',
 	'lobby.inGame': 'Ya hay un juego en curso.',
 	'lobby.unknownGame': 'Este juego no se puede jugar ahora.',

@@ -2,10 +2,10 @@
 	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
 	// loud, "Invite" where the platform can, and "Leave", which asks first. Under them, who's in the
 	// room, which the player folds away and brings back: each member in the room's order, with their
-	// avatar, their name, and whether they host it, are away, only watch the game running or are the
-	// player, as the room's view and who's online say on every change. Another person's row opens
-	// their menu. A bot's row says it's a bot, and in the lobby, the host's ends in a button that
-	// takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
+	// avatar, their name, their level where the room knows it, and whether they host it, are away,
+	// only watch the game running or are the player, as the room's view and who's online say on every
+	// change. Another person's row opens their menu. A bot's row says it's a bot, and in the lobby,
+	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
 	// and who won, as its podium named them. Until the room lets the player in, it
 	// says they're getting in, and a room that put them in its audience instead says it's full, with
@@ -18,7 +18,7 @@
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { Button, MemberFace, type I18n } from '@partydita/ui';
+	import { Button, LevelChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
@@ -203,7 +203,15 @@
 				{#snippet who()}
 					<MemberFace {member} size={32} label={i18n.t('avatar.label', { name: member.name })} />
 					<span class="who">
-						<span class="name">{member.name}</span>
+						<span class="line">
+							<span class="name">{member.name}</span>
+							{#if member.level !== null}
+								<LevelChip
+									text={i18n.t('member.level', { level: member.level })}
+									label={i18n.t('member.levelLabel', { level: member.level })}
+								/>
+							{/if}
+						</span>
 						{#if tags.length > 0}
 							<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
 						{/if}
@@ -503,6 +511,15 @@
 		flex-direction: column;
 		min-width: 0;
 		line-height: 1.2;
+	}
+
+	/* The name, cut short where the pill ends, and the level always in view after it, on a line no
+	   taller than the name's, so that the row doesn't grow. */
+	.line {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
 	}
 
 	.name,
