@@ -1,8 +1,9 @@
 // The room's panel drawn to HTML, unfolded in a lobby: the player's own row and another person's
 // open a dialog, and a bot's doesn't; each member's level right after their name, in short and in
 // words for screen readers, in every language the app ships, and none for a bot or for one whose
-// level the room doesn't know; and while anyone streams, the LIVE chip on the streamer's row and
-// the room's mark in its first line, each with its words for screen readers.
+// level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
+// room's mark in its first line, each with its words for screen readers; and to a player in the
+// room's audience, who's in it with nothing to open.
 import {
 	LOCALES,
 	translator,
@@ -11,7 +12,7 @@ import {
 	type RoomConnectionState,
 	type RoomSnapshot,
 } from '@partydita/core';
-import type { RoomPlayer, RoomView } from '@partydita/protocol';
+import type { RoomAudience, RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -21,6 +22,9 @@ import RoomPanel from './RoomPanel.svelte';
 const LUNA = 'p-luna';
 const SOL = 'p-sol';
 const BOT = '@bot:1';
+const BETO = 'p-beto';
+/** The server's clock as the panel reads it. */
+const NOW = Date.UTC(2026, 10, 10, 20);
 
 /** The level chip, its scoped class beside its own. */
 const CHIP = /class="chip[\s"]/;
@@ -85,7 +89,8 @@ const holding = <Value>(value: Value) => ({
 
 /** The panel as HTML, with the stay where `state` says, and no comments. */
 function panelIn(locale: Locale, state: RoomConnectionState, unfolded = true): string {
-	const connection = { ...holding(state), state } as unknown as RoomConnection;
+	const clock = { now: () => NOW };
+	const connection = { ...holding(state), state, clock } as unknown as RoomConnection;
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(RoomPanel, {
 		props: {
@@ -238,6 +243,48 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 	});
 });
 
+describe('the room’s panel in its audience', () => {
+	/**
+	 * Luna's room as Beto sees it from its audience, with `points` of his own, and the view's
+	 * audience changed by `audience`.
+	 */
+	function inAudience(
+		audience: Partial<RoomAudience> = {},
+		{ points = 0, players }: { points?: number; players?: readonly RoomPlayer[] } = {},
+	): RoomSnapshot {
+		const lobby = room();
+		const view: RoomView = {
+			...lobby.view,
+			players: players ?? lobby.view.players,
+			audience: { ...lobby.view.audience, count: 2, seats: 3, ...audience },
+		};
+		return { ...lobby, you: BETO, view, audience: { points } };
+	}
+
+	const audienceIn = (locale: Locale, room: RoomSnapshot): string =>
+		panelIn(locale, { phase: 'in', room });
+
+	it('shows who’s in the room with nothing to open, and no "Invite"', () => {
+		const t = translator('en');
+		const html = audienceIn('en', inAudience());
+		const rows = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+		expect(rows).toHaveLength(3);
+		expect(rows.join('')).toContain('Luna');
+		for (const row of rows) expect(row).not.toContain('<button');
+		expect(html).toContain('aria-controls');
+		expect(html).not.toContain(`>${t('room.invite')}</button>`);
+	});
+
+	it('no longer says the room is full, and leaves the card’s place to its own code', () => {
+		const t = translator('en');
+		const html = audienceIn('en', inAudience({ seats: 0 }));
+		expect(html).not.toMatch(/<p class="status said[^"]*" role="status">/);
+		// The card comes in a chunk of its own as the panel shows, which a page drawn to HTML never
+		// fetches.
+		expect(html).not.toContain(t('inAudience.title'));
+	});
+});
+
 describe('the room’s panel with an audience', () => {
 	/** Luna's room, as `you` sees it, with `count` in its audience. */
 	function withAudience(count: number, you = LUNA): RoomSnapshot {
@@ -287,11 +334,12 @@ describe('the room’s panel with an audience', () => {
 		expect(crowdOf(html)?.[1]).toBe(' hidden=""');
 	});
 
-	it('shows it in the audience, where there are no members to fold', () => {
+	it('shows it in the audience too, folded away with who’s in the room there as well', () => {
 		const t = translator('en');
 		const inAudience: RoomSnapshot = { ...withAudience(5, 'a-mar'), audience: { points: 0 } };
-		const html = panelIn('en', { phase: 'in', room: inAudience }, false);
-		const crowd = crowdOf(html);
+		const folded = panelIn('en', { phase: 'in', room: inAudience }, false);
+		expect(crowdOf(folded)?.[1]).toBe(' hidden=""');
+		const crowd = crowdOf(panelIn('en', { phase: 'in', room: inAudience }));
 		expect(crowd?.[1]).toBeUndefined();
 		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 5 })}</span>`);
 		expect(crowd?.[2]).not.toContain('<button');
