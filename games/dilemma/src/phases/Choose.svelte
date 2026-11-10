@@ -7,11 +7,12 @@
 	// A press on a half picks it, as do the page's keys by its place (pick.ts) and a controller's A,
 	// and the side already the player's sends nothing. The pick shows at once, until the room says
 	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
-	// which brings it back after a reconnection too. The player changes it until the pick closes. One
-	// who watches can't press a half, and their halves fade. As a new dilemma comes, the half in the
-	// place of the one that last had the focus takes it. On a stream page, which has no private view,
-	// no half shows as their pick: once the room says they picked, which everyone sees, "Picked" says
-	// so beside "Hidden on stream", under the halves, as the production client covers it.
+	// which brings it back after a reconnection too. The player changes it until the pick closes.
+	// Someone in the audience picks as its seat, each pick a vote, which shows as the screen keeps it.
+	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in
+	// the place of the one that last had the focus takes it. On a stream page, which has no private
+	// view, no half shows as their pick: once the room says they picked, which everyone sees, "Picked"
+	// says so beside "Hidden on stream", under the halves, as the production client covers it.
 	import {
 		DoneRow,
 		HiddenOnStream,
@@ -61,14 +62,21 @@
 
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
 	let tapped = $state.raw<ChoiceTap<DilemmaSide> | null>(null);
+	// In the audience, the vote the screen keeps, since no view says it.
 	const shown = $derived(
-		shownPick(tapped, { index: view.index, heard, said, server: screen.pick }),
+		screen.inAudience
+			? play.votedOn(view.index)
+			: shownPick(tapped, { index: view.index, heard, said, server: screen.pick }),
 	);
 	$effect(() => onshown?.(shown));
 
 	const pick = (side: DilemmaSide): void => {
 		const action = pickOf(view, side, { shown, open: !screen.watching && screen.live });
 		if (action === null) return;
+		if (screen.inAudience) {
+			play.vote({ index: view.index, choice: side }, action);
+			return;
+		}
 		tapped = { choice: side, question: view.index, heard };
 		play.send('pick', action);
 	};

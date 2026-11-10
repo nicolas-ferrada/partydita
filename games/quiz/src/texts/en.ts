@@ -23,11 +23,15 @@ export const en = {
 	'question.double': 'Double points!',
 	'question.sent': 'Answer sent',
 	'question.answered': '{ready}/{total} answered',
+	// Someone in the audience, once they voted: the room keeps their last vote.
+	'question.change': 'You can change until the time runs out',
 	// One who has no seat this question.
 	watching: 'You’re watching this one: you play from the next question',
 
 	// The reveal: how the player did, and what comes next.
 	'reveal.right': 'Correct! +{points}',
+	// Someone in the audience, by their own vote, whose points the seat's aren't.
+	'reveal.rightVote': 'Correct!',
 	'reveal.wrong': 'Wrong',
 	'reveal.none': 'No answer',
 	'reveal.next': 'Next question',

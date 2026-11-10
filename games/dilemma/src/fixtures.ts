@@ -1,15 +1,18 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
-// watches. It's the fourth of ten dilemmas, about food; Ana and Caro picked it before Beto did.
+// watches. It's the fourth of ten dilemmas, about food; Ana and Caro picked it before Beto did. The
+// same game with the audience's seat at the table, as someone in the audience and everyone else see
+// it.
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameCrowd,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { DilemmaPhase } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type DilemmaPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -69,6 +72,53 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in DilemmaPhase]: object };
 
+/**
+ * Each phase's view with the audience's seat at the table, sat as the dilemma opened: it picked
+ * pizza with Ana and Caro, each scoring 2.
+ */
+export const AUDIENCE_VIEWS = {
+	choose: {
+		...choose,
+		players: [...choose.players, AUDIENCE_SEAT],
+		scores: { ...choose.scores, [AUDIENCE_SEAT]: 3 },
+	},
+	reveal: {
+		...reveal,
+		players: [...reveal.players, AUDIENCE_SEAT],
+		picked: [...reveal.picked, AUDIENCE_SEAT],
+		result: {
+			picks: { ...result.picks, [AUDIENCE_SEAT]: 0 },
+			points: { ...result.points, [ANA]: 2, [CARO]: 2, [AUDIENCE_SEAT]: 2 },
+			counts: [3, 1],
+			shares: [75, 25],
+			majority: 0,
+		},
+		scores: { ...reveal.scores, [ANA]: 6, [CARO]: 4, [AUDIENCE_SEAT]: 5 },
+	},
+	game_over: {
+		...VIEWS.game_over,
+		players: [...VIEWS.game_over.players, AUDIENCE_SEAT],
+		scores: { ...VIEWS.game_over.scores, [AUDIENCE_SEAT]: 10 },
+	},
+} as const satisfies { readonly [Phase in DilemmaPhase]: object };
+
+/**
+ * The room's audience as everyone sees it: 37 in it, its top three, and its last closed vote, on
+ * the dilemma `key`, 64% of it for pizza, unless told otherwise.
+ */
+export function crowdOf(change: Partial<GameCrowd> = {}): GameCrowd {
+	return {
+		count: 37,
+		top: [
+			{ id: 'p-val', name: 'Valentina', points: 14 },
+			{ id: 'p-mati', name: 'Matías', points: 11 },
+			{ id: 'p-sofi', name: 'Sofía', points: 9 },
+		],
+		last: { game: 'dilemma', key: '3', counts: [16, 9], value: 0 },
+		...change,
+	};
+}
+
 const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,
@@ -122,6 +172,26 @@ export function snapshotOf(
 		watching,
 		live,
 		started: false,
+	};
+}
+
+/**
+ * The room as someone in the audience gets it, in `phase`: the audience's seat as theirs, at the
+ * table, with no private view, and the room's audience as everyone sees it.
+ */
+export function audienceSnapshotOf(
+	phase: string,
+	options: Parameters<typeof snapshotOf>[1] = {},
+	crowd: GameCrowd = crowdOf(),
+): GameSnapshot {
+	return {
+		...snapshotOf(phase, {
+			view: AUDIENCE_VIEWS[phase as DilemmaPhase] ?? {},
+			you: AUDIENCE_SEAT,
+			...options,
+		}),
+		inAudience: true,
+		crowd,
 	};
 }
 
