@@ -1,8 +1,8 @@
 <script lang="ts">
 	// What playing as a guest means, on "Your profile", before the numbers, as the production client
 	// tells it: in a box ringed in yellow, with its icon, that the player plays as a guest and why,
-	// and under it the account screen's sign-in buttons, where the platform can take the page to a
-	// provider and back. A sign-in keeps everything, and comes back to the account screen, as one
+	// and under it the account screen's sign-in buttons, each as its provider's rules draw it, where
+	// the platform can take the page to a provider and back. A sign-in keeps everything, and comes back to the account screen, as one
 	// started there does. The button says so while the page leaves, and one that couldn't leave says
 	// why under them, with "Try again" where that can work.
 	import { PALETTE, rgbOf } from '@partydita/game-kit/palette';
@@ -11,10 +11,10 @@
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
-	import { Button, FailureNote, type I18n } from '@partydita/ui';
+	import { FailureNote, type I18n } from '@partydita/ui';
 	import { guestSignIns, SIGN_IN_START } from '../linkedAccounts';
 	import type { Step } from '../maintenance';
-	import { PROVIDER_NAMES } from '../providers';
+	import ProviderButton from '../ProviderButton.svelte';
 	import type { Departure } from '../webSignIn';
 	import { INFO_ICON } from './profileIcons';
 
@@ -79,13 +79,15 @@
 		</div>
 	</div>
 	{#if providers.length > 0}
-		<div class="buttons">
+		<div class="providers">
 			{#each providers as provider (provider)}
-				<Button quiet onclick={() => void leaveFor(provider)}>
-					{i18n.t(leaving === provider ? 'entry.opening' : 'account.signInWith', {
-						provider: i18n.t(PROVIDER_NAMES[provider]),
-					})}
-				</Button>
+				<ProviderButton
+					{i18n}
+					{provider}
+					action="signIn"
+					leaving={leaving === provider}
+					onclick={() => void leaveFor(provider)}
+				/>
 			{/each}
 		</div>
 		{#if notLeft?.departure.kind === 'note'}
@@ -136,9 +138,9 @@
 		font-size: 0.8125rem;
 	}
 
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
+	/* The providers' buttons one under the other, each as wide as the panel. */
+	.providers {
+		display: grid;
 		gap: 8px;
 	}
 
