@@ -332,6 +332,7 @@ export {
 	type ObsTicket,
 	type ObsTicketErrorCode,
 } from './obs';
+export { obsLink, readObsLink, type ObsLinkParts } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
