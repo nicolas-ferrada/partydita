@@ -9,9 +9,11 @@
 	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
 	// and who won, as its podium named them. Until the room lets the player in, it
-	// says they're getting in, and a room that put them in its audience instead says it's full, with
-	// "Leave" alone, which leaves at once. While anyone in the room streams, its mark over the code
-	// says the room is live, and the streamer's row says they are, after their name.
+	// says they're getting in, and at the door of a room where someone streams, it asks first, with
+	// "Join" and "Go back", which leaves at once. A room that put them in its audience instead says
+	// it's full, with "Leave" alone, which leaves at once too. While anyone in the room streams, its
+	// mark over the code says the room is live, and the streamer's row says they are, after their
+	// name.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
@@ -29,6 +31,7 @@
 	import type { LastRoom } from './lastRoom';
 	import { isLive } from './liveRoom';
 	import type { Menu } from './menu';
+	import LiveDoor from './LiveDoor.svelte';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
 	import { stayEnd } from './rooms';
@@ -71,7 +74,10 @@
 		onProfile: () => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
-		/** Leaves the room at once: from its audience, the player has no place there to give up. */
+		/**
+		 * Leaves the room at once: from its audience, or from its door, the player has no place there
+		 * to give up.
+		 */
 		onLeaveNow: () => void;
 	} = $props();
 
@@ -80,6 +86,8 @@
 	const open = $derived(fromStore(unfolded));
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
+	// At the door of a room where someone streams: who streams, for the player to say yes first.
+	const door = $derived(stay.current.phase === 'door' ? stay.current.streamers : undefined);
 	// Once the stay is over, and while it opens again, the room as it last was, so that the panel
 	// doesn't empty under what it says.
 	const snapshot = $derived('room' in stay.current ? stay.current.room : lastRoom.of(connection));
@@ -182,6 +190,9 @@
 	<p class={{ status: true, said: connecting || audience }} role="status">
 		{connecting ? i18n.t('room.connecting') : audience ? i18n.t('room.full') : ''}
 	</p>
+	{#if door}
+		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
+	{/if}
 	<p class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
 		{#if game}
 			<span class="game">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>

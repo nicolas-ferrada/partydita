@@ -262,6 +262,14 @@ export const es: Messages = {
 	'live.noticeAnd': 'y',
 	'live.gotIt': 'Entendido',
 
+	'door.streamingOne': '{names} está transmitiendo',
+	'door.streamingMany': '{names} están transmitiendo',
+	'door.and': 'y',
+	'door.body': 'Tu apodo, tu avatar y lo que escribas pueden salir en su stream.',
+	'door.join': 'Entrar',
+	'door.back': 'Volver',
+	'door.timedOut': 'Pasó el tiempo para entrar a la sala.',
+
 	'member.you': 'Tú',
 	'member.host': 'Anfitrión',
 	'member.away': 'Ausente',
@@ -402,6 +410,7 @@ export const es: Messages = {
 	'kit.rightAnswer': 'Respuesta correcta',
 	'kit.yourAnswer': 'Tu respuesta',
 	'kit.andMore': '+{count}',
+	'kit.hiddenOnStream': 'Oculto en el stream',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 

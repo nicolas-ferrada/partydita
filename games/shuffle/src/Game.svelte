@@ -248,6 +248,7 @@
 		<Frame
 			{kit}
 			live={screen.live}
+			onStream={screen.onStream}
 			enter={game ? enterOf(game) : ''}
 			fill={game?.phase === 'spin'}
 			covered={layer !== null}

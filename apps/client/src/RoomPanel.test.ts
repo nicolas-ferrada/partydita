@@ -8,6 +8,7 @@ import {
 	translator,
 	type Locale,
 	type RoomConnection,
+	type RoomConnectionState,
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
@@ -41,7 +42,7 @@ const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): Room
  * Luna's room in its lobby: Luna at level 7, Sol whose level it doesn't know, and a bot; those in
  * `live` streaming.
  */
-function room(live: readonly string[]): RoomSnapshot {
+function room(live: readonly string[] = []): RoomSnapshot {
 	const streaming = (id: string) => (live.includes(id) ? { live: true as const } : {});
 	const view: RoomView = {
 		id: 'room-8c1f2e',
@@ -73,9 +74,8 @@ const holding = <Value>(value: Value) => ({
 	},
 });
 
-/** The panel, as HTML, with those in `live` streaming. */
-function panelIn(locale: Locale, live: readonly string[] = []): string {
-	const state = { phase: 'in', room: room(live) } as const;
+/** The panel as HTML, with the stay where `state` says, and no comments. */
+function panelIn(locale: Locale, state: RoomConnectionState): string {
 	const connection = { ...holding(state), state } as unknown as RoomConnection;
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(RoomPanel, {
@@ -96,13 +96,17 @@ function panelIn(locale: Locale, live: readonly string[] = []): string {
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
+/** The panel in the room, as HTML, with those in `live` streaming. */
+const inRoomIn = (locale: Locale, live: readonly string[] = []): string =>
+	panelIn(locale, { phase: 'in', room: room(live) });
+
 /** Each member's row, as HTML, in the room's order. */
 const rowsIn = (locale: Locale, live: readonly string[] = []): string[] =>
-	[...panelIn(locale, live).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+	[...inRoomIn(locale, live).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 
 /** The panel's first line, as HTML: its code, the fold and the buttons. */
 const firstLineIn = (locale: Locale, live: readonly string[] = []): string =>
-	/<div class="top[^"]*">(.*?)<p class="status/s.exec(panelIn(locale, live))?.[1] ?? '';
+	/<div class="top[^"]*">(.*?)<p class="status/s.exec(inRoomIn(locale, live))?.[1] ?? '';
 
 /** What screen readers hear of some HTML: its text, without what's hidden from them. */
 const heard = (html: string): string =>
@@ -174,5 +178,52 @@ describe('the room’s panel', () => {
 		const [, sol = ''] = rowsIn(locale, [SOL]);
 		expect(sol).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
 		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
+	});
+});
+
+describe('the room’s panel at the door of a room where someone streams', () => {
+	/** A button that says `text`, as the panel draws it. */
+	const button = (text: string) => new RegExp(`<button[^>]*>${text}</button>`);
+
+	it.each(LOCALES)('says who streams, one or several, and asks first, in %s', (locale) => {
+		const t = translator(locale);
+		const one = panelIn(locale, { phase: 'door', streamers: ['Luna'] });
+		const several = panelIn(locale, { phase: 'door', streamers: ['Luna', 'Sol', 'Caro'] });
+		expect(one).toContain(`>${t('door.streamingOne', { names: 'Luna' })}</h3>`);
+		expect(several).toContain(
+			`>${t('door.streamingMany', { names: `Luna, Sol ${t('door.and')} Caro` })}</h3>`,
+		);
+		for (const html of [one, several]) {
+			expect(html).toContain(`>${t('door.body')}</p>`);
+			expect(html).toMatch(button(t('door.join')));
+			expect(html).toMatch(button(t('door.back')));
+			expect(html).not.toContain(t('room.connecting'));
+		}
+	});
+
+	it('takes the focus on itself, never on "Join", named by its title', () => {
+		const html = panelIn('en', { phase: 'door', streamers: ['Luna'] });
+		const door = /<section class="door[^"]*" tabindex="-1" aria-labelledby="([^"]+)"/.exec(html);
+		expect(door).not.toBeNull();
+		expect(html).toContain(`<h3 id="${door?.[1] ?? ''}"`);
+		expect(html).not.toContain('autofocus');
+	});
+
+	it('says the player is getting in, with no door, while the room opens', () => {
+		const t = translator('en');
+		const html = panelIn('en', { phase: 'connecting' });
+		expect(html).toContain(t('room.connecting'));
+		expect(html).not.toContain(t('door.body'));
+	});
+
+	it.each(LOCALES)('says the door’s time ran out, with "Try again", in %s', (locale) => {
+		const t = translator(locale);
+		const html = panelIn(locale, {
+			phase: 'out',
+			exit: { why: 'closed', reason: 'live_timeout', code: 4011 },
+		});
+		expect(html).toContain(`>${t('door.timedOut')}</p>`);
+		expect(html).toMatch(button(t('failure.retry')));
+		expect(html).not.toContain(t('door.body'));
 	});
 });

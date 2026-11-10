@@ -442,18 +442,141 @@ describe('createRoomConnection', () => {
 			expect(server.callsTo(TICKET)).toBe(2);
 			expect(sockets.opened).toHaveLength(1);
 		});
+	});
 
-		it('waits at the door of a room where someone streams, and comes in once the player joins', async () => {
+	describe('the door of a room where someone streams', () => {
+		/** The joins a socket sent. */
+		const joins = (socket: { readonly frames: readonly string[] }) =>
+			sent(socket).filter((message) => (message as { t: string }).t === 'join');
+
+		it('waits there for the player, past the opening’s step, sending nothing', async () => {
 			const { sockets, connection, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol', 'Caro'] });
+			expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol', 'Caro'] });
+			await advance(OPENING_STEP_MS);
+			expect(connection.state.phase).toBe('door');
+			expect(joins(sockets.last())).toEqual([]);
+			expect(sockets.last().closedWith).toBeUndefined();
+		});
+
+		it('sends join once on "Join", and is getting in until the welcome', async () => {
+			const { sockets, connection } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			connection.join();
+			connection.join();
+			expect(joins(sockets.last())).toEqual([{ t: 'join' }]);
+			expect(connection.state).toEqual({ phase: 'connecting' });
+			sockets.last().receive(welcome());
+			expect(connection.state.phase).toBe('in');
+			connection.join();
+			expect(joins(sockets.last())).toHaveLength(1);
+		});
+
+		it('joins nothing away from the door', async () => {
+			const { sockets, connection, enter } = await setUp();
+			connection.join();
+			enter();
+			connection.join();
+			expect(joins(sockets.last())).toEqual([]);
+			expect(connection.state.phase).toBe('in');
+		});
+
+		it('tries again when the welcome after "Join" takes longer than its step, and goes in by itself', async () => {
+			const { server, sockets, connection, states, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			connection.join();
+			await advance(OPENING_STEP_MS - 1);
+			expect(sockets.last().closedWith).toBeUndefined();
+			await advance(1);
+			expect(sockets.last().closedWith).toBeNull();
+			await advance(firstMs * 2);
+			expect(server.callsTo(TICKET)).toBe(2);
+			const shown = states.length;
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(joins(sockets.last())).toEqual([{ t: 'join' }]);
+			expect(states.slice(shown)).toEqual([]);
+			sockets.last().receive(welcome());
+			expect(connection.state.phase).toBe('in');
+		});
+
+		it('goes through it by itself, showing nothing, when it comes again after "Join"', async () => {
+			const { sockets, connection, states, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			connection.join();
+			sockets.last().receive(welcome());
+			// Away too long, a member is a newcomer again.
+			sockets.last().close(4000, 'away');
+			expect(connection.state.phase).toBe('reconnecting');
+			await advance(firstMs);
+			const shown = states.length;
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(joins(sockets.last())).toEqual([{ t: 'join' }]);
+			expect(states.slice(shown)).toEqual([]);
+			expect(connection.state.phase).toBe('reconnecting');
+			sockets.last().receive(welcome(9));
+			expect(connection.state).toMatchObject({ phase: 'in', room: { seq: 9 } });
+		});
+
+		it('asks again when it comes again to a player who never said yes', async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter();
+			sockets.last().close(4000, 'away');
+			await advance(firstMs);
 			sockets.last().open();
 			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
 			expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
-			await advance(OPENING_STEP_MS);
-			expect(connection.state.phase).toBe('door');
-			expect(connection.send({ t: 'join' })).toBe(true);
-			expect(sent(sockets.last())).toEqual([{ t: 'join' }]);
-			sockets.last().receive(welcome());
-			expect(connection.state.phase).toBe('in');
+			expect(joins(sockets.last())).toEqual([]);
+		});
+
+		it('leaves on "Go back" with nothing else sent', async () => {
+			const { server, sockets, connection, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			connection.leave();
+			expect(sent(sockets.last())).toEqual([]);
+			expect(sockets.last().closedWith).toBe(1000);
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+			await advance(maxMs * 2);
+			expect(server.callsTo(TICKET)).toBe(1);
+		});
+
+		it('asks again in a new stay, after a yes in the one before', async () => {
+			const before = await setUp();
+			before.sockets.last().open();
+			before.sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			before.connection.join();
+			before.connection.leave();
+			const { sockets, connection } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+			expect(joins(sockets.last())).toEqual([]);
+		});
+
+		it('ends the stay when its time runs out, and "Try again" meets it again', async () => {
+			const { server, sockets, connection, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			sockets.last().close(4011, 'live_timeout');
+			expect(connection.state).toEqual({
+				phase: 'out',
+				exit: { why: 'closed', reason: 'live_timeout', code: 4011 },
+			});
+			await advance(maxMs * 2);
+			expect(server.callsTo(TICKET)).toBe(1);
+			connection.retry();
+			await settle();
+			expect(server.callsTo(TICKET)).toBe(2);
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+			expect(joins(sockets.last())).toEqual([]);
 		});
 	});
 
