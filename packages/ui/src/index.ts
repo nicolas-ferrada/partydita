@@ -8,8 +8,10 @@ export { default as Button } from './Button.svelte';
 export { default as FailureNote } from './FailureNote.svelte';
 export {
 	createGamepadNavigation,
+	PAD_PRESS,
 	type GamepadNavigation,
 	type GamepadNavigationOptions,
+	type PadButton,
 } from './gamepad/navigation';
 export { createI18n, type I18n } from './i18n.svelte';
 export { inertWhile } from './inert';
