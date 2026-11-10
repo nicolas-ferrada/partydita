@@ -15,8 +15,9 @@
 	// open, its buttons step aside, and it says how far down the page that part starts, for the page to
 	// show the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { AudienceIcon, Button, LiveChip, type I18n } from '@partydita/ui';
+	import { Button, LiveChip, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
+	import AudienceIcon from '../AudienceIcon.svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
 

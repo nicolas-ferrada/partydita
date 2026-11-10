@@ -13,10 +13,11 @@
 	// maintenance screen, it takes no focus, and once the screen goes, the step showing then does.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	import { audienceInviteEndsAt } from '@partydita/protocol';
-	import { AudienceIcon, Avatar, Button, type I18n } from '@partydita/ui';
+	import { Avatar, Button, type I18n } from '@partydita/ui';
 	import { tick, untrack } from 'svelte';
 	import { createSubscriber } from 'svelte/reactivity';
 	import { fromStore } from 'svelte/store';
+	import AudienceIcon from './AudienceIcon.svelte';
 	import {
 		busyIn,
 		createAudienceList,

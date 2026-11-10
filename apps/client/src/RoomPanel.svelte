@@ -23,9 +23,10 @@
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { AudienceIcon, Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
+	import { Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import AudienceIcon from './AudienceIcon.svelte';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
