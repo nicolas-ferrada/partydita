@@ -62,15 +62,16 @@ export function soundsBetween(before: Screen | null, now: Screen): SoundEffect[]
 /**
  * Whether the phase on screen still waits on the player: their category, their review of the
  * category or their result until they say they're ready, or, while they write, their sheet, which
- * the writing tells (`sheet`) until it's full or locked. One who watches is waited on for nothing.
+ * the writing tells (`sheet`) until it's full or locked. One who watches is waited on for nothing,
+ * and someone in the audience only for their sheet: it never says it's ready.
  */
-export function waitsOnYou({ game, you, watching }: Screen, sheet: boolean): boolean {
+export function waitsOnYou({ game, you, watching, inAudience }: Screen, sheet: boolean): boolean {
 	if (!game || watching) return false;
 	switch (game.phase) {
 		case 'category_write':
 		case 'review':
 		case 'round_result':
-			return !game.view.ready.includes(you);
+			return !inAudience && !game.view.ready.includes(you);
 		case 'writing':
 			return sheet;
 		default:

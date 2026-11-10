@@ -28,9 +28,10 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 
 /**
  * The codes the production client says nothing of, since the screen already shows why: the phase
- * or the turn moved on, or someone asked for the letter first.
+ * or the turn moved on, as the audience's turn closes while someone in it votes, or someone asked
+ * for the letter first.
  */
-export const QUIET_CODES = ['wrong_phase', 'not_your_turn', 'already_guessed'] as const;
+export const QUIET_CODES = ['wrong_phase', 'not_your_turn', 'too_late', 'already_guessed'] as const;
 
 /**
  * The refusal of a code. Any code but these and those every game says alike, as one this app
