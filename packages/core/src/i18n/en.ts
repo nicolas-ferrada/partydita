@@ -132,6 +132,14 @@ export const en = {
 	'account.guest': 'You’re playing with a guest account.',
 	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
 	'account.signInWith': 'Sign in with {provider}',
+	// A new OBS link, so that the old one stops working: the button, which asks first, its question
+	// and what it means, the button while it's on its way, and once it's made.
+	'account.obsLink': 'New OBS link',
+	'account.obsLinkConfirm': 'Make a new OBS link?',
+	'account.obsLinkMeans':
+		'The source you have in OBS stops working. To connect it again, drag it again.',
+	'account.obsLinkMaking': 'Making a new link…',
+	'account.obsLinkMade': 'Done. Drag it into OBS again from the camera.',
 	// Leaving: logging out on this device, or switching account, which logs out first, and logging
 	// out everywhere or deleting the account, which each ask first.
 	'account.switchAccount': 'Switch account',
@@ -378,6 +386,23 @@ export const en = {
 	// reader says it.
 	'member.level': 'Lv {level}',
 	'member.levelLabel': 'Level {level}',
+
+	// The room's audience in its panel and at a table: how many are in it; and the host's list,
+	// opened from the panel's count, while its code comes: the door option and what it means, who
+	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
+	// made, and why the room refused.
+	'roomAudience.count': 'Audience ({count})',
+	'roomAudience.loading': 'Loading the audience…',
+	'roomAudience.first': 'Newcomers join the audience',
+	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',
+	'roomAudience.hands': 'Asked to play',
+	'roomAudience.noHands': 'Nobody asked to play yet.',
+	'roomAudience.top': 'Audience top',
+	'roomAudience.invite': 'Invite',
+	'roomAudience.invited': 'You invited {name}.',
+	'roomAudience.noSeat': 'When a seat frees up, you can invite someone.',
+	'roomAudience.afterGame': 'You can invite someone when this game ends.',
+	'roomAudience.gone': 'They’re no longer in the audience.',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
