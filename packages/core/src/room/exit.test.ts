@@ -1,4 +1,4 @@
-import { CLOSE_CODES, type CloseCode } from '@partydita/protocol';
+import { CLOSE_CODES, NORMAL_CLOSE, type CloseCode } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { exitAfter } from './exit';
 
@@ -24,12 +24,28 @@ describe('exitAfter', () => {
 		for (const code of codes.filter((code) => !CLOSE_CODES[code].reconnect)) {
 			for (const reason of CLOSE_CODES[code].reasons) {
 				const exit = exitAfter({ code, reason }, undefined);
-				if (reason === 'expired') expect(exit).toEqual({ why: 'gone' });
+				if (code === NORMAL_CLOSE) expect(exit).toEqual({ why: 'left' });
+				else if (reason === 'expired') expect(exit).toEqual({ why: 'gone' });
 				else if (reason === 'maintenance') {
 					expect(exit).toEqual({ why: 'failed', failure: { kind: 'maintenance' } });
 				} else expect(exit).toEqual({ why: 'closed', reason, code });
 			}
 		}
+	});
+
+	it('ends the stay as left after a normal close, as when the player left from another socket', () => {
+		expect(exitAfter({ code: NORMAL_CLOSE, reason: 'left' }, undefined)).toEqual({ why: 'left' });
+		// A close may come without its reason.
+		expect(exitAfter({ code: NORMAL_CLOSE, reason: '' }, undefined)).toEqual({ why: 'left' });
+		expect(exitAfter({ code: NORMAL_CLOSE, reason: '' }, 'rate_limited')).toEqual({ why: 'left' });
+	});
+
+	it('takes the reason from an err before a normal close that says why the stay ends', () => {
+		expect(exitAfter({ code: NORMAL_CLOSE, reason: 'left' }, 'kicked')).toEqual({
+			why: 'closed',
+			reason: 'kicked',
+			code: NORMAL_CLOSE,
+		});
 	});
 
 	it('takes the reason from the err that came before, when the close gives none', () => {

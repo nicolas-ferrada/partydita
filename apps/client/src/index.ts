@@ -21,6 +21,7 @@ import { mount, unmount } from 'svelte';
 import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
+import { audienceMemory } from './audienceMemory';
 import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
@@ -195,8 +196,11 @@ checkConsentAfterStart({
 });
 
 // Once the player may play, the room the page was opened with, else the Activity's room, where the
-// app runs in one. Otherwise the player creates or joins one from the panel over the plaza.
+// app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
+// room whose audience the player is in is kept on the device, by its id alone, so that after a
+// reload its first socket goes back to the audience rather than take a free place by surprise.
 const openSocket = pageSockets(window);
+const audienceRoom = audienceMemory(platform.storage);
 const rooms = createRooms({
 	session,
 	ready: createReadyToPlay({ session, signIn, webSignIn }),
@@ -213,9 +217,11 @@ const rooms = createRooms({
 			timers: window,
 			now: () => performance.now(),
 			random: () => Math.random(),
+			audience: audienceRoom.wasIn(room.roomId),
 		}),
 	onMaintenance: (step) => maintenance.report(step),
 });
+audienceRoom.follow(rooms);
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
 // room. The 2D plaza lists them instead.
 const plazaRoom = createPlazaRoom({

@@ -7,6 +7,7 @@ import {
 	HEARTBEAT_ANSWER_MS,
 	HEARTBEAT_INTERVAL_MS,
 	moveToAudience,
+	NORMAL_CLOSE,
 	OPENING_STEP_MS,
 	OVERDUE_NUDGE,
 	RECONNECT_BACKOFF,
@@ -275,6 +276,8 @@ interface SetUpOptions {
 	readonly openSocket?: OpenSocket;
 	/** Sees each error the session's calls fail with. */
 	readonly onError?: (error: unknown) => void;
+	/** The page last had the player in the room's audience, as before a reload. */
+	readonly audience?: boolean;
 }
 
 /** A connection to ROOM, and everything the test drives it with. */
@@ -284,6 +287,7 @@ async function setUp({
 	server = fakeServer(),
 	openSocket,
 	onError,
+	audience,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -323,6 +327,7 @@ async function setUp({
 		timers: clock.timers,
 		now: clock.now,
 		random,
+		...(audience === undefined ? {} : { audience }),
 	});
 	const states: RoomConnectionState[] = [];
 	connection.subscribe((value) => states.push(value));
@@ -833,7 +838,9 @@ describe('createRoomConnection', () => {
 					enter();
 					sockets.last().close(code, reason);
 					expect(connection.state.phase).toBe('out');
-					if (reason === 'expired') {
+					if (code === NORMAL_CLOSE) {
+						expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+					} else if (reason === 'expired') {
 						expect(connection.state).toEqual({ phase: 'out', exit: { why: 'gone' } });
 					} else if (reason === 'maintenance') {
 						expect(connection.state).toEqual({
@@ -1123,6 +1130,58 @@ describe('createRoomConnection', () => {
 			connection.retry();
 			await settle();
 			expect(sockets.last().path).toBe(member);
+		});
+
+		it('goes back to the audience from the first try when the page last had the player in it, until a member’s welcome', async () => {
+			const { sockets, advance, enter } = await setUp({ audience: true });
+			expect(sockets.last().path).toBe(back('tkt-1'));
+			// A try that fails before its welcome still goes back to it.
+			sockets.last().close(1006);
+			await advance(firstMs * 2);
+			expect(sockets.last().path).toBe(back('tkt-2'));
+			// The room seated the player meanwhile, as an invitation they accepted elsewhere does.
+			enter();
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-3', 'discord-mobile'));
+		});
+
+		it('opens as a member when the page didn’t have the player in the audience', async () => {
+			const { sockets } = await setUp({ audience: false });
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+		});
+
+		it('ignores an audience_me to a member, telling nothing', async () => {
+			const { sockets, connection, states, enter } = await setUp();
+			enter();
+			const before = connection.state;
+			const told = states.length;
+			sockets.last().receive({ t: 'audience_me', points: 55 });
+			expect(connection.state).toBe(before);
+			expect(states).toHaveLength(told);
+			expect(connection.state.phase === 'in' && connection.state.room.audience).toBeUndefined();
+		});
+
+		it('ends the stay as left on a normal close the player didn’t ask for here, as their own leave does', async () => {
+			for (const reason of ['left', '']) {
+				const { server, sockets, connection, advance } = await setUp();
+				sockets.last().open();
+				sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+				connection.join();
+				sockets.last().receive(welcome(5, AUDIENCE));
+				// The player left from another of their sockets, which the room closes this one after.
+				sockets.last().close(NORMAL_CLOSE, reason);
+				expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+				await advance(60_000);
+				expect(server.callsTo(TICKET)).toBe(1);
+				// Opened again, neither the audience nor the yes at the door is the player's any more.
+				connection.retry();
+				await settle();
+				expect(sockets.last().path).toBe(member);
+				sockets.last().open();
+				sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+				expect(connection.state).toEqual({ phase: 'door', streamers: ['Sol'] });
+			}
 		});
 	});
 

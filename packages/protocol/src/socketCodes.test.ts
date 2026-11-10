@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	CLOSE_CODES,
+	NORMAL_CLOSE,
 	reconnectsAfterClose,
 	reconnectsAfterError,
 	SOCKET_ERROR_CODES,
@@ -87,6 +88,8 @@ describe('the socket’s close codes', () => {
 	});
 
 	it('give each code’s reasons, and refuse on coming in with an error code that ends the stay', () => {
+		expect(NORMAL_CLOSE).toBe(1000);
+		expect(CLOSE_CODES[NORMAL_CLOSE].reasons).toEqual(['left']);
 		expect(CLOSE_CODES[4012].reasons).toEqual(['not_live', 'expired']);
 		for (const reason of CLOSE_CODES[4003].reasons) {
 			expect(reconnectsAfterError(reason), reason).toBe(false);
