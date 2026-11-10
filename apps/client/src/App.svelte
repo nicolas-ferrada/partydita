@@ -22,7 +22,8 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
+	// graphics menu does, and a member's menu, from their row, with their card, which covers everything
+	// the same way.
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
 	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -65,6 +66,7 @@
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
@@ -73,6 +75,7 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
+	import type PlayerCard from './profile/PlayerCard.svelte';
 	import Readout from './Readout.svelte';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -305,6 +308,15 @@
 	const membersState = $derived(fromStore(inRoom.members));
 	// The member whose menu was opened last, from their row.
 	let member = $state<string>();
+	// Their card, which their menu asks for as it opens, and the code that draws it, which comes in a
+	// chunk of its own the first time, never with the entry.
+	const cardOf = (id: string) =>
+		createMemberCard<typeof PlayerCard>({
+			member: id,
+			session,
+			loadView: async () => (await import('./profile/PlayerCard.svelte')).default,
+			onMaintenance: (step) => maintenance.report(step),
+		});
 	// Only from a room, too.
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
@@ -830,6 +842,8 @@
 		{i18n}
 		connection={roomsNow.connection}
 		{member}
+		{games}
+		{cardOf}
 		claimBack={inRoom.members.claimBack}
 		onClose={() => inRoom.members.setOpen(false)}
 	/>

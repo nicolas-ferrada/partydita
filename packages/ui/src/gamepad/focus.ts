@@ -39,19 +39,145 @@ export function focusedControl(document: Document): HTMLElement | undefined {
 /**
  * Moves the focus to the nearest control in the direction, or, when no control has it, to the
  * first one coming in from the screen's edge. With none that way, the focus stays.
+ *
+ * A part of the page that scrolls, as a dialog's card under fixed choices, keeps what it scrolled
+ * out of sight on the screen's coordinates, behind and under what's around it. So:
+ * - a control out of sight in a part that scrolls counts only from within that part;
+ * - from within such a part, a control in it that way comes first, in sight or out of it, so that
+ *   the d-pad goes through the whole part before it leaves it;
+ * - where nothing else lies that way, a control out of sight counts as if at the edge of the part
+ *   that hides it, so that what a part hides can always be reached.
  */
 export function moveFocus(window: Window, direction: Direction): void {
 	const controls = reachableControls(window.document);
 	const current = controls.find((control) => control === window.document.activeElement);
-	const others = controls.filter((control) => control !== current);
-	const rects = others.map((control) => control.getBoundingClientRect());
-	const next =
-		current === undefined
-			? firstInDirection(viewport(window), rects, direction)
-			: nearestInDirection(current.getBoundingClientRect(), rects, direction);
+	const parts = scrollingParts(window);
+	const others = controls
+		.filter((control) => control !== current)
+		.map((control) => placed(control, parts));
+	const counts = (other: Placed) =>
+		other.hiddenIn.every((part) => current !== undefined && part.contains(current));
+	const inSight = others.filter(counts);
+	const pick = (
+		pool: readonly Placed[],
+		rect: (other: Placed) => Rect,
+	): HTMLElement | undefined => {
+		const rects = pool.map(rect);
+		const index =
+			current === undefined
+				? firstInDirection(viewport(window), rects, direction)
+				: nearestInDirection(current.getBoundingClientRect(), rects, direction);
+		return index === undefined ? undefined : pool[index]?.control;
+	};
+	// Within each part that scrolls around the focus first, the innermost first, then anywhere in
+	// sight, and last what's out of sight.
+	const pools = [
+		...(current === undefined ? [] : parts.around(current)).map((part) =>
+			inSight.filter((other) => part.contains(other.control)),
+		),
+		inSight,
+	];
+	let next: HTMLElement | undefined;
+	for (const pool of pools) {
+		next = pick(pool, (other) => other.rect);
+		if (next !== undefined) break;
+	}
+	next ??= pick(
+		others.filter((other) => !counts(other)),
+		(other) => other.hiddenIn.reduce(clampInto, other.rect),
+	);
 	// Asks for the ring that the keyboard's focus shows. Browsers without the option skip it, and
 	// the page's gamepad mark shows the ring there.
-	if (next !== undefined) others[next]?.focus({ focusVisible: true });
+	next?.focus({ focusVisible: true });
+}
+
+/** A control where it is, and the parts that scroll it out of sight, innermost first. */
+interface Placed {
+	readonly control: HTMLElement;
+	readonly rect: Rect;
+	readonly hiddenIn: readonly ScrollingPart[];
+}
+
+/** A part of the page that scrolls what overflows it, and what of it shows. */
+interface ScrollingPart {
+	contains(other: Node): boolean;
+	readonly shown: Rect;
+}
+
+// A part that a control peeks into by less than this shows nothing of it.
+const PEEK_PX = 1;
+
+function placed(control: HTMLElement, parts: ScrollingParts): Placed {
+	const rect = control.getBoundingClientRect();
+	return {
+		control,
+		rect,
+		hiddenIn: parts.around(control).filter(({ shown }) => !overlaps(rect, shown)),
+	};
+}
+
+function overlaps(a: Rect, b: Rect): boolean {
+	return (
+		a.left < b.right - PEEK_PX &&
+		b.left < a.right - PEEK_PX &&
+		a.top < b.bottom - PEEK_PX &&
+		b.top < a.bottom - PEEK_PX
+	);
+}
+
+/** `rect` moved into what `part` shows, flat against its edge where it lies past it. */
+function clampInto(rect: Rect, part: ScrollingPart): Rect {
+	const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
+	const { shown } = part;
+	return {
+		left: clamp(rect.left, shown.left, shown.right),
+		top: clamp(rect.top, shown.top, shown.bottom),
+		right: clamp(rect.right, shown.left, shown.right),
+		bottom: clamp(rect.bottom, shown.top, shown.bottom),
+	};
+}
+
+interface ScrollingParts {
+	/** The parts that scroll around `element`, innermost first. */
+	around(element: Element): readonly ScrollingPart[];
+}
+
+// The overflows that make a part scroll what overflows it, rather than show it or cut it.
+const SCROLLS = /^(auto|scroll|overlay)$/;
+
+/** The page's parts that scroll, each read once for a press. */
+function scrollingParts(window: Window): ScrollingParts {
+	const known = new Map<Element, ScrollingPart | null>();
+	const partOf = (element: Element): ScrollingPart | null => {
+		let part = known.get(element);
+		if (part === undefined) {
+			const style = window.getComputedStyle(element);
+			part =
+				SCROLLS.test(style.overflowX) || SCROLLS.test(style.overflowY)
+					? { contains: (other) => element.contains(other), shown: shownOf(element) }
+					: null;
+			known.set(element, part);
+		}
+		return part;
+	};
+	return {
+		around(element) {
+			const parts: ScrollingPart[] = [];
+			for (let at = element.parentElement; at; at = at.parentElement) {
+				const part = partOf(at);
+				if (part) parts.push(part);
+			}
+			return parts;
+		},
+	};
+}
+
+/** What a part shows: inside its borders, and short of its scrollbars. */
+function shownOf(element: Element): Rect {
+	const box = element.getBoundingClientRect();
+	const left = box.left + element.clientLeft;
+	const top = box.top + element.clientTop;
+	return { left, top, right: left + element.clientWidth, bottom: top + element.clientHeight };
 }
 
 function viewport(window: Window): Rect {
