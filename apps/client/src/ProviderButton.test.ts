@@ -15,7 +15,7 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Entry from './Entry.svelte';
 import LinkedAccounts from './LinkedAccounts.svelte';
-import { BUTTON_MARKS, ROW_MARKS } from './marks/marks';
+import { BUTTON_MARKS } from './marks/marks';
 import GuestNotice from './profile/GuestNotice.svelte';
 import ProviderButton from './ProviderButton.svelte';
 import { PROVIDER_BUTTON_TEXTS, PROVIDER_NAMES, type ProviderAction } from './providers';
@@ -60,11 +60,19 @@ const buttonsIn = (html: string): Drawn[] =>
 		status: textOf(status),
 	}));
 
-/** The marks beside the linked accounts' names, in order. */
-const rowMarksIn = (html: string): (string | undefined)[] =>
-	[...html.matchAll(/<span class="who[^"]*">([\s\S]*?)<\/strong>/g)].map(
-		([, row = '']) => /<img[^>]*src="([^"]*)"/.exec(row)?.[1],
-	);
+/**
+ * The marks beside the linked accounts' names, in order: each one's file, and whether it's drawn as
+ * Google's round icon button.
+ */
+const rowMarksIn = (html: string) =>
+	[...html.matchAll(/<span class="who[^"]*">([\s\S]*?)<\/strong>/g)].map(([, row = '']) => ({
+		src: /<img[^>]*src="([^"]*)"/.exec(row)?.[1],
+		round: /<span class="mark round[^"]*"/.test(row),
+	}));
+
+/** Discord's symbol as it is, and Google's G, its button's own, in its round icon button. */
+const DISCORD_ROW = { src: BUTTON_MARKS.discord, round: false };
+const GOOGLE_ROW = { src: BUTTON_MARKS.google, round: true };
 
 const leavingNever = async () => ({ kind: 'leaving' }) as const;
 
@@ -178,18 +186,18 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 
 	it('shows each linked account with its own mark, and the one to link as its button', () => {
 		const discordOnly = accounts(true, 'discord');
-		expect(rowMarksIn(discordOnly)).toEqual([ROW_MARKS.discord]);
+		expect(rowMarksIn(discordOnly)).toEqual([DISCORD_ROW]);
 		expect(textOf(discordOnly)).toContain(name('discord'));
 		expect(buttonsIn(discordOnly)).toEqual([button('google', 'link')]);
 		const googleOnly = accounts(true, 'google');
-		expect(rowMarksIn(googleOnly)).toEqual([ROW_MARKS.google]);
+		expect(rowMarksIn(googleOnly)).toEqual([GOOGLE_ROW]);
 		expect(buttonsIn(googleOnly)).toEqual([button('discord', 'link')]);
 		const both = accounts(true, 'discord', 'google');
-		expect(rowMarksIn(both)).toEqual([ROW_MARKS.discord, ROW_MARKS.google]);
+		expect(rowMarksIn(both)).toEqual([DISCORD_ROW, GOOGLE_ROW]);
 		expect(buttonsIn(both)).toEqual([]);
 		// Where the page can't leave, they're only listed, each still with its mark.
 		const listed = accounts(false, 'discord', 'google');
-		expect(rowMarksIn(listed)).toEqual([ROW_MARKS.discord, ROW_MARKS.google]);
+		expect(rowMarksIn(listed)).toEqual([DISCORD_ROW, GOOGLE_ROW]);
 		expect(buttonsIn(listed)).toEqual([]);
 	});
 

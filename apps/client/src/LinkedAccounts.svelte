@@ -177,9 +177,11 @@
 				<li>
 					<div class="row">
 						<span class="who">
-							{#if mark}
-								<!-- The provider's own mark: its name beside it says it to a screen reader. -->
-								<img class="mark" src={mark} alt="" />
+							<!-- The provider's own mark: its name beside it says it to a screen reader. -->
+							{#if mark?.round}
+								<span class="mark round"><img src={mark.src} alt="" /></span>
+							{:else if mark}
+								<img class="mark" src={mark.src} alt="" />
 							{/if}
 							<span class="provider">
 								<strong>{providerName(row.provider)}</strong>
@@ -316,12 +318,29 @@
 		gap: 10px;
 	}
 
-	/* Google's round icon at 24 px, and Discord's symbol as wide, at its own 1.32:1. */
+	/* Google's icon button at 24 px, and Discord's symbol as wide, at its own 1.32:1. */
 	.mark {
 		flex: none;
 		width: 24px;
 		height: 24px;
 		object-fit: contain;
+	}
+
+	/* Google's icon-only button as its guidelines' download draws it at 40 px: a white circle in a
+	   1 px #747775 ring inside its edge, and the G, 20 px, centered: at 24 px, the G is 12. */
+	.round {
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid #747775;
+		border-radius: 50%;
+		background: #fff;
+	}
+
+	.round img {
+		width: 12px;
+		height: 12px;
 	}
 
 	.provider {
