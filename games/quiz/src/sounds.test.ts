@@ -15,6 +15,7 @@ import {
 } from './fixtures';
 import { screenOf, type Screen } from './screen';
 import { QUIZ_SOUNDS, quizSounds, soundsBetween, waitsOnYou } from './sounds';
+import { NO_VOTES } from './vote';
 
 type Phase = keyof typeof VIEWS;
 
@@ -244,15 +245,14 @@ describe('in the audience', () => {
 			soundsBetween(
 				member('question'),
 				member('reveal'),
-				choice === null ? null : { index: 3, choice },
+				choice === null ? NO_VOTES : { taken: { index: 3, choice }, pending: [] },
 			);
 		// The seat answered Canberra, the right one.
 		expect(at(1)).toEqual(['correct']);
 		expect(at(0)).toEqual(['wrong']);
 		expect(at(null)).toEqual(['reveal']);
 		// A vote kept on another question is none on this one.
-		expect(soundsBetween(member('question'), member('reveal'), { index: 2, choice: 1 })).toEqual([
-			'reveal',
-		]);
+		const earlier = { taken: { index: 2, choice: 1 }, pending: [] };
+		expect(soundsBetween(member('question'), member('reveal'), earlier)).toEqual(['reveal']);
 	});
 });

@@ -26,7 +26,7 @@ import Game from '../Game.svelte';
 import { placeOfKey } from '../keys';
 import { optionOrder } from '../order';
 import { canAnswer, looksOf, shownAnswer } from '../pick';
-import { voteAnswered, votedOn } from '../vote';
+import { NO_VOTES, voteAnswered, votedOn, voteSent } from '../vote';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
 
@@ -305,7 +305,7 @@ describe('what the player picks', () => {
 			const picked = shownAnswer(tap, { index: 3, own: null, heard: null, failed: false });
 			looksOf(order, { picked, pressable: true });
 			const vote = { index: 3, choice };
-			votedOn(voteAnswered(vote, vote, null, true), 3);
+			votedOn(voteAnswered(voteSent(NO_VOTES, vote), vote, 'refused'), 3);
 		}
 		for (const log of logs) expect(log).not.toHaveBeenCalled();
 	});

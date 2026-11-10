@@ -18,7 +18,7 @@ import {
 import type { AskKind } from './asks';
 import { countdownOf, enterOf } from './header';
 import type { Screen } from './screen';
-import { votedOn, type Vote } from './vote';
+import { NO_VOTES, votedOn, type VotesState } from './vote';
 
 /** Every effect Trivia plays, fetched as it mounts. */
 export const QUIZ_SOUNDS = [
@@ -39,13 +39,13 @@ export function waitsOnYou({ game, you, watching }: Screen, answering: boolean):
 }
 
 /**
- * The effects that `now` brings, coming after `before`, in the audience by the `vote` the screen
- * keeps as theirs. None after nothing.
+ * The effects that `now` brings, coming after `before`, in the audience by the vote the screen
+ * keeps as theirs (`votes`). None after nothing.
  */
 export function soundsBetween(
 	before: Screen | null,
 	now: Screen,
-	vote: Vote | null = null,
+	votes: VotesState = NO_VOTES,
 ): SoundEffect[] {
 	const was = before?.game;
 	const { game, you, watching, inAudience } = now;
@@ -58,7 +58,7 @@ export function soundsBetween(
 			const choice = watching
 				? null
 				: inAudience
-					? votedOn(vote, game.view.index)
+					? votedOn(votes, game.view.index)
 					: (game.view.result.choices[you] ?? null);
 			if (choice === null) return ['reveal'];
 			return [choice === game.view.correct ? 'correct' : 'wrong'];
@@ -73,7 +73,7 @@ export interface QuizSounds extends Sounds {
 	 * Give it each screen the game draws, with the vote kept as theirs in the audience: it plays what
 	 * changed since the one before.
 	 */
-	hear(screen: Screen, vote?: Vote | null): void;
+	hear(screen: Screen, votes?: VotesState): void;
 	/**
 	 * Give it the screen a few times a second, with whether the question still waits on the
 	 * player's pick: each of answering's last seconds ticks once, on the header's timer.
@@ -90,8 +90,8 @@ export function quizSounds(sound: GameSound, clock: ServerClock): QuizSounds {
 	let before: Screen | null = null;
 	return {
 		play: sounds.play,
-		hear(screen, vote = null) {
-			for (const effect of soundsBetween(before, screen, vote)) sounds.play(effect);
+		hear(screen, votes = NO_VOTES) {
+			for (const effect of soundsBetween(before, screen, votes)) sounds.play(effect);
 			before = screen;
 		},
 		tick(screen, answering) {

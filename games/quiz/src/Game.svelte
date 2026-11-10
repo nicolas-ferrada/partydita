@@ -52,7 +52,7 @@
 	import { screenOf } from './screen';
 	import { quizSounds } from './sounds';
 	import type { en } from './texts/en';
-	import { voteAnswered, votedOn, type Vote } from './vote';
+	import { createVotes, votedOn } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -60,18 +60,19 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	// Every action goes through the reports, which hear the room take one.
+	// Every action goes through the reports, which hear the room take one, and the votes, which hear
+	// what the room made of an answer from the audience, "Try again" included.
 	const reports = createReports(given.act);
 	const reported = fromStore(reports);
-	const asks = createAsks<AskKind, Refusal>(reports.act, refusalOf, { quiet: QUIET_CODES });
+	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
+	// no view of it, so the question shows it and the reveal marks it, never the seat's.
+	const votes = createVotes(reports.act);
+	const voted = fromStore(votes);
+	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
-
-	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
-	// no view of it, so the question shows it and the reveal marks it, never the seat's.
-	let vote = $state.raw<Vote | null>(null);
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -80,7 +81,7 @@
 	// still waits on the player's pick, as the question tells.
 	const sounds = quizSounds(given.sound, given.clock);
 	let answering = false;
-	$effect(() => sounds.hear(screen, vote));
+	$effect(() => sounds.hear(screen, voted.current));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen, answering), 250);
 		return () => window.clearInterval(timer);
@@ -109,13 +110,10 @@
 		vote(sent, action) {
 			if (!screen.live) return;
 			sounds.asked('answer');
-			const before = vote;
-			vote = sent;
-			void asks.send('answer', action, screen.step, askOptionsOf('answer')).then((outcome) => {
-				vote = voteAnswered(vote, sent, before, !outcome.ok && outcome.why === 'refused');
-			});
+			votes.cast(action, sent);
+			void asks.send('answer', action, screen.step, askOptionsOf('answer'));
 		},
-		votedOn: (index) => votedOn(vote, index),
+		votedOn: (index) => votedOn(voted.current, index),
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
 

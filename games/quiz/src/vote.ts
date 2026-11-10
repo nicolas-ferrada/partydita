@@ -1,7 +1,13 @@
 // What someone in the audience voted, as their screen keeps it. The room keeps each member's last
-// vote with no view of it, so the screen keeps the last they sent on the question, at once, and puts
-// back the one before where the room refuses it: it's their answer as the question shows it, and
-// theirs at the reveal, never the seat's. Nothing here is logged.
+// vote with no view of it, so the screen keeps the last vote the room took and the changes sent
+// since, still on their way: the newest of those shows at once, and the reveal marks what shows as
+// theirs, never the seat's. A change the room refuses goes, so that what shows falls back to the
+// newest still on its way or to the last taken, never to one it refused; one that got no answer
+// stays on its way, as "Try again" sends the same, until the room answers it. Every action goes
+// through the votes on its way to the room, so that the room's answer to a vote is heard, after
+// "Try again" too. Nothing here is logged.
+import type { ActionOutcome, GameContext } from '@partydita/game-kit';
+import type { Action } from '@partydita/protocol';
 
 /** A vote someone in the audience sent. */
 export interface Vote {
@@ -11,20 +17,111 @@ export interface Vote {
 	readonly choice: number;
 }
 
-/** The option kept as the vote on the question `index`, or null: none yet, or one on another. */
-export function votedOn(vote: Vote | null, index: number): number | null {
-	return vote?.index === index ? vote.choice : null;
+/** The votes as the screen keeps them. A snapshot, replaced whole by the next one. */
+export interface VotesState {
+	/** The last vote the room took. */
+	readonly taken: Vote | null;
+	/** The votes sent since on this question, on their way or unanswered, oldest first. */
+	readonly pending: readonly Vote[];
+}
+
+export const NO_VOTES: VotesState = { taken: null, pending: [] };
+
+/** How the room answered a vote. */
+export type VoteAnswer = 'taken' | 'refused' | 'unanswered';
+
+/**
+ * The option kept as the vote on the question `index`: the newest on its way, else the last the
+ * room took; null for none, or one on another question.
+ */
+export function votedOn(votes: VotesState, index: number): number | null {
+	const shown = votes.pending.at(-1) ?? votes.taken;
+	return shown?.index === index ? shown.choice : null;
+}
+
+/** The votes once `vote` goes out: on its way, after any of its question, an earlier one's gone. */
+export function voteSent(votes: VotesState, vote: Vote): VotesState {
+	return {
+		taken: votes.taken,
+		pending: [...votes.pending.filter(({ index }) => index === vote.index), vote],
+	};
 }
 
 /**
- * The vote kept once the room answered `sent`: where it refused it, the one kept `before` it, unless
- * another went since; otherwise the one kept, even unanswered, since "Try again" sends the same.
+ * The votes once the room answered `vote`: taken, it's the last taken, and none sent before it is on
+ * its way any more, since the room answered past them; refused, it's no longer on its way; with no
+ * answer, it stays, as the room may have it. A vote on an earlier question never stands for a
+ * later one's.
  */
-export function voteAnswered(
-	kept: Vote | null,
-	sent: Vote,
-	before: Vote | null,
-	refused: boolean,
-): Vote | null {
-	return refused && kept === sent ? before : kept;
+export function voteAnswered(votes: VotesState, vote: Vote, answer: VoteAnswer): VotesState {
+	if (answer === 'unanswered') return votes;
+	const at = votes.pending.indexOf(vote);
+	if (answer === 'refused') {
+		return at < 0 ? votes : { ...votes, pending: votes.pending.filter((one) => one !== vote) };
+	}
+	const later = votes.taken !== null && votes.taken.index > vote.index;
+	return {
+		taken: later ? votes.taken : vote,
+		pending: at < 0 ? votes.pending : votes.pending.slice(at + 1),
+	};
+}
+
+export interface Votes {
+	/** A store's subscribe: calls `run` with the votes now and on every change. */
+	subscribe(run: (votes: VotesState) => void): () => void;
+	readonly state: VotesState;
+	/**
+	 * The room's `act`, which the screen's asks send every action through, so that the room's answer
+	 * to a vote is heard, after "Try again" too. Any other action goes by as it is.
+	 */
+	readonly act: GameContext['act'];
+	/** Marks `action` as the vote `vote`, before it's sent. */
+	cast(action: Action<string>, vote: Vote): void;
+}
+
+/** The votes of a game's screen, over the room's `act`. */
+export function createVotes(act: GameContext['act']): Votes {
+	let state = NO_VOTES;
+	const runs = new Set<(votes: VotesState) => void>();
+	const cast = new WeakMap<Action<string>, Vote>();
+
+	const set = (next: VotesState): void => {
+		if (next === state) return;
+		state = next;
+		for (const run of [...runs]) run(state);
+	};
+
+	/** What the room answered `vote`, heard, and how to try once more where it didn't answer. */
+	const heard = async (vote: Vote, answer: Promise<ActionOutcome>): Promise<ActionOutcome> => {
+		const outcome = await answer;
+		if (outcome.ok || outcome.why === 'refused') {
+			set(voteAnswered(state, vote, outcome.ok ? 'taken' : 'refused'));
+			return outcome;
+		}
+		return { ...outcome, retry: () => heard(vote, outcome.retry()) };
+	};
+
+	return {
+		subscribe(run) {
+			// Its own entry, so that subscribing the same function twice ends only one of them.
+			const entry = (now: VotesState): void => run(now);
+			runs.add(entry);
+			entry(state);
+			return () => {
+				runs.delete(entry);
+			};
+		},
+		get state() {
+			return state;
+		},
+		act(action, options) {
+			const vote = cast.get(action);
+			if (vote === undefined) return act(action, options);
+			set(voteSent(state, vote));
+			return heard(vote, act(action, options));
+		},
+		cast(action, vote) {
+			cast.set(action, vote);
+		},
+	};
 }
