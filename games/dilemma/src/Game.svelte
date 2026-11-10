@@ -4,7 +4,9 @@
 	// points, the timer and the rules, the phase the room is in, drawn from its public view, coming in
 	// as the phase or the dilemma changes. The host ends the game from the header, asked first. While
 	// the room opens again, a banner says so and nothing goes out. A game that started while the player
-	// was in the room shows its line over its first phase.
+	// was in the room shows its line over its first phase. Someone in the audience picks as the
+	// audience's seat, each pick a vote they may change, which the screen keeps as theirs, since no
+	// view says it.
 	// It lays out by its own place, which it measures: while a dilemma is picked and revealed, its two
 	// options fill the height, side by side where the place is wide enough, wider then than the
 	// column, up to the production client's widest; a low place asks less of the question, and a tight
@@ -49,6 +51,7 @@
 	import { screenOf } from './screen';
 	import { dilemmaSounds } from './sounds';
 	import type { en } from './texts/en';
+	import { voteAnswered, votedOn, type Vote } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -61,6 +64,10 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
+	// no view of it, so the halves show it and the reveal marks it, never the seat's.
+	let vote = $state.raw<Vote | null>(null);
 	// As a round of a match, whose banner over it says which round and holds the match's points, the
 	// header shows neither the dilemma's number nor the points.
 	const asRound = $derived(room.current.asRound ?? false);
@@ -73,7 +80,7 @@
 	// the player, as the pick tells the side it shows as theirs.
 	const sounds = dilemmaSounds(given.sound, given.clock);
 	let shown: DilemmaSide | null = null;
-	$effect(() => sounds.hear(screen));
+	$effect(() => sounds.hear(screen, vote));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen, shown), 250);
 		return () => window.clearInterval(timer);
@@ -93,6 +100,16 @@
 			sounds.asked(kind);
 			void asks.send(kind, action, screen.step);
 		},
+		vote(sent, action) {
+			if (!screen.live) return;
+			sounds.asked('pick');
+			const before = vote;
+			vote = sent;
+			void asks.send('pick', action, screen.step).then((outcome) => {
+				vote = voteAnswered(vote, sent, before, !outcome.ok && outcome.why === 'refused');
+			});
+		},
+		votedOn: (index) => votedOn(vote, index),
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
 
@@ -264,7 +281,13 @@
 				onshown={(side) => (shown = side)}
 			/>
 		{:else if game.phase === 'reveal'}
-			<Reveal view={game.view} {play} watching={screen.watching} {layout} />
+			<Reveal
+				view={game.view}
+				{play}
+				watching={screen.watching}
+				member={screen.inAudience ? { voted: play.votedOn(game.view.index) } : undefined}
+				{layout}
+			/>
 		{:else if game.phase === 'game_over'}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}

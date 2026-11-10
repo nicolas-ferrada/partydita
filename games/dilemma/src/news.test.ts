@@ -1,7 +1,7 @@
 import { AUDIENCE_SEAT, readDilemmaGame, type DilemmaResult } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, snapshotOf, VIEWS, ZOE } from './fixtures';
-import { entered, fareOf } from './news';
+import { entered, fareOf, fareOfVote } from './news';
 import { screenOf } from './screen';
 
 type Phase = keyof typeof VIEWS;
@@ -98,5 +98,28 @@ describe('fareOf', () => {
 			majority: 1,
 		};
 		expect(fareOf(resultOf(only), BETO)).toBe('bigger');
+	});
+});
+
+describe('fareOfVote', () => {
+	it('tells the vote of someone in the audience on the side the view says more picked', () => {
+		expect(fareOfVote(resultOf({}), 0)).toBe('bigger');
+		expect(fareOfVote(resultOf({ majority: 1 }), 1)).toBe('bigger');
+	});
+
+	it('tells it alone where nobody at the table picked its side, against two or more', () => {
+		// Ana and Caro picked pizza, and nobody tacos.
+		const pizza = { picks: { [ANA]: 0, [CARO]: 0 }, counts: [2, 0], shares: [100, 0] };
+		expect(fareOfVote(resultOf(pizza), 1)).toBe('alone');
+		// Against one only, or with Beto on its side, it's neither.
+		expect(fareOfVote(resultOf({ ...pizza, counts: [1, 0] }), 1)).toBe('neither');
+		expect(fareOfVote(resultOf({}), 1)).toBe('neither');
+	});
+
+	it('tells neither with no vote, or on a tie', () => {
+		expect(fareOfVote(resultOf({}), null)).toBe('neither');
+		expect(fareOfVote(resultOf({ majority: null, counts: [1, 1], shares: [50, 50] }), 0)).toBe(
+			'neither',
+		);
 	});
 });

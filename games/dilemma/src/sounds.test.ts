@@ -1,6 +1,17 @@
 import { SOUND_FILES, type GameSound, type SoundEffect } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, CLOSES_AT, DANI, snapshotOf, VIEWS, ZOE } from './fixtures';
+import {
+	ANA,
+	AUDIENCE_VIEWS,
+	audienceSnapshotOf,
+	BETO,
+	CARO,
+	CLOSES_AT,
+	DANI,
+	snapshotOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
 import { screenOf, type Screen } from './screen';
 import { DILEMMA_SOUNDS, dilemmaSounds, soundsBetween, waitsOnYou } from './sounds';
 
@@ -257,5 +268,38 @@ describe('dilemmaSounds', () => {
 		sounds.asked('finish');
 		sounds.asked('pick');
 		expect(names()).toEqual(['tap', 'tap']);
+	});
+});
+
+describe('in the audience', () => {
+	const member = (phase: Phase, view: object = AUDIENCE_VIEWS[phase]): Screen =>
+		screenOf(audienceSnapshotOf(phase, { view }));
+
+	it('plays at the reveal as the member voted, never as the seat picked', () => {
+		const at = (choice: 0 | 1 | null, view?: object) =>
+			soundsBetween(
+				member('choose'),
+				view ? member('reveal', view) : member('reveal'),
+				choice === null ? null : { index: 3, choice },
+			);
+		// The seat picked pizza, the bigger side, three to one.
+		expect(at(0)).toEqual(['correct']);
+		expect(at(1)).toEqual(['reveal']);
+		expect(at(null)).toEqual(['reveal']);
+		// Tacos, which nobody at the table picked, against three.
+		const alone = {
+			...AUDIENCE_VIEWS.reveal,
+			result: {
+				...AUDIENCE_VIEWS.reveal.result,
+				picks: { ...AUDIENCE_VIEWS.reveal.result.picks, [BETO]: 0 },
+				counts: [4, 0],
+				shares: [100, 0],
+			},
+		};
+		expect(at(1, alone)).toEqual(['wrong']);
+		// A vote kept on another dilemma is none on this one.
+		expect(soundsBetween(member('choose'), member('reveal'), { index: 2, choice: 0 })).toEqual([
+			'reveal',
+		]);
 	});
 });
