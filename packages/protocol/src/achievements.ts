@@ -32,12 +32,12 @@ export const ACHIEVEMENTS = [
 
 export type AchievementId = (typeof ACHIEVEMENTS)[number]['id'];
 
-const IDS: readonly string[] = ACHIEVEMENTS.map(({ id }) => id);
-
 /**
  * An achievement's id as a profile gives it, or null for one this app doesn't know, a newer one,
  * to draw generically: never a failure.
  */
 export function readAchievementId(id: string): AchievementId | null {
-	return IDS.includes(id) ? (id as AchievementId) : null;
+	// Looked up here rather than in a list built beside it, which a build keeps even where no
+	// screen reads achievements.
+	return ACHIEVEMENTS.some((achievement) => achievement.id === id) ? (id as AchievementId) : null;
 }
