@@ -26,7 +26,8 @@
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
 	// graphics menu does, and a member's menu, from their row, with their card, and the host's list
-	// of the room's audience, from its count, which cover everything the same way.
+	// of the room's audience, from its count, its code coming once the player hosts a room, which
+	// cover everything the same way.
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
 	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -59,7 +60,8 @@
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
 	import AccountScreen from './AccountScreen.svelte';
-	import AudienceList from './AudienceList.svelte';
+	// Only its type: the list's code comes in a chunk of its own, never in the entry.
+	import type AudienceListType from './AudienceList.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import type { Centered } from './centered';
@@ -391,9 +393,38 @@
 	// Only from a room, as well.
 	const audienceOpen = $derived(audienceState.current && roomsNow.kind === 'room');
 	// How many are in the room's audience, which the game's screen shows.
-	const audienceCount = $derived(
-		stayState && 'room' in stayState.current ? stayState.current.room.view.audience.count : 0,
-	);
+	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
+	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
+	// once the player hosts a room, so that it's there as they open it, and again as it opens or on
+	// "Try again" after it failed to come. Meanwhile, a frame says it's loading, or that it couldn't
+	// connect.
+	const hosting = $derived(stayRoom !== undefined && stayRoom.view.hostId === stayRoom.you);
+	let AudienceList = $state.raw<typeof AudienceListType>();
+	let audienceCodeFailed = $state(false);
+	let fetchingAudience = false;
+	const fetchAudienceList = (): void => {
+		if (fetchingAudience || AudienceList !== undefined) return;
+		fetchingAudience = true;
+		audienceCodeFailed = false;
+		import('./AudienceList.svelte').then(
+			(module) => {
+				fetchingAudience = false;
+				AudienceList = module.default;
+			},
+			() => {
+				fetchingAudience = false;
+				audienceCodeFailed = true;
+			},
+		);
+	};
+	// Not again by itself after it failed, but as the list opens.
+	$effect(() => {
+		const opening = audienceOpen;
+		const host = hosting;
+		untrack(() => {
+			if (opening || (host && !audienceCodeFailed)) fetchAudienceList();
+		});
+	});
 	// Whether the graphics menu, the sound menu, "Your profile", the account screen, the dialog that
 	// asks to confirm leaving the room, a member's menu, the host's audience list or the maintenance
 	// screen covers the screen: what's under it is inert, and the player stands still.
@@ -953,16 +984,36 @@
 	</div>
 {/if}
 
-<!-- Kept behind the maintenance screen, inert, as a member's menu is. -->
+<!-- Kept behind the maintenance screen, inert, as a member's menu is. Until its code is there, a
+     frame says it's on its way, or that it couldn't come. -->
 {#if audienceOpen && roomsNow.kind === 'room'}
 	<div {@attach inertWhile(down)}>
-		<AudienceList
-			{i18n}
-			connection={roomsNow.connection}
-			claimBack={inRoom.audience.claimBack}
-			covered={down}
-			onClose={() => inRoom.audience.setOpen(false)}
-		/>
+		{#if AudienceList}
+			<AudienceList
+				{i18n}
+				connection={roomsNow.connection}
+				claimBack={inRoom.audience.claimBack}
+				covered={down}
+				onClose={() => inRoom.audience.setOpen(false)}
+			/>
+		{:else}
+			<ScreenPanel
+				title={i18n.t('roomAudience.count', { count: audienceCount })}
+				close={i18n.t('member.close')}
+				busy={!audienceCodeFailed}
+				onClose={() => inRoom.audience.setOpen(false)}
+			>
+				{#if audienceCodeFailed}
+					<FailureNote
+						{i18n}
+						note={{ kind: 'note', text: 'failure.offline', retry: true }}
+						onRetry={fetchAudienceList}
+					/>
+				{:else}
+					<p class="waiting" role="status">{i18n.t('roomAudience.loading')}</p>
+				{/if}
+			</ScreenPanel>
+		{/if}
 	</div>
 {/if}
 

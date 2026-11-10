@@ -301,6 +301,7 @@ export const es: Messages = {
 	'member.levelLabel': 'Nivel {level}',
 
 	'roomAudience.count': 'Público ({count})',
+	'roomAudience.loading': 'Cargando el público…',
 	'roomAudience.first': 'Los que llegan van al público',
 	'roomAudience.firstHint': 'Todos los que entran esperan en el público, y tú eliges quién juega.',
 	'roomAudience.hands': 'Pidieron jugar',

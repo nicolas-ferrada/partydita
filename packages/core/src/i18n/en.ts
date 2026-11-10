@@ -380,10 +380,11 @@ export const en = {
 	'member.levelLabel': 'Level {level}',
 
 	// The room's audience in its panel and at a table: how many are in it; and the host's list,
-	// opened from the panel's count: the door option and what it means, who asked to play, the
-	// audience's top, inviting one of them while a seat is free, the invitation made, and why the
-	// room refused.
+	// opened from the panel's count, while its code comes: the door option and what it means, who
+	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
+	// made, and why the room refused.
 	'roomAudience.count': 'Audience ({count})',
+	'roomAudience.loading': 'Loading the audience…',
 	'roomAudience.first': 'Newcomers join the audience',
 	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',
 	'roomAudience.hands': 'Asked to play',
