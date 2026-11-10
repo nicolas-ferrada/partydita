@@ -709,6 +709,7 @@ export {
 } from './signIn';
 export {
 	CLOSE_CODES,
+	NORMAL_CLOSE,
 	reconnectsAfterClose,
 	reconnectsAfterError,
 	SOCKET_ERROR_CODES,

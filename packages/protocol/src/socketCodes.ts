@@ -75,10 +75,12 @@ export const SOCKET_ERROR_CODES = {
 
 export type SocketErrorCode = keyof typeof SOCKET_ERROR_CODES;
 
+/** A normal close: an audience member's `room.leave`, or the client's own. */
+export const NORMAL_CLOSE = 1000;
+
 /** The codes the server closes the room socket with, each with the reasons it gives. */
 export const CLOSE_CODES = {
-	/** A normal close: an audience member's `room.leave`, or the client's own. */
-	1000: { reasons: ['left'], reconnect: false },
+	[NORMAL_CLOSE]: { reasons: ['left'], reconnect: false },
 	/** The connection dropped. */
 	1006: { reasons: [], reconnect: true },
 	/**

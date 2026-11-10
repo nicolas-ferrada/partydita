@@ -105,14 +105,19 @@ describe('applyMessage', () => {
 	it('replaces the private view, who is online, and the player’s points in the audience', () => {
 		expect(applyMessage(ROOM, { t: 'private', seq: 6, data: null }).room.private).toBeNull();
 		expect(applyMessage(ROOM, { t: 'presence', online: [SOL] }).room.online).toEqual([SOL]);
-		expect(applyMessage(ROOM, { t: 'audience_me', points: 12 }).room.audience).toEqual({
-			points: 12,
-		});
 		const watching = snapshotOf({ ...WELCOME, audience: { points: 40 } });
 		expect(applyMessage(watching, { t: 'audience_me', points: 55 }).room).toEqual({
 			...watching,
 			audience: { points: 55 },
 		});
+	});
+
+	it('ignores an audience_me to a member, who has no points in the audience', () => {
+		expect(applyMessage(ROOM, { t: 'audience_me', points: 12 })).toEqual({
+			room: ROOM,
+			gap: false,
+		});
+		expect(applyMessage(ROOM, { t: 'audience_me', points: 12 }).room).toBe(ROOM);
 	});
 
 	it('updates the audience with a crowd after a state: its top, last vote, invitation and door option stay', () => {
