@@ -551,6 +551,9 @@
 		margin: 6px -8px 0 -14px;
 		padding: 2px 8px 4px 14px;
 		overflow-x: auto;
+		/* A member the focus goes to comes whole into view: the browser leaves one that only peeks
+		   into the padding where it is, as a third member on a phone 320px wide. */
+		scroll-padding-inline: 14px 8px;
 		list-style: none;
 		scrollbar-width: thin;
 		/* A vertical swipe on it scrolls the panel, where the panel doesn't fit. */
