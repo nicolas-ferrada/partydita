@@ -1,5 +1,5 @@
 // What each game keeps on the player's device, such as the tips they've seen, and what game-kit's own
-// pieces keep there, the same for every game, such as the secret card's corner: the platform's
+// pieces keep there, the same for every game, such as where the secret card sits: the platform's
 // storage, each game's keys under the game's own name and game-kit's under its own, so that no game
 // reads another's. Whatever the device can't keep lasts as long as the page, so that a tip still
 // shows only once a visit.

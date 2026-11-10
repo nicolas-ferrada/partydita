@@ -1273,9 +1273,9 @@ describe('createGameHost: the game’s start and its memory', () => {
 		enter().in(roomWith());
 		await loaded();
 		const { kitMemory: memory } = mountedOf({ game }).context;
-		memory?.set('secretCard.corner', 'top-left');
-		expect(kept.get('kit.secretCard.corner')).toBe('top-left');
-		expect(memory?.get('secretCard.corner')).toBe('top-left');
+		memory?.set('secretCard.spot', '0,0');
+		expect(kept.get('kit.secretCard.spot')).toBe('0,0');
+		expect(memory?.get('secretCard.spot')).toBe('0,0');
 	});
 
 	it('tells the game the player’s streamer mode, as it’s on and at once as they switch it', async () => {
@@ -1435,11 +1435,11 @@ describe('createGameHost: rounds of other games', () => {
 	it('gives a round the same memory of game-kit’s pieces as the match', async () => {
 		const { context, quiz, kept, play } = await aMatch();
 		await play('quiz');
-		context.kitMemory?.set('secretCard.corner', 'bottom-left');
-		expect(roundOf(quiz).context.kitMemory?.get('secretCard.corner')).toBe('bottom-left');
-		roundOf(quiz).context.kitMemory?.set('secretCard.corner', 'top-right');
-		expect(kept.get('kit.secretCard.corner')).toBe('top-right');
-		expect(context.kitMemory?.get('secretCard.corner')).toBe('top-right');
+		context.kitMemory?.set('secretCard.spot', '0.1,0.9');
+		expect(roundOf(quiz).context.kitMemory?.get('secretCard.spot')).toBe('0.1,0.9');
+		roundOf(quiz).context.kitMemory?.set('secretCard.spot', '0.9,0.1');
+		expect(kept.get('kit.secretCard.spot')).toBe('0.9,0.1');
+		expect(context.kitMemory?.get('secretCard.spot')).toBe('0.9,0.1');
 	});
 
 	it('gives Back to a round’s layers before the match’s, tells the match while they cover it, and lets them go with the round', async () => {

@@ -10,7 +10,7 @@
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
 	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
 	// the room's news comes. In streamer mode, the player's number shows only in the secret card, face
-	// down in a corner, which turns down at each new round.
+	// down where they put it, which turns down at each new round.
 	import {
 		ActionNote,
 		EndGameButton,

@@ -13,8 +13,8 @@
 	// hand turns face up at its moment on the server's clock, and until then the points stand where
 	// they were before it. The strip over it reacts as every hand turns and at the game's end, and its
 	// sounds play as the room's news comes and as every hand turns. In streamer mode, the player's own
-	// hand shows only in the secret card, face down in a corner, until every hand turned, and the card
-	// turns down as the hands turn.
+	// hand shows only in the secret card, face down where they put it, until every hand turned, and
+	// the card turns down as the hands turn.
 	import {
 		ActionNote,
 		EndGameButton,
