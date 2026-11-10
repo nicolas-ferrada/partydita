@@ -61,8 +61,8 @@ describe('the corners', () => {
 });
 
 describe('cardSize', () => {
-	it('is 200 by 110 on a computer’s 1440×900', () => {
-		expect(cardSize({ width: 1440, height: 900 })).toEqual({ width: 200, height: 110 });
+	it('is 240 by 132 on a computer’s 1440×900, with "Move" beside the card', () => {
+		expect(cardSize({ width: 1440, height: 900 })).toEqual({ width: 240, height: 132 });
 	});
 
 	it('is smaller on a phone, held upright or sideways, and on a small one', () => {
@@ -73,22 +73,22 @@ describe('cardSize', () => {
 		]) {
 			const size = cardSize(viewport);
 			const at = `${viewport.width}×${viewport.height}`;
-			expect(size, at).toEqual({ width: 152, height: 84 });
+			expect(size, at).toEqual({ width: 180, height: 99 });
 		}
 	});
 
 	it('is in whole pixels, a share of the screen between the two', () => {
-		expect(cardSize({ width: 1200, height: 800 })).toEqual({ width: 168, height: 92 });
+		expect(cardSize({ width: 1200, height: 800 })).toEqual({ width: 200, height: 110 });
 		const odd = cardSize({ width: 1111, height: 777 });
 		expect(Number.isInteger(odd.width) && Number.isInteger(odd.height)).toBe(true);
 	});
 
 	it('keeps a short screen’s room, by its height', () => {
-		expect(cardSize({ width: 1440, height: 400 }).width).toBeLessThan(200);
+		expect(cardSize({ width: 1440, height: 400 }).width).toBeLessThan(240);
 	});
 
-	it('never grows past 200 by 110, however big the screen', () => {
-		expect(cardSize({ width: 3840, height: 2160 })).toEqual({ width: 200, height: 110 });
+	it('never grows past 240 by 132, however big the screen', () => {
+		expect(cardSize({ width: 3840, height: 2160 })).toEqual({ width: 240, height: 132 });
 	});
 });
 
