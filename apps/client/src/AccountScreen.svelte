@@ -1,24 +1,24 @@
 <script lang="ts">
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
 	// the server says when it opens, with their avatar, nickname and level, then their nickname, their
-	// 3D character, their avatar and the accounts they sign in with, each changed in place, and last
-	// the ways out: logging out, here or everywhere, and deleting the account. A change shows in the
-	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
-	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close
-	// it, but while unlinking an account or a way out asks to confirm, Escape and B cancel that
-	// instead, and while a way out asks, the rest of the screen waits.
+	// 3D character, their avatar and the accounts they sign in with, each changed in place, a new OBS
+	// link, and last the ways out: logging out, here or everywhere, and deleting the account. A change
+	// shows in the bar at once, through the session it stores. While it loads it says so, and a
+	// failure says why, with "Try again", or shows as the maintenance screen. Close, a tap outside,
+	// Escape and B close it, but while unlinking an account, a new OBS link or a way out asks to
+	// confirm, Escape and B cancel that instead, and while the last two ask, the rest of the screen
+	// waits.
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import { Avatar, Button, FailureNote, inertWhile, type I18n } from '@partydita/ui';
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type ComponentProps } from 'svelte';
 	import { loadMe, type Loaded } from './account';
+	import AccountConfirm from './AccountConfirm.svelte';
 	import { avatarOptions } from './avatarChoices';
 	import AvatarPicker from './AvatarPicker.svelte';
 	import CharacterPicker from './CharacterPicker.svelte';
 	import LeaveAccount from './LeaveAccount.svelte';
-	import type { Ending } from './leaveAccount';
-	import LeaveConfirm from './LeaveConfirm.svelte';
 	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
 	import NicknameForm from './NicknameForm.svelte';
@@ -66,8 +66,10 @@
 	let me = $state.raw<Me>();
 	let loading = $state(false);
 	let failure = $state.raw<Extract<Loaded, { kind: 'note' }>>();
-	// The way out that asks to confirm, while it does.
-	let asking = $state<Ending>();
+	// What asks to confirm, a new OBS link or a way out, while it does.
+	let asking = $state<ComponentProps<typeof AccountConfirm>['ask']>();
+	// Whether a new OBS link was made since the screen opened, or since it was last asked for.
+	let obsLinkMade = $state(false);
 	const options = $derived(me ? avatarOptions(me) : []);
 
 	/** Loads the account, keeping what shows meanwhile: the maintenance screen's "Try again" repeats it. */
@@ -180,6 +182,20 @@
 			onAccountsChanged={() => void load()}
 			{onMaintenance}
 		/>
+		<div class="obs">
+			<Button
+				quiet
+				onclick={() => {
+					obsLinkMade = false;
+					asking = 'obsLink';
+				}}
+			>
+				{i18n.t('account.obsLink')}
+			</Button>
+			{#if obsLinkMade}
+				<p role="status">{i18n.t('account.obsLinkMade')}</p>
+			{/if}
+		</div>
 		<LeaveAccount
 			{i18n}
 			{session}
@@ -193,12 +209,16 @@
 </div>
 
 {#if asking}
-	<LeaveConfirm
+	<AccountConfirm
 		{i18n}
 		{session}
-		ending={asking}
+		ask={asking}
 		{claimBack}
 		onCancel={() => (asking = undefined)}
+		onMade={() => {
+			asking = undefined;
+			obsLinkMade = true;
+		}}
 		{onMaintenance}
 	/>
 {/if}
@@ -294,5 +314,13 @@
 
 	.level {
 		opacity: 0.8;
+	}
+
+	/* The button as wide as its text, and what it came to under it. */
+	.obs {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
 	}
 </style>

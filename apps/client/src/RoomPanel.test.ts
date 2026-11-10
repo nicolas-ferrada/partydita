@@ -84,7 +84,7 @@ const holding = <Value>(value: Value) => ({
 });
 
 /** The panel as HTML, with the stay where `state` says, and no comments. */
-function panelIn(locale: Locale, state: RoomConnectionState): string {
+function panelIn(locale: Locale, state: RoomConnectionState, unfolded = true): string {
 	const connection = { ...holding(state), state } as unknown as RoomConnection;
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(RoomPanel, {
@@ -93,12 +93,13 @@ function panelIn(locale: Locale, state: RoomConnectionState): string {
 			room: { roomId: 'room-8c1f2e', code: 'QX7P' },
 			connection,
 			games: GAMES,
-			unfolded: { ...holding(true), setOpen() {} },
+			unfolded: { ...holding(unfolded), setOpen() {} },
 			invite: undefined,
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
 			onMember() {},
 			onProfile() {},
+			onAudience() {},
 			onLeave() {},
 			onLeaveNow() {},
 		},
@@ -234,5 +235,72 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 		expect(html).toContain(`>${t('door.timedOut')}</p>`);
 		expect(html).toMatch(button(t('failure.retry')));
 		expect(html).not.toContain(t('door.body'));
+	});
+});
+
+describe('the room’s panel with an audience', () => {
+	/** Luna's room, as `you` sees it, with `count` in its audience. */
+	function withAudience(count: number, you = LUNA): RoomSnapshot {
+		const luna = room();
+		return {
+			...luna,
+			you,
+			view: { ...luna.view, audience: { ...luna.view.audience, count } },
+		};
+	}
+
+	/** The audience's part of the panel: its count, as a button or as words alone. */
+	const crowdOf = (html: string) =>
+		/<div id="[^"]+-audience" class="crowd[^"]*"( hidden="")?>(.*?)<\/div>/s.exec(html);
+
+	it.each(LOCALES)('shows everyone how many are in it while anyone is, in %s', (locale) => {
+		const t = translator(locale);
+		const html = panelIn(locale, { phase: 'in', room: withAudience(3, SOL) });
+		const crowd = crowdOf(html);
+		expect(crowd?.[1]).toBeUndefined();
+		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 3 })}</span>`);
+		expect(crowd?.[2]).not.toContain('<button');
+	});
+
+	it('shows nothing of it to a member while nobody is in it', () => {
+		const html = panelIn('en', { phase: 'in', room: withAudience(0, SOL) });
+		const crowd = crowdOf(html);
+		expect(crowd?.[1]).toBe(' hidden=""');
+		expect(crowd?.[2]).toBe('');
+	});
+
+	it.each([0, 4])(
+		'always shows the host the count, %i, as the button that opens its list',
+		(count) => {
+			const t = translator('en');
+			const html = panelIn('en', { phase: 'in', room: withAudience(count) });
+			const crowd = crowdOf(html);
+			expect(crowd?.[1]).toBeUndefined();
+			const button = crowd?.[2]?.trim() ?? '';
+			expect(button).toMatch(/^<button type="button" class="member[^"]*" aria-haspopup="dialog">/);
+			expect(button).toContain(`>${t('roomAudience.count', { count })}</span></button>`);
+		},
+	);
+
+	it('folds it away with who’s in the room', () => {
+		const html = panelIn('en', { phase: 'in', room: withAudience(3) }, false);
+		expect(crowdOf(html)?.[1]).toBe(' hidden=""');
+	});
+
+	it('shows it in the audience, where there are no members to fold', () => {
+		const t = translator('en');
+		const inAudience: RoomSnapshot = { ...withAudience(5, 'a-mar'), audience: { points: 0 } };
+		const html = panelIn('en', { phase: 'in', room: inAudience }, false);
+		const crowd = crowdOf(html);
+		expect(crowd?.[1]).toBeUndefined();
+		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 5 })}</span>`);
+		expect(crowd?.[2]).not.toContain('<button');
+	});
+
+	it('names the count in what the fold shows and hides', () => {
+		const html = panelIn('en', { phase: 'in', room: withAudience(3) });
+		const controls = /aria-controls="([^"]+)"/.exec(html)?.[1]?.split(' ') ?? [];
+		const audienceId = /<div id="([^"]+-audience)"/.exec(html)?.[1];
+		expect(controls).toContain(audienceId);
 	});
 });
