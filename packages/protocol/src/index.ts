@@ -25,6 +25,32 @@ export {
 } from './account';
 export { ACHIEVEMENTS, readAchievementId, type AchievementId } from './achievements';
 export {
+	AUDIENCE_INVITE_MS,
+	audienceInviteEndsAt,
+	type AudienceInvite,
+	type AudienceLeader,
+	type AudienceVote,
+	type RaisedHand,
+	type RoomAudience,
+} from './audience';
+export {
+	ACCEPT_INVITE_ERROR_CODES,
+	acceptInvite,
+	AUDIENCE_FIRST_ERROR_CODES,
+	declineInvite,
+	INVITE_ERROR_CODES,
+	inviteToPlay,
+	moveToAudience,
+	raiseHand,
+	setAudienceFirst,
+	TAKE_SEAT_ERROR_CODES,
+	takeSeat,
+	type AcceptInviteErrorCode,
+	type AudienceFirstErrorCode,
+	type InviteErrorCode,
+	type TakeSeatErrorCode,
+} from './audienceActions';
+export {
 	AVATAR_KEY,
 	AVATAR_PHOTO_ERROR_CODES,
 	AVATAR_PRESETS,
@@ -541,7 +567,6 @@ export {
 	type GameState,
 	type LastResult,
 	type PlayerRole,
-	type RoomAudience,
 	type RoomBots,
 	type RoomPlayer,
 	type RoomSession,
@@ -608,6 +633,7 @@ export {
 	type ShuffleFinishErrorCode,
 	type ShuffleSkipErrorCode,
 } from './shuffleActions';
+export { shuffleRoundVoteKey } from './shuffleAudience';
 export {
 	readShuffleEvent,
 	type KnownShuffleEvent,
