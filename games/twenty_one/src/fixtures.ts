@@ -1,6 +1,7 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
-// watches. It's the third of ten hands: Beto plays against Ana, and Caro against Dani.
+// watches. It's the third of ten hands: Beto plays against Ana, and Caro against Dani, and where the
+// audience's seat is dealt in, it plays at Caro and Dani's table.
 import {
 	FORGETFUL,
 	type GameContext,
@@ -9,7 +10,7 @@ import {
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { TwentyOnePhase } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type TwentyOnePhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -92,6 +93,41 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in TwentyOnePhase]: object };
 
+/**
+ * The third hand with the audience's seat dealt in, at Caro and Dani's table, as it's played and
+ * as it settles: it hit once, and stood on 16, which Caro's 17 beat.
+ */
+export const AUDIENCE_VIEWS = {
+	play: {
+		...play,
+		players: [...play.players, AUDIENCE_SEAT],
+		scores: { ...play.scores, [AUDIENCE_SEAT]: 1 },
+		wins: { ...play.wins, [AUDIENCE_SEAT]: 1 },
+		hands: { ...play.hands, [AUDIENCE_SEAT]: { cards: ['QS'], hidden: 2, done: false } },
+		tables: [
+			[ANA, BETO],
+			[CARO, DANI, AUDIENCE_SEAT],
+		],
+	},
+	result: {
+		...result,
+		players: [...result.players, AUDIENCE_SEAT],
+		scores: { ...result.scores, [AUDIENCE_SEAT]: 1 },
+		wins: { ...result.wins, [AUDIENCE_SEAT]: 1 },
+		hands: { ...result.hands, [AUDIENCE_SEAT]: { cards: ['QS', '4H', '2C'], done: true } },
+		tables: [
+			[ANA, BETO],
+			[CARO, DANI, AUDIENCE_SEAT],
+		],
+		result: {
+			outcomes: { ...result.result.outcomes, [AUDIENCE_SEAT]: { outcome: 'lose', points: 0 } },
+		},
+	},
+} as const;
+
+/** The audience's seat's own cards in the third hand, which only the audience gets: 16 so far. */
+export const AUDIENCE_OWN = { hand: 3, cards: ['QS', '4H', '2C'], done: false } as const;
+
 /** Beto's own cards in the third hand, which only his screen gets: a nine, a seven and a four. */
 export const OWN = { hand: 3, cards: ['9S', '7D', '4H'], done: false } as const;
 
@@ -148,6 +184,25 @@ export function snapshotOf(
 		watching,
 		live,
 		started: false,
+	};
+}
+
+/**
+ * Someone in the audience's screen in `phase`, with the audience's seat dealt in: the seat is
+ * theirs, and its own view of the hand their private view, unless told otherwise.
+ */
+export function audienceOf(
+	phase: 'play' | 'result',
+	extra: Parameters<typeof snapshotOf>[1] = {},
+): GameSnapshot {
+	return {
+		...snapshotOf(phase, {
+			view: AUDIENCE_VIEWS[phase],
+			own: phase === 'play' ? AUDIENCE_OWN : null,
+			you: AUDIENCE_SEAT,
+			...extra,
+		}),
+		inAudience: true,
 	};
 }
 

@@ -32,6 +32,10 @@ export const es: GameTranslation<typeof en> = {
 	'hand.stand': 'Plantarse',
 	'hand.waiting': '{state} · Esperando a los demás…',
 
+	'audience.hand': 'Mano del público',
+	'audience.decide': 'Pide o plántate: se juega lo más votado.',
+	'audience.voted': 'Votaste {choice}. Se juega lo más votado.',
+
 	'state.thinking': 'Pensando…',
 	'state.stood': 'Plantado',
 	'state.bust': 'Se pasó',

@@ -42,6 +42,12 @@ export const en = {
 	'hand.stand': 'Stand',
 	'hand.waiting': '{state} · Waiting for the others…',
 
+	// Someone in the audience, whose hand is the audience's seat's: its title, and their vote on each
+	// of its decisions, before and once they voted, the choice in the buttons' words.
+	'audience.hand': 'The audience’s hand',
+	'audience.decide': 'Hit or stand: the most voted is played.',
+	'audience.voted': 'You voted {choice}. The most voted is played.',
+
 	// A hand's state while it's played: the player's own, and each row's.
 	'state.thinking': 'Thinking…',
 	'state.stood': 'Stood',
