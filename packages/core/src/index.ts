@@ -11,6 +11,7 @@ export { ApiError, NetworkError } from './api/errors';
 export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
+export { browserClipboard, type TextWriter } from './clipboard';
 export {
 	DEFAULT_LOCALE,
 	LOCALES,
@@ -41,6 +42,7 @@ export {
 } from './identity';
 export type {
 	ActivityRoom,
+	Clipboard,
 	Device,
 	ExternalLinks,
 	Invite,
