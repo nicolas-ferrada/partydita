@@ -422,6 +422,18 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
+	// The camera in the screen's bar, as screen readers name it and its sheet: the link to drag
+	// into OBS, which a press copies, its one line of help, what a copy says, and closing it.
+	'obs.open': 'Stream with OBS',
+	'obs.drag': 'Drag to OBS',
+	'obs.hint':
+		'Drag it into your OBS scene, or press it to copy the link. Your room is live while OBS streams or records.',
+	'obs.copied': 'Link copied! Paste it in OBS as a browser source.',
+	'obs.close': 'Close',
+	// The dialog that shows a link to copy by hand, where it couldn't be copied, and closing it.
+	'copy.title': 'Copy this link',
+	'copy.close': 'Close',
+
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',
 	'table.sit': 'Sit at the game table',
