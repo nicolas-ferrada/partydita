@@ -1,6 +1,18 @@
-import { IMPOSTOR_PHASES } from '@partydita/protocol';
+import { AUDIENCE_SEAT, IMPOSTOR_PHASES } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, DANI, PRIVATE, SEATED_PHASES, snapshotOf, VIEWS, WORD, ZOE } from './fixtures';
+import {
+	ANA,
+	audienceOf,
+	BETO,
+	DANI,
+	PRIVATE,
+	SEATED_PHASES,
+	seatedView,
+	snapshotOf,
+	VIEWS,
+	WORD,
+	ZOE,
+} from './fixtures';
 import { screenOf } from './screen';
 
 describe('screenOf', () => {
@@ -87,5 +99,49 @@ describe('screenOf', () => {
 
 	it('knows each seat by its id', () => {
 		expect(screenOf(snapshotOf('clues')).seats.get(ANA)?.name).toBe('Ana');
+	});
+});
+
+describe('screenOf, for someone in the audience', () => {
+	it('plays as a detective in every phase where the view seats the audience, with no card', () => {
+		for (const phase of IMPOSTOR_PHASES) {
+			const screen = screenOf(audienceOf(phase));
+			expect(screen, phase).toMatchObject({
+				you: AUDIENCE_SEAT,
+				inAudience: true,
+				detective: true,
+				watching: false,
+				card: { kind: 'none' },
+				myVote: null,
+			});
+		}
+	});
+
+	it('watches until the view seats the audience, as from a round it came in after', () => {
+		for (const phase of IMPOSTOR_PHASES) {
+			const { scores } = VIEWS[phase] as { scores: Record<string, number> };
+			const players = Object.fromEntries(
+				Object.entries(scores).filter(([id]) => id !== AUDIENCE_SEAT),
+			);
+			const view = { ...VIEWS[phase], scores: players };
+			const screen = screenOf(audienceOf(phase, { view }));
+			expect(screen, phase).toMatchObject({ detective: false, watching: true });
+		}
+	});
+
+	it('reads no card or vote from a private view, as the Impostor has none for the seat', () => {
+		for (const phase of SEATED_PHASES) {
+			const screen = screenOf(audienceOf(phase, { own: PRIVATE.civilian(2, DANI) }));
+			expect(screen.card, phase).toEqual({ kind: 'none' });
+			expect(screen.myVote, phase).toBeNull();
+			expect(JSON.stringify(screen.card), phase).not.toContain(WORD);
+		}
+	});
+
+	it('never takes a member as a detective, the audience’s seat sitting or not', () => {
+		for (const phase of IMPOSTOR_PHASES) {
+			const view = seatedView(phase);
+			expect(screenOf(snapshotOf(phase, { view })).detective, phase).toBe(false);
+		}
 	});
 });

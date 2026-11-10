@@ -7,7 +7,9 @@
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
 	// vote for. On a stream page, which has no private view, no choice shows as theirs: once the room
 	// says they voted, which everyone sees, "Voted" says so beside "Hidden on stream", as the
-	// production client covers Dilemma's pick.
+	// production client covers Dilemma's pick. Someone in the audience votes for its seat as a player
+	// does, among every seated player, their tap staying theirs, since no private view says it. The
+	// count is of the players at the table alone, never the audience's seat.
 	import {
 		Choice,
 		HiddenOnStream,
@@ -55,8 +57,11 @@
 			heard,
 			failed: said?.ask === 'vote',
 			server: screen.myVote !== null && choices.includes(screen.myVote) ? screen.myVote : null,
+			audience: screen.inAudience,
 		}),
 	);
+
+	const voted = $derived(view.voted.filter((id) => view.players.includes(id)).length);
 
 	const votedOnStream = $derived(
 		screen.onStream && !screen.watching && view.voted.includes(screen.you),
@@ -115,7 +120,7 @@
 	{/if}
 	{@render note()}
 	<p class="muted center count">
-		{play.t('vote.count', { voted: view.voted.length, total: view.players.length })}
+		{play.t('vote.count', { voted, total: view.players.length })}
 	</p>
 	{#if !screen.watching}
 		<p class="muted center">{play.t('vote.changeable')}</p>

@@ -1,7 +1,9 @@
 // What the Impostor's screen draws, read from the room's snapshot alone: the phase and its public
 // view, the player's own card for the round on screen, and who's who. The word and the role come
 // only from the player's private view, and only for the round the public view is in, since the
-// private view can lag a moment behind it, and never on a stream page, whatever came.
+// private view can lag a moment behind it, and never on a stream page, whatever came. Someone in the
+// audience plays its seat as a detective once the view seats it, with no card: the game has no
+// private view for the seat, so none is read for them, whatever came.
 import {
 	orNull,
 	privateViewOf,
@@ -11,6 +13,7 @@ import {
 	type ScreenRoom,
 } from '@partydita/game-kit';
 import {
+	AUDIENCE_SEAT,
 	readImpostorGame,
 	readImpostorPrivate,
 	type ImpostorCategory,
@@ -42,6 +45,11 @@ export interface Screen extends ScreenRoom {
 	readonly myVote: string | null;
 	/** The player has no seat this round: they watch until the next one lets them in. */
 	readonly watching: boolean;
+	/**
+	 * The player is in the audience, whose seat the view seats in its scores from the round it sits
+	 * for: a detective, with no word and no clue, who votes on the suspect and guesses the word.
+	 */
+	readonly detective: boolean;
 }
 
 const NO_CARD: Card = { kind: 'none' };
@@ -57,16 +65,23 @@ function cardOf(own: SeatView | null): Card {
 }
 
 export function screenOf(snapshot: GameSnapshot): Screen {
+	const room = screenRoomOf(snapshot);
 	const game = orNull(() => readImpostorGame(snapshot));
-	const own = orNull(() => readImpostorPrivate(privateViewOf(snapshot)));
-	const watching = watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
+	const own = room.inAudience ? null : orNull(() => readImpostorPrivate(privateViewOf(snapshot)));
+	const detective = room.inAudience && game?.view.scores[AUDIENCE_SEAT] !== undefined;
+	const watching =
+		!detective && (watchingOf(snapshot, game?.view.players) || own?.role === 'spectator');
 	// A seated player's own view of the round on screen: one of the round before is left out.
-	const fresh = !watching && own !== null && own.round === game?.view.round ? own : null;
+	const fresh =
+		!watching && own !== null && own.role !== 'spectator' && own.round === game?.view.round
+			? own
+			: null;
 	return {
-		...screenRoomOf(snapshot),
+		...room,
 		game,
 		card: cardOf(fresh),
 		myVote: fresh?.myVote ?? null,
 		watching,
+		detective,
 	};
 }

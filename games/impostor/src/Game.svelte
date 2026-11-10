@@ -298,7 +298,15 @@
 			<VoteResult view={game.view} {play} {revealAt} onreveal={() => sounds.verdict(screen)} />
 			{@render note()}
 		{:else if game.phase === 'impostor_guess'}
-			<Guess view={game.view} {screen} {play} sending={waiting('guess')} {note} />
+			<Guess
+				view={game.view}
+				{screen}
+				{play}
+				sending={waiting('guess')}
+				said={asked.current.note}
+				heard={room.current.private}
+				{note}
+			/>
 		{:else if game.phase === 'round_result'}
 			<RoundResult
 				view={game.view}
