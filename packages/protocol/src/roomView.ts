@@ -1,5 +1,6 @@
 // The room's public view, the same for everyone in it: who's there, the host, the code, the game
 // picked and the one running. The view is the truth: a screen draws from it, never from events.
+import { roomAudience, type RoomAudience } from './audience';
 import { CONTENT_LOCALES, type ContentLocale } from './locales';
 import {
 	arrayOf,
@@ -91,12 +92,6 @@ export interface RoomBots {
 	readonly seats: number;
 	/** The ids of the games bots don't play: there they watch. */
 	readonly humansOnly: readonly string[];
-}
-
-/** The part of the audience the room shows to everyone. */
-export interface RoomAudience {
-	/** How many people are in the audience now. */
-	readonly count: number;
 }
 
 /**
@@ -205,9 +200,6 @@ export const roomView: Reader<RoomView> = object((view) => ({
 	game: view.required('game', nullable(gameState)),
 	lastResult: view.required('lastResult', nullable(lastResult)),
 	session: view.required('session', roomSession),
-	audience: view.required(
-		'audience',
-		object((audience) => ({ count: audience.required('count', number) })),
-	),
+	audience: view.required('audience', roomAudience),
 	...view.optional('bots', roomBots),
 }));

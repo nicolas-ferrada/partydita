@@ -44,7 +44,10 @@ export const ACTION_ERROR_CODES = [
 
 export type ActionErrorCode = (typeof ACTION_ERROR_CODES)[number];
 
-/** Leaves the room for good, giving up the seat. Then close the socket normally. */
+/**
+ * Leaves the room for good, giving up the seat, or the audience. Then close the socket normally. In
+ * the audience, the room answers with an `ack` and closes the socket normally itself.
+ */
 export function leaveRoom(): Action<never> {
 	return { type: 'room.leave', errors: [] };
 }
@@ -73,14 +76,18 @@ export const REMOVE_PLAYER_ERROR_CODES = ['not_host', 'bad_target', 'too_few_pla
 export type RemovePlayerErrorCode = (typeof REMOVE_PLAYER_ERROR_CODES)[number];
 
 /**
- * Takes a player out of the room. They may come back with the code. In a running game, they keep
- * their points and their place in the result.
+ * Takes a member, or someone in the audience, out of the room, by id. They may come back with the
+ * code. In a running game, a member keeps their points and their place in the result. Taking out
+ * someone in the audience is answered with an `ack`, with no event.
  */
 export function removePlayer(player: string): Action<RemovePlayerErrorCode> {
 	return { type: 'room.remove', payload: { player }, errors: REMOVE_PLAYER_ERROR_CODES };
 }
 
-/** Takes a player out of the room for as long as it lives, as `removePlayer` does otherwise. */
+/**
+ * Takes a member, or someone in the audience, out of the room for as long as it lives, by id, as
+ * `removePlayer` does otherwise.
+ */
 export function blockPlayer(player: string): Action<RemovePlayerErrorCode> {
 	return { type: 'room.block', payload: { player }, errors: REMOVE_PLAYER_ERROR_CODES };
 }

@@ -1,5 +1,5 @@
-// Where a room's socket is: its path, from the room, a ticket and where the player plays, or a
-// stream screen's.
+// Where a room's socket is: its path, from the room, a ticket, where the player plays and whether
+// they come back to the audience, or a stream screen's.
 
 /** Where a player plays, as the room shows it to the others. */
 export const ROOM_PLATFORMS = [
@@ -18,10 +18,18 @@ export type RoomPlatform = (typeof ROOM_PLATFORMS)[number];
 
 /**
  * The socket's path, relative to the page's origin as every call is: the page's `wss:` (or `ws:`)
- * origin goes before it. A reconnection takes a new ticket and the same platform.
+ * origin goes before it. A reconnection takes a new ticket and the same platform. `audience` is for
+ * a player who was in the room's audience: they go back to it, never to a free place by surprise.
  */
-export function roomSocketPath(roomId: string, ticket: string, platform: RoomPlatform): string {
-	return socketPath(roomId, new URLSearchParams({ ticket, platform }));
+export function roomSocketPath(
+	roomId: string,
+	ticket: string,
+	platform: RoomPlatform,
+	{ audience = false }: { readonly audience?: boolean } = {},
+): string {
+	const query = new URLSearchParams({ ticket, platform });
+	if (audience) query.set('audience', '1');
+	return socketPath(roomId, query);
 }
 
 /** What a stream screen's socket says it plays on, which nobody sees: a stream screen is no member. */
