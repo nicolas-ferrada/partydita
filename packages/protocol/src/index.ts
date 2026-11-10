@@ -343,6 +343,22 @@ export {
 	type LoginOutcome,
 	type LoginReturn,
 } from './loginReturn';
+export {
+	getObsKey,
+	getObsTicket,
+	OBS_ASK_SHOWING_MS,
+	OBS_ASK_WAITING_MS,
+	OBS_KEY_ERROR_CODES,
+	OBS_TICKET_ERROR_CODES,
+	parseObsKey,
+	parseObsTicket,
+	type ObsKey,
+	type ObsKeyErrorCode,
+	type ObsKeyRequest,
+	type ObsTicket,
+	type ObsTicketErrorCode,
+} from './obs';
+export { obsLink, readObsLink, type ObsLinkParts } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
@@ -553,7 +569,13 @@ export {
 	type RoomEventData,
 	type RoomEventType,
 } from './roomEvents';
-export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
+export {
+	OBS_PLATFORM,
+	obsSocketPath,
+	ROOM_PLATFORMS,
+	roomSocketPath,
+	type RoomPlatform,
+} from './roomSocket';
 export {
 	ACTION_TIMEOUT_MS,
 	HEARTBEAT_ANSWER_MS,
