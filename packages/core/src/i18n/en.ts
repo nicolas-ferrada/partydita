@@ -387,6 +387,23 @@ export const en = {
 	'member.level': 'Lv {level}',
 	'member.levelLabel': 'Level {level}',
 
+	// The room's audience in its panel and at a table: how many are in it; and the host's list,
+	// opened from the panel's count, while its code comes: the door option and what it means, who
+	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
+	// made, and why the room refused.
+	'roomAudience.count': 'Audience ({count})',
+	'roomAudience.loading': 'Loading the audience…',
+	'roomAudience.first': 'Newcomers join the audience',
+	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',
+	'roomAudience.hands': 'Asked to play',
+	'roomAudience.noHands': 'Nobody asked to play yet.',
+	'roomAudience.top': 'Audience top',
+	'roomAudience.invite': 'Invite',
+	'roomAudience.invited': 'You invited {name}.',
+	'roomAudience.noSeat': 'When a seat frees up, you can invite someone.',
+	'roomAudience.afterGame': 'You can invite someone when this game ends.',
+	'roomAudience.gone': 'They’re no longer in the audience.',
+
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
@@ -404,6 +421,18 @@ export const en = {
 	'sound.medium': 'Medium',
 	'sound.high': 'High',
 	'sound.close': 'Close',
+
+	// The camera in the screen's bar, as screen readers name it and its sheet: the link to drag
+	// into OBS, which a press copies, its one line of help, what a copy says, and closing it.
+	'obs.open': 'Stream with OBS',
+	'obs.drag': 'Drag to OBS',
+	'obs.hint':
+		'Drag it into your OBS scene, or press it to copy the link. Your room is live while OBS streams or records.',
+	'obs.copied': 'Link copied! Paste it in OBS as a browser source.',
+	'obs.close': 'Close',
+	// The dialog that shows a link to copy by hand, where it couldn't be copied, and closing it.
+	'copy.title': 'Copy this link',
+	'copy.close': 'Close',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',
