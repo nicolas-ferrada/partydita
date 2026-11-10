@@ -61,7 +61,7 @@ const totalOf = (html: string): string | undefined =>
 const ACTIONS = /data-place="(hit|stand)"/;
 
 /** The secret card, face down, as game-kit draws it. */
-const FACE_DOWN = /<button type="button" class="face svelte-[\w-]+" aria-pressed="false">/;
+const FACE_DOWN = /<button type="button" class="face down svelte-[\w-]+" aria-pressed="false">/;
 
 /** Beto's own view of the hand, by what it holds: his three cards, a bust, or a 21 on the deal. */
 const OWNS = {

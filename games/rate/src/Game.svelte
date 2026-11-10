@@ -162,8 +162,10 @@
 {#snippet secretCard()}
 	{#if secret}
 		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
-			<span class="yours">{t('writing.number')}</span>
-			<span class="number">{secret.number}</span>
+			<span class="number">
+				<span>{t('writing.number')}</span>
+				<strong>{secret.number}</strong>
+			</span>
 		</SecretCard>
 	{/if}
 {/snippet}
@@ -289,16 +291,24 @@
 		opacity: 0.85;
 	}
 
-	/* In the secret card, as the number's yellow box says it, each size a share of the card's width. */
-	.yours {
-		color: rgb(255 255 255 / 70%);
-		font-size: max(11px, calc(var(--card) * 0.06));
+	/* In the secret card, as the writing's yellow box says it, big in the card's middle, each size a
+	   share of the card's width. */
+	.number {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		padding: calc(var(--card) * 0.02) calc(var(--card) * 0.12);
+		border-radius: 14px;
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font-size: max(11px, calc(var(--card) * 0.075));
+		font-weight: 700;
+		line-height: 1.2;
 	}
 
-	.number {
-		color: var(--kit-yellow);
-		font-size: calc(var(--card) * 0.2);
+	.number strong {
+		font-size: calc(var(--card) * 0.23);
 		font-weight: 900;
-		line-height: 1.1;
+		line-height: 1.05;
 	}
 </style>
