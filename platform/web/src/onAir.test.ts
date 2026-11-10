@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { obsOnAir, type ObsPage } from './onAir';
 
 type StatusCallback = (status: unknown) => void;
@@ -32,8 +32,12 @@ function obsPage() {
 
 const RECORDING = { recording: true, recordingPaused: false, streaming: false };
 
-/** Lets the report's chunk load, and what it set off settle. */
+/** Lets pending work run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** Waits for the report's chunk to load, which asks OBS for its status as it does. */
+const loaded = (obs: ReturnType<typeof obsPage>) =>
+	vi.waitFor(() => expect(obs.asked).toHaveLength(1));
 
 describe('obsOnAir', () => {
 	it('is unavailable without a page, as where tests run', () => {
@@ -62,7 +66,7 @@ describe('obsOnAir', () => {
 		if (!onAir.available) throw new Error('unavailable');
 		const told: boolean[] = [];
 		onAir.subscribe((on) => told.push(on));
-		await settle();
+		await loaded(obs);
 		expect(obs.asked.map(({ on }) => on)).toEqual([obs.obsstudio]);
 		obs.answer(RECORDING);
 		obs.fire('obsRecordingStopped');
@@ -77,7 +81,7 @@ describe('obsOnAir', () => {
 		const second: boolean[] = [];
 		onAir.subscribe((on) => first.push(on));
 		onAir.subscribe((on) => second.push(on));
-		await settle();
+		await loaded(obs);
 		expect(obs.asked).toHaveLength(1);
 		obs.answer(RECORDING);
 		expect(first).toEqual([true]);
@@ -91,7 +95,7 @@ describe('obsOnAir', () => {
 		const told: boolean[] = [];
 		const stop = onAir.subscribe((on) => told.push(on));
 		stop();
-		await settle();
+		await loaded(obs);
 		obs.answer(RECORDING);
 		expect(told).toEqual([]);
 	});
@@ -102,7 +106,7 @@ describe('obsOnAir', () => {
 		if (!onAir.available) throw new Error('unavailable');
 		const told: boolean[] = [];
 		const stop = onAir.subscribe((on) => told.push(on));
-		await settle();
+		await loaded(obs);
 		obs.answer(RECORDING);
 		stop();
 		obs.fire('obsRecordingStopped');
