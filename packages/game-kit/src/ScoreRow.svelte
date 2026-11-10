@@ -1,13 +1,14 @@
 <script lang="ts">
 	// A player's points in a list, as the production client's: their place where the list has them,
-	// their avatar, their name with what they did this round under it, what they gained in yellow and
-	// their total.
+	// their avatar, the audience's seat's crowd included, their name with what they did this round
+	// under it, what they gained in yellow and their total.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 
 	let {
 		place,
 		seat,
+		id,
 		name,
 		detail = '',
 		gained = '',
@@ -16,6 +17,8 @@
 		/** Their place, where the list shows places: the first three brighter. */
 		place?: number;
 		seat: GameSeat | undefined;
+		/** Who it is, by id, so that the audience's seat, which has no seat, draws its crowd. */
+		id?: string;
 		name: string;
 		detail?: string;
 		/** What they gained this round, written, or nothing. */
@@ -29,7 +32,7 @@
 	{#if place !== undefined}
 		<span class={{ place: true, top: place <= 3 }}>{place}.</span>
 	{/if}
-	<Face {seat} size={26} />
+	<Face {seat} {id} size={26} />
 	<span class="who">
 		<span class="name">{name}</span>
 		{#if detail !== ''}
