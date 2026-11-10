@@ -81,8 +81,8 @@ export interface GameSnapshot {
 	readonly asRound?: boolean;
 	/**
 	 * The player's streamer mode is on, on this device: the secrets that would break the game if a
-	 * viewer saw them go into the secret card (`SecretCard`), face down in a corner of the player's
-	 * own screen, rather than where the game draws them otherwise. False, or left out, otherwise.
+	 * viewer saw them go into the secret card (`SecretCard`), face down where the player puts it on
+	 * their own screen, rather than where the game draws them otherwise. False, or left out, otherwise.
 	 */
 	readonly streamerMode?: boolean;
 	/**
@@ -229,8 +229,8 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	/** What the game keeps on this device, apart from every other game, such as the tips seen. */
 	readonly memory: GameMemory;
 	/**
-	 * What game-kit's own pieces keep on this device, the same for every game, such as the secret
-	 * card's corner, for the game to hand to them. The app always gives it: a game that draws none of
+	 * What game-kit's own pieces keep on this device, the same for every game, such as where the
+	 * secret card sits, for the game to hand to them. The app always gives it: a game that draws none of
 	 * them needn't read it, nor its tests build it.
 	 */
 	readonly kitMemory?: GameMemory;

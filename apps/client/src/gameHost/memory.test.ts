@@ -44,15 +44,15 @@ describe('gameMemories', () => {
 describe('kitMemory', () => {
 	it('keeps game-kit’s values on the device, under its own name, apart from every game’s', () => {
 		const storage = deviceStorage();
-		kitMemory(storage).set('secretCard.corner', 'top-left');
-		expect(storage.kept.get('kit.secretCard.corner')).toBe('top-left');
-		expect(kitMemory(storage).get('secretCard.corner')).toBe('top-left');
-		expect(gameMemories(storage)('impostor').get('secretCard.corner')).toBeUndefined();
+		kitMemory(storage).set('secretCard.spot', '0,0');
+		expect(storage.kept.get('kit.secretCard.spot')).toBe('0,0');
+		expect(kitMemory(storage).get('secretCard.spot')).toBe('0,0');
+		expect(gameMemories(storage)('impostor').get('secretCard.spot')).toBeUndefined();
 	});
 
 	it('keeps them for the page where the device keeps nothing', () => {
 		const memory = kitMemory({ available: false });
-		memory.set('secretCard.corner', 'bottom-left');
-		expect(memory.get('secretCard.corner')).toBe('bottom-left');
+		memory.set('secretCard.spot', '0.1,0.9');
+		expect(memory.get('secretCard.spot')).toBe('0.1,0.9');
 	});
 });

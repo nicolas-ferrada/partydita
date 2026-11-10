@@ -244,7 +244,7 @@ const reportGame = (error: unknown): void =>
 // with no seat, and goes back to their plaza as it ends. The end-of-round moment it asks for
 // shows as a card, with the strip left as it is, while the player asks for less motion. What each
 // game keeps on the device, the same while it runs and in its lobby, and what game-kit's pieces keep
-// there for every game, as the secret card's corner, which a game draws while the player's streamer
+// there for every game, as where the secret card sits, which a game draws while the player's streamer
 // mode is on, as it's switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
 // version doesn't have, the version watch checks for a newer build, which the card there offers.

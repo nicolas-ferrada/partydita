@@ -1,7 +1,20 @@
 // Lets a gamepad drive the controls on screen: the d-pad moves the focus, A presses, B goes back.
+// The control with the focus may take a press as its own first, as a key goes to it before the
+// page, so that one that moves something with the arrows, as the secret card while it moves, moves
+// it with the d-pad too.
 import { focusedControl, moveFocus } from './focus';
 import { heldButtons, type PadButton } from './mapping';
 import { createPressTracker } from './presses';
+
+export type { PadButton } from './mapping';
+
+/**
+ * The event the control with the focus gets for each press of a gamepad's, held directions'
+ * repeats included, before the page acts on it, with the button in its `detail`. A control that
+ * takes the press cancels it (`preventDefault`), and the page does nothing more with it: the d-pad
+ * moves no focus, A presses nothing and B goes nowhere. It doesn't bubble.
+ */
+export const PAD_PRESS = 'padpress';
 
 // Browsers show the focus ring after the keyboard moves the focus, but they don't count a gamepad as
 // an input that shows it. So the page's root carries this attribute while the gamepad is the input
@@ -51,9 +64,11 @@ export function createGamepadNavigation({
 
 	function press(button: PadButton): void {
 		root.setAttribute(GAMEPAD_MARK, '');
+		const control = focusedControl(document);
+		const offered = new CustomEvent<PadButton>(PAD_PRESS, { detail: button, cancelable: true });
+		if (control !== undefined && !control.dispatchEvent(offered)) return;
 		if (button === 'b') onBack?.();
 		else if (button === 'a') {
-			const control = focusedControl(document);
 			if (control === undefined) onAction?.();
 			else control.click();
 		} else moveFocus(window, button);

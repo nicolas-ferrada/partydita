@@ -1,7 +1,7 @@
 // The secret card drawn to HTML, as it first shows, in English and Spanish: face down, its back and
-// how to turn it, what screen readers hear of it, and "Move", with nothing of what it holds; and the
-// fake game in streamer mode, which draws its secret only in the card, and out of it, where it
-// always did.
+// how to turn it, what screen readers hear of it, and "Move", not moving yet, with nothing of what it
+// holds; and the fake game in streamer mode, which draws its secret only in the card, and out of it,
+// where it always did.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
@@ -10,7 +10,6 @@ import type { GameContext, GameSnapshot } from './context';
 import FakeGame from './FakeGame.fixture.svelte';
 import { ICONS } from './icons';
 import { FORGETFUL, type GameMemory } from './memory';
-import { CORNER_KEY } from './secretCorners';
 import SecretCard from './SecretCard.svelte';
 import type { GameTranslate } from './texts';
 
@@ -65,21 +64,22 @@ describe('SecretCard', () => {
 		);
 	});
 
-	it.each(LOCALES)('in %s, has "Move", named for screen readers', (locale) => {
+	it.each(LOCALES)('in %s, has "Move", named for screen readers, not moving yet', (locale) => {
 		const html = drawCard(locale);
 		expect(html).toMatch(
 			new RegExp(
-				`<button type="button" class="move svelte-[\\w-]+" aria-label="${translator(locale)('kit.secretMove')}">`,
+				`<button type="button" class="move svelte-[\\w-]+" aria-label="${translator(locale)('kit.secretMove')}" aria-pressed="false">`,
 			),
 		);
 		expect(html).toContain(path(ICONS.openWith.d));
+		// Where screen readers hear a move start and stop, there before the first, and silent.
+		expect(html).toMatch(/<span class="heard svelte-[\w-]+" role="status"><\/span>/);
 	});
 
-	it('sits in the corner the device keeps, at the bottom right when it keeps none', () => {
-		expect(drawCard('en')).toMatch(/class="secret bottom-right inside svelte-[\w-]+"/);
-		const kept = new Map([[CORNER_KEY, 'top-left']]);
-		const memory: GameMemory = { get: (key) => kept.get(key), set() {} };
-		expect(drawCard('en', memory)).toMatch(/class="secret top-left inside svelte-[\w-]+"/);
+	it('floats over the screen, with no corner of its own', () => {
+		expect(drawCard('en')).toMatch(
+			/<div class="secret svelte-[\w-]+" role="group" style="left: \d+px; top: \d+px;/,
+		);
 	});
 
 	it('says it in each language’s own words', () => {
@@ -93,6 +93,8 @@ describe('SecretCard', () => {
 				'kit.secretDown',
 				'kit.secretUp',
 				'kit.secretMove',
+				'kit.secretMoving',
+				'kit.secretPlaced',
 			] as const) {
 				expect(kit(key), `${locale} ${key}`).not.toBe(english(key));
 			}
@@ -167,7 +169,7 @@ describe('a game in streamer mode', () => {
 		const html = drawGame(roomOf({ streamerMode: true }), locale);
 		expect(html).not.toContain(SECRET);
 		expect(html).toContain(translator(locale)('kit.secretDown'));
-		expect(html).toMatch(/class="secret bottom-right inside svelte-[\w-]+"/);
+		expect(html).toMatch(/class="secret svelte-[\w-]+"/);
 	});
 
 	it.each(LOCALES)(

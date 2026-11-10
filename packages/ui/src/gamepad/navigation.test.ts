@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createGamepadNavigation, type GamepadNavigationOptions } from './navigation';
+import { createGamepadNavigation, PAD_PRESS, type GamepadNavigationOptions } from './navigation';
 import type { Rect } from './spatial';
 
 // The buttons in the standard mapping that the tests press.
 const A = 0;
 const B = 1;
+const UP = 12;
 const RIGHT = 15;
 
 interface FakePad {
@@ -72,6 +73,16 @@ function fakePage() {
 			getBoundingClientRect: () => rect,
 			focus: () => void (document.activeElement = button),
 			click: vi.fn(),
+			/** The presses offered to it, and which it takes, as a control listening for them. */
+			offered: [] as string[],
+			takes: ((): boolean => false) as (button: string) => boolean,
+			dispatchEvent(event: Event): boolean {
+				if (event.type !== PAD_PRESS) return true;
+				const { detail } = event as CustomEvent<string>;
+				button.offered.push(detail);
+				if (event.cancelable && button.takes(detail)) event.preventDefault();
+				return !event.defaultPrevented;
+			},
 		};
 		return button;
 	}
@@ -211,6 +222,60 @@ describe('createGamepadNavigation', () => {
 		expect(onAction).toHaveBeenCalledOnce();
 		tap(page, pad, B, 100);
 		expect(onBack).toHaveBeenCalledOnce();
+	});
+
+	it('offers each press to the focused control first, a held direction’s repeats too', () => {
+		const page = fakePage();
+		start(page);
+		const control = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		control.focus();
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		tap(page, pad, B, 100);
+		pad.buttons[UP]!.pressed = true;
+		page.runFrame(200);
+		page.runFrame(200 + 400);
+		pad.buttons[UP]!.pressed = false;
+		page.runFrame(700);
+		expect(control.offered).toEqual(['a', 'b', 'up', 'up']);
+		expect(control.click).toHaveBeenCalledOnce();
+	});
+
+	it('leaves the d-pad, A and B to a focused control that takes them: no focus moves, nothing is pressed, nothing goes back', () => {
+		const page = fakePage();
+		const onAction = vi.fn();
+		const onBack = vi.fn();
+		start(page, { onAction, onBack });
+		const moving = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		page.addButton({ left: 400, top: 280, right: 490, bottom: 320 });
+		page.addButton({ left: 300, top: 180, right: 390, bottom: 220 });
+		moving.takes = () => true;
+		moving.focus();
+		const pad = connect(page);
+		tap(page, pad, RIGHT, 0);
+		tap(page, pad, UP, 100);
+		tap(page, pad, A, 200);
+		tap(page, pad, B, 300);
+		expect(moving.offered).toEqual(['right', 'up', 'a', 'b']);
+		expect(page.document.activeElement).toBe(moving);
+		expect(moving.click).not.toHaveBeenCalled();
+		expect(onBack).not.toHaveBeenCalled();
+		expect(onAction).not.toHaveBeenCalled();
+	});
+
+	it('acts as ever on a press the focused control leaves', () => {
+		const page = fakePage();
+		const onBack = vi.fn();
+		start(page, { onBack });
+		const control = page.addButton({ left: 300, top: 280, right: 390, bottom: 320 });
+		const next = page.addButton({ left: 400, top: 280, right: 490, bottom: 320 });
+		control.takes = (button) => button === 'up';
+		control.focus();
+		const pad = connect(page);
+		tap(page, pad, B, 0);
+		expect(onBack).toHaveBeenCalledOnce();
+		tap(page, pad, RIGHT, 100);
+		expect(page.document.activeElement).toBe(next);
 	});
 
 	it('does nothing for A or B with nothing to do', () => {
