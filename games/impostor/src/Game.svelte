@@ -206,7 +206,6 @@
 	<Frame
 		{kit}
 		live={screen.live}
-		onStream={screen.onStream}
 		crowd={screen.crowd}
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}

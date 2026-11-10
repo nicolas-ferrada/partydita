@@ -4,12 +4,10 @@
 	// puts under its words, as an example. It takes its own room in the column, so it never covers a
 	// control. It goes as the player acts, after its time where it has one, or with a tap on it, and
 	// then only fades: its room stays until its moment passes, so nothing moves under the player's
-	// finger while they act. With no time, it stays while its moment lasts (`tipShow.ts`). On a stream
-	// page, it has no place, and never shows nor counts as seen.
+	// finger while they act. With no time, it stays while its moment lasts (`tipShow.ts`).
 	import type { Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
-	import { onStreamPage } from './streamPage';
 	import { createTipShow, type TipLook } from './tipShow';
 
 	let {
@@ -36,8 +34,6 @@
 		extra?: Snippet;
 	} = $props();
 
-	const onStream = onStreamPage();
-
 	let look = $state.raw<TipLook>({ room: false, visible: false });
 	const tip = createTipShow({
 		hold: () => hold,
@@ -49,31 +45,28 @@
 		show: (now) => {
 			look = now;
 		},
-		onStream,
 	});
 
 	$effect(() => tip.see({ when, done }));
 	$effect(() => () => tip.stop());
 </script>
 
-{#if !onStream()}
-	<div class={{ tip: true, below }} role="status">
-		{#if look.room}
-			<div class={{ bubble: true, visible: look.visible }}>
-				<button type="button" tabindex="-1" class="body" onclick={() => tip.fade()}>
-					<span class="line">
-						<span class="bulb"><Icon icon={ICONS.lightbulb} size={18} /></span>
-						<span class="text">{text}</span>
-					</span>
-					{#if extra}
-						<span class="extra">{@render extra()}</span>
-					{/if}
-				</button>
-				<span class="arrow" aria-hidden="true"></span>
-			</div>
-		{/if}
-	</div>
-{/if}
+<div class={{ tip: true, below }} role="status">
+	{#if look.room}
+		<div class={{ bubble: true, visible: look.visible }}>
+			<button type="button" tabindex="-1" class="body" onclick={() => tip.fade()}>
+				<span class="line">
+					<span class="bulb"><Icon icon={ICONS.lightbulb} size={18} /></span>
+					<span class="text">{text}</span>
+				</span>
+				{#if extra}
+					<span class="extra">{@render extra()}</span>
+				{/if}
+			</button>
+			<span class="arrow" aria-hidden="true"></span>
+		</div>
+	{/if}
+</div>
 
 <style>
 	.tip {

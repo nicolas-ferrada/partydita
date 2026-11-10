@@ -1,7 +1,6 @@
 // What every game's screen reads from the room's snapshot besides its own views: a view read with
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
 // they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
-// whether the screen is a stream page, where the player never hosts and no private view is read,
 // whether the player is in the audience, playing as its seat, the room's audience as everyone sees
 // it, and whether the player's streamer mode is on.
 import { ProtocolError } from '@partydita/protocol';
@@ -21,16 +20,8 @@ export function orNull<T>(read: () => T): T | null {
 export interface ScreenRoom {
 	/** The player's own id: the audience's seat's, where they're in the audience. */
 	readonly you: string;
-	/**
-	 * The player hosts the room, so the host's controls are theirs: never on a stream page, where
-	 * nobody presses them and the server would take none of their actions.
-	 */
+	/** The player hosts the room, so the host's controls are theirs. */
 	readonly hosting: boolean;
-	/**
-	 * The screen is a stream page: the game draws "Hidden on stream" wherever it would have drawn the
-	 * player's private view, and tells its frame, which leaves out what a stream has no use for.
-	 */
-	readonly onStream: boolean;
 	/**
 	 * The player is in the room's audience, playing as its seat: their moves are votes, which the room
 	 * keeps with no view of them, and their private view, where the game has one, is the seat's.
@@ -57,11 +48,9 @@ export interface ScreenRoom {
 }
 
 export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
-	const onStream = snapshot.onStream === true;
 	return {
 		you: snapshot.you,
-		hosting: !onStream && snapshot.host === snapshot.you,
-		onStream,
+		hosting: snapshot.host === snapshot.you,
 		inAudience: snapshot.inAudience === true,
 		crowd: snapshot.crowd ?? null,
 		streamerMode: snapshot.streamerMode === true,
@@ -73,12 +62,11 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 }
 
 /**
- * The player's private view, for the game's own reader to read, as the screen may draw it: the one
- * the snapshot holds, but never one on a stream page, which draws "Hidden on stream" in its place
- * whatever came, so that no secret reaches the stream even with a bug.
+ * The player's private view, for the game's own reader to read, drawn on their own screen alone: in
+ * streamer mode, what of it would break the game if a viewer saw it goes into the secret card.
  */
 export function privateViewOf(snapshot: GameSnapshot): unknown {
-	return snapshot.onStream === true ? null : snapshot.private;
+	return snapshot.private;
 }
 
 /**

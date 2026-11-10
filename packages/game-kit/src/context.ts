@@ -80,13 +80,6 @@ export interface GameSnapshot {
 	 */
 	readonly asRound?: boolean;
 	/**
-	 * This screen is a stream page: the streamer's game as the stream draws it, never one of the
-	 * player's own screens. It has no private view, and it draws "Hidden on stream" wherever the game
-	 * would have drawn one; the player never hosts there (`screenRoomOf`), and game-kit's pieces
-	 * leave out its first-time tips and its line as it starts. False, or left out, everywhere else.
-	 */
-	readonly onStream?: boolean;
-	/**
 	 * The player's streamer mode is on, on this device: the secrets that would break the game if a
 	 * viewer saw them go into the secret card (`SecretCard`), face down in a corner of the player's
 	 * own screen, rather than where the game draws them otherwise. False, or left out, otherwise.

@@ -571,9 +571,6 @@ export const en = {
 	'kit.rightAnswer': 'Right answer',
 	'kit.yourAnswer': 'Your answer',
 	'kit.andMore': '+{count}',
-	// On a stream page, wherever a game would have drawn the player's private view, which never
-	// reaches the stream.
-	'kit.hiddenOnStream': 'Hidden on stream',
 	// The room's audience in a game, for everyone: its vote under a reveal, by the option its seat
 	// played and that option's share of every vote, and its best three on the game's end.
 	'kit.audienceLine': 'Audience: {option} ({percent}%)',

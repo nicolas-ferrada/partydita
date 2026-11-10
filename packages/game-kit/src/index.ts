@@ -11,10 +11,9 @@
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
-// A question's answer tiles, and its chips: to pick, and a label. And "Hidden on stream", which a
-// game draws on a stream page wherever it would have drawn the player's private view. And the
-// room's audience: its vote under a reveal, its top, which the game's end shows, and what someone in
-// it waits for. And the secret card, which a game draws in streamer mode.
+// A question's answer tiles, and its chips: to pick, and a label. And the room's audience: its vote
+// under a reveal, its top, which the game's end shows, and what someone in it waits for. And the
+// secret card, which a game draws in streamer mode.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -68,7 +67,6 @@ export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';
 export { default as Header } from './Header.svelte';
-export { default as HiddenOnStream } from './HiddenOnStream.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { ICONS, type IconShape, type KitIcon } from './icons';
