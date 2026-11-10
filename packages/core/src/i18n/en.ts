@@ -132,14 +132,6 @@ export const en = {
 	'account.guest': 'You’re playing with a guest account.',
 	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
 	'account.signInWith': 'Sign in with {provider}',
-	// A new OBS link, so that the old one stops working: the button, which asks first, its question
-	// and what it means, the button while it's on its way, and once it's made.
-	'account.obsLink': 'New OBS link',
-	'account.obsLinkConfirm': 'Make a new OBS link?',
-	'account.obsLinkMeans':
-		'The source you have in OBS stops working. To connect it again, drag it again.',
-	'account.obsLinkMaking': 'Making a new link…',
-	'account.obsLinkMade': 'Done. Drag it into OBS again from the camera.',
 	// Leaving: logging out on this device, or switching account, which logs out first, and logging
 	// out everywhere or deleting the account, which each ask first.
 	'account.switchAccount': 'Switch account',

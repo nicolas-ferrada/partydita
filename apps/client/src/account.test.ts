@@ -3,14 +3,13 @@ import {
 	CONSENT_VERSION,
 	LOGOUT_EVERYWHERE_ERROR_CODES,
 	ME_ERROR_CODES,
-	OBS_KEY_ERROR_CODES,
 	PROFILE_ERROR_CODES,
 	UNLINK_ERROR_CODES,
 	type Me,
 	type PublicUser,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { eraseAccount, loadMe, logOutAll, newObsLink, saveProfile, unlink } from './account';
+import { eraseAccount, loadMe, logOutAll, saveProfile, unlink } from './account';
 
 const USER: PublicUser = {
 	id: '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11',
@@ -313,54 +312,6 @@ describe.each([
 		for (const [answer, shown] of COMMON.filter(([answer]) => answer?.status !== 200)) {
 			const { session, token, kept } = setup(answer);
 			await expect(end(session)).resolves.toEqual(shown);
-			expect(kept()).toBe(token);
-			expect(session.state).not.toBeNull();
-		}
-	});
-});
-
-describe('newObsLink', () => {
-	const LINK = { key: 'obs-link-test-key', connected: true };
-
-	it('asks for a new key with the session, and says it was made, keeping nothing of it', async () => {
-		const { session, calls, token, kept } = setup({ status: 200, body: LINK });
-		const made = await newObsLink(session);
-		expect(made).toEqual({ kind: 'made' });
-		expect(JSON.stringify(made)).not.toContain(LINK.key);
-		expect(calls).toEqual([
-			{ method: 'POST', path: '/api/obs/link', body: { reset: true }, session: token },
-		]);
-		expect(kept()).toBe(token);
-	});
-
-	it.each([
-		[404, 'no_profile'],
-		[401, 'session_revoked'],
-	])(
-		'says the screen closes when the account no longer exists (%i %s), forgetting the session',
-		async (status, code) => {
-			const { session, kept } = setup(failed(status, code));
-			await expect(newObsLink(session)).resolves.toEqual({ kind: 'signedOut' });
-			expect(session.state).toBeNull();
-			expect(kept()).toBeUndefined();
-		},
-	);
-
-	it('waits a moment after too many new links, and keeps the session', async () => {
-		expect(OBS_KEY_ERROR_CODES).toEqual(['no_profile', 'too_many_changes']);
-		const { session, token, kept } = setup(failed(429, 'too_many_changes'));
-		await expect(newObsLink(session)).resolves.toEqual({
-			kind: 'note',
-			text: 'failure.wait',
-			retry: false,
-		});
-		expect(kept()).toBe(token);
-	});
-
-	it('shows any other failure as every call does, and keeps the session', async () => {
-		for (const [answer, shown] of COMMON) {
-			const { session, token, kept } = setup(answer);
-			await expect(newObsLink(session)).resolves.toEqual(shown);
 			expect(kept()).toBe(token);
 			expect(session.state).not.toBeNull();
 		}
