@@ -1056,6 +1056,30 @@ describe('createRoomConnection', () => {
 			}
 		});
 
+		it('goes back to a live room’s audience, through its door by itself after a yes', async () => {
+			const { sockets, connection, states, advance } = await setUp();
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			connection.join();
+			sockets.last().receive(welcome(5, AUDIENCE));
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(back('tkt-2'));
+			const shown = states.length;
+			sockets.last().open();
+			sockets.last().receive({ t: 'live', streamers: ['Sol'] });
+			expect(sent(sockets.last())).toEqual([{ t: 'join' }]);
+			expect(states.slice(shown)).toEqual([]);
+			sockets.last().receive(welcome(9, AUDIENCE));
+			expect(connection.state).toMatchObject({
+				phase: 'in',
+				room: { seq: 9, audience: { points: 40 } },
+			});
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(back('tkt-3'));
+		});
+
 		it('goes back to the audience when the player takes the room back with Play here', async () => {
 			const { sockets, connection, enter } = await setUp();
 			enter(welcome(5, AUDIENCE));
