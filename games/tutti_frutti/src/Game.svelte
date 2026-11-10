@@ -8,7 +8,9 @@
 	// keyboard is followed, so that STOP!'s bar at the frame's foot sits above it. The strip over it
 	// stands out who calls STOP!, points the objectors at who they object to and reacts as the game
 	// goes, and as a round's result comes, its moment moves in on who won the round, which the ranking
-	// waits for. Its sounds play as the room's news comes, the draw's as it spins.
+	// waits for. Its sounds play as the room's news comes, the draw's as it spins. Someone in the
+	// room's audience writes its seat's sheet as their own, which the device keeps until the round's
+	// writing ends.
 	import {
 		ActionNote,
 		createAsks,
@@ -37,6 +39,7 @@
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
+	import { keptSheets } from './keptSheet';
 	import { momentWords, roundMomentBetween } from './moment';
 	import LetterBox from './parts/LetterBox.svelte';
 	import CategoryDraw from './phases/CategoryDraw.svelte';
@@ -89,6 +92,13 @@
 
 	// A bar a phase puts at the frame's foot, as STOP!'s.
 	let foot = $state.raw<Snippet>();
+
+	// The audience's sheet, kept on the device for its round, and gone as its writing ends.
+	const kept = keptSheets(given.memory);
+	const phase = $derived(game?.phase);
+	$effect(() => {
+		if (phase !== undefined && phase !== 'writing' && phase !== 'closing') kept.forget();
+	});
 
 	// While the players write their answers, the phone's keyboard lifts the bar at the frame's foot
 	// and the focused field shows in what it leaves. The players' categories follow it on their own.
@@ -280,6 +290,7 @@
 				closing={game.phase === 'closing'}
 				{screen}
 				{play}
+				{kept}
 				sending={waiting('basta')}
 				{note}
 				onwaiting={(waits) => (sheetWaits = waits)}

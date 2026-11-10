@@ -5,6 +5,7 @@
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameMemory,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -191,6 +192,66 @@ export const VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
 	},
 };
 
+/**
+ * Round 2 where the audience's seat plays it: what most of the audience wrote, Mouse with Caro and
+ * Mauve alone, scored as a player's answers; and before round 1, where it plays none.
+ */
+export const AUDIENCE_VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
+	...VIEWS,
+	writing: { ...writing, audience: true },
+	closing: { ...VIEWS.closing, audience: true },
+	review: {
+		...VIEWS.review,
+		audience: true,
+		review: [
+			{
+				...reviewing[0],
+				groups: [
+					group(0, 'Monkey', [ANA, BETO], { valid: true, points: 5 }),
+					group(1, 'Mouse', [CARO, AUDIENCE_SEAT], { valid: true, points: 5 }),
+				],
+			},
+			{
+				...reviewing[1],
+				groups: [
+					...(reviewing[1]?.groups ?? []),
+					group(2, 'Mauve', [AUDIENCE_SEAT], { worth: 10, against: 0, need: 2, voided: false }),
+				],
+			},
+		],
+	},
+	round_result: {
+		...VIEWS.round_result,
+		audience: true,
+		scores: { [ANA]: 30, [BETO]: 55, [CARO]: 15, [DANI]: 15, [AUDIENCE_SEAT]: 15 },
+		review: [
+			{
+				...resolved[0],
+				groups: [
+					group(0, 'Monkey', [ANA, BETO], { valid: true, points: 5 }),
+					group(1, 'Mouse', [CARO, AUDIENCE_SEAT], { valid: true, points: 5 }),
+				],
+			},
+			{
+				...resolved[1],
+				groups: [
+					...(resolved[1]?.groups ?? []),
+					group(2, 'Mauve', [AUDIENCE_SEAT], { valid: true, points: 10 }),
+				],
+			},
+		],
+		result: {
+			...result,
+			byCategory: {
+				...result.byCategory,
+				[CARO]: { animal: 5 },
+				[AUDIENCE_SEAT]: { animal: 5, color: 10 },
+			},
+			points: { ...result.points, [CARO]: 5, [AUDIENCE_SEAT]: 15 },
+		},
+	},
+};
+
 /** The player's private view, by what it holds. */
 export const PRIVATE = {
 	category: (category: string | null = 'Things in a fridge') => ({
@@ -261,6 +322,24 @@ export function snapshotOf(
 	};
 }
 
+/**
+ * The room as someone in its audience gets it, in `phase`: the seat as them, with no private view,
+ * in round 2 where the seat plays it, unless told otherwise.
+ */
+export function audienceSnapshotOf(
+	phase: string,
+	{
+		view = AUDIENCE_VIEWS[phase as TuttiFruttiPhase] ?? {},
+		live = true,
+	}: { view?: unknown; live?: boolean } = {},
+): GameSnapshot {
+	return {
+		...snapshotOf(phase, { view, you: AUDIENCE_SEAT, live }),
+		inAudience: true,
+		crowd: { count: 3, top: [], last: null },
+	};
+}
+
 /** The game's texts in a language, as the app fills them in. */
 export function translatorOf(
 	texts: Readonly<Record<keyof typeof en, string>>,
@@ -278,11 +357,15 @@ export function translatorOf(
 export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
 
-/** A context with the room fixed at `room`, whose actions are recorded and answered by `answer`. */
+/**
+ * A context with the room fixed at `room`, whose actions are recorded and answered by `answer`, and
+ * whose device keeps what `memory` does: nothing, unless told otherwise.
+ */
 export function contextOf(
 	room: GameSnapshot,
 	t: GameTranslate<typeof en>,
 	answer: GameContext['act'] = () => new Promise(() => {}),
+	memory: GameMemory = FORGETFUL,
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
@@ -307,7 +390,7 @@ export function contextOf(
 		claimBack: () => () => {},
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
-		memory: FORGETFUL,
+		memory,
 	};
 }
 

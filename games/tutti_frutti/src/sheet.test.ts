@@ -397,6 +397,55 @@ describe('createSheet', () => {
 		});
 	});
 
+	describe('where the device kept the sheet, as in the audience', () => {
+		it('fills the fields with it as the round comes, and sends it once, as the server may lack some', () => {
+			const { time, sheet, saves, round } = setUp();
+			sheet.see(round({ saved: null, kept: { animal: 'Moose', color: 'Mauve' } }));
+			expect(sheet.state.texts).toEqual({ animal: 'Moose', color: 'Mauve', country: '' });
+			expect(saves).toEqual([{ round: 2, answers: sheetOf({ animal: 'Moose', color: 'Mauve' }) }]);
+			time.advance(SAVE_PAUSE_MS * 2);
+			expect(saves).toHaveLength(1);
+		});
+
+		it('sends nothing for a sheet kept empty, or none', () => {
+			const { time, sheet, saves, round } = setUp();
+			sheet.see(round({ saved: null, kept: { animal: '' } }));
+			sheet.see(round({ saved: null, kept: null }));
+			time.advance(SAVE_PAUSE_MS * 2);
+			expect(saves).toEqual([]);
+		});
+
+		it('sends it as the room comes back, where it opened again as the round came', () => {
+			const { sheet, saves, round } = setUp();
+			sheet.see(round({ saved: null, kept: { animal: 'Moose' }, live: false }));
+			expect(saves).toEqual([]);
+			sheet.see(round({ saved: null, kept: { animal: 'Moose' } }));
+			expect(saves).toEqual([{ round: 2, answers: sheetOf({ animal: 'Moose' }) }]);
+		});
+
+		it('takes what the server has first, where it says', () => {
+			const { sheet, saves, round } = setUp();
+			sheet.see(round({ saved: { animal: 'Mule' }, kept: { animal: 'Moose', color: 'Mauve' } }));
+			expect(sheet.state.texts).toEqual({ animal: 'Mule', color: '', country: '' });
+			expect(saves).toEqual([]);
+		});
+
+		it('is read only as the round comes, never over what the player types after', () => {
+			const { sheet, round } = setUp();
+			sheet.see(round({ saved: null, kept: { animal: 'Moose' } }));
+			sheet.type('animal', '');
+			sheet.see(round({ saved: null, kept: { animal: 'Moose', color: 'Mauve' } }));
+			expect(sheet.state.texts).toEqual({ animal: '', color: '', country: '' });
+		});
+
+		it('locks on a round whose time already ran out, and sends it as its last save', () => {
+			const { sheet, saves, round } = setUp();
+			sheet.see(round({ saved: null, kept: { animal: 'Moose' }, open: false }));
+			expect(sheet.state.locked).toBe(true);
+			expect(saves).toEqual([{ round: 2, answers: sheetOf({ animal: 'Moose' }) }]);
+		});
+	});
+
 	it('says nothing of an earlier round’s last save', async () => {
 		const { sheet, answer, round } = setUp();
 		sheet.see(round({ open: false }));
