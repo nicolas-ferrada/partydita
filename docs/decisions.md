@@ -633,37 +633,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-10 · Streaming from OBS
 
-- **Decision:** a streamer drags Partydita into OBS once, and from then on their room is live while OBS streams or records. The stream page, which the link opens in OBS's browser source, shows the room they're in and tells it whether OBS is on air (`architecture.md`, § 3.1 and § 3.22). Where it differs from the production client, the founder's calls are marked **[D]**:
-  - **OBS is the switch** **[D]**: the stream page reads `window.obsstudio` (`getStatus()`, and the started and stopped events for streaming and recording) and tells the room, which counts its owner live while OBS streams or records. Gone: the "Streamer mode" switch, its status ("Waiting for OBS…" / "OBS connected"), "Copy link" beside it, and "No OBS? Open it in a window".
-  - **"Disconnect OBS" becomes "New OBS link"** **[D]**, in the account screen, out of the way of a mis-tap in the middle of a stream.
+- **Decision:** streamer mode is one switch and a secret card, and the stream page that OBS showed is retired, with everything built only for it (`architecture.md`, § 3.22). The founder's calls are marked **[D]**:
+  - **The camera becomes the "Streamer mode" switch** **[D]**, remembered on the device. The room learns it through the contract's `live=1` and `room.live`, and is live while anyone in it streams.
+  - **A secret card** **[D]**: in streamer mode, only the secrets that would break a game if a viewer saw them, the Impostor's role and word, Rate Them's number and 21's hand, go into one small card, face down, in a corner of the player's own screen. A press turns it up, and it turns back down as the phase changes. A streamer who puts their webcam over that corner can leave it open; where nothing covers it, as on a phone, it's a peek.
+  - **The card goes to any of the four corners** **[D]**: dragged, it snaps to the nearest, the keyboard and a controller move it, and the corner is remembered on the device.
+  - **Everything else shows as always** **[D]**: Trivia's and Dilemma's picks and Tutti Frutti's answers, whose secret is the control itself and which a stream's delay leaves of little use, and the room's code.
+  - **The stream page goes** **[D]**, with what it alone used: its route, the link kept in the tab, its own reload into a newer build, `Platform.onAir` and OBS's on-air report, the watch-only stay, the stream screen's calls, the OBS link's reader, the `on_air` message, and its checks. An OBS link opens the app as any other address does. Git keeps the history.
   - **A live room sends every newcomer to the audience** **[D]**, and going live turns "Newcomers join the audience" on, which stays on until the host turns it off, so that a recording's code never seats anyone.
-  - **The room's code is public on purpose** **[D]**, on the streamer's own screen too, and on the stream, for "Play along".
-  - **The stream page has its own 16:9 layout** **[D]**, 2D only, which doesn't follow the streamer's scroll: this client never sends `view`.
+  - **The room's code is public on purpose** **[D]**, on the streamer's own screen too, for "Play along".
   - **The door's notice stays** **[D]**: a newcomer to a live room is told who streams before coming in, as the terms promise.
-  - **Rule 3 reads "your secrets never reach the stream"** (`AGENTS.md`, rule 3, and its line under "Private data leaking"; `SECURITY.md`, "Player data"): **[D]**
-    - **"Private stays with its owner, and never reaches the stream."**
-    - A private view is drawn only on its owner's screen: a player's on their own, the audience's on its members'. It shows there, streaming or not, as in the production client, where the streamer plays with their secrets.
-    - The stream page never draws one: wherever it would show, it says "Hidden on stream". Every game with a private view covers it there (`architecture.md`, § 3.9 and § 3.13–3.17), and reads none there even where one came (`privateViewOf`, § 3.2).
-  - **Not now** **[D]**: telling that the app is streamed outside OBS, a stream delay, hold to peek, Twitch integrations and longer timers.
-  - **The key leaves the address at once,** as the production client's page did, and never goes back in. It's kept in memory and in the tab's session storage, so that OBS's own refresh, which reloads the address the page has, opens the stream page again rather than the app; only a load at the page's bare path reads it there, a link that no longer works is forgotten, and where the tab can't keep it, it stays in memory alone.
-  - **Where OBS doesn't let the page read its status,** as with the source's page permissions at "No access to OBS", the page tells the room nothing, though OBS still sends it its events: the streamer chose not to let the page read OBS, and the owner is live only by their own streamer mode.
-  - **The stage is laid out at 960×540,** half a 1080p canvas, so that the app's pieces, drawn at a phone's sizes, read on stream as on a screen, and a game will have a tablet's width beside the players.
-  - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS, and only where the tab keeps the link.
-  - **Showing again, the page checks its socket at once:** OBS hides a source out of view as a browser hides a tab, which slows its timers.
-  - **A screen pushed out by another of its owner's** (`replaced`, past the room's limit) asks again only at the API's pace for a screen in a room, so that such screens take turns rather than push each other out as fast as they can ask.
-  - **None of it weighs on the entry but the route:** the stream page, the stay, where it goes and OBS's report are chunks or subpaths of their own, and the entry grows by about 0.46 KB brotli.
+  - **Rule 3 is reworded for the card** **[D]**: a private view is drawn only on its owner's screen, and in streamer mode the secrets that would break a game stay face down in the secret card until the player turns it up (`AGENTS.md`, rule 3, and its line under "Private data leaking"; `SECURITY.md`, "Player data").
+  - **Not now** **[D]**: telling by itself that the app is streamed, a stream delay, hold to peek, Twitch integrations and longer timers.
 - **Why:**
-  - **OBS as the switch:** a page OBS shows is the only one that can tell it's on air: a browser, Discord's Activity and a phone can't tell they're being captured. It takes the switch and its states off the streamer's way, and they can't forget to turn it on or off.
-  - **Rule 3's words:** the old ones, "In stream mode, that view is hidden", read as hiding the streamer's secrets on their own screen too, which contradicts the production client and the stream page as decided: the streamer's game as they see it, with only their secrets covered.
+  - **The page was more than a streamer needs, and more than the app should carry:** a key, a link that follows its owner's room, a page of its own that draws the room again, a report of whether OBS is on air, a link kept in the tab and a reload of its own, all for OBS alone. A switch and a card work with OBS, Streamlabs, TikTok's studio, Discord's Go Live and a phone.
+  - **Only three secrets break a game:** since a live room sends newcomers to the audience, its code seats nobody, but the audience's seat knows whatever the stream shows. A role, a number and a hand stay on screen for most of a round, longer than a stream's delay; a pick is the control itself, and is revealed within seconds.
+  - **Face down until pressed:** the streamer sees their own screen, not the stream, and can't tell when their webcam is off or another scene shows.
 - **Rejected alternatives:**
-  - **The switch, with its status beside the link,** as the production client has it: one more thing to turn on and off, and to forget. It stays the way back if OBS doesn't report as it should.
-  - **No OBS page, the streamer capturing their own window,** with hold to peek: their secrets would leak whenever they peek, and in five games the secret is the control itself.
-  - **The stream showing the audience's view:** viewers would lose the streamer's own game, their points, their turn and their face-down hand.
+  - **The stream page in OBS,** built this threshold and then retired: OBS's browser source showing the room its owner is in, in a 16:9 layout of its own, and OBS as the switch, which only a page OBS shows can tell. It worked in OBS alone, and every part of it, the key, the link, the page, the on-air report and its reloads, was the app's to keep working.
+  - **The stream page showing the audience's view, read-only:** nothing private would leak, but it keeps all of the above, and viewers lose the streamer's own game, their points, their turn and their face-down hand.
+  - **A second window to capture,** with the room as the audience sees it: the same loss for viewers, a new way into a room, and a second device for a phone streamer.
+  - **A peek with no card:** every peek shows the secret on stream, at every decision in 21.
   - **No door, only a badge:** nobody's name would be on stream before they agreed, which the terms promise.
-  - **The old words, kept and read as the stream page alone:** a reader of the rule couldn't tell, and a review would flag the streamer's own secrets.
-  - **Hiding a secret on the streamer's own screen too,** as "hold to see": not now. A streamer who captures their whole screen rather than the stream page shows their secrets.
-  - **The key in memory alone,** as the production client's page: OBS's own refresh, common in streamers' setups, would turn the source into the app's entry mid-stream.
-  - **The key back in the address:** the address is what the page keeps and shows, and the key goes in no address.
 
 ## 2026-11-10 · How the audience meets the production client
 

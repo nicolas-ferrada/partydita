@@ -721,11 +721,6 @@ export const en = {
 	'afterGame.and': 'and',
 	'afterGame.close': 'Close',
 
-	// The stream page, which OBS shows: while it waits for its owner's room, and in the room until its
-	// game shows there; and once its link no longer works, as after its owner made a new one.
-	'stream.waiting': 'Waiting for the game…',
-	'stream.badLink': 'This link no longer works. Copy it again in Partydita.',
-
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
 	'language.name': 'English',

@@ -63,22 +63,6 @@ describe('serve', () => {
 		expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
 	});
 
-	it("answers a call to the API as it's told to, with the CSP header", async () => {
-		const other = await serve([], "default-src 'self'", {
-			'/api/obs/ticket': { status: 404, body: { error: 'bad_link' } },
-		});
-		try {
-			const response = await fetch(`${other.url}/api/obs/ticket`, { method: 'POST', body: '{}' });
-			expect(response.status).toBe(404);
-			expect(response.headers.get('content-type')).toBe('application/json');
-			expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
-			expect(await response.json()).toEqual({ error: 'bad_link' });
-			expect((await fetch(`${other.url}/api/obs/link`)).status).toBe(404);
-		} finally {
-			await other.close();
-		}
-	});
-
 	it('closes at once, even with a request left half sent', async () => {
 		const other = await serve([], "default-src 'self'");
 		const { port } = new URL(other.url);

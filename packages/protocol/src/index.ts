@@ -353,10 +353,7 @@ export {
 	type ObsKeyErrorCode,
 	type ObsKeyRequest,
 } from './obs';
-// Where the stream screen goes is a subpath of its own, `@partydita/protocol/obsTicket`: only the
-// stream page asks it, and the client's entry, which imports this barrel, doesn't carry it.
-export type { ObsTicket, ObsTicketErrorCode } from './obsTicket';
-export { obsLink, readObsLink, type ObsLinkParts } from './obsLink';
+export { obsLink } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
@@ -567,13 +564,7 @@ export {
 	type RoomEventData,
 	type RoomEventType,
 } from './roomEvents';
-export {
-	OBS_PLATFORM,
-	obsSocketPath,
-	ROOM_PLATFORMS,
-	roomSocketPath,
-	type RoomPlatform,
-} from './roomSocket';
+export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
 export {
 	ACTION_TIMEOUT_MS,
 	HEARTBEAT_ANSWER_MS,
