@@ -8,10 +8,9 @@
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Wherever the player is signed in, the
-	// bar's camera opens its sheet, "Drag to OBS", which covers everything under the maintenance
-	// screen as the graphics menu does, the key of its link coming as it opens, and stays behind that
-	// screen, inert, so that its "Try again" asks for the key again. Where the 3D plaza draws without
-	// the graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
+	// bar's camera, which shows whether streamer mode is on, opens its sheet, the switch, which covers
+	// everything as the graphics menu does. Where the 3D plaza draws without the graphics card, a
+	// notice under the bar says how to turn hardware acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
 	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
@@ -96,9 +95,6 @@
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
-	import { createObsKey } from './obsKey';
-	import type { ObsLinker } from './obsLinks';
-	import ObsSheet from './ObsSheet.svelte';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
@@ -124,6 +120,8 @@
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import SoundMenu from './sound/SoundMenu.svelte';
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
+	import type { StreamerMode } from './streamerMode';
+	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripShape } from './stripShape';
 	import TablePanel from './TablePanel.svelte';
 	import TermsNotice from './TermsNotice.svelte';
@@ -145,8 +143,8 @@
 		menu,
 		volume,
 		soundMenu,
-		obsSheet,
-		linkToObs,
+		streamerSheet,
+		streamerMode,
 		myProfile,
 		account,
 		maintenance,
@@ -191,10 +189,10 @@
 		volume: VolumeSetting;
 		/** Whether the sound menu is open. */
 		soundMenu: Menu;
-		/** Whether the camera's sheet, "Drag to OBS", is open. */
-		obsSheet: Menu;
-		/** Builds the player's OBS link from its key, at the site's public origin. */
-		linkToObs: ObsLinker;
+		/** Whether the camera's sheet, the streamer mode's switch, is open. */
+		streamerSheet: Menu;
+		/** The device's streamer mode, which the camera shows and its sheet turns. */
+		streamerMode: StreamerMode;
 		/** Whether "Your profile" is open. */
 		myProfile: Menu;
 		/** Whether the account screen is open. */
@@ -299,7 +297,9 @@
 	const menuOpen = $derived(menuState.current);
 	const soundMenuState = $derived(fromStore(soundMenu));
 	const soundOpen = $derived(soundMenuState.current);
-	const obsSheetState = $derived(fromStore(obsSheet));
+	const streamerSheetState = $derived(fromStore(streamerSheet));
+	const streamerState = $derived(fromStore(streamerMode));
+	const streaming = $derived(streamerState.current);
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
 	const consentState = $derived(fromStore(consent));
@@ -322,15 +322,8 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
-	// The camera's sheet, for a player who's in, whose OBS link it shows.
-	const obsOpen = $derived(obsSheetState.current && player !== undefined);
-	// The key of that link, asked for as the sheet opens, naming the room the player is in.
-	const obsKeyOf = () =>
-		createObsKey({
-			session,
-			room: () => (rooms.state.kind === 'room' ? rooms.state.room.roomId : undefined),
-			onMaintenance: (step) => maintenance.report(step),
-		});
+	// The camera's sheet, for a player who's in, as the camera is.
+	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
 	// opens, and again as it opens or on "Try again" after it failed to come. Meanwhile its frame
 	// says it's loading, or that it couldn't connect.
@@ -456,7 +449,7 @@
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
-			obsOpen ||
+			streamerOpen ||
 			profileOpen ||
 			accountOpen ||
 			leavingOpen ||
@@ -768,15 +761,15 @@
 		<div class="stream">
 			<button
 				type="button"
-				class="camera"
-				aria-label={i18n.t('obs.open')}
+				class={{ camera: true, on: streaming }}
+				aria-label={i18n.t(streaming ? 'streamer.on' : 'streamer.off')}
 				aria-haspopup="dialog"
-				aria-expanded={obsOpen}
-				onclick={() => obsSheet.setOpen(true)}
+				aria-expanded={streamerOpen}
+				onclick={() => streamerSheet.setOpen(true)}
 			>
 				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<rect x="2" y="6" width="13" height="12" rx="2.5" />
-					<path d="M16.5 10.5 22 7v10l-5.5-3.5z" />
+					<rect x="3" y="7" width="11" height="10" rx="2" />
+					<path d="M17 10.75 21.5 8v8L17 13.25z" />
 				</svg>
 			</button>
 		</div>
@@ -1009,20 +1002,8 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-<!-- Kept behind the maintenance screen, inert, so that the key it asked for is what that screen's
-     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
-{#if obsOpen}
-	<div {@attach inertWhile(down)}>
-		<ObsSheet
-			{i18n}
-			clipboard={platform.clipboard}
-			keyOf={obsKeyOf}
-			linkTo={linkToObs}
-			claimBack={obsSheet.claimBack}
-			covered={down}
-			onClose={() => obsSheet.setOpen(false)}
-		/>
-	</div>
+{#if streamerOpen && !down}
+	<StreamerSheet {i18n} mode={streamerMode} onClose={() => streamerSheet.setOpen(false)} />
 {/if}
 
 {#if leavingOpen && !down && roomsNow.kind === 'room'}
@@ -1499,7 +1480,8 @@
 	}
 
 	/* The graphics menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
-	   has little room, and the camera's, a camera in the same ring. */
+	   has little room, and the camera's, a camera in the same ring: drawn in outline while streamer
+	   mode is off, and on, filled in the plaza's ink on the production client's pink. */
 	.gear,
 	.camera {
 		display: grid;
@@ -1530,10 +1512,31 @@
 		stroke-width: 3.5;
 	}
 
+	.camera svg {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linejoin: round;
+	}
+
+	.camera.on {
+		border-color: #ff5da2;
+		background: #ff5da2;
+		color: rgb(29 20 64);
+	}
+
+	.camera.on svg {
+		fill: currentColor;
+	}
+
 	@media (hover: hover) {
 		.gear:hover,
 		.camera:hover {
 			background: rgb(127 127 127 / 20%);
+		}
+
+		.camera.on:hover {
+			background: #ff76b2;
 		}
 	}
 

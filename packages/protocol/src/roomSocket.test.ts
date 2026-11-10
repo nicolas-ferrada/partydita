@@ -20,12 +20,27 @@ describe('roomSocketPath', () => {
 		expect(roomSocketPath(roomId, 'tkt', 'web')).not.toContain('audience');
 	});
 
+	it('says the player’s streamer mode is on only while it is, before the audience', () => {
+		expect(roomSocketPath(roomId, 'tkt', 'web', { live: true })).toBe(
+			`/api/rooms/${roomId}/ws?ticket=tkt&platform=web&live=1`,
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web', { live: true, audience: true })).toBe(
+			`/api/rooms/${roomId}/ws?ticket=tkt&platform=web&live=1&audience=1`,
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web', { live: false })).toBe(
+			roomSocketPath(roomId, 'tkt', 'web'),
+		);
+		expect(roomSocketPath(roomId, 'tkt', 'web')).not.toContain('live');
+	});
+
 	it('keeps the room within the path and the ticket within its parameter', () => {
 		const path = roomSocketPath('../x', 'a&platform=bot', 'web');
 		expect(path).toBe('/api/rooms/..%2Fx/ws?ticket=a%26platform%3Dbot&platform=web');
 		expect(new URLSearchParams(path.split('?')[1]).getAll('platform')).toEqual(['web']);
 		const sly = roomSocketPath(roomId, 'a&audience=1', 'web');
 		expect(new URLSearchParams(sly.split('?')[1]).has('audience')).toBe(false);
+		const live = roomSocketPath(roomId, 'a&live=1', 'web');
+		expect(new URLSearchParams(live.split('?')[1]).has('live')).toBe(false);
 	});
 
 	it('takes only the platforms a player plays on', () => {

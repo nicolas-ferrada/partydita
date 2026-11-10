@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { createWebPlatform } from './platform';
 
 describe('the web platform', () => {
@@ -26,35 +26,5 @@ describe('the web platform', () => {
 	// Tests run without a window: it's read only once an invite is asked for.
 	it('invites through the browser', () => {
 		expect(createWebPlatform().invite).toMatchObject({ available: true });
-	});
-});
-
-describe('the web platform’s clipboard', () => {
-	const LINK = 'https://partydita.com/?layer-name=Partydita#obs=stream-screen-test-key&lang=en';
-
-	afterEach(() => {
-		vi.unstubAllGlobals();
-	});
-
-	it('copies through the browser’s clipboard', async () => {
-		const writeText = vi.fn(() => Promise.resolve());
-		vi.stubGlobal('window', { navigator: { clipboard: { writeText } } });
-		const { clipboard } = createWebPlatform();
-		if (!clipboard.available) throw new Error('the web clipboard should be available');
-		await expect(clipboard.copy(LINK)).resolves.toBe(true);
-		expect(writeText).toHaveBeenCalledWith(LINK);
-	});
-
-	it('says it didn’t copy where the browser refuses', async () => {
-		const writeText = () => Promise.reject(new DOMException('Document is not focused.'));
-		vi.stubGlobal('window', { navigator: { clipboard: { writeText } } });
-		const { clipboard } = createWebPlatform();
-		if (!clipboard.available) throw new Error('the web clipboard should be available');
-		await expect(clipboard.copy(LINK)).resolves.toBe(false);
-	});
-
-	it('is unavailable where the browser has none, as outside a secure context', () => {
-		vi.stubGlobal('window', { navigator: {} });
-		expect(createWebPlatform().clipboard).toEqual({ available: false });
 	});
 });

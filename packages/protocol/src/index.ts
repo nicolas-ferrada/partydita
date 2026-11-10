@@ -345,15 +345,6 @@ export {
 	type LoginOutcome,
 	type LoginReturn,
 } from './loginReturn';
-export {
-	getObsKey,
-	OBS_KEY_ERROR_CODES,
-	parseObsKey,
-	type ObsKey,
-	type ObsKeyErrorCode,
-	type ObsKeyRequest,
-} from './obs';
-export { obsLink } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
@@ -512,6 +503,7 @@ export {
 	END_GAME_ERROR_CODES,
 	endGame,
 	leaveRoom,
+	LIVE_ERROR_CODES,
 	OPEN_AWARDS_ERROR_CODES,
 	openAwards,
 	REMOVE_BOT_ERROR_CODES,
@@ -528,6 +520,7 @@ export {
 	SELECT_GAME_ERROR_CODES,
 	selectGame,
 	SET_LOCALE_ERROR_CODES,
+	setLive,
 	setRoomAvatar,
 	setRoomCharacter,
 	setRoomLocale,
@@ -540,6 +533,7 @@ export {
 	type AddBotErrorCode,
 	type AdvanceErrorCode,
 	type EndGameErrorCode,
+	type LiveErrorCode,
 	type OpenAwardsErrorCode,
 	type RemoveBotErrorCode,
 	type RemovePlayerErrorCode,

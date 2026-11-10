@@ -163,6 +163,22 @@ export function setRoomCharacter(character: string | null): Action<RoomCharacter
 	};
 }
 
+/**
+ * - `bad_live`: `on` isn't a boolean.
+ * - `rate_limited`: switched too soon after the last time.
+ */
+export const LIVE_ERROR_CODES = ['bad_live', 'rate_limited'] as const;
+
+export type LiveErrorCode = (typeof LIVE_ERROR_CODES)[number];
+
+/**
+ * Turns the player's streamer mode on or off in this room, as the device has it now. Every socket
+ * carries it too (`roomSocketPath`'s `live`).
+ */
+export function setLive(on: boolean): Action<LiveErrorCode> {
+	return { type: 'room.live', payload: { on }, errors: LIVE_ERROR_CODES };
+}
+
 /** `not_due`: the room's own clock says the phase isn't due yet. */
 export const ADVANCE_ERROR_CODES = ['not_due'] as const;
 

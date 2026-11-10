@@ -1,6 +1,6 @@
-// The account screen's confirmation drawn to HTML, in English and Spanish: the new OBS link's
-// question, named by it, with what it means under it, its button and "Cancel"; a way out's question
-// in one line, red only for deleting; and drawing it sends nothing.
+// The account screen's confirmation drawn to HTML, in English and Spanish: a way out's question,
+// named by it, in one line, its button, red only for deleting, and "Cancel"; and drawing it sends
+// nothing.
 import { LOCALES, translator, type Locale, type MessageKey, type Session } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import type { ComponentProps } from 'svelte';
@@ -32,7 +32,6 @@ function drawn(locale: Locale, ask: Ask) {
 			ask,
 			claimBack: () => () => {},
 			onCancel: unsent,
-			onMade: unsent,
 			onMaintenance: unsent,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
@@ -60,17 +59,6 @@ function drawn(locale: Locale, ask: Ask) {
 
 describe.each(LOCALES)('the account screen’s confirmation in %s', (locale) => {
 	const t = translator(locale);
-
-	it('asks for a new OBS link, says what it means, and offers it or "Cancel"', () => {
-		const shown = drawn(locale, 'obsLink');
-		expect(shown.name).toBe(t('account.obsLinkConfirm'));
-		expect(shown.description).toBe(t('account.obsLinkMeans'));
-		expect(shown.paragraphs).toEqual([t('account.obsLinkConfirm'), t('account.obsLinkMeans')]);
-		expect(shown.buttons).toEqual([
-			{ text: t('account.obsLink'), danger: false },
-			{ text: t('account.cancel'), danger: false },
-		]);
-	});
 
 	it.each([
 		['everywhere', 'account.logOutEverywhereConfirm', 'account.logOutEverywhere', false],

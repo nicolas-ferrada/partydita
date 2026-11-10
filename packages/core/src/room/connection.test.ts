@@ -278,6 +278,8 @@ interface SetUpOptions {
 	readonly onError?: (error: unknown) => void;
 	/** The page last had the player in the room's audience, as before a reload. */
 	readonly audience?: boolean;
+	/** Whether the player's streamer mode is on, as each try reads it. */
+	readonly live?: () => boolean;
 }
 
 /** A connection to ROOM, and everything the test drives it with. */
@@ -288,6 +290,7 @@ async function setUp({
 	openSocket,
 	onError,
 	audience,
+	live,
 }: SetUpOptions = {}) {
 	const clock = fakeClock();
 	const sockets = fakeSockets();
@@ -328,6 +331,7 @@ async function setUp({
 		now: clock.now,
 		random,
 		...(audience === undefined ? {} : { audience }),
+		...(live === undefined ? {} : { live }),
 	});
 	const states: RoomConnectionState[] = [];
 	connection.subscribe((value) => states.push(value));
@@ -999,6 +1003,44 @@ describe('createRoomConnection', () => {
 			server.answer(TICKET, answer);
 			return setUp({ server });
 		}
+	});
+
+	describe('streamer mode', () => {
+		const live = (ticket: string, audience = false) =>
+			roomSocketPath(ROOM_ID, ticket, 'discord-mobile', { live: true, audience });
+
+		it('says so on every socket while the mode is on, as each try finds it', async () => {
+			let on = true;
+			const { sockets, advance, enter } = await setUp({ live: () => on });
+			expect(sockets.last().path).toBe(live('tkt-1'));
+			// A try that fails before its welcome says it again.
+			sockets.last().close(1006);
+			await advance(firstMs * 2);
+			expect(sockets.last().path).toBe(live('tkt-2'));
+			enter();
+			// Turned off meanwhile, the next socket no longer says it, and on again, it does.
+			on = false;
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-3', 'discord-mobile'));
+			on = true;
+			enter();
+			sockets.last().close(4000, 'silent');
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(live('tkt-4'));
+		});
+
+		it('says it along with going back to the audience', async () => {
+			const { sockets } = await setUp({ live: () => true, audience: true });
+			expect(sockets.last().path).toBe(live('tkt-1', true));
+		});
+
+		it('says nothing of it while the mode is off, or without one', async () => {
+			const off = await setUp({ live: () => false });
+			expect(off.sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+			const none = await setUp();
+			expect(none.sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-1', 'discord-mobile'));
+		});
 	});
 
 	describe('the audience', () => {

@@ -1,11 +1,5 @@
 // The web platform, created from what the browser offers.
-import {
-	browserClipboard,
-	identityStorage,
-	preferenceStorage,
-	UNAVAILABLE,
-	type Platform,
-} from '@partydita/core';
+import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
 import { createWebInvite } from './invite';
 import { createSignInRedirect } from './redirect';
 
@@ -35,8 +29,6 @@ export function createWebPlatform(): Platform {
 		invite: { available: true, ...createWebInvite(() => window.navigator) },
 		// A link opens in a new tab by itself.
 		externalLinks: UNAVAILABLE,
-		// None outside a secure context, as over plain http on a local network.
-		clipboard: browserClipboard(() => window.navigator.clipboard),
 		storage: preferenceStorage(() => window.localStorage),
 		// A page has nothing to wait for before it runs, and nothing needs pause and return yet.
 		lifecycle: UNAVAILABLE,

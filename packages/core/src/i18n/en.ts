@@ -132,14 +132,6 @@ export const en = {
 	'account.guest': 'You’re playing with a guest account.',
 	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
 	'account.signInWith': 'Sign in with {provider}',
-	// A new OBS link, so that the old one stops working: the button, which asks first, its question
-	// and what it means, the button while it's on its way, and once it's made.
-	'account.obsLink': 'New OBS link',
-	'account.obsLinkConfirm': 'Make a new OBS link?',
-	'account.obsLinkMeans':
-		'The source you have in OBS stops working. To connect it again, drag it again.',
-	'account.obsLinkMaking': 'Making a new link…',
-	'account.obsLinkMade': 'Done. Drag it into OBS again from the camera.',
 	// Leaving: logging out on this device, or switching account, which logs out first, and logging
 	// out everywhere or deleting the account, which each ask first.
 	'account.switchAccount': 'Switch account',
@@ -446,17 +438,13 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
-	// The camera in the screen's bar, as screen readers name it and its sheet: the link to drag
-	// into OBS, which a press copies, its one line of help, what a copy says, and closing it.
-	'obs.open': 'Stream with OBS',
-	'obs.drag': 'Drag to OBS',
-	'obs.hint':
-		'Drag it into your OBS scene, or press it to copy the link. Your room is live while OBS streams or records.',
-	'obs.copied': 'Link copied! Paste it in OBS as a browser source.',
-	'obs.close': 'Close',
-	// The dialog that shows a link to copy by hand, where it couldn't be copied, and closing it.
-	'copy.title': 'Copy this link',
-	'copy.close': 'Close',
+	// The camera in the screen's bar, as screen readers name it while streamer mode is on and off,
+	// and its sheet: the switch, its one line of help, and closing it.
+	'streamer.on': 'Streamer mode: on',
+	'streamer.off': 'Streamer mode: off',
+	'streamer.title': 'Streamer mode',
+	'streamer.hint': 'Your secrets go into a card in a corner: put your webcam over it.',
+	'streamer.close': 'Close',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',

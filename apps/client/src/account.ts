@@ -1,18 +1,16 @@
 // The account screen's calls: who the player is, changing their nickname, avatar or character,
-// unlinking an account, a new OBS link, logging out everywhere and deleting the account. Each comes
-// back as what the screen shows, never as a rejection. A session_revoked says the account no longer
-// exists: the session forgets it, and the screen closes.
+// unlinking an account, logging out everywhere and deleting the account. Each comes back as what
+// the screen shows, never as a rejection. A session_revoked says the account no longer exists: the
+// session forgets it, and the screen closes.
 import { describeFailure, type Failure, type MessageKey, type Session } from '@partydita/core';
 import {
 	changeProfile,
 	deleteAccount,
 	getMe,
-	getObsKey,
 	logOutEverywhere,
 	unlinkAccount,
 	type ApiRequest,
 	type Me,
-	type ObsKeyErrorCode,
 	type ProfileChange,
 	type ProfileErrorCode,
 	type Provider,
@@ -126,32 +124,6 @@ export async function unlink(
 		if (failure.kind !== 'own') return failure;
 		if (failure.code === REVOKED) return SIGNED_OUT;
 		return { kind: 'refused', text: UNLINK_REFUSALS[failure.code] };
-	}
-}
-
-/** What asking for a new OBS link came to: made, so that the old link stops working, or a failure. */
-export type NewObsLink = { readonly kind: 'made' } | Failed;
-
-const OBS_LINK_CODES = ['no_profile', REVOKED] as const satisfies readonly (
-	ObsKeyErrorCode | typeof REVOKED
-)[];
-
-/**
- * Makes the player's OBS link anew, so that the source made with the old one stops working. The new
- * key goes nowhere: the camera asks for it again. Too many new links lately wait as every
- * `too_many_*` does, and a `no_profile` says the account no longer exists, as a `session_revoked`
- * does: the session is forgotten.
- */
-export async function newObsLink(session: Pick<Session, 'send' | 'logOut'>): Promise<NewObsLink> {
-	try {
-		await session.send(getObsKey({ reset: true }));
-		return { kind: 'made' };
-	} catch (error) {
-		const failure = describeFailure(error, OBS_LINK_CODES);
-		if (failure.kind !== 'own') return failure;
-		// A session_revoked had the session forget itself already.
-		if (failure.code === 'no_profile') session.logOut();
-		return SIGNED_OUT;
 	}
 }
 

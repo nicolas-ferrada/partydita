@@ -13,6 +13,7 @@ import {
 	REPORT_REASONS,
 	reportPlayer,
 	selectGame,
+	setLive,
 	setRoomAvatar,
 	setRoomCharacter,
 	setRoomLocale,
@@ -47,6 +48,8 @@ describe('the room’s actions', () => {
 			payload: { character: 'pink.bow.white' },
 		});
 		expect(setRoomCharacter(null).payload).toEqual({ character: null });
+		expect(setLive(true)).toMatchObject({ type: 'room.live', payload: { on: true } });
+		expect(setLive(false).payload).toEqual({ on: false });
 		expect(advanceRoom()).toEqual({ type: 'room.advance', errors: ['not_due'] });
 	});
 
@@ -62,6 +65,7 @@ describe('the room’s actions', () => {
 		expect(renameInRoom('Lu').errors).toContain('blocked_word');
 		expect(setRoomAvatar(null).errors).toEqual(['bad_avatar', 'rate_limited']);
 		expect(setRoomCharacter(null).errors).toEqual(['bad_character', 'rate_limited']);
+		expect(setLive(true).errors).toEqual(['bad_live', 'rate_limited']);
 		expect(ACTION_ERROR_CODES).toContain('stale_action');
 		const code: RemovePlayerErrorCode = 'too_few_players';
 		// @ts-expect-error: removing a player never answers it.

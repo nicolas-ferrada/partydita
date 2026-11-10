@@ -55,6 +55,11 @@ export interface RoomConnectionOptions {
 	 * already goes back to it, as a reconnection would, until a `welcome` says where they are.
 	 */
 	readonly audience?: boolean;
+	/**
+	 * Whether the player's streamer mode is on, as the device has it as each try opens its socket,
+	 * which then says so (`live=1`). Off where it's missing.
+	 */
+	readonly live?: () => boolean;
 }
 
 export interface RoomConnection {
@@ -142,6 +147,7 @@ export function createRoomConnection({
 	now,
 	random,
 	audience = false,
+	live = () => false,
 }: RoomConnectionOptions): RoomConnection {
 	let state: RoomConnectionState = { phase: 'connecting' };
 	const runs = new Set<(state: RoomConnectionState) => void>();
@@ -380,7 +386,10 @@ export function createRoomConnection({
 	};
 
 	const open = (mine: number, ticket: string): void => {
-		const path = roomSocketPath(room.roomId, ticket, platform, { audience: inAudience });
+		const path = roomSocketPath(room.roomId, ticket, platform, {
+			live: live(),
+			audience: inAudience,
+		});
 		let socket: Current;
 		try {
 			socket = {
