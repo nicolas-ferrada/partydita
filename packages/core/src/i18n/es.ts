@@ -316,6 +316,15 @@ export const es: Messages = {
 	'sound.high': 'Alto',
 	'sound.close': 'Cerrar',
 
+	'obs.open': 'Transmitir con OBS',
+	'obs.drag': 'Arrastrar a OBS',
+	'obs.hint':
+		'Arrástralo a tu escena de OBS, o tócalo para copiar el link. Tu sala está en vivo mientras OBS transmite o graba.',
+	'obs.copied': '¡Link copiado! Pégalo en OBS como fuente de navegador.',
+	'obs.close': 'Cerrar',
+	'copy.title': 'Copia este link',
+	'copy.close': 'Cerrar',
+
 	'table.name': 'Mesa de juegos',
 	'table.sit': 'Sentarse a la mesa de juegos',
 	'table.placeholder': 'Aquí aparecerá el juego.',
