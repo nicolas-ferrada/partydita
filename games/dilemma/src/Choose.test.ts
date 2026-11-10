@@ -9,7 +9,7 @@ import {
 	type GameSnapshot,
 	type GameTranslate,
 } from '@partydita/game-kit';
-import { DILEMMA_POINTS, type DilemmaPhaseViews } from '@partydita/protocol';
+import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -43,8 +43,15 @@ const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =
 
 const TALL: DuelLayout = { sideBySide: false, low: false, tight: false };
 
-/** The pick alone, as the game draws it in a place laid out as `layout`. */
-function drawChoose(room: GameSnapshot, layout: DuelLayout): string {
+/**
+ * The pick alone, as the game draws it in a place laid out as `layout`, with `voted` kept as the
+ * vote of someone in the audience.
+ */
+function drawChoose(
+	room: GameSnapshot,
+	layout: DuelLayout,
+	voted: DilemmaSide | null = null,
+): string {
 	const screen = screenOf(room);
 	const play: Play = {
 		t,
@@ -54,6 +61,8 @@ function drawChoose(room: GameSnapshot, layout: DuelLayout): string {
 		seatOf: (id) => screen.seats.get(id),
 		...namesOf(kit, () => screen),
 		send: () => {},
+		vote: () => {},
+		votedOn: () => voted,
 		claimBack: () => () => {},
 	};
 	const view = screen.game?.view as DilemmaPhaseViews['choose'];

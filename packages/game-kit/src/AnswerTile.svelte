@@ -3,10 +3,11 @@
 	// its place on screen, with its letter in a disc and the option's words, ringed as the player's
 	// pick, mint as the right answer and coral as the player's wrong one, faded where it's spent or
 	// beside the point, and the mark of how it stands at its end. At the reveal, the faces of up to
-	// four who picked it, each ringed so that one in the tile's color still shows, then how many
-	// more. A screen reader hears its letter, its words and how it stands. While the player may pick
-	// it, it's a button, and it stays one once spent, a press doing nothing, so that the d-pad keeps
-	// its place; at the reveal, it's none. How it comes in, pops or shakes is the game's.
+	// four who picked it, the audience's seat as its crowd, each ringed so that one in the tile's
+	// color still shows, then how many more. A screen reader hears its letter, its words and how it
+	// stands. While the player may pick it, it's a button, and it stays one once spent, a press doing
+	// nothing, so that the d-pad keeps its place; at the reveal, it's none. How it comes in, pops or
+	// shakes is the game's.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
@@ -27,8 +28,11 @@
 		/** The option's words. */
 		text: string;
 		look: TileLook;
-		/** Who picked it, at the reveal, in the view's order: each one's seat, or none for one who left. */
-		pickers?: readonly (GameSeat | undefined)[];
+		/**
+		 * Who picked it, at the reveal, in the view's order: each one's id, so that the audience's seat
+		 * draws its crowd, and seat, or none for one who left and the audience's seat.
+		 */
+		pickers?: readonly { readonly id: string; readonly seat: GameSeat | undefined }[];
 		/** The player picks it, only while it's open. Without it, as at the reveal, it's no button. */
 		onpick?: () => void;
 	} = $props();
@@ -46,8 +50,8 @@
 	>
 		<span class="letter">{tileLetter(place)}</span>
 		<span class="text">{text}</span>
-		{#each faces.shown as seat, i (i)}
-			<span class="ring"><Face {seat} size={22} /></span>
+		{#each faces.shown as { id, seat }, i (i)}
+			<span class="ring"><Face {seat} {id} size={22} /></span>
 		{/each}
 		{#if faces.more > 0}
 			<span class="more">{kit('kit.andMore', { count: faces.more })}</span>

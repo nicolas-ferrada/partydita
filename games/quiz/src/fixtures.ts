@@ -1,17 +1,19 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. It's the fourth question of ten, on geography: read alone until `OPENS_AT`, then open
-// until `CLOSES_AT`; Ana and Beto answered it. And what the game's root hands a part drawn on its
-// own.
+// until `CLOSES_AT`; Ana and Beto answered it. The same game with the audience's seat at the table,
+// as someone in the audience and everyone else see it. And what the game's root hands a part drawn
+// on its own.
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameCrowd,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { QuizPhase } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type QuizPhase } from '@partydita/protocol';
 import type { Play } from './play';
 import type { Reporting } from './report';
 import type { en } from './texts/en';
@@ -87,6 +89,53 @@ export const VIEWS = {
 	},
 } as const satisfies { readonly [Phase in QuizPhase]: object };
 
+/**
+ * Each phase's view with the audience's seat at the table, sat as the question opened: it answered
+ * Canberra, the right one, with Ana, scoring 910.
+ */
+export const AUDIENCE_VIEWS = {
+	question: {
+		...open,
+		players: [...players, AUDIENCE_SEAT],
+		scores: { ...open.scores, [AUDIENCE_SEAT]: 1200 },
+		right: { ...open.right, [AUDIENCE_SEAT]: 1 },
+	},
+	reveal: {
+		...reveal,
+		players: [...players, AUDIENCE_SEAT],
+		scores: { ...reveal.scores, [AUDIENCE_SEAT]: 2110 },
+		right: { ...reveal.right, [AUDIENCE_SEAT]: 2 },
+		answered: [ANA, BETO, AUDIENCE_SEAT],
+		result: {
+			choices: { ...reveal.result.choices, [AUDIENCE_SEAT]: 1 },
+			points: { ...reveal.result.points, [AUDIENCE_SEAT]: 910 },
+		},
+	},
+	game_over: {
+		...VIEWS.game_over,
+		players: [...players, AUDIENCE_SEAT],
+		scores: { ...VIEWS.game_over.scores, [AUDIENCE_SEAT]: 6400 },
+		right: { ...VIEWS.game_over.right, [AUDIENCE_SEAT]: 7 },
+	},
+} as const satisfies { readonly [Phase in QuizPhase]: object };
+
+/**
+ * The room's audience as everyone sees it: 37 in it, its top three, and its last closed vote, on
+ * the question `key`, 64% of it for Canberra, unless told otherwise.
+ */
+export function crowdOf(change: Partial<GameCrowd> = {}): GameCrowd {
+	return {
+		count: 37,
+		top: [
+			{ id: 'p-val', name: 'Valentina', points: 2850 },
+			{ id: 'p-mati', name: 'Matías', points: 1900 },
+			{ id: 'p-sofi', name: 'Sofía', points: 925 },
+		],
+		last: { game: 'quiz', key: '3', counts: [8, 16, 1, 0], value: 1 },
+		...change,
+	};
+}
+
 export const seat = (id: string, name: string): GameSeat => ({
 	id,
 	name,
@@ -143,6 +192,26 @@ export function snapshotOf(
 	};
 }
 
+/**
+ * The room as someone in the audience gets it, in `phase`: the audience's seat as theirs, at the
+ * table, with no private view, and the room's audience as everyone sees it.
+ */
+export function audienceSnapshotOf(
+	phase: string,
+	options: Parameters<typeof snapshotOf>[1] = {},
+	crowd: GameCrowd = crowdOf(),
+): GameSnapshot {
+	return {
+		...snapshotOf(phase, {
+			view: AUDIENCE_VIEWS[phase as QuizPhase] ?? {},
+			you: AUDIENCE_SEAT,
+			...options,
+		}),
+		inAudience: true,
+		crowd,
+	};
+}
+
 /** The game's texts in one language, as the app fills them in. */
 export function translatorOf(
 	texts: Readonly<Record<keyof typeof en, string>>,
@@ -172,6 +241,8 @@ export function playOf(t: GameTranslate<typeof en>): Play {
 		nameOf,
 		labelOf: nameOf,
 		send() {},
+		vote() {},
+		votedOn: () => null,
 		claimBack: () => () => {},
 	};
 }

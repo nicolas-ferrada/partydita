@@ -642,6 +642,32 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The old words, kept and read as the stream page alone:** a reader of the rule couldn't tell, and a review would flag the streamer's own secrets.
   - **Hiding a secret on the streamer's own screen too,** as "hold to see": not now. A streamer who captures their whole screen rather than the stream page shows their secrets.
 
+## 2026-11-10 · How the audience meets the production client
+
+- **Decision:** the room's audience works as the production client's: whoever the room puts in it, or who moves there, watches and votes in every game as one more seat, and scores their own points, with the production client's card, texts, hands, invitations and seats (`architecture.md` § 3.6 and § 3.21). Where it differs, or where the new client had to say how, the founder's calls are marked **[D]**:
+  - **The audience sees the game in 2D, with no seat at the 3D table** **[D]**: the plaza's table seats the room's members, and the audience's place is the game's screen.
+  - **"Newcomers join the audience" goes in the host's room options** **[D]**, a switch with a one-line explanation, rather than a switch always in view in the lobby, as the production client's.
+  - **"Watch from the audience" is in a member's "Leave" dialog** **[D]**, under "Leave this room?", with what it does: "You leave your seat for the audience. Your points in this game stay." The production client had "Move to the audience" in the lobby and, mid-game, in the game's bar for anyone but the host, which a phone's bar has little room for. The dialog is the ask: it sends at once, and the focus still starts on "Stay".
+  - **The raised hands are in the room's panel** **[D]**, behind the audience's count, which opens the host's list, rather than a button that shows only where the host picks and a seat is free.
+  - **Block asks first** **[D]**, as it does everywhere else, where the production client's list of hands blocked at a press.
+  - **Who gives the seats is the view's to say** (`audience.hostPicks`): "Move to the players" takes a free seat where the audience takes them, and raises the player's hand where the host picks. A `host_picks` refusal, from a view a moment late, raises the hand rather than saying why. The production client worked the rule out from the door option, who streams and who is playing and connected; the server says it in each view and each `crowd` instead.
+  - **An invitation's time, as the API documents it, only hides a stale one:** the card shows the host's invitation to the player while the server's clock is short of its end, and reads the clock again then; taking it is still the server's to decide, and says why when it doesn't.
+  - **A vote can change while it's open,** as the room keeps each member's last, where the production client's Trivia locked the first tap.
+  - **A player's own vote shows from what their screen sent,** since no private view tells someone in the audience what they voted.
+  - **Their points show only as the server sends them,** in the `welcome` and each `audience_me`, never added up here from a vote's counts, as the production client's Dilemma did.
+  - **"Move to the players" can't be pressed where the audience takes the seats and the room has none,** as the production client's; where the host picks, it still raises the hand, and "The room is full: when a seat frees up, you can move to the players." shows in both while the room has no seat to give and the player's hand is down.
+  - **"Nobody is playing: move to the players to start."** shows on the card while no person is one of the room's members, bots aside, where the production client's lobby said it in its start bar.
+  - **One button for "Move to the players" and "Cancel",** in the same place, so that the focus stays on it as the hand goes up and down; a focus left on nothing by a button that went, as an invitation turned down, goes to it too. Nothing else on the card takes the focus, and a new invitation is a status screen readers read as it shows.
+  - **`kicked` says the production client's words for it,** "The host blocked you from this room.", rather than the words of a stay that ended, which say the player can't come back.
+  - **"Invite" stays a member's:** the audience's panel keeps the room's code and "Leave", which leaves at once, and shows who's in the room with nothing to open.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does the audience. The server decides who plays and who gives the seats, and counts the points (`AGENTS.md`, rules 1 and 2); the API documents the invitation's time for its clients. Every action has to be within reach of a controller (rule 14). The founder's calls fit the audience to a client whose lobby is the room's panel over a 3D plaza.
+- **Rejected alternatives:**
+  - **Learning who gives the seats only from a `host_picks` refusal:** every press of a player who should raise a hand would be refused first, and the button would say it takes a seat where it can't. The server added `hostPicks` to the view.
+  - **The production client's rule worked out here:** a copy of the server's rule, which differs from it where nobody plays and is connected.
+  - **A dialog of its own for "Watch from the audience":** a second ask after "Leave" already asked.
+  - **Hiding a stale invitation only with the next view:** an invitation lasts 2 minutes, and a lobby can go longer without a change.
+  - **"The room is full" only where the audience takes the seats,** as the production client's: a player who can still raise a hand where the host picks wouldn't learn why the host may not invite them yet.
+
 ## Open
 
 - **The final license,** when the repo opens.

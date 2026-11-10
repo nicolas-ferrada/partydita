@@ -6,11 +6,13 @@
 	// player answers once, with a tap, a click, the d-pad and A, or 1 to 4 and A to D on a keyboard:
 	// the pick shows at once, ringed and the rest dimmed, then as the room holds it, and "Answer sent"
 	// once the room has it. The options stay reachable once spent, so that the d-pad keeps its place.
-	// Who answered shows under them, never what. One who watches reads that they play from the next
-	// question, over dimmed options they can't press. On a stream page, which has no private view,
-	// no option shows as their pick: once the room says they answered, every option is dimmed, and
-	// "Answer sent" shows over "Hidden on stream", as the production client covers it. No question
-	// takes the focus.
+	// Who answered shows under them, never what. Someone in the audience answers as its seat, each
+	// answer a vote: theirs shows at once, as the screen keeps it, the rest stay open, and another
+	// press changes it until answering closes, which the line under "Answer sent" says. One who
+	// watches reads that they play from the next question, over dimmed options they can't press. On a
+	// stream page, which has no private view, no option shows as their pick: once the room says they
+	// answered, every option is dimmed, and "Answer sent" shows over "Hidden on stream", as the
+	// production client covers it. No question takes the focus.
 	import {
 		AnswerTile,
 		DoneRow,
@@ -65,34 +67,44 @@
 
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
 	let tapped = $state.raw<ChoiceTap<number> | null>(null);
-	const picked = $derived(
-		playing
-			? shownAnswer(tapped, {
-					index: view.index,
-					own: screen.own,
-					heard,
-					failed: said?.ask === 'answer',
-				})
-			: null,
-	);
+	// In the audience, the vote the screen keeps, since no view says it.
+	const picked = $derived.by(() => {
+		if (!playing) return null;
+		if (screen.inAudience) return play.votedOn(view.index);
+		return shownAnswer(tapped, {
+			index: view.index,
+			own: screen.own,
+			heard,
+			failed: said?.ask === 'answer',
+		});
+	});
 	// On a stream page, which has no private view, that they answered, as the room says to everyone.
 	const sentOnStream = $derived(screen.onStream && playing && view.answered.includes(screen.you));
 	const looks = $derived(
-		looksOf(order, { picked, pressable: playing && screen.live && !sentOnStream }),
+		looksOf(order, {
+			picked,
+			pressable: playing && screen.live && !sentOnStream,
+			changeable: screen.inAudience,
+		}),
 	);
 	const sent = $derived((picked !== null && !sending) || sentOnStream);
 
 	const waits = $derived(playing && picked === null && !sentOnStream);
 	$effect(() => onwaiting?.(waits));
 
-	/** Answers with the option at `place` on screen, and says whether it did. */
+	/** Answers with the option at `place` on screen, a vote in the audience, and says whether it did. */
 	const answer = (place: number): boolean => {
-		if (sentOnStream || !canAnswer({ playing, live: screen.live, reading, picked })) return false;
 		const choice = order[place];
-		const action = choice === undefined ? null : quizAnswer(view, choice);
-		if (choice === undefined || action === null) return false;
-		tapped = { choice, question: view.index, heard };
-		play.send('answer', action);
+		if (choice === undefined || sentOnStream) return false;
+		const at = { playing, live: screen.live, reading, picked, audience: screen.inAudience };
+		const action = canAnswer(at, choice) ? quizAnswer(view, choice) : null;
+		if (action === null) return false;
+		if (screen.inAudience) {
+			play.vote({ index: view.index, choice }, action);
+		} else {
+			tapped = { choice, question: view.index, heard };
+			play.send('answer', action);
+		}
 		return true;
 	};
 </script>
@@ -138,6 +150,9 @@
 				<Icon icon={ICONS.checkCircle} size={18} />
 				<span>{play.t('question.sent')}</span>
 			</p>
+		{/if}
+		{#if screen.inAudience && picked !== null}
+			<p class="change">{play.t('question.change')}</p>
 		{/if}
 		{#if sentOnStream}
 			<p class="covered"><HiddenOnStream kit={play.kit} compact /></p>
@@ -222,12 +237,19 @@
 		text-align: center;
 	}
 
+	.change {
+		margin-bottom: 8px;
+		color: rgb(255 255 255 / 70%);
+		text-align: center;
+	}
+
 	.answered {
 		margin-top: 8px;
 	}
 
 	.sent + .answered,
-	.covered + .answered {
+	.covered + .answered,
+	.change + .answered {
 		margin-top: 0;
 	}
 </style>
