@@ -345,15 +345,6 @@ export {
 	type LoginOutcome,
 	type LoginReturn,
 } from './loginReturn';
-export {
-	getObsKey,
-	OBS_KEY_ERROR_CODES,
-	parseObsKey,
-	type ObsKey,
-	type ObsKeyErrorCode,
-	type ObsKeyRequest,
-} from './obs';
-export { obsLink } from './obsLink';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
