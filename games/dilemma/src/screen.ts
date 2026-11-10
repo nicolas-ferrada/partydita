@@ -1,8 +1,10 @@
 // What Dilemma's screen draws, read from the room's snapshot alone: the phase and its public view,
 // the same for everyone, who's who, whether the player watches, as the room, the view or their own
-// view says, and the pick the server holds as theirs, from their own view of the dilemma on screen.
+// view says, and the pick the server holds as theirs, from their own view of the dilemma on screen,
+// which a stream page never reads.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -33,7 +35,7 @@ export interface Screen extends ScreenRoom {
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readDilemmaGame(snapshot));
-	const own = orNull(() => readDilemmaPrivate(snapshot.private));
+	const own = orNull(() => readDilemmaPrivate(privateViewOf(snapshot)));
 	return {
 		...screenRoomOf(snapshot),
 		game,

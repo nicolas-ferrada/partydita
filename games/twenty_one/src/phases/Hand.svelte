@@ -7,7 +7,9 @@
 	// and backs, and whether they stood. Cards fly in from the deck only for a hand this screen saw
 	// dealt. As the hand settles, "Let's see the cards!" and every hand still face down but its own,
 	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
-	// how each hand ended and everyone's points, sliding from where they stood before the hand.
+	// how each hand ended and everyone's points, sliding from where they stood before the hand. On a
+	// stream page, until every hand turned, the player's own hand shows as the table shows anyone's,
+	// with "Hidden on stream" over the rest of it, as the production client covers it.
 	import { namesList, Panel, Pop, type PlaceFocus } from '@partydita/game-kit';
 	import type { TwentyOneGame } from '@partydita/protocol';
 	import type { Cheer } from '../cheer';
@@ -18,7 +20,14 @@
 	import MyHand from '../parts/MyHand.svelte';
 	import Points from '../parts/Points.svelte';
 	import type { Play } from '../play';
-	import { faceOf, rowStatusOf, sayVerdict, seatResultOf, verdictOf } from '../result';
+	import {
+		faceOf,
+		rowStatusOf,
+		sayVerdict,
+		seatResultOf,
+		streamedHandOf,
+		verdictOf,
+	} from '../result';
 	import type { Screen } from '../screen';
 	import { otherRowsOf, rowsOf } from '../table';
 
@@ -58,9 +67,15 @@
 	const ended = $derived(turned ? settled : null);
 	const rows = $derived(rowsOf(view, play.you));
 	const others = $derived(otherRowsOf(rows.others));
-	const mine = $derived(screen.watching ? null : mineOf(game, screen.own, play.you));
-	const open = $derived(openOf(game, mine));
-	const cheered = $derived(cheer?.hand === view.hand ? cheer.kind : null);
+	// The player's cards, and whether their hand stood, went over or made 21, are their own view's
+	// until every hand turned, which a stream page never has.
+	const covered = $derived(screen.onStream && !turned);
+	const mine = $derived.by(() => {
+		if (screen.watching) return null;
+		return covered ? streamedHandOf(view, play.you) : mineOf(game, screen.own, play.you);
+	});
+	const open = $derived(!covered && openOf(game, mine));
+	const cheered = $derived(!covered && cheer?.hand === view.hand ? cheer.kind : null);
 
 	const caption = $derived.by(() => {
 		if (settled !== null) {
@@ -138,6 +153,7 @@
 			hand={view.hand}
 			{mine}
 			{open}
+			{covered}
 			cheer={cheered}
 			waiting={deciding || !screen.live}
 			restore={focus.restore}

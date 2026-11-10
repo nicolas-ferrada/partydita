@@ -1,7 +1,7 @@
 import { ProtocolError } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat, GameSnapshot } from './context';
-import { orNull, screenRoomOf, watchingOf } from './reading';
+import { orNull, privateViewOf, screenRoomOf, watchingOf } from './reading';
 
 const seat = (id: string, name: string): GameSeat => ({
 	id,
@@ -84,6 +84,21 @@ describe('screenRoomOf', () => {
 		const { seats } = screenRoomOf(snapshotOf());
 		expect(seats.get(ANA.id)?.name).toBe('Ana');
 		expect(seats.get('p-gone')).toBeUndefined();
+	});
+});
+
+describe('privateViewOf', () => {
+	const own = { round: 2, role: 'player', word: 'apple' };
+
+	it('gives the player’s private view off a stream page, as it came', () => {
+		expect(privateViewOf(snapshotOf({ private: own }))).toBe(own);
+		expect(privateViewOf(snapshotOf({ private: own, onStream: false }))).toBe(own);
+		expect(privateViewOf(snapshotOf())).toBeNull();
+	});
+
+	it('gives none on a stream page, even where the snapshot holds one', () => {
+		expect(privateViewOf(snapshotOf({ private: own, onStream: true }))).toBeNull();
+		expect(privateViewOf(snapshotOf({ onStream: true }))).toBeNull();
 	});
 });
 

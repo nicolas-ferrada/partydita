@@ -1,9 +1,10 @@
 // What the Impostor's screen draws, read from the room's snapshot alone: the phase and its public
 // view, the player's own card for the round on screen, and who's who. The word and the role come
 // only from the player's private view, and only for the round the public view is in, since the
-// private view can lag a moment behind it.
+// private view can lag a moment behind it, and never on a stream page, whatever came.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -57,7 +58,7 @@ function cardOf(own: SeatView | null): Card {
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readImpostorGame(snapshot));
-	const own = orNull(() => readImpostorPrivate(snapshot.private));
+	const own = orNull(() => readImpostorPrivate(privateViewOf(snapshot)));
 	const watching = watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
 	// A seated player's own view of the round on screen: one of the round before is left out.
 	const fresh = !watching && own !== null && own.round === game?.view.round ? own : null;
