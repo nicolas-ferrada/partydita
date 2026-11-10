@@ -543,7 +543,13 @@ export {
 	type RoomEventData,
 	type RoomEventType,
 } from './roomEvents';
-export { ROOM_PLATFORMS, roomSocketPath, type RoomPlatform } from './roomSocket';
+export {
+	OBS_PLATFORM,
+	obsSocketPath,
+	ROOM_PLATFORMS,
+	roomSocketPath,
+	type RoomPlatform,
+} from './roomSocket';
 export {
 	ACTION_TIMEOUT_MS,
 	HEARTBEAT_ANSWER_MS,
