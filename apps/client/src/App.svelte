@@ -898,16 +898,21 @@
 	/>
 {/if}
 
-{#if memberOpen && member !== undefined && roomsNow.kind === 'room' && !down}
-	<MemberMenu
-		{i18n}
-		connection={roomsNow.connection}
-		{member}
-		{games}
-		{cardOf}
-		claimBack={inRoom.members.claimBack}
-		onClose={() => inRoom.members.setOpen(false)}
-	/>
+<!-- Kept behind the maintenance screen, inert, so that the card it asked for is what that screen's
+     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
+{#if memberOpen && member !== undefined && roomsNow.kind === 'room'}
+	<div {@attach inertWhile(down)}>
+		<MemberMenu
+			{i18n}
+			connection={roomsNow.connection}
+			{member}
+			{games}
+			{cardOf}
+			claimBack={inRoom.members.claimBack}
+			covered={down}
+			onClose={() => inRoom.members.setOpen(false)}
+		/>
+	</div>
 {/if}
 
 <!-- Kept behind the account screen opened from it, and behind the maintenance screen, inert. -->
