@@ -1,9 +1,9 @@
 // What the Impostor's screen draws, read from the room's snapshot alone: the phase and its public
 // view, the player's own card for the round on screen, and who's who. The word and the role come
 // only from the player's private view, and only for the round the public view is in, since the
-// private view can lag a moment behind it, and never on a stream page, whatever came. Someone in the
-// audience plays its seat as a detective once the view seats it, with no card: the game has no
-// private view for the seat, so none is read for them, whatever came.
+// private view can lag a moment behind it. Someone in the audience plays its seat as a detective
+// once the view seats it, with no card: the game has no private view for the seat, so none is read
+// for them, whatever came.
 import {
 	orNull,
 	privateViewOf,

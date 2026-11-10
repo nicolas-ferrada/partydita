@@ -5,16 +5,11 @@
 	// at once, until the room says otherwise: a change it refused, or that got no answer, shows the
 	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
-	// vote for. On a stream page, which has no private view, no choice shows as theirs: once the room
-	// says they voted, which everyone sees, "Voted" says so beside "Hidden on stream", as the
-	// production client covers Dilemma's pick. Someone in the audience votes for its seat as a player
-	// does, among every seated player, their tap staying theirs, since no private view says it. The
-	// count is of the players at the table alone, never the audience's seat.
+	// vote for. Someone in the audience votes for its seat as a player does, among every seated
+	// player, their tap staying theirs, since no private view says it. The count is of the players at
+	// the table alone, never the audience's seat.
 	import {
 		Choice,
-		HiddenOnStream,
-		Icon,
-		ICONS,
 		namesList,
 		shownChoice,
 		takeTip,
@@ -63,10 +58,6 @@
 
 	const voted = $derived(view.voted.filter((id) => view.players.includes(id)).length);
 
-	const votedOnStream = $derived(
-		screen.onStream && !screen.watching && view.voted.includes(screen.you),
-	);
-
 	const vote = (id: string): void => {
 		play.sound.play('vote');
 		tapped = { choice: id, question: ballot, heard };
@@ -110,13 +101,6 @@
 				</li>
 			{/each}
 		</ul>
-		{#if votedOnStream}
-			<p class="voted" role="status">
-				<Icon icon={ICONS.checkCircle} size={18} />
-				<span>{play.t('vote.voted')}</span>
-				<span class="cover"><HiddenOnStream kit={play.kit} compact /></span>
-			</p>
-		{/if}
 	{/if}
 	{@render note()}
 	<p class="muted center count">
@@ -166,21 +150,5 @@
 
 	.count {
 		margin-top: 6px;
-	}
-
-	/* The check, "Voted", and 10 px after it, "Hidden on stream", centered, wrapping on a narrow
-	   column. */
-	.voted {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 4px 6px;
-		font-weight: 700;
-	}
-
-	.cover {
-		display: flex;
-		margin-left: 4px;
 	}
 </style>

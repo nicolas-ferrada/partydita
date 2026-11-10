@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The discussion, when the options have one, as the production client's: the player's card, or
-	// on a stream page "Hidden on stream" in its place, a big countdown to the vote, and every player
-	// in the room's order with their clues, whom the player points at in pink, and how many point at
-	// each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
+	// in streamer mode a line in its place that it's in the secret card, a big countdown to the vote,
+	// and every player in the room's order with their clues, whom the player points at in pink, and
+	// how many point at each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
 	// how many are; the host may open the vote at once. Someone in the audience, whose seat neither
 	// points nor says it's ready, reads in the card's place that it only votes, and has the rows as
 	// one who watches does.
@@ -54,7 +54,7 @@
 			card={screen.card}
 			hideWord={view.options.hideWord}
 			{play}
-			onStream={screen.onStream}
+			streamerMode={screen.streamerMode}
 		/>
 	{/if}
 	<div class="countdown">
