@@ -152,6 +152,9 @@ export function createRoomConnection({
 	let retryTimer: number | undefined;
 	// A `hello` went out, and its `welcome` hasn't come yet.
 	let helloAsked = false;
+	// The last `welcome` put the player in the audience: every try goes back to it, so that a free
+	// place is never taken by surprise. Kept through the end of a stay, for "Play here".
+	let inAudience = false;
 	// The player said yes at this room's door in this stay, as the contract asks to remember.
 	let saidYes = false;
 
@@ -304,6 +307,7 @@ export function createRoomConnection({
 		socket.welcomed = true;
 		failures = 0;
 		helloAsked = false;
+		inAudience = message.audience !== undefined;
 		snapshot = snapshotOf(message);
 		walks.clear();
 		for (const [id, walk] of Object.entries(message.walks ?? {})) walks.set(id, walk);
@@ -362,10 +366,11 @@ export function createRoomConnection({
 	};
 
 	const open = (mine: number, ticket: string): void => {
+		const path = roomSocketPath(room.roomId, ticket, platform, { audience: inAudience });
 		let socket: Current;
 		try {
 			socket = {
-				socket: openSocket(roomSocketPath(room.roomId, ticket, platform), {
+				socket: openSocket(path, {
 					open: () => {
 						if (mine !== generation) return;
 						socket.open = true;
@@ -471,8 +476,10 @@ export function createRoomConnection({
 			if (state.phase === 'out') return;
 			// Without a cid: nothing waits for its answer, since the socket closes right behind it.
 			if (state.phase === 'in') transmit({ t: 'act', type: leaveRoom().type });
-			// The yes was this stay's, which ends here, even if a `retry` opened the room again.
+			// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so
+			// was the audience the player leaves.
 			saidYes = false;
+			inAudience = false;
 			drop(1000);
 			end({ why: 'left' });
 		},
