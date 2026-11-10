@@ -9,11 +9,8 @@ export interface ViolationEvent {
 	readonly lineNumber: number;
 }
 
-/**
- * The plaza a load must show: the 3D one, drawn, or the 2D one, where WebGL2 is off; or none, as
- * the stream page that an OBS link opens.
- */
-export type PlazaKind = '3d' | '2d' | 'none';
+/** The plaza a load must show: the 3D one, drawn, or the 2D one, where WebGL2 is off. */
+export type PlazaKind = '3d' | '2d';
 
 /** The tier a plaza that draws on the CPU starts on. */
 const LOW_TIER = 'low';
@@ -27,13 +24,13 @@ export interface LoadReport {
 	readonly firstScreenMs: number | null;
 	/**
 	 * Milliseconds from the start of the navigation until the load's plaza showed: the 3D plaza's
-	 * first frame, or the 2D plaza. Null where it never did, and for a load with no plaza.
+	 * first frame, or the 2D plaza.
 	 */
 	readonly plazaMs: number | null;
 	/**
-	 * For a load of the 2D plaza, or of none, the 3D plaza's files it requested, which must be none.
-	 * Null where they aren't checked: for a load of the 3D plaza, or where they aren't known, as for
-	 * a deployed build.
+	 * For a load of the 2D plaza, the 3D plaza's files it requested, which must be none. Null where
+	 * they aren't checked: for a load of the 3D plaza, or where they aren't known, as for a deployed
+	 * build.
 	 */
 	readonly plazaFiles: readonly string[] | null;
 	/**
@@ -76,16 +73,11 @@ export function describeMessage(text: string, url: string): string {
 }
 
 /**
- * Whether a load showed its first screen and its plaza, where it has one, and where it draws on the
- * CPU, the low tier and the notice on drawing without the graphics card, and reported nothing
- * wrong.
+ * Whether a load showed its first screen and its plaza, and where it draws on the CPU, the low tier
+ * and the notice on drawing without the graphics card, and reported nothing wrong.
  */
 export function passed(report: LoadReport): boolean {
-	return (
-		report.firstScreenMs !== null &&
-		(report.plaza === 'none' || report.plazaMs !== null) &&
-		problems(report).length === 0
-	);
+	return report.firstScreenMs !== null && report.plazaMs !== null && problems(report).length === 0;
 }
 
 function problems(report: LoadReport): string[] {
@@ -110,10 +102,7 @@ function problems(report: LoadReport): string[] {
 	];
 }
 
-/**
- * How long the load took to show its plaza, or that it has none, and for the 2D one or none, whether
- * the 3D one's files were checked.
- */
+/** How long the load took to show its plaza, and for the 2D one, whether the 3D one's files were checked. */
 function describePlaza({ plaza, plazaMs, plazaFiles, firstTier }: LoadReport): string {
 	const ms = plazaMs === null ? null : Math.round(plazaMs);
 	if (plaza === '3d') {
@@ -121,12 +110,7 @@ function describePlaza({ plaza, plazaMs, plazaFiles, firstTier }: LoadReport): s
 		const tier = firstTier === null ? '' : ` on the ${firstTier} tier`;
 		return `the plaza's first frame in ${ms} ms${tier}`;
 	}
-	const shown =
-		plaza === 'none'
-			? 'no plaza'
-			: ms === null
-				? 'the 2D plaza never showed'
-				: `the 2D plaza in ${ms} ms`;
+	const shown = ms === null ? 'the 2D plaza never showed' : `the 2D plaza in ${ms} ms`;
 	if (plazaFiles === null) return `${shown}, the 3D plaza's files unknown and unchecked`;
 	return plazaFiles.length === 0 ? `${shown}, none of the 3D plaza's files requested` : shown;
 }
@@ -155,6 +139,6 @@ export function formatLoad(report: LoadReport): string[] {
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen, their plaza where they have one and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }
