@@ -1,75 +1,98 @@
 <script lang="ts">
-	// Asking to confirm logging out everywhere, or deleting the account: a small dialog over the
-	// account screen that says what it does, with the button that does it, red for deleting, and
-	// "Cancel". It opens with the focus on "Cancel", so that a press meant for something else never
-	// confirms, and gives the focus back to what had it. "Cancel", a tap outside, Escape and B cancel
-	// it, and only it, but not while its call is on its way. Once the call is done, the device
-	// forgets the session and the screen closes. A failure says why in the dialog, or shows as the
-	// maintenance screen.
+	// Asking to confirm, over the account screen: logging out everywhere, deleting the account, or a
+	// new OBS link. A small dialog that asks, says what it means where the question doesn't, and
+	// has the button that does it, red for deleting, and "Cancel". It opens with the focus on
+	// "Cancel", so that a press meant for something else never confirms, and gives the focus back to
+	// what had it. "Cancel", a tap outside, Escape and B cancel it, and only it, but not while its
+	// call is on its way. Once a way out is done, the device forgets the session and the screen
+	// closes; once the new OBS link is made, the dialog goes. A failure says why in the dialog, or
+	// shows as the maintenance screen.
 	import type { MessageKey, Session } from '@partydita/core';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
-	import { eraseAccount, logOutAll, type Ended } from './account';
+	import {
+		eraseAccount,
+		logOutAll,
+		newObsLink,
+		type Ended,
+		type Failed,
+		type NewObsLink,
+	} from './account';
 	import type { Ending } from './leaveAccount';
 	import type { Step } from './maintenance';
 
 	let {
 		i18n,
 		session,
-		ending,
+		ask,
 		claimBack,
 		onCancel,
+		onMade,
 		onMaintenance,
 	}: {
 		i18n: I18n;
-		/** Sends the call, and then forgets the session on this device. */
+		/** Sends the call, and after a way out, forgets the session on this device. */
 		session: Pick<Session, 'send' | 'logOut'>;
-		/** What it asks to confirm. */
-		ending: Ending;
+		/** What it asks to confirm: a way out, or a new OBS link. */
+		ask: Ending | 'obsLink';
 		/** Takes Back (Escape, B) from the screen while it shows, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		onCancel: () => void;
+		/** The new OBS link was made. */
+		onMade: () => void;
 		/** The call met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 	} = $props();
 
-	const ENDINGS = {
+	const ASKS: Readonly<
+		Record<
+			Ending | 'obsLink',
+			{
+				readonly act: (session: Pick<Session, 'send' | 'logOut'>) => Promise<Ended | NewObsLink>;
+				readonly ask: MessageKey;
+				/** What confirming means, where the question doesn't say it. */
+				readonly means?: MessageKey;
+				readonly confirm: MessageKey;
+				readonly busy: MessageKey;
+			}
+		>
+	> = {
 		everywhere: {
-			end: logOutAll,
+			act: logOutAll,
 			ask: 'account.logOutEverywhereConfirm',
 			confirm: 'account.logOutEverywhere',
 			busy: 'account.loggingOut',
 		},
 		delete: {
-			end: eraseAccount,
+			act: eraseAccount,
 			ask: 'account.deleteConfirm',
 			confirm: 'account.deleteForGood',
 			busy: 'account.deleting',
 		},
-	} as const satisfies Record<
-		Ending,
-		{
-			readonly end: (session: Pick<Session, 'send' | 'logOut'>) => Promise<Ended>;
-			readonly ask: MessageKey;
-			readonly confirm: MessageKey;
-			readonly busy: MessageKey;
-		}
-	>;
+		obsLink: {
+			act: newObsLink,
+			ask: 'account.obsLinkConfirm',
+			means: 'account.obsLinkMeans',
+			confirm: 'account.obsLink',
+			busy: 'account.obsLinkMaking',
+		},
+	};
 
 	const id = $props.id();
-	const shown = $derived(ENDINGS[ending]);
+	const shown = $derived(ASKS[ask]);
 	let busy = $state(false);
-	let failure = $state.raw<Extract<Ended, { kind: 'note' }>>();
+	let failure = $state.raw<Extract<Failed, { kind: 'note' }>>();
 
 	const confirm = async (): Promise<void> => {
 		if (busy) return;
 		busy = true;
 		failure = undefined;
-		const ended = await ENDINGS[ending].end(session);
+		const outcome = await ASKS[ask].act(session);
 		busy = false;
-		if (ended.kind === 'maintenance') onMaintenance(confirm);
-		else if (ended.kind === 'note') failure = ended;
-		// Done, or the account no longer exists: the session is gone, and the screen closes.
+		if (outcome.kind === 'maintenance') onMaintenance(confirm);
+		else if (outcome.kind === 'note') failure = outcome;
+		else if (outcome.kind === 'made') onMade();
+		// A way out done, or the account no longer exists: the session is gone, and the screen closes.
 	};
 
 	const cancel = (): void => {
@@ -105,15 +128,23 @@
 		role="alertdialog"
 		aria-modal="true"
 		aria-labelledby="{id}-ask"
+		aria-describedby={shown.means ? `${id}-means` : undefined}
 		aria-busy={busy}
 		{@attach open}
 	>
 		<p id="{id}-ask">{i18n.t(shown.ask)}</p>
+		{#if shown.means}
+			<p id="{id}-means" class="means">{i18n.t(shown.means)}</p>
+		{/if}
 		{#if failure}
 			<FailureNote {i18n} note={failure} onRetry={() => void confirm()} />
 		{/if}
 		<div class="buttons">
-			<Button danger={ending === 'delete'} describedby="{id}-ask" onclick={() => void confirm()}>
+			<Button
+				danger={ask === 'delete'}
+				describedby={shown.means ? `${id}-ask ${id}-means` : `${id}-ask`}
+				onclick={() => void confirm()}
+			>
 				{i18n.t(busy ? shown.busy : shown.confirm)}
 			</Button>
 			<span class="cancel">
@@ -166,6 +197,11 @@
 
 	p {
 		margin: 0;
+	}
+
+	/* Closer to the question it explains than to the buttons. */
+	.means {
+		margin-top: -8px;
 	}
 
 	/* On one line where they fit, and one under the other where they don't. */

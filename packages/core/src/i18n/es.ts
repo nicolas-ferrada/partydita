@@ -106,6 +106,12 @@ export const es: Messages = {
 	'account.guest': 'Estás jugando con una cuenta de invitado.',
 	'account.guestSignIn': 'Inicia sesión para conservar tu perfil y todo lo que tiene.',
 	'account.signInWith': 'Iniciar sesión con {provider}',
+	'account.obsLink': 'Nuevo link de OBS',
+	'account.obsLinkConfirm': '¿Crear un link nuevo de OBS?',
+	'account.obsLinkMeans':
+		'La fuente que tienes en OBS deja de funcionar. Para volver a conectarlo, arrástralo de nuevo.',
+	'account.obsLinkMaking': 'Creando un link nuevo…',
+	'account.obsLinkMade': 'Listo. Arrástralo a OBS de nuevo desde la cámara.',
 	'account.switchAccount': 'Cambiar de cuenta',
 	'account.logOut': 'Cerrar sesión',
 	'account.logOutEverywhere': 'Cerrar sesión en todas partes',
@@ -300,6 +306,19 @@ export const es: Messages = {
 	'member.level': 'Nv {level}',
 	'member.levelLabel': 'Nivel {level}',
 
+	'roomAudience.count': 'Público ({count})',
+	'roomAudience.loading': 'Cargando el público…',
+	'roomAudience.first': 'Los que llegan van al público',
+	'roomAudience.firstHint': 'Todos los que entran esperan en el público, y tú eliges quién juega.',
+	'roomAudience.hands': 'Pidieron jugar',
+	'roomAudience.noHands': 'Nadie pidió jugar todavía.',
+	'roomAudience.top': 'Top del público',
+	'roomAudience.invite': 'Invitar',
+	'roomAudience.invited': 'Invitaste a {name}.',
+	'roomAudience.noSeat': 'Cuando se libere un asiento, podrás invitar a alguien.',
+	'roomAudience.afterGame': 'Podrás invitar a alguien cuando termine la partida.',
+	'roomAudience.gone': 'Ya no está en el público.',
+
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
 	'graphics.high': 'Alto',
@@ -315,6 +334,15 @@ export const es: Messages = {
 	'sound.medium': 'Medio',
 	'sound.high': 'Alto',
 	'sound.close': 'Cerrar',
+
+	'obs.open': 'Transmitir con OBS',
+	'obs.drag': 'Arrastrar a OBS',
+	'obs.hint':
+		'Arrástralo a tu escena de OBS, o tócalo para copiar el link. Tu sala está en vivo mientras OBS transmite o graba.',
+	'obs.copied': '¡Link copiado! Pégalo en OBS como fuente de navegador.',
+	'obs.close': 'Cerrar',
+	'copy.title': 'Copia este link',
+	'copy.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',
 	'table.sit': 'Sentarse a la mesa de juegos',

@@ -7,8 +7,11 @@
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the graphics menu. Where the 3D plaza draws without the
-	// graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
+	// panel all of it. The bar's gear opens the graphics menu. Wherever the player is signed in, the
+	// bar's camera opens its sheet, "Drag to OBS", which covers everything under the maintenance
+	// screen as the graphics menu does, the key of its link coming as it opens, and stays behind that
+	// screen, inert, so that its "Try again" asks for the key again. Where the 3D plaza draws without
+	// the graphics card, a notice under the bar says how to turn hardware acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
 	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
@@ -25,8 +28,9 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and a member's menu, from their row, with their card, which covers everything
-	// the same way.
+	// graphics menu does, and a member's menu, from their row, with their card, and the host's list
+	// of the room's audience, from its count, its code coming once the player hosts a room, which
+	// cover everything the same way.
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
 	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -59,6 +63,8 @@
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
 	import AccountScreen from './AccountScreen.svelte';
+	// Only its type: the list's code comes in a chunk of its own, never in the entry.
+	import type AudienceListType from './AudienceList.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import type { Centered } from './centered';
@@ -88,6 +94,9 @@
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
+	import { createObsKey } from './obsKey';
+	import type { ObsLinker } from './obsLinks';
+	import ObsSheet from './ObsSheet.svelte';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
@@ -134,6 +143,8 @@
 		menu,
 		volume,
 		soundMenu,
+		obsSheet,
+		linkToObs,
 		myProfile,
 		account,
 		maintenance,
@@ -178,6 +189,10 @@
 		volume: VolumeSetting;
 		/** Whether the sound menu is open. */
 		soundMenu: Menu;
+		/** Whether the camera's sheet, "Drag to OBS", is open. */
+		obsSheet: Menu;
+		/** Builds the player's OBS link from its key, at the site's public origin. */
+		linkToObs: ObsLinker;
 		/** Whether "Your profile" is open. */
 		myProfile: Menu;
 		/** Whether the account screen is open. */
@@ -212,6 +227,8 @@
 			readonly unfolded: Menu;
 			/** Whether a member's menu is open. */
 			readonly members: Menu;
+			/** Whether the host's list of the room's audience is open. */
+			readonly audience: Menu;
 			/** Invites friends to a room by its code, where the platform can. */
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
 			/** Whether the room took the player's own nickname and avatar. */
@@ -280,6 +297,7 @@
 	const menuOpen = $derived(menuState.current);
 	const soundMenuState = $derived(fromStore(soundMenu));
 	const soundOpen = $derived(soundMenuState.current);
+	const obsSheetState = $derived(fromStore(obsSheet));
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
 	const consentState = $derived(fromStore(consent));
@@ -302,6 +320,15 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
+	// The camera's sheet, for a player who's in, whose OBS link it shows.
+	const obsOpen = $derived(obsSheetState.current && player !== undefined);
+	// The key of that link, asked for as the sheet opens, naming the room the player is in.
+	const obsKeyOf = () =>
+		createObsKey({
+			session,
+			room: () => (rooms.state.kind === 'room' ? rooms.state.room.roomId : undefined),
+			onMaintenance: (step) => maintenance.report(step),
+		});
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
 	// opens, and again as it opens or on "Try again" after it failed to come. Meanwhile its frame
 	// says it's loading, or that it couldn't connect.
@@ -384,11 +411,56 @@
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
 	);
-	// Whether the graphics menu, the sound menu, "Your profile", the account screen, the dialog that
-	// asks to confirm leaving the room, a member's menu or the maintenance screen covers the screen:
-	// what's under it is inert, and the player stands still.
+	const audienceState = $derived(fromStore(inRoom.audience));
+	// Only from a room, as well.
+	const audienceOpen = $derived(audienceState.current && roomsNow.kind === 'room');
+	// How many are in the room's audience, which the game's screen shows.
+	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
+	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
+	// once the player hosts a room, so that it's there as they open it, and again as it opens or on
+	// "Try again" after it failed to come. Meanwhile, a frame says it's loading, or that it couldn't
+	// connect.
+	const hosting = $derived(stayRoom !== undefined && stayRoom.view.hostId === stayRoom.you);
+	let AudienceList = $state.raw<typeof AudienceListType>();
+	let audienceCodeFailed = $state(false);
+	let fetchingAudience = false;
+	const fetchAudienceList = (): void => {
+		if (fetchingAudience || AudienceList !== undefined) return;
+		fetchingAudience = true;
+		audienceCodeFailed = false;
+		import('./AudienceList.svelte').then(
+			(module) => {
+				fetchingAudience = false;
+				AudienceList = module.default;
+			},
+			() => {
+				fetchingAudience = false;
+				audienceCodeFailed = true;
+			},
+		);
+	};
+	// Not again by itself after it failed, but as the list opens.
+	$effect(() => {
+		const opening = audienceOpen;
+		const host = hosting;
+		untrack(() => {
+			if (opening || (host && !audienceCodeFailed)) fetchAudienceList();
+		});
+	});
+	// Whether the graphics menu, the sound menu, the camera's sheet, "Your profile", the account
+	// screen, the dialog that asks to confirm leaving the room, a member's menu, the host's audience
+	// list or the maintenance screen covers the screen: what's under it is inert, and the player
+	// stands still.
 	const covered = $derived(
-		menuOpen || soundOpen || profileOpen || accountOpen || leavingOpen || memberOpen || down,
+		menuOpen ||
+			soundOpen ||
+			obsOpen ||
+			profileOpen ||
+			accountOpen ||
+			leavingOpen ||
+			memberOpen ||
+			audienceOpen ||
+			down,
 	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
@@ -634,6 +706,7 @@
 		over: drawn || flat || asking,
 		away: atTable,
 		signed: player !== undefined || signingStatus !== undefined,
+		streams: player !== undefined,
 	}}
 	{@attach inertWhile(atTable || covered)}
 	bind:clientHeight={barHeight}
@@ -681,6 +754,23 @@
 			<p role="status">{i18n.t('plaza.loading')}</p>
 		{/if}
 	</div>
+	{#if player}
+		<div class="stream">
+			<button
+				type="button"
+				class="camera"
+				aria-label={i18n.t('obs.open')}
+				aria-haspopup="dialog"
+				aria-expanded={obsOpen}
+				onclick={() => obsSheet.setOpen(true)}
+			>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<rect x="2" y="6" width="13" height="12" rx="2.5" />
+					<path d="M16.5 10.5 22 7v10l-5.5-3.5z" />
+				</svg>
+			</button>
+		</div>
+	{/if}
 	<div class="language">
 		<LanguageSwitch {i18n} />
 	</div>
@@ -753,6 +843,7 @@
 					inRoom.members.setOpen(true);
 				}}
 				onProfile={() => myProfile.setOpen(true)}
+				onAudience={() => inRoom.audience.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
 			/>
@@ -832,6 +923,7 @@
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
 			live={roomLive}
+			audience={audienceCount}
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
@@ -906,6 +998,22 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
+<!-- Kept behind the maintenance screen, inert, so that the key it asked for is what that screen's
+     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
+{#if obsOpen}
+	<div {@attach inertWhile(down)}>
+		<ObsSheet
+			{i18n}
+			clipboard={platform.clipboard}
+			keyOf={obsKeyOf}
+			linkTo={linkToObs}
+			claimBack={obsSheet.claimBack}
+			covered={down}
+			onClose={() => obsSheet.setOpen(false)}
+		/>
+	</div>
+{/if}
+
 {#if leavingOpen && !down}
 	<LeaveRoom
 		{i18n}
@@ -931,6 +1039,39 @@
 			covered={down}
 			onClose={() => inRoom.members.setOpen(false)}
 		/>
+	</div>
+{/if}
+
+<!-- Kept behind the maintenance screen, inert, as a member's menu is. Until its code is there, a
+     frame says it's on its way, or that it couldn't come. -->
+{#if audienceOpen && roomsNow.kind === 'room'}
+	<div {@attach inertWhile(down)}>
+		{#if AudienceList}
+			<AudienceList
+				{i18n}
+				connection={roomsNow.connection}
+				claimBack={inRoom.audience.claimBack}
+				covered={down}
+				onClose={() => inRoom.audience.setOpen(false)}
+			/>
+		{:else}
+			<ScreenPanel
+				title={i18n.t('roomAudience.count', { count: audienceCount })}
+				close={i18n.t('member.close')}
+				busy={!audienceCodeFailed}
+				onClose={() => inRoom.audience.setOpen(false)}
+			>
+				{#if audienceCodeFailed}
+					<FailureNote
+						{i18n}
+						note={{ kind: 'note', text: 'failure.offline', retry: true }}
+						onRetry={fetchAudienceList}
+					/>
+				{:else}
+					<p class="waiting" role="status">{i18n.t('roomAudience.loading')}</p>
+				{/if}
+			</ScreenPanel>
+		{/if}
 	</div>
 {/if}
 
@@ -1289,6 +1430,25 @@
 		grid-row: 1 / span 3;
 	}
 
+	/* Wherever the player is signed in, the camera goes before the language, in a column of its own:
+	   one there with nothing in it would still take a gap. */
+	main.over.streams {
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
+	}
+
+	main.over .stream {
+		grid-column: 2;
+		grid-row: 1 / span 3;
+	}
+
+	main.over.streams .language {
+		grid-column: 3;
+	}
+
+	main.over.streams .settings {
+		grid-column: 4;
+	}
+
 	/* Beside a phone's controls, a nickname, or how the sign-in goes, would be cut short: it gets the
 	   bar's first row instead, and the controls go beside the texts under it. */
 	@media (max-width: 480px) {
@@ -1301,11 +1461,35 @@
 		main.over.signed .settings {
 			grid-row: 2 / span 2;
 		}
+
+		/* The camera goes at the end of the nickname's row, over the gear, so that the texts beside
+		   the controls keep their width, and the bar its height. */
+		main.over.streams {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+		}
+
+		main.over.streams .player {
+			grid-column: 1 / span 2;
+		}
+
+		main.over.streams .stream {
+			grid-column: 3;
+			grid-row: 1;
+		}
+
+		main.over.streams .language {
+			grid-column: 2;
+		}
+
+		main.over.streams .settings {
+			grid-column: 3;
+		}
 	}
 
 	/* The graphics menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
-	   has little room. */
-	.gear {
+	   has little room, and the camera's, a camera in the same ring. */
+	.gear,
+	.camera {
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -1321,7 +1505,8 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.gear svg {
+	.gear svg,
+	.camera svg {
 		width: 24px;
 		height: 24px;
 		fill: currentColor;
@@ -1334,18 +1519,21 @@
 	}
 
 	@media (hover: hover) {
-		.gear:hover {
+		.gear:hover,
+		.camera:hover {
 			background: rgb(127 127 127 / 20%);
 		}
 	}
 
-	.gear:focus {
+	.gear:focus,
+	.camera:focus {
 		outline: 3px solid #0b62d6;
 		outline-offset: 3px;
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .camera:focus:not(:focus-visible) {
 		outline: none;
 	}
 
