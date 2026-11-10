@@ -14,6 +14,7 @@ import {
 } from './fixtures';
 import { screenOf, type Screen } from './screen';
 import { DILEMMA_SOUNDS, dilemmaSounds, soundsBetween, waitsOnYou } from './sounds';
+import { NO_VOTES } from './vote';
 
 type Phase = keyof typeof VIEWS;
 
@@ -280,7 +281,7 @@ describe('in the audience', () => {
 			soundsBetween(
 				member('choose'),
 				view ? member('reveal', view) : member('reveal'),
-				choice === null ? null : { index: 3, choice },
+				choice === null ? NO_VOTES : { taken: { index: 3, choice }, pending: [] },
 			);
 		// The seat picked pizza, the bigger side, three to one.
 		expect(at(0)).toEqual(['correct']);
@@ -298,8 +299,7 @@ describe('in the audience', () => {
 		};
 		expect(at(1, alone)).toEqual(['wrong']);
 		// A vote kept on another dilemma is none on this one.
-		expect(soundsBetween(member('choose'), member('reveal'), { index: 2, choice: 0 })).toEqual([
-			'reveal',
-		]);
+		const earlier = { taken: { index: 2, choice: 0 as const }, pending: [] };
+		expect(soundsBetween(member('choose'), member('reveal'), earlier)).toEqual(['reveal']);
 	});
 });

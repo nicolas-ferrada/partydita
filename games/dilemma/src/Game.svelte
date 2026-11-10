@@ -51,7 +51,7 @@
 	import { screenOf } from './screen';
 	import { dilemmaSounds } from './sounds';
 	import type { en } from './texts/en';
-	import { voteAnswered, votedOn, type Vote } from './vote';
+	import { createVotes, votedOn } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -59,15 +59,17 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf, { quiet: QUIET_CODES });
+	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
+	// no view of it, so the halves show it and the reveal marks it, never the seat's. Every action
+	// goes through the votes, which hear what the room made of a vote, "Try again" included.
+	const votes = createVotes(given.act);
+	const voted = fromStore(votes);
+	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 
-	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
-	// no view of it, so the halves show it and the reveal marks it, never the seat's.
-	let vote = $state.raw<Vote | null>(null);
 	// As a round of a match, whose banner over it says which round and holds the match's points, the
 	// header shows neither the dilemma's number nor the points.
 	const asRound = $derived(room.current.asRound ?? false);
@@ -80,7 +82,7 @@
 	// the player, as the pick tells the side it shows as theirs.
 	const sounds = dilemmaSounds(given.sound, given.clock);
 	let shown: DilemmaSide | null = null;
-	$effect(() => sounds.hear(screen, vote));
+	$effect(() => sounds.hear(screen, voted.current));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen, shown), 250);
 		return () => window.clearInterval(timer);
@@ -103,13 +105,10 @@
 		vote(sent, action) {
 			if (!screen.live) return;
 			sounds.asked('pick');
-			const before = vote;
-			vote = sent;
-			void asks.send('pick', action, screen.step).then((outcome) => {
-				vote = voteAnswered(vote, sent, before, !outcome.ok && outcome.why === 'refused');
-			});
+			votes.cast(action, sent);
+			void asks.send('pick', action, screen.step);
 		},
-		votedOn: (index) => votedOn(vote, index),
+		votedOn: (index) => votedOn(voted.current, index),
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
 
