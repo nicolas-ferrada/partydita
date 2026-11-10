@@ -11,7 +11,9 @@
 	// and who won, as its podium named them. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience instead says
-	// it's full, with "Leave" alone, which leaves at once too.
+	// it's full, with "Leave" alone, which leaves at once too. Under who's in the room, folded away
+	// with them, how many are in its audience, while anyone is, and always for the host, whose count
+	// opens the audience's list.
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
@@ -20,7 +22,7 @@
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { Button, LevelChip, MemberFace, type I18n } from '@partydita/ui';
+	import { AudienceIcon, Button, LevelChip, MemberFace, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
@@ -45,6 +47,7 @@
 		lastRoom,
 		onMember,
 		onProfile,
+		onAudience,
 		onLeave,
 		onLeaveNow,
 	}: {
@@ -69,6 +72,8 @@
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
 		onProfile: () => void;
+		/** Opens the host's list of the room's audience, from its count. */
+		onAudience: () => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 		/**
@@ -110,6 +115,11 @@
 	);
 	const botAsk = fromStore(botRequests);
 	const botNote = $derived(botAsk.current.note);
+	// The room's audience: how many are in it, which everyone sees while anyone is, and the host
+	// always, as the way to its list.
+	const crowd = $derived(snapshot?.view.audience);
+	const hosting = $derived(host?.you === true);
+	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
 	const hostText = $derived(
 		host === undefined
 			? ''
@@ -128,11 +138,11 @@
 				: '',
 	);
 
-	// Folded away with the focus on a member, as B and Escape fold it, the focus goes to the fold
-	// rather than to nowhere.
+	// Folded away with the focus on a member, or on the audience's count, as B and Escape fold it,
+	// the focus goes to the fold rather than to nowhere.
 	const keepFocus = (shown: boolean) => (list: HTMLElement) => {
 		if (shown || !list.contains(document.activeElement)) return;
-		document.querySelector<HTMLElement>(`[aria-controls="${list.id}"]`)?.focus();
+		document.querySelector<HTMLElement>(`[aria-controls~="${list.id}"]`)?.focus();
 	};
 
 	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
@@ -152,7 +162,7 @@
 			type="button"
 			class="toggle"
 			aria-expanded={open.current}
-			aria-controls="{id}-members"
+			aria-controls="{id}-members {id}-audience"
 			hidden={audience}
 			onclick={() => unfolded.setOpen(!open.current)}
 		>
@@ -258,6 +268,27 @@
 			</li>
 		{/each}
 	</ul>
+	<!-- In the audience, with no members to fold, it shows whether the panel was folded or not. -->
+	<div
+		id="{id}-audience"
+		class="crowd"
+		hidden={!crowdShown || (!open.current && !audience)}
+		{@attach keepFocus(open.current || audience)}
+	>
+		{#if crowd && crowdShown}
+			{#snippet count()}
+				<span class="face"><AudienceIcon size={20} /></span>
+				<span class="name">{i18n.t('roomAudience.count', { count: crowd.count })}</span>
+			{/snippet}
+			{#if hosting}
+				<button type="button" class="member" aria-haspopup="dialog" onclick={onAudience}>
+					{@render count()}
+				</button>
+			{:else}
+				<span class="member">{@render count()}</span>
+			{/if}
+		{/if}
+	</div>
 	{#if botNote}
 		<div class="note" role="alert">
 			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
@@ -601,6 +632,26 @@
 	.tags {
 		font-size: 0.75rem;
 		opacity: 0.8;
+	}
+
+	/* How many are in the room's audience, on a pill as a member's, its face the audience's icon. */
+	.crowd {
+		display: flex;
+		margin-top: 6px;
+	}
+
+	.crowd[hidden] {
+		display: none;
+	}
+
+	.crowd .face {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 14%);
 	}
 
 	.note {
