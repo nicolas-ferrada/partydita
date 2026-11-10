@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
-// game and the plaza with import(). The plaza shares a chunk with the entry and refers to an image.
+// game and the plaza with import(). The entry's stylesheet refers to a font. The plaza shares a
+// chunk with the entry and refers to an image.
 const manifest: Manifest = {
 	'index.html': {
 		file: 'assets/index-a1.js',
@@ -10,6 +11,7 @@ const manifest: Manifest = {
 		imports: ['_vendor-b2.js'],
 		dynamicImports: ['games/quiz/src/index.ts', 'packages/plaza/src/index.ts'],
 		css: ['assets/index-c3.css'],
+		assets: ['assets/roboto-m4.woff2'],
 	},
 	'_vendor-b2.js': {
 		file: 'assets/vendor-b2.js',
@@ -36,7 +38,7 @@ const manifest: Manifest = {
 };
 
 describe('entryFiles', () => {
-	it('takes the page, its entry module, its static imports, transitively, and their CSS', () => {
+	it('takes the page, its entry module, its static imports, transitively, their CSS and the files they refer to, as its fonts', () => {
 		expect(entryFiles(manifest, 'index.html')).toEqual([
 			'index.html',
 			'assets/index-a1.js',
@@ -44,6 +46,7 @@ describe('entryFiles', () => {
 			'assets/vendor-b2.js',
 			'assets/vendor-e5.css',
 			'assets/theme-d4.js',
+			'assets/roboto-m4.woff2',
 		]);
 	});
 
@@ -112,6 +115,7 @@ describe('lazyFiles', () => {
 			'index.html',
 			'assets/index-a1.js',
 			'assets/vendor-b2.js',
+			'assets/roboto-m4.woff2',
 			'assets/quiz-f6.js',
 		]) {
 			expect(plaza).not.toContain(loaded);

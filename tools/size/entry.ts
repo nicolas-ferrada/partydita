@@ -1,5 +1,5 @@
-// Which built files a page loads before the app is interactive, and which a lazy chunk loads after
-// it, read from Vite's build manifest.
+// Which built files a page loads before the app is interactive, with the fonts its first screen
+// draws in, and which a lazy chunk loads after it, read from Vite's build manifest.
 
 /** A chunk of Vite's build manifest, which keys each chunk by its source path. */
 export interface ManifestChunk {
@@ -48,12 +48,14 @@ function reach(manifest: Manifest, key: string): Reached {
 /**
  * The built files that the page `html` (its manifest key, which is also its path in the output)
  * loads up front: the page, its entry module, that module's static imports, transitively, and
- * their stylesheets. Vite links every one of those stylesheets into the page, so the manifest
- * names all the CSS the page links.
+ * their stylesheets, with the files their code and stylesheets refer to, as the fonts its first
+ * screen draws its text in. Vite links every one of those stylesheets into the page, so the
+ * manifest names all the CSS the page links.
  */
 export function entryFiles(manifest: Manifest, html: string): string[] {
 	if (!manifest[html]?.isEntry) throw new Error(`${html} is not an entry of the build manifest`);
-	return [...new Set([html, ...reach(manifest, html).files])];
+	const { files, assets } = reach(manifest, html);
+	return [...new Set([html, ...files, ...assets])];
 }
 
 /**
