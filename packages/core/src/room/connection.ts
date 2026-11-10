@@ -476,8 +476,10 @@ export function createRoomConnection({
 			if (state.phase === 'out') return;
 			// Without a cid: nothing waits for its answer, since the socket closes right behind it.
 			if (state.phase === 'in') transmit({ t: 'act', type: leaveRoom().type });
-			// The yes was this stay's, which ends here, even if a `retry` opened the room again.
+			// The yes was this stay's, which ends here, even if a `retry` opened the room again, and so
+			// was the audience the player leaves.
 			saidYes = false;
+			inAudience = false;
 			drop(1000);
 			end({ why: 'left' });
 		},

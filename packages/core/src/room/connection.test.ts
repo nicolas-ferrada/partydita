@@ -1119,6 +1119,10 @@ describe('createRoomConnection', () => {
 			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
 			await advance(60_000);
 			expect(server.callsTo(TICKET)).toBe(1);
+			// Opened again, the room isn't one the player comes back to the audience of.
+			connection.retry();
+			await settle();
+			expect(sockets.last().path).toBe(member);
 		});
 	});
 
