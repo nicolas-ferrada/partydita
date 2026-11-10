@@ -10,18 +10,8 @@
 	// which brings it back after a reconnection too. The player changes it until the pick closes.
 	// Someone in the audience picks as its seat, each pick a vote, which shows as the screen keeps it.
 	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in
-	// the place of the one that last had the focus takes it. On a stream page, which has no private
-	// view, no half shows as their pick: once the room says they picked, which everyone sees, "Picked"
-	// says so beside "Hidden on stream", under the halves, as the production client covers it.
-	import {
-		DoneRow,
-		HiddenOnStream,
-		Icon,
-		ICONS,
-		Panel,
-		type ChoiceTap,
-		type PlaceFocus,
-	} from '@partydita/game-kit';
+	// the place of the one that last had the focus takes it.
+	import { DoneRow, Panel, type ChoiceTap, type PlaceFocus } from '@partydita/game-kit';
 	import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
 	import type { AskNote } from '../asks';
 	import { halfLabel } from '../duel';
@@ -81,10 +71,6 @@
 		play.send('pick', action);
 	};
 
-	const pickedOnStream = $derived(
-		screen.onStream && !screen.watching && view.picked.includes(screen.you),
-	);
-
 	const yours = $derived(play.t('choose.yourPick'));
 	const labelOf = (side: DilemmaSide): string => {
 		const text = view.dilemma.options[side];
@@ -128,13 +114,6 @@
 			/>
 		{/snippet}
 	</Duel>
-	{#if pickedOnStream}
-		<p class="done-on-stream" role="status">
-			<Icon icon={ICONS.checkCircle} size={18} />
-			<span>{play.t('choose.done')}</span>
-			<span class="cover"><HiddenOnStream kit={play.kit} compact /></span>
-		</p>
-	{/if}
 	<div class="picked">
 		<DoneRow
 			players={view.players}
@@ -180,24 +159,6 @@
 
 	p.watching {
 		margin-bottom: 4px;
-	}
-
-	/* The check, "Picked", and 10 px after it, "Hidden on stream", centered 10 px under the halves,
-	   as the production client lays it out, wrapping on a narrow column. */
-	.done-on-stream {
-		display: flex;
-		flex: none;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 4px 6px;
-		margin-top: 10px;
-		font-weight: 700;
-	}
-
-	.cover {
-		display: flex;
-		margin-left: 4px;
 	}
 
 	.picked {
