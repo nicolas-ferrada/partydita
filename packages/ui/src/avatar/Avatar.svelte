@@ -1,11 +1,15 @@
 <script lang="ts">
 	// A player's avatar, drawn from the key the server sends: their initial on their own color, a
 	// preset's icon on its color, or their photo or their 3D character's portrait, with the initial
-	// in its place until it's there and if it fails. Its words come from whoever draws it, so that a
-	// game, which has only its own texts, draws the same avatar as the app.
+	// in its place until it's there and if it fails. Around it, the ring of the player's rank, by the
+	// level the app provides, inside the same size: the face shrinks within it. Its words come from
+	// whoever draws it, so that a game, which has only its own texts, draws the same avatar as the app.
+	import { fromStore } from 'svelte/store';
 	import { PRESET_ICONS } from './icons';
+	import { providedLevels } from './levels';
 	import { avatarLook, INK } from './look';
 	import { providedPortraits } from './portraits';
+	import { ringOf } from './ring';
 
 	let {
 		id,
@@ -13,6 +17,7 @@
 		avatar,
 		size,
 		label,
+		framed = true,
 	}: {
 		/** The player's id. */
 		id: string;
@@ -26,8 +31,17 @@
 		 * a look, which screen readers skip, beside a name that says who it is.
 		 */
 		label?: string;
+		/**
+		 * Whether it wears the ring of the player's rank. Not where it's a choice rather than the
+		 * player, as the avatar picker's, nor for one who left the room.
+		 */
+		framed?: boolean;
 	} = $props();
 
+	// Provided once, before anything draws.
+	const provided = providedLevels();
+	const levels = provided && fromStore(provided);
+	const ring = $derived(framed ? ringOf(levels?.current.get(id), size) : undefined);
 	const look = $derived(avatarLook(id, nickname, avatar));
 	// The portrait's image, by its character's key, once the app has rendered it.
 	let portrait = $state.raw<{ readonly key: string; readonly src: string | null }>();
@@ -58,7 +72,9 @@
 	aria-label={label}
 	aria-hidden={label === undefined ? 'true' : undefined}
 	style:--size="{size}px"
-	style:background={look.color}
+	style:--color={look.color}
+	style:--ring={ring && `${ring.width}px`}
+	style:--ring-colors={ring && `conic-gradient(from 90deg, ${ring.colors.join(', ')})`}
 	style:color={look.kind === 'preset' ? look.ink : INK}
 >
 	{#if look.kind === 'preset'}
@@ -84,16 +100,26 @@
 </span>
 
 <style>
+	/* The ring takes the avatar's edge, and the face fills what it leaves: the avatar's color is
+	   drawn within its padding, and the ring's colors under it. Set here, so that a page's own
+	   --ring never reaches an avatar that wears none. */
 	.avatar {
+		--ring: 0px;
+		--ring-colors: none;
 		position: relative;
 		display: inline-grid;
 		flex: none;
 		place-items: center;
+		box-sizing: border-box;
 		width: var(--size);
 		height: var(--size);
+		padding: var(--ring);
 		overflow: hidden;
 		border-radius: 50%;
-		font-size: calc(var(--size) / 2);
+		background:
+			linear-gradient(var(--color), var(--color)) content-box,
+			var(--ring-colors);
+		font-size: calc((var(--size) - 2 * var(--ring)) / 2);
 		font-weight: 700;
 		line-height: 1;
 		vertical-align: middle;
@@ -112,9 +138,10 @@
 
 	img {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		inset: var(--ring);
+		width: calc(100% - 2 * var(--ring));
+		height: calc(100% - 2 * var(--ring));
+		border-radius: 50%;
 		object-fit: cover;
 		opacity: 0;
 	}

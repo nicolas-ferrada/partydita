@@ -1,10 +1,10 @@
-// A player's face in a game, drawn to HTML: their avatar, faint while away; one who left by their
-// name's initial on their color, faint, as the app draws one with no picture; and nothing but its
-// room for the audience's seat.
+// A player's face in a game, drawn to HTML: their avatar, faint while away, in the ring of their
+// rank; one who left by their name's initial on their color, faint, as the app draws one with no
+// picture, and never in a ring; and nothing but its room for the audience's seat.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
-import { Avatar } from '@partydita/ui';
+import { Avatar, provideLevels } from '@partydita/ui';
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
 import Face from './Face.svelte';
 
@@ -50,5 +50,33 @@ describe('Face', () => {
 		]) {
 			expect(html).toMatch(/^<span class="[^"]*" style="width: 30px; height: 30px;"><\/span>$/);
 		}
+	});
+
+	describe('with the players’ levels provided', () => {
+		afterEach(() => provideLevels(undefined));
+
+		const levels = (byId: Readonly<Record<string, number>>) =>
+			provideLevels({
+				subscribe(run) {
+					run(new Map(Object.entries(byId)));
+					return () => {};
+				},
+			});
+
+		it('wears the ring of the player’s rank, faint with them while they’re away', () => {
+			levels({ 'p-ana': 12 });
+			expect(draw({ seat: ana })).toContain('--ring:');
+			const away = draw({ seat: { ...ana, away: true } });
+			expect(outerHasClass(away, 'away')).toBe(true);
+			expect(away).toContain('--ring:');
+		});
+
+		it('never puts one who left in a ring, nor the audience’s seat', () => {
+			levels({ 'p-zoe': 20, [AUDIENCE_SEAT]: 20 });
+			expect(draw({ seat: undefined, left: { id: 'p-zoe', name: 'zoe' } })).not.toContain('--ring');
+			expect(
+				draw({ seat: undefined, left: { id: AUDIENCE_SEAT, name: AUDIENCE_SEAT } }),
+			).not.toContain('--ring');
+		});
 	});
 });
