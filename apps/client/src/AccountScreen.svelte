@@ -22,6 +22,7 @@
 	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
 	import NicknameForm from './NicknameForm.svelte';
+	import { levelLine } from './profile/level';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
@@ -140,7 +141,7 @@
 			/>
 			<div>
 				<p class="name">{me.user.name}</p>
-				<p class="level">{i18n.t('account.level', { level: me.user.level })}</p>
+				<p class="level">{levelLine(i18n, me.user.level)}</p>
 			</div>
 		</div>
 		<NicknameForm
