@@ -4,7 +4,8 @@
 	// with its points; then everyone ranked, sliding from how they stood before the round to how they
 	// stand now while the points count up, with what the round gave each, a "+0" included. Under
 	// them, the player's own round, folded, and Ready, with how many are. Every number is the view's.
-	// One who watches has neither their round nor Ready. While the round's moment plays over the
+	// One who watches has neither their round nor Ready. Someone in the audience reads its seat's
+	// round, where the seat played it, and has no Ready. While the round's moment plays over the
 	// screen, the ranking keeps its place empty, and it and the answers' beats come as it gives the
 	// screen back.
 	import {
@@ -92,6 +93,7 @@
 					{@const gained = gainedOf(result, id)}
 					<ScoreRow
 						seat={play.seatOf(id)}
+						{id}
 						name={play.labelOf(id)}
 						gained={gained === null ? '' : play.kit('kit.gained', { points: gained })}
 						points={play.points(points)}
@@ -101,9 +103,11 @@
 		{/if}
 	</div>
 	{#if !screen.watching}
-		<Fold title={play.t('result.yours')}>
+		<Fold title={play.t(screen.inAudience ? 'audience.round' : 'result.yours')}>
 			<YourRound {answers} {play} />
 		</Fold>
+	{/if}
+	{#if !screen.watching && !screen.inAudience}
 		<div class="ready">
 			<GameButton
 				disabled={ready || !screen.live || sending}

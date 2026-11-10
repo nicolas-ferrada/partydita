@@ -208,3 +208,70 @@ describe('the reveal’s words', () => {
 		]);
 	});
 });
+
+describe('in the audience', () => {
+	// The seat picked pizza with Ana and Caro; Beto picked tacos.
+	const seated = (result: object = {}) =>
+		viewOf(
+			{
+				picks: { ...VIEWS.reveal.result.picks, [AUDIENCE_SEAT]: 0 },
+				points: { ...VIEWS.reveal.result.points, [ANA]: 2, [CARO]: 2, [AUDIENCE_SEAT]: 2 },
+				counts: [3, 1],
+				shares: [75, 25],
+				...result,
+			},
+			{ players: [ANA, BETO, CARO, DANI, AUDIENCE_SEAT] },
+		);
+
+	it('marks the member’s own vote, never the seat’s', () => {
+		const mine = (voted: 0 | 1 | null) =>
+			revealOf(seated(), AUDIENCE_SEAT, false, { voted }).sides.map((side) => side.mine);
+		expect(mine(1)).toEqual([false, true]);
+		expect(mine(0)).toEqual([true, false]);
+		expect(mine(null)).toEqual([false, false]);
+		// One who watches, before the seat sits, has nothing marked.
+		expect(
+			revealOf(seated(), AUDIENCE_SEAT, true, { voted: 1 }).sides.map((side) => side.mine),
+		).toEqual([false, false]);
+	});
+
+	it('says how many picked like the member, the seat included, with no points, never yellow', () => {
+		const pizza = revealOf(seated(), AUDIENCE_SEAT, false, { voted: 0 });
+		expect(pizza.line).toEqual({ said: 'likeYouVote', count: 3 });
+		expect(pizza.gained).toBe(false);
+		const tacos = revealOf(seated(), AUDIENCE_SEAT, false, { voted: 1 });
+		expect(tacos.line).toEqual({ said: 'likeYouVote', count: 1 });
+		expect(tacos.gained).toBe(false);
+	});
+
+	it('says it was unanimous, alone or no pick, by the member’s own vote', () => {
+		const all = seated({
+			picks: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: null, [AUDIENCE_SEAT]: 0 },
+			counts: [4, 0],
+			shares: [100, 0],
+		});
+		expect(revealOf(all, AUDIENCE_SEAT, false, { voted: 0 }).line).toEqual({
+			said: 'unanimousVote',
+		});
+		expect(revealOf(all, AUDIENCE_SEAT, false, { voted: 1 }).line).toEqual({ said: 'alone' });
+		expect(revealOf(all, AUDIENCE_SEAT, false, { voted: null }).line).toEqual({ said: 'none' });
+		expect(revealOf(all, AUDIENCE_SEAT, false, { voted: 0 }).gained).toBe(false);
+	});
+
+	it('says the member’s line in the production client’s words, with no points, in each language', () => {
+		for (const [texts, words] of [
+			[t, en],
+			[translatorOf(es), es],
+		] as const) {
+			expect([
+				sayLine(texts, { said: 'unanimousVote' }),
+				sayLine(texts, { said: 'likeYouVote', count: 1 }),
+				sayLine(texts, { said: 'likeYouVote', count: 3 }),
+			]).toEqual([
+				words['reveal.unanimousVote'],
+				words['reveal.likeYouVoteOne'],
+				words['reveal.likeYouVote'].replace('{count}', '3'),
+			]);
+		}
+	});
+});

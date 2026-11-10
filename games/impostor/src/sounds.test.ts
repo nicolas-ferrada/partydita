@@ -1,7 +1,18 @@
 import { SOUND_FILES, type GameSound, type SoundEffect } from '@partydita/game-kit';
-import type { ImpostorPhase } from '@partydita/protocol';
+import { IMPOSTOR_PHASES, type ImpostorPhase } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { ANA, BETO, CARO, CLUES, DANI, PRIVATE, snapshotOf, VIEWS, ZOE } from './fixtures';
+import {
+	ANA,
+	audienceOf,
+	BETO,
+	CARO,
+	CLUES,
+	DANI,
+	PRIVATE,
+	snapshotOf,
+	VIEWS,
+	ZOE,
+} from './fixtures';
 import { screenOf, type Screen } from './screen';
 import { IMPOSTOR_SOUNDS, impostorSounds, soundsBetween, verdictOf, waitsOnYou } from './sounds';
 
@@ -155,6 +166,12 @@ describe('waitsOnYou', () => {
 		for (const phase of ['vote_result', 'round_result', 'game_over'] as const)
 			expect(waitsOnYou(screenIn(phase)), phase).toBe(false);
 		expect(waitsOnYou(screenIn('vote', {}, { you: ZOE, watching: true }))).toBe(false);
+	});
+
+	it('waits on nothing from someone in the audience, whose seat plays with their vote or without', () => {
+		for (const phase of IMPOSTOR_PHASES) {
+			expect(waitsOnYou(screenOf(audienceOf(phase))), phase).toBe(false);
+		}
 	});
 });
 

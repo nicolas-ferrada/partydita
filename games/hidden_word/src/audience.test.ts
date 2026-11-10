@@ -1,0 +1,228 @@
+// Hidden Word drawn to HTML for someone in the room's audience, whose seat takes turns of its own,
+// and for a member, in English and Spanish, as the production client draws it: on the seat's turn,
+// the keys to vote a letter with and what the vote does, never "Risk the word"; on a player's, keys
+// to look at; the audience's vote under the letter its seat asked for, for everyone; its crowd
+// wherever the seat shows; and no "Ready" for the audience at the word's result.
+import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import { AUDIENCE_SEAT, HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import {
+	AUDIENCE_VIEWS,
+	AUDIENCE_VOTE,
+	audienceSnapshotOf,
+	contextOf,
+	crowdOf,
+	kit,
+	SEATS,
+	snapshotOf,
+	translatorOf,
+	VIEWS,
+} from './fixtures';
+import Game from './Game.svelte';
+import Turn from './phases/Turn.svelte';
+import type { Play } from './play';
+import { en } from './texts/en';
+import { es } from './texts/es';
+
+const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
+const t = LANGUAGES.en;
+
+/** The screen's HTML, without the markers Svelte leaves for hydration. */
+const draw = (room: GameSnapshot, texts: GameTranslate<typeof en> = t): string =>
+	render(Game, { props: { context: contextOf(room, texts) } }).body.replace(/<!--.*?-->/g, '');
+
+/** Each key, by its letter, and whether it can be pressed now. */
+function keysOf(html: string): Map<string, boolean> {
+	const keys = [...html.matchAll(/<button[^>]*class="key [^"]*"[^>]*>/g)];
+	return new Map(
+		keys.flatMap(([button]) => {
+			const letter = /data-letter="([^"]+)"/.exec(button)?.[1];
+			return letter === undefined ? [] : [[letter, !/aria-disabled="true"/.test(button)]];
+		}),
+	);
+}
+
+/** The audience's line as game-kit's texts say it in the tests: its key, then its values. */
+const line = (option: string, percent: number): string =>
+	kit('kit.audienceLine', { option, percent });
+
+/** A member's screen, Beto's, with the room's audience as `crowd` says. */
+const member = (phase: string, view: unknown, crowd = crowdOf()): GameSnapshot => ({
+	...snapshotOf(phase, { view }),
+	crowd,
+});
+
+describe('the audience’s turn, to someone in the audience', () => {
+	it('lets them press a letter not asked yet, as a player on their turn', () => {
+		const keys = keysOf(draw(audienceSnapshotOf('turn')));
+		expect(keys.get('q')).toBe(true);
+		expect(keys.get('p')).toBe(true);
+		// Asked already, in the word or not.
+		expect(keys.get('a')).toBe(false);
+		expect(keys.get('z')).toBe(false);
+	});
+
+	it('says their letter is a vote, and the most voted is asked for, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = draw(audienceSnapshotOf('turn'), texts);
+			expect(html, language).toContain(`<p class="vote svelte-`);
+			expect(html, language).toContain(`>${texts('audience.turn')}</p>`);
+			expect(html, language).not.toContain(texts('turn.help', HIDDEN_WORD_POINTS));
+			expect(html, language).not.toContain(texts('turn.helpShort'));
+		}
+	});
+
+	it('never offers to risk the word', () => {
+		expect(draw(audienceSnapshotOf('turn'))).not.toContain(t('guess.open'));
+		// A player still risks it on their own turn.
+		expect(draw(snapshotOf('turn', { you: 'p-dani' }))).toContain(t('guess.open'));
+	});
+
+	it('is their turn in the header, as the seat is theirs', () => {
+		const html = draw(audienceSnapshotOf('turn'));
+		expect(html).toContain(`<span class="chip svelte-`);
+		expect(html).toContain(t('phase.yourTurn'));
+	});
+
+	it('says which letter they voted for, once they did, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = drawTurn(texts, 'p');
+			expect(html, language).toContain(`>${texts('audience.voted', { letter: 'P' })}</p>`);
+			expect(html, language).not.toContain(texts('audience.turn'));
+			expect(drawTurn(texts, 'ñ'), language).toContain(texts('audience.voted', { letter: 'Ñ' }));
+		}
+	});
+
+	it('plays alike as a round of the Zapping', () => {
+		const html = draw({ ...audienceSnapshotOf('turn'), asRound: true });
+		expect(keysOf(html).get('q')).toBe(true);
+		expect(html).toContain(t('audience.turn'));
+		expect(html).not.toContain(t('guess.open'));
+	});
+});
+
+describe('someone in the audience, off the seat’s turn', () => {
+	it('presses nothing on a player’s turn, and isn’t told to vote', () => {
+		const html = draw(audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked }));
+		expect([...keysOf(html).values()].every((on) => !on)).toBe(true);
+		expect(html).not.toContain(t('audience.turn'));
+		expect(html).not.toContain(t('guess.open'));
+	});
+
+	it('watches the word before the seat sits, until the next one seats it', () => {
+		const html = draw(audienceSnapshotOf('turn', { view: VIEWS.turn }));
+		expect(html).toContain(t('watching'));
+		expect([...keysOf(html).values()].every((on) => !on)).toBe(true);
+	});
+
+	it('isn’t asked to be ready at the word’s result, which waits only for the people', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = draw(audienceSnapshotOf('word_result'), texts);
+			expect(html, language).not.toContain(texts('result.ready', { ready: 1, total: 4 }));
+			expect(html, language).not.toMatch(/class="ready/);
+		}
+		// A player still is.
+		expect(draw(snapshotOf('word_result'))).toMatch(/class="ready/);
+	});
+});
+
+describe('the audience’s vote under the letter its seat asked for', () => {
+	it('shows its letter and its share of every vote, to everyone, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const room of [
+				audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked, crowd: crowdOf(AUDIENCE_VOTE) }),
+				member('turn', AUDIENCE_VIEWS.asked, crowdOf(AUDIENCE_VOTE)),
+			]) {
+				const html = draw(room, texts);
+				expect(html, `${language} ${room.you}`).toContain(line('P', 67));
+				// Under the turn's line, which says the seat asked for it.
+				expect(html.indexOf('class="last'), language).toBeLessThan(html.indexOf(line('P', 67)));
+			}
+		}
+	});
+
+	it('names nobody who voted', () => {
+		const html = draw(member('turn', AUDIENCE_VIEWS.asked, crowdOf(AUDIENCE_VOTE)));
+		const said = /<p class="line[^"]*">([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '';
+		expect(said.replace(/<[^>]+>/g, '').trim()).toBe(line('P', 67));
+	});
+
+	it('shows nothing for another game’s vote, another letter, or a move that isn’t the seat’s', () => {
+		const asked = AUDIENCE_VIEWS.asked;
+		for (const [why, room] of [
+			['another game', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, game: 'quiz' }))],
+			['another letter', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, value: 16 }))],
+			['held back', member('turn', asked, crowdOf(null))],
+			['no crowd', snapshotOf('turn', { view: asked })],
+			['a player’s move', member('turn', AUDIENCE_VIEWS.turn, crowdOf(AUDIENCE_VOTE))],
+		] as const) {
+			expect(draw(room), why).not.toContain('kit.audienceLine');
+		}
+	});
+});
+
+describe('the audience’s seat', () => {
+	it('draws as its crowd in the header on its turn, in the turn order and in the result', () => {
+		const turn = draw(member('turn', AUDIENCE_VIEWS.turn));
+		const header = turn.slice(0, turn.indexOf('class="seats'));
+		expect(header).toContain('class="crowd');
+		expect(turn.slice(turn.indexOf('class="seats'))).toContain('class="crowd');
+		const result = draw(member('word_result', AUDIENCE_VIEWS.word_result));
+		expect(result.slice(result.indexOf('class="ranked'))).toContain('class="crowd');
+	});
+
+	it('is named for whose turn it is, to a member', () => {
+		expect(draw(member('turn', AUDIENCE_VIEWS.turn))).toContain(
+			t('phase.turnOf', { name: kit('scoreboard.audience') }),
+		);
+	});
+});
+
+describe('the audience’s texts', () => {
+	const params = (text: string): string[] =>
+		[...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name ?? '').sort();
+
+	it('have the same keys and parameters in both languages, none empty', () => {
+		const keys = Object.keys(en).filter((key) => key.startsWith('audience.'));
+		expect(keys.sort()).toEqual(['audience.turn', 'audience.voted']);
+		for (const key of keys) {
+			const english = en[key as keyof typeof en];
+			const spanish = es[key as keyof typeof en];
+			expect(spanish.trim(), key).not.toBe('');
+			expect(english.trim(), key).not.toBe('');
+			expect(params(spanish), key).toEqual(params(english));
+		}
+		expect(params(es['audience.voted'])).toEqual(['letter']);
+	});
+});
+
+/** The seat's turn drawn alone, once someone in the audience voted `voted`. */
+function drawTurn(texts: GameTranslate<typeof en>, voted: string): string {
+	const play: Play = {
+		t: texts,
+		kit,
+		clock: { now: () => 0 },
+		you: AUDIENCE_SEAT,
+		seatOf: (id) => SEATS.find((seat) => seat.id === id),
+		nameOf: (id) => SEATS.find((seat) => seat.id === id)?.name ?? id,
+		labelOf: (id) => id,
+		send() {},
+		claimBack: () => () => {},
+		sound: { play() {} },
+	};
+	const risking = { typed: null, left: null, open() {}, cancel() {}, type() {}, erase() {} };
+	const view = AUDIENCE_VIEWS.turn as unknown as HiddenWordPhaseViews['turn'];
+	return render(Turn, {
+		props: {
+			view,
+			play,
+			watching: false,
+			mine: true,
+			audience: true,
+			voted,
+			risking,
+			short: false,
+		},
+	}).body.replace(/<!--.*?-->/g, '');
+}

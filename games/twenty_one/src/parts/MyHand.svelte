@@ -10,6 +10,8 @@
 	// every hand turned, then how it ended, with the points it scored, in place of the cheer's words.
 	// Covered, on a stream page until every hand turned, it's the table's first card and backs, with
 	// no total and no ring, and "Hidden on stream" where Hit and Stand or how it stands would show.
+	// In the audience, it's the audience's seat's, "The audience's hand", whose Hit and Stand vote,
+	// under what the member votes: that the most voted is played, and once they voted, what.
 	import { Confetti, GameButton, HiddenOnStream, Panel, Pop, Shake } from '@partydita/game-kit';
 	import {
 		TWENTY_ONE_BEST,
@@ -40,6 +42,8 @@
 		deck,
 		settled = false,
 		result = null,
+		audience = false,
+		voted = null,
 	}: {
 		play: Play;
 		/** The hand's number, which each of its beats is keyed on. */
@@ -67,6 +71,10 @@
 		settled?: boolean;
 		/** How it ended, as the server says, once every hand turned; else null. */
 		result?: TwentyOneSeatResult | null;
+		/** The player is in the audience: the hand is its seat's, and a press votes. */
+		audience?: boolean;
+		/** In the audience, what the member voted on the decision open, or null. */
+		voted?: Decision | null;
 	} = $props();
 
 	// Until their own view of the hand comes, their cards show as the table's, with no total.
@@ -83,7 +91,7 @@
 <div class="mine">
 	<Panel highlight={open}>
 		<div class="head">
-			<p class="title">{play.t('hand.title')}</p>
+			<p class="title">{play.t(audience ? 'audience.hand' : 'hand.title')}</p>
 			<Shake trigger={over ? hand : null}>
 				<p class="total">{total}</p>
 			</Shake>
@@ -118,6 +126,13 @@
 		{#if covered}
 			<p class="covered"><HiddenOnStream kit={play.kit} compact /></p>
 		{:else if open}
+			{#if audience}
+				<p class="vote">
+					{voted === null
+						? play.t('audience.decide')
+						: play.t('audience.voted', { choice: play.t(`hand.${voted}`) })}
+				</p>
+			{/if}
 			<div class="actions" {@attach restore}>
 				<GameButton paired place="hit" {waiting} onclick={() => ondecide('hit')}>
 					{play.t('hand.hit')}
@@ -210,6 +225,17 @@
 		gap: 8px;
 		max-width: var(--kit-piece);
 		margin: 10px auto 0;
+	}
+
+	/* The production client's: 10 px under the hint, 8 over Hit and Stand. */
+	.vote {
+		margin-top: 10px;
+		font-weight: 700;
+		text-align: center;
+	}
+
+	.vote + .actions {
+		margin-top: 8px;
 	}
 
 	.result {

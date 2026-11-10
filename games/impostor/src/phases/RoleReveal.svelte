@@ -2,8 +2,9 @@
 	// The round starts, as the production client deals it: each seated player's card flips in, their
 	// word or that they're the impostor, and "Got it", which stays, dimmed, once they've said it, over
 	// how many are ready, never what anyone's card says; on a stream page, "Hidden on stream" in the
-	// card's place. One who watches is told they'll play the next round.
-	import { GameButton, Panel } from '@partydita/game-kit';
+	// card's place. One who watches is told they'll play the next round, and someone in the audience,
+	// whose seat has no card, that it gives no clue and only votes.
+	import { AudienceWait, GameButton, Panel } from '@partydita/game-kit';
 	import { impostorAckRole, type ImpostorPhaseViews } from '@partydita/protocol';
 	import OwnCard from '../parts/OwnCard.svelte';
 	import type { Play } from '../play';
@@ -28,6 +29,8 @@
 <div class="phase">
 	{#if screen.watching}
 		<Panel><p class="watching">{play.t('watching')}</p></Panel>
+	{:else if screen.detective}
+		<AudienceWait text={play.t('audience.detective')} />
 	{:else}
 		<div class="card">
 			<OwnCard

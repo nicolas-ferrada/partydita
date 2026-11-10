@@ -2,9 +2,10 @@
 	// The round's result, as the production client's: its clearest clues and the but the table missed
 	// most, each popping in with its author and what it was; then everyone at the table ranked by
 	// their points, sliding from where they stood before the round to where they stand now while the
-	// points count up, with what the round gave each where it gave something. Everyone who plays says
-	// they're ready for the next round; the server moves on once all those here are, or when the
-	// phase ends. A round with no valid buts has no highlights. Every number is the view's. While the
+	// points count up, with what the round gave each where it gave something, the audience's seat with
+	// its crowd. Everyone who plays says they're ready for the next round, but someone in the
+	// audience, whose seat the result never waits for; the server moves on once all those here are, or
+	// when the phase ends. A round with no valid buts has no highlights. Every number is the view's. While the
 	// round's moment plays over the screen, the ranking keeps its place empty, and it and the
 	// highlights' pops come as it gives the screen back.
 	import {
@@ -87,6 +88,7 @@
 					{@const gained = result.points[id] ?? 0}
 					<ScoreRow
 						seat={play.seatOf(id)}
+						{id}
 						name={play.labelOf(id, { away: false })}
 						gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
 						points={play.points(points)}
@@ -95,7 +97,7 @@
 			</RankedList>
 		{/if}
 	</div>
-	{#if !screen.watching}
+	{#if !screen.watching && !screen.inAudience}
 		<div class="ready">
 			<GameButton
 				disabled={ready || !screen.live || sending}

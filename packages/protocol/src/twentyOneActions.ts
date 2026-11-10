@@ -1,5 +1,6 @@
 // What a seated player asks of the running 21: a hit or a stand, with the hand it's for, so that a
-// late tap never lands on the next; the host's finish; and the codes each may be refused with.
+// late tap never lands on the next; the host's finish; the codes each may be refused with; and the
+// keys the room keeps the audience's votes on its seat's decisions under.
 import type { Action } from './roomActions';
 import type { TwentyOnePhaseViews } from './twentyOneView';
 
@@ -64,4 +65,29 @@ export function twentyOneStand(view: Decision): Action<TwentyOneDecisionErrorCod
 /** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
 export function twentyOneFinish(): Action<TwentyOneHostErrorCode> {
 	return { type: 'game.finish', payload: {}, errors: TWENTY_ONE_HOST_ERROR_CODES };
+}
+
+/**
+ * What the audience votes on each decision of its seat's hand, by the index the room counts its
+ * votes under (`AudienceVote`'s `counts` and `value`): a hit, then a stand. A member votes with the
+ * same hit or stand a player sends.
+ */
+export const TWENTY_ONE_VOTES = ['hit', 'stand'] as const;
+
+/**
+ * The key the room keeps the audience's vote on a decision of its seat's hand under
+ * (`AudienceVote`): `<hand>:<the seat's card count>`, as the decision opened. Each hit opens the
+ * next decision, under the next count.
+ */
+export function twentyOneVoteKey(hand: number, cards: number): string {
+	return `${hand}:${cards}`;
+}
+
+/** A key of 21's audience votes: the hand, then the seat's card count. */
+const VOTE_KEY = /^([1-9]\d*):[1-9]\d*$/;
+
+/** The hand a key of 21's audience votes is on (`twentyOneVoteKey`), or null for a key off that shape. */
+export function twentyOneVoteHand(key: string): number | null {
+	const hand = VOTE_KEY.exec(key)?.[1];
+	return hand === undefined ? null : Number(hand);
 }

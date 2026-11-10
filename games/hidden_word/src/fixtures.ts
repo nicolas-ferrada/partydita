@@ -1,15 +1,17 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
-// watches. The second of five words is "POLAR BEAR", and it's Dani's turn, Ana's next.
+// watches. The second of five words is "POLAR BEAR", and it's Dani's turn, Ana's next. Where the
+// room has an audience, its seat sat down with the word, and plays after Dani.
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameCrowd,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { HiddenWordPhase } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type AudienceVote, type HiddenWordPhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -159,6 +161,86 @@ export function snapshotOf(
 		watching,
 		live,
 		started: false,
+	};
+}
+
+/** The word with the audience's seat at the table, after Dani in its order. */
+const seated = {
+	...turn,
+	players: [ANA, BETO, CARO, DANI, AUDIENCE_SEAT],
+	order: [CARO, DANI, AUDIENCE_SEAT, ANA, BETO],
+	scores: { ...turn.scores, [AUDIENCE_SEAT]: 0 },
+};
+
+/**
+ * The audience's seat at the word: on its turn, after Dani asked for a Z that isn't there; on Ana's
+ * turn after it, once the most voted letter, P, uncovered a tile; and at the word's result.
+ */
+export const AUDIENCE_VIEWS = {
+	turn: {
+		...seated,
+		guessed: [...turn.guessed, 'z'],
+		misses: 2,
+		turn: 8,
+		turnOf: AUDIENCE_SEAT,
+		next: ANA,
+		last: { kind: 'letter', by: DANI, letter: 'z', hits: 0 },
+	},
+	asked: {
+		...seated,
+		board: ['P', 'O', null, 'A', 'R', ' ', null, 'E', 'A', 'R'],
+		guessed: [...turn.guessed, 'z', 'p'],
+		hits: [...turn.hits, 'p'],
+		misses: 2,
+		scores: { ...seated.scores, [AUDIENCE_SEAT]: 1 },
+		turn: 9,
+		turnOf: ANA,
+		next: BETO,
+		last: { kind: 'letter', by: AUDIENCE_SEAT, letter: 'p', hits: 1 },
+	},
+	word_result: {
+		...ended,
+		players: seated.players,
+		order: seated.order,
+		scores: { ...ended.scores, [AUDIENCE_SEAT]: 1 },
+		ready: [ANA],
+		result: { ...result, points: { ...result.points, [AUDIENCE_SEAT]: 1 } },
+	},
+} as const;
+
+/** The audience's vote for the P the seat asked for: 2 of 3 voted it, 1 a Q. */
+export const AUDIENCE_VOTE: AudienceVote = {
+	game: 'hidden_word',
+	key: '2:8',
+	counts: [...'abcdefghijklmnopqrstuvwxyz'].map((letter) =>
+		letter === 'p' ? 2 : letter === 'q' ? 1 : 0,
+	),
+	value: 'abcdefghijklmnopqrstuvwxyz'.indexOf('p'),
+};
+
+/** The room's audience as everyone sees it, with `last` its last closed vote. */
+export const crowdOf = (last: AudienceVote | null = null): GameCrowd => ({
+	count: 3,
+	top: [],
+	last,
+});
+
+/**
+ * The room as someone in its audience gets it, in `phase`: the seat as them, and the room's audience
+ * as `crowd` says.
+ */
+export function audienceSnapshotOf(
+	phase: string,
+	{
+		view = AUDIENCE_VIEWS[phase as keyof typeof AUDIENCE_VIEWS] ?? VIEWS[phase as HiddenWordPhase],
+		crowd = crowdOf(),
+		live = true,
+	}: { view?: unknown; crowd?: GameCrowd; live?: boolean } = {},
+): GameSnapshot {
+	return {
+		...snapshotOf(phase, { view, you: AUDIENCE_SEAT, live }),
+		inAudience: true,
+		crowd,
 	};
 }
 

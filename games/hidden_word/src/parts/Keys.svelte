@@ -8,7 +8,9 @@
 	// gamepad never lose their place, and a control that goes as the turn changes gives the focus to
 	// the nearest that stays. While the word is risked, a physical keyboard types it too, Backspace
 	// erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The phone's keyboard
-	// never opens. A press that asks, types or sends taps.
+	// never opens. A press that asks, types or sends taps. On the audience's seat's turn, someone in
+	// the audience presses a letter as a player would, which is their vote, as often as they change
+	// it, and never risks the word.
 	import { GameButton, Icon, ICONS as KIT_ICONS, pageKeys } from '@partydita/game-kit';
 	import {
 		hiddenWordGuess,
@@ -28,20 +30,26 @@
 		play,
 		risking,
 		mine,
+		audience = false,
 		live,
 		sending,
 		short,
+		onletter,
 	}: {
 		view: HiddenWordPhaseViews['turn'];
 		play: Play;
 		risking: Risking;
-		/** It's the player's own turn. */
+		/** It's the player's own turn: in the audience, its seat's. */
 		mine: boolean;
+		/** The player is in the audience, whose seat only asks for letters. */
+		audience?: boolean;
 		/** The room is live: while it opens again, nothing goes out, and the keys wait. */
 		live: boolean;
 		/** A letter or the word is on its way. */
 		sending: boolean;
 		short: boolean;
+		/** A letter the player asked for, lowercase, as it goes. */
+		onletter?: (letter: string) => void;
 	} = $props();
 
 	const risked = $derived(risking.typed !== null);
@@ -64,6 +72,7 @@
 		if (!action) return;
 		play.sound.play('tap');
 		play.send('letter', action);
+		onletter?.(letter);
 	};
 
 	const send = (): void => {
@@ -121,7 +130,7 @@
 				</GameButton>
 			</div>
 		</div>
-	{:else if mine}
+	{:else if mine && !audience}
 		<div class="row open">
 			<GameButton outlined narrow icon={KIT_ICONS.lightbulb} onclick={() => risking.open()}>
 				{play.t('guess.open')}
