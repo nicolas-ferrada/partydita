@@ -443,7 +443,7 @@ export const en = {
 	'streamer.on': 'Streamer mode: on',
 	'streamer.off': 'Streamer mode: off',
 	'streamer.title': 'Streamer mode',
-	'streamer.hint': 'Your secrets go into a card in a corner: put your webcam over it.',
+	'streamer.hint': 'Your secrets go into a card you can move anywhere: put your webcam over it.',
 	'streamer.close': 'Close',
 
 	// The plaza's table, where every game is played.
@@ -578,15 +578,17 @@ export const en = {
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',
-	// The secret card, in streamer mode: a game-breaking secret, face down in a corner of the player's
-	// own screen until a press turns it up, as screen readers hear it too, and the way to move it to
-	// the next corner.
+	// The secret card, in streamer mode: a game-breaking secret, face down where the player puts it on
+	// their own screen until a press turns it up, as screen readers hear it too, and "Move", with what
+	// screen readers hear as it starts and stops moving the card.
 	'kit.secret': 'Secret',
 	'kit.secretSee': 'Tap to see',
 	'kit.secretHide': 'Tap to hide',
 	'kit.secretDown': 'Secret card, face down',
 	'kit.secretUp': 'Secret card, face up',
 	'kit.secretMove': 'Move the secret card',
+	'kit.secretMoving': 'Moving the secret card: use the arrows, then Enter to leave it there.',
+	'kit.secretPlaced': 'Secret card placed.',
 
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',

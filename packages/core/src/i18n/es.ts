@@ -350,7 +350,8 @@ export const es: Messages = {
 	'streamer.on': 'Modo streamer: activado',
 	'streamer.off': 'Modo streamer: desactivado',
 	'streamer.title': 'Modo streamer',
-	'streamer.hint': 'Tus secretos van a una carta en una esquina: pon tu webcam encima.',
+	'streamer.hint':
+		'Tus secretos van a una carta que puedes mover a donde quieras: pon tu webcam encima.',
 	'streamer.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',
@@ -459,6 +460,8 @@ export const es: Messages = {
 	'kit.secretDown': 'Carta secreta, boca abajo',
 	'kit.secretUp': 'Carta secreta, boca arriba',
 	'kit.secretMove': 'Mover la carta secreta',
+	'kit.secretMoving': 'Moviendo la carta secreta: usa las flechas y luego Enter para dejarla ahí.',
+	'kit.secretPlaced': 'Carta secreta colocada.',
 
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',

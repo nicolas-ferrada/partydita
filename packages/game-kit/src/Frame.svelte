@@ -20,9 +20,8 @@
 	// scroll where the player left it.
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
 	// the game's end.
-	// In streamer mode, the game's secret card shows over the screen in its corner, and where it sits
-	// in the game's place rather than over the margin beside it, the frame makes room for it along the
-	// place's side, or its top or foot, so that it never covers a control.
+	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
+	// covers what they choose: the frame keeps no room for it.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -33,7 +32,6 @@
 	import type { GameCrowd } from './context';
 	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
-	import type { CardRoom } from './secretCorners';
 	import { tellSecretPlace } from './secretPlace';
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
@@ -99,8 +97,8 @@
 		 */
 		after?: Snippet | undefined;
 		/**
-		 * The game's secret card (`SecretCard`), in streamer mode: over the screen in its corner, in
-		 * reach and out of it with the rest of the screen, as a layer of the game's covers it.
+		 * The game's secret card (`SecretCard`), in streamer mode: over the screen where the player
+		 * puts it, in reach and out of it with the rest of the screen, as a layer of the game's covers it.
 		 */
 		secret?: Snippet | undefined;
 		children: Snippet;
@@ -109,15 +107,9 @@
 	returnFocus(() => covered);
 	tellCrowd(() => crowd);
 
-	// The secret card's place, and the room it takes there.
+	// The secret card's place.
 	let place = $state<HTMLElement>();
-	let cardRoom = $state.raw<CardRoom | null>(null);
-	tellSecretPlace({
-		place: () => place,
-		take: (room) => {
-			cardRoom = room;
-		},
-	});
+	tellSecretPlace({ place: () => place });
 
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.
@@ -153,15 +145,7 @@
 	<div class={{ frame: true, cramped }} {@attach watch}>
 		<Bubbles />
 		<!-- Out of reach while a layer covers it, by hand where the browser has no inert. -->
-		<div
-			class="screen"
-			style:padding-top={cardRoom?.edge === 'top' ? `${cardRoom.size}px` : undefined}
-			style:padding-right={cardRoom?.edge === 'right' ? `${cardRoom.size}px` : undefined}
-			style:padding-bottom={cardRoom?.edge === 'bottom' ? `${cardRoom.size}px` : undefined}
-			style:padding-left={cardRoom?.edge === 'left' ? `${cardRoom.size}px` : undefined}
-			bind:this={place}
-			{@attach inertWhile(covered)}
-		>
+		<div class="screen" bind:this={place} {@attach inertWhile(covered)}>
 			{#if !live}
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}

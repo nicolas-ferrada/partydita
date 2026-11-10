@@ -1,31 +1,30 @@
 <script lang="ts">
 	// The secret card, which a game draws in streamer mode, in its frame's `secret`: what would break
-	// the game if a viewer saw it, as the player's word, in one small card in a corner of their own
-	// screen, where a streamer's webcam covers it. Face down, it shows only "Secret" and how to turn
-	// it, and its content isn't on the page at all, for screen readers either; a press turns it up,
-	// and another down, and it turns down by itself as the game says. It sits over the margin beside
-	// the game's place where that has room for it, as on a computer, so that it's the window's corner
-	// the webcam covers, or else in the place's own corner, which the frame makes room for. Dragged,
-	// it snaps to the nearest corner, and "Move" steps it to the next, for the keyboard and a gamepad;
-	// the device keeps the corner, the same for every game.
-	import { tick, untrack, type Snippet } from 'svelte';
+	// the game if a viewer saw it, as the player's word, in one small card on their own screen, where
+	// they put it for a streamer's webcam to cover it. Face down, it shows only "Secret" and how to
+	// turn it, and its content isn't on the page at all, for screen readers either; a press turns it
+	// up, and another down, and it turns down by itself as the game says. It floats over the game,
+	// over the margin beside the game's place too where there's one, as on a computer, and goes
+	// wherever it's dragged, whole on the screen; "Move" moves it by the arrows or the d-pad, for the
+	// keyboard and a gamepad. The device keeps where it is, the same for every game (`secretSpot.ts`).
+	import { untrack, type Snippet } from 'svelte';
+	import type { Attachment } from 'svelte/attachments';
+	import { PAD_PRESS, type PadButton } from '@partydita/ui';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
 	import { FORGETFUL, type GameMemory } from './memory';
-	import { EASE, lessMotion } from './motion';
 	import {
-		CARD_GAP,
-		cardRoom,
-		cardSize,
-		cornerBoxes,
-		cornerIn,
-		keepCorner,
-		nearestCorner,
-		nextCorner,
+		cardArea,
+		cardBox,
+		keepSpot,
+		nudged,
+		spotAt,
+		spotIn,
 		type CardBox,
 		type CardSize,
-		type SecretCorner,
-	} from './secretCorners';
+		type CardSpot,
+		type Nudge,
+	} from './secretSpot';
 	import { secretPlaceOf } from './secretPlace';
 	import type { KitTranslate } from './texts';
 
@@ -37,7 +36,7 @@
 	}: {
 		kit: KitTranslate;
 		/**
-		 * Where the device keeps the card's corner: game-kit's memory (`GameContext.kitMemory`), the
+		 * Where the device keeps the card's spot: game-kit's memory (`GameContext.kitMemory`), the
 		 * same for every game. Nothing is kept when left out.
 		 */
 		memory?: GameMemory | undefined;
@@ -49,11 +48,9 @@
 
 	/** How far a press moves before it's a drag rather than a press, in CSS pixels. */
 	const DRAG_PX = 6;
-	/** How long the card takes to settle into its corner, in milliseconds. */
-	const SNAP_MS = 220;
 
 	const where = secretPlaceOf();
-	let corner = $state<SecretCorner>(cornerIn(untrack(() => memory) ?? FORGETFUL));
+	let spot = $state.raw<CardSpot>(spotIn(untrack(() => memory) ?? FORGETFUL));
 	let up = $state(false);
 
 	// Down again each time the game says so, and as it starts: never up again by itself, even where
@@ -70,8 +67,8 @@
 		});
 	});
 
-	// The screen and the game's place, as they are now: the margin beside the place, and the card's
-	// size, follow them. Drawn to HTML, there's no screen, and the card takes its smallest size.
+	// The screen and the game's place, as they are now: where the card can go, and its size, follow
+	// them. Drawn to HTML, there's no screen, and the card takes its smallest size.
 	const screenNow = (): CardSize =>
 		typeof document === 'undefined'
 			? { width: 0, height: 0 }
@@ -99,47 +96,92 @@
 		};
 	});
 
-	const size = $derived(cardSize(screen));
-	const spots = $derived(cornerBoxes(screen, placed ?? { left: 0, top: 0, ...screen }, size));
-	const overMargin = $derived(spots[corner].overMargin);
+	const area = $derived(cardArea(screen, placed));
+	const box = $derived(cardBox(spot, area));
 
-	// In the place, the card takes its room along one of its edges.
-	$effect(() => {
-		where.take(overMargin ? null : cardRoom(placed ?? screen, size, corner));
-		return () => where.take(null);
-	});
+	/** Puts the card at `next`, and keeps it there. */
+	const keep = (next: CardSpot): void => {
+		spot = next;
+		keepSpot(memory ?? FORGETFUL, next);
+	};
 
 	let card = $state<HTMLElement>();
-	/** The press going on, from where it went down, and whether it drags. */
-	let press: { id: number; x: number; y: number; dragging: boolean } | null = null;
-	/** How far the card is dragged from its corner, while it is. */
-	let offset = $state.raw<{ x: number; y: number } | null>(null);
+	/** The press going on: where it went down, the card's box and spot then, and whether it drags. */
+	let press: {
+		id: number;
+		x: number;
+		y: number;
+		from: CardBox;
+		was: CardSpot;
+		dragging: boolean;
+	} | null = null;
+	/** Whether the card is being dragged now. */
+	let dragging = $state(false);
 	/** A drag just ended, and the click it may end with is no press. */
 	let swallowNext = false;
-
-	/** Puts the card in `next`, keeps it there, and moves it in from `from`, where it showed. */
-	const settle = async (next: SecretCorner, from: DOMRect | undefined): Promise<void> => {
-		offset = null;
-		corner = next;
-		keepCorner(memory ?? FORGETFUL, next);
-		await tick();
-		if (card === undefined || from === undefined || lessMotion()) return;
-		const to = card.getBoundingClientRect();
-		card.animate(
-			[
-				{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` },
-				{ transform: 'none' },
-			],
-			{ duration: SNAP_MS, easing: EASE.outCubic },
-		);
-	};
 
 	const turn = (): void => {
 		up = !up;
 	};
 
-	const step = (): void => {
-		void settle(nextCorner(corner), card?.getBoundingClientRect());
+	// "Move", for the keyboard and a gamepad: pressed, the arrows or the d-pad move the card a small
+	// step each press, holding one repeating as a held key does, until Enter, A, Escape or B, another
+	// press of "Move", or the focus going elsewhere, leaves it where it is. Screen readers hear it
+	// start and stop.
+	let moving = $state(false);
+	/** What screen readers last heard of a move: nothing before the first. */
+	let heard = $state<'kit.secretMoving' | 'kit.secretPlaced' | null>(null);
+
+	const stop = (): void => {
+		if (!moving) return;
+		moving = false;
+		heard = 'kit.secretPlaced';
+	};
+
+	const startOrStop = (event: MouseEvent): void => {
+		if (moving) {
+			stop();
+			return;
+		}
+		moving = true;
+		heard = 'kit.secretMoving';
+		// A browser that leaves a button it clicks unfocused, as Safari, gives it the focus here, so that
+		// the arrows reach it and a press elsewhere stops the move.
+		(event.currentTarget as HTMLElement).focus();
+	};
+
+	const nudge = (way: Nudge): void => keep(nudged(spot, way, area));
+
+	const ARROWS: Readonly<Record<string, Nudge>> = {
+		ArrowUp: 'up',
+		ArrowDown: 'down',
+		ArrowLeft: 'left',
+		ArrowRight: 'right',
+	};
+
+	// Taken, a key does nothing else: it neither scrolls the page nor takes the player back.
+	const key = (event: KeyboardEvent): void => {
+		if (!moving || event.altKey || event.ctrlKey || event.metaKey) return;
+		const way = ARROWS[event.key];
+		if (way !== undefined) nudge(way);
+		else if (event.key === 'Escape') stop();
+		else return;
+		event.preventDefault();
+	};
+
+	// A gamepad's press comes to "Move" first while it has the focus (`PAD_PRESS`): while it moves,
+	// the d-pad moves the card rather than the focus, and B stops it rather than take the player
+	// back. A presses "Move", which stops it.
+	const padMoves: Attachment<HTMLElement> = (button) => {
+		const take = (event: Event): void => {
+			const pressed = (event as CustomEvent<PadButton>).detail;
+			if (!moving || pressed === 'a') return;
+			if (pressed === 'b') stop();
+			else nudge(pressed);
+			event.preventDefault();
+		};
+		button.addEventListener(PAD_PRESS, take);
+		return () => button.removeEventListener(PAD_PRESS, take);
 	};
 
 	// A press is followed off the card too, where a quick drag goes before the card follows it.
@@ -157,10 +199,19 @@
 	const down = (event: PointerEvent): void => {
 		if (!event.isPrimary || event.button !== 0) return;
 		swallowNext = false;
-		press = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+		press = {
+			id: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			from: box,
+			was: spot,
+			dragging: false,
+		};
 		follow(true);
 	};
 
+	// Dragged, the card follows the press, kept whole where it can go: past an edge, it stays against
+	// it.
 	const move = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
 		const x = event.clientX - press.x;
@@ -168,29 +219,32 @@
 		if (!press.dragging) {
 			if (Math.hypot(x, y) < DRAG_PX) return;
 			press.dragging = true;
+			dragging = true;
 			// From here on, the press's events go to the card, so that the click it ends with does too.
 			card?.setPointerCapture(event.pointerId);
 		}
-		offset = { x, y };
+		spot = spotAt({ left: press.from.left + x, top: press.from.top + y }, area);
 	};
 
+	// Let go, it stays where it is, and the device keeps it there.
 	const lift = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
-		const { dragging } = press;
+		const dragged = press.dragging;
 		press = null;
 		follow(false);
-		if (!dragging || card === undefined) return;
+		if (!dragged) return;
+		dragging = false;
 		swallowNext = true;
-		const from = card.getBoundingClientRect();
-		measure();
-		void settle(nearestCorner(from, spots), from);
+		keep(spot);
 	};
 
+	// A press the browser takes back, as for a scroll of its own, puts the card back where it was.
 	const cancel = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
+		spot = press.was;
 		press = null;
+		dragging = false;
 		follow(false);
-		offset = null;
 	};
 
 	$effect(() => () => follow(false));
@@ -207,12 +261,18 @@
 </script>
 
 <div
-	class={['secret', corner, overMargin ? 'margin' : 'inside', up && 'up', offset && 'dragging']}
-	style:width="{size.width}px"
-	style:height="{size.height}px"
-	style:--gap="{CARD_GAP}px"
-	style:--card="{size.width}px"
-	style:transform={offset ? `translate(${offset.x}px, ${offset.y}px)` : undefined}
+	class={[
+		'secret',
+		!area.whole && 'inside',
+		up && 'up',
+		moving && 'moving',
+		dragging && 'dragging',
+	]}
+	style:left="{box.left}px"
+	style:top="{box.top}px"
+	style:width="{box.width}px"
+	style:height="{box.height}px"
+	style:--card="{box.width}px"
 	role="group"
 	bind:this={card}
 	onpointerdown={down}
@@ -232,18 +292,28 @@
 			{/if}
 		</span>
 	</button>
-	<button type="button" class="move" aria-label={kit('kit.secretMove')} onclick={step}>
+	<button
+		type="button"
+		class="move"
+		aria-label={kit('kit.secretMove')}
+		aria-pressed={moving}
+		onclick={startOrStop}
+		onkeydown={key}
+		onblur={stop}
+		{@attach padMoves}
+	>
 		<Icon icon={ICONS.openWith} size={18} />
 	</button>
+	<span class="heard" role="status">{heard === null ? '' : kit(heard)}</span>
 </div>
 
 <style>
-	/* Over everything in the game's place but its own layers, as a question, which cover it. In the
-	   place, it's in the place's corner, in the room the frame makes; over a margin, in the screen's
-	   corner. A finger that drags it never scrolls the page. Its back in the game's pink and lilac, as
-	   a card's back, with dark words; its face dark, with the secret in white. */
+	/* Over everything in the game's place but its own layers, as a question, which cover it, where
+	   the player put it: placed on the screen, or in the game's place, from the place's top left, so
+	   that it moves with it. A finger that drags it never scrolls the page. Its back in the game's
+	   pink and lilac, as a card's back, with dark words; its face dark, with the secret in white. */
 	.secret {
-		position: absolute;
+		position: fixed;
 		z-index: 20;
 		box-sizing: border-box;
 		display: flex;
@@ -264,28 +334,19 @@
 		color: #fff;
 	}
 
-	.secret.margin {
-		position: fixed;
+	.secret.inside {
+		position: absolute;
 	}
 
-	.top-left {
-		top: var(--gap);
-		left: var(--gap);
+	/* While "Move" moves it, a dashed line around it, and "Move" lit. */
+	.moving {
+		outline: 2px dashed #fff;
+		outline-offset: 3px;
 	}
 
-	.top-right {
-		top: var(--gap);
-		right: var(--gap);
-	}
-
-	.bottom-right {
-		right: var(--gap);
-		bottom: var(--gap);
-	}
-
-	.bottom-left {
-		bottom: var(--gap);
-		left: var(--gap);
+	.moving .move {
+		background: rgb(255 255 255 / 35%);
+		opacity: 1;
 	}
 
 	.dragging {
@@ -318,8 +379,10 @@
 		cursor: pointer;
 	}
 
-	/* Its state, for screen readers alone: the back's words and the hint show it. */
-	.said {
+	/* Its state and its moves, for screen readers alone: the back's words, the hint and the dashed
+	   line show them. */
+	.said,
+	.heard {
 		position: absolute;
 		width: 1px;
 		height: 1px;
