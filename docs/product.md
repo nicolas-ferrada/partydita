@@ -50,3 +50,4 @@ When something flashy clashes with running on more devices, running wins. The fl
 - **The UI is in English and Spanish.**
   - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.
   - The player can switch it at any time, and the device remembers the pick.
+  - More languages join after Threshold 10, one at a time (`decisions.md`, 2026-11-10, "How a new language joins").

@@ -562,6 +562,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A plaza only to walk in:** spaces with nothing to do in them empty out.
   - **The stalls first:** if a ball and a piñata don't keep players in the plaza, stalls won't either.
 
+## 2026-11-10 · How a new language joins [D]
+
+- **Decision:** the app ships English and Spanish, as from day one (`AGENTS.md` § Languages). A third language joins after Threshold 10, one at a time. The first candidate is Brazilian Portuguese.
+  - **The UI joins whole:** every key, in a locale file of its own, in the core's dictionaries and in each game's (its texts, its name, its card and its line on the wheel), drafted and then reviewed by native speakers, never shipped unreviewed. Once the repo is public, a translation platform free for open-source projects, as Weblate or Crowdin, can take the community's reviews.
+  - **The games join by parts:** first those with little text of their own, as 21, the Zapping and the night's awards; then the word and vote games; Trivia last. Which game languages a room can pick, and which games each one plays, is the server's, read from its API: a game the room's game language doesn't play yet shows locked on its tile, saying why, as an unavailable game is today. That needs the API to say it.
+  - **A player's UI language and the room's game language stay apart,** as now: the UI is each player's, and the game language the host's, for the whole room.
+- **Why:** the UI's text translates well, and its review is small. A game's content is the server's, and can't be checked here. Joining by parts lets a language open early, with the games that play well in it, rather than wait for all of them. Brazilian Portuguese: Brazil is in Latin America, as the plaza is, and among Discord's largest countries in public estimates.
+- **Rejected alternatives:**
+  - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
+  - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
+
 ## Open
 
 - **The final license,** when the repo opens.
