@@ -117,6 +117,7 @@
 					<ScoreRow
 						place={standing.place}
 						seat={seatOf(standing.id)}
+						id={standing.id}
 						name={labelOf(standing.id)}
 						detail={detailOf?.(standing.id) ?? ''}
 						points={points(standing.total)}
