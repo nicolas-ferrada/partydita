@@ -1,8 +1,9 @@
 <script lang="ts">
 	// A player's avatar in a game, faint while they're away, as the production client draws it. One
 	// who left, named, draws faint too, by their initial on their color, as the app draws one with no
-	// picture, since the room keeps no avatar of theirs. One with no seat and no name, and the
-	// audience's seat, keep the room an avatar takes, so that a list stays lined up.
+	// picture, since the room keeps no avatar of theirs, and with no rank's ring, as it keeps no level
+	// of theirs either. One with no seat and no name, and the audience's seat, keep the room an avatar
+	// takes, so that a list stays lined up.
 	import { AUDIENCE_SEAT } from '@partydita/protocol';
 	import { Avatar } from '@partydita/ui';
 	import type { GameSeat } from './context';
@@ -31,7 +32,7 @@
 	{#if seat}
 		<Avatar id={seat.id} nickname={seat.name} avatar={seat.avatar} {size} />
 	{:else if gone}
-		<Avatar id={gone.id} nickname={gone.name} avatar={null} {size} />
+		<Avatar id={gone.id} nickname={gone.name} avatar={null} {size} framed={false} />
 	{/if}
 </span>
 
