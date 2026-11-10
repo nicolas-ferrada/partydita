@@ -249,6 +249,7 @@
 			{kit}
 			live={screen.live}
 			onStream={screen.onStream}
+			crowd={screen.crowd}
 			enter={game ? enterOf(game) : ''}
 			fill={game?.phase === 'spin'}
 			covered={layer !== null}

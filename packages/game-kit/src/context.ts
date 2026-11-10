@@ -4,7 +4,7 @@
 // device, and the other games by name. All of it is injected: a game looks nothing up, and never sees the connection, the
 // platform, the app's menus, the layout, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
-import type { Action } from '@partydita/protocol';
+import type { Action, AudienceLeader, AudienceVote } from '@partydita/protocol';
 import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
 import type { GameSound } from './sound';
@@ -20,6 +20,22 @@ export interface GameSeat {
 	readonly bot: boolean;
 	/** Not connected now: their seat stays. */
 	readonly away: boolean;
+}
+
+/**
+ * The room's audience as everyone in the room sees it, in the audience or not, from the room's view:
+ * never who's in it, nor who voted what.
+ */
+export interface GameCrowd {
+	/** How many people are in the audience now. */
+	readonly count: number;
+	/** Its top three in this room, by the points the room gave each one's own votes. */
+	readonly top: readonly AudienceLeader[];
+	/**
+	 * Its last closed vote: whose game and on what, how many voted each option, and what the seat
+	 * played. Null before the first, and while the room holds it back, as it would tell a secret.
+	 */
+	readonly last: AudienceVote | null;
 }
 
 /** The room as a game draws it: a snapshot, replaced whole by the next one, never changed. */
@@ -70,6 +86,20 @@ export interface GameSnapshot {
 	 * leave out its first-time tips and its line as it starts. False, or left out, everywhere else.
 	 */
 	readonly onStream?: boolean;
+	/**
+	 * The player is in the room's audience, which plays as one more seat: `you` is the audience's
+	 * seat (`AUDIENCE_SEAT`), and `private` is the seat's private view, where the game has one, never
+	 * the player's own. They make the moves a player of that seat would, on the same screen, and the
+	 * room keeps their last as their vote, answering with no view of it. False, or left out, for a
+	 * member of the room.
+	 */
+	readonly inAudience?: boolean;
+	/**
+	 * The room's audience as everyone sees it, for game-kit's pieces that show it, as its top on the
+	 * game's end and its vote under a reveal. Left out where the screen knows nothing of it, which
+	 * then shows none of it.
+	 */
+	readonly crowd?: GameCrowd;
 	/**
 	 * Whether the room is live. While it opens again, the snapshot is the room as it last was, and
 	 * an action fails as offline. Coming back, a game sends again what the server may have lost

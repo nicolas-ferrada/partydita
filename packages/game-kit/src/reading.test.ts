@@ -1,7 +1,7 @@
-import { ProtocolError } from '@partydita/protocol';
+import { AUDIENCE_SEAT, ProtocolError } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import type { GameSeat, GameSnapshot } from './context';
-import { orNull, screenRoomOf, watchingOf } from './reading';
+import type { GameCrowd, GameSeat, GameSnapshot } from './context';
+import { orNull, privateViewOf, screenRoomOf, watchingOf } from './reading';
 
 const seat = (id: string, name: string): GameSeat => ({
 	id,
@@ -80,10 +80,42 @@ describe('screenRoomOf', () => {
 		expect(screenRoomOf(snapshotOf({ host: BETO.id, onStream: false })).hosting).toBe(true);
 	});
 
+	it('says whether the player is in the audience, playing as its seat: not where the snapshot leaves it out', () => {
+		expect(screenRoomOf(snapshotOf()).inAudience).toBe(false);
+		expect(screenRoomOf(snapshotOf({ inAudience: false })).inAudience).toBe(false);
+		const audience = screenRoomOf(snapshotOf({ inAudience: true, you: AUDIENCE_SEAT }));
+		expect(audience).toMatchObject({ inAudience: true, you: AUDIENCE_SEAT, hosting: false });
+	});
+
+	it('gives the room’s audience as everyone sees it, or none where the snapshot leaves it out', () => {
+		expect(screenRoomOf(snapshotOf()).crowd).toBeNull();
+		const crowd: GameCrowd = {
+			count: 3,
+			top: [{ id: 'p-zoe', name: 'Zoe', points: 120 }],
+			last: { game: 'quiz', key: '4', counts: [1, 2, 0, 0], value: 1 },
+		};
+		expect(screenRoomOf(snapshotOf({ crowd })).crowd).toBe(crowd);
+	});
+
 	it('knows each seat by its id', () => {
 		const { seats } = screenRoomOf(snapshotOf());
 		expect(seats.get(ANA.id)?.name).toBe('Ana');
 		expect(seats.get('p-gone')).toBeUndefined();
+	});
+});
+
+describe('privateViewOf', () => {
+	const own = { round: 2, role: 'player', word: 'apple' };
+
+	it('gives the player’s private view off a stream page, as it came', () => {
+		expect(privateViewOf(snapshotOf({ private: own }))).toBe(own);
+		expect(privateViewOf(snapshotOf({ private: own, onStream: false }))).toBe(own);
+		expect(privateViewOf(snapshotOf())).toBeNull();
+	});
+
+	it('gives none on a stream page, even where the snapshot holds one', () => {
+		expect(privateViewOf(snapshotOf({ private: own, onStream: true }))).toBeNull();
+		expect(privateViewOf(snapshotOf({ onStream: true }))).toBeNull();
 	});
 });
 
@@ -97,6 +129,12 @@ describe('watchingOf', () => {
 	it('takes a member the view didn’t seat, or one the room says watches, as watching', () => {
 		expect(watchingOf(snapshotOf({ you: 'p-zoe' }), players)).toBe(true);
 		expect(watchingOf(snapshotOf({ watching: true }), players)).toBe(true);
+	});
+
+	it('takes the audience as watching until the view seats its seat', () => {
+		const audience = snapshotOf({ inAudience: true, you: AUDIENCE_SEAT });
+		expect(watchingOf(audience, players)).toBe(true);
+		expect(watchingOf(audience, [...players, AUDIENCE_SEAT])).toBe(false);
 	});
 
 	it('goes by the room alone while there’s no view to read', () => {

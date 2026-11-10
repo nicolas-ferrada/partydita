@@ -63,6 +63,12 @@ describe('the round’s room', () => {
 		});
 	});
 
+	it('is on a stream page where the match is, so that the round’s game covers what it must there', () => {
+		const streamed = inRound('impostor', 'clues', { change: { onStream: true } });
+		expect(roundIn(streamed)?.room.onStream).toBe(true);
+		expect(roundIn(inRound('impostor', 'clues'))?.room.onStream).toBeUndefined();
+	});
+
 	it('says it’s a round, and never that it started, whatever the room said of the match', () => {
 		const started = inRound('quiz', 'question', { change: { started: true } });
 		expect(roundIn(started)?.room).toMatchObject({ asRound: true, started: false });

@@ -132,6 +132,14 @@ export const en = {
 	'account.guest': 'You’re playing with a guest account.',
 	'account.guestSignIn': 'Sign in to keep your profile and everything in it.',
 	'account.signInWith': 'Sign in with {provider}',
+	// A new OBS link, so that the old one stops working: the button, which asks first, its question
+	// and what it means, the button while it's on its way, and once it's made.
+	'account.obsLink': 'New OBS link',
+	'account.obsLinkConfirm': 'Make a new OBS link?',
+	'account.obsLinkMeans':
+		'The source you have in OBS stops working. To connect it again, drag it again.',
+	'account.obsLinkMaking': 'Making a new link…',
+	'account.obsLinkMade': 'Done. Drag it into OBS again from the camera.',
 	// Leaving: logging out on this device, or switching account, which logs out first, and logging
 	// out everywhere or deleting the account, which each ask first.
 	'account.switchAccount': 'Switch account',
@@ -533,6 +541,10 @@ export const en = {
 	// On a stream page, wherever a game would have drawn the player's private view, which never
 	// reaches the stream.
 	'kit.hiddenOnStream': 'Hidden on stream',
+	// The room's audience in a game, for everyone: its vote under a reveal, by the option its seat
+	// played and that option's share of every vote, and its best three on the game's end.
+	'kit.audienceLine': 'Audience: {option} ({percent}%)',
+	'kit.audienceTop': 'Audience top',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

@@ -19,7 +19,8 @@
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
 	// scroll where the player left it.
 	// On a stream page, the game's line as it starts never shows, and the frame tells game-kit's
-	// pieces under it, so that no first-time tip shows either.
+	// pieces under it, so that no first-time tip shows either. It tells them the room's audience too,
+	// which they show, as its top on the game's end.
 	import type { Snippet } from 'svelte';
 	import { inertWhile } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -27,6 +28,8 @@
 	import Enter from './Enter.svelte';
 	import { watchVisible } from './keyboard';
 	import { phaseTop } from './phaseTop';
+	import type { GameCrowd } from './context';
+	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
 	import StartLine from './StartLine.svelte';
 	import { tellOnStream } from './streamPage';
@@ -37,6 +40,7 @@
 		kit,
 		live,
 		onStream,
+		crowd,
 		enter,
 		startLine = null,
 		covered = false,
@@ -58,6 +62,11 @@
 		 * starts never shows, nor does a first-time tip under it.
 		 */
 		onStream: boolean;
+		/**
+		 * The room's audience as everyone sees it, as the game reads it of the room (`screenRoomOf`),
+		 * or null: game-kit's pieces under the frame show it, as its top on the game's end.
+		 */
+		crowd: GameCrowd | null;
 		/** What the phase comes in again on, as its phase, its round and its runoff. */
 		enter: string;
 		/** The game's line as it starts, while it shows, or null. */
@@ -96,6 +105,7 @@
 
 	returnFocus(() => covered);
 	tellOnStream(() => onStream);
+	tellCrowd(() => crowd);
 
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.

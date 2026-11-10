@@ -31,7 +31,7 @@ This repo is the client. By design, the client is untrusted: everything that pro
 - **No third-party scripts at runtime:** no CDN, no analytics snippet and no ad SDK.
 
 ### Player data
-- A player's private view is rendered only on that player's screen, and it is hidden in stream mode.
+- A private view is rendered only on its owner's screen, and never on the stream page.
 - Device storage holds preferences only, never other players' data.
 - Logs, error reports and metrics carry no player data: no names, ids, written text or tokens.
 

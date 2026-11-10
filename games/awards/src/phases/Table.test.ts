@@ -1,9 +1,9 @@
 // The night's table drawn to HTML, in English and Spanish, as the production client's: its title,
 // no podium and no trophy; everyone in the view's order, numbered by position, with the view's games,
 // wins and points; three award icons, each in its look's color, then "+N", one button that unfolds
-// every award a row took, by its title and its game; the audience's seat and one who left by name;
-// when the room goes back to the lobby; and the seated host's way back now.
-import type { OtherGames } from '@partydita/game-kit';
+// every award a row took, by its title and its game; the audience's seat, with its crowd, and one
+// who left by name; when the room goes back to the lobby; and the seated host's way back now.
+import { ICONS, type OtherGames } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type Award, type AwardsPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -237,15 +237,16 @@ describe('the night’s table', () => {
 		]);
 	});
 
-	it('names the audience’s seat and one who left, and draws one who left by their initial, faint', () => {
+	it('names the audience’s seat, drawn as its crowd, and one who left, drawn by their initial, faint', () => {
 		const [, audience, , gus] = rowsOf(draw());
 		expect(textOf(audience ?? '', 'name')).toBe(kit('scoreboard.audience'));
 		expect(textOf(gus ?? '', 'name')).toBe('Gus');
 		expect(buttonOf(gus ?? '')).toContain(`aria-label="${t('tableAwardsOf', { name: 'Gus' })}"`);
 		expect(gus).toMatch(/class="face away[\s"]/);
 		expect(gus).toContain('>G<');
-		// The audience's seat keeps the room a face takes, empty.
-		expect(audience).toMatch(/<span class="face[^"]*"[^>]*><\/span>/);
+		// The audience's seat draws its crowd, never faint.
+		expect(audience).toMatch(/<span class="face[\s"][^>]*><span class="crowd[\s"]/);
+		expect(audience).toContain(`<path d="${ICONS.groups.d}"`);
 	});
 
 	it('says when the room goes back to the lobby, by the phase’s deadline', () => {
