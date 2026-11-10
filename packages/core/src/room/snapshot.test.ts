@@ -18,7 +18,7 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 		game: null,
 		lastResult: null,
 		session: { played: 0, since: null, awardsFrom: 5 },
-		audience: { count: 0 },
+		audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 10 },
 		...changes,
 	};
 }
@@ -93,15 +93,39 @@ describe('applyMessage', () => {
 		expect(room).toEqual({ ...ROOM, online: [SOL], view: fresh });
 	});
 
-	it('replaces the private view, who is online, the audience and its points', () => {
+	it('replaces the private view, who is online, and the player’s points in the audience', () => {
 		expect(applyMessage(ROOM, { t: 'private', seq: 6, data: null }).room.private).toBeNull();
 		expect(applyMessage(ROOM, { t: 'presence', online: [SOL] }).room.online).toEqual([SOL]);
-		expect(applyMessage(ROOM, { t: 'crowd', count: 3 }).room.view).toEqual(
-			view(5, { audience: { count: 3 } }),
-		);
 		expect(applyMessage(ROOM, { t: 'audience_me', points: 12 }).room.audience).toEqual({
 			points: 12,
 		});
+		const watching = snapshotOf({ ...WELCOME, audience: { points: 40 } });
+		expect(applyMessage(watching, { t: 'audience_me', points: 55 }).room).toEqual({
+			...watching,
+			audience: { points: 55 },
+		});
+	});
+
+	it('updates the audience with a crowd after a state, keeping its top, last vote, invitation and door option', () => {
+		const audience: RoomView['audience'] = {
+			top: [{ id: 'a-1', name: 'Ana', points: 120 }],
+			last: { game: 'quiz', key: '3', counts: [4, 1], value: 0 },
+			invite: { id: 'a-2', name: 'Beto', at: 1_793_551_000_000 },
+			first: true,
+			count: 4,
+			hands: [{ id: 'a-2', name: 'Beto', avatar: null }],
+			seats: 1,
+		};
+		const after = applyMessage(ROOM, state(6, { audience })).room;
+		const hands = [{ id: 'a-3', name: 'Caro', avatar: 'p:rabbit' }];
+		const crowd = { t: 'crowd', count: 6, hands, seats: 0 } as const;
+		const { room, gap } = applyMessage(after, crowd);
+		expect(room).toEqual({
+			...after,
+			view: view(6, { audience: { ...audience, count: 6, hands, seats: 0 } }),
+		});
+		expect(gap).toBe(false);
+		expect(room.seq).toBe(6);
 	});
 
 	it('replaces everything with a welcome', () => {

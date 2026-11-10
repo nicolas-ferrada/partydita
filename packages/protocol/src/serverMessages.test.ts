@@ -35,7 +35,7 @@ const view = {
 	lastResult: null,
 	session: { played: 0, since: null, awardsFrom: 5 },
 	game: null,
-	audience: { count: 0 },
+	audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 10 },
 };
 const event = { type: 'player_joined', data: { id: beto, name: 'Beto', role: 'player' } };
 
@@ -105,7 +105,10 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 		},
 	},
 	live: { good: { t: 'live', streamers: ['Luna'] }, offShape: { t: 'live', streamers: 'Luna' } },
-	crowd: { good: { t: 'crowd', count: 3 }, offShape: { t: 'crowd', hands: [] } },
+	crowd: {
+		good: { t: 'crowd', count: 3, hands: [{ id: beto, name: 'Beto', avatar: null }], seats: 2 },
+		offShape: { t: 'crowd', count: 3, hands: [], seats: '2' },
+	},
 	audience_me: { good: { t: 'audience_me', points: 40 }, offShape: { t: 'audience_me' } },
 	view: {
 		good: { t: 'view', screen: 'impostor:vote', y: 120, w: 1280, h: 720 },
@@ -161,6 +164,26 @@ describe('readServerMessage', () => {
 		});
 		expect(state).toEqual(MESSAGES.state.good);
 		expect(read({ ...MESSAGES.walk.good, speed: 2 })).toEqual(MESSAGES.walk.good);
+	});
+
+	it('reads the audience’s count, its raised hands and the seats to give in a crowd', () => {
+		const hands = [
+			{ id: beto, name: 'Beto', avatar: 'p:rabbit' },
+			{ id: luna, name: 'Luna', avatar: null },
+		];
+		const crowd = { t: 'crowd', count: 5, hands, seats: 0 };
+		expect(read({ ...crowd, mood: 'loud', hands: hands.map((h) => ({ ...h, x: 1 })) })).toEqual(
+			crowd,
+		);
+		const offShape = [
+			{ t: 'crowd', count: 5 },
+			{ ...crowd, count: undefined },
+			{ ...crowd, hands: undefined },
+			{ ...crowd, hands: null },
+			{ ...crowd, hands: [{ id: beto, name: 'Beto' }] },
+			{ ...crowd, seats: undefined },
+		];
+		for (const message of offShape) expect(() => read(message)).toThrow(ProtocolError);
 	});
 
 	it('keeps a game’s own parts as they came, unread', () => {

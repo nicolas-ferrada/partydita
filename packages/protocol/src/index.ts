@@ -25,6 +25,15 @@ export {
 } from './account';
 export { ACHIEVEMENTS, readAchievementId, type AchievementId } from './achievements';
 export {
+	AUDIENCE_INVITE_MS,
+	audienceInviteEndsAt,
+	type AudienceInvite,
+	type AudienceLeader,
+	type AudienceVote,
+	type RaisedHand,
+	type RoomAudience,
+} from './audience';
+export {
 	AVATAR_KEY,
 	AVATAR_PHOTO_ERROR_CODES,
 	AVATAR_PRESETS,
@@ -541,7 +550,6 @@ export {
 	type GameState,
 	type LastResult,
 	type PlayerRole,
-	type RoomAudience,
 	type RoomBots,
 	type RoomPlayer,
 	type RoomSession,

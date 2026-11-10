@@ -46,8 +46,9 @@ export interface Applied {
 
 /**
  * Applies a message to the room. A `welcome` replaces it. A `state` older than the room, or the
- * same, changes nothing, and one that skips a `seq` still applies, since its view is the truth.
- * Messages that don't change the room, such as the walks, leave it as it is.
+ * same, changes nothing, and one that skips a `seq` still applies, since its view is the truth. A
+ * `crowd` updates the view's audience, and an `audience_me` the player's points in it. Messages
+ * that don't change the room, such as the walks, leave it as it is.
  */
 export function applyMessage(room: RoomSnapshot, message: ServerMessage): Applied {
 	switch (message.t) {
@@ -65,8 +66,13 @@ export function applyMessage(room: RoomSnapshot, message: ServerMessage): Applie
 			return applied({ ...room, private: message.data });
 		case 'presence':
 			return applied({ ...room, online: message.online });
-		case 'crowd':
-			return applied({ ...room, view: { ...room.view, audience: { count: message.count } } });
+		case 'crowd': {
+			// It says only who's in the audience and what the host can give them: its top, its last
+			// vote, the invitation and the door option stay as the last view said.
+			const { count, hands, seats } = message;
+			const audience = { ...room.view.audience, count, hands, seats };
+			return applied({ ...room, view: { ...room.view, audience } });
+		}
 		case 'audience_me':
 			return applied({ ...room, audience: { points: message.points } });
 		default:

@@ -49,7 +49,7 @@ const VIEW: RoomView = {
 	game: null,
 	lastResult: null,
 	session: { played: 1, since: null, awardsFrom: 5 },
-	audience: { count: 0 },
+	audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 0 },
 };
 
 const ROOM: RoomSnapshot = {
