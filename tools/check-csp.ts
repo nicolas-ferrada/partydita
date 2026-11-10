@@ -2,13 +2,14 @@
 // console error or an uncaught exception in headless Chromium, or doesn't show its first screen and
 // its plaza: the 3D plaza's first frame, drawn on the CPU, on the low tier and with the notice on
 // drawing without the graphics card, or with WebGL2 off, the 2D plaza, with none of the 3D one's
-// files requested.
+// files requested. At an OBS link whose key is made up, the stream page must say the link no longer
+// works, with no plaza and none of its files.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runLoads, type Load } from './csp/browser.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
-import { serve } from './csp/serve.ts';
+import { serve, type ApiAnswer } from './csp/serve.ts';
 import { servedPolicyProblem } from './csp/served.ts';
 import { formatLoad, formatVerdict, passed } from './csp/verdict.ts';
 import { readBuild } from './size/build.ts';
@@ -37,6 +38,13 @@ const DISCORD_MOBILE = new URLSearchParams({
 	instance_id: 'csp-check-instance',
 	platform: 'mobile',
 });
+
+// The stream page's ask, as the API's contract names it, and its answer to a key it doesn't know.
+const OBS_TICKET = '/api/obs/ticket';
+const BAD_LINK: ApiAnswer = { status: 404, body: { error: 'bad_link' } };
+
+// Shaped as the API's keys are, and made up: no stream screen has it.
+const MADE_UP_KEY = 'csp-check-made-up-link';
 
 const PHONE = {
 	viewport: { width: 390, height: 844 },
@@ -72,6 +80,17 @@ const LOADS: readonly Load[] = [
 		software: false,
 		browserArgs: ['--disable-webgl2'],
 	},
+	// The link OBS opens, in Spanish, with the size of a source dragged onto a 1080p canvas. The API
+	// refuses the made-up key, which the console reports as any failed load.
+	{
+		name: 'Stream page in OBS (1920x1080), its key made up',
+		path: `/?layer-name=Partydita#${new URLSearchParams({ obs: MADE_UP_KEY, lang: 'es' })}`,
+		device: { viewport: { width: 1920, height: 1080 } },
+		plaza: 'none',
+		firstScreen: '[data-stream="bad_link"]',
+		refused: [OBS_TICKET],
+		software: false,
+	},
 ];
 
 async function main(): Promise<boolean> {
@@ -88,7 +107,8 @@ async function checkBuild(channel: string | undefined): Promise<boolean> {
 	console.log('Building the client...');
 	const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
 	const plazaFiles = lazyFiles(manifest, PLAZA, entryFiles(manifest, PAGE));
-	const server = await serve(files, DISCORD_CSP_HEADER);
+	// The stream page asks the API where to go, and is refused as the API refuses a made-up key.
+	const server = await serve(files, DISCORD_CSP_HEADER, { [OBS_TICKET]: BAD_LINK });
 	try {
 		console.log(`Serving it under Discord's CSP: ${DISCORD_CSP_HEADER}\n`);
 		return await judgeLoads(server.url, channel, plazaFiles);
