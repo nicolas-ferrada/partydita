@@ -21,6 +21,9 @@ export const en = {
 	unknown: 'This part of the game doesn’t show in this version of the app. It goes on anyway.',
 	// One who has no seat this round.
 	watching: 'You’re watching: you play from the next round.',
+	// Someone in the audience, whose seat has no number and writes no but, while everyone writes:
+	// it guesses each but after.
+	'audience.writing': 'Waiting: the audience doesn’t write, it only votes.',
 
 	// The writing: the player's secret number, what to write, the field and Send, their but as the
 	// room keeps it, an idea to take, and how many wrote theirs.

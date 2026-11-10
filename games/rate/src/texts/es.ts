@@ -19,6 +19,7 @@ export const es: GameTranslation<typeof en> = {
 	rule3: 'Adivina sus números: sumas si atinas y si atinan al tuyo; gana quien suma más.',
 	unknown: 'Esta parte del juego no se ve en esta versión de la app. El juego sigue igual.',
 	watching: 'Estás mirando: juegas desde la próxima ronda.',
+	'audience.writing': 'Esperando: el público no escribe, solo vota.',
 
 	'writing.number': 'Tu número',
 	'writing.help':

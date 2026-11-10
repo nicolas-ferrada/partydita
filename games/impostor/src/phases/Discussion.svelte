@@ -3,8 +3,10 @@
 	// on a stream page "Hidden on stream" in its place, a big countdown to the vote, and every player
 	// in the room's order with their clues, whom the player points at in pink, and how many point at
 	// each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
-	// how many are; the host may open the vote at once.
-	import { BigCountdown, GameButton } from '@partydita/game-kit';
+	// how many are; the host may open the vote at once. Someone in the audience, whose seat neither
+	// points nor says it's ready, reads in the card's place that it only votes, and has the rows as
+	// one who watches does.
+	import { AudienceWait, BigCountdown, GameButton } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
 		impostorReadyToVote,
@@ -36,6 +38,8 @@
 	const counts = $derived(suspicionsOn(view));
 	const marked = $derived(suspectOf(view, screen.you));
 	const ready = $derived(view.ready.includes(screen.you));
+	// Neither one who watches nor the audience's seat points or says it's ready.
+	const idle = $derived(screen.watching || screen.detective);
 
 	const mark = (id: string): void => {
 		play.send('mark', impostorMarkSuspect(view.round, marked === id ? null : id));
@@ -43,7 +47,9 @@
 </script>
 
 <div class="phase">
-	{#if !screen.watching}
+	{#if screen.detective}
+		<AudienceWait text={play.t('audience.detective')} />
+	{:else if !screen.watching}
 		<OwnCard
 			card={screen.card}
 			hideWord={view.options.hideWord}
@@ -58,7 +64,9 @@
 			clock={play.clock}
 		/>
 	</div>
-	<p class="who">{play.t(screen.watching ? 'watching' : 'discussion.who')}</p>
+	{#if !screen.detective}
+		<p class="who">{play.t(screen.watching ? 'watching' : 'discussion.who')}</p>
+	{/if}
 	<ul class="rows">
 		{#each view.players as id (id)}
 			<li>
@@ -68,7 +76,7 @@
 					{play}
 					highlight={id === marked}
 					suspicions={counts.get(id) ?? 0}
-					{...screen.watching || id === screen.you
+					{...idle || id === screen.you
 						? {}
 						: { onpick: () => mark(id), disabled: !screen.live || waiting.mark }}
 				/>
@@ -76,7 +84,7 @@
 		{/each}
 	</ul>
 	{@render note()}
-	{#if !screen.watching}
+	{#if !idle}
 		<div class="ready">
 			<GameButton
 				disabled={ready || !screen.live || waiting.ready}

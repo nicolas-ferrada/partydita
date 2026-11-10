@@ -14,8 +14,10 @@
 	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
 	// round, is told they play from the next round. On a stream page, "Hidden on stream" takes the
 	// place of the number, the field, the but and its ideas, over how many have written, as the
-	// production client covers them.
+	// production client covers them. Someone in the audience, whose seat has no number and writes no
+	// but, reads under the card that it only votes.
 	import {
+		AudienceWait,
 		followKeyboard,
 		GameButton,
 		HiddenOnStream,
@@ -154,6 +156,11 @@
 			<HiddenOnStream kit={play.kit} />
 		</div>
 		<p class="progress">{play.t('writing.progress', progress)}</p>
+	{:else if screen.inAudience}
+		<div class="waiting">
+			<AudienceWait text={play.t('audience.writing')} />
+		</div>
+		{@render note()}
 	{:else if writes === true && screen.number !== null}
 		<div class="number">
 			<span>{play.t('writing.number')}</span>
@@ -255,7 +262,8 @@
 		text-align: center;
 	}
 
-	.covered {
+	.covered,
+	.waiting {
 		margin-top: 14px;
 	}
 

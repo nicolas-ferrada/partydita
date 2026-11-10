@@ -39,6 +39,10 @@ describe('refusalOf', () => {
 		}
 	});
 
+	it('says a vote from the audience with nothing to vote on now as one that can’t be done now', () => {
+		expect(refusalOf('too_late')).toEqual(refusalOf('wrong_phase'));
+	});
+
 	it('says those every game says alike in game-kit’s words', () => {
 		for (const code of ['not_in_game', 'not_host', 'rate_limited', 'spectator', 'no_game'])
 			expect(refusalOf(code).kind, code).toBe('shared');
