@@ -106,6 +106,12 @@ export const es: Messages = {
 	'account.guest': 'Estás jugando con una cuenta de invitado.',
 	'account.guestSignIn': 'Inicia sesión para conservar tu perfil y todo lo que tiene.',
 	'account.signInWith': 'Iniciar sesión con {provider}',
+	'account.obsLink': 'Nuevo link de OBS',
+	'account.obsLinkConfirm': '¿Crear un link nuevo de OBS?',
+	'account.obsLinkMeans':
+		'La fuente que tienes en OBS deja de funcionar. Para volver a conectarlo, arrástralo de nuevo.',
+	'account.obsLinkMaking': 'Creando un link nuevo…',
+	'account.obsLinkMade': 'Listo. Arrástralo a OBS de nuevo desde la cámara.',
 	'account.switchAccount': 'Cambiar de cuenta',
 	'account.logOut': 'Cerrar sesión',
 	'account.logOutEverywhere': 'Cerrar sesión en todas partes',
@@ -411,6 +417,8 @@ export const es: Messages = {
 	'kit.yourAnswer': 'Tu respuesta',
 	'kit.andMore': '+{count}',
 	'kit.hiddenOnStream': 'Oculto en el stream',
+	'kit.audienceLine': 'Público: {option} ({percent}%)',
+	'kit.audienceTop': 'Top del público',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 

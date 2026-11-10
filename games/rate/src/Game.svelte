@@ -160,6 +160,7 @@
 		{kit}
 		live={screen.live}
 		onStream={screen.onStream}
+		crowd={screen.crowd}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
