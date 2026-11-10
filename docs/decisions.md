@@ -533,6 +533,46 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The device's own Roboto first** (`local()`): a phone's may be another version, with heavier faces, and a computer has none.
   - **The `@fontsource/roboto` package:** 532 files and 4.4 MB to install for four that rarely change, and its stylesheets give each weight a face of its own and an older format the app doesn't need.
 
+## 2026-11-10 · After the switch, the table dresses for the game it plays [D]
+
+- **Decision:** a direction for after Threshold 10, its concepts first. The plaza keeps its one table, and nobody moves to change games: the table and the plaza around it dress for the game the room plays.
+  - **As the room takes the host's pick,** the table clears and comes back dressed for that game, with a short bounce and its sound. The Impostor dims the plaza to dusk, with a lamp over the table and an envelope at each seat; Trivia lights it as a quiz show, with a buzzer at each pouf; 21 lays green felt, with cards and chips; Tutti Frutti, papers and pencils; Dilemma, a paddle in each of its two colors at each seat; Rate, paddles with numbers. With no game picked, the table shows a bit of each, as now.
+  - **A dressing shows only what the room's view says,** and decides nothing: the paddles go up as the votes are revealed, and a buzzer lights as the view says its player has answered.
+  - **In the Zapping,** each spin of the wheel dresses the table for its round's game.
+  - **The four tables' props,** which left with them (the Impostor's lamp, the hourglass, Trivia's podium and the picnic), can come back as dressings.
+  - **A dressing is data,** as a table is, and loads only when its game is played. The seats don't move, so the strip, its band and the view beside a game frame them as now. Without WebGL2, nothing changes.
+  - **Concepts first:** the Impostor, Trivia and 21 dressed in the plaza, for the founder to judge before anything is built.
+- **Why:** one table took the walk out of changing games, but every game now looks the same from the plaza, and the plaza lost the sense of where the group plays. The four tables gave each family a place, and made the group walk to change. Dressing the one table gives each game its place without the walk.
+- **Rejected alternatives:**
+  - **Several tables again, the room seating everyone at the picked game's on its own:** the crowding and a framing for each place, which one table answered, come back; a room plays one game at a time, so most tables would stand empty; and the Zapping would move everyone every round.
+  - **The four tables as they were:** changing games meant walking to another table (2026-11-09).
+
+## 2026-11-10 · After the switch, the plaza has things of its own to do [D]
+
+- **Decision:** a direction for after Threshold 10, after the dressed table. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
+  - **Toys with no rules,** which decide nothing: a ball everyone can kick, a piñata the plaza breaks together, the fountain, swings, an instrument to play.
+  - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
+  - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
+  - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
+  - **Houses** come after the stalls: each player's own, which they decorate and others can visit.
+  - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
+  - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
+- **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
+- **Rejected alternatives:**
+  - **A plaza only to walk in:** spaces with nothing to do in them empty out.
+  - **The stalls first:** if a ball and a piñata don't keep players in the plaza, stalls won't either.
+
+## 2026-11-10 · How a new language joins [D]
+
+- **Decision:** the app ships English and Spanish, as from day one (`AGENTS.md` § Languages). A third language joins after Threshold 10, one at a time. The first candidate is Brazilian Portuguese.
+  - **The UI joins whole:** every key, in a locale file of its own, in the core's dictionaries and in each game's (its texts, its name, its card and its line on the wheel), drafted and then reviewed by native speakers, never shipped unreviewed. Once the repo is public, a translation platform free for open-source projects, as Weblate or Crowdin, can take the community's reviews.
+  - **The games join by parts:** first those with little text of their own, as 21, the Zapping and the night's awards; then the word and vote games; Trivia last. Which game languages a room can pick, and which games each one plays, is the server's, read from its API: a game the room's game language doesn't play yet shows locked on its tile, saying why, as an unavailable game is today. That needs the API to say it.
+  - **A player's UI language and the room's game language stay apart,** as now: the UI is each player's, and the game language the host's, for the whole room.
+- **Why:** the UI's text translates well, and its review is small. A game's content is the server's, and can't be checked here. Joining by parts lets a language open early, with the games that play well in it, rather than wait for all of them. Brazilian Portuguese: Brazil is in Latin America, as the plaza is, and among Discord's largest countries in public estimates.
+- **Rejected alternatives:**
+  - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
+  - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
+
 ## Open
 
 - **The final license,** when the repo opens.

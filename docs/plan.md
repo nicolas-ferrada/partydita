@@ -25,3 +25,5 @@ Production keeps the current client until Threshold 10.
 | 10 | **Parity and switch** | The full checklist against the production client, accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
 
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).
+
+**After Threshold 10,** the plaza's next steps are recorded in `decisions.md` (2026-11-10): the table dressed for each game, then things of the plaza's own to do, the night's awards on the stage, and houses. So is how a new language joins. They change none of the thresholds above.
