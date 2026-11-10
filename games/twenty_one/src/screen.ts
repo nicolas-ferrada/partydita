@@ -1,9 +1,10 @@
 // What 21's screen draws, read from the room's snapshot alone: the phase and its public view, the
 // same for everyone, who's who, whether the player watches, as the room or the view says, and the
 // player's own cards, from their own view of the hand on screen. Those are drawn on this screen
-// alone, and never logged.
+// alone, never on a stream page, and never logged.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -43,7 +44,7 @@ const dealt = (game: TwentyOneGame, id: string): boolean =>
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readTwentyOneGame(snapshot));
-	const own = orNull(() => readTwentyOnePrivate(snapshot.private));
+	const own = orNull(() => readTwentyOnePrivate(privateViewOf(snapshot)));
 	// The podium keeps the last hand's cards: whoever is ranked there plays it, dealt in or not.
 	const outOfTheHand =
 		game !== null && game.phase !== GAME_OVER_PHASE && !dealt(game, snapshot.you);

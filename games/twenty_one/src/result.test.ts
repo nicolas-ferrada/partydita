@@ -2,7 +2,15 @@ import { namesOf } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, readTwentyOneGame, type TwentyOnePhaseViews } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, kit, SEATS, translatorOf, VIEWS, ZOE } from './fixtures';
-import { faceOf, rowStatusOf, sayVerdict, seatResultOf, verdictOf, type Verdict } from './result';
+import {
+	faceOf,
+	rowStatusOf,
+	sayVerdict,
+	seatResultOf,
+	streamedHandOf,
+	verdictOf,
+	type Verdict,
+} from './result';
 import { rowsOf } from './table';
 import { en } from './texts/en';
 import { es } from './texts/es';
@@ -208,6 +216,24 @@ describe('faceOf', () => {
 		if (hand === undefined) throw new Error('no hand');
 		expect(faceOf(hand, false)).toEqual({ cards: ['5C'], hidden: 2, done: false });
 		expect(faceOf(hand, true)).toEqual({ cards: ['5C', '10S', '9D'], hidden: 0, done: false });
+	});
+});
+
+describe('streamedHandOf', () => {
+	it('shows the player’s hand being played as the table shows anyone’s, their first card and backs', () => {
+		const game = readTwentyOneGame({ phase: 'play', view: VIEWS.play });
+		if (game?.phase !== 'play') throw new Error('not a hand in play');
+		expect(streamedHandOf(game.view, BETO)).toEqual({ cards: ['9S'], hidden: 2, done: false });
+		expect(streamedHandOf(game.view, CARO)).toEqual({ cards: ['AH'], hidden: 1, done: true });
+	});
+
+	it('keeps the player’s settled hand face down but its first card, as anyone’s until the turn', () => {
+		expect(streamedHandOf(resultOf(), BETO)).toEqual({ cards: ['9S'], hidden: 2, done: true });
+	});
+
+	it('gives nothing for one who wasn’t dealt in, nor for an id that is one of Object’s own keys', () => {
+		expect(streamedHandOf(resultOf(), ZOE)).toBeNull();
+		expect(streamedHandOf(resultOf(), 'constructor')).toBeNull();
 	});
 });
 

@@ -2,9 +2,10 @@
 // the player's private view holds for the round on screen, and who's who. The private view comes
 // right after the public one that changed it, so for a moment it may still be the last round's, the
 // last phase's or the last but's: it's read only for the round the public view is in, its writing
-// only in the writing, and its guess only for the but on screen.
+// only in the writing, and its guess only for the but on screen. A stream page reads none.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -66,7 +67,7 @@ export interface Screen extends ScreenRoom {
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readRateGame(snapshot));
-	const own = orNull(() => readRatePrivate(snapshot.private));
+	const own = orNull(() => readRatePrivate(privateViewOf(snapshot)));
 	const watching = watchingOf(snapshot, game?.view.players) || own?.role === 'spectator';
 	// A seated player's own view of the round on screen: one of the round before is left out.
 	const fresh =

@@ -6,8 +6,17 @@
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
-	// leaves the field. One who watches is told they'll play from the next round.
-	import { followKeyboard, GameButton, leaveOnBack, Panel, TextField } from '@partydita/game-kit';
+	// leaves the field. One who watches is told they'll play from the next round. On a stream page,
+	// "Hidden on stream" takes the place of the field, "Done" and what the player wrote, over how many
+	// are done, as the production client covers them.
+	import {
+		followKeyboard,
+		GameButton,
+		HiddenOnStream,
+		leaveOnBack,
+		Panel,
+		TextField,
+	} from '@partydita/game-kit';
 	import {
 		TUTTI_FRUTTI_CATEGORY_NAME,
 		tuttiFruttiWriteCategory,
@@ -87,6 +96,12 @@
 			<Panel><p>{play.t('watching')}</p></Panel>
 		</div>
 		{@render note()}
+	{:else if screen.onStream}
+		<p class="help">{play.t('category.help')}</p>
+		<div class="covered">
+			<HiddenOnStream kit={play.kit} />
+		</div>
+		<p class="progress">{play.t('category.progress', progress)}</p>
 	{:else}
 		<label class="help" for="{id}-category">{play.t('category.help')}</label>
 		<div class="entry" {@attach followKeyboard}>
@@ -142,6 +157,12 @@
 		margin-top: 12px;
 		font-weight: 700;
 		text-align: center;
+	}
+
+	/* As the production client spaces it: 12 px under what to write, and 10 px over how many are
+	   done. */
+	.covered {
+		margin-top: 12px;
 	}
 
 	.entry {

@@ -8,7 +8,9 @@
 	// while it's open, Hit and Stand side by side, which wait while either is on its way, or, once it's
 	// done, how it stands, waiting for the others. Once the hand settled, how it stands alone, until
 	// every hand turned, then how it ended, with the points it scored, in place of the cheer's words.
-	import { Confetti, GameButton, Panel, Pop, Shake } from '@partydita/game-kit';
+	// Covered, on a stream page until every hand turned, it's the table's first card and backs, with
+	// no total and no ring, and "Hidden on stream" where Hit and Stand or how it stands would show.
+	import { Confetti, GameButton, HiddenOnStream, Panel, Pop, Shake } from '@partydita/game-kit';
 	import {
 		TWENTY_ONE_BEST,
 		twentyOneHandValue,
@@ -29,6 +31,7 @@
 		hand,
 		mine,
 		open,
+		covered = false,
 		cheer,
 		waiting,
 		restore,
@@ -44,6 +47,11 @@
 		mine: ShownCards;
 		/** It waits on the player. */
 		open: boolean;
+		/**
+		 * Drawn on a stream page before every hand turned: what's left of it once the table's first
+		 * card and backs show is the player's own.
+		 */
+		covered?: boolean;
 		/** What of it the screen cheers, or null. */
 		cheer: CheerKind | null;
 		/** Hit and Stand wait: one is on its way, or the room opens again. */
@@ -107,7 +115,9 @@
 		{#if !settled}
 			<p class="hint">{play.t('hand.hint')}</p>
 		{/if}
-		{#if open}
+		{#if covered}
+			<p class="covered"><HiddenOnStream kit={play.kit} compact /></p>
+		{:else if open}
 			<div class="actions" {@attach restore}>
 				<GameButton paired place="hit" {waiting} onclick={() => ondecide('hit')}>
 					{play.t('hand.hit')}
@@ -204,6 +214,11 @@
 
 	.result {
 		margin-top: 10px;
+	}
+
+	.covered {
+		margin-top: 10px;
+		text-align: center;
 	}
 
 	.state {
