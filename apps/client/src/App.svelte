@@ -829,11 +829,11 @@
 	{/if}
 </div>
 
-<!-- Under the bar and its notices, and as tall as what it holds: none at all when empty. Taps on its
-     sides go through to the plaza. -->
+<!-- Under the bar and its notices, and as tall as what it holds, within the screen: none at all when
+     empty. Taps on its sides go through to the plaza. -->
 <div
 	class="rooms"
-	style:top="{barHeight + noticeHeight}px"
+	style:--rooms-top="{barHeight + noticeHeight}px"
 	{@attach inertWhile(covered)}
 	bind:clientHeight={roomsHeight}
 >
@@ -1577,17 +1577,24 @@
 		pointer-events: auto;
 	}
 
-	/* The same, for the room's panel under them. */
+	/* The same, for the room's panel under them, and no further down than the screen's foot, kept
+	   clear of it as the panel is of the notices, so that what doesn't fit scrolls in the panel. A
+	   column, so that the panel shrinks to it, each part as wide as a block would be. */
 	.rooms {
 		position: fixed;
 		z-index: 3;
+		top: var(--rooms-top);
 		right: 0;
 		left: 0;
+		display: flex;
+		flex-direction: column;
+		max-height: calc(100% - var(--rooms-top) - 8px);
 		padding: 0 12px;
 		pointer-events: none;
 	}
 
 	.rooms > :global(*) {
+		width: 100%;
 		pointer-events: auto;
 	}
 
