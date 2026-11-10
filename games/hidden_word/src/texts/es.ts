@@ -39,6 +39,8 @@ export const es: GameTranslation<typeof en> = {
 	'guess.erase': 'Borrar',
 	'guess.send': 'Enviar',
 	'guess.cancel': 'Cancelar',
+	'audience.turn': 'Le toca al público: vota una letra. Se pide la más votada.',
+	'audience.voted': 'Votaste por la {letter}. Se pide la más votada.',
 
 	'result.guessed': '¡{name} la adivinó!',
 	'result.completed': '¡{name} la completó!',
