@@ -1,11 +1,13 @@
 <script lang="ts">
 	// The round's result, as the production client tells it: how it went, the word, now public, and
-	// who the impostor was, then everyone ranked by their points, sliding from how they stood before
-	// the round to how they stand now while the points count up, each with their clues and what they
-	// gained. The ranking and the impostor's beat wait for the round's moment to give the screen back.
-	// The host moves on to the next round; as a round of a match, which plays just the one, to the
-	// match's results.
+	// who the impostor was; under them, for everyone, the word the audience guessed and its share of
+	// the audience's votes, where the view gives it; then everyone ranked by their points, the
+	// audience's seat with its crowd, sliding from how they stood before the round to how they stand
+	// now while the points count up, each with their clues and what they gained. The ranking and the
+	// impostor's beat wait for the round's moment to give the screen back. The host moves on to the
+	// next round; as a round of a match, which plays just the one, to the match's results.
 	import {
+		AudienceLine,
 		Face,
 		GameButton,
 		Panel,
@@ -15,8 +17,13 @@
 		RankedList,
 		ScoreRow,
 	} from '@partydita/game-kit';
-	import { impostorNextRound, type ImpostorPhaseViews } from '@partydita/protocol';
+	import {
+		impostorGuessKey,
+		impostorNextRound,
+		type ImpostorPhaseViews,
+	} from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
+	import { IMPOSTOR } from '../lobby/options';
 	import { outcomeText } from '../moment';
 	import type { Play } from '../play';
 	import { RANKING } from '../ranked';
@@ -68,6 +75,15 @@
 				</Pop>
 			</div>
 		</Panel>
+		{#if result.audienceGuess !== undefined}
+			{@const word = result.audienceGuess}
+			<AudienceLine
+				kit={play.kit}
+				game={IMPOSTOR}
+				voteKey={impostorGuessKey(view.round)}
+				option={() => word}
+			/>
+		{/if}
 	</div>
 	{#if board}
 		<RankedList {ids} {before} after={view.scores}>
@@ -75,6 +91,7 @@
 				{@const gained = result.points[id] ?? 0}
 				<ScoreRow
 					seat={play.seatOf(id)}
+					{id}
 					name={play.labelOf(id)}
 					detail={cluesLine(view, id, play.t('noClue'))}
 					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}

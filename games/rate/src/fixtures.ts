@@ -1,16 +1,18 @@
 // Fake snapshots of every phase, as the server sends their views, for the game's tests: never
 // imported by the game itself. Ana hosts, Beto plays on this screen, Caro and Dani play, and Zoe
 // watches. In the first of two rounds, "Your boss is a perfect 10, but…", Beto's number is 7, and the
-// second but, Ana's "claps when the plane lands", is on screen.
+// second but, Ana's "claps when the plane lands", is on screen. Someone in the audience gets the
+// audience's seat as theirs (`audienceOf`), which the view seats as one more guesser (`seatedView`).
 import {
 	FORGETFUL,
 	type GameContext,
+	type GameCrowd,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
 	type KitTranslate,
 } from '@partydita/game-kit';
-import type { RatePhase } from '@partydita/protocol';
+import { AUDIENCE_SEAT, type RatePhase } from '@partydita/protocol';
 import type { en } from './texts/en';
 
 export const ANA = 'p-ana';
@@ -187,6 +189,8 @@ export function snapshotOf(
 		step = 7,
 		deadline = NOW + 15_000,
 		started = false,
+		inAudience,
+		crowd,
 	}: {
 		view?: unknown;
 		own?: unknown;
@@ -197,6 +201,8 @@ export function snapshotOf(
 		step?: number;
 		deadline?: number | null;
 		started?: boolean;
+		inAudience?: boolean;
+		crowd?: GameCrowd;
 	} = {},
 ): GameSnapshot {
 	return {
@@ -211,7 +217,38 @@ export function snapshotOf(
 		watching,
 		live,
 		started,
+		...(inAudience === undefined ? {} : { inAudience }),
+		...(crowd === undefined ? {} : { crowd }),
 	};
+}
+
+/**
+ * `phase`'s view with the audience's seat sitting as one more guesser, as the view seats it: last in
+ * the players, with its points.
+ */
+export function seatedView(phase: RatePhase): object {
+	const view = VIEWS[phase];
+	return {
+		...view,
+		players: [...view.players, AUDIENCE_SEAT],
+		scores: { ...view.scores, [AUDIENCE_SEAT]: 2 },
+	};
+}
+
+/**
+ * The room as someone in the audience gets it in `phase`: the audience's seat as theirs, sitting
+ * unless the view says otherwise, with no private view, as Rate has none for the seat.
+ */
+export function audienceOf(
+	phase: RatePhase,
+	options: Parameters<typeof snapshotOf>[1] = {},
+): GameSnapshot {
+	return snapshotOf(phase, {
+		view: seatedView(phase),
+		you: AUDIENCE_SEAT,
+		inAudience: true,
+		...options,
+	});
 }
 
 /** The game's texts in one language, as the app fills them in. */

@@ -3,6 +3,7 @@ import { RATE_GUESS_POINTS, RATE_PHASES, type RatePhase } from '@partydita/proto
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
+	audienceOf,
 	BETO,
 	CARO,
 	DANI,
@@ -190,6 +191,12 @@ describe('waitsOnYou', () => {
 	it('waits on nobody through a reveal or the game’s end', () => {
 		expect(waitsOnYou(screenIn('reveal', {}, { own: PRIVATE.reveal() }))).toBe(false);
 		expect(waitsOnYou(screenIn('game_over', {}, { own: PRIVATE.over() }))).toBe(false);
+	});
+
+	it('waits on nothing from someone in the audience, whose seat plays with their vote or without', () => {
+		for (const phase of RATE_PHASES) {
+			expect(waitsOnYou(screenOf(audienceOf(phase))), phase).toBe(false);
+		}
 	});
 });
 

@@ -85,6 +85,12 @@ export const en = {
 	'guess.oneTry': '1 try left',
 	'guess.tries': '{count} tries left',
 
+	// Someone in the audience, whose seat plays as a detective: with no word, it waits through the
+	// role's reveal, the clues and the discussion, then votes, and guesses the word with the caught
+	// impostor.
+	'audience.detective': 'Waiting: the audience gives no clue, it only votes.',
+	'audience.guess': 'What’s the word? The audience guesses too.',
+
 	// The round's result.
 	'round.escaped': 'The impostor got away!',
 	'round.caughtGuessed': 'Caught, but they guessed the word',

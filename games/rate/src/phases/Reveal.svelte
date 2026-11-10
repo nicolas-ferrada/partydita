@@ -2,9 +2,11 @@
 	// A but's reveal, as the production client's: which of the round's buts it is, the card with it,
 	// its number popping in yellow, what the table said on average, or that nobody guessed, who wrote
 	// it with what it gave them, and everyone's guess, each a tile with their face, their name, the
-	// guess and what it scored, the closest first. Every number is the view's.
+	// guess and what it scored, the closest first: the player's own as "you", and for someone in the
+	// audience, whose seat is all of it, the seat's as "The audience (you)", with its crowd. Every
+	// number is the view's.
 	import { Face, Pop } from '@partydita/game-kit';
-	import type { RatePhaseViews } from '@partydita/protocol';
+	import { AUDIENCE_SEAT, type RatePhaseViews } from '@partydita/protocol';
 	import ButCard from '../parts/ButCard.svelte';
 	import type { Play } from '../play';
 	import { guessesOf, revealedOf } from '../reveal';
@@ -13,6 +15,12 @@
 
 	const but = $derived(revealedOf(view));
 	const guesses = $derived(but === null ? [] : guessesOf(but, view.players));
+
+	/** A tile's name: the player's own as "you", or as the audience's seat, whose name it keeps. */
+	const tileName = (id: string): string => {
+		if (id !== play.you) return play.nameOf(id);
+		return id === AUDIENCE_SEAT ? play.labelOf(id, { away: false }) : play.t('you');
+	};
 </script>
 
 {#if but !== null}
@@ -41,8 +49,8 @@
 			<ul class="guesses">
 				{#each guesses as { id, guess, points } (id)}
 					<li class={{ tile: true, mine: id === play.you }}>
-						<Face seat={play.seatOf(id)} size={30} />
-						<span class="name">{id === play.you ? play.t('you') : play.nameOf(id)}</span>
+						<Face seat={play.seatOf(id)} {id} size={30} />
+						<span class="name">{tileName(id)}</span>
 						<span class="guess">{guess}</span>
 						<span class="gain">{points > 0 ? play.kit('kit.gained', { points }) : ''}</span>
 					</li>
