@@ -648,9 +648,9 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The key leaves the address at once,** as the production client's page did, and stays in memory only. The page's own reload into a newer build puts the link back first, rebuilt from the key.
   - **Where OBS doesn't let the page read its status,** as with the source's page permissions at "No access to OBS", the page tells the room nothing, though OBS still sends it its events: the streamer chose not to let the page read OBS, and the owner is live only by their own streamer mode.
   - **The stage is laid out at 960×540,** half a 1080p canvas, so that the app's pieces, drawn at a phone's sizes, read on stream as on a screen, and a game will have a tablet's width beside the players.
-  - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS; the room's 30 seconds before counting its owner off air cover the reload.
+  - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS.
   - **Showing again, the page checks its socket at once:** OBS hides a source out of view as a browser hides a tab, which slows its timers.
-  - **A screen pushed out by another of its owner's** (`replaced`, a third screen in the room) asks again only at the API's pace for a screen in a room, so that screens past the room's limit take turns rather than push each other out as fast as they can ask.
+  - **A screen pushed out by another of its owner's** (`replaced`, past the room's limit) asks again only at the API's pace for a screen in a room, so that such screens take turns rather than push each other out as fast as they can ask.
   - **None of it weighs on the entry but the route:** the stream page, the stay, where it goes and OBS's report are chunks or subpaths of their own, and the entry grows by 0.38 KB brotli.
 - **Why:**
   - **OBS as the switch:** a page OBS shows is the only one that can tell it's on air: a browser, Discord's Activity and a phone can't tell they're being captured. It takes the switch and its states off the streamer's way, and they can't forget to turn it on or off.

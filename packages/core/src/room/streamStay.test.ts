@@ -390,8 +390,8 @@ describe('createStreamStay', () => {
 			}
 		});
 
-		// Its owner's third screen in the room closes the oldest: two would push each other out over
-		// and over if each came back at once.
+		// A screen past the room's limit is closed as `replaced`: screens would push each other out
+		// over and over if each came back at once.
 		it('waits the showing pace after another screen of its owner took its place (4009 replaced)', async () => {
 			const { server, sockets, stay, enter, advance } = await setUp();
 			enter();

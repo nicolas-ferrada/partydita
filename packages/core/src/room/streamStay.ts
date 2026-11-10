@@ -154,8 +154,8 @@ export function createStreamStay({
 
 	/**
 	 * The room's socket is gone: it asks where to go once the backoff has passed, or, where another
-	 * screen of its owner took its place, after the showing pace, so that two screens past the
-	 * room's limit don't push each other out as fast as they can ask.
+	 * screen of its owner took its place, after the showing pace, so that screens past the room's
+	 * limit don't push each other out as fast as they can ask.
 	 */
 	const lost = (welcomed: boolean, exit: RoomExit): void => {
 		letGo();
