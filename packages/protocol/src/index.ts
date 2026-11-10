@@ -317,6 +317,21 @@ export {
 	type LoginOutcome,
 	type LoginReturn,
 } from './loginReturn';
+export {
+	getObsKey,
+	getObsTicket,
+	OBS_ASK_SHOWING_MS,
+	OBS_ASK_WAITING_MS,
+	OBS_KEY_ERROR_CODES,
+	OBS_TICKET_ERROR_CODES,
+	parseObsKey,
+	parseObsTicket,
+	type ObsKey,
+	type ObsKeyErrorCode,
+	type ObsKeyRequest,
+	type ObsTicket,
+	type ObsTicketErrorCode,
+} from './obs';
 export { ProtocolError, type Parse } from './parse';
 export {
 	getMyProfile,
