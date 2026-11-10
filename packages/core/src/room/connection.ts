@@ -57,6 +57,11 @@ export interface RoomConnectionOptions {
 	 * already goes back to it, as a reconnection would, until a `welcome` says where they are.
 	 */
 	readonly audience?: boolean;
+	/**
+	 * Whether the player's streamer mode is on, as the device has it as each try opens its socket,
+	 * which then says so (`live=1`). Off where it's missing.
+	 */
+	readonly live?: () => boolean;
 }
 
 export interface RoomConnection {
@@ -424,7 +429,10 @@ function connect(
 	/** Where a try's socket opens, with its ticket: a member's, or a stream screen's. */
 	const socketPath = (ticket: string): string =>
 		'session' in options
-			? roomSocketPath(options.room.roomId, ticket, options.platform, { audience: inAudience })
+			? roomSocketPath(options.room.roomId, ticket, options.platform, {
+					live: options.live?.() ?? false,
+					audience: inAudience,
+				})
 			: obsSocketPath(options.roomId, ticket);
 
 	const open = (mine: number, ticket: string): void => {

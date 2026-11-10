@@ -62,6 +62,7 @@ export {
 } from './session/session';
 export type { SignedIn } from './session/signedIn';
 export type { ActionOutcome, ActOptions } from './room/actions';
+export { reconnectDelay } from './room/backoff';
 export type { ServerClock } from './room/clock';
 export {
 	createRoomConnection,
