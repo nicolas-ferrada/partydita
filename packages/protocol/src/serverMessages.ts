@@ -142,8 +142,9 @@ export interface LiveMessage {
 }
 
 /**
- * The audience changed: someone came, went, or raised or lowered a hand. It updates the view's
- * `audience` with these parts, keeping the rest. With a big audience, the room spaces them out.
+ * The audience changed: someone came, went, or raised or lowered a hand, or who gives the places
+ * changed with who's here. It updates the view's `audience` with these parts, keeping the rest.
+ * With a big audience, the room spaces them out.
  */
 export interface CrowdMessage {
 	readonly t: 'crowd';
@@ -153,6 +154,8 @@ export interface CrowdMessage {
 	readonly hands: readonly RaisedHand[];
 	/** The places the host can give now, as the room counts them. */
 	readonly seats: number;
+	/** The host gives the places now (`RoomAudience.hostPicks`). */
+	readonly hostPicks: boolean;
 }
 
 /** To someone in the audience: their points. */
@@ -280,6 +283,7 @@ const crowd: Reader<CrowdMessage> = object((message) => ({
 	count: message.required('count', number),
 	hands: message.required('hands', arrayOf(raisedHand)),
 	seats: message.required('seats', number),
+	hostPicks: message.required('hostPicks', oneOf([true, false])),
 }));
 
 const audienceMe: Reader<AudienceMeMessage> = object((message) => ({

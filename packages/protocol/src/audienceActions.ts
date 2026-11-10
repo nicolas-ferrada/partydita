@@ -65,7 +65,7 @@ export function acceptInvite(): Action<AcceptInviteErrorCode> {
 }
 
 /**
- * - `host_picks`: the host picks who plays in this room.
+ * - `host_picks`: the host gives the places now (`RoomAudience.hostPicks`): raise a hand instead.
  * - `game_running`: seats change hands only in the lobby.
  * - `no_seat`: no place to take.
  * - `kicked`: the host blocked the player.
@@ -75,8 +75,8 @@ export const TAKE_SEAT_ERROR_CODES = ['host_picks', 'game_running', 'no_seat', '
 export type TakeSeatErrorCode = (typeof TAKE_SEAT_ERROR_CODES)[number];
 
 /**
- * Takes a free place with no invitation, where the room lets the audience. The room then sends a
- * new `welcome`, as a member.
+ * Takes a free place with no invitation, where the room lets the audience: while the view's
+ * `audience.hostPicks` is false. The room then sends a new `welcome`, as a member.
  */
 export function takeSeat(): Action<TakeSeatErrorCode> {
 	return { type: 'room.take_seat', errors: TAKE_SEAT_ERROR_CODES };

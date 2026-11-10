@@ -18,7 +18,16 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 		game: null,
 		lastResult: null,
 		session: { played: 0, since: null, awardsFrom: 5 },
-		audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 10 },
+		audience: {
+			top: [],
+			last: null,
+			invite: null,
+			first: false,
+			count: 0,
+			hands: [],
+			seats: 10,
+			hostPicks: false,
+		},
 		...changes,
 	};
 }
@@ -106,7 +115,7 @@ describe('applyMessage', () => {
 		});
 	});
 
-	it('updates the audience with a crowd after a state, keeping its top, last vote, invitation and door option', () => {
+	it('updates the audience with a crowd after a state: its top, last vote, invitation and door option stay', () => {
 		const audience: RoomView['audience'] = {
 			top: [{ id: 'a-1', name: 'Ana', points: 120 }],
 			last: { game: 'quiz', key: '3', counts: [4, 1], value: 0 },
@@ -115,14 +124,16 @@ describe('applyMessage', () => {
 			count: 4,
 			hands: [{ id: 'a-2', name: 'Beto', avatar: null }],
 			seats: 1,
+			hostPicks: true,
 		};
 		const after = applyMessage(ROOM, state(6, { audience })).room;
 		const hands = [{ id: 'a-3', name: 'Caro', avatar: 'p:rabbit' }];
-		const crowd = { t: 'crowd', count: 6, hands, seats: 0 } as const;
+		// The door option stays on, while nobody playing here opens the places to the audience.
+		const crowd = { t: 'crowd', count: 6, hands, seats: 0, hostPicks: false } as const;
 		const { room, gap } = applyMessage(after, crowd);
 		expect(room).toEqual({
 			...after,
-			view: view(6, { audience: { ...audience, count: 6, hands, seats: 0 } }),
+			view: view(6, { audience: { ...audience, count: 6, hands, seats: 0, hostPicks: false } }),
 		});
 		expect(gap).toBe(false);
 		expect(room.seq).toBe(6);

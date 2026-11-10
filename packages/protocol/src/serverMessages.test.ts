@@ -35,7 +35,16 @@ const view = {
 	lastResult: null,
 	session: { played: 0, since: null, awardsFrom: 5 },
 	game: null,
-	audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 10 },
+	audience: {
+		top: [],
+		last: null,
+		invite: null,
+		first: false,
+		count: 0,
+		hands: [],
+		seats: 10,
+		hostPicks: false,
+	},
 };
 const event = { type: 'player_joined', data: { id: beto, name: 'Beto', role: 'player' } };
 
@@ -106,8 +115,14 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 	},
 	live: { good: { t: 'live', streamers: ['Luna'] }, offShape: { t: 'live', streamers: 'Luna' } },
 	crowd: {
-		good: { t: 'crowd', count: 3, hands: [{ id: beto, name: 'Beto', avatar: null }], seats: 2 },
-		offShape: { t: 'crowd', count: 3, hands: [], seats: '2' },
+		good: {
+			t: 'crowd',
+			count: 3,
+			hands: [{ id: beto, name: 'Beto', avatar: null }],
+			seats: 2,
+			hostPicks: true,
+		},
+		offShape: { t: 'crowd', count: 3, hands: [], seats: '2', hostPicks: false },
 	},
 	audience_me: { good: { t: 'audience_me', points: 40 }, offShape: { t: 'audience_me' } },
 	view: {
@@ -166,12 +181,13 @@ describe('readServerMessage', () => {
 		expect(read({ ...MESSAGES.walk.good, speed: 2 })).toEqual(MESSAGES.walk.good);
 	});
 
-	it('reads the audience’s count, its raised hands and the seats to give in a crowd', () => {
+	it('reads the audience’s count, its raised hands, the seats to give and who gives them in a crowd', () => {
 		const hands = [
 			{ id: beto, name: 'Beto', avatar: 'p:rabbit' },
 			{ id: luna, name: 'Luna', avatar: null },
 		];
-		const crowd = { t: 'crowd', count: 5, hands, seats: 0 };
+		const crowd = { t: 'crowd', count: 5, hands, seats: 0, hostPicks: false };
+		expect(read({ ...crowd, hostPicks: true })).toEqual({ ...crowd, hostPicks: true });
 		expect(read({ ...crowd, mood: 'loud', hands: hands.map((h) => ({ ...h, x: 1 })) })).toEqual(
 			crowd,
 		);
@@ -182,6 +198,8 @@ describe('readServerMessage', () => {
 			{ ...crowd, hands: null },
 			{ ...crowd, hands: [{ id: beto, name: 'Beto' }] },
 			{ ...crowd, seats: undefined },
+			{ ...crowd, hostPicks: undefined },
+			{ ...crowd, hostPicks: 'no' },
 		];
 		for (const message of offShape) expect(() => read(message)).toThrow(ProtocolError);
 	});

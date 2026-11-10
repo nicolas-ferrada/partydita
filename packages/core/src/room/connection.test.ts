@@ -226,7 +226,16 @@ function view(seq: number, changes: Partial<RoomView> = {}): RoomView {
 		game: null,
 		lastResult: null,
 		session: { played: 0, since: null, awardsFrom: 5 },
-		audience: { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 10 },
+		audience: {
+			top: [],
+			last: null,
+			invite: null,
+			first: false,
+			count: 0,
+			hands: [],
+			seats: 10,
+			hostPicks: false,
+		},
 		...changes,
 	};
 }
@@ -937,12 +946,14 @@ describe('createRoomConnection', () => {
 			const { sockets, connection, enter } = await setUp();
 			enter(welcome(5, AUDIENCE));
 			const hands = [{ id: SOL, name: 'Sol', avatar: null }];
-			sockets.last().receive({ t: 'crowd', count: 3, hands, seats: 1 });
+			sockets.last().receive({ t: 'crowd', count: 3, hands, seats: 1, hostPicks: true });
 			expect(connection.state).toEqual({
 				phase: 'in',
 				room: {
 					...snapshotOf(welcome(5, AUDIENCE)),
-					view: view(5, { audience: { ...view(5).audience, count: 3, hands, seats: 1 } }),
+					view: view(5, {
+						audience: { ...view(5).audience, count: 3, hands, seats: 1, hostPicks: true },
+					}),
 				},
 			});
 			sockets.last().receive({ t: 'audience_me', points: 55 });

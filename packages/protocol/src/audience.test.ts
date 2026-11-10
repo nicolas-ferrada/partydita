@@ -4,7 +4,16 @@ import { ProtocolError } from './parse';
 
 const ana = { id: 'a1b2c3d4-0000-4000-8000-000000000001', name: 'Ana' };
 const beto = { id: 'a1b2c3d4-0000-4000-8000-000000000002', name: 'Beto' };
-const empty = { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 9 };
+const empty = {
+	top: [],
+	last: null,
+	invite: null,
+	first: false,
+	count: 0,
+	hands: [],
+	seats: 9,
+	hostPicks: false,
+};
 const busy = {
 	top: [
 		{ ...ana, points: 120 },
@@ -19,6 +28,7 @@ const busy = {
 		{ ...beto, avatar: null },
 	],
 	seats: 2,
+	hostPicks: true,
 };
 
 const read = (value: unknown) => roomAudience(value, 'audience');
@@ -30,6 +40,11 @@ describe('roomAudience', () => {
 
 	it('reads its top, its last vote, the invitation, the door option, its hands and its seats', () => {
 		expect(read(busy)).toEqual(busy);
+	});
+
+	it('reads who gives the places now, as the room says it', () => {
+		expect(read({ ...busy, hostPicks: false }).hostPicks).toBe(false);
+		expect(read({ ...empty, hostPicks: true }).hostPicks).toBe(true);
 	});
 
 	it('reads a Zapping vote’s key as it came', () => {
@@ -77,6 +92,9 @@ describe('roomAudience', () => {
 			{ ...busy, hands: [{ ...ana }] },
 			{ ...busy, hands: [{ ...ana, avatar: 3 }] },
 			{ ...busy, seats: null },
+			{ ...busy, hostPicks: 'yes' },
+			{ ...busy, hostPicks: null },
+			{ ...busy, hostPicks: 1 },
 		];
 		for (const value of offShape) expect(() => read(value)).toThrow(ProtocolError);
 	});

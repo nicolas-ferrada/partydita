@@ -67,10 +67,10 @@ export function applyMessage(room: RoomSnapshot, message: ServerMessage): Applie
 		case 'presence':
 			return applied({ ...room, online: message.online });
 		case 'crowd': {
-			// It says only who's in the audience and what the host can give them: its top, its last
-			// vote, the invitation and the door option stay as the last view said.
-			const { count, hands, seats } = message;
-			const audience = { ...room.view.audience, count, hands, seats };
+			// It says only who's in the audience, what places there are and who gives them: its top, its
+			// last vote, the invitation and the door option stay as the last view said.
+			const { count, hands, seats, hostPicks } = message;
+			const audience = { ...room.view.audience, count, hands, seats, hostPicks };
 			return applied({ ...room, view: { ...room.view, audience } });
 		}
 		case 'audience_me':

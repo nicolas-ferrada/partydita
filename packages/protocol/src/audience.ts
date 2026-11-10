@@ -61,6 +61,13 @@ export interface RoomAudience {
 	readonly hands: readonly RaisedHand[];
 	/** The places the host can give now, as the room counts them. */
 	readonly seats: number;
+	/**
+	 * The host gives the places now, so taking one (`takeSeat`) is refused with `host_picks`, and
+	 * someone in the audience raises a hand instead. False where whoever is in the audience takes a
+	 * free one. The room says it as it changes, with the door option, a stream and who's here: it's
+	 * never worked out here.
+	 */
+	readonly hostPicks: boolean;
 }
 
 /**
@@ -107,4 +114,5 @@ export const roomAudience: Reader<RoomAudience> = object((audience) => ({
 	count: audience.required('count', number),
 	hands: audience.required('hands', arrayOf(raisedHand)),
 	seats: audience.required('seats', number),
+	hostPicks: audience.required('hostPicks', oneOf([true, false])),
 }));

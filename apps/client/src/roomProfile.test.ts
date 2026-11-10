@@ -237,6 +237,7 @@ describe('the player’s own profile, saved in a room', () => {
 					count: 1,
 					hands: [],
 					seats: 0,
+					hostPicks: false,
 				},
 			},
 			private: null,

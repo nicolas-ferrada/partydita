@@ -21,7 +21,16 @@ const pixel = {
 	level: null,
 };
 const bots = { max: 3, seats: 1, humansOnly: ['quiz'] };
-const audience = { top: [], last: null, invite: null, first: false, count: 0, hands: [], seats: 9 };
+const audience = {
+	top: [],
+	last: null,
+	invite: null,
+	first: false,
+	count: 0,
+	hands: [],
+	seats: 9,
+	hostPicks: false,
+};
 const lobby = {
 	id: 'a3f9'.repeat(16),
 	code: 'KMRT',
@@ -93,6 +102,7 @@ describe('roomView', () => {
 			count: 2,
 			hands: [{ id: luna.id, name: 'Luna', avatar: null }],
 			seats: 0,
+			hostPicks: true,
 		};
 		expect(read({ ...lobby, audience: busy }).audience).toEqual(busy);
 	});
