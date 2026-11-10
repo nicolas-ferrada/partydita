@@ -87,6 +87,14 @@ describe('screenRoomOf', () => {
 		expect(audience).toMatchObject({ inAudience: true, you: AUDIENCE_SEAT, hosting: false });
 	});
 
+	it('says whether the player’s streamer mode is on: not where the snapshot leaves it out', () => {
+		expect(screenRoomOf(snapshotOf()).streamerMode).toBe(false);
+		expect(screenRoomOf(snapshotOf({ streamerMode: false })).streamerMode).toBe(false);
+		// The streamer plays on their own screen, so they still host there.
+		const streaming = screenRoomOf(snapshotOf({ streamerMode: true, host: BETO.id }));
+		expect(streaming).toMatchObject({ streamerMode: true, hosting: true, onStream: false });
+	});
+
 	it('gives the room’s audience as everyone sees it, or none where the snapshot leaves it out', () => {
 		expect(screenRoomOf(snapshotOf()).crowd).toBeNull();
 		const crowd: GameCrowd = {

@@ -87,6 +87,12 @@ export interface GameSnapshot {
 	 */
 	readonly onStream?: boolean;
 	/**
+	 * The player's streamer mode is on, on this device: the secrets that would break the game if a
+	 * viewer saw them go into the secret card (`SecretCard`), face down in a corner of the player's
+	 * own screen, rather than where the game draws them otherwise. False, or left out, otherwise.
+	 */
+	readonly streamerMode?: boolean;
+	/**
 	 * The player is in the room's audience, which plays as one more seat: `you` is the audience's
 	 * seat (`AUDIENCE_SEAT`), and `private` is the seat's private view, where the game has one, never
 	 * the player's own. They make the moves a player of that seat would, on the same screen, and the
@@ -229,6 +235,12 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	readonly sound: GameSound;
 	/** What the game keeps on this device, apart from every other game, such as the tips seen. */
 	readonly memory: GameMemory;
+	/**
+	 * What game-kit's own pieces keep on this device, the same for every game, such as the secret
+	 * card's corner, for the game to hand to them. The app always gives it: a game that draws none of
+	 * them needn't read it, nor its tests build it.
+	 */
+	readonly kitMemory?: GameMemory;
 	/**
 	 * The other games this app has, by name, for a game that names them, as the game a round plays.
 	 * The app always gives them: a game that names none needn't read them, nor its tests build them.

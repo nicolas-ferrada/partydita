@@ -2,8 +2,8 @@
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
 // they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
 // whether the screen is a stream page, where the player never hosts and no private view is read,
-// whether the player is in the audience, playing as its seat, and the room's audience as everyone
-// sees it.
+// whether the player is in the audience, playing as its seat, the room's audience as everyone sees
+// it, and whether the player's streamer mode is on.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
@@ -41,6 +41,11 @@ export interface ScreenRoom {
 	 * hands it to its frame, under which game-kit's pieces show it.
 	 */
 	readonly crowd: GameCrowd | null;
+	/**
+	 * The player's streamer mode is on: the game draws its game-breaking secrets in the secret card
+	 * (`SecretCard`), face down, and nowhere else.
+	 */
+	readonly streamerMode: boolean;
 	/** The room is live. While it opens again, nothing goes out. */
 	readonly live: boolean;
 	/** The room's step, which every action on this phase carries. */
@@ -59,6 +64,7 @@ export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
 		onStream,
 		inAudience: snapshot.inAudience === true,
 		crowd: snapshot.crowd ?? null,
+		streamerMode: snapshot.streamerMode === true,
 		live: snapshot.live,
 		step: snapshot.step,
 		deadline: snapshot.deadline,
