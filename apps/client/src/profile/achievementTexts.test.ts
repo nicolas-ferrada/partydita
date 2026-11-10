@@ -22,13 +22,14 @@ function numbersIn(text: string, locale: Locale): number[] {
 
 describe.each(LOCALES)('in %s', (locale) => {
 	const t = translator(locale);
+	const i18n = { locale, t };
 
 	it('names every achievement the protocol lists, each its own name, and gives each a hint', () => {
-		const names = ACHIEVEMENTS.map(({ id }) => achievementName(t, id));
+		const names = ACHIEVEMENTS.map(({ id }) => achievementName(i18n, id));
 		for (const [index, { id }] of ACHIEVEMENTS.entries()) {
 			expect(names[index]?.trim(), id).not.toBe('');
 			expect(names[index], id).not.toContain('achievements.');
-			const hint = achievementHint(t, id);
+			const hint = achievementHint(i18n, id);
 			expect(hint?.trim(), id).toBeTruthy();
 			expect(hint, id).not.toContain('achievements.');
 			expect(hint, id).not.toBe(names[index]);
@@ -42,25 +43,25 @@ describe.each(LOCALES)('in %s', (locale) => {
 			// A goal of once takes no count: a number in its hint is a condition, as Trivia's
 			// questions in a perfect game.
 			if (goal === 1) continue;
-			const hint = achievementHint(t, id) ?? '';
+			const hint = achievementHint(i18n, id) ?? '';
 			expect(hint, id).toContain(numbers.format(goal));
 			expect(numbersIn(hint, locale), id).toEqual([goal]);
 		}
 	});
 
 	it('names one this app doesn’t know as a new one, with no hint', () => {
-		expect(achievementName(t, 'newer_one')).toBe(t('achievements.unknown'));
-		expect(achievementHint(t, 'newer_one')).toBeNull();
-		expect(achievementName(t, '')).toBe(t('achievements.unknown'));
+		expect(achievementName(i18n, 'newer_one')).toBe(t('achievements.unknown'));
+		expect(achievementHint(i18n, 'newer_one')).toBeNull();
+		expect(achievementName(i18n, '')).toBe(t('achievements.unknown'));
 	});
 
-	it('heads each group: the whole pack, each game by its name, the Daily Trivia, and the rest', () => {
-		const title = (group: Parameters<typeof achievementGroupTitle>[3]) =>
-			achievementGroupTitle(t, locale, GAMES_LISTED, group);
+	it('heads each group: the whole pack, each game by its name, or as another one this app doesn’t have, the Daily Trivia, and the rest', () => {
+		const title = (group: Parameters<typeof achievementGroupTitle>[2]) =>
+			achievementGroupTitle(i18n, GAMES, group);
 		expect(title('pack')).toBe(t('achievements.group.pack'));
 		expect(title('daily')).toBe(t('achievements.group.daily'));
 		for (const { id, entry } of GAMES_LISTED) expect(title(id)).toBe(entry.name[locale]);
 		expect(title(null)).toBe(t('achievements.group.more'));
-		expect(achievementGroupTitle(t, locale, [], 'quiz')).toBe(t('achievements.group.more'));
+		expect(achievementGroupTitle(i18n, {}, 'quiz')).toBe(t('profile.anotherGame'));
 	});
 });

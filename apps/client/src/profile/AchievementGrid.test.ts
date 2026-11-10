@@ -9,20 +9,19 @@ import { ACHIEVEMENTS, type AchievementId } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { GAMES, listedGames } from '../gameHost/registry';
+import { GAMES } from '../gameHost/registry';
 import AchievementGrid from './AchievementGrid.svelte';
 import { achievementIcon } from './achievementIcons';
 import { cardAchievements, type ShownAchievement } from './achievements';
 
 const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
-const GAMES_LISTED = listedGames(GAMES);
 
 /** A card that names two documented achievements and one this app doesn't know. */
 const CARD = cardAchievements(['detective', 'steady', 'newer_one']);
 
 function draw(achievements: readonly ShownAchievement[], locale: Locale = 'en'): string {
 	return render(AchievementGrid, {
-		props: { i18n: i18nIn(locale), games: GAMES_LISTED, achievements },
+		props: { i18n: i18nIn(locale), games: GAMES, achievements },
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 

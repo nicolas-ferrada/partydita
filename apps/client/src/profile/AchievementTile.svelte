@@ -18,7 +18,7 @@
 		controls,
 		onpress,
 	}: {
-		i18n: I18n;
+		i18n: Pick<I18n, 't'>;
 		achievement: ShownAchievement;
 		/** Whether its hint shows. */
 		open: boolean;
@@ -29,8 +29,8 @@
 	} = $props();
 
 	const id = $props.id();
-	const name = $derived(achievementName(i18n.t, achievement.id));
-	const hint = $derived(achievementHint(i18n.t, achievement.id));
+	const name = $derived(achievementName(i18n, achievement.id));
+	const hint = $derived(achievementHint(i18n, achievement.id));
 	const progress = $derived(progressOf(achievement));
 </script>
 

@@ -26,7 +26,7 @@ const PROFILE: readonly Achievement[] = ACHIEVEMENTS.map(({ id, goal }, index) =
 
 function draw(achievements: readonly ShownAchievement[], locale: Locale = 'en'): string {
 	return render(AchievementList, {
-		props: { i18n: i18nIn(locale), games: GAMES_LISTED, achievements },
+		props: { i18n: i18nIn(locale), games: GAMES, achievements },
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 

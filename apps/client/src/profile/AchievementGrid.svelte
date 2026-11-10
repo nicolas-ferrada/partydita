@@ -5,7 +5,7 @@
 	// and the same press hides it, so that nothing hangs on hover.
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { I18n } from '@partydita/ui';
-	import type { ListedGame } from '../gameHost/registry';
+	import { listedGames, type GameRegistry } from '../gameHost/registry';
 	import AchievementTile from './AchievementTile.svelte';
 	import { achievementCount, groupAchievements, type ShownAchievement } from './achievements';
 	import { achievementGroupTitle, achievementHint } from './achievementTexts';
@@ -16,9 +16,9 @@
 		games,
 		achievements,
 	}: {
-		i18n: I18n;
-		/** The games this app has, in the registry's order, which names and orders their groups. */
-		games: readonly ListedGame[];
+		i18n: Pick<I18n, 'locale' | 't'>;
+		/** The games this app has, which name their groups, in the registry's order. */
+		games: GameRegistry;
 		/** The achievements to show, done or not, as a card's (`cardAchievements`). */
 		achievements: readonly ShownAchievement[];
 	} = $props();
@@ -27,7 +27,7 @@
 	const groups = $derived(
 		groupAchievements(
 			achievements,
-			games.map((game) => game.id),
+			listedGames(games).map((game) => game.id),
 		),
 	);
 	/** The achievement whose hint shows, if any. */
@@ -39,9 +39,9 @@
 	{#each groups as { group, achievements: tiles }, index (group ?? '')}
 		{@const hint =
 			shown !== null && tiles.some((tile) => tile.id === shown)
-				? achievementHint(i18n.t, shown)
+				? achievementHint(i18n, shown)
 				: null}
-		<h4>{achievementGroupTitle(i18n.t, i18n.locale, games, group)}</h4>
+		<h4>{achievementGroupTitle(i18n, games, group)}</h4>
 		<ul>
 			{#each tiles as achievement (achievement.id)}
 				<li>

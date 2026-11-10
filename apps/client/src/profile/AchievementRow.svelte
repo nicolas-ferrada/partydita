@@ -13,12 +13,12 @@
 		i18n,
 		achievement,
 	}: {
-		i18n: I18n;
+		i18n: Pick<I18n, 't'>;
 		achievement: ShownAchievement;
 	} = $props();
 
-	const name = $derived(achievementName(i18n.t, achievement.id));
-	const hint = $derived(achievementHint(i18n.t, achievement.id));
+	const name = $derived(achievementName(i18n, achievement.id));
+	const hint = $derived(achievementHint(i18n, achievement.id));
 	const progress = $derived(progressOf(achievement));
 </script>
 

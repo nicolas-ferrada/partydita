@@ -4,7 +4,7 @@
 	// the groups' order.
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { I18n } from '@partydita/ui';
-	import type { ListedGame } from '../gameHost/registry';
+	import { listedGames, type GameRegistry } from '../gameHost/registry';
 	import AchievementRow from './AchievementRow.svelte';
 	import { achievementCount, groupAchievements, type ShownAchievement } from './achievements';
 	import { achievementGroupTitle } from './achievementTexts';
@@ -14,9 +14,9 @@
 		games,
 		achievements,
 	}: {
-		i18n: I18n;
-		/** The games this app has, in the registry's order, which names and orders their groups. */
-		games: readonly ListedGame[];
+		i18n: Pick<I18n, 'locale' | 't'>;
+		/** The games this app has, which name their groups, in the registry's order. */
+		games: GameRegistry;
 		/** Every achievement, done or not, with its progress. */
 		achievements: readonly ShownAchievement[];
 	} = $props();
@@ -25,7 +25,7 @@
 	const groups = $derived(
 		groupAchievements(
 			achievements,
-			games.map((game) => game.id),
+			listedGames(games).map((game) => game.id),
 		),
 	);
 </script>
@@ -33,7 +33,7 @@
 <section class="achievements" aria-labelledby="{id}-title" style:--list-muted={PALETTE.muted}>
 	<h3 id="{id}-title">{i18n.t('achievements.title', achievementCount(achievements))}</h3>
 	{#each groups as { group, achievements: rows } (group ?? '')}
-		<h4>{achievementGroupTitle(i18n.t, i18n.locale, games, group)}</h4>
+		<h4>{achievementGroupTitle(i18n, games, group)}</h4>
 		<ul>
 			{#each rows as achievement (achievement.id)}
 				<AchievementRow {i18n} {achievement} />
