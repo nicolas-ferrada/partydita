@@ -1,7 +1,8 @@
 // The points chip, drawn to HTML: the player's total, or "Points" for one who doesn't play; and where
-// it floats what the player gains: beside it, within its row, in a game's header, whose title keeps
-// the room over the row, and over its end elsewhere, as in the Zapping's banner, where the controls
-// beside it keep that room.
+// it floats what the player gains: beside it, within its row and the room the row leaves it, in a
+// game's header, whose title keeps the room over the row, and over its end elsewhere, as in the
+// Zapping's banner, where the controls beside it keep that room. Where in that room a gain lands,
+// by its width, takes a browser's layout: the tests check the room is there.
 import { translator } from '@partydita/core';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -34,6 +35,15 @@ describe('the points chip', () => {
 		const html = render(HeaderFixture, { props: { kit, total: 2 } }).body;
 		expect(html).toContain('Hand 2/5');
 		expect(placeOf(html)?.classes).toEqual(['place', 'beside']);
+	});
+
+	it('keeps what the player gains within the room its header’s row leaves beside it', () => {
+		const html = render(HeaderFixture, { props: { kit, total: 2 } }).body.replace(
+			/<!--.*?-->/g,
+			'',
+		);
+		// The room comes right after the chip, within its place, and holds what it gains.
+		expect(html).toMatch(/<\/button>\s*<span class="room[\s"]/);
 	});
 
 	it('floats it over its end elsewhere, as in the Zapping’s banner', () => {
