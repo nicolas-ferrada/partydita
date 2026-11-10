@@ -36,33 +36,15 @@ export function fileFor(requestUrl: string): string {
 	return pathname === '/' ? 'index.html' : pathname.slice(1);
 }
 
-/** An answer of the API's, as JSON with its status. */
-export interface ApiAnswer {
-	readonly status: number;
-	readonly body: unknown;
-}
-
-/**
- * Starts serving `files` on 127.0.0.1, on a free port, sending `csp` with every response. A call to
- * a path in `api`, from the origin, gets that answer instead, as the API would give it.
- */
-export function serve(
-	files: readonly BuiltFile[],
-	csp: string,
-	api: Readonly<Record<string, ApiAnswer>> = {},
-): Promise<StaticServer> {
+/** Starts serving `files` on 127.0.0.1, on a free port, sending `csp` with every response. */
+export function serve(files: readonly BuiltFile[], csp: string): Promise<StaticServer> {
 	const byPath = new Map(files.map(({ path, bytes }) => [path, bytes]));
 	const server = createServer((request, response) => {
 		const path = fileFor(request.url ?? '/');
 		const bytes = byPath.get(path);
-		const answer = api[`/${path}`];
 		response.setHeader('Content-Security-Policy', csp);
 		response.setHeader('Cache-Control', 'no-store');
-		if (answer) {
-			response
-				.writeHead(answer.status, { 'Content-Type': 'application/json' })
-				.end(JSON.stringify(answer.body));
-		} else if (bytes) {
+		if (bytes) {
 			response.writeHead(200, { 'Content-Type': contentType(path) }).end(bytes);
 		} else {
 			response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');

@@ -16,15 +16,8 @@ export interface Load {
 	/** The path and query, from the server's origin. */
 	readonly path: string;
 	readonly device: BrowserContextOptions;
-	/** The plaza it must show: the 3D one, the 2D one where WebGL2 is off, or none. */
+	/** The plaza it must show: the 3D one, or the 2D one where WebGL2 is off. */
 	readonly plaza: PlazaKind;
-	/** A selector for an element of its first screen, where it isn't the app's. */
-	readonly firstScreen?: string;
-	/**
-	 * The paths, from the origin, of the API's calls it expects refused, as for a made-up key: the
-	 * console's line on each one's failed load is no error.
-	 */
-	readonly refused?: readonly string[];
 	/**
 	 * Whether it draws the 3D plaza on the CPU: the plaza must then start on the low tier and show
 	 * the notice on drawing without the graphics card. Where it doesn't, the notice mustn't show.
@@ -41,7 +34,7 @@ export interface LoadOptions {
 	 * Selectors for an element that is there once the 3D plaza has drawn its first frame, or once
 	 * the 2D plaza shows.
 	 */
-	readonly plaza: Readonly<Record<Exclude<PlazaKind, 'none'>, string>>;
+	readonly plaza: Readonly<Record<PlazaKind, string>>;
 	/** A selector for the notice on drawing without the graphics card. */
 	readonly notice: string;
 	/** A selector for the 3D plaza's element whose data-tier names the tier it draws at. */
@@ -125,9 +118,7 @@ async function runLoad(
 		const uncaught: string[] = [];
 		page.on('console', (message) => {
 			const kind = classifyConsole(message.type(), message.text());
-			const { url } = message.location();
-			if (kind === 'error' && url && load.refused?.includes(new URL(url).pathname)) return;
-			const line = describeMessage(message.text(), url);
+			const line = describeMessage(message.text(), message.location().url);
 			if (kind === 'csp') cspMessages.push(line);
 			if (kind === 'error') consoleErrors.push(line);
 		});
@@ -155,20 +146,11 @@ async function runLoad(
 				return null;
 			}
 		};
-		const firstScreenMs = await since(
-			load.firstScreen ?? firstScreen,
-			'visible',
-			FIRST_SCREEN_TIMEOUT_MS,
-		);
+		const firstScreenMs = await since(firstScreen, 'visible', FIRST_SCREEN_TIMEOUT_MS);
 		// Settled one way or the other, so a load that shows the other plaza doesn't wait for the
-		// timeout. A load with no plaza waits for none.
-		const kind = load.plaza;
-		const settledMs =
-			kind === 'none'
-				? null
-				: await since(`${plaza['3d']}, ${plaza['2d']}`, 'attached', PLAZA_TIMEOUT_MS);
-		const plazaMs =
-			kind !== 'none' && (await page.locator(plaza[kind]).count()) > 0 ? settledMs : null;
+		// timeout.
+		const settledMs = await since(`${plaza['3d']}, ${plaza['2d']}`, 'attached', PLAZA_TIMEOUT_MS);
+		const plazaMs = (await page.locator(plaza[load.plaza]).count()) > 0 ? settledMs : null;
 		// Waits for the page's last requests, so a violation in any of them is caught too.
 		await page.waitForLoadState('networkidle');
 		const noticeShown = load.software
@@ -187,7 +169,7 @@ async function runLoad(
 			firstScreenMs,
 			plazaMs,
 			plazaFiles:
-				load.plaza !== '3d' && plazaFiles ? plazaFiles.filter((file) => requested.has(file)) : null,
+				load.plaza === '2d' && plazaFiles ? plazaFiles.filter((file) => requested.has(file)) : null,
 			software: load.software,
 			firstTier,
 			noticeShown,

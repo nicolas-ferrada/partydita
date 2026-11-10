@@ -27,13 +27,7 @@ export type ClientMessage =
 	/** Comes into a room where someone streams, once the player said yes to its notice. */
 	| { readonly t: 'join' }
 	/** Where the player is in the plaza (`buildWalk`), for the room's other members. */
-	| ({ readonly t: 'walk' } & Walk)
-	/**
-	 * From a stream screen only: whether OBS streams or records now. It goes after every `welcome`,
-	 * since the room forgets it with the socket, and whenever that changes. Nothing answers it: its
-	 * owner's `live` says what the room counts.
-	 */
-	| { readonly t: 'on_air'; readonly on: boolean };
+	| ({ readonly t: 'walk' } & Walk);
 
 /** An action as an `act`, with its id, and the view's `step` when it acts on a phase. */
 export function actMessage(action: Action<string>, cid: string, atStep?: number): ActMessage {

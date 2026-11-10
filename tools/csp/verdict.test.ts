@@ -41,15 +41,6 @@ const flat: LoadReport = {
 	plazaFiles: [],
 };
 
-// A load of the stream page, which shows no plaza and requested none of the 3D plaza's files.
-const stream: LoadReport = {
-	...clean,
-	name: 'Stream page in OBS',
-	plaza: 'none',
-	plazaMs: null,
-	plazaFiles: [],
-};
-
 const inlineScript = 'script-src-elem blocked inline at http://127.0.0.1:5000/:9';
 
 describe('describeViolation', () => {
@@ -156,16 +147,6 @@ describe('passed', () => {
 		expect(passed({ ...flat, plazaFiles: ['assets/plaza.js'] })).toBe(false);
 	});
 
-	it("passes a load with no plaza that requested none of the 3D plaza's files", () => {
-		expect(passed(stream)).toBe(true);
-		expect(passed({ ...stream, plazaFiles: null })).toBe(true);
-	});
-
-	it("fails a load with no plaza that requested a file of the 3D plaza's, or whose page never showed", () => {
-		expect(passed({ ...stream, plazaFiles: ['assets/plaza.js'] })).toBe(false);
-		expect(passed({ ...stream, firstScreenMs: null })).toBe(false);
-	});
-
 	it('passes a load that draws on the CPU, started on the low tier and showed the notice', () => {
 		expect(passed(software)).toBe(true);
 	});
@@ -222,19 +203,6 @@ describe('formatLoad', () => {
 		]);
 	});
 
-	it("says a load has no plaza, and whether the 3D plaza's files were checked", () => {
-		expect(formatLoad(stream)).toEqual([
-			"Stream page in OBS: first screen in 84 ms, no plaza, none of the 3D plaza's files requested",
-		]);
-		expect(formatLoad({ ...stream, plazaFiles: null })).toEqual([
-			"Stream page in OBS: first screen in 84 ms, no plaza, the 3D plaza's files unknown and unchecked",
-		]);
-		expect(formatLoad({ ...stream, plazaFiles: ['assets/plaza.js'] })).toEqual([
-			'Stream page in OBS: first screen in 84 ms, no plaza',
-			"  the 3D plaza's file requested: assets/plaza.js",
-		]);
-	});
-
 	it('says the tier the plaza started on, and the notice where it showed as it must', () => {
 		expect(formatLoad(software)).toEqual([
 			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms on the low tier, the software rendering notice shown",
@@ -273,7 +241,7 @@ describe('formatLoad', () => {
 describe('formatVerdict', () => {
 	it('says every load passed', () => {
 		expect(formatVerdict([clean, software])).toBe(
-			"All 2 loads showed the first screen, their plaza where they have one and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+			"All 2 loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 

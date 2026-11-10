@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { entryFiles, chunksInEntry, lazyFiles, type Manifest } from './entry.ts';
+import { entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
 // game and the plaza with import(). The entry's stylesheet refers to a font. The plaza shares a
@@ -140,15 +140,15 @@ describe('lazyFiles', () => {
 	});
 });
 
-describe('chunksInEntry', () => {
+describe('gamesInEntry', () => {
 	it('finds nothing wrong with a game that is a lazy chunk of its own', () => {
-		expect(chunksInEntry(manifest, 'index.html', ['games/quiz/src/index.ts'])).toEqual([]);
-		expect(chunksInEntry(manifest, 'index.html', [])).toEqual([]);
+		expect(gamesInEntry(manifest, 'index.html', ['games/quiz/src/index.ts'])).toEqual([]);
+		expect(gamesInEntry(manifest, 'index.html', [])).toEqual([]);
 	});
 
 	it('finds a game with no chunk of its own, as one bundled with the entry', () => {
-		expect(chunksInEntry(manifest, 'index.html', ['games/impostor/src/index.ts'])).toEqual([
-			"games/impostor/src/index.ts isn't a chunk of its own: load it with a deferred import()",
+		expect(gamesInEntry(manifest, 'index.html', ['games/impostor/src/index.ts'])).toEqual([
+			"games/impostor/src/index.ts isn't a chunk of its own: load it with a deferred import(), as the registry does",
 		]);
 	});
 
@@ -161,7 +161,7 @@ describe('chunksInEntry', () => {
 				imports: ['games/quiz/src/index.ts'],
 			},
 		};
-		expect(chunksInEntry(eager, 'index.html', ['games/quiz/src/index.ts'])).toEqual([
+		expect(gamesInEntry(eager, 'index.html', ['games/quiz/src/index.ts'])).toEqual([
 			'games/quiz/src/index.ts loads with the entry',
 		]);
 	});

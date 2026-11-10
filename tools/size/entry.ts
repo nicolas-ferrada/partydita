@@ -72,17 +72,18 @@ export function lazyFiles(manifest: Manifest, key: string, loaded: readonly stri
 }
 
 /**
- * What's wrong with where some modules load, a line each, as each game's and the stream page's:
- * each module, by its manifest key, is to be a lazy chunk of its own that the page `html` doesn't
- * load up front. A module imported with the entry's code would have no chunk of its own, and one
- * never imported has none either.
+ * What's wrong with where the games load, a line each: each game's module, by its manifest key, is
+ * to be a lazy chunk of its own that the page `html` doesn't load up front. A game imported with
+ * the entry's code would have no chunk of its own, and one never imported has none either.
  */
-export function chunksInEntry(manifest: Manifest, html: string, keys: readonly string[]): string[] {
+export function gamesInEntry(manifest: Manifest, html: string, games: readonly string[]): string[] {
 	const entry = new Set(entryFiles(manifest, html));
-	return keys.flatMap((key) => {
+	return games.flatMap((key) => {
 		const chunk = manifest[key];
 		if (!chunk?.isDynamicEntry) {
-			return [`${key} isn't a chunk of its own: load it with a deferred import()`];
+			return [
+				`${key} isn't a chunk of its own: load it with a deferred import(), as the registry does`,
+			];
 		}
 		return entry.has(chunk.file) ? [`${key} loads with the entry`] : [];
 	});

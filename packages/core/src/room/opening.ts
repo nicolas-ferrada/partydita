@@ -18,8 +18,7 @@ export type TicketOutcome =
 	/** A failure no timer may try again: the stay is over. */
 	| { readonly exit: RoomExit };
 
-/** What a call that took longer than its step settles with. */
-export const TIMED_OUT = Symbol('timed out');
+const TIMED_OUT = Symbol('timed out');
 
 /**
  * Asks for a ticket to the room's socket, renewing the session first when its `exp` is near, all
@@ -71,10 +70,7 @@ function afterFailure(session: RoomSession, error: unknown): TicketOutcome {
 }
 
 /** What `run` settles with, or TIMED_OUT once it took a step's wait, after which it's ignored. */
-export function withinStep<T>(
-	timers: Timers,
-	run: () => Promise<T>,
-): Promise<T | typeof TIMED_OUT> {
+function withinStep<T>(timers: Timers, run: () => Promise<T>): Promise<T | typeof TIMED_OUT> {
 	return new Promise((resolve, reject) => {
 		const timer = timers.setTimeout(() => resolve(TIMED_OUT), OPENING_STEP_MS);
 		run().then(
