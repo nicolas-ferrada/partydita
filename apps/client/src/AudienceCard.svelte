@@ -16,6 +16,7 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { createAudienceAsks } from './audienceAsks';
+	import AudienceIcon from './AudienceIcon.svelte';
 	import { audienceCardOf, readAsInvitationEnds } from './inAudience';
 
 	let {
@@ -32,12 +33,9 @@
 
 	const id = $props.id();
 
-	// groups and event_seat, from Material Icons' round set (https://fonts.google.com/icons), as the
-	// production client draws them: the @material-design-icons/svg package, version 0.14.15, under its
-	// license in profile/material-icons-license.txt. Each a 24-unit square, filled. The audience's icon
-	// is game-kit's too, copied here so that the entry doesn't take every icon game-kit draws.
-	const GROUPS =
-		'M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V17c0 .55-.45 1-1 1H7c-.55 0-1-.45-1-1v-.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1c-.37-.06-.74-.1-1.13-.1-.99 0-1.93.21-2.78.58A2.01 2.01 0 0 0 0 16.43V17c0 .55.45 1 1 1h3.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0 0 20 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H23c.55 0 1-.45 1-1v-.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z';
+	// event_seat, from Material Icons' round set (https://fonts.google.com/icons), as the production
+	// client draws it: the @material-design-icons/svg package, version 0.14.15, under its license in
+	// profile/material-icons-license.txt. A 24-unit square, filled.
 	const SEAT =
 		'M5.5 21c.83 0 1.5-.67 1.5-1.5V18h10v1.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V17c0-1.1-.9-2-2-2H6c-1.1 0-2 .9-2 2v2.5c0 .83.67 1.5 1.5 1.5zM20 10h1c.55 0 1 .45 1 1v1c0 .55-.45 1-1 1h-1c-.55 0-1-.45-1-1v-1c0-.55.45-1 1-1zM3 10h1c.55 0 1 .45 1 1v1c0 .55-.45 1-1 1H3c-.55 0-1-.45-1-1v-1c0-.55.45-1 1-1zm14 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z';
 
@@ -104,8 +102,8 @@
 {#if card}
 	<section class="card" aria-labelledby="{id}-title" {onfocusin} {onfocusout}>
 		<div class="head">
-			<span class="face" style:background={PALETTE.sky} aria-hidden="true">
-				<svg viewBox="0 0 24 24"><path d={GROUPS} fill={PALETTE.ink} /></svg>
+			<span class="face" style:background={PALETTE.sky} style:color={PALETTE.ink}>
+				<AudienceIcon size={20} />
 			</span>
 			<h3 id="{id}-title">{i18n.t('inAudience.title')}</h3>
 		</div>
@@ -185,11 +183,6 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-	}
-
-	.face svg {
-		width: 20px;
-		height: 20px;
 	}
 
 	h3 {

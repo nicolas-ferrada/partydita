@@ -6,6 +6,7 @@
 		".": "./src/index.ts",
 		"./card": "./src/card.ts",
 		"./column": "./src/column.ts",
+		"./crowdIcon": "./src/crowdIcon.ts",
 		"./Confetti": "./src/Confetti.svelte",
 		"./Enter": "./src/Enter.svelte",
 		"./icons": "./src/icons.ts",
