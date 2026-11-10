@@ -69,7 +69,6 @@ export const es: Messages = {
 	'beforeYouPlay.outdated':
 		'Esta versión de Partydita está desactualizada. Ábrela de nuevo para tener la nueva.',
 
-	'account.open': 'Tu cuenta ({name})',
 	'account.title': 'Tu cuenta',
 	'account.close': 'Cerrar',
 	'account.loading': 'Cargando tu cuenta…',
@@ -140,6 +139,26 @@ export const es: Messages = {
 	'profile.playedOne': '1 jugada',
 	'profile.best': 'mejor {points}',
 	'profile.anotherGame': 'Otro juego',
+
+	'profile.open': 'Tu perfil ({name})',
+	'profile.title': 'Tu perfil',
+	'profile.close': 'Cerrar',
+	'profile.loading': 'Cargando tu perfil…',
+	'profile.edit': 'Editar tu cuenta',
+	'profile.founderProgress': 'Fundador: nivel {level} de {goal}',
+	'profile.beta':
+		'Beta · el progreso se reinicia en el lanzamiento. Llega a nivel {level} antes, con una cuenta, y serás Fundador para siempre',
+	'profile.guestTitle': 'Juegas como invitado',
+	'profile.guestWhy':
+		'Lo que juegues queda solo en este dispositivo: se pierde si borras sus datos, si cambias de dispositivo o tras {days} días sin jugar. Con una cuenta lo tienes en todos lados, también en Discord, y es la forma de quedar como Fundador.',
+	'profile.empty': 'Juega una partida y aquí verás tu nivel, tus números y tus logros.',
+	'profile.playedWith': 'Jugaste con',
+	'profile.recent': 'Últimas partidas',
+	'profile.today': 'hoy {time}',
+	'profile.yesterday': 'ayer {time}',
+	'profile.place': '{place}.º de {players}',
+	'profile.noPlace': 'sin puntos · {players} jugadores',
+	'profile.noPlaceOne': 'sin puntos · 1 jugador',
 
 	'profile.byGame': 'Por juego',
 	'profile.cardLoading': 'Cargando su perfil…',

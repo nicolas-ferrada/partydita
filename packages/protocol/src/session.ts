@@ -24,6 +24,12 @@ export const parseAuthResult: Parse<AuthResult> = parser(authResult);
 export const TICKET_RENEWAL_MARGIN_MS = 12 * 60 * 60 * 1000;
 
 /**
+ * How many days a session can go unused and still be renewed, as the API documents its `rexp`: a
+ * guest who plays no longer than that apart keeps their profile. Only shown, as a guest is told it.
+ */
+export const SESSION_RENEWABLE_DAYS = 60;
+
+/**
  * Each of them means the session is dead: the device forgets it.
  * - `unauthorized`: not a session of the server's.
  * - `session_expired`: past its `rexp`, unused for too long.

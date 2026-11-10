@@ -1,0 +1,86 @@
+<script lang="ts">
+	// "Your profile", in the frame the screen opens in: what the server says of the player's own
+	// profile as it opens, loaded again each time the account screen over it closes, since the
+	// nickname or the avatar may have changed there, keeping what shows meanwhile. While it loads it
+	// says so, and a failure says why, with "Try again", or shows as the maintenance screen. A
+	// session_revoked forgets the session, and the screen closes. Each opening asks for its own, and
+	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
+	// it is logged or reported. A chunk of its own, which the entry never carries.
+	import type { Session } from '@partydita/core';
+	import type { OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import type { I18n } from '@partydita/ui';
+	import { onDestroy, untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
+	import type { GameRegistry } from '../gameHost/registry';
+	import type { Step } from '../maintenance';
+	import type { Departure } from '../webSignIn';
+	import { loadMyProfile } from './myProfile';
+	import { createProfileLoad } from './profileLoad';
+	import ProfileView from './ProfileView.svelte';
+
+	let {
+		i18n,
+		session,
+		player,
+		games,
+		signInWith,
+		editing,
+		onEdit,
+		onMaintenance,
+		onLoading,
+	}: {
+		i18n: I18n;
+		/** The signed-in player's session, which the profile is asked for with. */
+		session: Pick<Session, 'send'>;
+		/** The signed-in player, as their session has them now. */
+		player: PublicUser;
+		/** The games this app has, which name the profile's. */
+		games: GameRegistry;
+		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
+		signInWith:
+			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
+		/** Whether the account screen is open over it. */
+		editing: boolean;
+		/** Opens the account screen over it. */
+		onEdit: () => void;
+		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
+		onMaintenance: (step: Step) => void;
+		/** Whether the profile is on its way, which the frame it's in says to screen readers. */
+		onLoading: (loading: boolean) => void;
+	} = $props();
+
+	// This opening's own asks, and what they showed, replaced whole by each answer.
+	const opening = createProfileLoad({
+		load: () => loadMyProfile(session),
+		now: () => Date.now(),
+		onLoading: (loading) => onLoading(loading),
+		onMaintenance: (step) => onMaintenance(step),
+	});
+	const shown = fromStore(opening);
+	onDestroy(() => opening.stop());
+
+	// As it opens, and again as the account screen over it closes.
+	let opened = false;
+	let edited = false;
+	$effect(() => {
+		const over = editing;
+		untrack(() => {
+			if (!over && (!opened || edited)) void opening.load();
+			opened = true;
+			edited = over;
+		});
+	});
+</script>
+
+<ProfileView
+	{i18n}
+	{games}
+	{player}
+	profile={shown.current.profile}
+	now={shown.current.at}
+	failure={shown.current.failure}
+	onRetry={() => void opening.load()}
+	{onEdit}
+	{signInWith}
+	{onMaintenance}
+/>

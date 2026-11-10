@@ -4,7 +4,8 @@
 	// room, which the player folds away and brings back: each member in the room's order, with their
 	// avatar, their name, their level where the room knows it, and whether they host it, are away,
 	// only watch the game running or are the player, as the room's view and who's online say on every
-	// change. Another person's row opens their menu. A bot's row says it's a bot, and in the lobby,
+	// change. Another person's row opens their menu, and the player's own opens their profile. A
+	// bot's row says it's a bot, and in the lobby,
 	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
 	// and who won, as its podium named them. Until the room lets the player in, it
@@ -41,6 +42,7 @@
 		profile,
 		lastRoom,
 		onMember,
+		onProfile,
 		onLeave,
 		onLeaveNow,
 	}: {
@@ -63,6 +65,8 @@
 		lastRoom: LastRoom;
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
+		/** Opens the player's own profile, from their own row. */
+		onProfile: () => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 		/** Leaves the room at once: from its audience, the player has no place there to give up. */
@@ -217,12 +221,12 @@
 						{/if}
 					</span>
 				{/snippet}
-				{#if choicesFor(members, member).length > 0}
+				{#if member.you || choicesFor(members, member).length > 0}
 					<button
 						type="button"
 						class={{ member: true, away: member.away }}
 						aria-haspopup="dialog"
-						onclick={() => onMember(member.id)}
+						onclick={() => (member.you ? onProfile() : onMember(member.id))}
 					>
 						{@render who()}
 					</button>

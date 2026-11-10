@@ -116,6 +116,8 @@ const sound = createPageSound({
 	volume: () => VOLUME_GAINS[volume.current],
 	now: () => performance.now(),
 });
+// "Your profile", and the account screen it opens over it.
+const myProfile = createMenu();
 const account = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
@@ -127,10 +129,13 @@ foldForShape(window, unfolded);
 const members = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen, it closes it: the account no longer exists there.
+// Forgotten on the account screen or "Your profile", it closes them: the account no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
-	if (state === null) account.setOpen(false);
+	if (state === null) {
+		account.setOpen(false);
+		myProfile.setOpen(false);
+	}
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
 // loads, and again on a press. "Before you play" shows over the plaza, with the player standing.
@@ -307,6 +312,7 @@ function plazaCovered(): boolean {
 		maintenance.state.shown ||
 		menu.open ||
 		soundMenu.open ||
+		myProfile.open ||
 		account.open ||
 		leaving.open ||
 		members.open ||
@@ -319,16 +325,26 @@ function plazaCovered(): boolean {
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the graphics menu, the sound menu, the account screen, the dialog
-// that asks to confirm leaving the room or a member's menu open, B and Escape close it, or cancel
-// the confirmation the account screen shows, and A and Enter only press what has the focus. At a game's
+// who's in the room away. With the graphics menu, the sound menu, "Your profile", the account
+// screen, the dialog that asks to confirm leaving the room or a member's menu open, B and Escape
+// close it, the account screen first where it's open over the profile, or cancel the confirmation
+// the account screen shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again. Over the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
 	if (maintenance.state.shown) return;
-	if (menu.back() || soundMenu.back() || account.back() || leaving.back() || members.back()) return;
+	if (
+		menu.back() ||
+		soundMenu.back() ||
+		account.back() ||
+		myProfile.back() ||
+		leaving.back() ||
+		members.back()
+	) {
+		return;
+	}
 	const { view } = views.state;
 	if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
 	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
@@ -380,6 +396,7 @@ mount(App, {
 		menu,
 		volume,
 		soundMenu,
+		myProfile,
 		account,
 		maintenance,
 		version,

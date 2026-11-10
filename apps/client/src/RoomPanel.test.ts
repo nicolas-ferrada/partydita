@@ -1,6 +1,7 @@
-// The room's panel drawn to HTML, unfolded in a lobby: each member's level right after their name,
-// in short and in words for screen readers, in every language the app ships, and none for a bot or
-// for one whose level the room doesn't know.
+// The room's panel drawn to HTML, unfolded in a lobby: the player's own row and another person's
+// open a dialog, and a bot's doesn't; and each member's level right after their name, in short and
+// in words for screen readers, in every language the app ships, and none for a bot or for one whose
+// level the room doesn't know.
 import {
 	LOCALES,
 	translator,
@@ -81,6 +82,7 @@ function rowsIn(locale: Locale): string[] {
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
 			onMember() {},
+			onProfile() {},
 			onLeave() {},
 			onLeaveNow() {},
 		},
@@ -89,6 +91,14 @@ function rowsIn(locale: Locale): string[] {
 }
 
 describe('the room’s panel', () => {
+	it('makes the player’s own row a button that opens a dialog, their profile, as another person’s opens their menu', () => {
+		const [luna = '', sol = '', bot = ''] = rowsIn('en');
+		const opensDialog = /^\s*<button type="button" class="member[^"]*" aria-haspopup="dialog"/;
+		expect(luna).toMatch(opensDialog);
+		expect(sol).toMatch(opensDialog);
+		expect(bot).not.toContain('aria-haspopup');
+	});
+
 	it('shows a member’s level right after their name, and none for a bot or one without', () => {
 		const t = translator('en');
 		const [luna = '', sol = '', bot = ''] = rowsIn('en');

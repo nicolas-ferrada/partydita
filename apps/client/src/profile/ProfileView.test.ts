@@ -1,0 +1,350 @@
+// "Your profile" drawn to HTML from faked profiles, in English and Spanish, the Spanish built from
+// its locale file's keys: every number as the server sent it, none added up or worked out here; the
+// founder's badge, or how far from being one while the server still makes founders; the beta's
+// notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
+// what a new player sees; each section, each recent game with when and where, in yellow for a win;
+// who the player played with, their faces without a ring; loading and failing; and each part that
+// takes the focus, so that Tab and a controller's d-pad bring it into view.
+import { LOCALES, translator, type Locale } from '@partydita/core';
+import {
+	ACHIEVEMENTS,
+	FOUNDERS_LEVEL,
+	SESSION_RENEWABLE_DAYS,
+	type MyProfile,
+	type PublicUser,
+} from '@partydita/protocol';
+import { provideLevels, type I18n } from '@partydita/ui';
+import { render } from 'svelte/server';
+import { afterEach, describe, expect, it } from 'vitest';
+import { gameNameOf, GAMES } from '../gameHost/registry';
+import ProfileView from './ProfileView.svelte';
+
+const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+
+/** A moment on the device's own clock, in milliseconds since the epoch. */
+const at = (day: number, hour: number, minute: number): number =>
+	new Date(2026, 10, day, hour, minute).getTime();
+const NOW = at(10, 23, 40);
+
+const LUNA: PublicUser = {
+	id: 'p-luna',
+	name: 'Luna',
+	kind: 'user',
+	avatar: null,
+	character: null,
+	level: 4,
+};
+const GUEST: PublicUser = { ...LUNA, kind: 'guest' };
+
+/**
+ * Luna's profile with every section. Her totals aren't the sum of her games', as a retired game
+ * still counts toward them, so a total worked out here would show.
+ */
+const FULL: MyProfile = {
+	user: LUNA,
+	level: { xp: 140, level: 4, into: 17, needed: 75 },
+	founder: false,
+	foundersOpen: true,
+	played: 23,
+	won: 6,
+	favorite: 'quiz',
+	games: [
+		{ game: 'quiz', played: 9, won: 2, best: 2710 },
+		{ game: 'impostor', played: 1, won: 1, best: 40 },
+		{ game: 'newer_game', played: 3, won: 0, best: 5 },
+	],
+	achievements: ACHIEVEMENTS.map(({ id, goal }, index) => ({
+		id,
+		done: index < 2,
+		progress: index < 2 ? goal : 0,
+		goal,
+	})),
+	recent: [
+		{ game: 'quiz', endedAt: at(10, 21, 5), place: 1, won: true, players: 4 },
+		{ game: 'impostor', endedAt: at(9, 22, 30), place: null, won: false, players: 4 },
+		{ game: 'newer_game', endedAt: at(2, 19, 0), place: 2, won: false, players: 3 },
+	],
+	playedWith: [
+		{ id: 'p-sol', name: 'Sol', avatar: 'p:bee', games: 12 },
+		{ id: 'p-caro', name: 'Caro', avatar: null, games: 1 },
+	],
+};
+
+/** A player who hasn't played yet. */
+const NEW: MyProfile = {
+	...FULL,
+	level: { xp: 0, level: 1, into: 0, needed: 30 },
+	played: 0,
+	won: 0,
+	favorite: null,
+	games: [],
+	achievements: ACHIEVEMENTS.map(({ id, goal }) => ({ id, done: false, progress: 0, goal })),
+	recent: [],
+	playedWith: [],
+};
+
+const FOUNDER: MyProfile = { ...FULL, level: { ...FULL.level, level: 6 }, founder: true };
+
+interface Drawn {
+	readonly profile?: MyProfile;
+	readonly player?: PublicUser;
+	readonly locale?: Locale;
+	readonly signIn?: boolean;
+	readonly failure?: boolean;
+}
+
+function draw({
+	profile = FULL,
+	player = LUNA,
+	locale = 'en',
+	signIn = false,
+	failure = false,
+}: Drawn = {}): string {
+	return render(ProfileView, {
+		props: {
+			i18n: i18nIn(locale),
+			games: GAMES,
+			player,
+			profile: failure ? undefined : profile,
+			now: NOW,
+			failure: failure ? { kind: 'note', text: 'failure.offline', retry: true } : undefined,
+			onRetry() {},
+			onEdit() {},
+			signInWith: signIn ? async () => ({ kind: 'leaving' }) as const : undefined,
+			onMaintenance() {},
+		},
+	}).body.replace(/<!--.*?-->/gs, '');
+}
+
+/** The text the page shows, its tags and spacing taken out. */
+const textOf = (html: string): string =>
+	html
+		.replace(/<[^>]*>/g, ' ')
+		.replace(/&amp;/g, '&')
+		.replace(/&#39;/g, "'")
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** What the element with `name` among its classes holds, as text. */
+const classText = (html: string, name: string): string[] =>
+	[...html.matchAll(new RegExp(`class="${name}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</`, 'g'))].map(
+		([, inner = '']) => textOf(inner),
+	);
+
+/** Each recent game's row: its words, and whether its place is in yellow. */
+const recentRows = (html: string) =>
+	[...html.matchAll(/<li class="recent[^"]*"[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) => ({
+		title: classText(row, 'title')[0],
+		when: classText(row, 'when')[0],
+		place: classText(row, 'place')[0],
+		won: /class="place[^"]*\bwon\b/.test(row),
+	}));
+
+afterEach(() => provideLevels(undefined));
+
+describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
+	const t = translator(locale);
+	const name = (id: string) => gameNameOf(GAMES, id)?.[locale];
+
+	it('shows the server’s numbers as they came, none added up here', () => {
+		const html = draw({ locale });
+		const text = textOf(html);
+		expect(text).toContain(t('profile.level', { level: 4, rank: t('profile.rank.bronze') }));
+		expect(text).toContain(
+			`${t('profile.xp', { into: 17, needed: 75 })} · ${t('profile.games', { count: 23 })} · ${t('profile.won', { count: 6 })}`,
+		);
+		expect(classText(html, 'title').slice(0, 3)).toEqual([
+			name('quiz'),
+			name('impostor'),
+			t('profile.anotherGame'),
+		]);
+		expect(classText(html, 'line')).toContain(
+			`${t('profile.played', { count: 9 })} · ${t('profile.won', { count: 2 })} · ${t('profile.best', { points: 2710 })}`,
+		);
+		expect(text).toContain(t('achievements.title', { done: 2, total: ACHIEVEMENTS.length }));
+	});
+
+	it('shows how far from a founder a player who isn’t one is, while the server makes founders', () => {
+		const progress = t('profile.founderProgress', { level: 4, goal: FOUNDERS_LEVEL });
+		expect(textOf(draw({ locale }))).toContain(progress);
+		expect(textOf(draw({ locale }))).not.toContain(
+			t('profile.founderMeans', { level: FOUNDERS_LEVEL }),
+		);
+		const closed = textOf(draw({ locale, profile: { ...FULL, foundersOpen: false } }));
+		expect(closed).not.toContain(t('profile.founderProgress', { level: 4, goal: FOUNDERS_LEVEL }));
+	});
+
+	it('shows a founder their badge, and never how far they are', () => {
+		const text = textOf(draw({ locale, profile: FOUNDER }));
+		expect(text).toContain(t('profile.founder'));
+		expect(text).toContain(t('profile.founderMeans', { level: FOUNDERS_LEVEL }));
+		expect(text).not.toContain(
+			t('profile.founderProgress', { level: FOUNDERS_LEVEL, goal: FOUNDERS_LEVEL }),
+		);
+	});
+
+	it('shows the beta’s notice to everyone while the server makes founders, and to nobody after', () => {
+		const notice = t('profile.beta', { level: FOUNDERS_LEVEL });
+		expect(textOf(draw({ locale }))).toContain(notice);
+		expect(textOf(draw({ locale, profile: FOUNDER }))).toContain(notice);
+		expect(textOf(draw({ locale, player: GUEST }))).toContain(notice);
+		expect(textOf(draw({ locale, profile: { ...FULL, foundersOpen: false } }))).not.toContain(
+			notice,
+		);
+		expect(textOf(draw({ locale, profile: { ...FOUNDER, foundersOpen: false } }))).not.toContain(
+			notice,
+		);
+	});
+
+	it('shows a guest what that means, with the sign-in buttons where the platform has them', () => {
+		const why = t('profile.guestWhy', { days: SESSION_RENEWABLE_DAYS });
+		const discord = t('account.signInWith', { provider: t('provider.discord') });
+		const google = t('account.signInWith', { provider: t('provider.google') });
+		const withButtons = textOf(draw({ locale, player: GUEST, signIn: true }));
+		expect(withButtons).toContain(t('profile.guest'));
+		expect(withButtons).toContain(t('profile.guestTitle'));
+		expect(withButtons).toContain(why);
+		expect(withButtons).toContain(discord);
+		expect(withButtons).toContain(google);
+		// Before the numbers.
+		expect(withButtons.indexOf(why)).toBeLessThan(withButtons.indexOf(t('profile.byGame')));
+		const without = textOf(draw({ locale, player: GUEST }));
+		expect(without).toContain(why);
+		expect(without).not.toContain(discord);
+		const account = textOf(draw({ locale, signIn: true }));
+		expect(account).not.toContain(t('profile.guestTitle'));
+		expect(account).not.toContain(t('profile.guest'));
+		expect(account).not.toContain(discord);
+	});
+
+	it('shows a new player what it will show, and no sections of games they haven’t played', () => {
+		const text = textOf(draw({ locale, profile: NEW }));
+		expect(text).toContain(t('profile.empty'));
+		expect(text).toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+		expect(text).not.toContain(t('profile.byGame'));
+		expect(text).not.toContain(t('profile.playedWith'));
+		expect(text).not.toContain(t('profile.recent'));
+		expect(textOf(draw({ locale }))).not.toContain(t('profile.empty'));
+	});
+
+	it('shows each recent game with when it ended and the place, in yellow for a win', () => {
+		expect(recentRows(draw({ locale }))).toEqual([
+			{
+				title: name('quiz'),
+				when: t('profile.today', { time: '21:05' }),
+				place: t('profile.place', { place: 1, players: 4 }),
+				won: true,
+			},
+			{
+				title: name('impostor'),
+				when: t('profile.yesterday', { time: '22:30' }),
+				place: t('profile.noPlace', { players: 4 }),
+				won: false,
+			},
+			{
+				title: t('profile.anotherGame'),
+				when: new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(
+					at(2, 19, 0),
+				),
+				place: t('profile.place', { place: 2, players: 3 }),
+				won: false,
+			},
+		]);
+	});
+
+	it('shows who the player played with and how many games, as screen readers hear them too', () => {
+		const html = draw({ locale });
+		const text = textOf(html);
+		expect(text).toContain(t('profile.playedWith'));
+		expect(text).toContain('Sol 12');
+		expect(text).toContain(`Sol, ${t('profile.games', { count: 12 })}`);
+		expect(text).toContain(`Caro, ${t('profile.gamesOne')}`);
+	});
+
+	it('says why the profile didn’t come, with “Try again”', () => {
+		const failed = textOf(draw({ locale, failure: true }));
+		expect(failed).toContain(t('failure.offline'));
+		expect(failed).toContain(t('failure.retry'));
+		expect(failed).not.toContain(t('profile.loading'));
+		expect(failed).not.toContain(t('profile.byGame'));
+	});
+});
+
+describe('“Your profile”, while it loads', () => {
+	it('shows the player and the way to their account, and says it’s loading', () => {
+		const html = render(ProfileView, {
+			props: {
+				i18n: i18nIn('en'),
+				games: GAMES,
+				player: GUEST,
+				profile: undefined,
+				now: NOW,
+				failure: undefined,
+				onRetry() {},
+				onEdit() {},
+				signInWith: undefined,
+				onMaintenance() {},
+			},
+		}).body;
+		const text = textOf(html);
+		const t = translator('en');
+		expect(text).toContain('Luna');
+		expect(text).toContain(t('profile.guest'));
+		expect(text).toContain(t('profile.edit'));
+		expect(text).toContain(t('profile.guestTitle'));
+		expect(text).toContain(t('profile.loading'));
+		expect(text).not.toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+	});
+});
+
+describe('“Your profile”’s faces', () => {
+	it('frames the player by their rank, and the ones they played with not', () => {
+		provideLevels({
+			subscribe(run) {
+				run(
+					new Map([
+						['p-luna', 12],
+						['p-sol', 20],
+						['p-caro', 7],
+					]),
+				);
+				return () => {};
+			},
+		});
+		const avatars = [...draw().matchAll(/<span class="avatar[^"]*"[^>]*style="([^"]*)"/g)].map(
+			([, style = '']) => ({
+				size: /--size: (\d+)px/.exec(style)?.[1],
+				ring: style.includes('--ring:'),
+			}),
+		);
+		expect(avatars).toEqual([
+			{ size: '72', ring: true },
+			{ size: '28', ring: false },
+			{ size: '28', ring: false },
+		]);
+	});
+});
+
+describe('“Your profile”’s parts the d-pad reaches', () => {
+	it('lets each section, each group of achievements and each recent game take the focus', () => {
+		const html = draw();
+		const focusable = [...html.matchAll(/<(\w+)([^>]*)\stabindex="0"/g)].map(
+			([, tag = '', attributes = '']) => `${tag}.${/class="([^"\s]*)/.exec(attributes)?.[1]}`,
+		);
+		const groups = focusable.filter((part) => part === 'div.group').length;
+		expect(focusable.filter((part) => part !== 'div.group')).toEqual([
+			'section.card',
+			'section.card',
+			'li.recent',
+			'li.recent',
+			'li.recent',
+		]);
+		expect(groups).toBeGreaterThan(5);
+		const empty = [
+			...draw({ profile: NEW }).matchAll(/<(\w+)[^>]*class="([^"\s]*)[^"]*"[^>]*tabindex="0"/g),
+		];
+		expect(empty.map(([, tag, name]) => `${tag}.${name}`)).toContain('p.card');
+		const guest = draw({ player: GUEST });
+		expect(guest).toMatch(/class="notice reach[^"]*" tabindex="0"/);
+	});
+});

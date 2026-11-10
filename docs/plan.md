@@ -22,8 +22,10 @@ Production keeps the current client until Threshold 10.
 | 7 | **21** | The last game, 21. Doubt left the pack, and is out of scope. | With Threshold 8's, in one playtest. |
 | 8 | **The night** | Shuffle, the night's awards, and profiles with ranks. | A night with Shuffle and awards. |
 | 9 | **Audience and stream** | The audience that votes, and stream mode for OBS. | With an audience, and with OBS. |
-| 10 | **Parity and switch** | The full checklist against the production client, accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
+| 10 | **Parity and switch** | The full checklist against the production client, the Daily Trivia included, and accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
 
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).
+
+**The Daily Trivia** comes to this client in Threshold 10, before the switch (`decisions.md`, 2026-11-10, "How profiles meet the production client"). Until then, the profiles show its achievements and what it doubled as the server sends them.
 
 **After Threshold 10,** the plaza's next steps are recorded in `decisions.md` (2026-11-10): the table dressed for each game, then things of the plaza's own to do, the night's awards on the stage, and houses. So is how a new language joins. They change none of the thresholds above.

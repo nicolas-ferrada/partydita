@@ -1,8 +1,9 @@
 // The player's own achievements drawn to HTML as rows, in English and Spanish, as the production
 // client's profile lists them: how many are done, of how many; each group under its heading, in the
-// groups' order; and each row's icon, yellow once done, its name, which a screen reader hears with
-// whether it's unlocked, its hint, and how far along it is while it isn't done, where its goal is
-// more than once, faint until it's done. One this app doesn't know comes last, as a new one.
+// groups' order, each taking the focus; and each row's icon, yellow once done, its name, which a
+// screen reader hears with whether it's unlocked, its hint, and how far along it is while it isn't
+// done, where its goal is more than once, faint until it's done. One this app doesn't know comes
+// last, as a new one.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ACHIEVEMENTS, type Achievement } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -115,6 +116,19 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 			undefined,
 			t('achievements.progress', { progress: 150, goal: 200 }),
 		]);
+	});
+
+	it('let each group take the focus, named by its heading, so that a d-pad brings it into view', () => {
+		const html = draw(PROFILE, locale);
+		const groups = [
+			...html.matchAll(
+				/<div class="group[^"]*" role="group" aria-labelledby="([^"]+)" tabindex="0">\s*<h4 id="([^"]+)"[^>]*>([^<]*)</g,
+			),
+		];
+		expect(groups.map(([, labelledBy, id]) => labelledBy === id)).toEqual(
+			headingsOf(html).map(() => true),
+		);
+		expect(groups.map(([, , , heading]) => heading)).toEqual(headingsOf(html));
 	});
 
 	it('put one this app doesn’t know last, as a new one with the trophy and no hint', () => {

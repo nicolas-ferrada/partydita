@@ -34,14 +34,20 @@ export const SIGN_IN_START: OAuthStart = { open: 'account' };
 export const LINK_START: OAuthStart = { intent: 'link', open: 'account' };
 
 /**
+ * The providers a guest signs in with, from the account screen and "Your profile" alike: every one
+ * where the platform can take the page to a provider and back (`manage`), and none elsewhere.
+ */
+export function guestSignIns(manage: boolean): readonly WebSignInProvider[] {
+	return manage ? WEB_SIGN_IN_PROVIDERS : [];
+}
+
+/**
  * What the screen offers for `me`'s accounts. `manage` says whether the platform can take the page
  * to a provider and back: without it, the linked accounts are only listed. An account is unlinked
  * only while another stays, so the server never has to refuse the last one.
  */
 export function accountsOffer(me: Me, manage: boolean): AccountsOffer {
-	if (me.user.kind === 'guest') {
-		return { kind: 'guest', signIn: manage ? WEB_SIGN_IN_PROVIDERS : [] };
-	}
+	if (me.user.kind === 'guest') return { kind: 'guest', signIn: guestSignIns(manage) };
 	// One row per provider, however the server lists them.
 	const linked = [...new Set(me.accounts.map(({ provider }) => provider))];
 	const unlink = manage && linked.length > 1;
