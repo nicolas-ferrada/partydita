@@ -17,6 +17,7 @@
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameLocales,
+	GameMemory,
 	GameSnapshot,
 	GameSound,
 	GameTexts,
@@ -142,6 +143,8 @@ export interface GameHostOptions {
 	readonly sound?: GameSound;
 	/** What each game keeps on the device. Nothing is kept when left out. */
 	readonly memory?: GameMemories;
+	/** What game-kit's own pieces keep on the device, for every game. Nothing when left out. */
+	readonly kitMemory?: GameMemory;
 	/**
 	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
 	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
@@ -216,6 +219,7 @@ export function createGameHost({
 	reducedMotion = () => false,
 	sound = SILENCE,
 	memory = () => FORGETFUL,
+	kitMemory = FORGETFUL,
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 }: GameHostOptions): GameHost {
@@ -310,6 +314,7 @@ export function createGameHost({
 			strip: hosted.strip,
 			locale,
 			memory: memory(id),
+			kitMemory,
 			games,
 			sound,
 			changed: () => {

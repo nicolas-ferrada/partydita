@@ -32,7 +32,7 @@ import type { RoomsState } from '../rooms';
 import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
 import { createGameHost, type CueDrawer, type HostState } from './host';
-import { gameMemories } from './memory';
+import { gameMemories, kitMemory } from './memory';
 import type { GameRegistry } from './registry';
 import type { RoundNote } from './rounds';
 import { createStore } from './store';
@@ -327,17 +327,19 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		played: [],
 	};
 	const kept = new Map<string, string>();
+	const storage = {
+		available: true,
+		get: (key: string) => kept.get(key),
+		set: (key: string, value: string) => Boolean(kept.set(key, value)),
+	} as const;
 	// What the app says in each round's place, as it changes, while it's drawn there.
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
 	const host = createGameHost({
 		rooms,
 		registry,
-		memory: gameMemories({
-			available: true,
-			get: (key) => kept.get(key),
-			set: (key, value) => Boolean(kept.set(key, value)),
-		}),
+		memory: gameMemories(storage),
+		kitMemory: kitMemory(storage),
 		locale: () => locale,
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
@@ -1261,6 +1263,16 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(kept.get('game.impostor.tip.vote')).toBe('seen');
 		expect(memory.get('tip.vote')).toBe('seen');
 	});
+
+	it('gives it what game-kit’s pieces keep on the device, under game-kit’s name', async () => {
+		const { game, enter, loaded, kept } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { kitMemory: memory } = mountedOf({ game }).context;
+		memory?.set('secretCard.corner', 'top-left');
+		expect(kept.get('kit.secretCard.corner')).toBe('top-left');
+		expect(memory?.get('secretCard.corner')).toBe('top-left');
+	});
 });
 
 /** A match of rounds of other games, as the room runs it. */
@@ -1394,6 +1406,16 @@ describe('createGameHost: rounds of other games', () => {
 		expect(next.context.t('greeting', { name: 'Ana' })).toBe('[es] Rate says hello, Ana');
 		next.context.memory.set('tip', 'seen');
 		expect(kept.get('game.rate.tip')).toBe('seen');
+	});
+
+	it('gives a round the same memory of game-kit’s pieces as the match', async () => {
+		const { context, quiz, kept, play } = await aMatch();
+		await play('quiz');
+		context.kitMemory?.set('secretCard.corner', 'bottom-left');
+		expect(roundOf(quiz).context.kitMemory?.get('secretCard.corner')).toBe('bottom-left');
+		roundOf(quiz).context.kitMemory?.set('secretCard.corner', 'top-right');
+		expect(kept.get('kit.secretCard.corner')).toBe('top-right');
+		expect(context.kitMemory?.get('secretCard.corner')).toBe('top-right');
 	});
 
 	it('gives Back to a round’s layers before the match’s, tells the match while they cover it, and lets them go with the round', async () => {

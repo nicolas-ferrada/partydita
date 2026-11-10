@@ -30,7 +30,7 @@ import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
-import { gameMemories } from './gameHost/memory';
+import { gameMemories, kitMemory } from './gameHost/memory';
 import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
@@ -254,7 +254,8 @@ function startApp(): void {
 	// starts, the player sits at its table, in their seat there, or from the room's audience, watches it
 	// with no seat, and goes back to their plaza as it ends. The end-of-round moment it asks for
 	// shows as a card, with the strip left as it is, while the player asks for less motion. What each
-	// game keeps on the device, the same while it runs and in its lobby. A round of another game, in the
+	// game keeps on the device, the same while it runs and in its lobby, and what game-kit's pieces keep
+	// there for every game, as the secret card's corner. A round of another game, in the
 	// game that plays them, says in its place while its game loads or failed to, and for a game this
 	// version doesn't have, the version watch checks for a newer build, which the card there offers.
 	const memory = gameMemories(platform.storage);
@@ -268,6 +269,7 @@ function startApp(): void {
 		reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 		sound,
 		memory,
+		kitMemory: kitMemory(platform.storage),
 		roundNotes(place, note, retry) {
 			const shown = mount(RoundNote, {
 				target: place,
