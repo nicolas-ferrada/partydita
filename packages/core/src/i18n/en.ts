@@ -176,7 +176,7 @@ export const en = {
 	// the bar's button, naming whose profile it is; its title, its close and its loading; the way to
 	// the account screen; how far the player is from being a founder, and the beta's notice, while
 	// the server still makes founders; what playing as a guest means; with no game played, what it
-	// will show; its sections; when a recent game ended, today, yesterday or on its date; and the
+	// will show; its other sections; when a recent game ended, today, yesterday or on its date; and the
 	// player's place in it, or none where they scored nothing.
 	'profile.open': 'Your profile ({name})',
 	'profile.title': 'Your profile',
@@ -191,7 +191,6 @@ export const en = {
 		'What you play stays only on this device: it’s lost if you clear its data, switch devices or don’t play for {days} days. With an account you have it everywhere, Discord included, and it’s how you become a Founder.',
 	'profile.empty':
 		'Play a game and you’ll see your level, your numbers and your achievements here.',
-	'profile.byGame': 'By game',
 	'profile.playedWith': 'Played with',
 	'profile.recent': 'Recent games',
 	'profile.today': 'today {time}',
@@ -199,6 +198,11 @@ export const en = {
 	'profile.place': '#{place} of {players}',
 	'profile.noPlace': 'no points · {players} players',
 	'profile.noPlaceOne': 'no points · 1 player',
+
+	// The heading of a player's numbers by game, on a member's card and on "Your profile", as the
+	// production client says it, and what a member's card's place says while it loads.
+	'profile.byGame': 'By game',
+	'profile.cardLoading': 'Loading their profile…',
 
 	// The nicknames the entry suggests, one at random: funny, neutral, and no longer than a nickname
 	// can be.
@@ -603,6 +607,23 @@ export const en = {
 	'achievements.full_week.hint': 'Play the Daily Trivia 7 days in a row',
 	'achievements.steady.name': 'Steady',
 	'achievements.steady.hint': 'Play 30 Daily Trivias',
+
+	// The card after a game, as the production client words it: the XP the game gave, the level it
+	// took the player to, the part the Daily Trivia doubled, a new rank, becoming a founder, a guest's
+	// way to keep it, each achievement it unlocked, who else went up a level, one or several joined
+	// with "and", and the button that closes it.
+	'afterGame.xp': '+{xp} XP',
+	'afterGame.levelUp': 'You reached level {level}!',
+	'afterGame.daily': '×2 for the Daily Trivia: +{xp} XP',
+	'afterGame.newRank': 'New rank: {rank}! Your photo gets a new frame.',
+	'afterGame.founder': 'You’re a Founder now!',
+	'afterGame.guest':
+		'As a guest, this stays on this device only. Keep it by signing in from your profile.',
+	'afterGame.achievement': 'Achievement: {name}',
+	'afterGame.otherLevelUp': '{name} reached level {level}',
+	'afterGame.othersLevelUp': '{names} leveled up',
+	'afterGame.and': 'and',
+	'afterGame.close': 'Close',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

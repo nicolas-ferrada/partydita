@@ -152,7 +152,6 @@ export const es: Messages = {
 	'profile.guestWhy':
 		'Lo que juegues queda solo en este dispositivo: se pierde si borras sus datos, si cambias de dispositivo o tras {days} días sin jugar. Con una cuenta lo tienes en todos lados, también en Discord, y es la forma de quedar como Fundador.',
 	'profile.empty': 'Juega una partida y aquí verás tu nivel, tus números y tus logros.',
-	'profile.byGame': 'Por juego',
 	'profile.playedWith': 'Jugaste con',
 	'profile.recent': 'Últimas partidas',
 	'profile.today': 'hoy {time}',
@@ -160,6 +159,9 @@ export const es: Messages = {
 	'profile.place': '{place}.º de {players}',
 	'profile.noPlace': 'sin puntos · {players} jugadores',
 	'profile.noPlaceOne': 'sin puntos · 1 jugador',
+
+	'profile.byGame': 'Por juego',
+	'profile.cardLoading': 'Cargando su perfil…',
 
 	'nickname.taco': 'Taco Bailarín',
 	'nickname.avocado': 'Aguacate Sigiloso',
@@ -494,6 +496,19 @@ export const es: Messages = {
 	'achievements.full_week.hint': 'Haz la Trivia del día 7 días seguidos',
 	'achievements.steady.name': 'Constante',
 	'achievements.steady.hint': 'Haz 30 Trivias del día',
+
+	'afterGame.xp': '+{xp} XP',
+	'afterGame.levelUp': '¡Subiste a nivel {level}!',
+	'afterGame.daily': '×2 por la Trivia del día: +{xp} XP',
+	'afterGame.newRank': '¡Nuevo rango: {rank}! Tu foto estrena marco.',
+	'afterGame.founder': '¡Ahora eres Fundador!',
+	'afterGame.guest':
+		'Como invitado, esto queda solo en este dispositivo. Guárdalo entrando con tu cuenta desde tu perfil.',
+	'afterGame.achievement': 'Logro: {name}',
+	'afterGame.otherLevelUp': '{name} subió a nivel {level}',
+	'afterGame.othersLevelUp': '{names} subieron de nivel',
+	'afterGame.and': 'y',
+	'afterGame.close': 'Cerrar',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',

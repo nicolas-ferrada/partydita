@@ -4,7 +4,8 @@
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
 // setting, the games' sounds and their volume, the views, the menus, the maintenance screen's store
 // and the controls that drive them, the characters' portraits every avatar shows and the levels
-// whose ranks they wear, and mounts the first screen. Error reports start before it all.
+// whose ranks they wear, the card after a game, and mounts the first screen. Error reports start
+// before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -43,6 +44,7 @@ import { pickPlatform } from './platform';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
+import { followAfterGame } from './profile/afterGame';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
@@ -276,6 +278,9 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 checkVersionOnReconnect(rooms, version);
 // A nickname or avatar saved on the account screen in a room reaches the room.
 const profile = followProfile({ session, rooms });
+// What a game gave the player and who else went up a level, on a card for a few seconds, and the
+// session renewed after a level up, which it carries.
+const afterGame = followAfterGame({ rooms, session, timers: window });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room,
 // its preview in the language on screen as the player invites.
 const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
@@ -405,6 +410,7 @@ mount(App, {
 		reconnecting,
 		leaving,
 		inRoom: { unfolded, members, invite, profile, lastRoom },
+		afterGame,
 		games: GAMES,
 		launchLobby,
 		host,

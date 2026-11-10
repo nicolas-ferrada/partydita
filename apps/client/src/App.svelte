@@ -25,7 +25,8 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
 	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and a member's menu, from their row, which covers everything the same way.
+	// graphics menu does, and a member's menu, from their row, with their card, which covers everything
+	// the same way.
 	// A room that put the player in its audience says it's full, and its "Leave" leaves at once. At a
 	// table it waits for the player to stand up. The 3D plaza's camera keeps the player below the bar,
 	// its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -37,7 +38,9 @@
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
 	// plaza, fades the screen out of its way and back, or shows as a card. While the server is in
 	// maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the characters'
-	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere.
+	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere. After a
+	// game, a card at the top says for a few seconds what it gave the player and who else went up a
+	// level, over everything but the menus, the dialogs and the maintenance screen.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -75,6 +78,7 @@
 	import LeaveRoom from './LeaveRoom.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
@@ -83,6 +87,9 @@
 	import type { PlazaRoom } from './plazaRoom';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
+	import type { AfterGame } from './profile/afterGame';
+	import AfterGameLayer from './profile/AfterGameLayer.svelte';
+	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
 	import Readout from './Readout.svelte';
@@ -135,6 +142,7 @@
 		reconnecting,
 		leaving,
 		inRoom,
+		afterGame,
 		games,
 		launchLobby,
 		host,
@@ -202,6 +210,8 @@
 			/** The room as the stay last had it, for once it's over. */
 			readonly lastRoom: LastRoom;
 		};
+		/** What a game gave the player and who else went up a level, for its card. */
+		afterGame: AfterGame;
 		/** The games this app has: their names, and the plaza's tables they're launched from. */
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
@@ -349,6 +359,15 @@
 	const membersState = $derived(fromStore(inRoom.members));
 	// The member whose menu was opened last, from their row.
 	let member = $state<string>();
+	// Their card, which their menu asks for as it opens, and the code that draws it, which comes in a
+	// chunk of its own the first time, never with the entry.
+	const cardOf = (id: string) =>
+		createMemberCard<typeof PlayerCard>({
+			member: id,
+			session,
+			loadView: async () => (await import('./profile/PlayerCard.svelte')).default,
+			onMaintenance: (step) => maintenance.report(step),
+		});
 	// Only from a room, too.
 	const memberOpen = $derived(
 		membersState.current && roomsNow.kind === 'room' && member !== undefined,
@@ -850,6 +869,15 @@
 
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
+<!-- After "Sit at", so that it goes over it, and before the menus and dialogs, which go over it. A
+     guest keeps what they play by signing in where the platform can sign them in here. -->
+<AfterGameLayer
+	{i18n}
+	{afterGame}
+	guest={player?.kind === 'guest' && signInWith !== undefined}
+	{covered}
+/>
+
 <!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
 {#if menuOpen && !down}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
@@ -875,6 +903,8 @@
 		{i18n}
 		connection={roomsNow.connection}
 		{member}
+		{games}
+		{cardOf}
 		claimBack={inRoom.members.claimBack}
 		onClose={() => inRoom.members.setOpen(false)}
 	/>
