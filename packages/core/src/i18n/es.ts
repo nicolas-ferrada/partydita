@@ -238,6 +238,8 @@ export const es: Messages = {
 	'member.noAnswer': 'La sala no respondió, así que puede que no se haya hecho.',
 	'member.bot': 'Bot',
 	'member.removeBot': 'Sacar a {name}',
+	'member.level': 'Nv {level}',
+	'member.levelLabel': 'Nivel {level}',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',

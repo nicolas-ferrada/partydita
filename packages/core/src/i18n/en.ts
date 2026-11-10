@@ -293,6 +293,10 @@ export const en = {
 	// A bot in the room, and the host's way to take one out.
 	'member.bot': 'Bot',
 	'member.removeBot': 'Remove {name}',
+	// A member's level after their name, as short as the production client's chip, and as a screen
+	// reader says it.
+	'member.level': 'Lv {level}',
+	'member.levelLabel': 'Level {level}',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
