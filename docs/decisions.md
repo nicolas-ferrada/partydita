@@ -645,10 +645,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
     - A private view is drawn only on its owner's screen: a player's on their own, the audience's on its members'. It shows there, streaming or not, as in the production client, where the streamer plays with their secrets.
     - The stream page never draws one: wherever it would show, it says "Hidden on stream". Every game with a private view covers it there (`architecture.md`, § 3.9 and § 3.13–3.17), and reads none there even where one came (`privateViewOf`, § 3.2).
   - **Not now** **[D]**: telling that the app is streamed outside OBS, a stream delay, hold to peek, Twitch integrations and longer timers.
-  - **The key leaves the address at once,** as the production client's page did, and stays in memory only. The page's own reload into a newer build puts the link back first, rebuilt from the key.
+  - **The key leaves the address at once,** as the production client's page did, and never goes back in. It's kept in memory and in the tab's session storage, so that OBS's own refresh, which reloads the address the page has, opens the stream page again rather than the app; only a load at the page's bare path reads it there, a link that no longer works is forgotten, and where the tab can't keep it, it stays in memory alone.
   - **Where OBS doesn't let the page read its status,** as with the source's page permissions at "No access to OBS", the page tells the room nothing, though OBS still sends it its events: the streamer chose not to let the page read OBS, and the owner is live only by their own streamer mode.
   - **The stage is laid out at 960×540,** half a 1080p canvas, so that the app's pieces, drawn at a phone's sizes, read on stream as on a screen, and a game will have a tablet's width beside the players.
-  - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS.
+  - **A newer build reloads the page by itself,** at once with no game running, never during one, since nobody can press anything inside OBS, and only where the tab keeps the link.
   - **Showing again, the page checks its socket at once:** OBS hides a source out of view as a browser hides a tab, which slows its timers.
   - **A screen pushed out by another of its owner's** (`replaced`, past the room's limit) asks again only at the API's pace for a screen in a room, so that such screens take turns rather than push each other out as fast as they can ask.
   - **None of it weighs on the entry but the route:** the stream page, the stay, where it goes and OBS's report are chunks or subpaths of their own, and the entry grows by 0.38 KB brotli.
@@ -662,7 +662,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **No door, only a badge:** nobody's name would be on stream before they agreed, which the terms promise.
   - **The old words, kept and read as the stream page alone:** a reader of the rule couldn't tell, and a review would flag the streamer's own secrets.
   - **Hiding a secret on the streamer's own screen too,** as "hold to see": not now. A streamer who captures their whole screen rather than the stream page shows their secrets.
-  - **The key kept across OBS's own refresh,** in the page's session storage: the key would outlive the page, against keeping it in memory only (`architecture.md`, § 3.22).
+  - **The key in memory alone,** as the production client's page: OBS's own refresh, common in streamers' setups, would turn the source into the app's entry mid-stream.
+  - **The key back in the address:** the address is what the page keeps and shows, and the key goes in no address.
 
 ## Open
 
