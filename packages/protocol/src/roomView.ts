@@ -40,7 +40,10 @@ export interface RoomPlayer {
 	readonly character: string | null;
 	/** Their profile level, or null when unknown, as for a bot. */
 	readonly level: number | null;
-	/** Their streamer mode is on. */
+	/**
+	 * They stream: their streamer mode is on, or one of their stream screens in this room says OBS
+	 * is streaming or recording. Either way, the room is live while anyone in it is.
+	 */
 	readonly live?: true;
 }
 
@@ -108,7 +111,10 @@ export interface RoomSession {
 export interface RoomView {
 	/** The room's id. */
 	readonly id: string;
-	/** The invite code, or null on a stream screen. */
+	/**
+	 * The invite code. On a stream screen, only while the room is live, as someone in it streams
+	 * (`RoomPlayer.live`), and null otherwise.
+	 */
 	readonly code: string | null;
 	/** Grows by one with every change the room keeps. */
 	readonly seq: number;

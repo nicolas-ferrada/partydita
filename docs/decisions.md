@@ -631,6 +631,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Opening Google…" on Google's button,** as the buttons said before: not a text Google allows.
   - **Discord's logo, symbol and wordmark, after the words,** as the flexible button's own examples draw it: the symbol before the words, which name Discord, pairs it with Google's, which Google's guidelines ask to be about the same size and weight as any other sign-in button, and Discord's brand page allows the symbol where the brand is clearly visible.
 
+## 2026-11-10 · Streaming from OBS [D]
+
+- **Rule 3 reads "your secrets never reach the stream"** (`AGENTS.md`, rule 3, and its line under "Private data leaking"; `SECURITY.md`, "Player data"):
+  - **"Private stays with its owner, and never reaches the stream."**
+  - A private view is drawn only on its owner's screen: a player's on their own, the audience's on its members'. It shows there, streaming or not, as in the production client, where the streamer plays with their secrets.
+  - The stream page never draws one: wherever it would show, it says "Hidden on stream". Every game with a private view covers it there (`architecture.md`, § 3.9 and § 3.13–3.17), and reads none there even where one came (`privateViewOf`, § 3.2).
+- **Why:** the rule's old words, "In stream mode, that view is hidden", read as hiding the streamer's secrets on their own screen too, which contradicts the production client and the stream page as decided: the streamer's game as they see it, with only their secrets covered.
+- **Rejected alternatives:**
+  - **The old words, kept and read as the stream page alone:** a reader of the rule couldn't tell, and a review would flag the streamer's own secrets.
+  - **Hiding a secret on the streamer's own screen too,** as "hold to see": not now. A streamer who captures their whole screen rather than the stream page shows their secrets.
+
 ## 2026-11-10 · How the audience meets the production client
 
 - **Decision:** the room's audience works as the production client's: whoever the room puts in it, or who moves there, watches and votes in every game as one more seat, and scores their own points, with the production client's card, texts, hands, invitations and seats (`architecture.md` § 3.6 and § 3.21). Where it differs, or where the new client had to say how, the founder's calls are marked **[D]**:

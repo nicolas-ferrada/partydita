@@ -1,7 +1,9 @@
 // What Trivia's screen draws, read from the room's snapshot alone: the phase and its public view, the
-// same for everyone, the player's own private view, drawn on their screen alone, and who's who.
+// same for everyone, the player's own private view, drawn on their screen alone and never read on
+// a stream page, and who's who.
 import {
 	orNull,
+	privateViewOf,
 	screenRoomOf,
 	watchingOf,
 	type GameSnapshot,
@@ -36,7 +38,7 @@ export interface Screen extends ScreenRoom {
 
 export function screenOf(snapshot: GameSnapshot): Screen {
 	const game = orNull(() => readQuizGame(snapshot));
-	const own = orNull(() => readQuizPrivate(snapshot.private));
+	const own = orNull(() => readQuizPrivate(privateViewOf(snapshot)));
 	return {
 		...screenRoomOf(snapshot),
 		game,

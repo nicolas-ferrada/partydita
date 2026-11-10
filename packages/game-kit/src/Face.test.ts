@@ -1,12 +1,13 @@
 // A player's face in a game, drawn to HTML: their avatar, faint while away, in the ring of their
 // rank; one who left by their name's initial on their color, faint, as the app draws one with no
-// picture, and never in a ring; and nothing but its room for the audience's seat.
+// picture, and never in a ring; and the audience's seat as a crowd, never in a ring either.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { Avatar, provideLevels } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
 import Face from './Face.svelte';
+import { ICONS } from './icons';
 
 /** `component` drawn to HTML with `props`, without Svelte's markers. */
 function draw(props: Parameters<typeof Face>[1]): string {
@@ -43,13 +44,31 @@ describe('Face', () => {
 		expect(outerHasClass(draw({ seat: { ...ana, away: true } }), 'away')).toBe(true);
 	});
 
-	it('keeps only an avatar’s room for one with no seat and no name, and for the audience’s seat', () => {
-		for (const html of [
-			draw({ seat: undefined }),
-			draw({ seat: undefined, left: { id: AUDIENCE_SEAT, name: AUDIENCE_SEAT } }),
-		]) {
+	it('keeps only an avatar’s room for one with no seat and no name', () => {
+		for (const html of [draw({ seat: undefined }), draw({ seat: undefined, id: 'p-zoe' })]) {
 			expect(html).toMatch(/^<span class="[^"]*" style="width: 30px; height: 30px;"><\/span>$/);
 		}
+	});
+
+	it('draws the audience’s seat as a crowd, the audience’s icon on the palette’s sky, by its id', () => {
+		for (const html of [
+			draw({ seat: undefined, id: AUDIENCE_SEAT, size: 22 }),
+			draw({ seat: undefined, left: { id: AUDIENCE_SEAT, name: 'The audience' }, size: 22 }),
+		]) {
+			expect(html).toMatch(
+				/^<span class="[^"]*" style="width: 22px; height: 22px;"><span class="crowd/,
+			);
+			expect(html).toContain(`<path d="${ICONS.groups.d}"`);
+			expect(html).toMatch(/<svg[^>]*width="13" height="13"/);
+			expect(outerHasClass(html, 'away')).toBe(false);
+			// Never a letter, which a list would read as a name's.
+			expect(html).not.toMatch(/>[A-Z]<\/span>/);
+		}
+	});
+
+	it('draws the crowd only where the seat is the audience’s', () => {
+		expect(draw({ seat: ana, id: 'p-ana' })).toBe(draw({ seat: ana }));
+		expect(draw({ seat: undefined, id: 'p-zoe' })).not.toContain('crowd');
 	});
 
 	describe('with the players’ levels provided', () => {
@@ -77,6 +96,7 @@ describe('Face', () => {
 			expect(
 				draw({ seat: undefined, left: { id: AUDIENCE_SEAT, name: AUDIENCE_SEAT } }),
 			).not.toContain('--ring');
+			expect(draw({ seat: undefined, id: AUDIENCE_SEAT })).not.toContain('--ring');
 		});
 	});
 });

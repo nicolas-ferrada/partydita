@@ -12,12 +12,18 @@
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
 // A question's answer tiles, and its chips: to pick, and a label. And "Hidden on stream", which a
-// game draws on a stream page wherever it would have drawn the player's private view.
+// game draws on a stream page wherever it would have drawn the player's private view. And the
+// room's audience: its vote under a reveal, its top, which the game's end shows, and what someone in
+// it waits for.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
 export { default as AnswerTile } from './AnswerTile.svelte';
+export { default as AudienceLine } from './AudienceLine.svelte';
+export { default as AudienceTop } from './AudienceTop.svelte';
+export { audienceVoteIn, type AudienceShare } from './audienceVote';
+export { default as AudienceWait } from './AudienceWait.svelte';
 export {
 	createAsks,
 	isStale,
@@ -35,6 +41,7 @@ export { default as Confetti } from './Confetti.svelte';
 export type {
 	BackClaim,
 	GameContext,
+	GameCrowd,
 	GameSeat,
 	GameSnapshot,
 	GameStrip,
@@ -116,7 +123,7 @@ export {
 	type PointsView,
 	type Ranking,
 } from './ranking';
-export { orNull, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
+export { orNull, privateViewOf, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
 export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';

@@ -56,6 +56,7 @@ export const es: GameTranslation<typeof en> = {
 	'vote.runoff': 'Desempate entre {names}',
 	'vote.count': '{voted}/{total} votaron',
 	'vote.changeable': 'Puedes cambiar tu voto hasta que termine el tiempo',
+	'vote.voted': 'Votaste',
 	'tip.vote': 'Vota a quien no parezca saber la palabra.',
 
 	'result.accused': '{name} fue el más votado…',
