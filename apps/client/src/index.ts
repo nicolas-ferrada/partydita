@@ -2,10 +2,10 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the games' sounds and their volume, the views, the menus, the maintenance screen's store
-// and the controls that drive them, the characters' portraits every avatar shows and the levels
-// whose ranks they wear, the card after a game, and mounts the first screen. Error reports start
-// before it all.
+// setting, the games' sounds and their volume, the camera's OBS link, the views, the menus, the
+// maintenance screen's store and the controls that drive them, the characters' portraits every
+// avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
+// screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -39,6 +39,7 @@ import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { obsLinker } from './obsLinks';
 import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
@@ -117,6 +118,10 @@ const sound = createPageSound({
 	volume: () => VOLUME_GAINS[volume.current],
 	now: () => performance.now(),
 });
+// The camera's sheet, "Drag to OBS", with the player's OBS link to the stream page, at the site's
+// public origin, which OBS opens outside the app, in the language on screen.
+const obsSheet = createMenu();
+const linkToObs = obsLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
@@ -132,12 +137,14 @@ const members = createMenu();
 const audience = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen or "Your profile", it closes them: the account no longer exists.
+// Forgotten on the account screen, "Your profile" or the camera's sheet, it closes them: the account
+// no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
 	if (state === null) {
 		account.setOpen(false);
 		myProfile.setOpen(false);
+		obsSheet.setOpen(false);
 	}
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
@@ -319,6 +326,7 @@ function plazaCovered(): boolean {
 		maintenance.state.shown ||
 		menu.open ||
 		soundMenu.open ||
+		obsSheet.open ||
 		myProfile.open ||
 		account.open ||
 		leaving.open ||
@@ -333,11 +341,12 @@ function plazaCovered(): boolean {
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the graphics menu, the sound menu, "Your profile", the account
-// screen, the dialog that asks to confirm leaving the room, a member's menu or the host's audience
-// list open, B and Escape close it, the account screen first where it's open over the profile, or
-// cancel the confirmation the account screen or the audience's list shows, and A and Enter only
-// press what has the focus. At a game's
+// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
+// profile", the account screen, the dialog that asks to confirm leaving the room, a member's menu
+// or the host's audience list open, B and Escape close it, the account screen first where it's open
+// over the profile, or cancel the confirmation the account screen or the audience's list shows, or
+// close the link to copy by hand the camera's sheet shows, and A and Enter only press what has the
+// focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
@@ -347,6 +356,7 @@ const back = (): void => {
 	if (
 		menu.back() ||
 		soundMenu.back() ||
+		obsSheet.back() ||
 		account.back() ||
 		myProfile.back() ||
 		leaving.back() ||
@@ -406,6 +416,8 @@ mount(App, {
 		menu,
 		volume,
 		soundMenu,
+		obsSheet,
+		linkToObs,
 		myProfile,
 		account,
 		maintenance,
