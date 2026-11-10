@@ -1,6 +1,7 @@
 // What every game's screen reads from the room's snapshot besides its own views: a view read with
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
-// they host, play or watch, whether the room is live, its step, the phase's deadline, and who's who.
+// they host, play or watch, whether the room is live, its step, the phase's deadline, who's who, and
+// whether the screen is a stream page, where the player never hosts.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameSeat, GameSnapshot } from './context';
 
@@ -18,8 +19,16 @@ export function orNull<T>(read: () => T): T | null {
 export interface ScreenRoom {
 	/** The player's own id. */
 	readonly you: string;
-	/** The player hosts the room, so the host's controls are theirs. */
+	/**
+	 * The player hosts the room, so the host's controls are theirs: never on a stream page, where
+	 * nobody presses them and the server would take none of their actions.
+	 */
 	readonly hosting: boolean;
+	/**
+	 * The screen is a stream page: the game draws "Hidden on stream" wherever it would have drawn the
+	 * player's private view, and tells its frame, which leaves out what a stream has no use for.
+	 */
+	readonly onStream: boolean;
 	/** The room is live. While it opens again, nothing goes out. */
 	readonly live: boolean;
 	/** The room's step, which every action on this phase carries. */
@@ -31,9 +40,11 @@ export interface ScreenRoom {
 }
 
 export function screenRoomOf(snapshot: GameSnapshot): ScreenRoom {
+	const onStream = snapshot.onStream === true;
 	return {
 		you: snapshot.you,
-		hosting: snapshot.host === snapshot.you,
+		hosting: !onStream && snapshot.host === snapshot.you,
+		onStream,
 		live: snapshot.live,
 		step: snapshot.step,
 		deadline: snapshot.deadline,

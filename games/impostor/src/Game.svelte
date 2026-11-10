@@ -192,6 +192,7 @@
 	<Frame
 		{kit}
 		live={screen.live}
+		onStream={screen.onStream}
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
