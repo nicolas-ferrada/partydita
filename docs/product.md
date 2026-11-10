@@ -24,8 +24,11 @@ When something flashy clashes with running on more devices, running wins. The fl
 
 - **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
 - **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
-- **Later:**
-  - the players' houses, which others can visit;
+- **Later,** after Threshold 10 (`decisions.md`, 2026-11-10):
+  - the table dresses for the game it plays, and nobody moves to change games;
+  - things of its own to do: toys with no rules, and fair stalls with short games;
+  - the night's awards on the stage;
+  - the players' houses, which they decorate and others can visit;
   - public plazas to meet more people (a separate decision).
 - **Style: cozy.**
   - Round, pastel characters with an ink outline and one accessory each.
