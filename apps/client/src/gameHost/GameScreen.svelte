@@ -6,8 +6,10 @@
 	// the strip is a slim band, its buttons go round, at its sides, the way back on one and the other
 	// two stacked on the other, and the game's place moves up with the strip, never jumping as they
 	// change. While anyone in the room streams, the room's mark says it's live beside the way back, and
-	// under it in the band. While the game's module loads, it says so, and one that failed to load
-	// says why, with "Try again". It stays on the page, hidden while the game isn't what the player looks at, so that
+	// under it in the band. While anyone is in the room's audience, the audience's icon and how many
+	// are in it go before the sound's button, and in the band, over the way back. While the game's
+	// module loads, it says so, and one that failed to load says why, with "Try again". It stays on
+	// the page, hidden while the game isn't what the player looks at, so that
 	// the game stays mounted while they're elsewhere. While the player types in the game where the
 	// visible part of the page is too short for it all, as on a phone turned sideways with its keyboard
 	// open, its buttons step aside, and it says how far down the page that part starts, for the page to
@@ -15,6 +17,7 @@
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, LiveChip, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
+	import AudienceIcon from '../AudienceIcon.svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
 
@@ -28,6 +31,7 @@
 		plazaHidden,
 		tooSlow = false,
 		live = false,
+		audience = 0,
 		muted,
 		soundOpen,
 		typing = $bindable(null),
@@ -51,6 +55,8 @@
 		tooSlow?: boolean;
 		/** Whether anyone in the room streams, which makes it live. */
 		live?: boolean;
+		/** How many are in the room's audience now. */
+		audience?: number;
 		/** Whether the player turned the sound off, which the button shows. */
 		muted: boolean;
 		/** Whether the sound menu is open. */
@@ -135,6 +141,13 @@
 			{/if}
 		</div>
 		<div class="end">
+			{#if audience > 0}
+				<span class="crowd">
+					<AudienceIcon size={20} />
+					<span aria-hidden="true">{audience}</span>
+					<span class="hidden">{i18n.t('roomAudience.count', { count: audience })}</span>
+				</span>
+			{/if}
 			<button
 				type="button"
 				class="sound"
@@ -269,6 +282,36 @@
 		padding: 0;
 	}
 
+	/* How many are in the room's audience: its icon and the number, muted, as the production client's
+	   game bar shows them. In the band, the sound's side has no room left, so it goes over the way
+	   back, on the other side, as narrow as that side. */
+	.crowd {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 4px;
+		font-weight: 700;
+		opacity: 0.75;
+	}
+
+	.band .actions {
+		position: relative;
+	}
+
+	.band .crowd {
+		position: absolute;
+		top: 4px;
+		left: 8px;
+		max-width: calc(var(--band-side) - 12px);
+		font-size: 0.875rem;
+	}
+
+	.band .crowd :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.hidden,
 	.band .label {
 		position: absolute;
 		width: 1px;

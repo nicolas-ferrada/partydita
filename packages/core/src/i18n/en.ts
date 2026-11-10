@@ -387,6 +387,23 @@ export const en = {
 	'member.level': 'Lv {level}',
 	'member.levelLabel': 'Level {level}',
 
+	// The room's audience in its panel and at a table: how many are in it; and the host's list,
+	// opened from the panel's count, while its code comes: the door option and what it means, who
+	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
+	// made, and why the room refused.
+	'roomAudience.count': 'Audience ({count})',
+	'roomAudience.loading': 'Loading the audience…',
+	'roomAudience.first': 'Newcomers join the audience',
+	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',
+	'roomAudience.hands': 'Asked to play',
+	'roomAudience.noHands': 'Nobody asked to play yet.',
+	'roomAudience.top': 'Audience top',
+	'roomAudience.invite': 'Invite',
+	'roomAudience.invited': 'You invited {name}.',
+	'roomAudience.noSeat': 'When a seat frees up, you can invite someone.',
+	'roomAudience.afterGame': 'You can invite someone when this game ends.',
+	'roomAudience.gone': 'They’re no longer in the audience.',
+
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
