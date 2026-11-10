@@ -19,9 +19,11 @@ export const es: GameTranslation<typeof en> = {
 	'question.double': '¡Vale doble!',
 	'question.sent': 'Respuesta enviada',
 	'question.answered': 'Respondieron {ready}/{total}',
+	'question.change': 'Puedes cambiar hasta que se acabe el tiempo',
 	watching: 'Miras esta pregunta: juegas desde la próxima',
 
 	'reveal.right': '¡Correcto! +{points}',
+	'reveal.rightVote': '¡Correcto!',
 	'reveal.wrong': 'Incorrecto',
 	'reveal.none': 'Sin respuesta',
 	'reveal.next': 'Siguiente pregunta',

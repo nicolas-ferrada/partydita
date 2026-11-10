@@ -8,8 +8,10 @@
 	// deadline. The host ends the game from the header, asked first. While the room opens again, a
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
-	// is thanked once the room takes it, and its reasons close as the next question comes. The game
-	// asks for the screen's height from the first question to the podium. The strip over it is glad
+	// is thanked once the room takes it, and its reasons close as the next question comes. Someone in
+	// the audience answers as the audience's seat, each answer a vote they may change, which the
+	// screen keeps as theirs, since no view says it. The game asks for the screen's height from the
+	// first question to the podium. The strip over it is glad
 	// for those who got a question right as it's revealed, and for the game's winners, and its sounds
 	// play as the room's news comes.
 	import {
@@ -51,6 +53,7 @@
 	import { screenOf } from './screen';
 	import { quizSounds } from './sounds';
 	import type { en } from './texts/en';
+	import { voteAnswered, votedOn, type Vote } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -67,6 +70,10 @@
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
 
+	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
+	// no view of it, so the question shows it and the reveal marks it, never the seat's.
+	let vote = $state.raw<Vote | null>(null);
+
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
 
@@ -74,7 +81,7 @@
 	// still waits on the player's pick, as the question tells.
 	const sounds = quizSounds(given.sound, given.clock);
 	let answering = false;
-	$effect(() => sounds.hear(screen));
+	$effect(() => sounds.hear(screen, vote));
 	$effect(() => {
 		const timer = window.setInterval(() => sounds.tick(screen, answering), 250);
 		return () => window.clearInterval(timer);
@@ -100,6 +107,16 @@
 			sounds.asked(kind);
 			void asks.send(kind, action, screen.step, askOptionsOf(kind));
 		},
+		vote(sent, action) {
+			if (!screen.live) return;
+			sounds.asked('answer');
+			const before = vote;
+			vote = sent;
+			void asks.send('answer', action, screen.step, askOptionsOf('answer')).then((outcome) => {
+				vote = voteAnswered(vote, sent, before, !outcome.ok && outcome.why === 'refused');
+			});
+		},
+		votedOn: (index) => votedOn(vote, index),
 		claimBack: (onBack) => given.claimBack(onBack),
 	};
 

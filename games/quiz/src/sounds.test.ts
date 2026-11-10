@@ -2,6 +2,7 @@ import { SOUND_FILES, type GameSound, type SoundEffect } from '@partydita/game-k
 import { describe, expect, it } from 'vitest';
 import {
 	ANA,
+	audienceSnapshotOf,
 	BETO,
 	CARO,
 	CLOSES_AT,
@@ -232,5 +233,26 @@ describe('quizSounds', () => {
 		sounds.asked('end');
 		sounds.asked('finish');
 		expect(names()).toEqual(['tap']);
+	});
+});
+
+describe('in the audience', () => {
+	const member = (phase: Phase): Screen => screenOf(audienceSnapshotOf(phase));
+
+	it('plays right or wrong at the reveal as the member voted, never as the seat answered', () => {
+		const at = (choice: number | null) =>
+			soundsBetween(
+				member('question'),
+				member('reveal'),
+				choice === null ? null : { index: 3, choice },
+			);
+		// The seat answered Canberra, the right one.
+		expect(at(1)).toEqual(['correct']);
+		expect(at(0)).toEqual(['wrong']);
+		expect(at(null)).toEqual(['reveal']);
+		// A vote kept on another question is none on this one.
+		expect(soundsBetween(member('question'), member('reveal'), { index: 2, choice: 1 })).toEqual([
+			'reveal',
+		]);
 	});
 });
