@@ -3,8 +3,8 @@
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
 // setting, the games' sounds and their volume, the views, the menus, the maintenance screen's store
-// and the controls that drive them, the characters' portraits every avatar shows, and mounts the
-// first screen. Error reports start before it all.
+// and the controls that drive them, the characters' portraits every avatar shows and the levels
+// whose ranks they wear, and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -13,6 +13,7 @@ import {
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
+	provideLevels,
 	providePortraits,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
@@ -33,6 +34,7 @@ import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { keepLastRoom } from './lastRoom';
+import { followLevels } from './levels';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { afterPaintIdle } from './paint';
@@ -344,6 +346,9 @@ const portraits = createPortraits({
 	idle: afterPaintIdle,
 });
 providePortraits(portraits);
+// Every avatar of a player wears their rank's ring, a game's too: by their level in the room, and
+// the player's own by their session where the room doesn't say it.
+provideLevels(followLevels({ session, rooms }));
 
 // The strip is capped lower on a phone, and the plaza's quality starts on the device's first tier.
 // The platform says which this is when it knows, and otherwise a finger as the main pointer says
