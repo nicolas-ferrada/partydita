@@ -1,12 +1,12 @@
 // A stream screen's stay: it asks where its owner plays, watches that room as a member's stay keeps
 // it, and tells the room whether OBS is on air, until its link stops working.
+import type { ServerMessage } from '@partydita/protocol';
 import {
 	getObsTicket,
 	OBS_ASK_SHOWING_MS,
 	OBS_ASK_WAITING_MS,
 	type ObsTicket,
-	type ServerMessage,
-} from '@partydita/protocol';
+} from '@partydita/protocol/obsTicket';
 import type { ApiClient } from '../api/client';
 import { ApiError } from '../api/errors';
 import type { Timers } from '../timers';

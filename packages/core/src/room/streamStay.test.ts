@@ -2,8 +2,6 @@ import {
 	CLOSE_CODES,
 	HEARTBEAT_ANSWER_MS,
 	HEARTBEAT_INTERVAL_MS,
-	OBS_ASK_SHOWING_MS,
-	OBS_ASK_WAITING_MS,
 	obsSocketPath,
 	OPENING_STEP_MS,
 	OVERDUE_NUDGE,
@@ -12,6 +10,7 @@ import {
 	type ServerMessage,
 	type Welcome,
 } from '@partydita/protocol';
+import { OBS_ASK_SHOWING_MS, OBS_ASK_WAITING_MS } from '@partydita/protocol/obsTicket';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createApiClient, type ApiClient, type Fetch, type HttpRequest } from '../api/client';
 import type { Timers } from '../timers';
