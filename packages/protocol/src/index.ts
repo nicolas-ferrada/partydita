@@ -593,6 +593,7 @@ export {
 	parseAuthResult,
 	REFRESH_ERROR_CODES,
 	refreshSession,
+	SESSION_RENEWABLE_DAYS,
 	TICKET_RENEWAL_MARGIN_MS,
 	type AuthResult,
 	type RefreshErrorCode,
