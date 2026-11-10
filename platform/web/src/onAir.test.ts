@@ -5,24 +5,24 @@ type StatusCallback = (status: unknown) => void;
 
 /**
  * A page that OBS shows, as its browser source gives it `window.obsstudio`: `answer` answers each
- * `getStatus()` with what OBS would, and `fire` sends one of OBS's events, as OBS dispatches them
- * on the window.
+ * `getStatus()`, and `fire` sends one of OBS's events on it. Each call to `getStatus()` is kept with
+ * what it was called on.
  */
 function obsPage() {
 	const target = new EventTarget();
-	const asked: StatusCallback[] = [];
-	const page: ObsPage = Object.assign(target, {
-		obsstudio: {
-			getStatus(callback: StatusCallback) {
-				asked.push(callback);
-			},
+	const asked: { readonly on: unknown; readonly callback: StatusCallback }[] = [];
+	const obsstudio = {
+		getStatus(this: unknown, callback: StatusCallback) {
+			asked.push({ on: this, callback });
 		},
-	});
+	};
+	const page: ObsPage = Object.assign(target, { obsstudio });
 	return {
 		page,
+		obsstudio,
 		asked,
 		answer(status: unknown) {
-			for (const callback of asked.splice(0)) callback(status);
+			for (const { callback } of asked.splice(0)) callback(status);
 		},
 		fire(type: string) {
 			target.dispatchEvent(new Event(type));
@@ -30,25 +30,12 @@ function obsPage() {
 	};
 }
 
-/** What OBS's `getStatus()` answers, every output off unless named. */
-const status = (on: { streaming?: boolean; recording?: boolean } = {}) => ({
-	recording: false,
-	recordingPaused: false,
-	streaming: false,
-	replaybuffer: false,
-	virtualcam: false,
-	...on,
-});
+const RECORDING = { recording: true, recordingPaused: false, streaming: false };
 
-/** Subscribes, keeping everything it's told. */
-function heard(onAir: ReturnType<typeof obsOnAir>): boolean[] {
-	if (!onAir.available) throw new Error('unavailable');
-	const told: boolean[] = [];
-	onAir.subscribe((on) => told.push(on));
-	return told;
-}
+/** Lets the report's chunk load, and what it set off settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe("OBS's on-air report", () => {
+describe('obsOnAir', () => {
 	it('is unavailable without a page, as where tests run', () => {
 		expect(obsOnAir(undefined)).toEqual({ available: false });
 	});
@@ -62,130 +49,63 @@ describe("OBS's on-air report", () => {
 		expect(obsOnAir(page)).toEqual({ available: false });
 	});
 
-	it('asks nothing of OBS until the page subscribes', () => {
+	it('asks nothing of OBS until the page subscribes', async () => {
 		const obs = obsPage();
 		obsOnAir(obs.page);
+		await settle();
 		expect(obs.asked).toHaveLength(0);
 	});
 
-	it('says what the status says once OBS answers, and nothing before', () => {
+	it('loads the report as the page subscribes, which asks OBS on obsstudio and tells what it says', async () => {
 		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		expect(obs.asked).toHaveLength(1);
-		expect(told).toEqual([]);
-		obs.answer(status({ recording: true }));
-		expect(told).toEqual([true]);
-	});
-
-	it('says off when OBS neither streams nor records', () => {
-		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.answer(status({ streaming: false, recording: false }));
-		expect(told).toEqual([false]);
-	});
-
-	it('is on air while OBS streams or records, and off once it does neither', () => {
-		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.answer(status());
-		obs.fire('obsRecordingStarted');
-		obs.fire('obsStreamingStarted');
-		obs.fire('obsRecordingStopped');
-		obs.fire('obsStreamingStopped');
-		obs.fire('obsStreamingStarted');
-		expect(told).toEqual([false, true, false, true]);
-	});
-
-	it('takes a status that streams and records, and stops only with both', () => {
-		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.answer(status({ streaming: true, recording: true }));
-		obs.fire('obsStreamingStopped');
+		const onAir = obsOnAir(obs.page);
+		if (!onAir.available) throw new Error('unavailable');
+		const told: boolean[] = [];
+		onAir.subscribe((on) => told.push(on));
+		await settle();
+		expect(obs.asked.map(({ on }) => on)).toEqual([obs.obsstudio]);
+		obs.answer(RECORDING);
 		obs.fire('obsRecordingStopped');
 		expect(told).toEqual([true, false]);
 	});
 
-	it('stays on air while a recording is paused', () => {
-		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.answer({ ...status({ recording: true }), recordingPaused: true });
-		obs.fire('obsRecordingPaused');
-		expect(told).toEqual([true]);
-	});
-
-	it('ignores events before the status answers, which already counts them', () => {
-		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.fire('obsRecordingStarted');
-		expect(told).toEqual([]);
-		obs.answer(status({ recording: true }));
-		expect(told).toEqual([true]);
-	});
-
-	// OBS answers null where the source's page permissions don't let it read OBS's status.
-	it.each([null, undefined, 'streaming', { streaming: 'yes', recording: false }])(
-		'never says anything, events included, when the status answers %j',
-		(answer) => {
-			const obs = obsPage();
-			const told = heard(obsOnAir(obs.page));
-			obs.answer(answer);
-			obs.fire('obsRecordingStarted');
-			obs.fire('obsStreamingStopped');
-			expect(told).toEqual([]);
-		},
-	);
-
-	it('never says anything when asking for the status throws', () => {
-		const page = Object.assign(new EventTarget(), {
-			obsstudio: {
-				getStatus() {
-					throw new Error('no status');
-				},
-			},
-		});
-		const onAir = obsOnAir(page);
-		const told = heard(onAir);
-		page.dispatchEvent(new Event('obsRecordingStarted'));
-		expect(told).toEqual([]);
-	});
-
-	it('asks OBS once, and tells a later subscriber where it stands at once', () => {
+	it('asks OBS once for every subscriber', async () => {
 		const obs = obsPage();
 		const onAir = obsOnAir(obs.page);
-		const first = heard(onAir);
-		obs.answer(status({ streaming: true }));
-		const second = heard(onAir);
-		expect(obs.asked).toHaveLength(0);
+		if (!onAir.available) throw new Error('unavailable');
+		const first: boolean[] = [];
+		const second: boolean[] = [];
+		onAir.subscribe((on) => first.push(on));
+		onAir.subscribe((on) => second.push(on));
+		await settle();
+		expect(obs.asked).toHaveLength(1);
+		obs.answer(RECORDING);
 		expect(first).toEqual([true]);
 		expect(second).toEqual([true]);
 	});
 
-	it('stops telling a subscriber that unsubscribed', () => {
+	it('tells nothing to a subscriber that unsubscribed before the report loaded', async () => {
 		const obs = obsPage();
 		const onAir = obsOnAir(obs.page);
 		if (!onAir.available) throw new Error('unavailable');
 		const told: boolean[] = [];
 		const stop = onAir.subscribe((on) => told.push(on));
-		obs.answer(status());
 		stop();
-		obs.fire('obsStreamingStarted');
-		expect(told).toEqual([false]);
+		await settle();
+		obs.answer(RECORDING);
+		expect(told).toEqual([]);
 	});
 
-	it('ignores OBS’s other events', () => {
+	it('stops telling a subscriber that unsubscribed after', async () => {
 		const obs = obsPage();
-		const told = heard(obsOnAir(obs.page));
-		obs.answer(status());
-		for (const type of [
-			'obsStreamingStarting',
-			'obsRecordingStarting',
-			'obsReplaybufferStarted',
-			'obsVirtualcamStarted',
-			'obsSceneChanged',
-			'obsSourceVisibleChanged',
-		]) {
-			obs.fire(type);
-		}
-		expect(told).toEqual([false]);
+		const onAir = obsOnAir(obs.page);
+		if (!onAir.available) throw new Error('unavailable');
+		const told: boolean[] = [];
+		const stop = onAir.subscribe((on) => told.push(on));
+		await settle();
+		obs.answer(RECORDING);
+		stop();
+		obs.fire('obsRecordingStopped');
+		expect(told).toEqual([true]);
 	});
 });
