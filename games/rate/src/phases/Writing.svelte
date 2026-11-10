@@ -12,15 +12,14 @@
 	// holds goes as `but.ts` says. A refused but gives the field the focus back, its words selected
 	// where they're still the ones sent, but not the one that went by itself as the time ran out. B or
 	// Escape first leaves the field. Send taps as it's pressed. One who watches, or has no number this
-	// round, is told they play from the next round. On a stream page, "Hidden on stream" takes the
-	// place of the number, the field, the but and its ideas, over how many have written, as the
-	// production client covers them. Someone in the audience, whose seat has no number and writes no
-	// but, reads under the card that it only votes.
+	// round, is told they play from the next round. In streamer mode, the number shows only in the
+	// secret card: a line in its box's place says so, the tip asks for a but for "your number", and
+	// the line over the keyboard has none. Someone in the audience, whose seat has no number and
+	// writes no but, reads under the card that it only votes.
 	import {
 		AudienceWait,
 		followKeyboard,
 		GameButton,
-		HiddenOnStream,
 		Icon,
 		ICONS,
 		leaveOnBack,
@@ -151,24 +150,28 @@
 			<Panel><p>{play.t('watching')}</p></Panel>
 		</div>
 		{@render note()}
-	{:else if screen.onStream}
-		<div class="covered">
-			<HiddenOnStream kit={play.kit} />
-		</div>
-		<p class="progress">{play.t('writing.progress', progress)}</p>
 	{:else if screen.inAudience}
 		<div class="waiting">
 			<AudienceWait text={play.t('audience.writing')} />
 		</div>
 		{@render note()}
 	{:else if writes === true && screen.number !== null}
-		<div class="number">
-			<span>{play.t('writing.number')}</span>
-			<strong>{screen.number}</strong>
-		</div>
+		{#if screen.streamerMode}
+			<p class="elsewhere">
+				<Icon icon={ICONS.visibilityOff} size={18} />
+				<span>{play.t('writing.inCard')}</span>
+			</p>
+		{:else}
+			<div class="number">
+				<span>{play.t('writing.number')}</span>
+				<strong>{screen.number}</strong>
+			</div>
+		{/if}
 		<label class="help" for="{id}-but">{play.t('writing.help')}</label>
 		<Tip
-			text={play.t('tip.write', { number: screen.number })}
+			text={screen.streamerMode
+				? play.t('tip.writeInCard')
+				: play.t('tip.write', { number: screen.number })}
 			when
 			{done}
 			take={() => takeTip(play.memory, 'write')}
@@ -183,10 +186,12 @@
 			<div class="row">
 				<!-- The number again, for over the keyboard, where the box above is out of sight; the
 				     box reads it to a screen reader. -->
-				<span class="mine" aria-hidden="true">
-					<span>{play.t('writing.number')}</span>
-					<strong>{screen.number}</strong>
-				</span>
+				{#if !screen.streamerMode}
+					<span class="mine" aria-hidden="true">
+						<span>{play.t('writing.number')}</span>
+						<strong>{screen.number}</strong>
+					</span>
+				{/if}
 				<div class="field" {@attach leaveOnBack(play.claimBack)}>
 					<TextField
 						id="{id}-but"
@@ -262,9 +267,24 @@
 		text-align: center;
 	}
 
-	.covered,
 	.waiting {
 		margin-top: 14px;
+	}
+
+	/* In streamer mode, where the number's box would be: that it's in the secret card. */
+	.elsewhere {
+		display: flex;
+		align-items: center;
+		align-self: center;
+		gap: 6px;
+		margin-top: 14px;
+		padding: 8px 16px;
+		border: 1px solid rgb(255 255 255 / 18%);
+		border-radius: 16px;
+		background: rgb(255 255 255 / 8%);
+		color: rgb(255 255 255 / 85%);
+		font-weight: 700;
+		text-align: center;
 	}
 
 	/* The player's secret number, big, in yellow: the but has to bring the 10 down to it. */

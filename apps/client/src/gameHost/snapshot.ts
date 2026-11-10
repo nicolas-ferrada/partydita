@@ -1,8 +1,9 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
 // on its phase carries, who plays it, who the player is and who hosts, and the room's audience as
 // everyone sees it, from the room's snapshot, whether the game started while the player was in the
-// room, which the host heard, and that it plays on its own: the room's game is never a round of
-// another's match. Someone in the room's audience plays as its seat.
+// room, which the host heard, whether the player's streamer mode is on, as the device has it, and
+// that it plays on its own: the room's game is never a round of another's match. Someone in the
+// room's audience plays as its seat.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
@@ -10,13 +11,15 @@ import { membersOf } from '../roomMembers';
 
 /**
  * The game running in `room`, as the game draws it, or none in the lobby. `live` says whether the
- * room is live, rather than as it last was while it opens again, and `started` whether the room said
- * the game started while the player was in it.
+ * room is live, rather than as it last was while it opens again, `started` whether the room said
+ * the game started while the player was in it, and `streamerMode` whether the player's streamer
+ * mode is on.
  */
 export function gameSnapshot(
 	room: RoomSnapshot,
 	live: boolean,
 	started = false,
+	streamerMode = false,
 ): GameSnapshot | undefined {
 	const { game } = room.view;
 	if (!game) return undefined;
@@ -41,6 +44,8 @@ export function gameSnapshot(
 		started,
 		asRound: false,
 		...(inAudience ? { inAudience } : {}),
+		// In the audience too, whose seat's private view is as secret to the room's members.
+		...(streamerMode ? { streamerMode } : {}),
 		// Only what a game shows of it: never who's in it, who asked to play or who's invited.
 		crowd: { count, top, last },
 	};

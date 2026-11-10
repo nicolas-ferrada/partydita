@@ -2,8 +2,8 @@
 // the player's private view holds for the round on screen, and who's who. The private view comes
 // right after the public one that changed it, so for a moment it may still be the last round's, the
 // last phase's or the last but's: it's read only for the round the public view is in, its writing
-// only in the writing, and its guess only for the but on screen. A stream page reads none, and
-// neither does someone in the audience, whose seat guesses with no number and no private view.
+// only in the writing, and its guess only for the but on screen. Someone in the audience reads none:
+// their seat guesses with no number and no private view.
 import {
 	orNull,
 	privateViewOf,

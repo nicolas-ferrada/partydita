@@ -22,10 +22,7 @@ export interface Member {
 	readonly bot: boolean;
 	/** Their profile level, or null for a bot and for one whose level the room doesn't know. */
 	readonly level: number | null;
-	/**
-	 * They stream, as the room's view says: their streamer mode is on, or their OBS is on air. It
-	 * makes the room live.
-	 */
+	/** They stream, as the room's view says: their streamer mode is on. It makes the room live. */
 	readonly live: boolean;
 }
 

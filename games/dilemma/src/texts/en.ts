@@ -24,13 +24,11 @@ export const en = {
 	question: 'Which one?',
 	or: 'or',
 
-	// The pick: how a match scores, that the pick can change, who picked, the player's own, and on a
-	// stream page, that the player picked.
+	// The pick: how a match scores, that the pick can change, who picked, and the player's own.
 	'choose.score': 'Score {points} for everyone who picks the same as you',
 	'choose.change': 'You can change until the time runs out',
 	'choose.picked': 'Picked {ready}/{total}',
 	'choose.yourPick': 'Your pick',
-	'choose.done': 'Picked',
 
 	// The reveal: each option's share and how many picked it, the player's own line, and what's next.
 	'reveal.share': '{share}%',

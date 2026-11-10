@@ -64,10 +64,10 @@ describe('the round’s room', () => {
 		});
 	});
 
-	it('is on a stream page where the match is, so that the round’s game covers what it must there', () => {
-		const streamed = inRound('impostor', 'clues', { change: { onStream: true } });
-		expect(roundIn(streamed)?.room.onStream).toBe(true);
-		expect(roundIn(inRound('impostor', 'clues'))?.room.onStream).toBeUndefined();
+	it('is in streamer mode where the match is, so that the round’s game keeps its secrets in its card', () => {
+		const streamed = inRound('impostor', 'clues', { change: { streamerMode: true } });
+		expect(roundIn(streamed)?.room.streamerMode).toBe(true);
+		expect(roundIn(inRound('impostor', 'clues'))?.room.streamerMode).toBeUndefined();
 	});
 
 	it('is the audience’s where the match is: the seat as the player, its private view and the room’s audience', () => {

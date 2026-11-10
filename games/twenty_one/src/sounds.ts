@@ -7,7 +7,8 @@
 // winners and the reveal for everyone else. Only what changed since the screen before plays: a
 // screen that comes in mid-hand or after the turn plays nothing, nor does the same screen coming
 // back as the room opens again. Each of the hand's last seconds ticks while it waits on the player,
-// and a press plays nothing: the card it brings does.
+// and a press plays nothing: the card it brings does. In streamer mode, where the screen cheers
+// nothing, neither 21 sounds before the turn, and the ticks go on as the table sees the hand.
 import {
 	secondsLeft,
 	soundsOf,
@@ -22,7 +23,7 @@ import { heldOf, type Cheer, type Held } from './cheer';
 import { countdownOf } from './header';
 import { mineOf, openOf } from './mine';
 import { dealtBetween, endedBetween, turnedBetween, type Shown } from './news';
-import { seatResultOf } from './result';
+import { seatResultOf, streamedHandOf } from './result';
 import type { Screen } from './screen';
 
 /** Every effect 21 plays, fetched as it mounts. */
@@ -102,10 +103,12 @@ export function soundsBetween(before: Heard | null, now: Heard): SoundEffect[] {
 
 /**
  * Whether the hand on screen still waits on the player: it's played, they play it rather than
- * watch it, and they haven't stood, made 21 or gone over.
+ * watch it, and they haven't stood, made 21 or gone over. In streamer mode, as the table sees it,
+ * until they stood: their screen shows neither a 21 nor a bust then, nor do its ticks stop for one.
  */
-export function waitsOnYou({ game, own, you, watching }: Screen): boolean {
-	return game?.phase === 'play' && !watching && openOf(game, mineOf(game, own, you));
+export function waitsOnYou({ game, own, you, watching, streamerMode }: Screen): boolean {
+	if (game?.phase !== 'play' || watching) return false;
+	return openOf(game, streamerMode ? streamedHandOf(game.view, you) : mineOf(game, own, you));
 }
 
 export interface TwentyOneSounds extends Sounds {

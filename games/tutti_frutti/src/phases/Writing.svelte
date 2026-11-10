@@ -10,10 +10,7 @@
 	// field and STOP!'s bar stay in what it leaves, as the game's root follows it. Enter goes to the
 	// next empty field, Ctrl or Cmd with Enter calls STOP!, and Tab reaches it after the fields. With
 	// a field focused, Back (Escape, a controller's B) leaves the field first. One who watches is told
-	// they'll play from the next round. On a stream page, which never has the player's answers nor
-	// sends any, each field is covered (`CoveredAnswer.svelte`), as the production client covers it:
-	// no STOP! bar, whose count is of their answers, and no line of how their last save went; the
-	// sheet locks as the room closes the writing or its time runs out on the server's clock.
+	// they'll play from the next round.
 	//
 	// Someone in the audience writes its seat's sheet, each save of theirs their vote, in a round the
 	// seat plays, as a player writes theirs, with what plays of it at the foot in place of STOP!,
@@ -33,7 +30,6 @@
 	import AudienceHelp from '../parts/AudienceHelp.svelte';
 	import BastaBar from '../parts/BastaBar.svelte';
 	import Closing from '../parts/Closing.svelte';
-	import CoveredAnswer from '../parts/CoveredAnswer.svelte';
 	import LetterIntro from '../parts/LetterIntro.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
@@ -81,10 +77,7 @@
 
 	const ids = $derived(view.categories.map(({ id }) => id));
 
-	// The sheet only ever follows the player's own: a stream page's would send the streamer's answers
-	// with none in it.
-	const writes = $derived(!screen.watching && !screen.onStream);
-	const covered = $derived(!screen.watching && screen.onStream);
+	const writes = $derived(!screen.watching);
 
 	// In the audience, what the device kept of the round's sheet, which no private view says.
 	const keptNow = $derived(writes && screen.inAudience ? kept.of(view) : null);
@@ -112,9 +105,9 @@
 		if (writes && screen.inAudience && mine !== null) kept.keep(view, mine.texts);
 	});
 
+	const locked = $derived(closing || mine?.locked === true);
+
 	const now = serverNow({ now: () => play.clock.now() });
-	const timeUp = $derived(now.now !== null && now.now >= view.writeEndsAt);
-	const locked = $derived(closing || (covered ? timeUp : mine?.locked === true));
 	const intro = $derived(!locked && now.now !== null && now.now < view.inputOpensAt);
 
 	const filled = $derived(
@@ -208,7 +201,7 @@
 			<Closing
 				round={view.round}
 				by={view.bastaBy === null ? null : play.nameOf(view.bastaBy)}
-				delivery={covered ? null : (mine?.delivery ?? 'sending')}
+				delivery={mine?.delivery ?? 'sending'}
 				{play}
 				onretry={() => sheet.retry()}
 			/>
@@ -222,22 +215,18 @@
 	>
 		{#each view.categories as category, at (category.id)}
 			<li>
-				{#if covered}
-					<CoveredAnswer {category} {play} />
-				{:else}
-					<Answer
-						{category}
-						text={texts[category.id] ?? ''}
-						letter={view.letter}
-						articles={view.articles}
-						{locked}
-						last={at === view.categories.length - 1}
-						{play}
-						oninput={(text) => sheet.type(category.id, text)}
-						onenter={(event) => onenter(category.id, event)}
-						bind:input={inputs[category.id]}
-					/>
-				{/if}
+				<Answer
+					{category}
+					text={texts[category.id] ?? ''}
+					letter={view.letter}
+					articles={view.articles}
+					{locked}
+					last={at === view.categories.length - 1}
+					{play}
+					oninput={(text) => sheet.type(category.id, text)}
+					onenter={(event) => onenter(category.id, event)}
+					bind:input={inputs[category.id]}
+				/>
 			</li>
 		{/each}
 	</ol>

@@ -18,9 +18,8 @@
 	// never comes in again with it, so that the focus stays on it as the phase changes.
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
 	// scroll where the player left it.
-	// On a stream page, the game's line as it starts never shows, and the frame tells game-kit's
-	// pieces under it, so that no first-time tip shows either. It tells them the room's audience too,
-	// which they show, as its top on the game's end.
+	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
+	// the game's end.
 	// In streamer mode, the game's secret card shows over the screen in its corner, and where it sits
 	// in the game's place rather than over the margin beside it, the frame makes room for it along the
 	// place's side, or its top or foot, so that it never covers a control.
@@ -37,14 +36,12 @@
 	import type { CardRoom } from './secretCorners';
 	import { tellSecretPlace } from './secretPlace';
 	import StartLine from './StartLine.svelte';
-	import { tellOnStream } from './streamPage';
 	import type { KitTranslate } from './texts';
 	import Theme from './Theme.svelte';
 
 	let {
 		kit,
 		live,
-		onStream,
 		crowd,
 		enter,
 		startLine = null,
@@ -63,11 +60,6 @@
 		kit: KitTranslate;
 		/** The room is live: while it opens again, the banner shows. */
 		live: boolean;
-		/**
-		 * The screen is a stream page, as the game reads it of the room (`screenRoomOf`): its line as it
-		 * starts never shows, nor does a first-time tip under it.
-		 */
-		onStream: boolean;
 		/**
 		 * The room's audience as everyone sees it, as the game reads it of the room (`screenRoomOf`),
 		 * or null: game-kit's pieces under the frame show it, as its top on the game's end.
@@ -115,7 +107,6 @@
 	} = $props();
 
 	returnFocus(() => covered);
-	tellOnStream(() => onStream);
 	tellCrowd(() => crowd);
 
 	// The secret card's place, and the room it takes there.
@@ -204,7 +195,7 @@
 					</div>
 				{/if}
 			</div>
-			{#if startLine !== null && !onStream}
+			{#if startLine !== null}
 				<StartLine text={startLine} />
 			{/if}
 			{@render secret?.()}

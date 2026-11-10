@@ -29,6 +29,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
+import { createStreamerMode } from '../streamerMode';
 import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
 import { createGameHost, type CueDrawer, type HostState } from './host';
@@ -335,11 +336,13 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	// What the app says in each round's place, as it changes, while it's drawn there.
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
+	const streamerMode = createStreamerMode(storage);
 	const host = createGameHost({
 		rooms,
 		registry,
 		memory: gameMemories(storage),
 		kitMemory: kitMemory(storage),
+		streamerMode,
 		locale: () => locale,
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
@@ -389,6 +392,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		sounds,
 		kept,
 		notes,
+		streamerMode,
 		missingRounds: () => missingRounds,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
@@ -1272,6 +1276,26 @@ describe('createGameHost: the game’s start and its memory', () => {
 		memory?.set('secretCard.corner', 'top-left');
 		expect(kept.get('kit.secretCard.corner')).toBe('top-left');
 		expect(memory?.get('secretCard.corner')).toBe('top-left');
+	});
+
+	it('tells the game the player’s streamer mode, as it’s on and at once as they switch it', async () => {
+		const { game, enter, loaded, streamerMode } = setUp();
+		streamerMode.set(true);
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.room.state.streamerMode).toBe(true);
+		const seen: (boolean | undefined)[] = [];
+		context.room.subscribe((room) => seen.push(room.streamerMode));
+		streamerMode.set(false);
+		expect(context.room.state).toMatchObject({ phase: 'role_reveal', streamerMode: false });
+		stay.in(roomWith({ step: 4 }));
+		expect(context.room.state.streamerMode).toBeUndefined();
+		streamerMode.set(true);
+		stay.in(roomWith({ step: 5 }));
+		expect(seen).toEqual([true, false, undefined, true, true]);
+		expect(game.mounts).toHaveLength(1);
 	});
 });
 

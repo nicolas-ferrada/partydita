@@ -24,7 +24,6 @@ export const es: GameTranslation<typeof en> = {
 	'choose.change': 'Puedes cambiar hasta que se acabe el tiempo',
 	'choose.picked': 'Eligieron {ready}/{total}',
 	'choose.yourPick': 'Tu elección',
-	'choose.done': 'Elegiste',
 
 	'reveal.share': '{share}%',
 	'reveal.nobody': 'Nadie',

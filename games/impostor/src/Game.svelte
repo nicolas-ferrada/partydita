@@ -6,7 +6,9 @@
 	// banner says so and nothing goes out. A game that started while the player was in the room shows
 	// its line over its first phase. The strip over it points, marks whose turn it is and reacts as
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
-	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows.
+	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows. In
+	// streamer mode, the player's card shows only in the secret card, face down in a corner, which
+	// turns down at each new round.
 	import {
 		ActionNote,
 		categoryIcon,
@@ -23,6 +25,7 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		SecretCard,
 		sheetOf,
 		standingsIn,
 		type GameContext,
@@ -35,6 +38,7 @@
 	import type { AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { outcomeText, roundMomentBetween } from './moment';
+	import SecretFace from './parts/SecretFace.svelte';
 	import Clues from './phases/Clues.svelte';
 	import Discussion from './phases/Discussion.svelte';
 	import Guess from './phases/Guess.svelte';
@@ -47,6 +51,7 @@
 	import { RANKING } from './ranked';
 	import { refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { screenOf } from './screen';
+	import { secretOf } from './secret';
 	import { impostorSounds } from './sounds';
 	import type { en } from './texts/en';
 	import { sawResultCome, verdictAt, type Seen } from './verdict';
@@ -62,6 +67,7 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+	const secret = $derived(secretOf(screen));
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -188,15 +194,23 @@
 	/>
 {/snippet}
 
+{#snippet secretCard()}
+	{#if secret}
+		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+			<SecretFace card={secret.card} {play} />
+		</SecretCard>
+	{/if}
+{/snippet}
+
 <div class="impostor" out:fade={{ duration: exit() }}>
 	<Frame
 		{kit}
 		live={screen.live}
-		onStream={screen.onStream}
 		crowd={screen.crowd}
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
 			<Header

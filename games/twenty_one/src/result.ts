@@ -1,7 +1,7 @@
 // What a hand's result says, read from its view as the production client reads it: how each seat's
 // hand ended, who won at the player's table and with what total, or that everyone there went over,
 // once every hand turned; each seat's cards as the table shows them, its first alone until then, the
-// player's own too on a stream page; and what each row says under a name. The server decides every
+// player's own too in streamer mode; and what each row says under a name. The server decides every
 // outcome, point and winner: this only reads what it sent, and a total is the hand's value, from the
 // protocol.
 import { namesList, type GameTranslate, type KitTranslate } from '@partydita/game-kit';
@@ -99,9 +99,9 @@ export function faceOf(hand: TwentyOneHand, turned: boolean): ShownCards {
 }
 
 /**
- * The player `you`'s hand as a stream page shows it until every hand turned, or null where they
- * weren't dealt into it: as the table shows anyone's, its first card and the rest face down, since
- * the rest, and whether it went over or made 21, is their own view's alone. Never Object's own keys,
+ * The player `you`'s hand as their screen shows it in streamer mode until every hand turned, or
+ * null where they weren't dealt into it: as the table shows anyone's, its first card and the rest
+ * face down, since the rest, and whether it went over or made 21, is the secret card's alone. Never Object's own keys,
  * for an id as `constructor`.
  */
 export function streamedHandOf(

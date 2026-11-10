@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A fake game, for the tests alone: never imported by a game. It draws its room with game-kit's
-	// pieces as every game does, knowing nothing of a stream page nor of the audience beyond handing its
-	// frame the room's reading: the host's "End game" in its header, its line as it starts, a
+	// pieces as every game does, knowing nothing of the audience beyond handing its frame the room's
+	// reading: the host's "End game" in its header, its line as it starts, a
 	// first-time tip, everyone's points and the host's own "Next" in its vote, with the audience's wait
 	// line for someone in it, the audience's line under its reveal, and the game's end with the host's
 	// "Back to the lobby". Its view may say who plays (`players`), their points (`scores`), the key
@@ -67,7 +67,6 @@
 <Frame
 	{kit}
 	live={screen.live}
-	onStream={screen.onStream}
 	crowd={screen.crowd}
 	enter={room.current.phase}
 	startLine={room.current.started ? t('startLine') : null}

@@ -32,7 +32,8 @@ export const en = {
 	noClue: 'no clue',
 
 	// The player's own card: their word, or that they're the impostor. Hidden until tapped where the
-	// options say so, so that nobody beside them reads it.
+	// options say so, so that nobody beside them reads it. In streamer mode, it's in the secret card,
+	// and its place says so, the same for either role.
 	'card.tapToSee': 'Tap to see your word',
 	'card.tapToHide': 'Tap to hide',
 	'card.word': 'Your word',
@@ -40,6 +41,7 @@ export const en = {
 	'card.impostor': 'You are the impostor',
 	'card.impostorHint': 'You don’t know the word. Listen to the clues and blend in.',
 	'card.category': 'Category: {name}',
+	'card.inSecret': 'Your word is in your secret card',
 
 	// The role's reveal, at the start of each round.
 	'reveal.gotIt': 'Got it',
@@ -63,12 +65,11 @@ export const en = {
 	'discussion.ready': 'Ready to vote · {ready}/{total} ready',
 	'discussion.voteNow': 'Vote now',
 
-	// The vote, the runoff among the tied, and on a stream page, that the player voted.
+	// The vote, and the runoff among the tied.
 	'vote.title': 'Who is the impostor?',
 	'vote.runoff': 'Runoff between {names}',
 	'vote.count': '{voted}/{total} voted',
 	'vote.changeable': 'You can change your vote until time runs out',
-	'vote.voted': 'Voted',
 	'tip.vote': 'Vote for whoever doesn’t seem to know the word.',
 
 	// The vote's result: who got the most votes, and after a moment, whether they were the impostor.

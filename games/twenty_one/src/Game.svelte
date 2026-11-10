@@ -12,7 +12,9 @@
 	// own hand is news, and where Hit or Stand had the focus, which the next hand gives back. Every
 	// hand turns face up at its moment on the server's clock, and until then the points stand where
 	// they were before it. The strip over it reacts as every hand turns and at the game's end, and its
-	// sounds play as the room's news comes and as every hand turns.
+	// sounds play as the room's news comes and as every hand turns. In streamer mode, the player's own
+	// hand shows only in the secret card, face down in a corner, until every hand turned, and the card
+	// turns down as the hands turn.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -27,6 +29,7 @@
 		RulesDialog,
 		ScoreChip,
 		ScoreSheet,
+		SecretCard,
 		serverNow,
 		sheetOf,
 		TICK_UNDER_SECONDS,
@@ -42,12 +45,14 @@
 	import { cueStrip } from './cues';
 	import { sawDealt, seenOf, startedHere, type Seen } from './deal';
 	import { countdownOf, enterOf, needsHeight, titleOf } from './header';
+	import SecretHand from './parts/SecretHand.svelte';
 	import GameOver from './phases/GameOver.svelte';
 	import Hand from './phases/Hand.svelte';
 	import type { Play } from './play';
 	import { pointsShown, standingsShown } from './points';
 	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
+	import { secretOf } from './secret';
 	import { heardOf, twentyOneSounds } from './sounds';
 	import type { en } from './texts/en';
 	import { followTurn, turnAwaited } from './turn';
@@ -103,12 +108,12 @@
 	);
 
 	// What of the player's own hand is news, as it comes: a 21 on the deal, on the server's clock
-	// within its first seconds, or a 21 a hit made. None on a stream page, where the hand is the
-	// player's own until every hand turned, and no longer news once it turned.
+	// within its first seconds, or a 21 a hit made. None in streamer mode, where the hand is the
+	// secret card's until every hand turned, and no longer news once it turned.
 	let held: Held | null = null;
 	let cheer = $state.raw<Cheer | null>(null);
 	$effect.pre(() => {
-		const now = screen.onStream ? null : heldOf(game, screen.own, screen.you);
+		const now = screen.streamerMode ? null : heldOf(game, screen.own, screen.you);
 		const before = held;
 		held = now;
 		cheer = untrack(() => cheerAfter(cheer, before, now, given.clock.now()));
@@ -156,6 +161,9 @@
 		return readAt(given.clock, at, readAgain, timers);
 	});
 
+	// The player's own hand, in streamer mode, which the secret card holds.
+	const secret = $derived(secretOf(screen, turned));
+
 	// The strip reacts as every hand turns on this screen, and at the game's end.
 	const cue = cueStrip(given.strip);
 	$effect(() => cue({ game, turned }));
@@ -184,6 +192,14 @@
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
 
+{#snippet secretCard()}
+	{#if secret}
+		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+			<SecretHand {play} {secret} />
+		</SecretCard>
+	{/if}
+{/snippet}
+
 <div
 	class="twenty-one"
 	out:fade={{ duration: exit() }}
@@ -192,11 +208,11 @@
 	<Frame
 		{kit}
 		live={screen.live}
-		onStream={screen.onStream}
 		crowd={screen.crowd}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
+		secret={secret ? secretCard : undefined}
 	>
 		{#snippet header()}
 			<Header

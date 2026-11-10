@@ -413,6 +413,19 @@ describe('waitsOnYou', () => {
 		expect(waitsOnYou(screenIn(played(NATURAL_SHOWN, { own: NATURAL })))).toBe(false);
 	});
 
+	it('waits in streamer mode as the table sees the hand: on through a 21 or a bust, until they stood', () => {
+		const streaming = (snapshot: GameSnapshot) => screenIn({ ...snapshot, streamerMode: true });
+		const over = { hand: 3, cards: ['9S', '7D', 'KH'], done: true };
+		expect(waitsOnYou(streaming(played(BETO_HIT, { own: over })))).toBe(true);
+		expect(waitsOnYou(streaming(played(NATURAL_SHOWN, { own: NATURAL })))).toBe(true);
+		const stood = {
+			hands: { ...DEALT.hands, [BETO]: { cards: ['9S'], hidden: 1, done: true } },
+		};
+		expect(waitsOnYou(streaming(played(stood)))).toBe(false);
+		expect(waitsOnYou(streaming(settled()))).toBe(false);
+		expect(waitsOnYou(streaming(dealt({ watching: true })))).toBe(false);
+	});
+
 	it('waits on nobody once the hand ended, nor on one who watches', () => {
 		expect(waitsOnYou(screenIn(settled()))).toBe(false);
 		expect(waitsOnYou(screenIn(snapshotOf('game_over')))).toBe(false);

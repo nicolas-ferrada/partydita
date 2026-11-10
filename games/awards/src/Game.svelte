@@ -168,7 +168,6 @@
 	<Frame
 		{kit}
 		live={screen.live}
-		onStream={screen.onStream}
 		crowd={screen.crowd}
 		enter={enterOf(game)}
 		covered={layer !== null}

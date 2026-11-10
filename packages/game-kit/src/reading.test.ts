@@ -69,17 +69,6 @@ describe('screenRoomOf', () => {
 		expect(screenRoomOf(snapshotOf({ live: false })).live).toBe(false);
 	});
 
-	it('says whether the screen is a stream page: not where the snapshot leaves it out', () => {
-		expect(screenRoomOf(snapshotOf()).onStream).toBe(false);
-		expect(screenRoomOf(snapshotOf({ onStream: false })).onStream).toBe(false);
-		expect(screenRoomOf(snapshotOf({ onStream: true })).onStream).toBe(true);
-	});
-
-	it('never has the player host on a stream page, so that no host control shows there', () => {
-		expect(screenRoomOf(snapshotOf({ host: BETO.id, onStream: true })).hosting).toBe(false);
-		expect(screenRoomOf(snapshotOf({ host: BETO.id, onStream: false })).hosting).toBe(true);
-	});
-
 	it('says whether the player is in the audience, playing as its seat: not where the snapshot leaves it out', () => {
 		expect(screenRoomOf(snapshotOf()).inAudience).toBe(false);
 		expect(screenRoomOf(snapshotOf({ inAudience: false })).inAudience).toBe(false);
@@ -92,7 +81,7 @@ describe('screenRoomOf', () => {
 		expect(screenRoomOf(snapshotOf({ streamerMode: false })).streamerMode).toBe(false);
 		// The streamer plays on their own screen, so they still host there.
 		const streaming = screenRoomOf(snapshotOf({ streamerMode: true, host: BETO.id }));
-		expect(streaming).toMatchObject({ streamerMode: true, hosting: true, onStream: false });
+		expect(streaming).toMatchObject({ streamerMode: true, hosting: true });
 	});
 
 	it('gives the room’s audience as everyone sees it, or none where the snapshot leaves it out', () => {
@@ -115,15 +104,10 @@ describe('screenRoomOf', () => {
 describe('privateViewOf', () => {
 	const own = { round: 2, role: 'player', word: 'apple' };
 
-	it('gives the player’s private view off a stream page, as it came', () => {
+	it('gives the player’s private view as it came, in streamer mode too, whose card draws its secrets', () => {
 		expect(privateViewOf(snapshotOf({ private: own }))).toBe(own);
-		expect(privateViewOf(snapshotOf({ private: own, onStream: false }))).toBe(own);
+		expect(privateViewOf(snapshotOf({ private: own, streamerMode: true }))).toBe(own);
 		expect(privateViewOf(snapshotOf())).toBeNull();
-	});
-
-	it('gives none on a stream page, even where the snapshot holds one', () => {
-		expect(privateViewOf(snapshotOf({ private: own, onStream: true }))).toBeNull();
-		expect(privateViewOf(snapshotOf({ onStream: true }))).toBeNull();
 	});
 });
 

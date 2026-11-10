@@ -1,9 +1,9 @@
 // What Tutti Frutti's screen draws, read from the room's snapshot alone: the phase and its public
 // view, what the player's private view holds for the phase and the round on screen, and who's who.
 // The private view isn't sent again after each save, and one of an earlier phase may linger a
-// moment: it's read only in its own phase, and only for the round the public view is in. A stream
-// page reads none. Someone in the room's audience plays as its seat in the rounds the view says it
-// plays, never among the players, and has no private view.
+// moment: it's read only in its own phase, and only for the round the public view is in. Someone in
+// the room's audience plays as its seat in the rounds the view says it plays, never among the
+// players, and has no private view.
 import {
 	orNull,
 	privateViewOf,

@@ -21,7 +21,7 @@ Production keeps the current client until Threshold 10.
 | 6 | **Answer and vote games** | Quiz, Rate and Dilemma. | A match of each. |
 | 7 | **21** | The last game, 21. Doubt left the pack, and is out of scope. | With Threshold 8's, in one playtest. |
 | 8 | **The night** | Shuffle, the night's awards, and profiles with ranks. | A night with Shuffle and awards. |
-| 9 | **Audience and stream** | The audience that votes, and stream mode for OBS. | With an audience, and with OBS. |
+| 9 | **Audience and stream** | The audience that votes, and streamer mode: one switch, with the game-breaking secrets face down in the secret card. | With an audience, and streaming with streamer mode on. |
 | 10 | **Parity and switch** | The full checklist against the production client, the Daily Trivia included, and accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
 
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).
