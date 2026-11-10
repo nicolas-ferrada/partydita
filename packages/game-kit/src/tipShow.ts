@@ -3,7 +3,7 @@
 // on its screen. It goes as the player does it, after its time where it has one, or with a tap on
 // it, and then only fades: its room stays until its moment passes, so that nothing moves under the
 // player's finger while they act. With no time, it stays while its moment lasts, as a guide the
-// player keeps in sight while they act.
+// player keeps in sight while they act. On a stream page, none shows, nor counts as seen.
 import type { Timers } from '@partydita/core';
 
 /** How the tip shows: whether it takes its room in the column, and whether it can be read. */
@@ -29,11 +29,22 @@ export interface TipShowOptions {
 	readonly timers: Timers;
 	/** How it shows now, on every change. */
 	readonly show: (look: TipLook) => void;
+	/**
+	 * Whether its screen is a stream page, where it never shows, nor is taken, so that the device
+	 * never counts it as seen for a tip the player never saw. Never, where left out.
+	 */
+	readonly onStream?: () => boolean;
 }
 
 const HIDDEN: TipLook = { room: false, visible: false };
 
-export function createTipShow({ hold, take, timers, show }: TipShowOptions): TipShow {
+export function createTipShow({
+	hold,
+	take,
+	timers,
+	show,
+	onStream = () => false,
+}: TipShowOptions): TipShow {
 	let taken = false;
 	let look = HIDDEN;
 	let timer: number | undefined;
@@ -54,7 +65,10 @@ export function createTipShow({ hold, take, timers, show }: TipShowOptions): Tip
 	};
 
 	return {
-		see({ when, done }) {
+		see(now) {
+			// On a stream page, its moment never comes.
+			const when = now.when && !onStream();
+			const { done } = now;
 			if (look.room && !when) {
 				stop();
 				set(HIDDEN);

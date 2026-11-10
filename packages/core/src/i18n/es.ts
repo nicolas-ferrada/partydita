@@ -402,6 +402,7 @@ export const es: Messages = {
 	'kit.rightAnswer': 'Respuesta correcta',
 	'kit.yourAnswer': 'Tu respuesta',
 	'kit.andMore': '+{count}',
+	'kit.hiddenOnStream': 'Oculto en el stream',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 

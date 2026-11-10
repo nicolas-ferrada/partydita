@@ -506,6 +506,9 @@ export const en = {
 	'kit.rightAnswer': 'Right answer',
 	'kit.yourAnswer': 'Your answer',
 	'kit.andMore': '+{count}',
+	// On a stream page, wherever a game would have drawn the player's private view, which never
+	// reaches the stream.
+	'kit.hiddenOnStream': 'Hidden on stream',
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',

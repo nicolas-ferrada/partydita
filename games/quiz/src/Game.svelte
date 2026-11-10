@@ -190,6 +190,7 @@
 	<Frame
 		{kit}
 		live={screen.live}
+		onStream={screen.onStream}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
