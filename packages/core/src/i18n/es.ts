@@ -141,6 +141,9 @@ export const es: Messages = {
 	'profile.best': 'mejor {points}',
 	'profile.anotherGame': 'Otro juego',
 
+	'profile.byGame': 'Por juego',
+	'profile.cardLoading': 'Cargando su perfil…',
+
 	'nickname.taco': 'Taco Bailarín',
 	'nickname.avocado': 'Aguacate Sigiloso',
 	'nickname.churro': 'Churro Turbo',

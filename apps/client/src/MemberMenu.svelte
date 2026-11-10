@@ -1,24 +1,33 @@
 <script lang="ts">
-	// A member's menu, a small dialog over the screen, from their row in the room's panel: who they
-	// are, then, for the host, handing them the role, removing them and blocking them, and for
-	// anyone, reporting them. Each of the host's asks first, and a report asks why. Done, the host's
-	// closes it, and the panel shows what it did; a report says it was sent, a refusal says why, and
-	// no answer offers "Try again". A member who's no longer in the room says so. Each step opens with
-	// the focus on its safe choice, "Close" or "Cancel", so that a press meant for something else
-	// never acts, and the dialog gives the focus back to what had it. "Close", "Cancel", a tap
-	// outside, Escape and B close it, but not while an action is on its way.
+	// A member's menu, a dialog over the screen, from their row in the room's panel: who they are, as
+	// the room shows them, then their card, and at its foot, for the host, handing them the role,
+	// removing them and blocking them, and for anyone, reporting them. The card is asked for as it
+	// opens, and scrolls between the two, which stay in view. While it loads, its place says so, and
+	// a failure says why there, with "Try again"; the choices work all the while. A member with no
+	// card has none, and nothing says so. Each of the host's asks first, and a report asks why. Done,
+	// the host's closes it, and the panel shows what it did; a report says it was sent, a refusal says
+	// why, and no answer offers "Try again". A member who's no longer in the room says so. Each step
+	// opens with the focus on its safe choice, "Close" or "Cancel", so that a press meant for
+	// something else never acts, and the dialog gives the focus back to what had it. "Close",
+	// "Cancel", a tap outside, Escape and B close it, but not while an action is on its way.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason } from '@partydita/protocol';
-	import { Button, MemberFace, type I18n } from '@partydita/ui';
-	import { tick, untrack } from 'svelte';
+	import { Button, FailureNote, MemberFace, type I18n } from '@partydita/ui';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { GameRegistry } from './gameHost/registry';
+	import type { MemberCard } from './memberCard';
 	import { busyIn, choicesFor, createMemberMenu, type Choice, type HostAction } from './memberMenu';
+	// Only its type: the card's code comes in a chunk of its own as a card shows, never in the entry.
+	import type PlayerCard from './profile/PlayerCard.svelte';
 	import { membersOf, tagsOf, type Member } from './roomMembers';
 
 	let {
 		i18n,
 		connection,
 		member: memberId,
+		games,
+		cardOf,
 		claimBack,
 		onClose,
 	}: {
@@ -27,6 +36,10 @@
 		connection: RoomConnection;
 		/** The member's id. */
 		member: string;
+		/** The games this app has, which name those on the card. */
+		games: GameRegistry;
+		/** Asks for a member's card, and the code that draws it, as the menu opens. */
+		cardOf: (member: string) => MemberCard<typeof PlayerCard>;
 		/** Takes Back (Escape, B) while it shows, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		onClose: () => void;
@@ -74,6 +87,10 @@
 	);
 	const step = fromStore(menu);
 	const busy = $derived(busyIn(step.current));
+	// Their card, asked for once, for as long as the dialog shows.
+	const card = untrack(() => cardOf(memberId));
+	const place = fromStore(card);
+	onDestroy(() => card.stop());
 	// What shows: the step, or that the member is gone while nothing's on its way or answered.
 	const screen = $derived(
 		member === undefined &&
@@ -138,6 +155,21 @@
 					{/if}
 				</div>
 			</div>
+			{#if place.current.kind !== 'none'}
+				<div
+					class={{ card: true, shown: place.current.kind === 'shown' }}
+					aria-busy={place.current.kind === 'loading'}
+				>
+					{#if place.current.kind === 'shown'}
+						{@const View = place.current.view}
+						<View {i18n} {games} card={place.current.card} />
+					{:else if place.current.kind === 'failed'}
+						<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
+					{:else}
+						<p role="status">{i18n.t('profile.cardLoading')}</p>
+					{/if}
+				</div>
+			{/if}
 			{#key screen}
 				<div class="step" {@attach focusSafe}>
 					{#if screen === 'gone'}
@@ -224,6 +256,9 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Who they are on top and the choices at the foot, each as tall as it needs, and the card between
+	   them, which scrolls in what's left. Where so little is left that the card wouldn't show, as on a
+	   phone turned sideways, the whole dialog scrolls instead. */
 	.dialog {
 		position: relative;
 		box-sizing: border-box;
@@ -247,9 +282,28 @@
 
 	.who {
 		display: flex;
+		flex: none;
 		align-items: center;
 		gap: 12px;
 		min-width: 0;
+	}
+
+	/* A tile the focus scrolls to, coming down, leaves some of what's under it in view: the next
+	   row, or the last group, whose tiles may have nothing to press. */
+	.card {
+		flex: 0 1 auto;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: 8px 25%;
+	}
+
+	.card.shown {
+		min-height: 120px;
+	}
+
+	.card > p {
+		opacity: 0.8;
 	}
 
 	.who > div {
@@ -271,6 +325,7 @@
 
 	.step {
 		display: flex;
+		flex: none;
 		flex-direction: column;
 		gap: 16px;
 	}
