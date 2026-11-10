@@ -1,16 +1,19 @@
 import {
+	acceptInvite,
 	ACTION_ID_MIN_LENGTH,
 	ACTION_TIMEOUT_MS,
 	CLOSE_CODES,
 	CONSENT_VERSION,
 	HEARTBEAT_ANSWER_MS,
 	HEARTBEAT_INTERVAL_MS,
+	moveToAudience,
 	OPENING_STEP_MS,
 	OVERDUE_NUDGE,
 	RECONNECT_BACKOFF,
 	renameInRoom,
 	reportPlayer,
 	roomSocketPath,
+	takeSeat,
 	transferHost,
 	type ActMessage,
 	type CloseCode,
@@ -27,6 +30,7 @@ import type { Timers } from '../timers';
 import type { ActionOutcome } from './actions';
 import { CLOCK_PINGS } from './clock';
 import { createRoomConnection, RESOLVE_AFTER_FAILURES } from './connection';
+import { snapshotOf } from './snapshot';
 import type { OpenSocket } from './socket';
 import type { RoomConnectionState } from './state';
 
@@ -856,6 +860,108 @@ describe('createRoomConnection', () => {
 			server.answer(TICKET, answer);
 			return setUp({ server });
 		}
+	});
+
+	describe('the audience', () => {
+		const AUDIENCE = { audience: { points: 40 } } as const;
+		const member = roomSocketPath(ROOM_ID, 'tkt-2', 'discord-mobile');
+		const back = (ticket: string) =>
+			roomSocketPath(ROOM_ID, ticket, 'discord-mobile', { audience: true });
+
+		it('goes back to the audience on each reconnection once a welcome put the player in it', async () => {
+			const { sockets, connection, advance, enter } = await setUp();
+			enter(welcome(5, AUDIENCE));
+			expect(connection.state).toMatchObject({ phase: 'in', room: { audience: { points: 40 } } });
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(back('tkt-2'));
+			// A try that fails before its welcome still goes back to it.
+			sockets.last().close(1006);
+			await advance(firstMs * 2);
+			expect(sockets.last().path).toBe(back('tkt-3'));
+			enter(welcome(6, AUDIENCE));
+			sockets.last().close(4000, 'silent');
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(back('tkt-4'));
+		});
+
+		it('never asks for the audience after a member’s welcome', async () => {
+			const { sockets, advance, enter } = await setUp();
+			enter();
+			sockets.last().close(1006);
+			await advance(firstMs);
+			expect(sockets.last().path).toBe(member);
+		});
+
+		it('goes back to the audience after moving to it, and to a seat after taking one', async () => {
+			for (const seat of [takeSeat(), acceptInvite()]) {
+				const { sockets, connection, advance, enter } = await setUp();
+				enter();
+				const moved = follow(connection.act(moveToAudience()));
+				const [toAudience] = acts(sockets.last());
+				expect(toAudience).toMatchObject({ type: 'room.to_audience' });
+				expect(toAudience).not.toHaveProperty('payload');
+				sockets.last().receive({ ...state(6), cid: toAudience?.cid, by: LUNA });
+				sockets.last().receive(welcome(6, AUDIENCE));
+				await settle();
+				expect(moved.outcome).toMatchObject({ ok: true });
+				sockets.last().close(1006);
+				await advance(firstMs);
+				expect(sockets.last().path).toBe(back('tkt-2'));
+
+				enter(welcome(6, AUDIENCE));
+				const seated = follow(connection.act(seat));
+				const [taken] = acts(sockets.last());
+				expect(taken).toMatchObject({ type: seat.type });
+				sockets.last().receive({ ...state(7), cid: taken?.cid, by: LUNA });
+				sockets.last().receive(welcome(7));
+				await settle();
+				expect(seated.outcome).toMatchObject({ ok: true });
+				expect(connection.state.phase === 'in' && connection.state.room.audience).toBeUndefined();
+				sockets.last().close(1006);
+				await advance(firstMs);
+				expect(sockets.last().path).toBe(roomSocketPath(ROOM_ID, 'tkt-3', 'discord-mobile'));
+			}
+		});
+
+		it('goes back to the audience when the player takes the room back with Play here', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter(welcome(5, AUDIENCE));
+			sockets.last().close(4009, 'replaced');
+			connection.retry();
+			await settle();
+			expect(sockets.last().path).toBe(back('tkt-2'));
+		});
+
+		it('updates the audience with each crowd, keeping the rest of the room', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter(welcome(5, AUDIENCE));
+			const hands = [{ id: SOL, name: 'Sol', avatar: null }];
+			sockets.last().receive({ t: 'crowd', count: 3, hands, seats: 1 });
+			expect(connection.state).toEqual({
+				phase: 'in',
+				room: {
+					...snapshotOf(welcome(5, AUDIENCE)),
+					view: view(5, { audience: { ...view(5).audience, count: 3, hands, seats: 1 } }),
+				},
+			});
+			sockets.last().receive({ t: 'audience_me', points: 55 });
+			expect(connection.state).toMatchObject({ room: { audience: { points: 55 } } });
+		});
+
+		it('leaves as a member does: tells the room, closes normally, and the room’s ack and close change nothing', async () => {
+			const { server, sockets, connection, advance, enter } = await setUp();
+			enter(welcome(5, AUDIENCE));
+			connection.leave();
+			expect(framesOf(sockets.last())).toEqual(['{"t":"act","type":"room.leave"}']);
+			expect(sockets.last().closedWith).toBe(1000);
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+			sockets.last().receive({ t: 'ack', cid: 'k3j9x0aa' });
+			sockets.last().close(1000, 'left');
+			expect(connection.state).toEqual({ phase: 'out', exit: { why: 'left' } });
+			await advance(60_000);
+			expect(server.callsTo(TICKET)).toBe(1);
+		});
 	});
 
 	describe('leaving', () => {
