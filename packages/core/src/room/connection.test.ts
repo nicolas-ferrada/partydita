@@ -1128,6 +1128,17 @@ describe('createRoomConnection', () => {
 			expect(sockets.last().path).toBe(member);
 		});
 
+		it('ignores an audience_me to a member, telling nothing', async () => {
+			const { sockets, connection, states, enter } = await setUp();
+			enter();
+			const before = connection.state;
+			const told = states.length;
+			sockets.last().receive({ t: 'audience_me', points: 55 });
+			expect(connection.state).toBe(before);
+			expect(states).toHaveLength(told);
+			expect(connection.state.phase === 'in' && connection.state.room.audience).toBeUndefined();
+		});
+
 		it('ends the stay as left on a normal close the player didn’t ask for here, as their own leave does', async () => {
 			for (const reason of ['left', '']) {
 				const { server, sockets, connection, advance } = await setUp();
