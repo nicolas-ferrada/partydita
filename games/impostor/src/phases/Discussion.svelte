@@ -1,8 +1,9 @@
 <script lang="ts">
-	// The discussion, when the options have one, as the production client's: the player's card, a big
-	// countdown to the vote, and every player in the room's order with their clues, whom the player
-	// points at in pink, and how many point at each, never who. A tap points, and a tap on the same
-	// one takes it back. "Ready to vote" says how many are; the host may open the vote at once.
+	// The discussion, when the options have one, as the production client's: the player's card, or
+	// on a stream page "Hidden on stream" in its place, a big countdown to the vote, and every player
+	// in the room's order with their clues, whom the player points at in pink, and how many point at
+	// each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
+	// how many are; the host may open the vote at once.
 	import { BigCountdown, GameButton } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
@@ -13,7 +14,7 @@
 	import type { Snippet } from 'svelte';
 	import { suspectOf, suspicionsOn } from '../ballot';
 	import ClueRow from '../parts/ClueRow.svelte';
-	import SecretCard from '../parts/SecretCard.svelte';
+	import OwnCard from '../parts/OwnCard.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -43,7 +44,12 @@
 
 <div class="phase">
 	{#if !screen.watching}
-		<SecretCard card={screen.card} hideWord={view.options.hideWord} {play} />
+		<OwnCard
+			card={screen.card}
+			hideWord={view.options.hideWord}
+			{play}
+			onStream={screen.onStream}
+		/>
 	{/if}
 	<div class="countdown">
 		<BigCountdown
