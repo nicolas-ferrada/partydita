@@ -1,7 +1,7 @@
 // What 21's screen draws, read from the room's snapshot alone: the phase and its public view, the
 // same for everyone, who's who, whether the player watches, as the room or the view says, and the
 // player's own cards, from their own view of the hand on screen. Those are drawn on this screen
-// alone, never on a stream page, and never logged.
+// alone, and never logged.
 import {
 	orNull,
 	privateViewOf,

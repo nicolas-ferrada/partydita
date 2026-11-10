@@ -7,9 +7,10 @@
 	// and backs, and whether they stood. Cards fly in from the deck only for a hand this screen saw
 	// dealt. As the hand settles, "Let's see the cards!" and every hand still face down but its own,
 	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
-	// how each hand ended and everyone's points, sliding from where they stood before the hand. On a
-	// stream page, until every hand turned, the player's own hand shows as the table shows anyone's,
-	// with "Hidden on stream" over the rest of it, as the production client covers it. In the
+	// how each hand ended and everyone's points, sliding from where they stood before the hand. In
+	// streamer mode, until every hand turned, the player's own hand shows as the table shows anyone's,
+	// the rest of it in the secret card alone, and Hit and Stand stay while the table sees it played,
+	// so that neither a 21 nor a bust shows by their going. In the
 	// audience, the player's hand is the audience's seat's, whose decisions they vote on, their vote
 	// kept until the decision is another; and once every hand turned, under the player's hand, for
 	// everyone, the audience's last decision of the hand, once the room shows it.
@@ -82,14 +83,14 @@
 	const ended = $derived(turned ? settled : null);
 	const rows = $derived(rowsOf(view, play.you));
 	const others = $derived(otherRowsOf(rows.others));
-	// The player's cards, and whether their hand stood, went over or made 21, are their own view's
-	// until every hand turned, which a stream page never has.
-	const covered = $derived(screen.onStream && !turned);
+	// The player's cards, and whether their hand went over or made 21, are their own view's until
+	// every hand turned, which only the secret card shows in streamer mode.
+	const covered = $derived(screen.streamerMode && !turned);
 	const mine = $derived.by(() => {
 		if (screen.watching) return null;
 		return covered ? streamedHandOf(view, play.you) : mineOf(game, screen.own, play.you);
 	});
-	const open = $derived(!covered && openOf(game, mine));
+	const open = $derived(openOf(game, mine));
 	const cheered = $derived(!covered && cheer?.hand === view.hand ? cheer.kind : null);
 
 	// In the audience, the member's last vote, on the decision it was for: the room answers it with no
@@ -185,7 +186,6 @@
 			hand={view.hand}
 			{mine}
 			{open}
-			{covered}
 			cheer={cheered}
 			waiting={deciding || !screen.live}
 			restore={focus.restore}
