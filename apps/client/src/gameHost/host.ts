@@ -9,7 +9,8 @@
 // looks at it, until the phase moves on. The screen is told while it says it needs the screen's
 // height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
 // what it needs on the device, and it's told the other games by name. Whether it started while the
-// player was in the room, the room's news says, and the game is told. A game this app doesn't have is
+// player was in the room, the room's news says, and the game is told, as it's told whether the
+// player's streamer mode is on, as they switch it. A game this app doesn't have is
 // only said to be missing, and the room goes on. The game the registry marks as playing rounds of the
 // others, and it alone, is given the way to play one inside its own screen: each round is given what
 // a game is, for the round alone, its layers taking Back first and its asks for the height counting
@@ -37,6 +38,7 @@ import {
 } from '@partydita/protocol';
 import { followStay } from '../followStay';
 import type { Rooms } from '../rooms';
+import type { StreamerMode } from '../streamerMode';
 import { TABLE } from '../tables';
 import { layCues, NO_CUES, sameCues } from './cues';
 import { exitThen } from './exit';
@@ -146,6 +148,11 @@ export interface GameHostOptions {
 	/** What game-kit's own pieces keep on the device, for every game. Nothing when left out. */
 	readonly kitMemory?: GameMemory;
 	/**
+	 * The player's streamer mode, which every game's snapshot says, now and as it's switched. Off
+	 * when left out.
+	 */
+	readonly streamerMode?: Pick<StreamerMode, 'subscribe' | 'on'>;
+	/**
 	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
 	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
 	 */
@@ -188,6 +195,13 @@ const MISSING: HostState = { kind: 'missing' };
 const NO_STRIP: StripState = { shown: false, atTable: [] };
 const SILENCE: GameSound = { load() {}, play() {} };
 const NO_NOTES: RoundNotes = () => () => {};
+const NO_STREAMER_MODE: Pick<StreamerMode, 'subscribe' | 'on'> = {
+	on: false,
+	subscribe(run) {
+		run(false);
+		return () => {};
+	},
+};
 
 /** The game a room's event says started, or undefined for any other event. */
 function startedGame(event: RoomEvent): string | undefined {
@@ -220,6 +234,7 @@ export function createGameHost({
 	sound = SILENCE,
 	memory = () => FORGETFUL,
 	kitMemory = FORGETFUL,
+	streamerMode = NO_STREAMER_MODE,
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 }: GameHostOptions): GameHost {
@@ -469,7 +484,7 @@ export function createGameHost({
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;
 		missing = game !== null && entry === undefined;
-		const snapshot = room && gameSnapshot(room, now?.phase === 'in');
+		const snapshot = room && gameSnapshot(room, now?.phase === 'in', false, streamerMode.on);
 		if (!room || !game || !entry || !snapshot || !connection) {
 			end();
 			tell();
@@ -517,6 +532,12 @@ export function createGameHost({
 	};
 
 	followStay(rooms, see);
+
+	// A switch reaches the game running at once, rather than with the room's next change.
+	streamerMode.subscribe((on) => {
+		if (!current || (current.room.state.streamerMode === true) === on) return;
+		current.room.set({ ...current.room.state, streamerMode: on });
+	});
 
 	return {
 		subscribe: state.subscribe,

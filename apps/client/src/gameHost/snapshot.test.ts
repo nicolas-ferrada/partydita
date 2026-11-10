@@ -110,6 +110,18 @@ describe('gameSnapshot', () => {
 		expect(gameSnapshot(room, true, true)?.started).toBe(true);
 	});
 
+	it('says the player’s streamer mode is on, as a member and in the audience, and nothing while it’s off', () => {
+		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
+		expect(gameSnapshot(room, true, false, true)?.streamerMode).toBe(true);
+		const inAudience = { ...room, you: 'zoe', audience: { points: 0 } };
+		expect(gameSnapshot(inAudience, true, false, true)).toMatchObject({
+			inAudience: true,
+			streamerMode: true,
+		});
+		expect(gameSnapshot(room, true, false, false)?.streamerMode).toBeUndefined();
+		expect(gameSnapshot(room, true)?.streamerMode).toBeUndefined();
+	});
+
 	it('says the game the room runs plays on its own, never as a round of another', () => {
 		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
 		expect(gameSnapshot(room, true, true)?.asRound).toBe(false);
