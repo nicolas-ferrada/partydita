@@ -11,6 +11,7 @@ import {
 	type Platform,
 } from '@partydita/core';
 import { createStreamStay } from '@partydita/core/streamStay';
+import type { ObsLinkParts } from '@partydita/protocol';
 import { provideLevels, providePortraits } from '@partydita/ui';
 import { mount } from 'svelte';
 import { flatPortrait } from '../flatPortrait';
@@ -20,16 +21,18 @@ import { createPortraits } from '../portraits';
 import { pageSockets } from '../roomSocket';
 import { fetchVersionFile } from '../version/file';
 import { createVersionWatch } from '../version/watch';
-import type { TakenLink } from './link';
+import { keepLink } from './keptLink';
 import { reloadIntoNewer } from './newerBuild';
 import StreamPage from './StreamPage.svelte';
 
 /**
- * For as long as the page lives, from the OBS link it was opened with, and the platform, which says
- * whether OBS is on air.
+ * For as long as the page lives, from the OBS link it was opened with, or the one the tab kept, and
+ * the platform, which says whether OBS is on air.
  */
-export function startStreamPage(link: TakenLink, platform: Pick<Platform, 'onAir'>): void {
-	const { key, lang } = link.parts;
+export function startStreamPage(link: ObsLinkParts, platform: Pick<Platform, 'onAir'>): void {
+	const { key, lang } = link;
+	// In the tab too, so that OBS's own refresh opens the stream page again.
+	const tab = keepLink(() => window.sessionStorage, link);
 	// OBS's browser has no language of its own: the link names the streamer's.
 	const locale = (lang === undefined ? undefined : matchLocale(lang)) ?? DEFAULT_LOCALE;
 	document.documentElement.lang = locale;
@@ -47,7 +50,7 @@ export function startStreamPage(link: TakenLink, platform: Pick<Platform, 'onAir
 	if (onAir.available) onAir.subscribe((on) => stay.onAir(on));
 	// A link that no longer works opens the app at the next reload, as OBS refreshing the source.
 	stay.subscribe((state) => {
-		if (state.phase === 'bad_link') link.forget();
+		if (state.phase === 'bad_link') tab.forget();
 	});
 	// OBS hides a source out of view as a browser hides a tab, slowing its timers.
 	document.addEventListener('visibilitychange', () => {
@@ -56,7 +59,7 @@ export function startStreamPage(link: TakenLink, platform: Pick<Platform, 'onAir
 
 	// The reload opens the stream page again from the link the tab keeps. Where the tab can't keep
 	// it, a reload would lose it, so the page stays on its build.
-	if (link.kept) {
+	if (tab.kept) {
 		reloadIntoNewer({
 			version: createVersionWatch({
 				build: __BUILD_NUMBER__,

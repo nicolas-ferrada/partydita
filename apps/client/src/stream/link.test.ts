@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { keepLink } from './keptLink';
 import { takeObsLink, type LinkPage } from './link';
 
 // The shape of a key the API gives, made up.
@@ -40,9 +41,7 @@ describe('takeObsLink', () => {
 			`/?layer-name=Partydita#obs=${KEY}&lang=es`,
 			() => tab.storage,
 		);
-		const link = takeObsLink(opened);
-		expect(link?.parts).toEqual({ key: KEY, lang: 'es' });
-		expect(link?.kept).toBe(true);
+		expect(takeObsLink(opened)).toEqual({ key: KEY, lang: 'es' });
 		expect(replaced).toEqual(['/']);
 		expect(replaced.join()).not.toContain(KEY);
 	});
@@ -50,33 +49,27 @@ describe('takeObsLink', () => {
 	it('reads a link with its key in the query, and takes the query too', () => {
 		const tab = tabStorage();
 		const { opened, replaced } = page(`/?obs=${KEY}&lang=en`, () => tab.storage);
-		expect(takeObsLink(opened)?.parts).toEqual({ key: KEY, lang: 'en' });
+		expect(takeObsLink(opened)).toEqual({ key: KEY, lang: 'en' });
 		expect(replaced).toEqual(['/']);
 	});
 
 	it('reads a link with no language', () => {
 		const tab = tabStorage();
-		const { opened } = page(`/#obs=${KEY}`, () => tab.storage);
-		expect(takeObsLink(opened)?.parts).toEqual({ key: KEY });
+		expect(takeObsLink(page(`/#obs=${KEY}`, () => tab.storage).opened)).toEqual({ key: KEY });
 	});
 
-	it('opens the stream page again as its stripped address reloads in the same tab, with the same link', () => {
+	it('opens the stream page again as its stripped address reloads in the tab that kept the link', () => {
 		const tab = tabStorage();
 		const first = page(`/?layer-name=Partydita#obs=${KEY}&lang=es`, () => tab.storage);
-		const taken = takeObsLink(first.opened);
+		const link = takeObsLink(first.opened);
+		if (link === undefined) throw new Error('no link');
+		expect(keepLink(() => tab.storage, link).kept).toBe(true);
 		const reload = page(first.replaced.at(-1) ?? '', () => tab.storage);
-		const again = takeObsLink(reload.opened);
-		expect(again?.parts).toEqual(taken?.parts);
-		expect(again?.kept).toBe(true);
+		expect(takeObsLink(reload.opened)).toEqual(link);
 		expect(reload.replaced).toEqual([]);
-	});
-
-	it('forgets the link in the tab, after which a reload opens the app', () => {
-		const tab = tabStorage();
-		const first = page(`/#obs=${KEY}&lang=es`, () => tab.storage);
-		takeObsLink(first.opened)?.forget();
-		expect(tab.items.size).toBe(0);
-		expect(takeObsLink(page('/', () => tab.storage).opened)).toBeUndefined();
+		// Without a language too.
+		keepLink(() => tab.storage, { key: KEY });
+		expect(takeObsLink(page('/', () => tab.storage).opened)).toEqual({ key: KEY });
 	});
 
 	it.each(['/', '/?room=KMRT&lang=es', '/#obs=short&lang=es', '/?frame_id=f&instance_id=i'])(
@@ -86,7 +79,6 @@ describe('takeObsLink', () => {
 			const { opened, replaced } = page(address, () => tab.storage);
 			expect(takeObsLink(opened)).toBeUndefined();
 			expect(replaced).toEqual([]);
-			expect(tab.items.size).toBe(0);
 		},
 	);
 
@@ -95,30 +87,16 @@ describe('takeObsLink', () => {
 		'opens the app at %s, an address of its own, even in a tab that keeps a link',
 		(address) => {
 			const tab = tabStorage();
-			takeObsLink(page(`/#obs=${KEY}`, () => tab.storage).opened);
+			keepLink(() => tab.storage, { key: KEY });
 			expect(takeObsLink(page(address, () => tab.storage).opened)).toBeUndefined();
 		},
 	);
 
 	it('reads a kept link off the API’s shape as none', () => {
 		const tab = tabStorage();
-		takeObsLink(page(`/#obs=${KEY}`, () => tab.storage).opened);
+		keepLink(() => tab.storage, { key: KEY });
 		for (const [name] of tab.items) tab.items.set(name, 'obs=short');
 		expect(takeObsLink(page('/', () => tab.storage).opened)).toBeUndefined();
-	});
-
-	it('keeps the link in memory alone where the tab can’t store it, and throws nothing', () => {
-		for (const storage of [
-			blocked,
-			() => ({ ...tabStorage().storage, setItem: blocked, removeItem: blocked }),
-		]) {
-			const { opened, replaced } = page(`/#obs=${KEY}&lang=es`, storage);
-			const link = takeObsLink(opened);
-			expect(link?.parts).toEqual({ key: KEY, lang: 'es' });
-			expect(link?.kept).toBe(false);
-			expect(replaced).toEqual(['/']);
-			expect(() => link?.forget()).not.toThrow();
-		}
 	});
 
 	it('opens the app where the tab can’t be read, and throws nothing', () => {
@@ -127,12 +105,35 @@ describe('takeObsLink', () => {
 		expect(takeObsLink(page('/', unreadable).opened)).toBeUndefined();
 	});
 
-	it('never puts the key back in the address', () => {
+	it('reads the address’s link where the tab can’t be reached', () => {
+		const { opened, replaced } = page(`/#obs=${KEY}&lang=es`, blocked);
+		expect(takeObsLink(opened)).toEqual({ key: KEY, lang: 'es' });
+		expect(replaced).toEqual(['/']);
+	});
+});
+
+describe('keepLink', () => {
+	it('keeps the link in the tab, as its hash, and never in the address', () => {
 		const tab = tabStorage();
-		const first = page(`/?layer-name=Partydita#obs=${KEY}`, () => tab.storage);
-		takeObsLink(first.opened);
-		const reload = page('/', () => tab.storage);
-		takeObsLink(reload.opened);
-		expect([...first.replaced, ...reload.replaced].join()).not.toContain(KEY);
+		expect(keepLink(() => tab.storage, { key: KEY, lang: 'es' }).kept).toBe(true);
+		expect([...tab.items.values()]).toEqual([`obs=${KEY}&lang=es`]);
+	});
+
+	it('forgets it, after which a reload of the bare address opens the app', () => {
+		const tab = tabStorage();
+		keepLink(() => tab.storage, { key: KEY }).forget();
+		expect(tab.items.size).toBe(0);
+		expect(takeObsLink(page('/', () => tab.storage).opened)).toBeUndefined();
+	});
+
+	it('keeps the link in memory alone where the tab can’t store it, and throws nothing', () => {
+		for (const storage of [
+			blocked,
+			() => ({ ...tabStorage().storage, setItem: blocked, removeItem: blocked }),
+		]) {
+			const kept = keepLink(storage, { key: KEY, lang: 'es' });
+			expect(kept.kept).toBe(false);
+			expect(() => kept.forget()).not.toThrow();
+		}
 	});
 });
