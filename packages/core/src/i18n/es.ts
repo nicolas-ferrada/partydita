@@ -73,7 +73,6 @@ export const es: Messages = {
 	'account.title': 'Tu cuenta',
 	'account.close': 'Cerrar',
 	'account.loading': 'Cargando tu cuenta…',
-	'account.level': 'Nivel {level}',
 	'account.nickname': 'Apodo',
 	'account.nicknameLimit': 'Hasta {max} caracteres.',
 	'account.save': 'Guardar',

@@ -91,7 +91,6 @@ export const en = {
 	'account.title': 'Your account',
 	'account.close': 'Close',
 	'account.loading': 'Loading your account…',
-	'account.level': 'Level {level}',
 	'account.nickname': 'Nickname',
 	'account.nicknameLimit': 'Up to {max} characters.',
 	'account.save': 'Save',
