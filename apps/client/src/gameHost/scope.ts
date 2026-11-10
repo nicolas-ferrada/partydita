@@ -36,6 +36,8 @@ export interface ScopeOptions {
 	readonly locale: () => Locale;
 	/** What the game keeps on the device, under its own name. */
 	readonly memory: GameMemory;
+	/** What game-kit's own pieces keep on the device, the same for every game. */
+	readonly kitMemory: GameMemory;
 	readonly games: OtherGames;
 	/** The page's sound. */
 	readonly sound: GameSound;
@@ -134,6 +136,7 @@ export function createScope(options: ScopeOptions): Scope {
 			};
 		},
 		memory: options.memory,
+		kitMemory: options.kitMemory,
 		games: options.games,
 		sound: {
 			load: (urls) => sound.load(urls),

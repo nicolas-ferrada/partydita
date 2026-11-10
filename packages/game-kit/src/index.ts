@@ -14,7 +14,7 @@
 // A question's answer tiles, and its chips: to pick, and a label. And "Hidden on stream", which a
 // game draws on a stream page wherever it would have drawn the player's private view. And the
 // room's audience: its vote under a reveal, its top, which the game's end shows, and what someone in
-// it waits for.
+// it waits for. And the secret card, which a game draws in streamer mode.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -133,6 +133,7 @@ export { default as RulesDialog } from './RulesDialog.svelte';
 export { default as ScoreChip } from './ScoreChip.svelte';
 export { default as ScoreRow } from './ScoreRow.svelte';
 export { default as ScoreSheet } from './ScoreSheet.svelte';
+export { default as SecretCard } from './SecretCard.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
 export { shownChoice, type ChoiceTap } from './shownChoice';

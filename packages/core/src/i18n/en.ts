@@ -581,6 +581,15 @@ export const en = {
 	// Who a game's points name when they aren't at the table: the audience's seat, and one who left.
 	'scoreboard.audience': 'The audience',
 	'scoreboard.gone': 'Someone who left',
+	// The secret card, in streamer mode: a game-breaking secret, face down in a corner of the player's
+	// own screen until a press turns it up, as screen readers hear it too, and the way to move it to
+	// the next corner.
+	'kit.secret': 'Secret',
+	'kit.secretSee': 'Tap to see',
+	'kit.secretHide': 'Tap to hide',
+	'kit.secretDown': 'Secret card, face down',
+	'kit.secretUp': 'Secret card, face up',
+	'kit.secretMove': 'Move the secret card',
 
 	// The test build's readout of how the plaza draws.
 	'readout.fps': '{fps} fps',

@@ -4,8 +4,11 @@
 	// frame the room's reading: the host's "End game" in its header, its line as it starts, a
 	// first-time tip, everyone's points and the host's own "Next" in its vote, with the audience's wait
 	// line for someone in it, the audience's line under its reveal, and the game's end with the host's
-	// "Back to the lobby". Its view may say who plays (`players`), their points (`scores`) and the key
-	// of the vote its reveal shows (`key`); without them, the seats play, with no points.
+	// "Back to the lobby". Its view may say who plays (`players`), their points (`scores`), the key
+	// of the vote its reveal shows (`key`), and that a bar with "Ready" goes under the phase (`foot`);
+	// without them, the seats play, with no points, and there's no bar. The player's private view may
+	// hold a secret (`secret`), which it draws under its title, or in streamer mode only in the secret
+	// card, which turns down as the phase changes.
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudienceLine from './AudienceLine.svelte';
@@ -17,8 +20,9 @@
 	import GameEnd from './GameEnd.svelte';
 	import Header from './Header.svelte';
 	import { namesOf, pointsOf } from './points';
-	import { screenRoomOf } from './reading';
+	import { privateViewOf, screenRoomOf } from './reading';
 	import ScoreRow from './ScoreRow.svelte';
+	import SecretCard from './SecretCard.svelte';
 	import { standingsOf } from './standings';
 	import Tip from './Tip.svelte';
 	import { takeTip } from './tips';
@@ -39,13 +43,26 @@
 			readonly players?: readonly string[];
 			readonly scores?: Readonly<Record<string, number>>;
 			readonly key?: string;
+			readonly foot?: boolean;
 		},
+	);
+	const secret = $derived(
+		(privateViewOf(room.current) as { readonly secret?: string } | null)?.secret ?? null,
 	);
 	const ids = $derived(view.players ?? [...screen.seats.keys()]);
 	const standings = $derived(
 		standingsOf(Object.fromEntries(ids.map((id) => [id, view.scores?.[id] ?? 0])), ids),
 	);
 </script>
+
+{#snippet secretCard()}
+	<SecretCard {kit} memory={given.kitMemory} turnDownOn={room.current.phase}>
+		<span class="own">{secret}</span>
+	</SecretCard>
+{/snippet}
+{#snippet bar()}
+	<div class="bar"><GameButton onclick={() => {}}>{t('ready')}</GameButton></div>
+{/snippet}
 
 <Frame
 	{kit}
@@ -54,6 +71,8 @@
 	crowd={screen.crowd}
 	enter={room.current.phase}
 	startLine={room.current.started ? t('startLine') : null}
+	foot={view.foot === true ? bar : undefined}
+	secret={screen.streamerMode && secret !== null ? secretCard : undefined}
 >
 	{#snippet header()}
 		<Header {kit} title={t(`phase.${room.current.phase}`)} deadline={null} clock={given.clock}>
@@ -64,6 +83,9 @@
 			{/snippet}
 		</Header>
 	{/snippet}
+	{#if secret !== null && !screen.streamerMode}
+		<p class="own">{secret}</p>
+	{/if}
 	{#if room.current.phase === 'vote'}
 		<Tip text={t('tip')} when={true} take={() => takeTip(given.memory, 'vote')} />
 		{#if screen.inAudience}
@@ -104,3 +126,16 @@
 		/>
 	{/if}
 </Frame>
+
+<style>
+	.own {
+		margin: 0;
+		font-size: 20px;
+		font-weight: 900;
+		text-align: center;
+	}
+
+	.bar {
+		padding: 8px 16px 12px;
+	}
+</style>

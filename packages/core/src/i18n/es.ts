@@ -454,6 +454,12 @@ export const es: Messages = {
 	'kit.audienceTop': 'Top del público',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
+	'kit.secret': 'Secreto',
+	'kit.secretSee': 'Toca para ver',
+	'kit.secretHide': 'Toca para ocultar',
+	'kit.secretDown': 'Carta secreta, boca abajo',
+	'kit.secretUp': 'Carta secreta, boca arriba',
+	'kit.secretMove': 'Mover la carta secreta',
 
 	'readout.fps': '{fps} fps',
 	'readout.frames': '{frames} cuadros dibujados',
