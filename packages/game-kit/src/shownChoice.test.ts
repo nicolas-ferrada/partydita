@@ -56,4 +56,36 @@ describe('shownChoice', () => {
 		const first: ChoiceTap<number> = { choice: 0, question: 4, heard };
 		expect(shownChoice(first, { question: 4, heard, failed: false, server: 1 })).toBe(0);
 	});
+
+	describe('in the audience, where no private view says what the player sent', () => {
+		// The seat's private view, where the game has one, which never holds the player's vote.
+		const seat = { hand: [10, 7] };
+		const sent: ChoiceTap<number> = { choice: 2, question: 4, heard: seat };
+		const asNow = (change: Partial<Parameters<typeof shownChoice<number>>[1]> = {}) => ({
+			question: 4,
+			heard: seat,
+			failed: false,
+			server: null,
+			audience: true,
+			...change,
+		});
+
+		it('keeps it once the room answered, as a newer view of the seat comes, or a fresh one', () => {
+			expect(shownChoice(sent, asNow())).toBe(2);
+			expect(shownChoice(sent, asNow({ heard: { hand: [10, 7] } }))).toBe(2);
+			expect(shownChoice(sent, asNow({ heard: null }))).toBe(2);
+		});
+
+		it('lets it go as the question changes', () => {
+			expect(shownChoice(sent, asNow({ question: 5 }))).toBeNull();
+		});
+
+		it('lets it go once the room refused it or never answered', () => {
+			expect(shownChoice(sent, asNow({ failed: true }))).toBeNull();
+		});
+
+		it('as a member, lets it go for the server’s as a newer private view comes, as before', () => {
+			expect(shownChoice(sent, asNow({ audience: false, heard: { hand: [10, 7] } }))).toBeNull();
+		});
+	});
 });
