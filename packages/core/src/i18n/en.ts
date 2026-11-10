@@ -340,11 +340,13 @@ export const en = {
 	'table.nightPlayedOne': '1 game played',
 	'table.nightHost': '{name} can open the awards',
 
-	// Every game's lobby, from game-kit: who's in the room, and the host's bots. Then why the room
-	// refused one of the lobby's actions. Each game says the rest of its lobby in its own texts.
+	// Every game's lobby, from game-kit: who's in the room, the host's bots, and that a game alone
+	// with bots is practice. Then why the room refused one of the lobby's actions. Each game says the
+	// rest of its lobby in its own texts.
 	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
+	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP',
 	'lobby.notHost': 'Only the host can do that.',
 	'lobby.inGame': 'A game is already on.',
 	'lobby.unknownGame': 'This game can’t be played right now.',

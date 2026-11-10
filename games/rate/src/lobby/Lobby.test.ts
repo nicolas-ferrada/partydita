@@ -35,6 +35,7 @@ const member = (id: string, name: string, extra: Partial<LobbyMember> = {}): Lob
 	watching: false,
 	you: false,
 	bot: false,
+	level: null,
 	...extra,
 });
 
