@@ -77,6 +77,16 @@ export interface Relaunch {
 	run(t: Translate): void;
 }
 
+/** Whether the page is on air: the program that shows it, as OBS, streams or records. */
+export interface OnAir {
+	/**
+	 * A store's subscribe: calls `run` with whether the page is on air once that's known, and again
+	 * on every change. Until it's known, and where the program doesn't let the page know, it never
+	 * calls. Returns the function that stops it.
+	 */
+	subscribe(run: (on: boolean) => void): () => void;
+}
+
 /**
  * What the platform the app runs on offers. Code asks whether a capability is available, never
  * which platform this is.
@@ -127,5 +137,10 @@ export interface Platform {
 	 * app it has authenticated with a scope to read voice, which the app doesn't ask for.
 	 */
 	readonly speaking: Unavailable;
+	/**
+	 * Whether the page is on air, for the stream page to tell the room. Only a page that OBS shows
+	 * can know it: unavailable anywhere else.
+	 */
+	readonly onAir: Capability<OnAir>;
 	readonly purchases: Unavailable;
 }

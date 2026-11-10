@@ -168,6 +168,8 @@ export function createDiscordPlatform({
 		// authenticated with the player's Discord token. The app asks only for `identify`, never
 		// keeps that token, and the room doesn't say which Discord account each member is.
 		speaking: UNAVAILABLE,
+		// Discord's frame is no OBS source: nothing there says whether anyone streams the page.
+		onAir: UNAVAILABLE,
 		purchases: UNAVAILABLE,
 	};
 }
