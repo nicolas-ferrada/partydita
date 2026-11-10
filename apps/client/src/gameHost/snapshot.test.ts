@@ -66,7 +66,17 @@ describe('gameSnapshot', () => {
 			live: true,
 			started: false,
 			asRound: false,
+			crowd: { count: 0, top: [], last: null },
 		});
+	});
+
+	it('gives the game the room’s audience as everyone sees it: its count, its top and its last vote', () => {
+		const room = roomOf('beto', [member('ana'), member('beto')], ['ana', 'beto']);
+		const top = [{ id: 'zoe', name: 'Zoe', points: 120 }];
+		const last = { game: 'impostor', key: 'v2', counts: [3, 1], value: 0 };
+		const audience = { ...room.view.audience, top, last, count: 4, hands: [], seats: 2 };
+		const snapshot = gameSnapshot({ ...room, view: { ...room.view, audience } }, true);
+		expect(snapshot?.crowd).toEqual({ count: 4, top, last });
 	});
 
 	it('says the game started while the player was in the room, where the host heard it', () => {

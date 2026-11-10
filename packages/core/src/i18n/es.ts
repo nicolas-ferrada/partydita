@@ -411,6 +411,8 @@ export const es: Messages = {
 	'kit.yourAnswer': 'Tu respuesta',
 	'kit.andMore': '+{count}',
 	'kit.hiddenOnStream': 'Oculto en el stream',
+	'kit.audienceLine': 'Público: {option} ({percent}%)',
+	'kit.audienceTop': 'Top del público',
 	'scoreboard.audience': 'El público',
 	'scoreboard.gone': 'Alguien que se fue',
 
