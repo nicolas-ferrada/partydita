@@ -21,7 +21,8 @@
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
 	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
-	// reads each of them as it changes, and who the host is, as it changes too.
+	// reads each of them as it changes, and who the host is, as it changes too. On a screen too short
+	// for all of it, what's under the first line scrolls.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
@@ -210,146 +211,154 @@
 			<Button quiet onclick={audience ? onLeaveNow : onLeave}>{i18n.t('room.leave')}</Button>
 		</div>
 	</div>
-	<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
-	<p class={{ status: true, said: connecting }} role="status">
-		{connecting ? i18n.t('room.connecting') : ''}
-	</p>
-	{#if door}
-		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
-	{/if}
-	<p class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
-		{#if game}
-			<span class="game">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
-			{#if game.watching}
-				<span class="watch">{i18n.t('room.youWatch')}</span>
-			{/if}
-		{:else if last}
-			<span class="game">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
-			{#if lastText}
-				<span class="last">{lastText}</span>
-			{/if}
+	<div class="body">
+		<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
+		<p class={{ status: true, said: connecting }} role="status">
+			{connecting ? i18n.t('room.connecting') : ''}
+		</p>
+		{#if door}
+			<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
 		{/if}
-	</p>
-	{#if onWatch}
-		<div class="way">
-			<Button onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
-		</div>
-	{/if}
-	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
-	<p class="hidden" role="status">{hostText}</p>
-	{#if stopped}
-		<div class="note" role="alert">
-			<p>{i18n.t(stopped.text)}</p>
-			<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
-		</div>
-	{/if}
-	<ul
-		id="{id}-members"
-		class="members"
-		aria-label={i18n.t('room.members')}
-		hidden={!open.current}
-		{@attach keepFocus(open.current)}
-	>
-		{#each members as member (member.id)}
-			{@const tags = tagsOf(member)}
-			<li>
-				{#snippet who()}
-					<MemberFace {member} size={32} label={i18n.t('avatar.label', { name: member.name })} />
-					<span class="who">
-						<span class="line">
-							<span class="name">{member.name}</span>
-							{#if member.level !== null}
-								<LevelChip
-									text={i18n.t('member.level', { level: member.level })}
-									label={i18n.t('member.levelLabel', { level: member.level })}
-								/>
-							{/if}
-							{#if member.live}
-								<LiveChip
-									text={i18n.t('live.chip')}
-									label={i18n.t('live.memberLabel', { name: member.name })}
-								/>
+		<p class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
+			{#if game}
+				<span class="game">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
+				{#if game.watching}
+					<span class="watch">{i18n.t('room.youWatch')}</span>
+				{/if}
+			{:else if last}
+				<span class="game">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
+				{#if lastText}
+					<span class="last">{lastText}</span>
+				{/if}
+			{/if}
+		</p>
+		{#if onWatch}
+			<div class="way">
+				<Button onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
+			</div>
+		{/if}
+		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
+		<p class="hidden" role="status">{hostText}</p>
+		{#if stopped}
+			<div class="note" role="alert">
+				<p>{i18n.t(stopped.text)}</p>
+				<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
+			</div>
+		{/if}
+		<ul
+			id="{id}-members"
+			class="members"
+			aria-label={i18n.t('room.members')}
+			hidden={!open.current}
+			{@attach keepFocus(open.current)}
+		>
+			{#each members as member (member.id)}
+				{@const tags = tagsOf(member)}
+				<li>
+					{#snippet who()}
+						<MemberFace {member} size={32} label={i18n.t('avatar.label', { name: member.name })} />
+						<span class="who">
+							<span class="line">
+								<span class="name">{member.name}</span>
+								{#if member.level !== null}
+									<LevelChip
+										text={i18n.t('member.level', { level: member.level })}
+										label={i18n.t('member.levelLabel', { level: member.level })}
+									/>
+								{/if}
+								{#if member.live}
+									<LiveChip
+										text={i18n.t('live.chip')}
+										label={i18n.t('live.memberLabel', { name: member.name })}
+									/>
+								{/if}
+							</span>
+							{#if tags.length > 0}
+								<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
 							{/if}
 						</span>
-						{#if tags.length > 0}
-							<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
-						{/if}
-					</span>
+					{/snippet}
+					{#if !audience && (member.you || choicesFor(members, member).length > 0)}
+						<button
+							type="button"
+							class={{ member: true, away: member.away, live: member.live }}
+							aria-haspopup="dialog"
+							onclick={() => (member.you ? onProfile() : onMember(member.id))}
+						>
+							{@render who()}
+						</button>
+					{:else}
+						<span class={{ member: true, away: member.away, removable: member.bot && dropsBots }}>
+							{@render who()}
+							{#if member.bot && dropsBots}
+								<button
+									type="button"
+									class="drop"
+									aria-label={i18n.t('member.removeBot', { name: member.name })}
+									onclick={() => botRequests.send('bots', () => removeBot(member.id))}
+								>
+									<svg viewBox="0 0 24 24" aria-hidden="true">
+										<path d="M6 6l12 12M18 6L6 18" />
+									</svg>
+								</button>
+							{/if}
+						</span>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+		<div
+			id="{id}-audience"
+			class="crowd"
+			hidden={!crowdShown || !open.current}
+			{@attach keepFocus(open.current)}
+		>
+			{#if crowd && crowdShown}
+				{#snippet count()}
+					<span class="face"><AudienceIcon size={20} /></span>
+					<span class="name">{i18n.t('roomAudience.count', { count: crowd.count })}</span>
 				{/snippet}
-				{#if !audience && (member.you || choicesFor(members, member).length > 0)}
-					<button
-						type="button"
-						class={{ member: true, away: member.away, live: member.live }}
-						aria-haspopup="dialog"
-						onclick={() => (member.you ? onProfile() : onMember(member.id))}
-					>
-						{@render who()}
+				{#if hosting}
+					<button type="button" class="member" aria-haspopup="dialog" onclick={onAudience}>
+						{@render count()}
 					</button>
 				{:else}
-					<span class={{ member: true, away: member.away, removable: member.bot && dropsBots }}>
-						{@render who()}
-						{#if member.bot && dropsBots}
-							<button
-								type="button"
-								class="drop"
-								aria-label={i18n.t('member.removeBot', { name: member.name })}
-								onclick={() => botRequests.send('bots', () => removeBot(member.id))}
-							>
-								<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-							</button>
-						{/if}
-					</span>
+					<span class="member">{@render count()}</span>
 				{/if}
-			</li>
-		{/each}
-	</ul>
-	<div
-		id="{id}-audience"
-		class="crowd"
-		hidden={!crowdShown || !open.current}
-		{@attach keepFocus(open.current)}
-	>
-		{#if crowd && crowdShown}
-			{#snippet count()}
-				<span class="face"><AudienceIcon size={20} /></span>
-				<span class="name">{i18n.t('roomAudience.count', { count: crowd.count })}</span>
-			{/snippet}
-			{#if hosting}
-				<button type="button" class="member" aria-haspopup="dialog" onclick={onAudience}>
-					{@render count()}
-				</button>
-			{:else}
-				<span class="member">{@render count()}</span>
 			{/if}
+		</div>
+		{#if inAudience}
+			<AudiencePlace {i18n} {connection} room={inAudience} />
+		{/if}
+		{#if botNote}
+			<div class="note" role="alert">
+				<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
+				{#if botNote.kind === 'unanswered'}
+					<Button quiet onclick={botRequests.retry}>{i18n.t('failure.retry')}</Button>
+				{/if}
+			</div>
+		{/if}
+		{#if note.current}
+			<div class="note" role="alert">
+				<p>{i18n.t(note.current.text)}</p>
+				{#if 'retry' in note.current}
+					<Button quiet onclick={note.current.retry}>{i18n.t('failure.retry')}</Button>
+				{/if}
+			</div>
 		{/if}
 	</div>
-	{#if inAudience}
-		<AudiencePlace {i18n} {connection} room={inAudience} />
-	{/if}
-	{#if botNote}
-		<div class="note" role="alert">
-			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
-			{#if botNote.kind === 'unanswered'}
-				<Button quiet onclick={botRequests.retry}>{i18n.t('failure.retry')}</Button>
-			{/if}
-		</div>
-	{/if}
-	{#if note.current}
-		<div class="note" role="alert">
-			<p>{i18n.t(note.current.text)}</p>
-			{#if 'retry' in note.current}
-				<Button quiet onclick={note.current.retry}>{i18n.t('failure.retry')}</Button>
-			{/if}
-		</div>
-	{/if}
 </section>
 
 <style>
 	/* In the plaza's ink, over it and under the screen's bar, and short enough to leave the player in
 	   view on a phone in portrait: the code, the fold and the buttons on one line, and who's in the
-	   room on one line under them, which scrolls sideways where they don't fit. */
+	   room on one line under them, which scrolls sideways where they don't fit. No taller than the
+	   screen leaves it, where its first line stays and what's under it scrolls. */
 	.panel {
 		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		min-height: 0;
 		max-width: 560px;
 		margin: 8px auto 0;
 		padding: 6px 8px 6px 14px;
@@ -483,6 +492,20 @@
 		padding: 0 14px;
 	}
 
+	/* Everything under the first line, out to the panel's edges, so that it scrolls over the whole
+	   width, with room for each focus ring, and only where it doesn't fit. A control the focus
+	   scrolls to, coming down, leaves some of what's under it in view, as the line that says more
+	   about it. */
+	.body {
+		min-height: 0;
+		margin: 0 -8px -6px -14px;
+		padding: 0 8px 6px 14px;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scroll-padding-block: 8px 25%;
+		scrollbar-width: thin;
+	}
+
 	/* For screen readers only. */
 	.hidden {
 		position: absolute;
@@ -530,8 +553,8 @@
 		overflow-x: auto;
 		list-style: none;
 		scrollbar-width: thin;
-		/* Sideways only: a vertical swipe on it is the page's. */
-		touch-action: pan-x;
+		/* A vertical swipe on it scrolls the panel, where the panel doesn't fit. */
+		touch-action: pan-x pan-y;
 		overscroll-behavior-x: contain;
 	}
 

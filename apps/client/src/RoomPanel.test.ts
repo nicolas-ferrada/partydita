@@ -3,7 +3,9 @@
 // words for screen readers, in every language the app ships, and none for a bot or for one whose
 // level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
 // room's mark in its first line, each with its words for screen readers; and to a player in the
-// room's audience, who's in it with nothing to open.
+// room's audience, who's in it with nothing to open; and on a screen too short for it, its first
+// line apart from what's under it, which scrolls.
+/// <reference types="node" />
 import {
 	LOCALES,
 	translator,
@@ -14,6 +16,7 @@ import {
 } from '@partydita/core';
 import type { RoomAudience, RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
+import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from './gameHost/registry';
@@ -398,5 +401,41 @@ describe('the room’s panel with an audience', () => {
 		const controls = /aria-controls="([^"]+)"/.exec(html)?.[1]?.split(' ') ?? [];
 		const audienceId = /<div id="([^"]+-audience)"/.exec(html)?.[1];
 		expect(controls).toContain(audienceId);
+	});
+});
+
+describe('the room’s panel on a screen too short for it', () => {
+	// Where the panel ends and what scrolls is a browser's layout, which a page drawn to HTML
+	// doesn't have, so the panel's own styles are read for it.
+	const style =
+		readFileSync(new URL('./RoomPanel.svelte', import.meta.url), 'utf8').split('<style>')[1] ?? '';
+	/** The declarations of the panel's first rule for `selector`. */
+	const rule = (selector: string): string =>
+		new RegExp(`\\n\\t${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`).exec(style)?.[1] ?? '';
+
+	it('keeps its first line, and scrolls everything under it', () => {
+		const t = translator('en');
+		const luna = room();
+		const html = panelIn('en', {
+			phase: 'in',
+			room: { ...luna, view: { ...luna.view, audience: { ...luna.view.audience, count: 3 } } },
+		});
+		const panel =
+			/^<section class="panel[^"]*"[^>]*>(.*)<\/section>$/s.exec(html.trim())?.[1] ?? '';
+		const at = panel.indexOf('<div class="body');
+		expect(at).toBeGreaterThan(0);
+		const [top, body] = [panel.slice(0, at), panel.slice(at)];
+		expect(top).toContain('QX7P');
+		expect(top).toContain('aria-controls');
+		expect(top).toContain(`>${t('room.leave')}</button>`);
+		expect(top).not.toContain('class="members');
+		expect(body).toContain('class="members');
+		expect(body).toContain(`>${t('roomAudience.count', { count: 3 })}</span>`);
+		// The panel shrinks to what the screen leaves it, and the part under its first line scrolls
+		// what doesn't fit.
+		expect(rule('.panel')).toMatch(/\bflex-direction: column;/);
+		expect(rule('.panel')).toMatch(/\bmin-height: 0;/);
+		expect(rule('.body')).toMatch(/\bmin-height: 0;/);
+		expect(rule('.body')).toMatch(/\boverflow-y: auto;/);
 	});
 });
