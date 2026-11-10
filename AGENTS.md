@@ -51,9 +51,9 @@ If a doc and the code disagree, stop and flag it before changing either.
    - When the app needs a server behavior, such as a limit or a timeout, it learns it from the API's responses and error codes, never from a copied number.
    - The values the API's contract documents for what a client sends, such as a game's options and their ranges, are part of the contract, and the app may use them to offer its choices: the server still refuses what it doesn't take. What stays out is what only the server's inside knows: its acceptance limits beyond the documented ones, its rate limits and its anti-abuse thresholds.
    - Docs say *the server* and describe only the contract.
-3. **Private stays with its owner.**
-   - A player's private view is drawn only on their own screen.
-   - In stream mode, that view is hidden.
+3. **Private stays with its owner, and never reaches the stream.**
+   - A private view is drawn only on its owner's screen: a player's on their own, the audience's on its members'. It shows there, streaming or not.
+   - The stream page never draws one: wherever it would show, it says "Hidden on stream".
    - No log, error or metric carries player data.
 4. **Layers only depend downward** (§ Layers). An automated check enforces it on every PR.
 5. **Platform-specific code is avoided.**
@@ -253,7 +253,7 @@ For anyone reviewing a PR here, human or AI. The hard rules above are the checkl
 - **The client deciding:** a score, timer, winner or rule computed here instead of read from the server (rule 1).
 - **Backend knowledge:** a server limit copied as a number, or an internal name, host, architecture detail or secret of the server (rule 2).
 - **Private data leaking:**
-  - a player's private view rendered where others can see it, or shown in stream mode;
+  - a player's private view rendered where others can see it, or on the stream page;
   - player data in a log, error report, metric or URL (rule 3).
 - **A layer import pointing up or sideways** (rules 4 and 6):
   - Three.js outside `packages/plaza`;
