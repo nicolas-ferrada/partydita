@@ -53,7 +53,7 @@ describe('the room’s members', () => {
 			player(MAR, 'Mar'),
 		];
 		const members = membersOf(snapshot(view(players, SOL), [SOL, LUNA]));
-		const plain = { watching: false, bot: false, level: 1 };
+		const plain = { watching: false, bot: false, level: 1, live: false };
 		expect(members).toEqual([
 			{ id: SOL, name: 'Sol', avatar: 'p:bee', host: true, away: false, you: false, ...plain },
 			{ id: LUNA, name: 'Luna', avatar: null, host: false, away: false, you: true, ...plain },
@@ -111,6 +111,22 @@ describe('the room’s members', () => {
 		expect(members.map((member) => member.level)).toEqual([7, null, null]);
 	});
 
+	it('mark who streams, as the room’s view says, and nobody else', () => {
+		const players = [
+			player(LUNA, 'Luna'),
+			player(SOL, 'Sol', { live: true }),
+			player(BOT, 'Robotina', { platform: 'bot' }),
+		];
+		const members = membersOf(snapshot(view(players, LUNA), [LUNA, SOL]));
+		expect(members.map((member) => member.live)).toEqual([false, true, false]);
+
+		// Sol stopped: the next view leaves it out.
+		const after = membersOf(
+			snapshot(view([player(LUNA, 'Luna'), player(SOL, 'Sol')], LUNA, 2), [LUNA, SOL]),
+		);
+		expect(after.map((member) => member.live)).toEqual([false, false]);
+	});
+
 	it('have no host in an empty room’s view', () => {
 		const members = membersOf(snapshot(view([player(LUNA, 'Luna')], null), [LUNA]));
 		expect(members.some((member) => member.host)).toBe(false);
@@ -158,6 +174,7 @@ describe('a member’s tags', () => {
 			you: false,
 			bot: false,
 			level: 1,
+			live: false,
 		};
 		expect(tagsOf(base)).toEqual([]);
 		expect(tagsOf({ ...base, you: true, host: true })).toEqual(['member.you', 'member.host']);

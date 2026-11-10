@@ -76,6 +76,7 @@
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
+	import { isLive } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import { createMemberCard } from './memberCard';
@@ -348,11 +349,12 @@
 	const rosterState = $derived(fromStore(plazaRoom));
 	// The stay in the room, for the game running there, which the 2D plaza names over its list.
 	const stayState = $derived(roomsNow.kind === 'room' ? fromStore(roomsNow.connection) : undefined);
-	const game = $derived(
-		stayState && 'room' in stayState.current
-			? runningGame(stayState.current.room, games)
-			: undefined,
+	const stayRoom = $derived(
+		stayState && 'room' in stayState.current ? stayState.current.room : undefined,
 	);
+	const game = $derived(stayRoom && runningGame(stayRoom, games));
+	// Whether anyone in the room streams, which the game's screen marks.
+	const roomLive = $derived(isLive(stayRoom));
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
@@ -813,6 +815,7 @@
 			canHide={shown}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
+			live={roomLive}
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing

@@ -1,6 +1,6 @@
 // Who's in the room, as its panel lists them: the room's view in its own order, each member with
 // whether they host it, are away, only watch the game running, are a bot or are the player
-// themselves, and their level, from the view and who is online. And whether the player is one of
+// themselves, their level, and whether they stream, from the view and who is online. And whether the player is one of
 // them at all.
 import type { MessageKey, RoomSnapshot } from '@partydita/core';
 
@@ -22,6 +22,11 @@ export interface Member {
 	readonly bot: boolean;
 	/** Their profile level, or null for a bot and for one whose level the room doesn't know. */
 	readonly level: number | null;
+	/**
+	 * They stream, as the room's view says: their streamer mode is on, or their OBS is on air. It
+	 * makes the room live.
+	 */
+	readonly live: boolean;
 }
 
 // The platform the room's view names a bot by, where it names a player's.
@@ -45,6 +50,7 @@ export function membersOf(room: RoomSnapshot): readonly Member[] {
 			you: player.id === room.you,
 			bot,
 			level: bot ? null : player.level,
+			live: player.live === true,
 		};
 	});
 }
