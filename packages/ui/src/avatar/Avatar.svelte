@@ -4,6 +4,7 @@
 	// in its place until it's there and if it fails. Around it, the ring of the player's rank, by the
 	// level the app provides, inside the same size: the face shrinks within it. Its words come from
 	// whoever draws it, so that a game, which has only its own texts, draws the same avatar as the app.
+	import { fromStore } from 'svelte/store';
 	import { PRESET_ICONS } from './icons';
 	import { providedLevels } from './levels';
 	import { avatarLook, INK } from './look';
@@ -38,8 +39,9 @@
 	} = $props();
 
 	// Provided once, before anything draws.
-	const levels = providedLevels();
-	const ring = $derived(framed ? ringOf($levels?.get(id), size) : undefined);
+	const provided = providedLevels();
+	const levels = provided && fromStore(provided);
+	const ring = $derived(framed ? ringOf(levels?.current.get(id), size) : undefined);
 	const look = $derived(avatarLook(id, nickname, avatar));
 	// The portrait's image, by its character's key, once the app has rendered it.
 	let portrait = $state.raw<{ readonly key: string; readonly src: string | null }>();
