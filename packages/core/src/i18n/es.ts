@@ -577,6 +577,9 @@ export const es: Messages = {
 	'afterGame.and': 'y',
 	'afterGame.close': 'Cerrar',
 
+	'stream.waiting': 'Esperando la partida…',
+	'stream.badLink': 'Este link ya no sirve. Cópialo de nuevo en Partydita.',
+
 	'language.label': 'Idioma',
 	'language.name': 'Español',
 
