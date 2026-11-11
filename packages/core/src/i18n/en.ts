@@ -43,6 +43,11 @@ export const en = {
 	'entry.or': 'or',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
+	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
+	// page on deleting an account links it; and once, after the player deleted their account.
+	'entry.toAccount':
+		'Here to delete your account? Log in with the account you play with and we’ll take you there.',
+	'entry.deleted': 'Done: we deleted your account and everything in it.',
 
 	// The accounts a player signs in with, by name.
 	'provider.discord': 'Discord',
@@ -148,6 +153,9 @@ export const en = {
 		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
+	// Where logging out would be, where the platform signs the player in with its own account.
+	'account.inActivity':
+		'Inside Discord you play with your Discord account. To use another one, switch accounts in Discord.',
 
 	// A player's profile, card and progress after a game, as the production client says them: the
 	// level with its rank's name, each rank by name, the XP into the level of the XP it needs and

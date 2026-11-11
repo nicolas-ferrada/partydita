@@ -21,7 +21,7 @@ import {
 	providePortraits,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
-import { reopenAccount } from './accountReturn';
+import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
@@ -31,6 +31,7 @@ import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { createDailyStatus } from './daily/dailyStatus';
+import { createDeletedNotice } from './deletedNotice';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -146,6 +147,8 @@ const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
+// Once the player deleted their account, the entry that follows says it's done, once.
+const deletedNotice = createDeletedNotice(session);
 // The Daily Trivia's screen, from its card.
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
@@ -204,12 +207,14 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
-// One that came back to the account screen opens it again once the player is in, and why it failed
-// shows there until the screen closes.
-if (webSignIn) reopenAccount({ webSignIn, session, account });
+// One that came back to the account screen, or a page opened with it, as the site's page on deleting
+// an account links it, opens it once the player is in, and why the sign-in failed shows there until
+// the screen closes. Until the player is in, the entry says where it goes.
+const toAccount =
+	webSignIn && wayToAccount({ webSignIn, session, account, checked: session.start() });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
-// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
-// the account screen, only the note under the bar says so: the player came for their account.
+// "Before you play", once, over the plaza, with the player standing. Where the page goes on to the
+// account screen, only the note under the bar says so: the player came for their account.
 // Where the platform signs the player in by itself, once it first has, a "Try again" included, and
 // a session whose account no longer exists signs in again.
 const consent = createSessionConsent({
@@ -508,6 +513,7 @@ mount(App, {
 		secretGames,
 		myProfile,
 		account,
+		deletedNotice,
 		daily: { status: dailyStatus, screen: daily },
 		maintenance,
 		platformFailure,
@@ -518,6 +524,7 @@ mount(App, {
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,

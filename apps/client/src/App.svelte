@@ -19,7 +19,9 @@
 	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
 	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
-	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
+	// picks up the session, or waits for the terms, and the entry shows why it failed; where the page
+	// goes on to the account screen once the player is in, the entry says so over the providers'
+	// buttons, and after the player deleted their account, it says it's done. The bar's
 	// player opens "Your profile", as the player's own row in the room's panel does, which covers
 	// everything under the maintenance screen, as the settings menu does, its code coming as it first
 	// opens; its "Edit your account" opens the account screen over it, which covers everything under
@@ -76,6 +78,7 @@
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
+	import type { AccountWay } from './accountReturn';
 	import AccountScreen from './AccountScreen.svelte';
 	// Only its type: the list's code comes in a chunk of its own, never in the entry.
 	import type AudienceListType from './AudienceList.svelte';
@@ -83,6 +86,7 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
+	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, showsEntry } from './entry';
 	// The app's own Roboto, the page's type below and every game's.
@@ -179,6 +183,7 @@
 		secretGames,
 		myProfile,
 		account,
+		deletedNotice,
 		daily,
 		maintenance,
 		platformFailure,
@@ -189,6 +194,7 @@
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,
@@ -241,6 +247,8 @@
 		myProfile: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
+		/** Whether the entry says the player just deleted their account, and the deletion's word. */
+		deletedNotice: DeletedNotice;
 		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
 		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
@@ -261,6 +269,8 @@
 		webSignIn: WebSignIn | undefined;
 		/** Starts that sign-in, coming back to the room the player is in or waits to get into. */
 		signInWith: WebSignIn['signInWith'] | undefined;
+		/** Where the page goes on to the account screen, whether that still waits for the player. */
+		toAccount: AccountWay | undefined;
 		/** The player's way into a room, and their stay there. */
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
@@ -361,6 +371,8 @@
 	const signing = $derived(signInState?.current);
 	const webSignInState = $derived(webSignIn ? fromStore(webSignIn) : undefined);
 	const back = $derived(webSignInState?.current);
+	const toAccountState = $derived(toAccount ? fromStore(toAccount) : undefined);
+	const deletedState = $derived(fromStore(deletedNotice));
 	// Picking up the session a provider's sign-in left: the bar says so in the player's place.
 	const pickingUp = $derived(back?.kind === 'signingIn');
 	// Where the platform signs the player in by itself, a session kept on the device counts only
@@ -1081,6 +1093,8 @@
 			{signInWith}
 			signInFailure={back?.kind === 'failed' ? back : undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
+			toAccount={toAccountState?.current ?? false}
+			deleted={deletedState.current}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>
@@ -1297,6 +1311,7 @@
 			claimBack={account.claimBack}
 			{openPage}
 			onClose={() => account.setOpen(false)}
+			onDeleted={deletedNotice.deleted}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>
 	</div>

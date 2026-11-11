@@ -37,6 +37,9 @@ export const es: Messages = {
 	'entry.or': 'o',
 	'entry.continueWith': 'Continuar con {provider}',
 	'entry.opening': 'Abriendo {provider}…',
+	'entry.toAccount':
+		'¿Vienes a borrar tu cuenta? Entra con la cuenta con la que juegas y te llevamos a ella.',
+	'entry.deleted': 'Listo: borramos tu cuenta y todo lo que tenía.',
 
 	'provider.discord': 'Discord',
 	'provider.google': 'Google',
@@ -118,6 +121,8 @@ export const es: Messages = {
 		'¿Eliminar tu cuenta? Se eliminan tu perfil, su historial de partidas y sus totales, y sus vínculos con otras cuentas. No se puede deshacer.',
 	'account.deleteForGood': 'Eliminar para siempre',
 	'account.deleting': 'Eliminando…',
+	'account.inActivity':
+		'Dentro de Discord juegas con tu cuenta de Discord. Para usar otra, cambia de cuenta en Discord.',
 
 	'profile.level': 'Nivel {level} · {rank}',
 	'profile.rank.bronze': 'Bronce',
