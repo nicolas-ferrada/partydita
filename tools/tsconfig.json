@@ -8,5 +8,7 @@
 		"lib": ["ES2022"],
 		"types": ["node"]
 	},
-	"include": ["**/*.ts"]
+	"include": ["**/*.ts"],
+	// Vite loads the accessibility check's screen states, which have a project of their own.
+	"exclude": ["a11y/screens"]
 }

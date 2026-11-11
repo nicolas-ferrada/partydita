@@ -1,0 +1,347 @@
+// The faked server's side of the world, in the API's own shapes: the room's people and their
+// sessions, what the API answers them, and the room each screen state opens in, with the game the
+// games' fixtures say. The fixtures' people are the room's: Ana hosts, Beto plays on this screen,
+// Caro and Dani play, and Zoe watches from the room's audience.
+import {
+	ACHIEVEMENTS,
+	CONSENT_VERSION,
+	DAILY_QUESTIONS,
+	type AuthResult,
+	type DailyStatus,
+	type GameState,
+	type LastResult,
+	type Me,
+	type MyProfile,
+	type ProfileCard,
+	type PublicUser,
+	type RoomAudience,
+	type RoomBots,
+	type RoomPlayer,
+	type RoomRef,
+	type RoomTicket,
+	type RoomView,
+	type SelectedGame,
+	type SessionClaims,
+	type StateMessage,
+	type Welcome,
+} from '@partydita/protocol';
+import { ANA, BETO, CARO, DANI, SEATS, ZOE } from '../../../games/impostor/src/fixtures.ts';
+import type { Answer, FakedRoom, State, Step } from '../state.ts';
+
+export { ANA, BETO, CARO, DANI, ZOE };
+
+/** Someone in the room, as a game's fixtures seat them. */
+export interface Person {
+	readonly id: string;
+	readonly name: string;
+	readonly avatar: string | null;
+	readonly bot: boolean;
+	readonly away: boolean;
+}
+
+/** The room's players outside a game: the Impostor's fixtures', whose people every game shares. */
+export const PEOPLE: readonly Person[] = SEATS;
+
+const NAMES: Readonly<Record<string, string>> = {
+	...Object.fromEntries(SEATS.map((seat) => [seat.id, seat.name])),
+	[ZOE]: 'Zoe',
+};
+
+export const CODE = 'KMRT';
+export const ROOM_ID = 'a11y'.repeat(16);
+
+/** Whose screen it is: Beto at the table, or Zoe in the room's audience. */
+export type Viewer = 'player' | 'audience';
+
+/**
+ * How the device is signed in: as an account, as a guest, or as an account whose session lacks the
+ * current terms.
+ */
+export type Account = 'account' | 'guest' | 'oldTerms';
+
+const userOf = (id: string, kind: Account): PublicUser => ({
+	id,
+	name: NAMES[id] ?? id,
+	kind: kind === 'guest' ? 'guest' : 'user',
+	avatar: null,
+	character: null,
+	level: 7,
+});
+
+// A day from when the check runs: the app renews a session whose time is nearly up first.
+const DAY_S = 86_400;
+
+/**
+ * A session token as the server signs it, read by the app without verifying it: its signature is
+ * made up. Without the current terms, the app asks for them before anything else.
+ */
+export function tokenOf(user: PublicUser, terms = true): string {
+	const now = Math.floor(Date.now() / 1000);
+	const claims: SessionClaims = {
+		aud: 'session',
+		sub: user.id,
+		name: user.name,
+		kind: user.kind,
+		lvl: user.level,
+		...(terms ? { consent: CONSENT_VERSION } : {}),
+		exp: now + DAY_S,
+		rexp: now + 30 * DAY_S,
+	};
+	const part = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+	return `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}.c2lnbmVk`;
+}
+
+const meOf = (user: PublicUser): Me => ({
+	user,
+	avatar: { choice: 'initial', photos: [] },
+	accounts: user.kind === 'guest' ? [] : [{ provider: 'discord' }, { provider: 'google' }],
+});
+
+const GAME_TOTALS = [
+	{ game: 'impostor', played: 12, won: 4, best: 9 },
+	{ game: 'quiz', played: 6, won: 2, best: 7420 },
+	{ game: 'rate', played: 3, won: 1, best: 14 },
+];
+
+const profileOf = (user: PublicUser): MyProfile => ({
+	user,
+	level: { xp: 420, level: user.level, into: 20, needed: 120 },
+	founder: false,
+	foundersOpen: true,
+	played: 21,
+	won: 7,
+	favorite: 'impostor',
+	games: GAME_TOTALS,
+	// Half done, so that both kinds show.
+	achievements: ACHIEVEMENTS.map(({ id, goal }, index) => ({
+		id,
+		done: index % 2 === 0,
+		progress: index % 2 === 0 ? goal : Math.floor(goal / 2),
+		goal,
+	})),
+	recent: [
+		{ game: 'impostor', endedAt: Date.now() - 3_600_000, place: 1, won: true, players: 5 },
+		{ game: 'quiz', endedAt: Date.now() - 7_200_000, place: 3, won: false, players: 4 },
+	],
+	playedWith: [
+		{ id: ANA, name: 'Ana', avatar: null, games: 9 },
+		{ id: CARO, name: 'Caro', avatar: null, games: 4 },
+	],
+});
+
+const cardOf = (id: string): ProfileCard => ({
+	user: userOf(id, 'account'),
+	level: 7,
+	founder: id === ANA,
+	played: 21,
+	won: 7,
+	favorite: 'impostor',
+	games: GAME_TOTALS,
+	achievements: ['first_game', 'detective'],
+});
+
+// Two plays with each number of right answers, from none to every question.
+const DAILY_DIST = Array.from({ length: DAILY_QUESTIONS + 1 }, () => 2);
+
+// Today's Daily Trivia, not played yet, by a player who has played it before.
+const dailyOf = (): DailyStatus => ({
+	day: 42,
+	endsAt: Date.now() + 6 * 3_600_000,
+	played: null,
+	streak: 3,
+	stats: {
+		played: DAILY_DIST.reduce((sum, plays) => sum + plays, 0),
+		perfect: DAILY_DIST.at(-1) ?? 0,
+		dist: DAILY_DIST,
+		bestStreak: 5,
+		bestScore: 4210,
+	},
+});
+
+/**
+ * The API's answers to the device's session: its renewal, the account screen, the profiles and
+ * today's Daily Trivia.
+ */
+export function sessionAnswers(viewer: string, account: Account): Answer[] {
+	const user = userOf(viewer, account);
+	const renewed: AuthResult = { session: tokenOf(user, account !== 'oldTerms'), user };
+	const accepted: AuthResult = { session: tokenOf(user), user };
+	return [
+		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
+		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
+		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user) },
+		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
+		{ method: 'GET', path: '/api/daily', status: 200, body: dailyOf() },
+		...Object.keys(NAMES).map((id): Answer => ({
+			method: 'GET',
+			path: `/api/profile/${id}/card`,
+			status: 200,
+			body: cardOf(id),
+		})),
+	];
+}
+
+/** The API's answers on the way into the room: finding it by its code, and its socket's ticket. */
+const ROOM_ANSWERS: readonly Answer[] = [
+	{
+		method: 'GET',
+		path: `/api/rooms/by-code/${CODE}`,
+		status: 200,
+		body: { roomId: ROOM_ID, code: CODE } satisfies RoomRef,
+	},
+	{
+		method: 'POST',
+		path: `/api/rooms/${ROOM_ID}/ticket`,
+		status: 200,
+		body: { ticket: 'a11y-ticket' } satisfies RoomTicket,
+	},
+];
+
+/** The room's audience as everyone sees it, with nobody in it, unless told otherwise. */
+export const NO_AUDIENCE: RoomAudience = {
+	top: [],
+	last: null,
+	invite: null,
+	first: false,
+	count: 0,
+	hands: [],
+	seats: 0,
+	hostPicks: false,
+};
+
+/** The room a state opens in. */
+export interface Room {
+	/** Whose screen: Beto, one of the room's players, unless Zoe watches from its audience. */
+	readonly viewer?: Viewer;
+	/** Who hosts it: Ana, unless Beto does. */
+	readonly host?: string;
+	/** Its players, in the order they came: the Impostor's fixtures' unless a game seats others. */
+	readonly people?: readonly Person[];
+	/** Those of them whose streamer mode is on. */
+	readonly live?: readonly string[];
+	/** The game running, if any, and the viewer's private view of it. */
+	readonly game?: GameState;
+	readonly own?: unknown;
+	/** The game the host picked in the lobby. */
+	readonly selected?: SelectedGame;
+	readonly lastResult?: LastResult;
+	/** The room's audience, where it differs from an empty one. */
+	readonly audience?: Partial<RoomAudience>;
+	/** The room's bots, in the lobby. */
+	readonly bots?: RoomBots;
+	/** The server's clock as the socket opens: the fixtures' own, where a game sets it. */
+	readonly clock?: number;
+	/** Whether the room asks first at its door, where those in `live` stream. */
+	readonly door?: boolean;
+}
+
+/** The room's view, as the server sends it to everyone. */
+function viewOf(room: Room, seq: number): RoomView {
+	const people = room.people ?? PEOPLE;
+	const live = new Set(room.live ?? []);
+	const players = people.map((person): RoomPlayer => ({
+		id: person.id,
+		name: person.name,
+		role: 'player',
+		platform: person.bot ? 'bot' : 'web',
+		avatar: person.avatar,
+		character: null,
+		level: person.bot ? null : 7,
+		...(live.has(person.id) ? { live: true } : {}),
+	}));
+	return {
+		id: ROOM_ID,
+		code: CODE,
+		seq,
+		step: 7,
+		hostId: room.host ?? ANA,
+		contentLocale: 'en',
+		players,
+		selectedGame: room.selected ?? null,
+		game: room.game ?? null,
+		lastResult: room.lastResult ?? null,
+		session: { played: 2, since: 0, awardsFrom: 3 },
+		audience: {
+			...NO_AUDIENCE,
+			...(room.viewer === 'audience' ? { count: 1 } : {}),
+			...room.audience,
+		},
+		...(room.bots && !room.game ? { bots: room.bots } : {}),
+	};
+}
+
+// The view's number as the socket opens, and each change's after it.
+const FIRST_SEQ = 12;
+
+/** The room's first message on its socket, and what it asks at its door first, if anything. */
+export function roomOf(room: Room): FakedRoom {
+	const people = room.people ?? PEOPLE;
+	const audience = room.viewer === 'audience';
+	const welcome: Welcome = {
+		t: 'welcome',
+		you: audience ? ZOE : BETO,
+		seq: FIRST_SEQ,
+		serverTime: room.clock ?? 0,
+		view: viewOf(room, FIRST_SEQ),
+		private: room.own ?? null,
+		online: people.filter((person) => !person.away).map((person) => person.id),
+		...(audience ? { audience: { points: 3 } } : {}),
+	};
+	const door = room.door ? people.filter(({ id }) => room.live?.includes(id)) : [];
+	return {
+		code: CODE,
+		id: ROOM_ID,
+		clock: room.clock ?? 0,
+		welcome,
+		...(door.length > 0 ? { door: door.map(({ name }) => name) } : {}),
+	};
+}
+
+/** The room as it changes to `room`, as the server tells everyone in it. */
+export function changeTo(room: Room): StateMessage {
+	return {
+		t: 'state',
+		seq: FIRST_SEQ + 1,
+		cid: null,
+		by: null,
+		events: [],
+		view: viewOf(room, FIRST_SEQ + 1),
+	};
+}
+
+// Every state keeps the 3D plaza off, as the player can, so that the 2D plaza, which the check can
+// audit, shows in its place. The 3D plaza's canvas has nothing for screen readers to read.
+const PLAZA_OFF = { 'partydita.graphics': 'off' };
+
+/** What a state sets up, beyond its name and what shows. */
+export interface Setup {
+	/** How the device is signed in, or not at all. */
+	readonly account?: Account | null;
+	/** The room it opens in, if any. */
+	readonly room?: Room;
+	/** What else the device keeps, by its key in local storage. */
+	readonly storage?: Readonly<Record<string, string>>;
+	/** The API's answers that differ from the usual, which go first. */
+	readonly answers?: readonly Answer[];
+	readonly steps?: readonly Step[];
+}
+
+/** A screen state: the device, the API and the room, from what it sets up. */
+export function stateOf(name: string, shows: State['shows'], setup: Setup = {}): State {
+	const account = setup.account === undefined ? 'account' : setup.account;
+	const viewer = setup.room?.viewer === 'audience' ? ZOE : BETO;
+	const user = account === null ? null : userOf(viewer, account);
+	return {
+		name,
+		session: user && tokenOf(user, account !== 'oldTerms'),
+		storage: { ...PLAZA_OFF, ...setup.storage },
+		answers: [
+			...(setup.answers ?? []),
+			...(account === null ? [] : sessionAnswers(viewer, account)),
+			...(setup.room ? ROOM_ANSWERS : []),
+		],
+		room: setup.room && roomOf(setup.room),
+		steps: setup.steps ?? [],
+		shows,
+	};
+}

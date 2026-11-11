@@ -1,0 +1,217 @@
+// Plays each screen state in each look, a size and a language, in headless Chromium, with the
+// server faked as the state says, and audits it once it shows and has settled. Several pages play
+// at once, each in a browser context of its own.
+import { join } from 'node:path';
+import {
+	chromium,
+	errors,
+	type Browser,
+	type BrowserContextOptions,
+	type Locator,
+	type Page,
+} from 'playwright-core';
+import { en } from '../../packages/core/src/i18n/en.ts';
+import { es } from '../../packages/core/src/i18n/es.ts';
+import { audit } from './audit.ts';
+import { fakeServer, type FakedServer } from './fake.ts';
+import type { Named, State, Step } from './state.ts';
+import type { Audit } from './verdict.ts';
+
+/** A size and a language a state is audited in. */
+export interface Look {
+	/** As the report names it, such as "390x844 es". */
+	readonly name: string;
+	readonly device: BrowserContextOptions;
+	readonly language: 'en' | 'es';
+}
+
+const TEXTS = { en, es } as const;
+
+// Generous, for a cold start on a slow CI machine: a game's code comes in a chunk of its own.
+const SHOWS_TIMEOUT_MS = 15_000;
+// How long a step waits for what it presses.
+const STEP_TIMEOUT_MS = 10_000;
+// How the browser says a request failed, in the console.
+const FAILED_TO_LOAD = 'Failed to load resource:';
+// How many times as fast as written the page's animations play.
+const ANIMATION_SPEED = 10;
+// The longest the check waits for what moves on screen to stop, such as a dialog sliding in.
+const SETTLE_TIMEOUT_MS = 3_000;
+
+// What the page's globals hold for the settling below. The tools are typed without the DOM, and
+// these functions run in the page.
+interface PageGlobals {
+	readonly document: {
+		getAnimations(): {
+			readonly finished: Promise<unknown>;
+			readonly effect: { getComputedTiming(): { iterations?: number } } | null;
+		}[];
+	};
+	requestAnimationFrame(run: () => void): void;
+}
+
+export interface RunOptions {
+	/** A browser installed on the machine, such as chrome, instead of Playwright's own Chromium. */
+	readonly channel?: string | undefined;
+	/** How many pages play at once. */
+	readonly workers: number;
+	/** A folder to save a screenshot of each state in each look in, as it's audited or failed. */
+	readonly shots?: string | undefined;
+	/** Called with each state's audits in every look, once they're all in, in the list's order. */
+	readonly onState?: (state: State, audits: readonly Audit[]) => void;
+}
+
+/** Audits every state in every look, against the build served at `origin`. */
+export async function auditStates(
+	origin: string,
+	states: readonly State[],
+	looks: readonly Look[],
+	options: RunOptions,
+): Promise<Audit[]> {
+	const browser = await launch(options.channel);
+	try {
+		const jobs = states.flatMap((state) => looks.map((look) => ({ state, look })));
+		const results: (Audit | undefined)[] = jobs.map(() => undefined);
+		// Each state is reported once all its looks are in, in the list's order.
+		let reported = 0;
+		const report = () => {
+			while (reported < states.length) {
+				const first = reported * looks.length;
+				const audits = results.slice(first, first + looks.length);
+				if (!audits.every((audit) => audit !== undefined)) return;
+				options.onState?.(states[reported]!, audits);
+				reported += 1;
+			}
+		};
+		let next = 0;
+		const worker = async () => {
+			while (next < jobs.length) {
+				const index = next++;
+				const { state, look } = jobs[index]!;
+				results[index] = await auditOne(browser, origin, state, look, options.shots);
+				report();
+			}
+		};
+		await Promise.all(Array.from({ length: Math.min(options.workers, jobs.length) }, worker));
+		return results.filter((audit) => audit !== undefined);
+	} finally {
+		await browser.close();
+	}
+}
+
+function launch(channel: string | undefined): Promise<Browser> {
+	return chromium.launch(channel ? { channel } : {}).catch((error: unknown) => {
+		throw new Error(
+			"The browser didn't start. Install Playwright's Chromium with `npx playwright-core install --only-shell chromium`, or use an installed Chrome with `npm run check:a11y -- --channel=chrome`.",
+			{ cause: error },
+		);
+	});
+}
+
+/** Plays `state` in `look` in a context of its own, and audits it. */
+async function auditOne(
+	browser: Browser,
+	origin: string,
+	state: State,
+	look: Look,
+	shots: string | undefined,
+): Promise<Audit> {
+	const context = await browser.newContext({
+		...look.device,
+		locale: look.language === 'es' ? 'es-419' : 'en-US',
+		serviceWorkers: 'block',
+	});
+	const problems: string[] = [];
+	const base = { state: state.name, look: look.name, violations: [], incomplete: [] };
+	try {
+		const server = await fakeServer(context, state);
+		const page = await context.newPage();
+		page.on('console', (message) => {
+			// A call that failed says so here, as the server's answers below do.
+			if (message.type() === 'error' && !message.text().startsWith(FAILED_TO_LOAD))
+				problems.push(`console error: ${message.text()}`);
+		});
+		// A file of the build's that failed, or an answer the state doesn't give: the API's calls
+		// it doesn't answer, the faked server keeps.
+		page.on('response', (response) => {
+			const { pathname } = new URL(response.url());
+			const status = response.status();
+			if (status < 400 || pathname.startsWith('/api/')) return;
+			if (!state.answers.some((answer) => answer.path === pathname && answer.status === status))
+				problems.push(`${status} for ${pathname}`);
+		});
+		page.on('pageerror', (error) => problems.push(`uncaught: ${error.message}`));
+		// What moves on screen plays faster, to the same end, so that the audit reads what stays
+		// sooner: a screen's first moments are no state of their own.
+		const devtools = await context.newCDPSession(page);
+		await devtools.send('Animation.enable');
+		await devtools.send('Animation.setPlaybackRate', { playbackRate: ANIMATION_SPEED });
+		// Where a step runs the page's clock on: until then, it runs as the real one.
+		if (state.steps.some((step) => 'later' in step)) await page.clock.install();
+		const path = state.room ? `/?room=${state.room.code}` : '/';
+		await page.goto(new URL(path, origin).href);
+		const shoot = async () => {
+			if (shots === undefined) return;
+			const file = `${state.name.replaceAll('/', '.')} ${look.name}.png`;
+			await page.screenshot({ path: join(shots, file) });
+		};
+		try {
+			for (const step of state.steps) await play(page, look, server, step);
+			await find(page, look, state.shows).waitFor({ state: 'visible', timeout: SHOWS_TIMEOUT_MS });
+		} catch (error) {
+			if (!(error instanceof errors.TimeoutError)) throw error;
+			const why = error.message.split('\n')[0] ?? error.message;
+			await shoot();
+			return { ...base, error: why, problems: [...problems, ...server.problems] };
+		}
+		await settle(page);
+		await shoot();
+		const found = await audit(page);
+		return { ...base, ...found, problems: [...problems, ...server.problems] };
+	} finally {
+		await context.close();
+	}
+}
+
+/** Plays a step: a press as the look's player presses, a tap on a touch screen. */
+async function play(page: Page, look: Look, server: FakedServer, step: Step): Promise<void> {
+	if ('send' in step) return server.send(step.send);
+	if ('drop' in step) return server.drop();
+	if ('later' in step) return page.clock.fastForward(step.later);
+	const target = find(page, look, step.press);
+	if (look.device.hasTouch) await target.tap({ timeout: STEP_TIMEOUT_MS });
+	else await target.click({ timeout: STEP_TIMEOUT_MS });
+}
+
+/** The first element a CSS selector finds, or the first a name names in the look's language. */
+function find(page: Page, look: Look, target: Named | string): Locator {
+	if (typeof target === 'string') return page.locator(target).first();
+	const text: string = TEXTS[look.language][target.name];
+	const name = text.replace(/\{(\w+)\}/g, (whole, key: string) =>
+		String(target.values?.[key] ?? whole),
+	);
+	const found =
+		target.role === 'text'
+			? page.getByText(name, { exact: true })
+			: page.getByRole(target.role ?? 'button', { name, exact: true });
+	return found.first();
+}
+
+/**
+ * Waits until what moves on screen has stopped, such as a dialog sliding in, so that the audit
+ * reads what stays: only what ends, never a spinner that turns for as long as it shows.
+ */
+async function settle(page: Page): Promise<void> {
+	await page.evaluate(async (timeout) => {
+		const page = globalThis as unknown as PageGlobals;
+		const ending = page.document
+			.getAnimations()
+			.filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+			.map((animation) => animation.finished.catch(() => {}));
+		await Promise.race([Promise.all(ending), new Promise((done) => setTimeout(done, timeout))]);
+		// Two frames, so that what the last animation's end changed is drawn.
+		await new Promise<void>((done) =>
+			page.requestAnimationFrame(() => page.requestAnimationFrame(done)),
+		);
+	}, SETTLE_TIMEOUT_MS);
+}

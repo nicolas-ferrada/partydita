@@ -1,0 +1,10 @@
+{
+	"extends": "../../../tsconfig.base.json",
+	"compilerOptions": {
+		// Vite loads these files, which import the games' fixtures, and the fixtures import game-kit,
+		// which the browser's types describe: they're typed with the DOM, unlike the other tools.
+		"allowImportingTsExtensions": true,
+		"types": ["node"]
+	},
+	"include": ["**/*.ts"]
+}
