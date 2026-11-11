@@ -794,7 +794,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the production client's ways to the community's Discord server, and to adding Partydita to the player's own server, come to this client (`architecture.md` § 3.6 and § 3.20). This client has no home screen, so these are the main agent's calls on where they go, which the founder may still move:
   - **"Your profile":** the production client's quiet link, right under the head: "Join the community", or, from the silver rank up and for a founder, "Show off your rank on Discord", with its line that their rank, and a founder's badge, show next to their name there.
-  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stays one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px; at 320px, the buttons go together to a second line.
+  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stayed one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px, and at 320px, the buttons went together to a second line, until the room's QR code joined it (below, "The room's QR code beside "Invite"").
   - **The production client's two cards, in the room's panel,** one at a time, the night's first: after the night's awards, under the last game, and while the room waits for players, under who's in it. Each shows in one room per page at most, and its close or its use hides it for good on the device; the previous client's closed cards stay closed. Never in the audience.
   - **"Add Partydita to your server"** under the last game's line, on every platform, as the production client's lobby had it. Not on a home screen, which this client doesn't have.
   - **When a room waits for players** is one rule, which the Daily Trivia's card in a room uses too: the people in the room and connected, plus the bots that would sit at the picked game, are fewer than that game's minimum, the API's games table's, or than 2 with no game picked. It only says what the panel shows.
@@ -804,6 +804,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A link in the screen's bar,** always in view: a phone's bar has no room for it.
   - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
   - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
+
+## 2026-11-11 · The room's QR code beside "Invite"
+
+- **Decision:** the production client's QR code of the room's link comes to this client, on every platform, as the main agent's call, which the founder may still change (`architecture.md` § 3.6):
+  - **A round button beside "Invite",** wherever "Invite" shows, with a QR code's glyph, as wide as Discord's mark beside it, and named "QR code" for screen readers. It opens the room's link as a QR code in the frame the screen's panels open in, with the production client's words.
+  - **The first line:** with one more button, a member's line no longer fits a phone in portrait: under 440px wide, Discord's mark, the QR code, "Invite" and "Leave" go together to a second line, at its end, as they already did at 320px, and the panel unfolded is 50 px taller there. The narrower fold and buttons under 390px, which only kept the line whole at 360px, are gone. The audience's line, with neither button, stays one line.
+  - **The encoder:** `lean-qr`'s smallest build, `lean-qr/nano` (MIT, maintained, its last release in September 2026), in a chunk of its own with what draws the code, 2.02 KB brotli [M: `npm run check:size`], fetched as the dialog first opens. The frame comes with the entry, as "Your profile"'s and the Daily Trivia's do. The code is drawn as an SVG on the device, at medium error correction, with no image request.
+  - **"Invite"'s words:** the production client's line, "Join my Partydita room: {code} · free, no download", goes with the link on the web, through the share sheet as its text, or copied with it, which then says "Invitation copied!". Inside Discord, its own invite dialog, as before.
+- **Why:** in Discord, a phone in the same room or on the same couch has no other way to the room's link, since there's no web link to copy inside the Activity; on the web, a phone's camera is faster than typing a code. The production client offered it from its lobby.
+- **Rejected alternatives:**
+  - **"QR code" in words beside "Invite":** wider, and in Spanish at 320px, "Código QR" was squeezed and "Salir" went 14 px past the panel's edge [M: headless Chromium].
+  - **The QR code under who's in the room,** to keep the first line whole: as tall as the second line, folded away with who's in the room, and apart from "Invite".
+  - **The whole dialog in the chunk:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave nothing to say why; the frame costs the entry little.
+  - **Other encoders,** each bundled and minified alone: `uqr`, 3.8 KB brotli, `qr`, 6.4 KB, and `qrcode-generator`, 6.9 KB, against `lean-qr/nano`'s 2.2 KB [M].
 
 ## Open
 
