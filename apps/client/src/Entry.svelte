@@ -152,18 +152,25 @@
 				if (document.activeElement === field) accept?.scrollIntoView({ block: 'nearest' });
 			});
 		};
-		fit();
+		// Measured first in the frame the entry first shows in, which lays the page out anyway:
+		// measured as it mounts, it would hold the page's first task to lay it all out there.
+		const first = requestAnimationFrame(fit);
 		viewport.addEventListener('resize', refit);
 		viewport.addEventListener('scroll', fit);
 		return () => {
+			cancelAnimationFrame(first);
 			viewport.removeEventListener('resize', refit);
 			viewport.removeEventListener('scroll', fit);
 		};
 	};
 
+	// Focused in the frame the entry first shows in, as its place is measured (above).
 	const focusOnShow = (input: HTMLInputElement) => {
-		input.focus({ preventScroll: true });
-		input.select();
+		const frame = requestAnimationFrame(() => {
+			input.focus({ preventScroll: true });
+			input.select();
+		});
+		return () => cancelAnimationFrame(frame);
 	};
 
 	const onKey = (event: KeyboardEvent) => {

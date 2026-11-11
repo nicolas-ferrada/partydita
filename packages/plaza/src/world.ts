@@ -49,22 +49,45 @@ function buildProp(kit: SceneKit, prop: Prop): THREE.Group {
 	}
 }
 
-function buildProps(kit: SceneKit, root: THREE.Object3D): void {
-	for (const prop of PROPS) placed(root, buildProp(kit, prop), prop.at.x, prop.at.z);
+async function buildProps(
+	kit: SceneKit,
+	root: THREE.Object3D,
+	pause: () => Promise<void>,
+): Promise<void> {
+	for (const prop of PROPS) {
+		await pause();
+		placed(root, buildProp(kit, prop), prop.at.x, prop.at.z);
+	}
 }
 
-export function buildWorld(kit: SceneKit, scene: THREE.Scene, root: THREE.Object3D): World {
+/**
+ * Builds the world into `scene` and `root`, piece by piece, awaiting `pause` between the pieces,
+ * where the page may take a turn.
+ */
+export async function buildWorld(
+	kit: SceneKit,
+	scene: THREE.Scene,
+	root: THREE.Object3D,
+	pause: () => Promise<void>,
+): Promise<World> {
 	const sky = buildSky(kit);
 	scene.add(sky.mesh);
 	const sun = buildLight(scene, root);
+	await pause();
 	buildGround(kit, root);
+	await pause();
 	buildSkyline(root);
+	await pause();
 	const houses = buildHouses(kit, root);
+	await pause();
 	const logo = buildStage(kit, root);
+	await pause();
 	buildTable(kit, root);
+	await pause();
 	buildFountain(kit, root);
-	buildProps(kit, root);
-	mergeStatic(root, kit);
+	await buildProps(kit, root, pause);
+	await mergeStatic(root, kit, pause);
+	await pause();
 	// After the merge: the facades are one mesh already.
 	const facades = buildFacades(houses, root);
 	return { sky, sun, facades, logo };
