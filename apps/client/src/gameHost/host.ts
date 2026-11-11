@@ -11,11 +11,11 @@
 // what it needs on the device, and it's told the other games by name. Whether it started while the
 // player was in the room, the room's news says, and the game is told, as it's told whether the
 // player's streamer mode is on and they keep its secrets in the card, as they switch either. A
-// game this app doesn't have is
-// only said to be missing, and the room goes on. The game the registry marks as playing rounds of the
-// others, and it alone, is given the way to play one inside its own screen: each round is given what
-// a game is, for the round alone, its layers taking Back first and its asks for the height counting
-// with the game's, and all of it goes as the round does, or as the match ends.
+// game this app doesn't have is only said to be missing, and the room goes on. The game the
+// registry marks as playing rounds of the others, and it alone, is given the way to play one inside
+// its own screen: each round is given what a game is, for the round alone, its layers taking Back
+// first and its asks for the height counting with the game's, and all of it goes as the round does,
+// or as the match ends.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameLocales,
