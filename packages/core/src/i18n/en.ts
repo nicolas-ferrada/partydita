@@ -803,6 +803,17 @@ export const en = {
 	'share.failed': 'Couldn’t share it: use Copy',
 	'share.discordFailed': 'Discord didn’t open it: use Copy',
 
+	// A game's result as an image, in its dialog over the game: its close, the image as screen readers
+	// name it, while it's drawn, after a download, where sharing it failed, and where the platform can
+	// only show it. And the line the image carries at its foot, which goes with it as its text.
+	'shareImage.close': 'Close',
+	'shareImage.alt': '{game}: the image to share',
+	'shareImage.drawing': 'Getting the image ready…',
+	'shareImage.downloaded': 'Image downloaded.',
+	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
+	'shareImage.screenshot': 'Take a screenshot to share it.',
+	'shareImage.line': 'Play free at partydita.com',
+
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;

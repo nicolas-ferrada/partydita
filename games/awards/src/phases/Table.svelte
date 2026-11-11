@@ -1,14 +1,16 @@
 <script lang="ts">
 	// The night's table, as the production client's: under confetti, "Tonight's table", then everyone
 	// in the server's order, one row after another, each with its place, which is its position in
-	// that order, and what the view says of their night; when the room goes back to the lobby, by the
-	// phase's deadline; and, to the host who's seated, "Back to the lobby" now. It grows with the
-	// column, as every list does.
+	// that order, and what the view says of their night; under it, where the app offers it, "Share",
+	// with the night's best three and the award the server features; when the room goes back to the
+	// lobby, by the phase's deadline; and, to the host who's seated, "Back to the lobby" now. It grows
+	// with the column, as every list does.
 	import { Enter, GameEnd } from '@partydita/game-kit';
 	import { awardsFinish, type AwardsPhaseViews } from '@partydita/protocol';
 	import Row from '../parts/Row.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
+	import { nightShared } from '../share';
 	import { lineOf, marksOf, placesOf, ROW_DELAY_MS } from '../table';
 
 	let {
@@ -40,6 +42,7 @@
 	nameOf={play.nameOf}
 	labelOf={(id) => play.labelOf(id, { away: false })}
 	{points}
+	shared={() => nightShared(view, play)}
 	hosting={screen.hosting}
 	watching={screen.watching}
 	disabled={!screen.live || sending}

@@ -447,6 +447,24 @@ const GAMES: readonly State[] = [
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
 	),
+	// Sharing the game's result as an image, from its podium's "Share", and the night's.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, variant: 'share' },
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+	),
+	phase(
+		'awards',
+		'table',
+		{
+			view: { ...awards.VIEWS.table, highlight: 'mvp' },
+			people: awards.SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share',
+		},
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+	),
 	...TUTTI_FRUTTI,
 	...RATE,
 	...DILEMMA,

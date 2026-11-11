@@ -33,7 +33,7 @@ import { createSecretGames } from '../secretGames';
 import { createStreamerMode } from '../streamerMode';
 import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
-import { createGameHost, type CueDrawer, type HostState } from './host';
+import { createGameHost, type CueDrawer, type HostState, type SharedGame } from './host';
 import { gameMemories, kitMemory } from './memory';
 import type { GameRegistry } from './registry';
 import type { RoundNote } from './rounds';
@@ -337,6 +337,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	// What the app says in each round's place, as it changes, while it's drawn there.
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
+	// What the app was asked to share, in order.
+	const shared: SharedGame[] = [];
 	const streamerMode = createStreamerMode(storage);
 	const secretGames = createSecretGames(storage);
 	const host = createGameHost({
@@ -365,6 +367,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 			};
 		},
 		onMissingRound: () => void (missingRounds += 1),
+		share: (game) => void shared.push(game),
 	});
 	const states: HostState[] = [];
 	host.subscribe((state) => states.push(state));
@@ -398,6 +401,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		streamerMode,
 		secretGames,
 		missingRounds: () => missingRounds,
+		shared,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
 		setReducedMotion: (on: boolean) => void (reduced = on),
@@ -1282,6 +1286,22 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(memory?.get('secretCard.spot')).toBe('0,0');
 	});
 
+	it('offers the game sharing its result, naming the game, and takes none once it ended', async () => {
+		const { game, enter, loaded, shared } = setUp();
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { share } = mountedOf({ game }).context;
+		const result = {
+			podium: [{ id: 'ana', name: 'ANA', avatar: null, points: '5 points', place: 1 }],
+		};
+		share?.(result);
+		expect(shared).toEqual([{ game: 'impostor', result }]);
+		stay.in(roomWith({ game: null }));
+		share?.(result);
+		expect(shared).toHaveLength(1);
+	});
+
 	it('tells the game the player’s streamer mode, as it’s on and at once as they switch it', async () => {
 		const { game, enter, loaded, streamerMode } = setUp();
 		streamerMode.set(true);
@@ -1411,6 +1431,15 @@ describe('createGameHost: rounds of other games', () => {
 		stay.in(roomWith({ game: { ...IMPOSTOR, id: 'quiz' } }));
 		await settled();
 		expect('rounds' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('offers the match sharing its result, and a round never', async () => {
+		const { context, quiz, play, shared } = await aMatch();
+		const result = { podium: [] };
+		context.share?.(result);
+		expect(shared).toEqual([{ game: 'shuffle', result }]);
+		await play('quiz');
+		expect('share' in roundOf(quiz).context).toBe(false);
 	});
 
 	it('plays a round for someone in the audience with the audience’s room the match hands in, and sends their moves', async () => {

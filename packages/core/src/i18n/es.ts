@@ -639,5 +639,13 @@ export const es: Messages = {
 	'share.failed': 'No se pudo compartir: usa Copiar',
 	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
 
+	'shareImage.close': 'Cerrar',
+	'shareImage.alt': '{game}: la imagen para compartir',
+	'shareImage.drawing': 'Preparando la imagen…',
+	'shareImage.downloaded': 'Imagen descargada.',
+	'shareImage.failed': 'No se pudo compartir: haz una captura.',
+	'shareImage.screenshot': 'Haz una captura para compartirla.',
+	'shareImage.line': 'Juega gratis en partydita.com',
+
 	'build.label': 'Compilación {commit}',
 };
