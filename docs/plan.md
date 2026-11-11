@@ -26,6 +26,8 @@ Threshold 10 makes this client ready for production, and production keeps the cu
 
 **Then production moves.** After Threshold 10, dev is polished, a game night is played on it, and what it finds is fixed. Only then do partydita.com and the Discord app move to this client, by a plain deploy, at the founder's go (`decisions.md`, 2026-11-11, "The switch is a plain deploy, after a game night on dev").
 
+**From the end of Threshold 10, the work gathers in `dev`,** the default branch, which the test build is deployed from, and `main` is production's: it moves only by a release, at the founder's OK (`AGENTS.md` § Workflow; `decisions.md`, 2026-11-11, "The work gathers in dev, and main is production's"). The fixes from Threshold 10's test, the polish and the game night's fixes all merge into `dev`, and 0.58.0, the first release (`CHANGELOG.md`), is what production moves to.
+
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).
 
 **The Daily Trivia** comes to this client in Threshold 10, before the switch (`decisions.md`, 2026-11-10, "How profiles meet the production client"). Until then, the profiles show its achievements and what it doubled as the server sends them.
