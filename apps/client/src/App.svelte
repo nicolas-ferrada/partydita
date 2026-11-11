@@ -90,6 +90,7 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
+	import { borderHeight } from './borderHeight';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
@@ -593,11 +594,10 @@
 	// The player stands still behind them too.
 	const covering = toStore(() => covered || asking);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under. This one and the
-	// heights below come from the browser's resize observer alone, as it lays the page out: a
-	// `bind:clientHeight` also measures as the page mounts, which holds the first screen's task to lay
-	// the whole page out then.
-	let barBox: ResizeObserverSize[] | undefined = $state();
-	const barHeight = $derived(barBox?.[0]?.blockSize ?? 0);
+	// heights below come from the browser's resize observer alone, as it lays the page out
+	// (`borderHeight.ts`): a `bind:clientHeight` also measures as the page mounts, which holds the
+	// first screen's task to lay the whole page out then.
+	let barHeight = $state(0);
 
 	const viewState = $derived(fromStore(views));
 	const view = $derived(viewState.current.view);
@@ -644,14 +644,12 @@
 		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
 	});
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
-	let noticeBox: ResizeObserverSize[] | undefined = $state();
-	const noticeHeight = $derived(noticeBox?.[0]?.blockSize ?? 0);
+	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
 	// or the table's panel, nor under the entry or "Before you play".
 	const roomPanel = $derived(roomsNow.kind !== 'waiting' && !atTable && !asking);
 	// Its height, which the 2D plaza leaves clear under the notices.
-	let roomsBox: ResizeObserverSize[] | undefined = $state();
-	const roomsHeight = $derived(roomsBox?.[0]?.blockSize ?? 0);
+	let roomsHeight = $state(0);
 	// How much of the top of the 3D plaza the bar, its notices and the room's panel cover, which its
 	// camera keeps the player below. Nothing at a table, where the bar rises out of the strip's way.
 	const coveredTop = $derived(atTable ? 0 : barHeight + noticeHeight + roomsHeight);
@@ -863,7 +861,7 @@
 		streams: player !== undefined,
 	}}
 	{@attach inertWhile(atTable || covered)}
-	bind:borderBoxSize={barBox}
+	{@attach borderHeight((height) => (barHeight = height))}
 	{@attach giveUpFocus(atTable)}
 >
 	<h1>{i18n.t('app.name')}</h1>
@@ -951,7 +949,7 @@
 	role="status"
 	style:top="{barHeight}px"
 	{@attach inertWhile(covered)}
-	bind:borderBoxSize={noticeBox}
+	{@attach borderHeight((height) => (noticeHeight = height))}
 >
 	{#if versionNotice}
 		<VersionNotice {i18n} relaunch={platform.relaunch} />
@@ -983,7 +981,7 @@
 	class="rooms"
 	style:--rooms-top="{barHeight + noticeHeight}px"
 	{@attach inertWhile(covered)}
-	bind:borderBoxSize={roomsBox}
+	{@attach borderHeight((height) => (roomsHeight = height))}
 >
 	{#if roomPanel}
 		{#if roomsNow.kind === 'room'}
