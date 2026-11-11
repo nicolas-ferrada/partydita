@@ -1,11 +1,12 @@
 <script lang="ts">
-	// A game's button, as the production client's: the main action filled in pink, or in yellow with
+	// A game's button, as the production client's: the main action filled in pink, or in yellow, with
 	// dark, heavy words, as the call that stops a round, as wide as its column; a lesser one, such as
 	// the host's, as pink words, or as pink words in an outline, as one that opens another way to
-	// play; or one of two equal actions that share a row. An icon may stand before its words. Ringed
-	// when the keyboard or a gamepad reaches it, and dimmed while it can't be pressed: out of their
-	// reach, or within it while it waits, so that the focus doesn't drop off a button that soon takes
-	// a press again. Marked by its place where each round draws it anew, for the focus to come back.
+	// play, in a lighter pink than the fills', which reads on the screen's panels; or one of two
+	// equal actions that share a row. An icon may stand before its words. Ringed when the keyboard or
+	// a gamepad reaches it, and dimmed while it can't be pressed: out of their reach, or within it
+	// while it waits, so that the focus doesn't drop off a button that soon takes a press again.
+	// Marked by its place where each round draws it anew, for the focus to come back.
 	import type { Snippet } from 'svelte';
 	import { fitScale } from './fit';
 	import Icon from './Icon.svelte';
@@ -136,7 +137,8 @@
 		padding: 8px 24px;
 		border-radius: 16px;
 		background: var(--kit-pink);
-		color: #fff;
+		/* Dark words, as on the yellow: white ones come to 2.86:1 on the pink. */
+		color: var(--kit-ink);
 		font-size: 17px;
 		font-weight: 700;
 		line-height: 1.25;
@@ -155,7 +157,7 @@
 		padding: 8px 12px;
 		border-radius: 20px;
 		background: transparent;
-		color: var(--kit-pink);
+		color: var(--kit-pink-words);
 		font-size: 14px;
 		font-weight: 500;
 		letter-spacing: 0.1px;
@@ -168,7 +170,7 @@
 		border: 1px solid var(--kit-outline);
 		border-radius: 20px;
 		background: transparent;
-		color: var(--kit-pink);
+		color: var(--kit-pink-words);
 		font-size: 14px;
 		font-weight: 500;
 		letter-spacing: 0.1px;

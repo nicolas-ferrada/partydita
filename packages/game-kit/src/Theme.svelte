@@ -16,6 +16,7 @@
 	style:--kit-top={PALETTE.top}
 	style:--kit-bottom={PALETTE.bottom}
 	style:--kit-pink={PALETTE.pink}
+	style:--kit-pink-words={PALETTE.pinkWords}
 	style:--kit-yellow={PALETTE.yellow}
 	style:--kit-mint={PALETTE.mint}
 	style:--kit-coral={PALETTE.coral}
