@@ -20,6 +20,11 @@ export interface Named {
 export type Step =
 	/** Presses an element by its name, or the first one a CSS selector finds. */
 	| { readonly press: Named | string }
+	/**
+	 * Takes the focus to an element, as the d-pad would, and presses a simulated controller's A on it:
+	 * a press the browser doesn't count as the player's own, as a link to a new tab needs.
+	 */
+	| { readonly pad: Named | string }
 	/** The room's socket sends a message, as the server would. */
 	| { readonly send: unknown }
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */

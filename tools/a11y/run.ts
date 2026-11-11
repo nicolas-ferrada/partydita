@@ -8,6 +8,7 @@ import {
 	errors,
 	type Browser,
 	type BrowserContextOptions,
+	type CDPSession,
 	type ElementHandle,
 	type Locator,
 	type Page,
@@ -19,6 +20,7 @@ import { fakeServer, type FakedServer } from './fake.ts';
 import type { Named, State, Step } from './state.ts';
 import type { Audit } from './verdict.ts';
 import { walk, type Walks } from './walk.ts';
+import { installWalker } from './walker.ts';
 
 /** A size and a language a state is audited in, and what else it's walked for. */
 export interface Look extends Walks {
@@ -43,6 +45,11 @@ const SETTLE_TIMEOUT_MS = 3_000;
 
 // The layers over the screen, as the walker counts them.
 const LAYERS = '[role="dialog"], [role="alertdialog"], dialog[open]';
+
+// What the page holds for a simulated controller's press.
+interface PadGlobals {
+	readonly marked: { setAttribute(name: string, value: string): void };
+}
 
 // What the page's globals hold for finding what opened a layer.
 interface LayerGlobals {
@@ -180,7 +187,7 @@ async function auditOne(
 		let lastPressed = false;
 		try {
 			for (const step of state.steps) {
-				const handle = await play(page, look, server, step);
+				const handle = await play(page, look, server, devtools, step);
 				lastPressed = handle !== undefined;
 				if (handle) pressed.push(handle);
 			}
@@ -214,22 +221,59 @@ async function auditOne(
 
 /**
  * Plays a step: a press as the look's player presses, a tap on a touch screen. Gives what it
- * pressed, where it pressed something.
+ * pressed, where it pressed something. A simulated controller's A isn't one: what it opens has no
+ * opener to close back to, since the walks' own keys would count as the player's press by then.
  */
 async function play(
 	page: Page,
 	look: Look,
 	server: FakedServer,
+	devtools: CDPSession,
 	step: Step,
 ): Promise<ElementHandle | undefined> {
 	if ('send' in step) return void (await server.send(step.send));
 	if ('drop' in step) return void (await server.drop());
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
+	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));
 	const target = find(page, look, step.press);
 	const pressed = await target.elementHandle({ timeout: STEP_TIMEOUT_MS });
 	if (look.device.hasTouch) await target.tap({ timeout: STEP_TIMEOUT_MS });
 	else await target.click({ timeout: STEP_TIMEOUT_MS });
 	return pressed;
+}
+
+// Marks what a simulated controller's A is pressed on, until it's pressed.
+const PAD_TARGET = 'data-a11y-pad';
+
+/**
+ * Takes the focus to `target` and presses a simulated controller's A on it, where the browser counts
+ * no press of the player's own: Playwright's own calls into the page count as one, for a few
+ * seconds, so the focus and the press go through the debugging protocol, once those have passed.
+ */
+async function padPress(
+	page: Page,
+	look: Look,
+	devtools: CDPSession,
+	target: Named | string,
+): Promise<void> {
+	const element = await find(page, look, target).elementHandle({ timeout: STEP_TIMEOUT_MS });
+	await element.evaluate(
+		(marked, name) => (marked as PadGlobals['marked']).setAttribute(name, ''),
+		PAD_TARGET,
+	);
+	await page.evaluate(installWalker);
+	const { exceptionDetails } = await devtools.send('Runtime.evaluate', {
+		expression: `(async () => {
+			while (navigator.userActivation.isActive) await new Promise((done) => setTimeout(done, 100));
+			const target = document.querySelector('[${PAD_TARGET}]');
+			target.removeAttribute('${PAD_TARGET}');
+			target.focus();
+			await globalThis.a11yWalk.press('a');
+		})()`,
+		awaitPromise: true,
+		timeout: STEP_TIMEOUT_MS,
+	});
+	if (exceptionDetails) throw new Error(`A wasn't pressed: ${exceptionDetails.text}`);
 }
 
 /**
