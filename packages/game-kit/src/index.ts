@@ -14,7 +14,8 @@
 // A question's answer tiles, the keys that pick them, and its chips: to pick, and a label. And the
 // room's audience: its vote under a reveal, its top, which the game's end shows, what someone in
 // it waits for, and their own vote, which the device keeps until its reveal. And the secret card,
-// which a game draws in streamer mode, and how much words shrink to fit their room. The pieces the
+// which a game draws in streamer mode, and how much words shrink to fit their room. And a game's
+// result as the app shares it, as an image, where it offers that. The pieces the
 // app's own screens share, as the Daily Trivia's, come from their own paths too, so that a chunk
 // takes only those.
 export { localeName } from '@partydita/core';
@@ -149,6 +150,15 @@ export { default as ScoreSheet } from './ScoreSheet.svelte';
 export { default as SecretCard } from './SecretCard.svelte';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Shake } from './Shake.svelte';
+export {
+	SHARED_PLACES,
+	sharedPodium,
+	type SharedAward,
+	type SharedPerson,
+	type SharedPlace,
+	type SharedResult,
+	type ShareResult,
+} from './share';
 export { shownChoice, type ChoiceTap } from './shownChoice';
 export { readAt } from './serverMoment';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
