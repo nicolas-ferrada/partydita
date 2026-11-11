@@ -1,0 +1,9 @@
+The images in this folder are Partydita's brand: its name, its logo and its art, which are reserved
+(LICENSE, at the repository's root). They are not under the code's license, whichever license the
+code takes.
+
+- og.png: a shared link's preview image, 1200x630.
+- favicon.ico (16, 32 and 48 px), favicon.svg and favicon.png: the page's icons.
+- apple-touch-icon.png: the touch icon, 180x180.
+
+They are the brand's own files, as the production client's page serves them.

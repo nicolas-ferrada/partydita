@@ -20,7 +20,7 @@
 		"check:svelte": "npm run check:svelte --workspaces --if-present",
 		"check:size": "node tools/check-size.ts",
 		"check:csp": "node tools/check-csp.ts",
-		"deploy:test": "npm run build -- --mode test && wrangler deploy --env=\"\"",
+		"deploy:test": "node tools/deploy-test.ts",
 		"deploy:prod": "node tools/deploy-prod.ts",
 		"lint": "eslint .",
 		"format": "prettier --write .",
@@ -29,6 +29,7 @@
 	},
 	"devDependencies": {
 		"@eslint/js": "^10.0.1",
+		"@sentry/cli": "3.8.2",
 		"@types/node": "^24.19.2",
 		"eslint": "^10.14.0",
 		"eslint-plugin-svelte": "^3.24.0",

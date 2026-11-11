@@ -23,6 +23,7 @@
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
 	import ProviderButton from './ProviderButton.svelte';
+	import { createSignInPress } from './signInPress.svelte';
 	import type { OpenPage } from './siteLinks';
 	import type { Departure, WebSignInState } from './webSignIn';
 
@@ -70,32 +71,31 @@
 	// The part of the screen a phone's keyboard leaves, while the page isn't zoomed in.
 	let visible = $state.raw<{ top: number; height: number }>();
 
-	// The provider the page is leaving for, until it's gone.
-	let leaving = $state<WebSignInProvider>();
-	// Why the last provider's button couldn't send the page there, and which it was.
-	let notLeft = $state.raw<{
-		readonly provider: WebSignInProvider;
-		readonly departure: Exclude<Departure, { kind: 'leaving' | 'maintenance' }>;
-	}>();
+	// The providers' buttons, which wait while the guest's entry is on its way.
+	const signIn = createSignInPress({
+		signInWith: () => signInWith,
+		busy: () => busy,
+		onMaintenance: (step) => onMaintenance(step),
+	});
 	// The text under the providers' buttons, but a failure with "Try again": why the last press
 	// couldn't send the page, or else why the sign-in that came back failed.
 	const providerFailure = $derived(
-		notLeft === undefined
+		signIn.notLeft === undefined
 			? signInFailure?.text
-			: notLeft.departure.kind === 'refused'
-				? notLeft.departure.text
+			: signIn.notLeft.departure.kind === 'refused'
+				? signIn.notLeft.departure.text
 				: undefined,
 	);
 	// Why picking up the session that came back failed, where that offers "Try again", while no
 	// press has said anything since.
 	const notPickedUp = $derived<Extract<Failure, { kind: 'note' }> | undefined>(
-		notLeft === undefined && signInFailure?.retry
+		signIn.notLeft === undefined && signInFailure?.retry
 			? { kind: 'note', text: signInFailure.text, retry: true }
 			: undefined,
 	);
 
 	const enter = async (): Promise<void> => {
-		if (busy || leaving) return;
+		if (busy || signIn.leaving) return;
 		busy = true;
 		refused = undefined;
 		failure = undefined;
@@ -112,27 +112,9 @@
 		}
 	};
 
-	const leaveFor = async (provider: WebSignInProvider): Promise<void> => {
-		if (!signInWith || busy || leaving) return;
-		leaving = provider;
-		notLeft = undefined;
-		const departure = await signInWith(provider);
-		// On its way: the buttons wait until the page is gone.
-		if (departure.kind === 'leaving') return;
-		leaving = undefined;
-		if (departure.kind === 'maintenance') onMaintenance(() => leaveFor(provider));
-		else notLeft = { provider, departure };
-	};
-
 	const retryPickUp = (): void => {
-		if (busy || leaving) return;
+		if (busy || signIn.leaving) return;
 		void pickUpAgain?.();
-	};
-
-	// The browser may keep the page as it was and show it again as the player comes back from the
-	// provider without signing in: its buttons work again.
-	const onPageShow = (event: PageTransitionEvent) => {
-		if (event.persisted) leaving = undefined;
 	};
 
 	// A phone's keyboard covers the bottom of the screen without resizing the page. The entry fits
@@ -227,20 +209,19 @@
 		{/if}
 		{#if signInWith}
 			<p class="or">{i18n.t('entry.or')}</p>
-			<div class="providers" aria-busy={leaving !== undefined}>
+			<div class="providers" aria-busy={signIn.leaving !== undefined}>
 				{#each WEB_SIGN_IN_PROVIDERS as provider (provider)}
 					<ProviderButton
 						{i18n}
 						{provider}
 						action="continue"
-						leaving={leaving === provider}
-						onclick={() => void leaveFor(provider)}
+						leaving={signIn.leaving === provider}
+						onclick={() => void signIn.press(provider)}
 					/>
 				{/each}
 			</div>
-			{#if notLeft?.departure.kind === 'note'}
-				{@const { provider } = notLeft}
-				<FailureNote {i18n} note={notLeft.departure} onRetry={() => void leaveFor(provider)} />
+			{#if signIn.notLeft?.departure.kind === 'note'}
+				<FailureNote {i18n} note={signIn.notLeft.departure} onRetry={signIn.notLeft.retry} />
 			{:else if notPickedUp}
 				<FailureNote {i18n} note={notPickedUp} onRetry={retryPickUp} />
 			{:else if providerFailure}
@@ -250,7 +231,7 @@
 	</div>
 </section>
 
-<svelte:window onpageshow={onPageShow} />
+<svelte:window onpageshow={signIn.pageShown} />
 
 <style>
 	/* Over the plaza, 3D or 2D, in its ink, which lets it show through; under the screen's bar and
@@ -266,9 +247,9 @@
 		display: flex;
 		height: 100%;
 		overflow-y: auto;
-		padding-right: 16px;
-		padding-bottom: 16px;
-		padding-left: 16px;
+		padding-right: calc(16px + env(safe-area-inset-right));
+		padding-bottom: calc(16px + env(safe-area-inset-bottom));
+		padding-left: calc(16px + env(safe-area-inset-left));
 		background: rgb(29 20 64 / 80%);
 		color: #fff;
 	}

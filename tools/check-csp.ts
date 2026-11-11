@@ -2,12 +2,14 @@
 // console error or an uncaught exception in headless Chromium, or doesn't show its first screen and
 // its plaza: the 3D plaza's first frame, drawn on the CPU, on the low tier and with the notice on
 // drawing without the graphics card, or with WebGL2 off, the 2D plaza, with none of the 3D one's
-// files requested.
+// files requested. Before the loads, it fails if the page lacks the tags a shared room's link gets
+// its preview written into, each once and in the shape the API's contract asks for.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runLoads, type Load } from './csp/browser.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
+import { previewTagProblems } from './csp/previewTags.ts';
 import { serve } from './csp/serve.ts';
 import { servedPolicyProblem } from './csp/served.ts';
 import { formatLoad, formatVerdict, passed } from './csp/verdict.ts';
@@ -87,6 +89,8 @@ async function main(): Promise<boolean> {
 async function checkBuild(channel: string | undefined): Promise<boolean> {
 	console.log('Building the client...');
 	const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
+	const page = files.find(({ path }) => path === PAGE);
+	if (!judgeTags(page ? new TextDecoder().decode(page.bytes) : '')) return false;
 	const plazaFiles = lazyFiles(manifest, PLAZA, entryFiles(manifest, PAGE));
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
@@ -102,17 +106,28 @@ async function checkDeployed(url: string, channel: string | undefined): Promise<
 	const { origin } = new URL(url);
 	console.log(`Checking the build deployed at ${origin}...`);
 	const response = await fetch(origin);
-	// Only the headers matter here: the loads fetch the page themselves.
-	await response.body?.cancel();
+	const html = await response.text();
 	const served = response.headers.get('Content-Security-Policy');
 	const problem = servedPolicyProblem(served, DISCORD_CSP_HEADER);
 	if (problem !== undefined) {
 		console.error(`\nThe CSP check failed. ${problem}`);
 		return false;
 	}
-	console.log(`It's served under Discord's CSP: ${DISCORD_CSP_HEADER}\n`);
+	console.log(`It's served under Discord's CSP: ${DISCORD_CSP_HEADER}`);
+	if (!judgeTags(html)) return false;
 	// A deployed build doesn't serve its manifest, so which files are the 3D plaza's isn't known.
 	return judgeLoads(origin, channel, undefined);
+}
+
+/** Says whether the page, as it's served, carries the tags a room link's preview is written into. */
+function judgeTags(html: string): boolean {
+	const problems = previewTagProblems(html);
+	if (problems.length > 0) {
+		console.error(`\nThe CSP check failed. ${problems.join(' ')}`);
+		return false;
+	}
+	console.log("Its page carries the tags a room link's preview is written into.\n");
+	return true;
 }
 
 /**
