@@ -3,8 +3,8 @@
 	// its number popping in yellow, what the table said on average, or that nobody guessed, who wrote
 	// it with what it gave them, and everyone's guess, each a tile with their face, their name, the
 	// guess and what it scored, the closest first: the player's own as "you", and for someone in the
-	// audience, whose seat is all of it, the seat's as "The audience (you)", with its crowd. Every
-	// number is the view's.
+	// audience, whose seat is all of it, the seat's as "The audience (you)", whole, on two lines, with
+	// its crowd. Every number is the view's.
 	import { Face, Pop } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, type RatePhaseViews } from '@partydita/protocol';
 	import ButCard from '../parts/ButCard.svelte';
@@ -50,7 +50,9 @@
 				{#each guesses as { id, guess, points } (id)}
 					<li class={{ tile: true, mine: id === play.you }}>
 						<Face seat={play.seatOf(id)} {id} size={30} />
-						<span class="name">{tileName(id)}</span>
+						<span class={{ name: true, whole: id === play.you && id === AUDIENCE_SEAT }}>
+							{tileName(id)}
+						</span>
 						<span class="guess">{guess}</span>
 						<span class="gain">{points > 0 ? play.kit('kit.gained', { points }) : ''}</span>
 					</li>
@@ -154,7 +156,20 @@
 		white-space: nowrap;
 	}
 
+	/* The seat's own name, "The audience (you)", is wider than a tile: it takes a second line rather
+	   than lose the "(you)" that says the tile is theirs. */
+	.name.whole {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
+
+	/* At the tile's foot with its points, so that a line's guesses stay level beside a taller tile. */
 	.guess {
+		margin-top: auto;
 		font-size: 26px;
 		font-weight: 900;
 		line-height: 1.2;
