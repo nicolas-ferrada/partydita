@@ -1,12 +1,16 @@
 // Fakes the server for one page, as a state says: the device's storage before the page starts, the
 // API's answers, and the room's socket, which answers as the server does and sends what the state's
-// steps tell it to. A request outside the page's own origin is blocked, and it, a call the state
-// has no answer for and a socket nobody fakes are kept as the state's problems.
+// steps tell it to. The error relay takes whatever the page reports. A request outside the page's
+// own origin is blocked, and it, a call the state has no answer for and a socket nobody fakes are
+// kept as the state's problems.
 import type { BrowserContext, WebSocketRoute } from 'playwright-core';
 import type { State } from './state.ts';
 
 // A socket closed as the server closes one it heard nothing from: the app reconnects.
 const DROPPED = 4000;
+
+// Where the app sends its error reports, on the page's own origin.
+const ERROR_RELAY = '/api/errors/';
 
 // Where the app keeps the session on the device, as the platform's storage names it.
 const SESSION_KEY = 'partydita:session';
@@ -49,6 +53,9 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 	await context.route(answered, (route) => {
 		const request = route.request();
 		const { pathname } = new URL(request.url());
+		// The relay takes the error reports of a build that sends them. The check judges the page's
+		// errors by the page itself, its uncaught exceptions and console errors, not by its reports.
+		if (pathname.startsWith(ERROR_RELAY)) return route.fulfill({ status: 200, json: {} });
 		const answer = state.answers.find(
 			({ method, path }) => method === request.method() && path === pathname,
 		);
