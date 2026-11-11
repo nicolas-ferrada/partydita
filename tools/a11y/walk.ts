@@ -9,7 +9,6 @@ import {
 	layerFindings,
 	motionFindings,
 	padFindings,
-	padWanted,
 	tabFindings,
 	zoomFindings,
 	type LayerWalk,
@@ -164,13 +163,12 @@ async function focusName(devtools: CDPSession): Promise<string> {
 	}
 }
 
-/** Walks the d-pad from where the focus settled, until it has reached what Tab and the page have. */
+/** Walks the d-pad from where the focus settled, as far as its budget of presses takes it. */
 async function walkPad(page: Page, tab: TabWalk): Promise<Control[]> {
 	await ask(page, 'restore');
-	const wanted = padWanted(tab).map(({ key }) => key);
 	// Enough to walk from every control, each radio of a group too, and from where it starts.
 	const budget = PRESSES_PER_CONTROL * (tab.controls.length + tab.stops.length + 1);
-	return ask(page, 'pad', wanted, budget);
+	return ask(page, 'pad', budget);
 }
 
 /** Lays the page out at the zoom's size and pixel ratio, as the browser does at 200%, and reads it. */

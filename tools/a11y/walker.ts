@@ -68,10 +68,10 @@ export interface Walker {
 	/** Where the focus is after a Tab, once what moves for it has stopped. */
 	tab(): Promise<TabReading>;
 	/**
-	 * Walks the d-pad from where the focus settled, until it has reached every key wanted or pressed
-	 * `budget` times: the controls it reached.
+	 * Walks the d-pad from where the focus settled, from every control it finds, until it has
+	 * pressed `budget` times or found nothing new: the controls it reached.
 	 */
-	pad(wanted: readonly string[], budget: number): Promise<Control[]>;
+	pad(budget: number): Promise<Control[]>;
 	/** Presses a button of the simulated gamepad once. */
 	press(button: PadButton): Promise<void>;
 	/** The layers over the screen, and where the focus is against `opener`. */
@@ -505,9 +505,8 @@ export function installWalker(): void {
 				left,
 			};
 		},
-		async pad(wanted, budget) {
+		async pad(budget) {
 			const pad = connect();
-			const missing = new Set(wanted);
 			const reached = new Map<string, El>();
 			// From where the focus settled: a press with no control focused comes in from the edge.
 			// Each radio of a group is walked from, since the d-pad goes through them one by one, but
@@ -517,21 +516,21 @@ export function installWalker(): void {
 			const visited = new Set<El | null>(fresh);
 			// A control that has the focus as the state settles is where the d-pad starts, reached.
 			if (settled !== null && isControl(settled)) {
-				missing.delete(keyOf(settled));
 				reached.set(keyOf(settled), settled);
 			}
 			let presses = 0;
-			while ((fresh.length > 0 || again.length > 0) && missing.size > 0 && presses < budget) {
+			// Every control found is walked from, the wanted ones all found or not, within the budget,
+			// so that a press that lands on a control Tab never reaches is found too.
+			while ((fresh.length > 0 || again.length > 0) && presses < budget) {
 				const from = (fresh.length > 0 ? fresh.shift() : again.shift()) ?? null;
 				for (const direction of DIRECTIONS) {
-					if (missing.size === 0 || presses >= budget) break;
+					if (presses >= budget) break;
 					goTo(from);
 					await pressOnce(pad, direction);
 					presses += 1;
 					const now = document.activeElement;
 					if (!isElement(now) || visited.has(now)) continue;
 					const key = keyOf(now);
-					missing.delete(key);
 					visited.add(now);
 					if (reached.has(key)) {
 						again.push(now);
