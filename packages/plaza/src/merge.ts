@@ -88,8 +88,15 @@ const isStatic = (object: THREE.Object3D): object is THREE.Mesh =>
 const materialsOf = (mesh: THREE.Mesh): THREE.Material[] =>
 	Array.isArray(mesh.material) ? mesh.material : [mesh.material];
 
-/** Merges every static mesh under `root` in place. */
-export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }: MergeKit): void {
+/**
+ * Merges every static mesh under `root` in place, awaiting `pause` before each mesh and each merged
+ * draw call, where the page may take a turn.
+ */
+export async function mergeStatic(
+	root: THREE.Object3D,
+	{ materials, outline, retess }: MergeKit,
+	pause: () => Promise<void>,
+): Promise<void> {
 	root.updateMatrixWorld(true);
 	const drawings = new Set<THREE.Texture>();
 	root.traverse((object) => {
@@ -181,11 +188,15 @@ export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }
 
 	const hulls: THREE.BufferGeometry[] = [];
 	const merged: THREE.Mesh[] = [];
+	const statics: THREE.Mesh[] = [];
 	root.traverse((object) => {
-		if (!isStatic(object)) return;
+		if (isStatic(object)) statics.push(object);
+	});
+	for (const object of statics) {
+		await pause();
 		retess.mesh(object);
 		const mats = materialsOf(object);
-		if (mats.some((material) => material instanceof THREE.ShaderMaterial)) return;
+		if (mats.some((material) => material instanceof THREE.ShaderMaterial)) continue;
 		if (Array.isArray(object.material)) {
 			for (const { start, count, materialIndex } of object.geometry.groups) {
 				const material = mats[materialIndex ?? 0];
@@ -203,7 +214,7 @@ export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }
 			hulls.push(h);
 		}
 		merged.push(object);
-	});
+	}
 	for (const mesh of merged) mesh.removeFromParent();
 
 	const combine = (geometries: THREE.BufferGeometry[]): THREE.BufferGeometry => {
@@ -213,6 +224,7 @@ export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }
 		return out;
 	};
 	for (const b of buckets.values()) {
+		await pause();
 		const mesh = new THREE.Mesh(combine(b.geometries), b.material);
 		mesh.castShadow = b.cast;
 		mesh.receiveShadow = b.receive;
@@ -220,6 +232,7 @@ export function mergeStatic(root: THREE.Object3D, { materials, outline, retess }
 		root.add(mesh);
 	}
 	if (hulls.length > 0) {
+		await pause();
 		const hull = markHull(new THREE.Mesh(combine(hulls), outline.perVertexMaterial()));
 		hull.matrixAutoUpdate = false;
 		root.add(hull);

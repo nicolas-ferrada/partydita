@@ -36,6 +36,7 @@ import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot, type Shot } from './shot';
+import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
 import { TABLES, tableOf, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
@@ -309,7 +310,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		canvas.style.height = '100%';
 		// A quick second tap walks again, rather than zoom the page.
 		canvas.style.touchAction = 'manipulation';
-		host.append(canvas);
+		// The plaza is built in slices, with the page taking turns between them, so that a slow phone
+		// isn't held for a second or more. Its canvas goes on the page only with its first frame.
+		const slices = createSlices({ now: () => performance.now(), nextTask: browserNextTask });
 
 		const root = new THREE.Group();
 		scene.add(root);
@@ -322,7 +325,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			onFrame: (ticker) => tickers.push(ticker),
 			reducedMotion,
 		};
-		const world = buildWorld(kit, scene, root);
+		const world = await buildWorld(kit, scene, root, slices.pause);
+		await slices.pause();
 		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
@@ -549,10 +553,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 
 		resize();
 		aim();
+		await slices.pause();
 		// Compiled before the first frame, so the lights are set up before the first shadow pass:
 		// otherwise three.js compiles the shadow programs twice. Every avatar part is shown for it,
 		// so that a member who comes wearing one nobody wore yet stalls no frame.
 		avatars.whileAllShown(() => renderer.compile(scene, camera));
+		await slices.pause();
+		// A program's first use reads back how its link went, which waits for whatever the graphics
+		// card still has to draw: here, with nothing drawn yet, rather than on the first frame that
+		// draws something out of the plaza view's sight, as at a table, where it held the page for
+		// half a second when drawing on the CPU.
+		for (const program of renderer.info.programs ?? []) program.getUniforms();
+		await slices.pause();
+		host.append(canvas);
 		draw(performance.now());
 		await nextFrame();
 
