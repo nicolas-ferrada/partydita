@@ -31,9 +31,11 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
 	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
-	// as it first opens, or, in one, shows it and who's in it, with "Leave", which asks first in a
-	// dialog that covers everything as the settings menu does, and offers watching from the audience
-	// instead; a member's menu, from their row, with their card; and the host's list of the room's
+	// as it first opens, or, in one, shows it and who's in it, with the Daily Trivia's card while the
+	// room waits for players, its screen covering the room, which goes on under it, and "Leave",
+	// which asks first in a dialog that covers everything as the settings menu does, and offers
+	// watching from the audience instead; a member's menu, from their row, with their card; and the
+	// host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
@@ -123,6 +125,7 @@
 	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
+	import type { DailyShareWays } from './daily/dailySharing';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
@@ -255,8 +258,15 @@
 		account: Menu;
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
-		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
-		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
+		/**
+		 * Today's Daily Trivia, which its card shows, whether its screen is open, and what sharing its
+		 * result needs.
+		 */
+		daily: {
+			readonly status: DailyStatusStore;
+			readonly screen: Menu;
+			readonly share: DailyShareWays;
+		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether the platform couldn't get ready, whose error then covers everything. */
@@ -982,6 +992,8 @@
 				profile={inRoom.profile}
 				lastRoom={inRoom.lastRoom}
 				{community}
+				daily={daily.status}
+				onDaily={() => daily.screen.setOpen(true)}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);
@@ -1294,6 +1306,7 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			share={daily.share}
 			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}

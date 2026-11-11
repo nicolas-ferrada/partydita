@@ -245,6 +245,14 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 	}),
+	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
+	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
+		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+	}),
+	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+		steps: [OPEN_DAILY],
+	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 	}),

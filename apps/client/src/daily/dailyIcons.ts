@@ -11,6 +11,10 @@ export const TODAY_ICON =
 export const PLAY_ICON =
 	'M8 6.82v10.36c0 .79.87 1.27 1.54.84l8.14-5.18a1 1 0 0 0 0-1.69L9.54 5.98A.998.998 0 0 0 8 6.82z';
 
+/** content_copy: "Copy", under the result. */
+export const COPY_ICON =
+	'M15 20H5V7c0-.55-.45-1-1-1s-1 .45-1 1v13c0 1.1.9 2 2 2h10c.55 0 1-.45 1-1s-.45-1-1-1zm5-4V4c0-1.1-.9-2-2-2H9c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h9c1.1 0 2-.9 2-2zm-2 0H9V4h9v12z';
+
 // The grid's marks, the same as game-kit's: the grid is on the card too, which comes with the
 // entry, and game-kit's would bring its whole set of icons into the entry with them.
 

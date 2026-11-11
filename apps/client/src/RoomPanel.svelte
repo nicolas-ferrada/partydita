@@ -12,7 +12,8 @@
 	// and who won, as its podium named them, with the link that adds Partydita to the player's own
 	// Discord server. To a member, one invitation to the community at a time: after the night's
 	// awards, under the last game, and while the room waits for players, under who's in it, each in
-	// one room per page until the device closes it. Until the room lets the player in, it
+	// one room per page until the device closes it; and while it waits, under that one, the Daily
+	// Trivia's card, whose button opens its screen. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
 	// it with nothing to open, the list taking the focus itself where it scrolls, and under them, the audience's card, with "Leave" alone, which leaves
@@ -46,6 +47,9 @@
 	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
 	import { followLink, type CommunityLinks } from './communityLinks';
+	import DailyCard from './daily/DailyCard.svelte';
+	import { showsDailyIn } from './daily/dailyInRoom';
+	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
@@ -69,12 +73,14 @@
 		profile,
 		lastRoom,
 		community,
+		daily,
 		onMember,
 		onProfile,
 		onAudience,
 		onQr,
 		onLeave,
 		onLeaveNow,
+		onDaily,
 		onWatch,
 	}: {
 		i18n: I18n;
@@ -96,6 +102,8 @@
 		lastRoom: LastRoom;
 		/** The ways to the community: its links, and its cards, which the device closes for good. */
 		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
+		/** Today's Daily Trivia, as the server last said it, which its card shows. */
+		daily: Pick<DailyStatusStore, 'subscribe' | 'state'>;
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
@@ -111,6 +119,8 @@
 		 * to give up.
 		 */
 		onLeaveNow: () => void;
+		/** Opens the Daily Trivia's screen, from its card. */
+		onDaily: () => void;
 		/**
 		 * Takes the player in the room's audience to the game running, which they watch with no seat:
 		 * left out while there's none of this app's to watch, or they're one of the room's members.
@@ -204,6 +214,8 @@
 			if (shown) community.cards.shown(shown, roomId);
 		});
 	});
+	// The Daily Trivia's card, while the stay has the room and it waits for players.
+	const dailyShown = $derived('room' in stay.current && showsDailyIn(stay.current.room));
 	// The fold, where the focus goes as a card goes from under it.
 	let fold = $state<HTMLButtonElement>();
 	const doneWith = (done: NonNullable<typeof card>) => {
@@ -405,6 +417,9 @@
 		</div>
 		{#if card === 'waiting'}
 			{@render invitation(card)}
+		{/if}
+		{#if dailyShown}
+			<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
 		{/if}
 		{#if inAudience}
 			<AudiencePlace {i18n} {connection} room={inAudience} />
