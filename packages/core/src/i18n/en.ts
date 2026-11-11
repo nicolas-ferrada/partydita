@@ -291,10 +291,12 @@ export const en = {
 	'room.playHere': 'Play here',
 	'room.noPlace': 'The room has no place for you right now.',
 	'room.lost': 'The connection to the room was lost.',
-	// Inviting friends: the platform's own way, which says when it copied the room's link, or, when
-	// it can't, the room's code for the player to tell them.
+	// Inviting friends: the platform's own way, with the room's line where it sends words with the
+	// link, which says when it copied them, or, when it can't, the room's code for the player to
+	// tell them.
 	'room.invite': 'Invite',
-	'room.inviteCopied': 'Link copied. Paste it to your friends.',
+	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
+	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
 	// Who's in the room, which the player folds away and brings back, and who hosts it, for screen
 	// readers as it changes.

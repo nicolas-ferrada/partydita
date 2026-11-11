@@ -58,7 +58,7 @@ import { followAfterGame } from './profile/afterGame';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
-import { roomLinker } from './roomLinks';
+import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
@@ -345,13 +345,13 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, and the
 // session renewed after a level up, which it carries.
 const afterGame = followAfterGame({ rooms, session, timers: window });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room,
-// its preview in the language on screen as the player invites.
-const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
-const invites = platform.invite;
-const invite = invites.available
-	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
-	: undefined;
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites.
+const { invite } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
