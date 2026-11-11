@@ -38,7 +38,9 @@
 	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
+	// the plaza. As the room's host changes, a notice says who hosts it now for a few seconds, under
+	// the bar in the plaza, and over the game's screen or the table's panel at a table, which screen
+	// readers hear once, wherever it shows. As the room goes live with the player in it, a notice there says who streams, until
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
 	// While the player streams there, "Your profile" leaves out who they played with. While a game
 	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
@@ -95,6 +97,8 @@
 	} from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import HostNotice from './HostNotice.svelte';
+	import type { NewHost } from './hostNote';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
@@ -179,6 +183,7 @@
 		plazaRoom,
 		reconnecting,
 		liveNote,
+		hostNote,
 		leaving,
 		inRoom,
 		afterGame,
@@ -247,6 +252,8 @@
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
 		liveNote: LiveNote;
+		/** Who hosts the room now, while the notice that its host changed shows. */
+		hostNote: Readable<NewHost | null>;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/** What the room's panel needs besides the stay. */
@@ -525,6 +532,14 @@
 	const liveNoteState = $derived(fromStore(liveNote));
 	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
 	const streamers = $derived(atTable ? undefined : liveNoteState.current);
+	const hostNoteState = $derived(fromStore(hostNote));
+	// What the notice that the room has a new host says while it shows, or nothing: in the plaza
+	// among the other notices, and at a table, where they hide, over the game's screen.
+	const newHost = $derived.by(() => {
+		const now = hostNoteState.current;
+		if (now === null) return '';
+		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
+	});
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -848,7 +863,14 @@
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
 	{/if}
+	{#if newHost && !atTable}
+		<HostNotice text={newHost} />
+	{/if}
 </div>
+
+<!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
+     as the player sits or stands up meanwhile. There before it, and never inert. -->
+<p class="spoken" role="status">{newHost}</p>
 
 <!-- Under the bar and its notices, and as tall as what it holds, within the screen: none at all when
      empty. Taps on its sides go through to the plaza. -->
@@ -980,6 +1002,15 @@
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 				notice={missingGame ? missingAtTable : undefined}
 			/>
+		{/if}
+		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
+		     every press through to it. -->
+		{#if newHost && atTable}
+			<div class="over-table">
+				<div class="foot">
+					<HostNotice text={newHost} />
+				</div>
+			</div>
 		{/if}
 	</div>
 </div>
@@ -1642,6 +1673,17 @@
 		pointer-events: auto;
 	}
 
+	/* Heard, never seen, and out of the page's flow. */
+	.spoken {
+		position: fixed;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
 	/* The same, for the room's panel under them, and no further down than the screen's foot, kept
 	   clear of it as the panel is of the notices, so that what doesn't fit scrolls in the panel. A
 	   column, so that the panel shrinks to it, each part as wide as a block would be. */
@@ -1831,6 +1873,23 @@
 			border-radius var(--move),
 			box-shadow var(--move),
 			background-color var(--move);
+	}
+
+	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as
+	   it scrolls, taking no room, so that nothing under it moves, and letting every press through. */
+	.over-table {
+		position: sticky;
+		z-index: 2;
+		bottom: 16px;
+		height: 0;
+		pointer-events: none;
+	}
+
+	.over-table .foot {
+		position: absolute;
+		right: 12px;
+		bottom: 0;
+		left: 12px;
 	}
 
 	/* Beside the band, clear: as the page widens across the rule, the band shows through it as the

@@ -60,6 +60,17 @@ const LOBBY_ROOM: Room = {
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
 
+/** The Impostor's first step, with Beto seated and a civilian. */
+const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
+	game: {
+		id: 'impostor',
+		phase: 'role_reveal',
+		deadline: 60_000,
+		view: impostor.VIEWS.role_reveal,
+	},
+	own: impostor.PRIVATE.civilian(),
+};
+
 const SHELL: readonly State[] = [
 	stateOf('entry', named('entry.title'), { account: null }),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
@@ -78,6 +89,11 @@ const SHELL: readonly State[] = [
 	stateOf('notice/reconnecting', named('room.reconnecting', 'text'), {
 		room: LOBBY_ROOM,
 		steps: [{ drop: true }],
+	}),
+	// The room's new host, for a few seconds: Beto, who hosts it now.
+	stateOf('notice/host', named('room.hostNowYou', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [{ send: changeTo({ ...LOBBY_ROOM, host: BETO }) }],
 	}),
 	stateOf('maintenance', named('maintenance.title'), {
 		room: LOBBY_ROOM,
@@ -150,6 +166,11 @@ const ROOM: readonly State[] = [
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
 		steps: [SIT],
+	}),
+	// The room's new host, for a few seconds, over the game's screen.
+	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
+		room: ROLE_REVEAL,
+		steps: [{ send: changeTo({ ...ROLE_REVEAL, host: CARO }) }],
 	}),
 ];
 

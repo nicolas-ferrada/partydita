@@ -21,8 +21,8 @@
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
 	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
 	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
-	// reads each of them as it changes, and who the host is, as it changes too. On a screen too short
-	// for all of it, what's under the first line scrolls.
+	// reads each of them as it changes. On a screen too short for all of it, what's under the first
+	// line scrolls.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
@@ -141,13 +141,6 @@
 	const crowd = $derived(snapshot?.view.audience);
 	const hosting = $derived(host?.you === true);
 	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
-	const hostText = $derived(
-		host === undefined
-			? ''
-			: host.you
-				? i18n.t('room.youHost')
-				: i18n.t('room.hostIs', { name: host.name }),
-	);
 	// How the last invite went, until the next one: the platform's dialog and the share sheet say
 	// it themselves.
 	let invited = $state<InviteOutcome>();
@@ -238,7 +231,6 @@
 			</div>
 		{/if}
 		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
-		<p class="hidden" role="status">{hostText}</p>
 		{#if stopped}
 			<div class="note" role="alert">
 				<p>{i18n.t(stopped.text)}</p>
