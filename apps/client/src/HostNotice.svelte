@@ -9,7 +9,8 @@
 
 <style>
 	/* A pill in the plaza's ink, as the quiet note's, only as wide as what it says, in the notices'
-	   weight. */
+	   weight. Solid, so that what's under it never weakens its words: over a game's screen, it's on
+	   the game's own colors. */
 	.notice {
 		box-sizing: border-box;
 		width: fit-content;
@@ -17,7 +18,7 @@
 		margin: 8px auto 0;
 		padding: 8px 16px;
 		border-radius: 999px;
-		background: rgb(29 20 64 / 90%);
+		background: rgb(29 20 64);
 		color: #fff;
 		font-weight: 600;
 		text-align: center;
