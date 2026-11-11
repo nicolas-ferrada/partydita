@@ -1,12 +1,14 @@
 <script lang="ts">
 	// What the app says in a round's place while the round's game isn't there, inside the screen of the
 	// game that plays it: that its module loads, that it failed to, with "Try again", or, for a game
-	// this version doesn't have, the card that says so in the production client's words, with the
-	// platform's way to the new version where it has one. The room goes on meanwhile. A screen reader
-	// reads it as it shows.
+	// this version doesn't have, the card that says so, with the platform's way to a version that has
+	// it, in the platform's words, as wherever the room names such a game; where the platform has no
+	// way, it only tells. The room goes on meanwhile. A screen reader reads it as it shows, and the
+	// card's button takes the focus as it does.
 	import type { Platform } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { Button, type I18n } from '@partydita/ui';
+	import type { Attachment } from 'svelte/attachments';
 	import { fromStore } from 'svelte/store';
 	import type { RoundNote } from './rounds';
 
@@ -30,6 +32,10 @@
 	const leave = () => {
 		if (relaunch.available) relaunch.run(i18n.t);
 	};
+
+	const takeFocus: Attachment<HTMLElement> = (card) => {
+		card.querySelector('button')?.focus();
+	};
 </script>
 
 {#if said.current === 'loading'}
@@ -39,12 +45,14 @@
 		<p>{i18n.t('game.loadFailed')}</p>
 		<Button onclick={retry}>{i18n.t('failure.retry')}</Button>
 	</div>
+{:else if relaunch.available}
+	<div class="note missing" role="status" {@attach takeFocus}>
+		<p>{i18n.t(relaunch.missingGame)}</p>
+		<Button onclick={leave}>{i18n.t(relaunch.label)}</Button>
+	</div>
 {:else}
 	<div class="note missing" role="status">
-		<p>{i18n.t('game.roundMissing')}</p>
-		{#if relaunch.available}
-			<Button onclick={leave}>{i18n.t(relaunch.label)}</Button>
-		{/if}
+		<p>{i18n.t('game.missing')}</p>
 	</div>
 {/if}
 

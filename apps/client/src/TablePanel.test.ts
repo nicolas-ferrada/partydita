@@ -3,7 +3,7 @@
 // ones, offer the host the pick among them as their tiles, a mode first, tell everyone else the host
 // picks, and launch the room's pick's lobby for everyone there. A game the room opens on its own once
 // the night has played enough, as the night's awards, is locked until then by the room's numbers,
-// and then the host's to open.
+// and then the host's to open. What the room needs the player to know first shows under its name.
 import {
 	translator,
 	type Locale,
@@ -13,6 +13,7 @@ import {
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
+import { createRawSnippet, type Snippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './gameHost/fakeCard';
@@ -120,6 +121,7 @@ function draw(
 	registry: GameRegistry,
 	connection: RoomConnection | undefined,
 	locale: Locale = 'en',
+	notice?: Snippet,
 ) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = Object.assign(
@@ -148,6 +150,7 @@ function draw(
 			plazaHidden: false,
 			onBack() {},
 			onTogglePlaza() {},
+			notice,
 		},
 	}).body;
 	return { html, launches };
@@ -227,6 +230,23 @@ describe('the table’s panel', () => {
 				expect(launches).toEqual([]);
 			}
 		}
+	});
+
+	it('says nothing of a game that runs which isn’t one of its games, which would never appear there', () => {
+		const running = { id: 'a_newer_game', phase: 'play', deadline: null, view: {} };
+		for (const registry of [registryWith(true).registry, WORDS]) {
+			const { html, launches } = draw(registry, inRoom({ game: running }));
+			expect(html).not.toContain(t('table.placeholder'));
+			expect(html).not.toContain(t('table.pick'));
+			expect(launches).toEqual([]);
+		}
+	});
+
+	it('shows what the room needs the player to know first under its name, before its games', () => {
+		const notice = createRawSnippet(() => ({ render: () => '<p>A notice</p>' }));
+		const { html } = draw(WORDS, inRoom(), 'en', notice);
+		expect(heard(html)).toMatch(new RegExp(`^${t('table.name')} A notice ${t('table.pick')}`));
+		expect(draw(WORDS, inRoom()).html).not.toContain('A notice');
 	});
 });
 

@@ -39,9 +39,11 @@
 	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
 	// While the player streams there, "Your profile" leaves out who they played with. While a game
-	// this app has runs, its screen takes the place of its table's panel, and
-	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
-	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
+	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
+	// sound menu, which covers everything as the graphics menu does. Where the room names a game this
+	// app doesn't have, running or picked, a card under the room's panel, and on the table's panel,
+	// says so with the platform's way to a version that has it, its button taking the focus as the
+	// card first comes within reach. The end-of-round moment a game
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
 	// plaza, fades the screen out of its way and back, or shows as a card. While the server is in
 	// maintenance, its screen covers everything. Where the platform couldn't get ready, as a Discord
@@ -83,7 +85,12 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { listedGames, secretCardGames, type GameRegistry } from './gameHost/registry';
+	import {
+		listedGames,
+		namesMissingGame,
+		secretCardGames,
+		type GameRegistry,
+	} from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -545,6 +552,8 @@
 	// The table of the game this app has running, where its screen takes the table panel's place.
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+	// Whether the room names a game this app doesn't have, running or picked.
+	const missingGame = $derived(stayRoom !== undefined && namesMissingGame(stayRoom.view, games));
 	// The same, for the player to watch from the room's audience: none once it ended, as its exit plays.
 	const watchable = $derived(
 		stayRoom?.audience !== undefined && hosted.kind !== 'ending' ? gameTable : undefined,
@@ -554,6 +563,10 @@
 	const momentState = $derived(fromStore(host.moment));
 	const moment = $derived(momentState.current);
 	const grown = $derived(atTable && moment?.grow === true);
+	// Whether the table's panel, or the game in its place, is within reach: the player is at the
+	// table, and nothing covers it, the end-of-round moment over the game included, so that A and
+	// Enter skip the moment rather than press a control under it.
+	const tableReached = $derived(atTable && !covered && !asking && moment === null);
 	$effect(() => {
 		host.showGame(view.kind === 'table' && view.table === gameTable);
 	});
@@ -870,8 +883,8 @@
 				onLeaveNow={() => rooms.leave()}
 				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 			/>
-			{#if hosted.kind === 'missing'}
-				<MissingGame {i18n} />
+			{#if missingGame}
+				<MissingGame {i18n} relaunch={platform.relaunch} reached={!covered} />
 			{/if}
 		{:else if roomsNow.kind !== 'waiting'}
 			<JoinRoom
@@ -932,7 +945,7 @@
 		typing: typingAside,
 	}}
 	style:--visible-top={typingAside ? `${typing}px` : undefined}
-	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
+	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
 	<div class="region">
@@ -966,10 +979,15 @@
 				tooSlow={tooSlowAtTable}
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+				notice={missingGame ? missingAtTable : undefined}
 			/>
 		{/if}
 	</div>
 </div>
+
+{#snippet missingAtTable()}
+	<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+{/snippet}
 
 <!-- After the table's panel, so that where it goes over the plaza, they still cover it as it goes. -->
 {#if entry}

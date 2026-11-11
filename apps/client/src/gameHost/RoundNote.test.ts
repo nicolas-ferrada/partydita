@@ -18,6 +18,13 @@ const RELOAD: Platform['relaunch'] = {
 	run() {},
 };
 
+const CLOSE: Platform['relaunch'] = {
+	available: true,
+	label: 'newVersion.closeActivity',
+	missingGame: 'newVersion.missingGameReopen',
+	run() {},
+};
+
 function draw(note: Note, locale: Locale = 'en', relaunch: Platform['relaunch'] = RELOAD): string {
 	return render(RoundNote, {
 		props: { i18n: i18nIn(locale), note: createStore(note), retry() {}, relaunch },
@@ -53,21 +60,24 @@ describe('a round’s note', () => {
 	});
 
 	it.each<Locale>(['en', 'es'])(
-		'shows the card of a game this version doesn’t have, with the platform’s way to the new one (%s)',
+		'shows the card of a game this version doesn’t have, in the platform’s words, with its way to a version that has it (%s)',
 		(locale) => {
 			const t = translator(locale);
 			const html = draw('missing', locale);
 			expect(html).toContain('role="status"');
-			expect(words(html)).toBe(`${t('game.roundMissing')} ${t('newVersion.reload')}`);
+			expect(words(html)).toBe(`${t('newVersion.missingGame')} ${t('newVersion.reload')}`);
 			expect(buttons(html)).toEqual([t('newVersion.reload')]);
-			const closing = draw('missing', locale, { ...RELOAD, label: 'newVersion.closeActivity' });
+			const closing = draw('missing', locale, CLOSE);
+			expect(words(closing)).toBe(
+				`${t('newVersion.missingGameReopen')} ${t('newVersion.closeActivity')}`,
+			);
 			expect(buttons(closing)).toEqual([t('newVersion.closeActivity')]);
 		},
 	);
 
 	it('shows the card with no button where the platform has no way to the new version', () => {
 		const html = draw('missing', 'en', { available: false });
-		expect(words(html)).toBe(translator('en')('game.roundMissing'));
+		expect(words(html)).toBe(translator('en')('game.missing'));
 		expect(buttons(html)).toEqual([]);
 	});
 });

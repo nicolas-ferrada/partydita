@@ -403,9 +403,6 @@ export const es: Messages = {
 	'game.loadFailed': 'No se pudo cargar el juego. Revisa tu conexión.',
 	'game.locked': 'Este juego está bloqueado por ahora.',
 	'game.missing': 'Este juego todavía no está en esta versión',
-	'game.missingBody': 'La sala sigue, y puedes jugar el próximo juego.',
-	'game.roundMissing':
-		'Tu versión no tiene este juego: abre la nueva versión para jugar esta ronda (vuelves a la misma partida).',
 	'moment.skip': 'Saltar',
 
 	'kit.reconnecting': 'Reconectando…',

@@ -71,6 +71,7 @@ import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
+import { checkVersionOnMissingGame } from './version/onMissingGame';
 import { checkVersionOnReconnect } from './version/onReconnect';
 import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
@@ -262,7 +263,8 @@ const reportGame = (error: unknown): void =>
 // there for every game, as where the secret card sits, which a game draws while the player's streamer
 // mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
-// version doesn't have, the version watch checks for a newer build, which the card there offers.
+// version doesn't have, the version watch checks for a newer build at once, and the card there
+// offers the platform's way to one.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
@@ -284,7 +286,7 @@ const host = createGameHost({
 		});
 		return () => void unmount(shown);
 	},
-	onMissingRound: () => version.check(),
+	onMissingRound: () => version.checkNow(),
 });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
 const lobbyLayers = lobbyBack();
@@ -317,8 +319,10 @@ checkStayOnForeground(document, rooms);
 const reconnecting = createReconnectingNote({ rooms, timers: window });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
-// A room that reconnects may follow a deploy: the version watch checks for a newer build.
+// A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
+// that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
+checkVersionOnMissingGame(rooms, GAMES, version);
 // Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
 tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 // A nickname or avatar saved on the account screen in a room reaches the room.

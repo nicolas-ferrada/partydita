@@ -1,10 +1,12 @@
 <script lang="ts">
-	// The table's panel: its name, its games before one starts, the way back to the plaza and, while
-	// the plaza draws, the switch that hides it, with a note when the plaza hid itself for being too
-	// slow. Every game this app has is launched from here, the host's pick among them and its lobby
-	// included, and while one runs, the panel says the game will appear there.
+	// The table's panel: its name, what the room needs the player to know first, its games before one
+	// starts, the way back to the plaza and, while the plaza draws, the switch that hides it, with a
+	// note when the plaza hid itself for being too slow. Every game this app has is launched from
+	// here, the host's pick among them and its lobby included, and while one runs, the panel says the
+	// game will appear there.
 	import type { RoomConnection } from '@partydita/core';
 	import { Button, type I18n } from '@partydita/ui';
+	import type { Snippet } from 'svelte';
 	import GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
@@ -20,6 +22,7 @@
 		tooSlow = false,
 		onBack,
 		onTogglePlaza,
+		notice,
 	}: {
 		/** The games this app has, one at least, launched from the table. */
 		games: readonly ListedGame[];
@@ -37,6 +40,8 @@
 		tooSlow?: boolean;
 		onBack: () => void;
 		onTogglePlaza: () => void;
+		/** What the room needs the player to know first, as a game this version doesn't have. */
+		notice?: Snippet | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -44,6 +49,7 @@
 
 <section class="panel" aria-labelledby="{id}-name">
 	<h2 id="{id}-name">{i18n.t('table.name')}</h2>
+	{@render notice?.()}
 	<GameLobby {i18n} {games} {open} {connection} {launch} />
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>

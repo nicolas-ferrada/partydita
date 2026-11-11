@@ -13,6 +13,7 @@ import {
 	GAMES,
 	listedGames,
 	loadGame,
+	namesMissingGame,
 	roundEntry,
 	secretCardGames,
 	type GameEntry,
@@ -198,6 +199,20 @@ describe('the registry', () => {
 			{ id: 'quiz', entry: quiz },
 		]);
 		expect(listedGames({})).toEqual([]);
+	});
+
+	it('says whether the room names a game it doesn’t have, as the game running or the one picked', () => {
+		const game = (id: string) => ({ id, phase: 'play', deadline: null, view: {} });
+		const picked = (id: string) => ({ id, options: {} });
+		const names = (view: Parameters<typeof namesMissingGame>[0]) =>
+			namesMissingGame(view, registry);
+		expect(names({ game: null, selectedGame: null })).toBe(false);
+		expect(names({ game: game('quiz'), selectedGame: picked('rate') })).toBe(false);
+		for (const id of ['dilemma', 'a_newer_game', 'constructor']) {
+			expect(names({ game: game(id), selectedGame: picked('quiz') }), id).toBe(true);
+			expect(names({ game: null, selectedGame: picked(id) }), id).toBe(true);
+			expect(names({ game: game('quiz'), selectedGame: picked(id) }), id).toBe(true);
+		}
 	});
 });
 
