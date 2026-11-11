@@ -22,7 +22,7 @@ Closes #
 <!-- Only in a release: a PR from dev to main, or a fix for production to main (AGENTS.md § Workflow). Delete this section in any other PR. -->
 Before the merge:
 - [ ] `package.json` holds the release's version, a minor step for something new and a patch step for fixes alone, and `CHANGELOG.md` its section, headed by the version alone.
-- [ ] CI is green, and `npm run check:a11y` and `npm run check:perf` ran on the head, their last lines under "How it was tested".
+- [ ] CI is green, and `npm run check:a11y` and `npm run check:perf` ran on the merged head, their last lines under "How it was tested".
 - [ ] From `dev`: the test build runs the head, as `npm run check:csp -- --url https://dev.partydita.com --commit <hash>` passing shows.
 - [ ] The founder's OK.
 
