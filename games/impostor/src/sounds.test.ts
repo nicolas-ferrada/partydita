@@ -77,21 +77,37 @@ describe('soundsBetween', () => {
 	describe('the verdict', () => {
 		const caught = { accusedId: DANI, tiedIds: [], accusedIsImpostor: true };
 		const innocent = { accusedId: DANI, tiedIds: [], accusedIsImpostor: false };
-		const result = (reveal: object, own: unknown, you = BETO) => {
+		const result = (reveal: object, own: unknown, you = BETO, streamerMode?: boolean) => {
 			const view = VIEWS.vote_result as { reveal: object };
-			return verdictOf(
-				screenIn('vote_result', { reveal: { ...view.reveal, ...reveal } }, { own, you }),
-			);
+			const room = snapshotOf('vote_result', {
+				view: { ...view, reveal: { ...view.reveal, ...reveal } },
+				own,
+				you,
+			});
+			return verdictOf(screenOf(streamerMode === undefined ? room : { ...room, streamerMode }));
 		};
 
 		it('is right for a civilian when the impostor is caught, and wrong when an innocent is', () => {
-			expect(result(caught, PRIVATE.civilian())).toEqual(['correct']);
-			expect(result(innocent, PRIVATE.civilian())).toEqual(['wrong']);
+			for (const streamerMode of [undefined, false]) {
+				expect(result(caught, PRIVATE.civilian(), BETO, streamerMode)).toEqual(['correct']);
+				expect(result(innocent, PRIVATE.civilian(), BETO, streamerMode)).toEqual(['wrong']);
+			}
 		});
 
 		it('is wrong for the impostor when caught, and right when an innocent is voted out', () => {
-			expect(result(caught, PRIVATE.impostor())).toEqual(['wrong']);
-			expect(result(innocent, PRIVATE.impostor())).toEqual(['correct']);
+			for (const streamerMode of [undefined, false]) {
+				expect(result(caught, PRIVATE.impostor(), BETO, streamerMode)).toEqual(['wrong']);
+				expect(result(innocent, PRIVATE.impostor(), BETO, streamerMode)).toEqual(['correct']);
+			}
+		});
+
+		it('in streamer mode, is the outcome’s for either role, so that it tells nothing of which', () => {
+			for (const own of [PRIVATE.civilian(), PRIVATE.impostor()]) {
+				expect(result(caught, own, BETO, true), own.role).toEqual(['correct']);
+				expect(result(innocent, own, BETO, true), own.role).toEqual(['wrong']);
+			}
+			expect(result(caught, PRIVATE.spectator(), ZOE, true)).toEqual(['correct']);
+			expect(result(innocent, PRIVATE.spectator(), ZOE, true)).toEqual(['wrong']);
 		});
 
 		it("is the civilians' for one who watches", () => {
@@ -226,5 +242,23 @@ describe('impostorSounds: the verdict', () => {
 		expect(played).toEqual([SOUND_FILES.correct]);
 		sounds.verdict(screenIn('vote_result'));
 		expect(played).toEqual([SOUND_FILES.correct]);
+	});
+
+	it('plays the impostor and an innocent the same sound for each outcome in streamer mode, and each their side’s out of it', () => {
+		const view = VIEWS.vote_result as { reveal: object };
+		const heard = (accusedIsImpostor: boolean, own: unknown, streamerMode: boolean) => {
+			const { sound, names } = fakeSound();
+			const reveal = { ...view.reveal, accusedId: DANI, tiedIds: [], accusedIsImpostor };
+			const room = snapshotOf('vote_result', { view: { ...view, reveal }, own });
+			impostorSounds(sound, { now: () => 0 }).verdict(screenOf({ ...room, streamerMode }));
+			return names();
+		};
+		for (const caught of [true, false]) {
+			const outcome = caught ? 'correct' : 'wrong';
+			expect(heard(caught, PRIVATE.impostor(), true)).toEqual([outcome]);
+			expect(heard(caught, PRIVATE.civilian(), true)).toEqual([outcome]);
+			expect(heard(caught, PRIVATE.civilian(), false)).toEqual([outcome]);
+			expect(heard(caught, PRIVATE.impostor(), false)).toEqual([caught ? 'wrong' : 'correct']);
+		}
 	});
 });

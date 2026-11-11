@@ -7,6 +7,7 @@
 import { categoryName as wordCategoryName, type Pace } from '@partydita/game-kit';
 import {
 	IMPOSTOR_AUTO,
+	IMPOSTOR_AUTO_ROUNDS,
 	IMPOSTOR_DISCUSSION_SECONDS,
 	IMPOSTOR_MIX,
 	IMPOSTOR_PRESET_MINUTES,
@@ -205,14 +206,30 @@ export function regionName(region: string, locale: ContentLocale): RegionKey {
 		: 'region.other';
 }
 
-/** Every count of rounds the host may step through: the server's own pick first. */
-export const ROUND_CHOICES: readonly number[] = [
-	IMPOSTOR_AUTO,
-	...Array.from(
-		{ length: IMPOSTOR_RANGES.rounds.max - IMPOSTOR_RANGES.rounds.min + 1 },
-		(_, i) => IMPOSTOR_RANGES.rounds.min + i,
-	),
-];
+/** Every count of rounds the room takes, the fewest first. */
+const ROUND_COUNTS: readonly number[] = Array.from(
+	{ length: IMPOSTOR_RANGES.rounds.max - IMPOSTOR_RANGES.rounds.min + 1 },
+	(_, i) => IMPOSTOR_RANGES.rounds.min + i,
+);
+
+/**
+ * The rounds the host steps through, as the production client's, with the room holding `held`: each
+ * count the room takes, and while it holds the automatic rounds, those in the place of the count they
+ * play, so that a step from them goes to the count either side. Only the normal pace brings them
+ * back. A count a newer server holds goes at the end, so that it shows as picked.
+ */
+export function roundChoices(held: number): readonly number[] {
+	if (held !== IMPOSTOR_AUTO) return withHeld(ROUND_COUNTS, held);
+	return ROUND_COUNTS.map((count) => (count === IMPOSTOR_AUTO_ROUNDS.rounds ? held : count));
+}
+
+/**
+ * A count of rounds as it shows: the automatic rounds as the count they play, as the production
+ * client shows them, with what the fewest players play under them.
+ */
+export function roundsShown(rounds: number): string {
+	return String(rounds === IMPOSTOR_AUTO ? IMPOSTOR_AUTO_ROUNDS.rounds : rounds);
+}
 
 export const DISCUSSION_CHOICES: readonly number[] = IMPOSTOR_DISCUSSION_SECONDS;
 

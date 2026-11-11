@@ -9,14 +9,16 @@ import {
 	type LobbyMember,
 	type LobbySnapshot,
 } from '@partydita/game-kit';
-import type { ImpostorOptions } from '@partydita/protocol';
+import { IMPOSTOR_AUTO, IMPOSTOR_AUTO_ROUNDS, type ImpostorOptions } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import { englishOf, kit } from '../fixtures';
+import { englishOf, kit, translatorOf } from '../fixtures';
 import { en } from '../texts/en';
+import { es } from '../texts/es';
 import { paceDefaultsOf } from './choices';
 import Lobby from './Lobby.svelte';
 import { IMPOSTOR } from './options';
+import Rounds from './Rounds.svelte';
 
 const t = englishOf(en);
 
@@ -174,5 +176,63 @@ describe('the Impostor’s lobby', () => {
 		expect(draw(lobbyOf('p-luna', { bots: { more: true, watch: true } }))).toContain(
 			kit('lobby.botsWatch'),
 		);
+	});
+});
+
+/** The rounds as the host's advanced options draw them, with the room holding `held`. */
+const roundsOf = (held: number, language: typeof t): string =>
+	render(Rounds, {
+		props: { t: language, kit, rounds: held, onpick: () => {} },
+	}).body.replace(/<!--.*?-->/g, '');
+
+/** The count the stepper shows. */
+const shown = (html: string): string | undefined =>
+	/<span class="value[^"]*"[^>]*>([^<]*)<\/span>/.exec(html)?.[1];
+
+describe('the Impostor’s rounds', () => {
+	describe.each([
+		['English', translatorOf(en)],
+		['Spanish', translatorOf(es)],
+	] as const)('in %s', (_, language) => {
+		const line = language('option.autoRounds', {
+			players: IMPOSTOR_AUTO_ROUNDS.fewPlayers,
+			rounds: IMPOSTOR_AUTO_ROUNDS.fewRounds,
+		});
+
+		it('read the automatic rounds as 3, with what 3 players play under them, a step either way', () => {
+			const html = roundsOf(IMPOSTOR_AUTO, language);
+			expect(html).toContain(language('option.rounds'));
+			expect(shown(html)).toBe('3');
+			expect(html).toContain(line);
+			expect(html).not.toMatch(/<button[^>]*disabled/);
+		});
+
+		it('read any other count as it is, with no line under it', () => {
+			for (const held of [IMPOSTOR_AUTO_ROUNDS.rounds, 2, 10]) {
+				const html = roundsOf(held, language);
+				expect(shown(html), String(held)).toBe(String(held));
+				expect(html, String(held)).not.toContain(line);
+			}
+		});
+	});
+
+	it('say the line in the production client’s words', () => {
+		expect(
+			t('option.autoRounds', {
+				players: IMPOSTOR_AUTO_ROUNDS.fewPlayers,
+				rounds: IMPOSTOR_AUTO_ROUNDS.fewRounds,
+			}),
+		).toBe('With 3 players, 2 are played');
+	});
+
+	it('have the same keys and parameters in both languages, none empty', () => {
+		const params = (text: string): string[] =>
+			[...text.matchAll(/\{(\w+)\}/g)].map(([, name]) => name ?? '').sort();
+		for (const key of ['option.rounds', 'option.autoRounds'] as const) {
+			expect(en[key].trim(), key).not.toBe('');
+			expect(es[key].trim(), key).not.toBe('');
+			expect(params(es[key]), key).toEqual(params(en[key]));
+		}
+		expect(params(es['option.autoRounds'])).toEqual(['players', 'rounds']);
 	});
 });
