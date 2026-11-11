@@ -360,6 +360,7 @@ export const es: Messages = {
 
 	'settings.title': 'Ajustes',
 	'settings.close': 'Cerrar',
+	'settings.version': 'Versión {version} ({commit})',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
@@ -681,6 +682,4 @@ export const es: Messages = {
 	'shareImage.failed': 'No se pudo compartir: haz una captura.',
 	'shareImage.screenshot': 'Haz una captura para compartirla.',
 	'shareImage.line': 'Juega gratis en partydita.com',
-
-	'build.label': 'Compilación {commit}',
 };

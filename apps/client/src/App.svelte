@@ -1,13 +1,14 @@
 <script lang="ts">
-	// The first screen: the app's name, where it runs, the language switch and the build's commit,
-	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
+	// The first screen: the app's name, where it runs and the language switch. The plaza loads
+	// behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
 	// the top, and the table's panel takes the rest, and further to a slim band while the game there
 	// needs the screen's height; or on a wide screen, the table's panel goes
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the settings menu. Wherever the player is signed in, the
+	// panel all of it. The bar's gear opens the settings menu, which says at its foot the build's
+	// version and commit, so that a tester names what they ran. Wherever the player is signed in, the
 	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
 	// the games' for the secret card, which covers everything as the settings menu does. Where the
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
@@ -161,7 +162,7 @@
 	let {
 		platform,
 		i18n,
-		commit,
+		build,
 		plazaLoader,
 		readout,
 		views,
@@ -202,7 +203,8 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
-		commit: string;
+		/** What the build says it is: the app's version and the commit it was made from. */
+		build: { readonly version: string; readonly commit: string };
 		/** Fetches the plaza and creates it, with the build's options. */
 		plazaLoader: PlazaLoader;
 		/** Shows how the plaza draws, for a manual test. */
@@ -889,7 +891,6 @@
 			</svg>
 		</button>
 	</div>
-	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
 <!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put. -->
@@ -1102,7 +1103,7 @@
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
 {#if menuOpen && !halted}
-	<SettingsMenu {i18n} {graphics} {volume} onClose={() => menu.setOpen(false)} />
+	<SettingsMenu {i18n} {graphics} {volume} {build} onClose={() => menu.setOpen(false)} />
 {/if}
 
 {#if soundOpen && !halted}
@@ -1538,12 +1539,6 @@
 		white-space: nowrap;
 	}
 
-	/* Small print: it's for whoever reports a test, not for play. */
-	.build {
-		font-size: 0.75rem;
-		opacity: 0.7;
-	}
-
 	/* Over the plaza: a bar along the top, over the sky, in the plaza's ink whatever the theme. At a
 	   table, it rises out of the strip's way. */
 	main.over {
@@ -1741,10 +1736,6 @@
 	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .camera:focus:not(:focus-visible) {
 		outline: none;
-	}
-
-	main.over .build {
-		grid-column: 1;
 	}
 
 	/* The 2D plaza fills the screen under the bar, as the 3D one does, and scrolls where it doesn't

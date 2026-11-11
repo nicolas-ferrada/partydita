@@ -488,7 +488,9 @@ mount(App, {
 	props: {
 		platform,
 		i18n,
-		commit: __BUILD_COMMIT__,
+		// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
+		// (tools/csp/build.ts).
+		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
 		plazaLoader: browserLoader({
 			window,
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
