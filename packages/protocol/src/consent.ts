@@ -9,6 +9,9 @@ import { parseAuthResult, type AuthResult } from './session';
  */
 export const CONSENT_VERSION = '2026-10-03';
 
+/** The youngest a player may be: accepting the terms confirms the player is this old or older. */
+export const CONSENT_MINIMUM_AGE = 14;
+
 /**
  * Whether a session carries the acceptance of this app's terms. Without it, renew the session
  * first, since the player may have accepted on another device, and then ask once.

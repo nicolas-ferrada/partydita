@@ -2,7 +2,8 @@
 // in the audience gets the audience's seat as theirs, named "The audience (you)" in the game's lists
 // and points, with the audience's crowd for a face, and the game's wait line; and everyone gets the
 // audience's line under a reveal, only for its game and key, and its top under the game's end, only
-// where it has anyone.
+// where it has anyone. The header's chip reads "Points" in the audience until the seat scores, and a
+// host who only watches gets none of the game's own host controls.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { AUDIENCE_SEAT, type AudienceVote } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -244,5 +245,60 @@ describe('the audience’s top under a fake game’s end', () => {
 			expect(html).not.toContain('class="audience');
 			expect(html).not.toContain(translator('en')('kit.audienceTop'));
 		}
+	});
+});
+
+/** What the header's points chip reads. */
+const chipOf = (html: string): string =>
+	said(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '');
+
+describe('the header’s points chip, in the audience', () => {
+	it.each(LOCALES)('in %s, reads “Points” until the seat scores, then its total', (locale) => {
+		const kit = translator(locale);
+		const before = { ...VIEW, scores: { ...VIEW.scores, [AUDIENCE_SEAT]: 0 } };
+		const sitting = { ...VIEW, scores: { [ANA]: 3, [BETO]: 1 } };
+		for (const view of [before, sitting]) {
+			expect(chipOf(draw(inAudience('vote', { view }), locale))).toBe(kit('kit.scores'));
+		}
+		expect(chipOf(draw(inAudience('vote'), locale))).toBe(kit('kit.points', { count: 2 }));
+		// In a part the seat sits out, its total still shows once it has scored.
+		const out = { ...VIEW, players: [ANA, BETO] };
+		expect(chipOf(draw(inAudience('vote', { view: out }), locale))).toBe(
+			kit('kit.points', { count: 2 }),
+		);
+	});
+
+	it('reads a player’s own total, none scored included, and “Points” for one who watches', () => {
+		const kit = translator('en');
+		const none = { ...VIEW, scores: { ...VIEW.scores, [BETO]: 0 } };
+		expect(chipOf(draw(roomOf('vote', { view: none })))).toBe(kit('kit.points', { count: 0 }));
+		expect(chipOf(draw(roomOf('vote')))).toBe(kit('kit.point'));
+		expect(chipOf(draw(roomOf('vote', { watching: true })))).toBe(kit('kit.scores'));
+	});
+});
+
+describe('a host who only watches', () => {
+	const kit = translator('en');
+	const back = new RegExp(`<button[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
+	/** Beto's screen as the host, who plays, or only watches as `how` says. */
+	const hostOf = (phase: string, how: Partial<GameSnapshot> = {}): string =>
+		draw(roomOf(phase, { host: BETO, ...how }));
+
+	it('sees none of the game’s host controls, the podium’s “Back to the lobby” included', () => {
+		for (const how of [{ watching: true }, { view: { ...VIEW, players: [ANA, AUDIENCE_SEAT] } }]) {
+			const vote = hostOf('vote', how);
+			expect(said(vote)).not.toContain(TEXTS.next);
+			expect(hostOf('game_over', how)).not.toMatch(back);
+			// The room's "End game" stays theirs.
+			expect(vote).toContain(kit('kit.endGame'));
+		}
+	});
+
+	it('sees them all once seated', () => {
+		const vote = hostOf('vote');
+		expect(said(vote)).toContain(TEXTS.next);
+		expect(vote).toContain(kit('kit.endGame'));
+		expect(hostOf('game_over')).toMatch(back);
+		expect(said(draw(roomOf('vote')))).not.toContain(TEXTS.next);
 	});
 });

@@ -38,8 +38,6 @@ export const es: GameTranslation<typeof en> = {
 	'closing.late': 'Tus últimos cambios no llegaron a tiempo',
 	'closing.unsure': 'Puede que tus respuestas no hayan llegado',
 
-	'refused.wrongPhase': 'Eso no se puede hacer ahora.',
-	'refused.tooLate': 'Muy tarde: se acabó el tiempo.',
 	'refused.badCategory': 'Escribe una categoría de {min} a {max} caracteres, sin links.',
 	'refused.blockedWord': 'Esa palabra no está permitida. Prueba con otra.',
 	'refused.bastaIncomplete': 'Todavía te faltan categorías con la letra.',

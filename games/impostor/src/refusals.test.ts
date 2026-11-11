@@ -1,4 +1,4 @@
-import { isStale } from '@partydita/game-kit';
+import { isLate } from '@partydita/game-kit';
 import {
 	ACTION_ERROR_CODES,
 	END_GAME_ERROR_CODES,
@@ -20,7 +20,7 @@ import { en } from './texts/en';
 const UNEXPECTED = ['not_member', 'unknown_action', 'not_due'];
 
 describe('refusalOf', () => {
-	it('says why for every code the game’s actions may be refused with', () => {
+	it('says why for every code the game’s actions may be refused with, but a late one', () => {
 		const codes = new Set<string>([
 			...ACTION_ERROR_CODES,
 			...END_GAME_ERROR_CODES,
@@ -32,15 +32,11 @@ describe('refusalOf', () => {
 			...IMPOSTOR_VOTE_ERROR_CODES,
 		]);
 		for (const code of codes) {
-			if (isStale(code)) continue;
+			if (isLate(code)) continue;
 			const refusal = refusalOf(code);
 			if (refusal.kind === 'own') expect(en[refusal.text], code).toBeDefined();
 			expect(refusal.kind === 'unexpected', code).toBe(UNEXPECTED.includes(code));
 		}
-	});
-
-	it('says a vote from the audience with nothing to vote on now as one that can’t be done now', () => {
-		expect(refusalOf('too_late')).toEqual(refusalOf('wrong_phase'));
 	});
 
 	it('says those every game says alike in game-kit’s words', () => {

@@ -2,7 +2,8 @@
 	// The game's end, as the production client's: confetti, the top three on the podium, rising one
 	// after another, or a trophy alone where nobody scored or the game ended early, who won as the
 	// server names them, everyone with their place and points, the words played and who got each,
-	// and when the room goes back to the lobby, by the phase's deadline. The host may go back now.
+	// and when the room goes back to the lobby, by the phase's deadline. The host who plays may go back
+	// now.
 	import {
 		CompactChip,
 		GameEnd,
@@ -54,6 +55,7 @@
 	labelOf={(id) => play.labelOf(id, { away: false })}
 	{points}
 	hosting={screen.hosting}
+	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', hiddenWordFinish(view.round))}
 >

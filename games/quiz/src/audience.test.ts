@@ -3,8 +3,14 @@
 // order; at the reveal, their own vote marked, never the seat's, with no points and no report; and
 // the seat named as theirs. Everyone gets the audience's line under the reveal, by the letter of the
 // option on their own screen, only once the room says it, and the audience's top under the game's
-// end. As a round of the Zapping, alike.
-import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
+// end. As a round of the Zapping, alike. Their chip reads "Points" until the seat scores, and their
+// vote, which the device keeps, comes back after a reload while the question is open.
+import {
+	keptVote,
+	type GameMemory,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type QuizPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +34,7 @@ import { optionOrder } from './order';
 import Question from './phases/Question.svelte';
 import Reveal from './phases/Reveal.svelte';
 import { screenOf } from './screen';
+import { audienceQuestionOf } from './vote';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -129,12 +136,20 @@ describe('Trivia in the audience', () => {
 			expect(html).not.toContain(t('question.change'));
 		});
 
-		it('keeps the seat’s points off their own chip, so that none of its gains floats as theirs', () => {
+		it('reads “Points” on their chip until the seat scores, then the seat’s total', () => {
 			for (const phase of ['question', 'reveal'] as const) {
-				const html = draw(audienceSnapshotOf(phase), t);
-				expect(chipOf(html), phase).toBe(kit('kit.scores'));
-				expect(chipOf(draw(snapshotOf(phase), t)), phase).not.toBe(kit('kit.scores'));
+				const scores = { ...AUDIENCE_VIEWS[phase].scores, [AUDIENCE_SEAT]: 0 };
+				const none = audienceSnapshotOf(phase, { view: { ...AUDIENCE_VIEWS[phase], scores } });
+				expect(chipOf(draw(none, t)), phase).toBe(kit('kit.scores'));
+				const total = AUDIENCE_VIEWS[phase].scores[AUDIENCE_SEAT];
+				expect(chipOf(draw(audienceSnapshotOf(phase), t)), phase).toBe(
+					t('points', { count: total }),
+				);
 			}
+			// Before the seat sits, it has none.
+			expect(chipOf(draw(audienceSnapshotOf('question', { view: VIEWS.question }), t))).toBe(
+				kit('kit.scores'),
+			);
 			// Everyone's points still name the seat as theirs.
 			expect(draw(audienceSnapshotOf('game_over'), t)).toContain(
 				kit('kit.you', { name: kit('scoreboard.audience') }),
@@ -251,5 +266,67 @@ describe('the audience’s line', () => {
 			LANGUAGES[0][1],
 		);
 		expect(lineOf(html)).toBeUndefined();
+	});
+});
+
+describe('the audience’s vote, kept on the device', () => {
+	const t = LANGUAGES[0][1];
+
+	/** A memory that keeps what it's given, as a device's storage. */
+	function memoryOf(): GameMemory & { readonly held: Map<string, string> } {
+		const held = new Map<string, string>();
+		return { held, get: (key) => held.get(key), set: (key, value) => void held.set(key, value) };
+	}
+
+	/** The screen after a reload, the device's game-kit memory `kitMemory`. */
+	const reloaded = (room: GameSnapshot, kitMemory: GameMemory): string =>
+		render(Game, { props: { context: contextOf(room, t, { kitMemory }) } }).body.replace(
+			/<!--.*?-->/g,
+			'',
+		);
+
+	/** The place on the screen of someone in the audience where `option` shows. */
+	const placeOf = (option: number): number => optionOrder(AUDIENCE_SEAT, 3, 4).indexOf(option);
+
+	it('rings the vote the device kept on the question, as after a reload', () => {
+		const room = audienceSnapshotOf('question');
+		const question = audienceQuestionOf(screenOf(room));
+		if (question === null) throw new Error('no question to vote on');
+		const memory = memoryOf();
+		keptVote(memory).keep(question, 2);
+		const html = reloaded(room, memory);
+		expect(tilesOf(html).map(({ look }) => look)).toEqual(
+			[0, 1, 2, 3].map((at) => (at === placeOf(2) ? 'mine' : 'open')),
+		);
+		expect(html).toContain(t('question.sent'));
+	});
+
+	it('rings none kept on another question, of another game, or none of its options', () => {
+		const room = audienceSnapshotOf('question');
+		const question = audienceQuestionOf(screenOf(room));
+		if (question === null) throw new Error('no question to vote on');
+		for (const [on, choice] of [
+			[{ ...question, key: `4@${VIEWS.question.opensAt}` }, 2],
+			[{ ...question, key: `3@${VIEWS.question.opensAt + 60_000}` }, 2],
+			[{ ...question, game: 'dilemma' }, 1],
+			[question, 7],
+			[question, 'p-dani'],
+		] as const) {
+			const memory = memoryOf();
+			keptVote(memory).keep(on, choice);
+			const html = reloaded(room, memory);
+			expect(tilesOf(html).every(({ look }) => look === 'open')).toBe(true);
+		}
+	});
+
+	it('has the question to keep it on only while it’s open, and only in the audience', () => {
+		expect(audienceQuestionOf(screenOf(audienceSnapshotOf('question')))).toEqual({
+			game: 'quiz',
+			key: `${VIEWS.question.index}@${VIEWS.question.opensAt}`,
+		});
+		for (const phase of ['reveal', 'game_over'] as const) {
+			expect(audienceQuestionOf(screenOf(audienceSnapshotOf(phase))), phase).toBeNull();
+		}
+		expect(audienceQuestionOf(screenOf(snapshotOf('question')))).toBeNull();
 	});
 });

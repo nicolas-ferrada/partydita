@@ -2,7 +2,8 @@
 // round it plays, in English and Spanish, as the production client draws it: no category of its
 // own before round 1, a sheet of its own to write, which the device keeps for its round, with what
 // plays of it at its foot in place of STOP!, no objections and no "Ready" in the review, and at the
-// round's result, the seat's own round. In a round the seat doesn't play, they watch it.
+// round's result, the seat's own round. In a round the seat doesn't play, they watch it. The header's
+// chip reads "Points" until the seat scores, and its total from then on.
 import {
 	ICONS as KIT_ICONS,
 	type GameMemory,
@@ -251,3 +252,30 @@ describe('the audience’s texts', () => {
 
 /** No note from the room, for a foot drawn alone. */
 const emptyNote = createRawSnippet(() => ({ render: () => '<span></span>' }));
+
+describe('the header’s points chip, in the audience', () => {
+	/** What the chip reads. */
+	const chipOf = (html: string): string =>
+		(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '')
+			.replace(/<[^>]+>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	it('reads “Points” until the seat scores, rather than none', () => {
+		expect(chipOf(draw(audienceSnapshotOf('writing')))).toBe(kit('kit.scores'));
+		const none = { ...AUDIENCE_VIEWS.writing, scores: { [CARO]: 10, [AUDIENCE_SEAT]: 0 } };
+		expect(chipOf(draw(audienceSnapshotOf('writing', { view: none })))).toBe(kit('kit.scores'));
+	});
+
+	it('reads the seat’s total once it has scored, in a round it sits out too', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			expect(chipOf(draw(audienceSnapshotOf('round_result'), texts)), language).toBe(
+				texts('points', { count: 15 }),
+			);
+			const out = { ...unplayed('writing'), scores: { [CARO]: 15, [AUDIENCE_SEAT]: 15 } };
+			expect(chipOf(draw(audienceSnapshotOf('writing', { view: out }), texts)), language).toBe(
+				texts('points', { count: 15 }),
+			);
+		}
+	});
+});

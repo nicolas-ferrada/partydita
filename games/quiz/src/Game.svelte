@@ -10,19 +10,23 @@
 	// its line over its first phase. A refusal says why under the phase. A revealed question's report
 	// is thanked once the room takes it, and its reasons close as the next question comes. Someone in
 	// the audience answers as the audience's seat, each answer a vote they may change, which the
-	// screen keeps as theirs, since no view says it. The game asks for the screen's height from the
-	// first question to the podium. The strip over it is glad for those who got a question right as
-	// it's revealed, and for the game's winners, and its sounds play as the room's news comes.
+	// screen keeps as theirs, since no view says it, and the device until the reveal. The game asks
+	// for the screen's height from the first question to the podium. The strip over it is glad for
+	// those who got a question right as it's revealed, and for the game's winners, and its sounds
+	// play as the room's news comes.
 	import {
 		ActionNote,
+		chipTotalOf,
 		CompactChip,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
+		FORGETFUL,
 		Frame,
 		Header,
 		IconButton,
 		ICONS,
+		keptVote,
 		namesOf,
 		readAt,
 		RulesDialog,
@@ -52,7 +56,7 @@
 	import { screenOf } from './screen';
 	import { quizSounds } from './sounds';
 	import type { en } from './texts/en';
-	import { createVotes, votedOn } from './vote';
+	import { audienceQuestionOf, createVotes, keptVotesOn, votedOn } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -65,14 +69,29 @@
 	const reports = createReports(given.act);
 	const reported = fromStore(reports);
 	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
-	// no view of it, so the question shows it and the reveal marks it, never the seat's.
-	const votes = createVotes(reports.act);
+	// no view of it, so the question shows it and the reveal marks it, never the seat's. The device
+	// keeps it too, which brings it back after a reload, until the question's reveal.
+	const kept = keptVote(given.kitMemory ?? FORGETFUL);
+	const votes = createVotes(
+		reports.act,
+		untrack(() => keptVotesOn(kept, screenOf(room.current))),
+	);
 	const voted = fromStore(votes);
 	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf, { quiet: QUIET_CODES });
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	// The device keeps what shows as the audience's vote on the question, and forgets it as the
+	// screen moves on from the question, as to its reveal.
+	$effect(() => {
+		const question = audienceQuestionOf(screen);
+		kept.follow(question);
+		if (question !== null && game?.phase === 'question') {
+			kept.keep(question, votedOn(voted.current, game.view.index));
+		}
+	});
 
 	const cue = cueStrip(given.strip);
 	$effect(() => cue(game));
@@ -180,13 +199,10 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none, nor does someone in the
-	// audience, since the seat's points aren't theirs, so that none of its gains floats as theirs.
-	// Everyone's points still name the seat as theirs.
+	// The player's total, as the server counts it: one who watches has none, and in the audience the
+	// seat's shows once it has scored, as in every game.
 	const total = $derived(
-		game === null || screen.watching || screen.inAudience
-			? null
-			: (game.view.scores[screen.you] ?? 0),
+		game === null ? null : chipTotalOf(screen, game.view.scores[screen.you] ?? 0),
 	);
 
 	const points = (count: number): string => t('points', { count });

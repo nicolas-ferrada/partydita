@@ -67,15 +67,17 @@ export const en = {
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
 
-	// What accepting the terms means, wherever a player accepts them, and the links to read them.
-	'consent.stores':
-		'Partydita stores your nickname, your avatar, the accounts you link and the results of your games.',
-	'consent.terms': 'Terms of use',
-	'consent.privacy': 'Privacy policy',
-	// For screen readers, after a link's name.
-	'consent.newTab': '(opens in a new tab)',
+	// What accepting the terms means, wherever a player accepts them, in the words players accepted
+	// under the consent's version: changing them may take a new version. The age is the protocol's.
+	'consent.body':
+		'Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It’s all in the terms and the privacy notice.',
 	'consent.accepting':
-		'By accepting, you confirm you’re 14 or older and you accept the Terms of use and the Privacy policy.',
+		'By accepting, you confirm you’re {age} or older and that you accept the Terms of use and the Privacy notice.',
+	// The links to the terms and the privacy notice, in the consent and at the account screen's foot.
+	'legal.terms': 'Terms of use',
+	'legal.privacy': 'Privacy notice',
+	// For screen readers, after a link's name.
+	'legal.newTab': '(opens in a new tab)',
 
 	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
 	'beforeYouPlay.title': 'Before you play',

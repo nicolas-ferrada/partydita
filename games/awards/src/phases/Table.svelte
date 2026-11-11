@@ -9,7 +9,7 @@
 	import Row from '../parts/Row.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
-	import { backShows, lineOf, marksOf, placesOf, ROW_DELAY_MS } from '../table';
+	import { lineOf, marksOf, placesOf, ROW_DELAY_MS } from '../table';
 
 	let {
 		view,
@@ -40,7 +40,8 @@
 	nameOf={play.nameOf}
 	labelOf={(id) => play.labelOf(id, { away: false })}
 	{points}
-	hosting={backShows(screen)}
+	hosting={screen.hosting}
+	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', awardsFinish())}
 >
