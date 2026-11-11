@@ -229,10 +229,12 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [press('room.leave')],
 	}),
-	// The community's cards: while the room waits for players, and after the night's awards, with
-	// the link that adds Partydita to a server.
+	// The community's cards: while the room waits for players, once today's Daily Trivia is
+	// finished, since an unplayed one shows in its place, and after the night's awards, with the
+	// link that adds Partydita to a server.
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
