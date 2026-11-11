@@ -1,5 +1,5 @@
-// The app's version, which the repo's package.json holds, and nothing else: the build reads it from
-// there, and a release bumps it there, with its section in CHANGELOG.md.
+// The app's version, written in the repo's package.json alone, which npm copies into the lockfile:
+// the build reads it from there, and a release bumps it there, with its section in CHANGELOG.md.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
