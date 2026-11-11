@@ -107,9 +107,9 @@
 		display: flex;
 		flex-direction: column;
 		min-height: 100%;
-		padding-right: 16px;
-		padding-bottom: 32px;
-		padding-left: 16px;
+		padding-right: calc(16px + env(safe-area-inset-right));
+		padding-bottom: calc(32px + env(safe-area-inset-bottom));
+		padding-left: calc(16px + env(safe-area-inset-left));
 		background: linear-gradient(#2a1a5c, #7a4290 55%, #ffb27a);
 		color: #fff;
 		text-align: center;
