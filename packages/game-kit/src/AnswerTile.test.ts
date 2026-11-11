@@ -55,6 +55,7 @@ describe('AnswerTile', () => {
 		expect(opening(html)).toContain('aria-label="Option B: Paris"');
 		expect(opening(html)).toContain('aria-pressed="false"');
 		expect(opening(html)).toContain('aria-disabled="false"');
+		expect(opening(html)).toContain('data-place="1"');
 		expect(fillOf(html)).toContain('var(--kit-sky)');
 		expect(html).toMatch(/<span class="letter[^"]*"[^>]*>B<\/span>/);
 		expect(html).toMatch(/<span class="text[^"]*">Paris<\/span>/);
@@ -78,6 +79,7 @@ describe('AnswerTile', () => {
 		expect(opening(html)).not.toMatch(/\sdisabled[\s>=]/);
 		expect(opening(html)).toContain('aria-disabled="true"');
 		expect(opening(html)).toContain('aria-pressed="false"');
+		expect(opening(html)).toContain('data-place="3"');
 		expect(hasClass(html, 'faded')).toBe(true);
 		expect(fillOf(html)).toContain('var(--kit-lilac)');
 	});

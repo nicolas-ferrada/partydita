@@ -11,13 +11,16 @@
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
-// A question's answer tiles, and its chips: to pick, and a label. And the room's audience: its vote
-// under a reveal, its top, which the game's end shows, and what someone in it waits for. And the
-// secret card, which a game draws in streamer mode, and how much words shrink to fit their room.
+// A question's answer tiles, the keys that pick them, and its chips: to pick, and a label. And the
+// room's audience: its vote under a reveal, its top, which the game's end shows, and what someone
+// in it waits for. And the secret card, which a game draws in streamer mode, and how much words
+// shrink to fit their room. The pieces the app's own screens share, as the Daily Trivia's, come
+// from their own paths too, so that a chunk takes only those.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
+export { answerKeys, placeOfKey, type KeyPress } from './answerKeys';
 export { default as AnswerTile } from './AnswerTile.svelte';
 export { default as AudienceLine } from './AudienceLine.svelte';
 export { default as AudienceTop } from './AudienceTop.svelte';
