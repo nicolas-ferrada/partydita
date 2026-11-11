@@ -147,6 +147,8 @@ const account = createMenu();
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
+// The room's link as a QR code, from the room's panel.
+const qr = createMenu();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
 // menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
 // as the screen turns.
@@ -311,12 +313,13 @@ const launchLobby = lobbyLauncher({
 });
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
-// to it, and only that one. Out of a room, there's nothing to confirm leaving, no member's menu and
-// no audience's list.
+// to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
+// member's menu and no audience's list.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
 		leaving.setOpen(false);
+		qr.setOpen(false);
 		members.setOpen(false);
 		audience.setOpen(false);
 	}
@@ -346,8 +349,9 @@ const profile = followProfile({ session, rooms });
 // session renewed after a level up, which it carries.
 const afterGame = followAfterGame({ rooms, session, timers: window });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room
-// and the line that says what it is, in the language on screen as the player invites.
-const { invite } = roomInvites(
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link.
+const { invite, linkTo } = roomInvites(
 	platform.invite,
 	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
 	i18n,
@@ -397,6 +401,7 @@ function plazaCovered(): boolean {
 		account.open ||
 		daily.open ||
 		leaving.open ||
+		qr.open ||
 		members.open ||
 		audience.open ||
 		showsEntry(platform.identity, session.state) ||
@@ -410,7 +415,7 @@ function plazaCovered(): boolean {
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
 // who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
 // profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
-// a member's menu or the host's audience list open, B and Escape close it, the account screen first
+// the room's QR code, a member's menu or the host's audience list open, B and Escape close it, the account screen first
 // where it's open over the profile, or cancel the confirmation the account screen or the audience's
 // list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
@@ -428,6 +433,7 @@ const back = (): void => {
 		myProfile.back() ||
 		daily.back() ||
 		leaving.back() ||
+		qr.back() ||
 		members.back() ||
 		audience.back()
 	) {
@@ -505,7 +511,7 @@ mount(App, {
 		reconnecting,
 		liveNote,
 		leaving,
-		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
+		inRoom: { unfolded, members, audience, qr, invite, linkTo, profile, lastRoom },
 		afterGame,
 		games: GAMES,
 		launchLobby,

@@ -127,6 +127,7 @@
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
+	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -262,8 +263,12 @@
 			readonly members: Menu;
 			/** Whether the host's list of the room's audience is open. */
 			readonly audience: Menu;
+			/** Whether the room's link shows as a QR code. */
+			readonly qr: Menu;
 			/** Invites friends to a room by its code, where the platform can. */
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
+			readonly linkTo: (code: string) => string;
 			/** Whether the room took the player's own nickname and avatar. */
 			readonly profile: RoomProfile;
 			/** The room as the stay last had it, for once it's over. */
@@ -431,6 +436,9 @@
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
+	const qrState = $derived(fromStore(inRoom.qr));
+	// Only from a room, too.
+	const qrOpen = $derived(qrState.current && roomsNow.kind === 'room');
 	const membersState = $derived(fromStore(inRoom.members));
 	// The member whose menu was opened last, from their row.
 	let member = $state<string>();
@@ -484,9 +492,9 @@
 		});
 	});
 	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
-	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
-	// host's audience list, the maintenance screen or the platform's error covers the screen: what's
-	// under it is inert, and the player stands still.
+	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
+	// member's menu, the host's audience list, the maintenance screen or the platform's error covers
+	// the screen: what's under it is inert, and the player stands still.
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
@@ -495,6 +503,7 @@
 			accountOpen ||
 			dailyOpen ||
 			leavingOpen ||
+			qrOpen ||
 			memberOpen ||
 			audienceOpen ||
 			halted,
@@ -896,6 +905,7 @@
 				}}
 				onProfile={() => myProfile.setOpen(true)}
 				onAudience={() => inRoom.audience.setOpen(true)}
+				onQr={() => inRoom.qr.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
 				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
@@ -1080,6 +1090,15 @@
 			leaving.setOpen(false);
 			rooms.leave();
 		}}
+	/>
+{/if}
+
+{#if qrOpen && !halted && roomsNow.kind === 'room'}
+	<RoomQr
+		{i18n}
+		code={roomsNow.room.code}
+		link={inRoom.linkTo(roomsNow.room.code)}
+		onClose={() => inRoom.qr.setOpen(false)}
 	/>
 {/if}
 

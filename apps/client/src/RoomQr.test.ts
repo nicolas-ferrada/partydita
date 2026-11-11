@@ -1,0 +1,44 @@
+// The room's QR code drawn to HTML, in every language the app ships: a dialog titled "Scan it with
+// your phone's camera", with "Close", the code's light square named by the room's link, and the
+// room's code under it. A page drawn to HTML never fetches the encoder, so no dark module shows.
+import { LOCALES, translator, type Locale } from '@partydita/core';
+import type { I18n } from '@partydita/ui';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import RoomQr from './RoomQr.svelte';
+
+const LINK = 'https://partydita.com/?room=KMRT&lang=en';
+
+function dialogIn(locale: Locale): string {
+	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	return render(RoomQr, {
+		props: { i18n, code: 'KMRT', link: LINK, onClose() {} },
+	}).body.replace(/<!--.*?-->/gs, '');
+}
+
+describe('the room’s QR code', () => {
+	it.each(LOCALES)('is a dialog titled to scan it, with "Close", in %s', (locale) => {
+		const t = translator(locale);
+		const html = dialogIn(locale);
+		const title = /<h2 id="([^"]+)"[^>]*>([^<]*)<\/h2>/.exec(html);
+		expect(title?.[2]).toBe(t('room.qrTitle'));
+		expect(html).toMatch(
+			new RegExp(`role="dialog" aria-modal="true" aria-labelledby="${title?.[1] ?? '?'}"`),
+		);
+		expect(html).toContain(`>${t('room.qrClose')}</button>`);
+		// A tap outside closes it too, under the same name.
+		expect(html).toMatch(
+			new RegExp(`class="outside[^"]*" tabindex="-1" aria-label="${t('room.qrClose')}"`),
+		);
+	});
+
+	it('shows the code’s light square, named by the room’s link, and the room’s code under it', () => {
+		const html = dialogIn('en');
+		const square = /<svg class="qr[^"]*"[^>]*>(.*?)<\/svg>/s.exec(html);
+		expect(square?.[0]).toContain(`role="img" aria-label="${LINK.replace('&', '&amp;')}"`);
+		expect(square?.[1]).toContain('fill="#fff"');
+		expect(square?.[1]).not.toContain('<path');
+		expect(html.indexOf('</svg>')).toBeLessThan(html.search(/<p class="code[^"]*">KMRT<\/p>/));
+		expect(html).toMatch(/aria-busy="true"/);
+	});
+});

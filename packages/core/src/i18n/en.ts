@@ -300,6 +300,11 @@ export const en = {
 	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
 	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// The room's link as a QR code, which a phone's camera opens: the button beside "Invite", as
+	// screen readers name it, and its dialog.
+	'room.qr': 'QR code',
+	'room.qrTitle': 'Scan it with your phone’s camera',
+	'room.qrClose': 'Close',
 	// Who's in the room, which the player folds away and brings back, and who hosts it, for screen
 	// readers as it changes.
 	'room.members': 'In the room',
