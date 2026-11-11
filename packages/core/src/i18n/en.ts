@@ -422,9 +422,11 @@ export const en = {
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
 
-	// The settings, from the gear in the screen's bar, and closing them.
+	// The settings, from the gear in the screen's bar, and closing them; and at their foot, the
+	// build's version and the commit it was made from, so that a tester can name what they ran.
 	'settings.title': 'Settings',
 	'settings.close': 'Close',
+	'settings.version': 'Version {version} ({commit})',
 
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
@@ -782,7 +784,4 @@ export const en = {
 	'share.downloadImage': 'Download image',
 	'share.failed': 'Couldn’t share it: use Copy',
 	'share.discordFailed': 'Discord didn’t open it: use Copy',
-
-	// The commit the build was made from, so that a tester can name what they ran.
-	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;

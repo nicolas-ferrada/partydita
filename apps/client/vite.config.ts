@@ -2,6 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
+import { readVersion } from '../../tools/version/version.ts';
 // By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
 // config, but leaves a package to Node, which can't load core's other files as they're written.
 // This one imports nothing.
@@ -57,6 +58,7 @@ export default defineConfig(({ command, mode }) => ({
 	plugins: [svelte({ configFile: '../../svelte.config.js' }), writeVersionFile(buildNumber)],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
 	define: {
+		__BUILD_VERSION__: JSON.stringify(readVersion()),
 		__BUILD_COMMIT__: JSON.stringify(buildCommit()),
 		__BUILD_NUMBER__: JSON.stringify(buildNumber),
 	},

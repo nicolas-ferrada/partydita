@@ -333,6 +333,7 @@ export const es: Messages = {
 
 	'settings.title': 'Ajustes',
 	'settings.close': 'Cerrar',
+	'settings.version': 'Versión {version} ({commit})',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
@@ -623,6 +624,4 @@ export const es: Messages = {
 	'share.downloadImage': 'Descargar imagen',
 	'share.failed': 'No se pudo compartir: usa Copiar',
 	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
-
-	'build.label': 'Compilación {commit}',
 };
