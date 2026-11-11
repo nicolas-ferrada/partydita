@@ -2,6 +2,12 @@
 export const en = {
 	'app.name': 'Partydita',
 
+	// The page's description, as search results show it, and the shorter one a shared link's
+	// preview shows. A crawler reads the page before it has a language, so the build writes each
+	// into the page's head in Spanish and English.
+	'page.description': 'Quick party games with friends on Discord or in the browser.',
+	'page.shortDescription': 'Quick games to play with friends',
+
 	'home.runningIn': 'Running in {platform}',
 	'home.runningInOn': 'Running in {platform} ({device})',
 
