@@ -1,0 +1,442 @@
+// The screen states the accessibility check audits, as data: a line each, named by its screen and
+// then its part. Each says what it sets up (world.ts) and what shows once it's reached. The games'
+// views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
+// audience. Adding a screen, or a game's phase, is a line here.
+import type { GameState } from '@partydita/protocol';
+import * as awards from '../../../games/awards/src/fixtures.ts';
+import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
+import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
+import * as impostor from '../../../games/impostor/src/fixtures.ts';
+import * as quiz from '../../../games/quiz/src/fixtures.ts';
+import * as rate from '../../../games/rate/src/fixtures.ts';
+import * as shuffle from '../../../games/shuffle/src/fixtures.ts';
+import * as tuttiFrutti from '../../../games/tutti_frutti/src/fixtures.ts';
+import * as twentyOne from '../../../games/twenty_one/src/fixtures.ts';
+import type { Named, State, Step } from '../state.ts';
+import { ANA, BETO, CARO, CODE, changeTo, stateOf, type Person, type Room } from './world.ts';
+
+// --- What shows ----------------------------------------------------------------------------------
+
+/** A game's screen, once its module has drawn it at the table. */
+const GAME = '.stage .frame';
+/** A game's lobby, once its module has drawn it at the table. */
+const LOBBY = '.lobby:not([hidden]) > *';
+
+const named = (name: Named['name'], role: Named['role'] = 'heading', values?: Named['values']) =>
+	({ name, role, ...(values ? { values } : {}) }) as const satisfies Named;
+
+/** Presses a button by its name. */
+const press = (name: Named['name'], values?: Named['values']): Step => ({
+	press: { name, ...(values ? { values } : {}) },
+});
+
+// The steps into the screens over the plaza.
+const SIT = press('table.sit');
+const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
+const EDIT_ACCOUNT = press('profile.edit');
+
+// --- The shell -----------------------------------------------------------------------------------
+
+// A newer build than any the check builds, for the version's notice.
+const NEWER_BUILD = {
+	method: 'GET',
+	path: '/version.json',
+	status: 200,
+	body: { build: Number.MAX_SAFE_INTEGER },
+} as const;
+// Past the version's watch, which looks once a minute.
+const A_MINUTE_LATER: Step = { later: 61_000 };
+
+/** A room with Ana hosting, and the last game's podium. */
+const LOBBY_ROOM: Room = {
+	lastResult: {
+		gameId: 'impostor',
+		scores: { [ANA]: 5, [BETO]: 4, [CARO]: 2 },
+		winners: [ANA],
+		at: 0,
+	},
+};
+
+/** The same, hosted by Beto, with two in its audience. */
+const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
+
+const SHELL: readonly State[] = [
+	stateOf('entry', named('entry.title'), { account: null }),
+	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
+	stateOf('notice/terms', named('signIn.reviewTerms', 'button'), {
+		account: 'oldTerms',
+		steps: [press('beforeYouPlay.notNow')],
+	}),
+	stateOf('notice/version', named('newVersion.title'), {
+		answers: [NEWER_BUILD],
+		steps: [A_MINUTE_LATER],
+	}),
+	stateOf('notice/live', named('live.gotIt', 'button'), {
+		room: LOBBY_ROOM,
+		steps: [{ send: changeTo({ ...LOBBY_ROOM, live: [ANA] }) }],
+	}),
+	stateOf('notice/reconnecting', named('room.reconnecting', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [{ drop: true }],
+	}),
+	stateOf('maintenance', named('maintenance.title'), {
+		room: LOBBY_ROOM,
+		answers: [
+			{
+				method: 'GET',
+				path: `/api/rooms/by-code/${CODE}`,
+				status: 503,
+				body: { error: 'maintenance' },
+			},
+		],
+	}),
+	stateOf('menu/graphics', named('graphics.title', 'dialog'), { steps: [press('graphics.title')] }),
+	stateOf('streamer/sheet', named('streamer.title', 'dialog'), { steps: [press('streamer.off')] }),
+	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
+		storage: { 'partydita.streamerMode': 'on' },
+		steps: [press('streamer.on')],
+	}),
+	stateOf('profile', named('profile.byGame'), { steps: [OPEN_PROFILE] }),
+	stateOf('profile/guest', named('profile.guestTitle'), {
+		account: 'guest',
+		steps: [OPEN_PROFILE],
+	}),
+	stateOf('account', named('account.accounts'), { steps: [OPEN_PROFILE, EDIT_ACCOUNT] }),
+	stateOf('account/guest', named('account.guest', 'text'), {
+		account: 'guest',
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
+	}),
+	stateOf('account/log-out-everywhere', named('account.logOutEverywhereConfirm', 'alertdialog'), {
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.logOutEverywhere')],
+	}),
+	stateOf('account/delete', named('account.deleteConfirm', 'alertdialog'), {
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.delete')],
+	}),
+	stateOf('account/unlink', named('account.unlinkConfirm', 'group', { provider: 'Google' }), {
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
+	}),
+	stateOf('plaza', named('room.title')),
+];
+
+// --- The room ------------------------------------------------------------------------------------
+
+const ROOM: readonly State[] = [
+	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
+	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), { room: HOSTED_ROOM }),
+	stateOf('room/audience', named('inAudience.title'), {
+		room: { ...LOBBY_ROOM, viewer: 'audience' },
+	}),
+	stateOf('room/door', named('door.join', 'button'), {
+		room: { ...LOBBY_ROOM, live: [ANA], door: true },
+	}),
+	stateOf('room/member-menu', '[role="dialog"] h2', {
+		room: LOBBY_ROOM,
+		steps: [{ press: '.members button.member:has-text("Caro")' }],
+	}),
+	// What the host may do to someone in the room: make them host, remove or block them.
+	stateOf('room/member-menu/host', '[role="dialog"] h2', {
+		room: HOSTED_ROOM,
+		steps: [{ press: '.members button.member:has-text("Caro")' }],
+	}),
+	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
+		room: HOSTED_ROOM,
+		steps: [press('roomAudience.count', { count: 2 })],
+	}),
+	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
+		room: LOBBY_ROOM,
+		steps: [press('room.leave')],
+	}),
+	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
+	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
+		room: LOBBY_ROOM,
+		steps: [SIT],
+	}),
+];
+
+// --- The games -----------------------------------------------------------------------------------
+
+/** A game's lobby, as its host sees it at the table, with bots to seat. */
+const lobby = (id: string): State =>
+	stateOf(`${id}/lobby`, LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT],
+	});
+
+/** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
+interface Phase {
+	readonly view: object;
+	readonly own?: unknown;
+	/** The server's clock as the page opens, which the fixtures set their times on. */
+	readonly clock?: number;
+	/** When the phase closes: a minute after the clock, unless the fixtures say. */
+	readonly deadline?: number;
+	/** The room's phase, where the game's own isn't, as a Zapping's round's. */
+	readonly roomPhase?: string;
+	/** Who sits at the game, where the fixtures seat others than the Impostor's. */
+	readonly people?: readonly Person[];
+	/** The room's audience, as the game's fixtures have it. */
+	readonly crowd?: Room['audience'];
+	/** Who's watching: Beto, at his seat, unless it's Zoe from the room's audience. */
+	readonly audience?: boolean;
+	/** A variant of the phase, named after it. */
+	readonly variant?: string;
+}
+
+/** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
+interface More {
+	readonly storage?: Readonly<Record<string, string>>;
+	readonly steps?: readonly Step[];
+	readonly shows?: State['shows'];
+}
+
+/** A game's phase, which the room takes the player to by itself, and what else its state adds. */
+function phase(id: string, name: string, play: Phase, more: More = {}): State {
+	const clock = play.clock ?? 0;
+	const game: GameState = {
+		id,
+		phase: play.roomPhase ?? name,
+		deadline: play.deadline ?? clock + 60_000,
+		view: play.view,
+	};
+	const parts = [id, name, play.variant, play.audience ? 'audience' : undefined];
+	return stateOf(parts.filter((part) => part !== undefined).join('/'), more.shows ?? GAME, {
+		...(more.storage ? { storage: more.storage } : {}),
+		...(more.steps ? { steps: more.steps } : {}),
+		room: {
+			game,
+			own: play.own ?? null,
+			clock,
+			...(play.people ? { people: play.people } : {}),
+			...(play.audience ? { viewer: 'audience' } : {}),
+			...(play.crowd ? { audience: play.crowd } : {}),
+		},
+	});
+}
+
+/** A fixture's view of a phase, which must be there: a phase renamed fails the check. */
+function viewOf(views: Readonly<Record<string, object>>, name: string): object {
+	const view = views[name];
+	if (view === undefined) throw new Error(`The fixtures have no view of ${name}.`);
+	return view;
+}
+
+const IMPOSTOR = Object.keys(impostor.VIEWS).flatMap((name) => {
+	const seated = (impostor.SEATED_PHASES as readonly string[]).includes(name);
+	return [
+		phase('impostor', name, {
+			view: viewOf(impostor.VIEWS, name),
+			own: seated ? impostor.PRIVATE.civilian() : null,
+		}),
+		phase('impostor', name, {
+			view: impostor.seatedView(name as keyof typeof impostor.VIEWS),
+			audience: true,
+		}),
+	];
+});
+
+// The second round's writing, twenty seconds in.
+const TUTTI_FRUTTI_CLOCK = tuttiFrutti.INPUT_OPENS_AT + 20_000;
+const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
+	category_write: tuttiFrutti.PRIVATE.category(),
+	writing: tuttiFrutti.PRIVATE.answers(),
+	closing: tuttiFrutti.PRIVATE.answers(),
+};
+const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+	phase('tutti_frutti', name, {
+		view: viewOf(tuttiFrutti.VIEWS, name),
+		own: TUTTI_FRUTTI_OWN[name] ?? null,
+		clock: TUTTI_FRUTTI_CLOCK,
+	}),
+	phase('tutti_frutti', name, {
+		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+		clock: TUTTI_FRUTTI_CLOCK,
+		audience: true,
+	}),
+]);
+
+const RATE_OWN: Readonly<Record<string, unknown>> = {
+	writing: rate.PRIVATE.writing(),
+	rating: rate.PRIVATE.rating(),
+	reveal: rate.PRIVATE.reveal(),
+	round_result: rate.PRIVATE.over(),
+	game_over: rate.PRIVATE.over(),
+};
+const RATE = Object.keys(rate.VIEWS).flatMap((name) => [
+	phase('rate', name, { view: viewOf(rate.VIEWS, name), own: RATE_OWN[name], clock: rate.NOW }),
+	phase('rate', name, {
+		view: rate.seatedView(name as keyof typeof rate.VIEWS),
+		clock: rate.NOW,
+		audience: true,
+	}),
+]);
+
+const DILEMMA = Object.keys(dilemma.VIEWS).flatMap((name) => {
+	const view = viewOf(dilemma.VIEWS, name);
+	return [
+		phase('dilemma', name, {
+			view,
+			// Beto hasn't picked yet.
+			own: name === 'choose' ? { index: 3, role: 'player', choice: null } : null,
+			deadline: dilemma.CLOSES_AT,
+		}),
+		phase('dilemma', name, {
+			view: viewOf(dilemma.AUDIENCE_VIEWS, name),
+			deadline: dilemma.CLOSES_AT,
+			crowd: dilemma.crowdOf(),
+			audience: true,
+		}),
+	];
+});
+
+const HIDDEN_WORD = [
+	...Object.keys(hiddenWord.VIEWS).map((name) =>
+		phase('hidden_word', name, { view: viewOf(hiddenWord.VIEWS, name) }),
+	),
+	// Beto's own turn, where the letters are his to ask for.
+	phase('hidden_word', 'turn', {
+		view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO },
+		variant: 'yours',
+	}),
+	...Object.keys(hiddenWord.AUDIENCE_VIEWS).map((name) =>
+		phase('hidden_word', name === 'asked' ? 'turn' : name, {
+			view: viewOf(hiddenWord.AUDIENCE_VIEWS, name),
+			crowd: hiddenWord.crowdOf(name === 'asked' ? hiddenWord.AUDIENCE_VOTE : null),
+			audience: true,
+			...(name === 'asked' ? { variant: 'asked' } : {}),
+		}),
+	),
+	phase('hidden_word', 'game_over', { view: hiddenWord.VIEWS.game_over, audience: true }),
+];
+
+// Five seconds into the question's answering.
+const QUIZ_CLOCK = quiz.OPENS_AT + 5_000;
+const QUIZ = Object.keys(quiz.VIEWS).flatMap((name) => [
+	phase('quiz', name, {
+		// Beto hasn't answered yet.
+		view:
+			name === 'question' ? { ...quiz.VIEWS.question, answered: [ANA] } : viewOf(quiz.VIEWS, name),
+		own: name === 'question' ? { index: 3, role: 'player', choice: null } : null,
+		clock: QUIZ_CLOCK,
+		deadline: quiz.DEADLINE,
+	}),
+	phase('quiz', name, {
+		view: viewOf(quiz.AUDIENCE_VIEWS, name),
+		clock: QUIZ_CLOCK,
+		deadline: quiz.DEADLINE,
+		crowd: quiz.crowdOf(),
+		audience: true,
+	}),
+]);
+
+// Five seconds into the hand.
+const TWENTY_ONE_CLOCK = 5_000;
+const TWENTY_ONE = Object.keys(twentyOne.VIEWS).flatMap((name) => [
+	phase('twenty_one', name, {
+		view: viewOf(twentyOne.VIEWS, name),
+		own: name === 'play' ? twentyOne.OWN : null,
+		clock: TWENTY_ONE_CLOCK,
+		deadline: twentyOne.DEADLINE,
+	}),
+	phase('twenty_one', name, {
+		// The audience's seat isn't dealt into the game's end: its view is everyone's.
+		view: viewOf(
+			name in twentyOne.AUDIENCE_VIEWS ? twentyOne.AUDIENCE_VIEWS : twentyOne.VIEWS,
+			name,
+		),
+		own: name === 'play' ? twentyOne.AUDIENCE_OWN : null,
+		clock: TWENTY_ONE_CLOCK,
+		deadline: twentyOne.DEADLINE,
+		audience: true,
+	}),
+]);
+
+// A Zapping's round is Trivia's question, as Trivia's fixtures have it.
+const shuffleView = (name: string): object =>
+	name === 'round'
+		? {
+				...shuffle.VIEWS.round,
+				current: {
+					game: 'quiz',
+					phase: 'question',
+					deadline: quiz.DEADLINE,
+					view: quiz.VIEWS.question,
+				},
+			}
+		: viewOf(shuffle.VIEWS, name);
+const SHUFFLE = Object.keys(shuffle.VIEWS).flatMap((name) => {
+	const round = name === 'round';
+	const play = {
+		view: shuffleView(name),
+		roomPhase: shuffle.ROOM_PHASES[name as keyof typeof shuffle.ROOM_PHASES],
+		people: shuffle.SEATS,
+		...(round ? { clock: QUIZ_CLOCK, deadline: quiz.DEADLINE } : { deadline: shuffle.DEADLINE }),
+	};
+	return [
+		phase('shuffle', name, {
+			...play,
+			own: round ? { index: 3, role: 'player', choice: null } : null,
+		}),
+		phase('shuffle', name, { ...play, audience: true }),
+	];
+});
+
+// Each phase just after its reveal, past the drumroll.
+const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
+	phase('awards', name, { view, people: awards.SEATS, clock: view.revealAt + 1_000 }),
+	phase('awards', name, {
+		view,
+		people: awards.SEATS,
+		clock: view.revealAt + 1_000,
+		audience: true,
+	}),
+]);
+
+// The night's awards have no lobby: the host starts them from the table's choice.
+const LOBBIES = [
+	'impostor',
+	'tutti_frutti',
+	'rate',
+	'dilemma',
+	'hidden_word',
+	'quiz',
+	'twenty_one',
+	'shuffle',
+].map(lobby);
+
+const GAMES: readonly State[] = [
+	...LOBBIES,
+	...IMPOSTOR,
+	phase('impostor', 'role_reveal', {
+		view: impostor.VIEWS.role_reveal,
+		own: impostor.PRIVATE.impostor(),
+		variant: 'impostor',
+	}),
+	// Beto's secret in the secret card, in streamer mode.
+	phase(
+		'impostor',
+		'role_reveal',
+		{ view: impostor.VIEWS.role_reveal, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// The game's sound menu, from its speaker.
+	phase(
+		'impostor',
+		'vote',
+		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
+		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
+	),
+	...TUTTI_FRUTTI,
+	...RATE,
+	...DILEMMA,
+	...HIDDEN_WORD,
+	...QUIZ,
+	...TWENTY_ONE,
+	...SHUFFLE,
+	...AWARDS,
+];
+
+export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

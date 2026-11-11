@@ -4,10 +4,10 @@
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
 // setting, the games' sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
-// screen's store and the controls that drive them, the characters' portraits every
-// avatar shows and the levels whose ranks they wear, the card after a game, today's Daily Trivia,
-// and mounts the first screen. Error reports start before it all, and the previous client's data is
-// carried over before anything reads the device's storage.
+// screen's store and the controls that drive them, whether the platform failed to get ready, the
+// characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
+// game, today's Daily Trivia, and mounts the first screen. Error reports start before it all, and
+// the previous client's data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -47,6 +47,7 @@ import { createMenu } from './menu';
 import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
+import { followPlatformFailure } from './platformFailure';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
@@ -71,6 +72,7 @@ import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
+import { checkVersionOnMissingGame } from './version/onMissingGame';
 import { checkVersionOnReconnect } from './version/onReconnect';
 import { hearOutdated } from './version/outdated';
 import { createVersionWatch } from './version/watch';
@@ -149,6 +151,12 @@ const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
 const audience = createMenu();
 const maintenance = createMaintenance();
+// Where the platform can't get ready, as a Discord Activity whose handshake never came, its error
+// covers everything, the maintenance screen too, with the platform's way out.
+const platformFailure = followPlatformFailure(platform.lifecycle);
+const leaveFailed = (): void => {
+	if (platform.lifecycle.available) platform.lifecycle.failure.run(i18n.t);
+};
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
 // Forgotten on the account screen, "Your profile", the camera's sheet or the Daily Trivia, it closes
 // them: the account no longer exists.
@@ -260,7 +268,8 @@ const reportGame = (error: unknown): void =>
 // there for every game, as where the secret card sits, which a game draws while the player's streamer
 // mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
-// version doesn't have, the version watch checks for a newer build, which the card there offers.
+// version doesn't have, the version watch checks for a newer build at once, and the card there
+// offers the platform's way to one.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
@@ -282,7 +291,7 @@ const host = createGameHost({
 		});
 		return () => void unmount(shown);
 	},
-	onMissingRound: () => version.check(),
+	onMissingRound: () => version.checkNow(),
 });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
 const lobbyLayers = lobbyBack();
@@ -318,8 +327,10 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
-// A room that reconnects may follow a deploy: the version watch checks for a newer build.
+// A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
+// that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
+checkVersionOnMissingGame(rooms, GAMES, version);
 // Streamer mode switched in a room reaches the room, which every socket also tells as it opens.
 tellRoomLive({ mode: streamerMode, rooms, timers: window, random: () => Math.random() });
 // A nickname or avatar saved on the account screen in a room reaches the room.
@@ -363,6 +374,7 @@ function watchesGameAt(table: TableId): boolean {
 // it only when a table is asked for, once all it reads exists.
 function plazaCovered(): boolean {
 	return (
+		platformFailure.state ||
 		maintenance.state.shown ||
 		menu.open ||
 		soundMenu.open ||
@@ -390,9 +402,10 @@ function plazaCovered(): boolean {
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
-// again. Over the entry and "Before you play", A and Enter only press what has the focus.
+// again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
+// the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
-	if (maintenance.state.shown) return;
+	if (platformFailure.state || maintenance.state.shown) return;
 	if (
 		menu.back() ||
 		soundMenu.back() ||
@@ -412,7 +425,8 @@ const back = (): void => {
 	else views.back();
 };
 const action = (): void => {
-	if (maintenance.state.shown) void maintenance.retry();
+	if (platformFailure.state) leaveFailed();
+	else if (maintenance.state.shown) void maintenance.retry();
 	else if (!host.skipMoment()) views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
@@ -464,6 +478,8 @@ mount(App, {
 		account,
 		daily: { status: dailyStatus, screen: daily },
 		maintenance,
+		platformFailure,
+		onLeaveFailed: leaveFailed,
 		version,
 		session,
 		consent,

@@ -403,9 +403,6 @@ export const es: Messages = {
 	'game.loadFailed': 'No se pudo cargar el juego. Revisa tu conexión.',
 	'game.locked': 'Este juego está bloqueado por ahora.',
 	'game.missing': 'Este juego todavía no está en esta versión',
-	'game.missingBody': 'La sala sigue, y puedes jugar el próximo juego.',
-	'game.roundMissing':
-		'Tu versión no tiene este juego: abre la nueva versión para jugar esta ronda (vuelves a la misma partida).',
 	'moment.skip': 'Saltar',
 
 	'kit.reconnecting': 'Reconectando…',
@@ -611,6 +608,13 @@ export const es: Messages = {
 	'newVersion.closeActivity': 'Cerrar la actividad',
 	'newVersion.openAgain':
 		'Hay una nueva versión de Partydita. Vuelve a abrir la actividad para jugar.',
+	'newVersion.missingGame': 'Tu versión no tiene este juego. Recarga: vuelves a esta misma sala.',
+	'newVersion.missingGameReopen':
+		'Tu versión no tiene este juego: cierra la actividad y vuelve a abrirla (vuelves a esta misma sala).',
+
+	'platformFailed.title': 'Ups, algo salió mal',
+	'platformFailed.reopen': 'Cierra la actividad y vuelve a abrirla.',
+	'platformFailed.closed': 'Partydita no pudo iniciar. Vuelve a abrir la actividad para jugar.',
 
 	'share.share': 'Compartir',
 	'share.onDiscord': 'Compartir en Discord',

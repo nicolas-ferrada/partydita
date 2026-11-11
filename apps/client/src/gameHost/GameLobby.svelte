@@ -1,8 +1,9 @@
 <script lang="ts">
 	// What shows where games are launched from before one starts, a table in the plaza today, and
 	// any other place that launches games later. Out of a room, it says to get into one first, and
-	// while the room opens, that the player is getting in. While a game runs, it says the game would
-	// appear there. Otherwise, a lone game's own lobby, which loads with the game, or for a lone game
+	// while the room opens, that the player is getting in. While one of its games runs, it says the
+	// game would appear there, and while another runs, nothing. Otherwise, a lone game's own lobby,
+	// which loads with the game, or for a lone game
 	// that's locked, that it is, and its lobby never loads; and among several, the host's pick and
 	// its lobby. The place knows nothing of the games, and the games nothing of the place.
 	import type { RoomConnection } from '@partydita/core';
@@ -47,7 +48,10 @@
 {:else if room === undefined}
 	<p>{i18n.t('room.connecting')}</p>
 {:else if room.view.game !== null}
-	<p>{i18n.t('table.placeholder')}</p>
+	{@const running = room.view.game.id}
+	{#if games.some(({ id }) => id === running)}
+		<p>{i18n.t('table.placeholder')}</p>
+	{/if}
 {:else}
 	<!-- A new stay, or another place, starts over, with nothing on its way. -->
 	{#key connection}

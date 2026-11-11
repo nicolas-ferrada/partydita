@@ -1,6 +1,6 @@
-import { translator, type Platform, type ThermalState } from '@partydita/core';
+import { translator, type Platform, type ThermalState, type Timers } from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
-import { createDiscordPlatform, type DiscordOptions } from './platform';
+import { createDiscordPlatform, READY_TIMEOUT_MS, type DiscordOptions } from './platform';
 
 const QUERY = new URLSearchParams({
 	frame_id: 'frame',
@@ -10,8 +10,43 @@ const QUERY = new URLSearchParams({
 
 type ThermalListener = (event: { readonly thermal_state: unknown }) => unknown;
 
-// The SDK's own codes, made up here so that a test sees which one is sent.
-const CLOSE_CODES = { CLOSE_NORMAL: 1000 };
+// The SDK's own codes, made up here so that a test sees which one is sent. The normal one is never
+// sent, since Discord shows no message with it.
+const CLOSE_CODES = { CLOSE_NORMAL: 1000, CLOSE_UNSUPPORTED: 1003 };
+
+/** A fake clock: its timers run only as `advance` moves it on, and never by themselves. */
+function fakeClock() {
+	let now = 0;
+	let next = 1;
+	const due = new Map<number, { readonly at: number; readonly run: () => void }>();
+	const timers: Timers = {
+		setTimeout(run, ms) {
+			const id = next++;
+			due.set(id, { at: now + ms, run });
+			return id;
+		},
+		clearTimeout(id) {
+			due.delete(id);
+		},
+	};
+	return {
+		timers,
+		/** Moves the clock on by `ms`, running each timer due by then. */
+		advance(ms: number) {
+			now += ms;
+			for (const [id, timer] of [...due]) {
+				if (timer.at > now) continue;
+				due.delete(id);
+				timer.run();
+			}
+		},
+		/** How many timers wait to run. */
+		pending: () => due.size,
+	};
+}
+
+// A clock that never moves, for the tests the wait for Discord plays no part in.
+const STILL = fakeClock().timers;
 
 // The instance id the fake SDK reports, as the real one reads it from the page's query.
 const INSTANCE_ID = 'i-1234567890-gc-123-456';
@@ -115,8 +150,8 @@ async function state(promise: Promise<void>): Promise<'pending' | 'ready' | 'err
 	);
 }
 
-function readyOf(options: DiscordOptions): Promise<void> {
-	const { lifecycle } = createDiscordPlatform(options);
+function readyOf(options: Omit<DiscordOptions, 'timers'>, timers = STILL): Promise<void> {
+	const { lifecycle } = createDiscordPlatform({ ...options, timers });
 	if (!lifecycle.available) throw new Error('the Discord lifecycle should be available');
 	return lifecycle.ready();
 }
@@ -124,7 +159,12 @@ function readyOf(options: DiscordOptions): Promise<void> {
 describe('createDiscordPlatform', () => {
 	it('returns at once, while the SDK’s ready() never resolves', async () => {
 		const { loadSdk, created } = fakeSdk(() => new Promise(() => {}));
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(platform.id).toBe('discord');
 		expect(platform.lifecycle.available).toBe(true);
 		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
@@ -139,7 +179,12 @@ describe('createDiscordPlatform', () => {
 
 	it('gives the same ready promise on every call', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const { lifecycle } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const { lifecycle } = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(lifecycle.available && lifecycle.ready()).toBe(lifecycle.available && lifecycle.ready());
 	});
 
@@ -182,7 +227,7 @@ describe('createDiscordPlatform', () => {
 
 	// Vitest fails the whole run on an unhandled rejection, which this would be.
 	it('leaves no unhandled rejection when nobody asks whether it’s ready', async () => {
-		createDiscordPlatform({ clientId: undefined, query: QUERY });
+		createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await new Promise((resolve) => setTimeout(resolve, 10));
 	});
 
@@ -191,7 +236,7 @@ describe('createDiscordPlatform', () => {
 		const deviceFor = (platform: string | undefined) => {
 			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
 			if (platform !== undefined) query.set('platform', platform);
-			return createDiscordPlatform({ clientId: '123', query, loadSdk }).device;
+			return createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk }).device;
 		};
 		expect(deviceFor('desktop')).toBe('desktop');
 		expect(deviceFor('mobile')).toBe('mobile');
@@ -204,7 +249,7 @@ describe('createDiscordPlatform', () => {
 		const roomPlatformFor = (platform: string | undefined) => {
 			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
 			if (platform !== undefined) query.set('platform', platform);
-			return createDiscordPlatform({ clientId: '123', query, loadSdk }).roomPlatform;
+			return createDiscordPlatform({ timers: STILL, clientId: '123', query, loadSdk }).roomPlatform;
 		};
 		expect(roomPlatformFor('desktop')).toBe('discord-desktop');
 		expect(roomPlatformFor('mobile')).toBe('discord-mobile');
@@ -215,14 +260,24 @@ describe('createDiscordPlatform', () => {
 	// Its SDK reads Discord's locale only once authenticated with a token not every sign-in gives.
 	it('reports no locale', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(platform.locale).toBeUndefined();
 	});
 
 	// Tests run without a window, as a device whose storage can't be reached.
 	it('keeps no session where the device can’t store it, without throwing', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const { identity } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const { identity } = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		if (!identity.available) throw new Error('the Discord identity should be available');
 		expect(identity.saveSession('a.b.c')).toBe(false);
 		expect(identity.savedSession()).toBeUndefined();
@@ -231,12 +286,106 @@ describe('createDiscordPlatform', () => {
 
 	it('offers no entry and no redirect: the Activity signs the player in by itself', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const { identity } = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const { identity } = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(identity).toMatchObject({
 			available: true,
 			entry: { available: false },
 			redirect: { available: false },
 		});
+	});
+});
+
+describe('the Discord platform’s wait for Discord', () => {
+	function lifecycleOf(platform: Platform) {
+		if (!platform.lifecycle.available) throw new Error('the Discord lifecycle should be available');
+		return platform.lifecycle;
+	}
+
+	it('stops waiting after 20 s on the clock where Discord never answers', async () => {
+		const clock = fakeClock();
+		const { loadSdk } = fakeSdk(() => new Promise(() => {}));
+		const ready = readyOf({ clientId: '123', query: QUERY, loadSdk }, clock.timers);
+		await settle();
+		clock.advance(READY_TIMEOUT_MS - 1);
+		expect(await state(ready)).toBe('pending');
+		clock.advance(1);
+		expect(await state(ready)).toBe('error');
+		expect(READY_TIMEOUT_MS).toBe(20_000);
+	});
+
+	it('is ready, and stays so, once Discord answers within the wait', async () => {
+		const clock = fakeClock();
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const ready = readyOf({ clientId: '123', query: QUERY, loadSdk }, clock.timers);
+		expect(await state(ready)).toBe('ready');
+		expect(clock.pending()).toBe(0);
+		clock.advance(READY_TIMEOUT_MS);
+		expect(await state(ready)).toBe('ready');
+	});
+
+	it('fails what waits for Discord too, as the sign-in, once it stops waiting', async () => {
+		const clock = fakeClock();
+		const sdk = fakeSdk(() => new Promise(() => {}));
+		const { identity } = createDiscordPlatform({
+			timers: clock.timers,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
+		if (!identity.available || !identity.signIn.available)
+			throw new Error('the Discord sign-in should be available');
+		const authorized = identity.signIn.authorize();
+		authorized.catch(() => {});
+		await settle();
+		clock.advance(READY_TIMEOUT_MS);
+		await expect(authorized).rejects.toThrow();
+		expect(sdk.authorized).toEqual([]);
+	});
+
+	it('offers closing the Activity where it never got ready, to open it again', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const { failure } = lifecycleOf(
+			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk }),
+		);
+		expect(failure.hint).toBe('platformFailed.reopen');
+		expect(failure.label).toBe('newVersion.closeActivity');
+	});
+
+	it.each(['en', 'es'] as const)(
+		'closes it once it stopped waiting, with a code that shows its message (%s)',
+		async (locale) => {
+			const clock = fakeClock();
+			const sdk = fakeSdk(() => new Promise(() => {}));
+			const platform = createDiscordPlatform({
+				timers: clock.timers,
+				clientId: '123',
+				query: QUERY,
+				loadSdk: sdk.loadSdk,
+			});
+			const lifecycle = lifecycleOf(platform);
+			await settle();
+			clock.advance(READY_TIMEOUT_MS);
+			expect(await state(lifecycle.ready())).toBe('error');
+			lifecycle.failure.run(translator(locale));
+			await settle();
+			expect(sdk.closed).toEqual([
+				[CLOSE_CODES.CLOSE_UNSUPPORTED, translator(locale)('platformFailed.closed')],
+			]);
+		},
+	);
+
+	// Vitest fails the whole run on an unhandled rejection, which this would be.
+	it('closes nothing, and throws nothing, where the SDK never started', async () => {
+		const { failure } = lifecycleOf(
+			createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
+		);
+		expect(() => failure.run(translator('en'))).not.toThrow();
+		await settle();
 	});
 });
 
@@ -250,7 +399,12 @@ describe('the Discord platform’s sign-in', () => {
 
 	it('asks Discord for a code with the identify scope only, not asking a player again', async () => {
 		const sdk = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await expect(authorizeOf(platform)).resolves.toEqual({ kind: 'code', code: 'the-code' });
 		expect(sdk.authorized).toEqual([
 			{ client_id: '123', response_type: 'code', prompt: 'none', scope: ['identify'] },
@@ -265,7 +419,12 @@ describe('the Discord platform’s sign-in', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		const authorized = authorizeOf(platform);
 		await settle();
 		expect(sdk.authorized).toEqual([]);
@@ -280,7 +439,12 @@ describe('the Discord platform’s sign-in', () => {
 			undefined,
 			() => Promise.reject({ code: 5000, message: 'access_denied' }),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await expect(authorizeOf(platform)).resolves.toEqual({ kind: 'declined' });
 	});
 
@@ -291,12 +455,17 @@ describe('the Discord platform’s sign-in', () => {
 			undefined,
 			() => Promise.reject(failure),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await expect(authorizeOf(platform)).rejects.toBe(failure);
 	});
 
 	it('fails where the SDK never started', async () => {
-		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await expect(authorizeOf(platform)).rejects.toThrow('client id');
 	});
 });
@@ -316,7 +485,12 @@ describe('the Discord platform’s external links', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		linksOf(platform).open('https://example.com/terms?lang=es');
 		await settle();
 		expect(sdk.opened).toEqual([]);
@@ -327,7 +501,9 @@ describe('the Discord platform’s external links', () => {
 
 	// Vitest fails the whole run on an unhandled rejection, which this would be.
 	it('does nothing, and throws nothing, where the SDK never started', async () => {
-		const links = linksOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
+		const links = linksOf(
+			createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
+		);
 		expect(() => links.open('https://example.com/terms')).not.toThrow();
 		await settle();
 	});
@@ -348,7 +524,12 @@ describe('the Discord platform’s Activity room', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		const instanceId = instanceIdOf(platform);
 		expect(await state(instanceId.then(() => {}))).toBe('pending');
 		becomeReady();
@@ -356,7 +537,7 @@ describe('the Discord platform’s Activity room', () => {
 	});
 
 	it('fails where the SDK never started', async () => {
-		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await expect(instanceIdOf(platform)).rejects.toThrow('client id');
 	});
 });
@@ -377,7 +558,12 @@ describe('the Discord platform’s invite', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		const invited = inviteOf(platform).toRoom(ROOM);
 		await settle();
 		expect(sdk.invites()).toBe(0);
@@ -399,6 +585,7 @@ describe('the Discord platform’s invite', () => {
 				() => Promise.reject(refusal),
 			);
 			const platform = createDiscordPlatform({
+				timers: STILL,
 				clientId: '123',
 				query: QUERY,
 				loadSdk: sdk.loadSdk,
@@ -408,7 +595,7 @@ describe('the Discord platform’s invite', () => {
 	});
 
 	it('fails, without rejecting, where the SDK never started', async () => {
-		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await expect(inviteOf(platform).toRoom(ROOM)).resolves.toBe('failed');
 	});
 });
@@ -424,7 +611,9 @@ describe('the Discord platform’s text share', () => {
 
 	it('says “Share on Discord”, and that Discord didn’t open it in its own words', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const share = textShareOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
+		const share = textShareOf(
+			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk }),
+		);
 		expect(share.label).toBe('share.onDiscord');
 		expect(share.failure).toBe('share.discordFailed');
 	});
@@ -437,7 +626,12 @@ describe('the Discord platform’s text share', () => {
 					becomeReady = resolve;
 				}),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		const shared = textShareOf(platform).share(TEXT);
 		await settle();
 		expect(sdk.shared).toEqual([]);
@@ -449,7 +643,12 @@ describe('the Discord platform’s text share', () => {
 	// The dialog needs no scope: the only one the app ever asks for stays `identify`, at sign-in.
 	it('asks Discord for no authorization, and so for no new scope', async () => {
 		const sdk = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await textShareOf(platform).share(TEXT);
 		expect(sdk.authorized).toEqual([]);
 		expect(sdk.shared).toEqual([{ message: TEXT }]);
@@ -463,7 +662,12 @@ describe('the Discord platform’s text share', () => {
 			undefined,
 			() => Promise.resolve({ success: false, didCopyLink: false, didSendMessage: false }),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('cancelled');
 	});
 
@@ -475,12 +679,17 @@ describe('the Discord platform’s text share', () => {
 			undefined,
 			() => Promise.reject({ code: 4000, message: 'Invalid command' }),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
 	});
 
 	it('fails, without rejecting, where the SDK never started', async () => {
-		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
 	});
 
@@ -496,13 +705,16 @@ describe('the Discord platform’s text share', () => {
 			]) {
 				const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, shareLink);
 				const platform = createDiscordPlatform({
+					timers: STILL,
 					clientId: '123',
 					query: QUERY,
 					loadSdk: sdk.loadSdk,
 				});
 				await textShareOf(platform).share(TEXT);
 			}
-			await textShareOf(createDiscordPlatform({ clientId: undefined, query: QUERY })).share(TEXT);
+			await textShareOf(
+				createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
+			).share(TEXT);
 			for (const log of logs) expect(log).not.toHaveBeenCalled();
 		} finally {
 			vi.restoreAllMocks();
@@ -514,13 +726,23 @@ describe('the Discord platform’s clipboard and image share', () => {
 	// Tests run without a window: the page is read only once a copy is asked for.
 	it('copies, the older command first', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(platform.clipboard).toMatchObject({ available: true });
 	});
 
 	it('shares no image, so that the caller shows it for a screenshot', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk,
+		});
 		expect(platform.imageShare).toEqual({ available: false });
 	});
 });
@@ -537,7 +759,9 @@ describe('the Discord platform’s thermal state', () => {
 
 	it('is unknown until Discord sends one', async () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const states = statesOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
+		const states = statesOf(
+			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk }),
+		);
 		await settle();
 		expect(states).toEqual([undefined]);
 	});
@@ -550,7 +774,7 @@ describe('the Discord platform’s thermal state', () => {
 					becomeReady = resolve;
 				}),
 		);
-		createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
 		await settle();
 		expect(sdk.subscribed).toEqual([]);
 		becomeReady();
@@ -561,7 +785,7 @@ describe('the Discord platform’s thermal state', () => {
 	it('reports each state Discord sends, an unknown one included', async () => {
 		const sdk = fakeSdk(() => Promise.resolve());
 		const states = statesOf(
-			createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }),
+			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk: sdk.loadSdk }),
 		);
 		await settle();
 		for (const value of [2, 3, -1, 0, 7, 1]) sdk.sendThermal(value);
@@ -582,7 +806,12 @@ describe('the Discord platform’s thermal state', () => {
 			() => Promise.resolve(),
 			() => Promise.reject(new Error('not supported')),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		const states = statesOf(platform);
 		const ready = platform.lifecycle.available ? platform.lifecycle.ready() : Promise.reject();
 		expect(await state(ready)).toBe('ready');
@@ -610,40 +839,53 @@ describe('the Discord platform’s relaunch', () => {
 
 	it('offers closing the Activity, since a reload never gets Discord’s ready signal', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
-		const relaunch = relaunchOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
-		expect(relaunch.label).toBe('newVersion.closeActivity');
-	});
-
-	it('closes it normally, asking the player in their language to open it again', async () => {
-		const sdk = fakeSdk(() => Promise.resolve());
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
-		relaunchOf(platform).run(translator('es'));
-		await settle();
-		expect(sdk.closed).toEqual([
-			[CLOSE_CODES.CLOSE_NORMAL, translator('es')('newVersion.openAgain')],
-		]);
-	});
-
-	it('closes it once the SDK is ready, when asked before', async () => {
-		let becomeReady = () => {};
-		const sdk = fakeSdk(
-			() =>
-				new Promise((resolve) => {
-					becomeReady = resolve;
-				}),
+		const relaunch = relaunchOf(
+			createDiscordPlatform({ timers: STILL, clientId: '123', query: QUERY, loadSdk }),
 		);
-		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		expect(relaunch.label).toBe('newVersion.closeActivity');
+		expect(relaunch.missingGame).toBe('newVersion.missingGameReopen');
+	});
+
+	it.each(['en', 'es'] as const)(
+		'closes it with a code that shows its message, asking the player to open it again (%s)',
+		async (locale) => {
+			const sdk = fakeSdk(() => Promise.resolve());
+			const platform = createDiscordPlatform({
+				timers: STILL,
+				clientId: '123',
+				query: QUERY,
+				loadSdk: sdk.loadSdk,
+			});
+			relaunchOf(platform).run(translator(locale));
+			await settle();
+			expect(sdk.closed).toEqual([
+				[CLOSE_CODES.CLOSE_UNSUPPORTED, translator(locale)('newVersion.openAgain')],
+			]);
+			expect(sdk.closed[0]?.[0]).not.toBe(CLOSE_CODES.CLOSE_NORMAL);
+		},
+	);
+
+	// Discord takes the close straight from its frame, ready or not.
+	it('closes it at once, before Discord says it’s ready', async () => {
+		const sdk = fakeSdk(() => new Promise(() => {}));
+		const platform = createDiscordPlatform({
+			timers: STILL,
+			clientId: '123',
+			query: QUERY,
+			loadSdk: sdk.loadSdk,
+		});
 		relaunchOf(platform).run(translator('en'));
 		await settle();
-		expect(sdk.closed).toEqual([]);
-		becomeReady();
-		await settle();
-		expect(sdk.closed).toHaveLength(1);
+		expect(sdk.closed).toEqual([
+			[CLOSE_CODES.CLOSE_UNSUPPORTED, translator('en')('newVersion.openAgain')],
+		]);
 	});
 
 	// Vitest fails the whole run on an unhandled rejection, which this would be.
 	it('does nothing, and throws nothing, where the SDK never started', async () => {
-		const relaunch = relaunchOf(createDiscordPlatform({ clientId: undefined, query: QUERY }));
+		const relaunch = relaunchOf(
+			createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY }),
+		);
 		expect(() => relaunch.run(translator('en'))).not.toThrow();
 		await settle();
 	});
