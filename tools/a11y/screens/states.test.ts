@@ -1,0 +1,68 @@
+// The faked server speaks the API as packages/protocol reads it: a change to the contract that the
+// faked server's data no longer meets fails here, before any browser plays it.
+import {
+	acceptConsent,
+	findRoomByCode,
+	getMe,
+	getMyProfile,
+	getProfileCard,
+	getRoomTicket,
+	hasCard,
+	readServerMessage,
+	readSessionClaims,
+	refreshSession,
+	type ApiRequest,
+} from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { STATES } from './states.ts';
+import { ANA, BETO, CARO, CODE, DANI, ROOM_ID, ZOE } from './world.ts';
+
+// Every call the faked server answers, as the app makes it.
+const CALLS: readonly ApiRequest<unknown, string>[] = [
+	refreshSession(),
+	acceptConsent(),
+	getMe(),
+	getMyProfile(),
+	findRoomByCode(CODE),
+	getRoomTicket(ROOM_ID),
+	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
+];
+
+describe('the screen states', () => {
+	it('each have a name of their own', () => {
+		const names = STATES.map((state) => state.name);
+		expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+	});
+
+	it('keep a session the app can read', () => {
+		for (const { session } of STATES) {
+			if (session !== null) expect(readSessionClaims(session)).toBeDefined();
+		}
+	});
+
+	it("answer each call with a body the API's reader takes", () => {
+		for (const state of STATES) {
+			for (const answer of state.answers) {
+				if (!answer.path.startsWith('/api/') || answer.status !== 200) continue;
+				const call = CALLS.find(
+					({ method, path }) => method === answer.method && path === answer.path,
+				);
+				expect(call, `${state.name}: ${answer.method} ${answer.path}`).toBeDefined();
+				expect(() => call?.parse(answer.body)).not.toThrow();
+			}
+		}
+	});
+
+	it("open their room with messages the room's socket reads", () => {
+		for (const state of STATES) {
+			if (!state.room) continue;
+			const sent = [
+				state.room.welcome,
+				...state.steps.flatMap((step) => ('send' in step ? [step.send] : [])),
+			];
+			for (const message of sent) {
+				expect(readServerMessage(JSON.stringify(message)), state.name).not.toBeNull();
+			}
+		}
+	});
+});

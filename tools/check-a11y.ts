@@ -1,0 +1,106 @@
+// The accessibility check: builds the client, serves it under Discord's CSP as the CSP check does,
+// and plays every screen state in its list, at 1280x720 and at 390x844 with touch, in English and
+// Spanish, with the server faked in the page, auditing each with axe-core against WCAG 2.0, 2.1 and
+// 2.2 at levels A and AA. It fails on a serious or critical finding, and lists the rest, with what
+// axe-core couldn't decide, for review. It fails too on a state that didn't play as its data says.
+// --state <name> plays only that state and the ones under it, such as `impostor` for every one of
+// the Impostor's, and may come more than once. --report-only lists every finding without failing on
+// it, and --shots <folder> saves a screenshot of each state in each look there, as it's audited or
+// failed to play.
+import { availableParallelism } from 'node:os';
+import { resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { runnerImport } from 'vite';
+import { auditStates, type Look } from './a11y/run.ts';
+import type { State } from './a11y/state.ts';
+import { formatState, summarize } from './a11y/verdict.ts';
+import { DISCORD_CSP_HEADER } from './csp/policy.ts';
+import { serve } from './csp/serve.ts';
+import { readBuild } from './size/build.ts';
+
+const ROOT = resolve(import.meta.dirname, '..');
+
+// The states read the games' fixtures, whose imports only a bundler resolves, so Vite loads them.
+const STATES_MODULE = resolve(import.meta.dirname, 'a11y/screens/states.ts');
+
+const PHONE: Look['device'] = {
+	viewport: { width: 390, height: 844 },
+	deviceScaleFactor: 3,
+	isMobile: true,
+	hasTouch: true,
+};
+const DESKTOP: Look['device'] = { viewport: { width: 1280, height: 720 } };
+
+const LOOKS: readonly Look[] = [
+	{ name: '1280x720 en', device: DESKTOP, language: 'en' },
+	{ name: '1280x720 es', device: DESKTOP, language: 'es' },
+	{ name: '390x844 en', device: PHONE, language: 'en' },
+	{ name: '390x844 es', device: PHONE, language: 'es' },
+];
+
+async function main(): Promise<boolean> {
+	const { values } = parseArgs({
+		options: {
+			state: { type: 'string', multiple: true },
+			shots: { type: 'string' },
+			channel: { type: 'string' },
+			'report-only': { type: 'boolean', default: false },
+		},
+	});
+	const states = await loadStates(values.state);
+	console.log('Building the client...');
+	const { files } = readBuild(ROOT);
+	const server = await serve(files, DISCORD_CSP_HEADER);
+	try {
+		console.log(
+			`Auditing ${states.length === 1 ? '1 state' : `${states.length} states`} in ${LOOKS.length} looks, under Discord's CSP, against WCAG 2.2 A and AA.\n`,
+		);
+		const started = performance.now();
+		const audits = await auditStates(server.url, states, LOOKS, {
+			channel: values.channel,
+			shots: values.shots && resolve(values.shots),
+			// Each page is a renderer of its own: one per core, but no more than a few.
+			workers: Math.max(1, Math.min(4, availableParallelism())),
+			onState: (state, audits) => {
+				for (const line of formatState(state.name, audits)) console.log(line);
+			},
+		});
+		const { lines, ok } = summarize(audits, values['report-only']);
+		const seconds = Math.round((performance.now() - started) / 1000);
+		console.log(`\n${lines.join('\n')}\nIn ${seconds} s.`);
+		if (!ok) console.error('\nThe accessibility check failed.');
+		return ok;
+	} finally {
+		await server.close();
+	}
+}
+
+/** The list of states, or the ones `only` names, which name one at least. */
+async function loadStates(only: readonly string[] | undefined): Promise<readonly State[]> {
+	const { module } = await runnerImport<{ STATES: readonly State[] }>(STATES_MODULE, {
+		configFile: false,
+		logLevel: 'error',
+		// game-kit, which the fixtures import, holds components too: they compile as the app's do,
+		// their styles kept in their code, which is all a module loaded outside a page can take.
+		plugins: [svelte({ configFile: resolve(ROOT, 'svelte.config.js'), emitCss: false })],
+	});
+	const named = (state: State, name: string) =>
+		state.name === name || state.name.startsWith(`${name}/`);
+	const states =
+		only === undefined
+			? module.STATES
+			: module.STATES.filter((state) => only.some((name) => named(state, name)));
+	if (states.length === 0) throw new Error(`No state is named ${only?.join(' or ')}.`);
+	return states;
+}
+
+main().then(
+	(ok) => {
+		if (!ok) process.exitCode = 1;
+	},
+	(error: unknown) => {
+		console.error(error);
+		process.exitCode = 1;
+	},
+);
