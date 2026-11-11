@@ -1,0 +1,163 @@
+// What the walks make of what they read in the page: the rules each breaks, as findings the report
+// lists beside axe-core's. Every one fails the check, as a serious one of axe-core's does: each
+// keeps a player from a control, or moves what they asked to keep still.
+import type { Finding } from './verdict.ts';
+import type { Control, LayerReading, Stop, ZoomReading } from './walker.ts';
+
+/** A stop of the Tab walk, with its accessible name and how it looks once the focus left it. */
+export interface TabStop extends Stop {
+	/** As the browser's accessibility tree names it. */
+	readonly name: string;
+	/** How it looks with the focus gone, or null where the walk never read it so. */
+	readonly leftLooks: string | null;
+}
+
+/** The Tab walk through a state: its enabled controls, and the stops, in order. */
+export interface TabWalk {
+	readonly controls: readonly Control[];
+	readonly stops: readonly TabStop[];
+	/** Whether Tab came back round to a stop it had been on. */
+	readonly cycled: boolean;
+}
+
+/** The layer a state opened, closed with Escape, then opened with A and closed with B. */
+export interface LayerWalk {
+	/** What opened it, as the report names it. */
+	readonly opener: string;
+	/** As the state settled, before the walks. */
+	readonly settled: LayerReading;
+	readonly escape: LayerReading;
+	/** After A, where Escape closed it. */
+	readonly a?: LayerReading;
+	/** After B, where A opened it again. */
+	readonly b?: LayerReading;
+}
+
+/** Each walk's rule, in a line, by its id. */
+export const WALK_RULES = {
+	'tab-reach': 'Tab must reach every enabled control',
+	'tab-cycle': 'Tab must come back round to where it started',
+	'focus-name': 'Every Tab stop must have an accessible name',
+	'focus-indicator': 'Every Tab stop must draw a visible focus indicator',
+	'focus-on-screen': 'Every Tab stop must show once the browser scrolls to it',
+	'focus-covered': 'No Tab stop may be covered by something else',
+	'pad-reach': 'The d-pad must reach the controls Tab reaches, and no others',
+	'layer-escape': 'Escape must close the top layer and give the focus back to what opened it',
+	'layer-pad': 'A must open the layer again from what opened it, and B close it as Escape does',
+	'less-motion': 'With less motion asked for, nothing may move once the state settles',
+	'zoom-reflow': 'At 200% zoom, the page must not be wider than the screen',
+	'zoom-whole': 'At 200% zoom, every control must scroll whole into sight',
+} as const;
+
+export type WalkRule = keyof typeof WALK_RULES;
+
+/** A finding of a walk's, where it has targets: none otherwise. */
+function finding(rule: WalkRule, targets: readonly string[]): Finding[] {
+	return targets.length === 0
+		? []
+		: [{ rule, impact: 'serious', help: WALK_RULES[rule], targets: [...new Set(targets)] }];
+}
+
+/** What the Tab walk finds: a control it missed, and a stop that doesn't show as it must. */
+export function tabFindings(walk: TabWalk): Finding[] {
+	const reached = new Set(walk.stops.map((stop) => stop.key));
+	return [
+		...finding(
+			'tab-reach',
+			walk.controls.filter((control) => !reached.has(control.key)).map(({ what }) => what),
+		),
+		...finding('tab-cycle', walk.cycled ? [] : [`after ${walk.stops.length} stops`]),
+		...finding(
+			'focus-name',
+			walk.stops.filter((stop) => stop.name.trim() === '').map(({ what }) => what),
+		),
+		...finding(
+			'focus-indicator',
+			walk.stops.filter((stop) => stop.leftLooks === stop.looks).map(({ what }) => what),
+		),
+		...finding(
+			'focus-on-screen',
+			walk.stops.filter((stop) => !stop.onScreen).map(({ what }) => what),
+		),
+		...finding(
+			'focus-covered',
+			walk.stops.flatMap(({ what, coveredBy }) =>
+				coveredBy === null ? [] : [`${what} under ${coveredBy}`],
+			),
+		),
+	];
+}
+
+/**
+ * The controls the d-pad must reach: every enabled control, and every Tab stop, each once by its
+ * key.
+ */
+export function padWanted(walk: TabWalk): Control[] {
+	const wanted = new Map<string, Control>();
+	for (const control of [...walk.controls, ...walk.stops]) {
+		if (!wanted.has(control.key)) wanted.set(control.key, control);
+	}
+	return [...wanted.values()];
+}
+
+/** What the d-pad's walk finds: what it missed of what it must reach, and what it reached besides. */
+export function padFindings(walk: TabWalk, reached: readonly Control[]): Finding[] {
+	const wanted = padWanted(walk);
+	const got = new Set(reached.map(({ key }) => key));
+	const known = new Set(wanted.map(({ key }) => key));
+	return finding('pad-reach', [
+		...wanted.filter(({ key }) => !got.has(key)).map(({ what }) => what),
+		...reached.filter(({ key }) => !known.has(key)).map(({ what }) => `${what} (not by Tab)`),
+	]);
+}
+
+/** Whether the top layer closed, and the focus went back to what opened it. */
+function closed(walk: LayerWalk, now: LayerReading): boolean {
+	const { settled } = walk;
+	// Where the layer took the focus, what took it shows no more, as a confirmation inside a
+	// screen that closes without the screen.
+	const tookFocus = settled.focus !== 'nothing' && !settled.onOpener;
+	return now.onOpener && (now.layers < settled.layers || (tookFocus && !now.settledShows));
+}
+
+/** Whether the layer opened again as the state had it. */
+function reopened(walk: LayerWalk, now: LayerReading): boolean {
+	return now.layers === walk.settled.layers && (walk.settled.onOpener || !now.onOpener);
+}
+
+/** What closing the top layer finds: Escape and B that don't close it, and A that doesn't open it. */
+export function layerFindings(walk: LayerWalk): Finding[] {
+	const { opener, escape, a, b } = walk;
+	if (!closed(walk, escape)) {
+		return finding('layer-escape', [`${opener}: Escape left the focus on ${escape.focus}`]);
+	}
+	if (a && !reopened(walk, a)) {
+		return finding('layer-pad', [`${opener}: A left the focus on ${a.focus}, the layer shut`]);
+	}
+	if (b && !closed(walk, b)) {
+		return finding('layer-pad', [`${opener}: B left the focus on ${b.focus}`]);
+	}
+	return [];
+}
+
+/** What runs once the state settled with less motion asked for. */
+export function motionFindings(moving: readonly string[]): Finding[] {
+	return finding('less-motion', moving);
+}
+
+/** What the page zoomed in shows: wider than the screen, and controls that can't show whole. */
+export function zoomFindings(zoom: ZoomReading): Finding[] {
+	const wider =
+		zoom.wider === 0
+			? []
+			: zoom.sticking.length > 0
+				? zoom.sticking
+				: [`the page, by ${zoom.wider} px`];
+	return [
+		...finding('zoom-reflow', wider),
+		...finding(
+			'zoom-whole',
+			zoom.notWhole.map(({ what, why }) => `${what}: ${why}`),
+		),
+	];
+}
