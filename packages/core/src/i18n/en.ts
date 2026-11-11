@@ -27,7 +27,9 @@ export const en = {
 
 	// The entry, where a player with no session signs in: a nickname already written, which they may
 	// change, the terms, and the button that accepts them and creates a guest with that nickname.
+	// Opened from a room's link, it says which room they were invited to.
 	'entry.title': 'Who’s playing?',
+	'entry.invited': 'You’re invited to room {code}',
 	'entry.nickname': 'Your nickname',
 	'entry.nicknameLimit': 'Up to {max} characters.',
 	'entry.accept': 'Accept and play',
@@ -311,11 +313,18 @@ export const en = {
 	'room.playHere': 'Play here',
 	'room.noPlace': 'The room has no place for you right now.',
 	'room.lost': 'The connection to the room was lost.',
-	// Inviting friends: the platform's own way, which says when it copied the room's link, or, when
-	// it can't, the room's code for the player to tell them.
+	// Inviting friends: the platform's own way, with the room's line where it sends words with the
+	// link, which says when it copied them, or, when it can't, the room's code for the player to
+	// tell them.
 	'room.invite': 'Invite',
-	'room.inviteCopied': 'Link copied. Paste it to your friends.',
+	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
+	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// The room's link as a QR code, which a phone's camera opens: the button beside "Invite", as
+	// screen readers name it, and its dialog.
+	'room.qr': 'QR code',
+	'room.qrTitle': 'Scan it with your phone’s camera',
+	'room.qrClose': 'Close',
 	// Who's in the room, which the player folds away and brings back.
 	'room.members': 'In the room',
 	'room.showMembers': 'Show who’s in the room',
