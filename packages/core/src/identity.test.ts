@@ -47,6 +47,17 @@ describe('identityStorage', () => {
 		expect(identityStorage(() => store).savedSession()).toBe('a.b.c');
 	});
 
+	it('forgets the previous client’s session too, and leaves the rest of its data', () => {
+		const store = memoryStore();
+		const previous = { 'flutter.party.locale': '"es"', 'flutter.party.streamer': '"on"' };
+		for (const [key, value] of Object.entries(previous)) store.items.set(key, value);
+		store.items.set('flutter.party.session', '"{\\"token\\":\\"a.b.c\\"}"');
+		const identity = identityStorage(() => store);
+		identity.saveSession('a.b.c');
+		identity.forgetSession();
+		expect(Object.fromEntries(store.items)).toEqual(previous);
+	});
+
 	it('keeps nothing, and never throws, where the store can’t be reached', () => {
 		const blocked = (): ErasableStore => {
 			throw new Error('SecurityError');
