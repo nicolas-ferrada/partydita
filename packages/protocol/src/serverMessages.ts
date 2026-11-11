@@ -13,6 +13,7 @@ import {
 	string,
 	type Reader,
 } from './parse';
+import { readProgress, type Progress } from './progress';
 import { roomEvent, type RoomEvent } from './roomEvents';
 import { roomView, type RoomView } from './roomView';
 import { timedWalk, walk, type TimedWalk, type Walk } from './walk';
@@ -112,23 +113,8 @@ export interface HeartbeatAck {
 }
 
 /** What a finished game gave the player, to their own sockets only. */
-export interface ProgressMessage {
+export interface ProgressMessage extends Progress {
 	readonly t: 'progress';
-	readonly game: string;
-	/** The XP the game gave, achievements and any Daily Trivia bonus included. */
-	readonly xp: number;
-	readonly levelFrom: number;
-	readonly level: number;
-	/** The XP into the current level. */
-	readonly into: number;
-	/** The XP the current level needs. */
-	readonly needed: number;
-	/** The achievements the game unlocked, by id. One this app doesn't know is a newer one. */
-	readonly unlocked: readonly string[];
-	/** The game made the player a founder. */
-	readonly founder?: true;
-	/** The part of `xp` that came from the Daily Trivia's bonus. */
-	readonly daily?: number;
 }
 
 /**
@@ -260,18 +246,10 @@ const pong: Reader<PongMessage> = object((message) => ({
 	now: message.required('now', number),
 }));
 
-const progress: Reader<ProgressMessage> = object((message) => ({
+const progress: Reader<ProgressMessage> = (message, at) => ({
 	t: 'progress',
-	game: message.required('game', string),
-	xp: message.required('xp', number),
-	levelFrom: message.required('levelFrom', number),
-	level: message.required('level', number),
-	into: message.required('into', number),
-	needed: message.required('needed', number),
-	unlocked: message.required('unlocked', arrayOf(string)),
-	...message.optional('founder', oneOf([true])),
-	...message.optional('daily', number),
-}));
+	...readProgress(message, at),
+});
 
 const live: Reader<LiveMessage> = object((message) => ({
 	t: 'live',
