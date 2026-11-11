@@ -16,6 +16,7 @@
 	// winners on the podium.
 	import {
 		ActionNote,
+		chipTotalOf,
 		EndGameButton,
 		EndGameDialog,
 		Frame,
@@ -138,9 +139,10 @@
 		if (skipping !== null && !waiting('skip')) send('skip', shuffleSkip(skipping), false);
 	};
 
-	// The player's match points, as the server counts them: one who isn't in the match has none.
+	// The player's match points, as the server counts them: one who isn't in the match has none, and
+	// in the audience the seat's show once it has scored.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		game === null ? null : chipTotalOf(screen, game.view.scores[screen.you] ?? 0),
 	);
 	const points = (count: number): string => t('points', { count });
 	const sheet = $derived(
@@ -330,6 +332,7 @@
 					gameNameOf={nameOf}
 					{points}
 					hosting={screen.hosting}
+					watching={screen.watching}
 					disabled={!screen.live || waiting('finish')}
 					onback={() => send('finish', shuffleFinish())}
 					{note}

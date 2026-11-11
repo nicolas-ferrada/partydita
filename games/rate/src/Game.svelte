@@ -13,6 +13,7 @@
 	// they put it.
 	import {
 		ActionNote,
+		chipTotalOf,
 		EndGameButton,
 		EndGameDialog,
 		followMoments,
@@ -137,9 +138,9 @@
 	};
 
 	// The player's total, as the server counts it, which grows with each reveal: one who watches has
-	// none.
+	// none, and in the audience the seat's shows once it has scored.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		game === null ? null : chipTotalOf(screen, game.view.scores[screen.you] ?? 0),
 	);
 
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));

@@ -6,7 +6,7 @@ import type { Award, AwardsRow } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { gamesIn, translatorOf } from './fixtures';
 import { AWARD_ICONS } from './icons';
-import { awardsOf, backShows, ICONS_SHOWN, iconsOf, lineOf, marksOf, placesOf } from './table';
+import { awardsOf, ICONS_SHOWN, iconsOf, lineOf, marksOf, placesOf } from './table';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -132,14 +132,5 @@ describe('lineOf', () => {
 		expect(lineOf(translatorOf(en), row('p-ana', 0, { played: 1, wins: 0 }))).toBe(
 			'1 game · no wins',
 		);
-	});
-});
-
-describe('backShows', () => {
-	it('shows only to the host who’s seated', () => {
-		expect(backShows({ hosting: true, watching: false })).toBe(true);
-		expect(backShows({ hosting: true, watching: true })).toBe(false);
-		expect(backShows({ hosting: false, watching: false })).toBe(false);
-		expect(backShows({ hosting: false, watching: true })).toBe(false);
 	});
 });

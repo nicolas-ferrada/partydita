@@ -5,8 +5,9 @@
 	// one's name where the game has one, or each one's row as the game draws it, the audience's top,
 	// where the room's audience, as the frame over it tells, has anyone in it, so that every game has
 	// it, what the game adds under them, and when the room goes back to the lobby, by the phase's
-	// deadline. The host may go back now. The game says what each line says, whether the podium or the
-	// trophy stands, and how its players and points read.
+	// deadline. The host may go back now, where they have a seat in the game: the room refuses it from
+	// a host who only watches. The game says what each line says, whether the podium or the trophy
+	// stands, and how its players and points read.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import AudienceTop from './AudienceTop.svelte';
@@ -19,6 +20,7 @@
 	import { ICONS } from './icons';
 	import Podium from './Podium.svelte';
 	import { pointsOf, type PointsFormat } from './points';
+	import { hostSeated } from './reading';
 	import ScoreRow from './ScoreRow.svelte';
 	import { serverNow } from './serverNow.svelte';
 	import type { Standing } from './standings';
@@ -40,6 +42,7 @@
 		points = (count) => pointsOf(kit, count),
 		row,
 		hosting,
+		watching,
 		disabled,
 		onback,
 		children,
@@ -76,8 +79,10 @@
 		 * given their standing, with their place.
 		 */
 		row?: Snippet<[standing: Standing]>;
-		/** "Back to the lobby" shows, as only the host's screen has it. */
+		/** The player hosts the room: "Back to the lobby" is theirs, where they have a seat. */
 		hosting: boolean;
+		/** The player has no seat in the game, as the game reads it: "Back to the lobby" isn't theirs. */
+		watching: boolean;
 		/** "Back to the lobby" can't be pressed now. */
 		disabled: boolean;
 		onback: () => void;
@@ -138,7 +143,7 @@
 	{#if seconds !== null}
 		<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
 	{/if}
-	{#if hosting}
+	{#if hostSeated({ hosting, watching })}
 		<div class="back">
 			<GameButton {disabled} onclick={onback}>
 				{kit('kit.toLobby')}

@@ -1,6 +1,7 @@
 // What every part of the game's screen uses, handed down from the game's root: its texts and
 // game-kit's, the server's clock, who's who, the way to ask the room for something, Back for a
-// layer of its own or its field, the sound of what the player does, and what it keeps on the device.
+// layer of its own or its field, the sound of what the player does, and what it keeps on the device,
+// the audience's vote included.
 import type {
 	ActionOutcome,
 	ActOptions,
@@ -8,6 +9,7 @@ import type {
 	GameMemory,
 	GameSeat,
 	GameTranslate,
+	KeptVote,
 	KitTranslate,
 	Names,
 	ServerClock,
@@ -27,6 +29,8 @@ export interface Play extends Names {
 	readonly timers: Timers;
 	/** The player's own id. */
 	readonly you: string;
+	/** The player is in the room's audience, playing as its seat. */
+	readonly inAudience: boolean;
 	/** Who plays, in the room's order. */
 	readonly seats: readonly GameSeat[];
 	/** The seat of one who plays, by id, or undefined for one who left or the audience's seat. */
@@ -47,4 +51,6 @@ export interface Play extends Names {
 	readonly sound: Sounds;
 	/** What the game keeps on this device, such as the tips the player has seen. */
 	readonly memory: GameMemory;
+	/** The vote someone in the audience sent on the ballot on screen, which the device keeps. */
+	readonly kept: KeptVote;
 }

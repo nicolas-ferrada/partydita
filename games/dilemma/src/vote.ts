@@ -5,9 +5,12 @@
 // newest still on its way or to the last taken, never to one it refused; one that got no answer
 // stays on its way, as "Try again" sends the same, until the room answers it. Every action goes
 // through the votes on its way to the room, so that the room's answer to a vote is heard, after
-// "Try again" too. Nothing here is logged.
-import type { ActionOutcome, GameContext } from '@partydita/game-kit';
+// "Try again" too. The device keeps what shows (`keptVote`), so that a reload finds it, until the
+// dilemma's reveal. Nothing here is logged.
+import type { ActionOutcome, GameContext, KeptVote, VoteQuestion } from '@partydita/game-kit';
 import type { Action, DilemmaSide } from '@partydita/protocol';
+import { DILEMMA } from './lobby/options';
+import type { Screen } from './screen';
 
 /** A vote someone in the audience sent. */
 export interface Vote {
@@ -78,9 +81,38 @@ export interface Votes {
 	cast(action: Action<string>, vote: Vote): void;
 }
 
-/** The votes of a game's screen, over the room's `act`. */
-export function createVotes(act: GameContext['act']): Votes {
-	let state = NO_VOTES;
+/**
+ * The dilemma someone in the audience picks in now, as their device keeps their vote on it: told
+ * from the same one of another game by when its pick closes. Null where they have none, as at its
+ * reveal, and for a member of the room.
+ */
+export function audienceQuestionOf(
+	screen: Pick<Screen, 'game' | 'inAudience'>,
+): VoteQuestion | null {
+	const { game } = screen;
+	if (!screen.inAudience || game?.phase !== 'choose') return null;
+	return { game: DILEMMA, key: `${game.view.index}@${game.view.closesAt}` };
+}
+
+/**
+ * The votes a screen starts from: the vote the device kept on the dilemma on screen, as the last the
+ * room took, as after a reload; none where it kept none, or no side.
+ */
+export function keptVotesOn(
+	kept: KeptVote,
+	screen: Pick<Screen, 'game' | 'inAudience'>,
+): VotesState {
+	const question = audienceQuestionOf(screen);
+	if (question === null || screen.game === null) return NO_VOTES;
+	const choice = kept.of(question);
+	return choice === 0 || choice === 1
+		? { taken: { index: screen.game.view.index, choice }, pending: [] }
+		: NO_VOTES;
+}
+
+/** The votes of a game's screen, over the room's `act`, from `start`. */
+export function createVotes(act: GameContext['act'], start: VotesState = NO_VOTES): Votes {
+	let state = start;
 	const runs = new Set<(votes: VotesState) => void>();
 	const cast = new WeakMap<Action<string>, Vote>();
 
