@@ -9,9 +9,11 @@
 	// the whole page there, and says so while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them,
 	// with "Try again" where picking up its session may still work. Where the page goes on to the
 	// account screen once the player is in, a line over the buttons says so, and their sign-in comes
-	// back to it. It opens with the focus on the field, and fits the part of the screen a phone's
-	// keyboard leaves, keeping the button in view while the player types.
+	// back to it. After the player deleted their account, a line under the heading says it's done.
+	// It opens with the focus on the field, and fits the part of the screen a phone's keyboard
+	// leaves, keeping the button in view while the player types.
 	import type { Failure, Session } from '@partydita/core';
+	import { PALETTE } from '@partydita/game-kit/palette';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
@@ -39,6 +41,7 @@
 		signInFailure,
 		pickUpAgain,
 		toAccount = false,
+		deleted = false,
 		onMaintenance,
 		onOutdated,
 	}: {
@@ -61,6 +64,8 @@
 		pickUpAgain: (() => Promise<void>) | undefined;
 		/** Whether the page goes on to the account screen once the player is in. */
 		toAccount?: boolean;
+		/** Whether the player just deleted their account. */
+		deleted?: boolean;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server says this version is out of date, which the new-version notice then says too. */
@@ -178,6 +183,9 @@
 		<!-- The plaza's sign, dimmed behind: the page's own heading already names it to screen readers. -->
 		<p class="sign" aria-hidden="true">{i18n.t('app.name')}</p>
 		<h2 id="{id}-title">{i18n.t('entry.title')}</h2>
+		{#if deleted}
+			<p class="deleted" role="status" style:--mint={PALETTE.mint}>{i18n.t('entry.deleted')}</p>
+		{/if}
 		<Consent {i18n} id="{id}-accepting" {openPage} />
 		<div class="nickname">
 			<label for="{id}-nickname">{i18n.t('entry.nickname')}</label>
@@ -355,6 +363,12 @@
 	.outdated,
 	.failed {
 		text-align: center;
+	}
+
+	/* Something that went well, in the palette's mint. */
+	.deleted {
+		color: var(--mint);
+		font-weight: 700;
 	}
 
 	.to-account {

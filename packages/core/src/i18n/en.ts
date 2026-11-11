@@ -43,9 +43,10 @@ export const en = {
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
 	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
-	// page on deleting an account links it.
+	// page on deleting an account links it; and once, after the player deleted their account.
 	'entry.toAccount':
 		'Here to delete your account? Log in with the account you play with and we’ll take you there.',
+	'entry.deleted': 'Done: we deleted your account and everything in it.',
 
 	// The accounts a player signs in with, by name.
 	'provider.discord': 'Discord',

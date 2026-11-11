@@ -1,6 +1,6 @@
 // The entry drawn to HTML, in English and Spanish: on a page on its way to the account screen, the
-// line that says so over the providers' buttons, only where there are any. Drawing it sends
-// nothing.
+// line that says so over the providers' buttons, only where there are any; and once the player
+// deleted their account, the line that says it's done, under the heading. Drawing it sends nothing.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -25,7 +25,11 @@ const leavingNever = () => new Promise<never>(() => {});
 /** The entry drawn, and what it says between the word "or" and the providers' buttons. */
 function drawn(
 	locale: Locale,
-	{ providers = true, toAccount = false }: { providers?: boolean; toAccount?: boolean },
+	{
+		providers = true,
+		toAccount = false,
+		deleted = false,
+	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean },
 ) {
 	const html = render(Entry, {
 		props: {
@@ -37,17 +41,25 @@ function drawn(
 			signInFailure: undefined,
 			pickUpAgain: undefined,
 			toAccount,
+			deleted,
 			onMaintenance: unexpected,
 			onOutdated: unexpected,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
+	const status = [...html.matchAll(/<p[^>]*role="status"[^>]*>([\s\S]*?)<\/p>/g)]
+		.map(([, inner = '']) => textOf(inner))
+		.filter((text) => text !== '');
 	// What comes between the word "or" and the providers' buttons.
 	const beforeButtons = /<p class="or[^"]*">[\s\S]*?<\/p>([\s\S]*?)<div class="providers/.exec(
 		html,
 	);
+	const heading = html.indexOf('</h2>');
 	return {
 		html,
+		status,
 		beforeButtons: beforeButtons ? textOf(beforeButtons[1] ?? '') : undefined,
+		/** Where `text` starts, after the heading or not. */
+		afterHeading: (text: string) => heading >= 0 && html.indexOf(text) > heading,
 	};
 }
 
@@ -66,5 +78,12 @@ describe.each(LOCALES)('the entry in %s', (locale) => {
 		const entry = drawn(locale, { providers: false, toAccount: true });
 		expect(entry.beforeButtons).toBeUndefined();
 		expect(textOf(entry.html)).not.toContain(t('entry.toAccount'));
+	});
+
+	it('says under the heading that the account was deleted, once it was', () => {
+		const entry = drawn(locale, { deleted: true });
+		expect(entry.status).toEqual([t('entry.deleted')]);
+		expect(entry.afterHeading(t('entry.deleted'))).toBe(true);
+		expect(drawn(locale, {}).status).toEqual([]);
 	});
 });

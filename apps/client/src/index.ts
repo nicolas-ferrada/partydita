@@ -28,6 +28,7 @@ import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
 import { createDailyStatus } from './daily/dailyStatus';
+import { createDeletedNotice } from './deletedNotice';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -140,6 +141,8 @@ const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
+// Once the player deleted their account, the entry that follows says it's done, once.
+const deletedNotice = createDeletedNotice(session);
 // The Daily Trivia's screen, from its card.
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
@@ -481,6 +484,7 @@ mount(App, {
 		secretGames,
 		myProfile,
 		account,
+		deletedNotice,
 		daily: { status: dailyStatus, screen: daily },
 		maintenance,
 		platformFailure,

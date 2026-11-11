@@ -38,6 +38,7 @@ export const es: Messages = {
 	'entry.opening': 'Abriendo {provider}…',
 	'entry.toAccount':
 		'¿Vienes a borrar tu cuenta? Entra con la cuenta con la que juegas y te llevamos a ella.',
+	'entry.deleted': 'Listo: borramos tu cuenta y todo lo que tenía.',
 
 	'provider.discord': 'Discord',
 	'provider.google': 'Google',
