@@ -1,15 +1,17 @@
-# Runs the quick checks on every pull request and on every push to main.
+# Runs the quick checks on every pull request, whatever branch it goes to, and on every push to dev
+# and to main.
 name: CI
 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [dev, main]
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its run in progress; every push to main runs to the end.
+# A new push to a pull request cancels its run in progress; every push to dev or main runs to the
+# end.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
