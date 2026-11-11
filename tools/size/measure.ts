@@ -10,9 +10,12 @@ export interface MeasuredFile {
 	readonly brotli: number;
 }
 
-export function measure(path: string, bytes: Uint8Array): MeasuredFile {
-	const compressed = brotliCompressSync(bytes, {
+/** `bytes` compressed with brotli at maximum quality. */
+export const brotli = (bytes: Uint8Array): Uint8Array =>
+	brotliCompressSync(bytes, {
 		params: { [constants.BROTLI_PARAM_QUALITY]: constants.BROTLI_MAX_QUALITY },
 	});
-	return { path, raw: bytes.byteLength, brotli: compressed.byteLength };
+
+export function measure(path: string, bytes: Uint8Array): MeasuredFile {
+	return { path, raw: bytes.byteLength, brotli: brotli(bytes).byteLength };
 }

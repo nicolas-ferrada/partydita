@@ -58,3 +58,5 @@ jobs:
       # Lists what it finds without failing on it until the first findings are fixed. A state that
       # doesn't play as its data says fails it still.
       - run: npm run check:a11y -- --report-only
+      # Fails only on a leak: the load times, long tasks and frames it prints depend on the runner.
+      - run: npm run check:perf
