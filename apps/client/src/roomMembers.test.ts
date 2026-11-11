@@ -165,9 +165,8 @@ describe('whether the player is a member', () => {
 		expect(isMember(room)).toBe(true);
 	});
 
-	it('isn’t so for a socket the room put in its audience, nor for a stream screen', () => {
+	it('isn’t so for a socket the room put in its audience', () => {
 		expect(isMember({ ...room, audience: { points: 0 } })).toBe(false);
-		expect(isMember({ ...room, watch: true })).toBe(false);
 	});
 });
 

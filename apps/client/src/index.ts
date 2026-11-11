@@ -42,6 +42,7 @@ import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { followHostChanges } from './hostNote';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
@@ -343,6 +344,8 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
+// A room whose host changes tells everyone in it who hosts it now, for a few seconds.
+const hostNote = followHostChanges({ rooms, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
@@ -519,6 +522,7 @@ mount(App, {
 		plazaRoom,
 		reconnecting,
 		liveNote,
+		hostNote,
 		leaving,
 		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
 		afterGame,

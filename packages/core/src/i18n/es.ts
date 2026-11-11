@@ -11,16 +11,10 @@ export const es: Messages = {
 		'Juegos rápidos para jugar con amigos en Discord o en el navegador: Impostor, Tutti Frutti, Trivia, Palabra secreta y más',
 	'page.shortDescription': 'Juegos rápidos para jugar con amigos',
 
-	'home.runningIn': 'Funcionando en {platform}',
-	'home.runningInOn': 'Funcionando en {platform} ({device})',
-
 	'platform.web': 'el navegador',
 	'platform.discord': 'Discord',
-	'device.desktop': 'escritorio',
-	'device.mobile': 'celular',
 
 	'status.loading': 'Conectando con {platform}…',
-	'status.ready': 'Conectado a {platform}',
 	'status.error': 'No se pudo conectar con {platform}',
 
 	'failure.unexpected': 'Algo salió mal.',
@@ -245,8 +239,8 @@ export const es: Messages = {
 	'room.members': 'En la sala',
 	'room.showMembers': 'Mostrar quién está en la sala',
 	'room.hideMembers': 'Ocultar quién está en la sala',
-	'room.hostIs': '{name} es el anfitrión.',
-	'room.youHost': 'Eres el anfitrión.',
+	'room.hostNowYou': 'Ahora eres el anfitrión',
+	'room.hostNow': 'Ahora {name} es el anfitrión',
 	'room.profileNotShown': 'Tu nuevo apodo, avatar o personaje no llegó a la sala.',
 	'room.nameBlocked': 'Esta sala no puede mostrar ese apodo.',
 	'room.gameOn': 'Ahora se juega: {game}',
@@ -322,6 +316,10 @@ export const es: Messages = {
 	'member.removeConfirm': '¿Sacar a {name} de la sala? Puede volver a entrar con su código.',
 	'member.block': 'Bloquear',
 	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
+	'member.removeConfirmInGame':
+		'¿Sacar a {name} de la sala? Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
+	'member.blockConfirmInGame':
+		'¿Bloquear a {name}? Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
 	'member.report': 'Reportar',
 	'member.reportWhy': '¿Por qué reportas a {name}?',
 	'member.reasonName': 'Su nombre',
