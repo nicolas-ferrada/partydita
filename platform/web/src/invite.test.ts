@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { createWebInvite, type Sharing } from './invite';
+import { createWebInvite } from './invite';
+import type { Sharing } from './sheet';
 
 const ROOM = { code: 'ABCD', link: 'https://partydita.test/?room=ABCD&lang=es' };
 
