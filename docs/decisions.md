@@ -185,6 +185,12 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **The server's numbers:** none of its internal limits shows, as a clue's letters; a game rule shows only as the contract says it (`IMPOSTOR_CLUE_WORDS`) or the views do; the verdict's moment counts from when the screen saw the result come, never from a copied length of the phase; and what only a server's number could say, as the automatic rounds' count, is left out. (The automatic rounds' count, changed on 2026-11-11, not a call of the founder's: the contract now documents their rule, 3 rounds, or 2 with exactly 3 seated (`IMPOSTOR_AUTO_ROUNDS`), so the advanced options read "3" for them, with "With 3 players, 2 are played" under it, as the production client's do, and the room still holds the automatic rounds. As in the production client, a step from them goes to 2 or 4, and only the normal pace brings them back.)
   - **The look:** Roboto where the device has it, the system's font elsewhere, nothing downloaded. (The type, replaced on 2026-11-10: the app ships its own Roboto, "Every screen draws in the app's own Roboto, as heavy as the production client's".) The games and game-kit's pieces take the production client's buttons and colors; the app's own screens stay as they are.
   - **The strip and the 2D:** the screen keeps the production client's 2D, as how many point at each player; the strip's pointing adds who.
+  - **Recorded on 2026-11-11, not calls of the founder's:** what the port does where the production client differs, kept as the main agent's calls.
+    - **Who has voted** counts the seated players alone, never the audience's seat, which the view may count among who voted, so that it never reads "4/3", as the production client's could.
+    - **A round cut short for too few players** says "Round cancelled: too few players left" (`round.abortedFew`), by the reason its result gives (`not_enough_players`), where the production client said "Round cancelled: the impostor left" of every round cut short.
+    - **Someone in the audience, in the discussion,** reads the audience's wait line in the card's place, "Waiting: the audience gives no clue, it only votes." (`audience.detective`), as in the role's reveal and the clues, with no line asking for a tap. The production client told them there that they were watching the round and would play from the next one, which the audience never does.
+    - **A phase this version doesn't know,** or a view off the API's shape, says that part doesn't show in this version and that the game goes on (`unknown`), where the production client drew its game's end.
+    - **The clue's draft** goes as the API's contract asks: a pause after the player stops typing, on every change in the turn's last stretch, and again after the room opens again on the same turn (`IMPOSTOR_CLUE_DRAFT`). The production client also sent it once more just before the turn ended, changed or not: the room already holds the latest draft, and one a reconnection lost goes again.
 - **Why:** each game's port follows "The games play as they do in the production client", and `AGENTS.md` rule 2 keeps the server's numbers out of the app.
 
 ## 2026-11-08 · A table hosts a family of games [D]
@@ -220,6 +226,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The marks follow the letter check as the API documents it,** an ñ written as an n and its tilde included, which the production client's own table of accents took for an n.
   - **What the server has comes back only into the fields the player left empty and never typed in,** so that a field they emptied stays empty.
   - **No Ñ key:** a player whose keyboard has none types it as the device lets them, as in the production client.
+  - **Beyond the writing, recorded on 2026-11-11, not calls of the founder's:** what the port does where the production client differs, kept as the main agent's calls.
+    - **A category of the host's own that can't go in** says which of four reasons stops it, under its field, before it's sent: no room for another (`option.customFull`), the most of the host's own already (`option.customMost`), a name the API doesn't take (`option.customBad`), or one already picked (`option.customTaken`). The production client said "Try another category" for any of them, which this one keeps for a name already picked.
+    - **What each group of answers is worth in the review, the objections that count, how many void it and whether it's rejected** are the view's (`worth`, `against`, `need`, `voided`), which the server counts again as who's here changes, and are never worked out here (`AGENTS.md`, rule 1). The production client worked them out from the answers and who was there.
+    - **A view of the game's earlier review,** which the API's contract says no new game uses, a phase this version doesn't know, or a view off the API's shape says that part doesn't show in this version and that the game goes on (`unknown`), where the production client still drew that review.
 - **Why:** the production client's sheet is what players know, and every action has to be within reach of the keyboard and a controller (`AGENTS.md`, rule 14). Nothing a player writes may be lost, and the screen has to say when it couldn't send.
 - **Rejected alternatives:**
   - **The step on every save,** as on every other action: the save that crosses into the close would be refused as late, and has to be sent again.
@@ -312,6 +322,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Ties on the podium** go by more right answers, as the production client orders them, and still share their place.
   - **Its words:** points are "pts", as the production client words them, and "Too few players left" is game-kit's, with no number. The refusals every game says alike are game-kit's, and Trivia says its own, two of them new in the production client's voice: "Wait for the options to open." for an answer before they open, as a clock a little behind the server's can send, and "You're watching this question." for one who watches. Any other says something went wrong, with its code, as the production client does.
   - **Nothing a player picks is ever logged.**
+  - **One who left** is named "Someone who left" (`scoreboard.gone`), as game-kit names them in every game, where the production client named them "?" (recorded on 2026-11-11, not a call of the founder's).
 - **Why:** the games play as they do in the production client (2026-11-08). On a phone, the question with its four options and who answered doesn't fit under the strip. A moment at every reveal would cover most of it and hold its ranking back, five to twenty times a game. The production client's report was a layer that outlived the reveal, covering the next question and taking its first tap, and it was offered to those without a seat, who were refused.
 - **Rejected alternatives:**
   - **A moment at each reveal, on the question's fastest, or only at the last one's:** most of each reveal covered, or one reveal unlike the others.
@@ -333,6 +344,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The pick shows at once,** then as the room holds it (game-kit's shown choice); a refused or unanswered pick shows the server's.
   - **No sound as a dilemma opens,** as in the production client: the reveal's sound is the beat.
   - **Its own line for one who watches,** "You're watching this one.", where game-kit says "this round"; the refusals every game says alike are game-kit's, and "Too few players left" has no number.
+  - **One who left** is named "Someone who left" (`scoreboard.gone`), as game-kit names them in every game, where the production client named them "?" (recorded on 2026-11-11, not a call of the founder's).
 - **Why:** the production client's Dilemma is what players know, and its screen depends on the place it has more than any other game's. The server decides every number (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14).
 - **Rejected alternatives:**
   - **The production client's arithmetic for the shares and the bigger side:** two counts and no rule, but a number computed on the client.
@@ -419,6 +431,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An award or a game this version doesn't know** reads generically: "A new award" / "Un premio nuevo", with the view's number as its line, and "Another game" / "Otro juego" over it, where the production client showed their raw ids.
   - **Widths:** an award's card keeps game-kit's card width, the production client's 560 px, and the night's table grows with the column.
   - **The audience's seat** reads "The audience" everywhere, never as the view names it.
+  - **A phase this version doesn't know,** or a view off the API's shape, says that part doesn't show in this version and that the ceremony goes on (`unknown`), where the production client showed its title card (recorded on 2026-11-11, not a call of the founder's).
   - **The audience's and the stream's parts** came with Threshold 9: the audience watches, with nothing to vote on, and the ceremony has no secret for streamer mode to hide (`architecture.md` § 3.18).
 - **Why:** the games play as they do in the production client (2026-11-08), and every game is launched from and played at the plaza's one table (2026-11-09), so the night ends there too, with everyone seated and the strip for its reactions. The server decides every award, number and order (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14). Ten moments of about four seconds would cover most of each award's five-second reveal, and the MVP is the night's peak. On a phone, an award's card with a quote, a long title or several winners doesn't fit under the strip.
 - **Rejected alternatives:**
@@ -671,6 +684,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A vote can change while it's open,** as the room keeps each member's last, where the production client's Trivia locked the first tap.
   - **A player's own vote shows from what their screen sent,** since no private view tells someone in the audience what they voted.
   - **Their points show only as the server sends them,** in the `welcome` and each `audience_me`, never added up here from a vote's counts, as the production client's Dilemma did.
+  - **The audience's top three shows under every game's end,** the night's table and the Zapping's podium included, wherever the room's audience has anyone in it, where the production client showed it under Trivia's and Dilemma's only: game-kit's end draws it, so that every game says the same of its audience, a new one with no change (recorded on 2026-11-11).
   - **"Move to the players" can't be pressed where the audience takes the seats and the room has none,** as the production client's; where the host picks, it still raises the hand, and "The room is full: when a seat frees up, you can move to the players." shows in both while the room has no seat to give and the player's hand is down.
   - **"Nobody is playing: move to the players to start."** shows on the card while no person is one of the room's members, bots aside, where the production client's lobby said it in its start bar.
   - **One button for "Move to the players" and "Cancel",** in the same place, so that the focus stays on it as the hand goes up and down; a focus left on nothing by a button that went, as an invitation turned down, goes to it too. Nothing else on the card takes the focus, and a new invitation is a status screen readers read as it shows.
@@ -828,6 +842,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A link in the screen's bar,** always in view: a phone's bar has no room for it.
   - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
   - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
+
+## 2026-11-11 · How Hidden Word's port meets the production client
+
+- **Decision:** Hidden Word plays as the production client's: its lobby, its texts, its header with whose turn it is, the turn order, the board, the balloon, the keys, risking the word, the word's result, its podium and its sounds (`architecture.md` § 3.12). Its port recorded no entry here, so where it differs is recorded now, as the main agent's calls, which the founder may still change:
+  - **Who comes next is the view's** (`next`), marked under them in the turn order, and never worked out here, where the production client worked it out from the turn order.
+  - **A short place leaves the turn order out:** under 644 px, the production client's short screen less its bar, the header's portrait and "Your turn!", and the strip's cue, already say whose turn it is, so that the word fits without scrolling. The production client kept the turn order on a short screen too.
+  - **The keys go beside the rest where the place is under 480 px tall and at least half again as wide as it's tall,** as on a phone turned sideways, where the production client put them there once a place that low was wider than tall: under the strip, a phone held upright can leave the game a place about as wide as it's tall, whose halves would be too narrow for the keys and the board.
+  - **A physical keyboard types an accented letter as its plain one,** as the server reads it, and ñ as ñ where the alphabet has it; and Enter sends only once every tile has its letter, leaving the key to another control where one has the focus. The production client ignored an accented key, and took Enter with tiles still empty.
+  - **A view of the game's earlier version,** everyone at once, which the API's contract says no new game uses, a phase this version doesn't know, or a view off the API's shape says that part doesn't show in this version and that the game goes on (`unknown`), where the production client still drew that version.
+  - **The audience's top three** shows under its end, as under every game's (2026-11-10, "How the audience meets the production client").
+- **Why:** the games play as they do in the production client (2026-11-08), and the server decides whose turn comes (`AGENTS.md`, rule 1). On a phone, a turn takes about 715 px at the production client's sizes, and the band leaves it 540 to 744 (2026-11-08, "On a phone, the strip shrinks to a band while a game needs the height"), so every line the turn can spare keeps the word from scrolling. A player types the word as their keyboard writes it, accents included.
+- **Rejected alternatives:**
+  - **The turn order on a short place,** as the production client's: the word would scroll on a phone, for what the header and the strip already say.
+  - **The keys beside the rest once the place is wider than tall,** the production client's rule: a phone held upright, under the strip, would split its place between the keys and a board too narrow for its word.
+  - **Drawing the game's earlier version:** a screen of its own for what no new game starts.
 
 ## Open
 
