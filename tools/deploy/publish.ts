@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 // By its path: it imports nothing, so Node runs it as it's written.
-import { releaseOf } from '../../apps/client/src/errors/settings.ts';
+import { releaseOf } from '../../packages/core/src/release.ts';
 import { buildCommit } from '../commit/commit.ts';
 import {
 	UPLOAD_SETTINGS,

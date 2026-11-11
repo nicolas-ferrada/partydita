@@ -1,14 +1,6 @@
 // The settings error reports need, from the build's configuration: without all of them, the page
 // reports nothing.
-
-/** The app's name in each report's release, `<app>@<build>`. */
-const APP = 'partydita';
-
-/**
- * The release of a build made from `commit`, as its reports name it. The deploys upload the build's
- * source maps for it, so this file imports nothing: Node runs it in the deploy as it's written.
- */
-export const releaseOf = (commit: string): string => `${APP}@${commit}`;
+import { releaseOf } from '@partydita/core';
 
 export interface ReportSettings {
 	/** The error tracker project's public key. */
