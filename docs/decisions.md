@@ -85,7 +85,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **A large 3D table with the game in a side panel,** or the same on PC only: the 3D takes most of the PC screen and is more decoration than information.
   - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts.
   - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
-  - **On the stage:** left for later, with stream mode and the audience.
+  - **On the stage:** left for after the switch, with the plaza's own things to do, among them the night's awards on the stage (2026-11-10, "After the switch, the plaza has things of its own to do"). Stream mode and the audience came in Threshold 9 without it.
 
 ## 2026-11-06 · The plaza's look: cozy [D]
 
@@ -164,7 +164,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 
 ## 2026-11-08 · Who's speaking on the call waits [D]
 
-- **Decision:** the strip doesn't show who's speaking on the call for now. It comes back with the parity pass (Threshold 10).
+- **Decision:** the strip doesn't show who's speaking on the call for now. It comes back with the parity pass (Threshold 10). (Changed on 2026-11-11, not a call of the founder's: it's out of Threshold 10, and comes after the switch. The production client never had it, so the switch takes nothing from players without it, and asking for it would have Discord ask every player's consent again just as the app changes under them.)
 - **Why:** in Discord it needs a permission the app doesn't ask for today (`rpc.voice.read`), which would ask every player for consent again, and changes on the server to give the app the player's Discord token on every start and to tell which Discord account each member is. The strip already says whose turn it is, whom each one points at, and how they react.
 
 ## 2026-11-08 · A contract's documented values are the contract's [D]
@@ -419,11 +419,11 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An award or a game this version doesn't know** reads generically: "A new award" / "Un premio nuevo", with the view's number as its line, and "Another game" / "Otro juego" over it, where the production client showed their raw ids.
   - **Widths:** an award's card keeps game-kit's card width, the production client's 560 px, and the night's table grows with the column.
   - **The audience's seat** reads "The audience" everywhere, never as the view names it.
-  - **The audience's and the stream's parts** come with Threshold 9.
+  - **The audience's and the stream's parts** came with Threshold 9: the audience watches, with nothing to vote on, and the ceremony has no secret for streamer mode to hide (`architecture.md` § 3.18).
 - **Why:** the games play as they do in the production client (2026-11-08), and every game is launched from and played at the plaza's one table (2026-11-09), so the night ends there too, with everyone seated and the strip for its reactions. The server decides every award, number and order (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14). Ten moments of about four seconds would cover most of each award's five-second reveal, and the MVP is the night's peak. On a phone, an award's card with a quote, a long title or several winners doesn't fit under the strip.
 - **Rejected alternatives:**
   - **The production client's card above the choice,** for everyone at the table, as a lobby of the awards' own: the choice already shows every game as a tile, and a card over it would push the tiles down on a phone.
-  - **The ceremony on the plaza's stage:** a new 3D view, left for later with the audience.
+  - **The ceremony on the plaza's stage:** a new 3D view, left for after the switch (2026-11-10, "After the switch, the plaza has things of its own to do").
   - **A moment at every reveal:** it would cover each reveal, ten times a ceremony.
   - **The drum's beats in the production client's milliseconds:** a copy of the server's drumroll's length.
   - **"Next" and "Back to the lobby" for a host who only watches,** as the production client showed them: the room refuses them, and the refusal would say something went wrong.
