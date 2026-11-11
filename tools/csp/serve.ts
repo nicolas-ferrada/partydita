@@ -1,7 +1,9 @@
-// Serves a build from memory on a local port, with a CSP header on every response.
+// Serves a build from memory on a local port, with a CSP header on every response, and its text
+// files compressed where asked.
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { BuiltFile } from '../size/build.ts';
+import { brotli as compress } from '../size/measure.ts';
 
 export interface StaticServer {
 	/** The server's origin, such as http://127.0.0.1:50123. */
@@ -36,15 +38,40 @@ export function fileFor(requestUrl: string): string {
 	return pathname === '/' ? 'index.html' : pathname.slice(1);
 }
 
+export interface ServeOptions {
+	/**
+	 * Whether text files go compressed with brotli at maximum quality, to a browser that takes it, as
+	 * a host serves them, rather than as they're built. Only the bytes on the wire change.
+	 */
+	readonly brotli?: boolean;
+}
+
+// The built files a host compresses: the rest, as fonts, images and sounds, are compressed already.
+const COMPRESSIBLE = /\.(html|js|css|json|svg)$/i;
+
 /** Starts serving `files` on 127.0.0.1, on a free port, sending `csp` with every response. */
-export function serve(files: readonly BuiltFile[], csp: string): Promise<StaticServer> {
+export function serve(
+	files: readonly BuiltFile[],
+	csp: string,
+	{ brotli = false }: ServeOptions = {},
+): Promise<StaticServer> {
 	const byPath = new Map(files.map(({ path, bytes }) => [path, bytes]));
+	// Compressed once, up front, so that no response waits on it.
+	const compressed = new Map<string, Uint8Array>();
+	for (const { path, bytes } of brotli ? files : []) {
+		if (COMPRESSIBLE.test(path)) compressed.set(path, compress(bytes));
+	}
 	const server = createServer((request, response) => {
 		const path = fileFor(request.url ?? '/');
 		const bytes = byPath.get(path);
 		response.setHeader('Content-Security-Policy', csp);
 		response.setHeader('Cache-Control', 'no-store');
-		if (bytes) {
+		const encoded = compressed.get(path);
+		if (encoded && /\bbr\b/.test(request.headers['accept-encoding'] ?? '')) {
+			response
+				.writeHead(200, { 'Content-Type': contentType(path), 'Content-Encoding': 'br' })
+				.end(encoded);
+		} else if (bytes) {
 			response.writeHead(200, { 'Content-Type': contentType(path) }).end(bytes);
 		} else {
 			response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');

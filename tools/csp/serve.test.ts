@@ -1,4 +1,6 @@
+import { get } from 'node:http';
 import { connect } from 'node:net';
+import { brotliDecompressSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { contentType, fileFor, serve, type StaticServer } from './serve.ts';
 
@@ -63,6 +65,13 @@ describe('serve', () => {
 		expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
 	});
 
+	it('sends every file as built, unless asked to compress', async () => {
+		const response = await fetch(`${server.url}/assets/index-a1.js`, {
+			headers: { 'Accept-Encoding': 'br' },
+		});
+		expect(response.headers.get('content-encoding')).toBeNull();
+	});
+
 	it('closes at once, even with a request left half sent', async () => {
 		const other = await serve([], "default-src 'self'");
 		const { port } = new URL(other.url);
@@ -74,5 +83,59 @@ describe('serve', () => {
 		} finally {
 			socket.destroy();
 		}
+	});
+});
+
+describe('serve with brotli', () => {
+	const script = encode(`export const words = '${'party '.repeat(200)}';`);
+	const font = new Uint8Array([119, 79, 70, 50, 1, 2, 3]);
+	let server: StaticServer;
+
+	beforeAll(async () => {
+		server = await serve(
+			[
+				{ path: 'assets/index-a1.js', bytes: script },
+				{ path: 'assets/roboto-a1.woff2', bytes: font },
+			],
+			"default-src 'self'",
+			{ brotli: true },
+		);
+	});
+
+	afterAll(() => server.close());
+
+	// node:http, unlike fetch, leaves the body as it came.
+	const raw = (path: string, acceptEncoding: string) =>
+		new Promise<{ encoding: string | undefined; body: Buffer }>((done, fail) => {
+			get(
+				`${server.url}${path}`,
+				{ headers: { 'Accept-Encoding': acceptEncoding } },
+				(response) => {
+					const chunks: Buffer[] = [];
+					response.on('data', (chunk: Buffer) => chunks.push(chunk));
+					response.on('end', () =>
+						done({ encoding: response.headers['content-encoding'], body: Buffer.concat(chunks) }),
+					);
+				},
+			).on('error', fail);
+		});
+
+	it('sends a text file compressed to a browser that takes brotli', async () => {
+		const { encoding, body } = await raw('/assets/index-a1.js', 'gzip, deflate, br, zstd');
+		expect(encoding).toBe('br');
+		expect(body.byteLength).toBeLessThan(script.byteLength);
+		expect(new Uint8Array(brotliDecompressSync(body))).toEqual(script);
+	});
+
+	it('sends it as built to one that does not', async () => {
+		const { encoding, body } = await raw('/assets/index-a1.js', 'gzip');
+		expect(encoding).toBeUndefined();
+		expect(new Uint8Array(body)).toEqual(script);
+	});
+
+	it('sends a file compressed already, such as a font, as built', async () => {
+		const { encoding, body } = await raw('/assets/roboto-a1.woff2', 'br');
+		expect(encoding).toBeUndefined();
+		expect(new Uint8Array(body)).toEqual(font);
 	});
 });
