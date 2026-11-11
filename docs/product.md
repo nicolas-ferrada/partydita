@@ -57,4 +57,5 @@ When something flashy clashes with running on more devices, running wins. The fl
 
 - **Five questions a day, the same for everyone,** and one try per player per day. Each question is read alone for a moment, then its four options open with the time to answer; the result says how many were right, the points and the streak of days played in a row, and what the play gave toward the player's level.
 - **It's played alone, from the plaza:** its card shows under the ways into a room while the server has one today. It's not a room game: no table, no strip, and nothing changes for the others.
+- **Coming back the same day,** the card shows how the day's play went, or how far one left halfway got, with a way to go on; the result adds the player's stats over every day, each question with its answer, and when the next one comes. Leaving mid-question costs that question, so the app asks first.
 - **It's the server's:** the day, the questions, what counts and every point. Where the server has none, the app shows nothing of it.

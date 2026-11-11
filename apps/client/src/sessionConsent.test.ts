@@ -179,6 +179,35 @@ describe('createSessionConsent', () => {
 		}
 	});
 
+	it('shows "Before you play" where the server refused a step for want of the terms the session seemed to carry', async () => {
+		const old = sessionToken(true);
+		const next = sessionToken(true);
+		const { consent, calls, states, kept, answer } = setup(old);
+		consent.check('ask');
+		expect(states).toEqual(['idle']);
+		consent.refused();
+		expect(states).toEqual(['idle', 'terms']);
+		answer({ status: 200, body: { session: next, user: USER } });
+		await expect(consent.accept()).resolves.toEqual({ kind: 'in' });
+		expect(calls).toEqual([
+			{ path: '/api/account/consent', body: { version: CONSENT_VERSION }, session: old },
+		]);
+		expect(kept()).toBe(next);
+		expect(states).toEqual(['idle', 'terms', 'idle']);
+	});
+
+	it('shows it after "Not now" too, but never without a session', () => {
+		const declined = setup(sessionToken(false));
+		declined.consent.check('ask');
+		declined.consent.notNow();
+		declined.consent.refused();
+		expect(declined.states).toEqual(['idle', 'terms', 'notNow', 'terms']);
+
+		const none = setup(undefined);
+		none.consent.refused();
+		expect(none.states).toEqual(['idle']);
+	});
+
 	it('sends nothing on "Accept" or "Not now" while nothing is asked', async () => {
 		const { consent, calls, states } = setup(sessionToken(false));
 		await expect(consent.accept()).resolves.toEqual({ kind: 'expired' });

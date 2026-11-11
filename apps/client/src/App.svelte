@@ -1213,8 +1213,13 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
+			onTerms={() => {
+				daily.screen.setOpen(false);
+				consent.refused();
+			}}
 		/>
 	</div>
 {/if}
