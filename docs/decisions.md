@@ -713,6 +713,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A rollout by players,** some on each client, or a way to try the new one first: a room's players would play on two clients, and nothing would choose for a player before they sign in.
   - **Moving production at the end of Threshold 10,** as planned first: right after the founder's test, with no game night on the new client before players meet it.
 
+## 2026-11-11 · When the app can't go on, it says what to do at once
+
+- **Decision:** where the app can't go on, it says what to do right away, with one press that does it (`architecture.md` § 3.1, § 3.2, § 4.1):
+  - **Discord's handshake:** the platform waits 20 s for it, then its error covers everything, with "Close the activity", as the production client did. The wait is the Discord platform's own, and the error's words and button come from the platform's lifecycle, so the app never asks which platform it runs on.
+  - **The close message after a failed handshake** is new wording: "Partydita couldn't start. Open the activity again to play." / "Partydita no pudo iniciar. Vuelve a abrir la actividad para jugar.". The production client closed with its new version's message there.
+  - **Every close of the Activity** uses a code other than the normal one, as the production client's, so that Discord shows the message, and goes even before the handshake.
+  - **A game this version doesn't have,** the game running, the one picked or a Zapping round's, says so at once, mid-game too, in the production client's words and with the platform's button, under the room's panel and at the table, and the version watch checks at once. A Zapping round says the same as a whole game: its own line, "open the new version to play this round", named no platform's way, where the others do.
+  - **The card and the error take the focus as they show,** where the notice that a new version is ready never does: they stand for something the player can't get past without the press.
+- **Why:** a player stuck on "Connecting to Discord…", or in front of a game that never shows, has nothing to press and nobody to ask. The contract asks a client that meets a game it doesn't know to show the new-version notice at once, even mid-game, since it can't play that game anyway.
+- **Rejected alternatives:**
+  - **Trying the handshake again in the same Activity:** Discord answers it once per instance, so it can't work.
+  - **The normal close code,** as before: Discord shows no message with it, and the player doesn't learn to open the Activity again.
+  - **The card only between games,** as the new-version notice: the player would watch a game they can't play.
+  - **Checking for a newer build only when one is due,** once a minute: the room already says this version is older, and the plaza's notice that a new version is ready would wait up to a minute for it.
+
 ## Open
 
 - **The final license,** when the repo opens.
