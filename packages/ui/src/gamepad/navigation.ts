@@ -2,10 +2,12 @@
 // The control with the focus may take a press as its own first, as a key goes to it before the
 // page, so that one that moves something with the arrows, as the secret card while it moves, moves
 // it with the d-pad too. A on a link to a new tab that the browser wouldn't open from the press goes
-// to the screen instead.
+// to the screen instead. On a part of the screen that scrolls and takes the focus itself, the d-pad
+// scrolls it before it moves the focus on (scrollReach.ts).
 import { focusedControl, moveFocus } from './focus';
 import { heldButtons, type PadButton } from './mapping';
 import { mayOpenTab, opensTab, pressBlockedLink } from './newTab';
+import { scrollFocused } from '../scrollReach';
 import { createPressTracker } from './presses';
 
 export type { PadButton } from './mapping';
@@ -83,7 +85,7 @@ export function createGamepadNavigation({
 			else if (onBlockedLink && opensTab(control) && !mayOpenTab(window)) {
 				pressBlockedLink(window, control, onBlockedLink);
 			} else control.click();
-		} else moveFocus(window, button);
+		} else if (!scrollFocused(window, button)) moveFocus(window, button);
 	}
 
 	function poll(now: number): void {

@@ -7,10 +7,11 @@ export const CONTROLS =
 	'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable]';
 
 /**
- * The controls a d-pad can reach: those the keyboard's Tab reaches that take up some of the page.
+ * The controls a d-pad can reach: those the keyboard's Tab reaches that take up some of the page,
+ * or of the part of it given.
  */
-export function reachableControls(document: Document): HTMLElement[] {
-	return Array.from(document.querySelectorAll<HTMLElement>(CONTROLS)).filter(
+export function reachableControls(root: Pick<ParentNode, 'querySelectorAll'>): HTMLElement[] {
+	return Array.from(root.querySelectorAll<HTMLElement>(CONTROLS)).filter(
 		(element) =>
 			element.tabIndex >= 0 &&
 			!element.matches(':disabled') &&

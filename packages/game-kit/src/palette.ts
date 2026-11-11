@@ -9,6 +9,12 @@ export const PALETTE = {
 	bottom: '#2C1A55',
 	/** The main action, a choice picked, a highlight. */
 	pink: '#FF5DA2',
+	/**
+	 * A lesser button's words, lighter than the pink its fills take, so that they read on a panel
+	 * and in the player's own highlight, a bubble behind them too: the pink itself comes short of
+	 * 4.5:1 there.
+	 */
+	pinkWords: '#FF9AC6',
 	/** The word, the urgent timer, the verdict, a gain, a tip, first place. */
 	yellow: '#FFD166',
 	/** An accent, and the right answer. */
@@ -17,9 +23,10 @@ export const PALETTE = {
 	coral: '#FF6B6B',
 	/**
 	 * The plaza's red, which the production client's palette has none of: 21's tile, as its concept
-	 * draws it, a playing card's hearts and diamonds, and a scene's cherries.
+	 * draws it, a playing card's hearts and diamonds, and a scene's cherries. A shade deeper than the
+	 * plaza's own, so that a card's rank reads on its white.
 	 */
-	red: '#F23A4E',
+	red: '#D9263E',
 	sky: '#4CC9F0',
 	lilac: '#B388FF',
 	orange: '#FF9F5B',

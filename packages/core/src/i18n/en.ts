@@ -203,7 +203,7 @@ export const en = {
 	// the server still makes founders; what playing as a guest means; with no game played, what it
 	// will show; its other sections; when a recent game ended, today, yesterday or on its date; and the
 	// player's place in it, or none where they scored nothing.
-	'profile.open': 'Your profile ({name})',
+	'profile.open': '{name}, your profile',
 	'profile.title': 'Your profile',
 	'profile.close': 'Close',
 	'profile.loading': 'Loading your profile…',

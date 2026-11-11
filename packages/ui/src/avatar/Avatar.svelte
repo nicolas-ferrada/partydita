@@ -84,7 +84,9 @@
 			{/each}
 		</svg>
 	{:else if !photoShown}
-		<span aria-hidden="true">{look.initial}</span>
+		<!-- Drawn rather than written, as part of the picture: in a button named by its words, as a
+		     player's row, the initial isn't one of them, for a voice saying them to press it. -->
+		<span class="initial" aria-hidden="true" data-initial={look.initial}></span>
 	{/if}
 	{#if photo !== null}
 		<!-- Shown once it has loaded, and gone if it fails, so a browser never draws a broken image
@@ -123,6 +125,10 @@
 		font-weight: 700;
 		line-height: 1;
 		vertical-align: middle;
+	}
+
+	.initial::before {
+		content: attr(data-initial);
 	}
 
 	/* An icon of round strokes, as wide as the circle's middle. */

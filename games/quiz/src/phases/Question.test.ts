@@ -231,7 +231,7 @@ describe('who answered', () => {
 		return {
 			words: (/<span class="words[^"]*">([^<]*)<\/span>/.exec(row)?.[1] ?? '').trim(),
 			faces: [...row.matchAll(/<span class="face[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<\/span>/g)].map(
-				([, face]) => (face ?? '').replace(/<[^>]+>/g, '').trim(),
+				([, face]) => /data-initial="([^"]*)"/.exec(face ?? '')?.[1] ?? '',
 			),
 		};
 	}

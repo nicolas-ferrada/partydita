@@ -82,8 +82,10 @@
 		font-weight: 900;
 	}
 
+	/* In the pink of words, which reads with a bubble behind it, where the option's own pink, on the
+	   podium's foot, comes short of 4.5:1. */
 	.letter.second {
-		color: var(--kit-pink);
+		color: var(--kit-pink-words);
 	}
 
 	.option {
