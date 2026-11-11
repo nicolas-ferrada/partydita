@@ -43,4 +43,17 @@ describe('the web platform', () => {
 			label: 'share.downloadImage',
 		});
 	});
+
+	it('leaves this version with a reload, which a game this version lacks says how', () => {
+		expect(createWebPlatform().relaunch).toMatchObject({
+			available: true,
+			label: 'newVersion.reload',
+			missingGame: 'newVersion.missingGame',
+		});
+	});
+
+	// A page has nothing to wait for, so it never fails to get ready.
+	it('has no lifecycle to wait for', () => {
+		expect(createWebPlatform().lifecycle).toEqual({ available: false });
+	});
 });

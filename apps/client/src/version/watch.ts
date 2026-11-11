@@ -34,6 +34,12 @@ export interface VersionWatch {
 	 * moments a newer build may have come out, such as the room reconnecting or a game ending.
 	 */
 	check(): void;
+	/**
+	 * Checks for a newer build now, however recent the last check, unless one is on its way, a
+	 * newer one is out already or the page is hidden: for what says this page is older than the
+	 * server, as a room naming a game this version doesn't have.
+	 */
+	checkNow(): void;
 	/** Says at once that a newer version is out, as when the server's API says this app is out of date. */
 	outdated(): void;
 }
@@ -93,6 +99,11 @@ export function createVersionWatch({
 			arm();
 			return;
 		}
+		fetchNow();
+	};
+
+	/** Fetches the file now, and sets the next check once it's read. */
+	const fetchNow = (): void => {
 		lastCheck = now();
 		checking = true;
 		disarm();
@@ -129,6 +140,9 @@ export function createVersionWatch({
 			return newer;
 		},
 		check,
+		checkNow() {
+			if (watching()) fetchNow();
+		},
 		outdated: found,
 	};
 }

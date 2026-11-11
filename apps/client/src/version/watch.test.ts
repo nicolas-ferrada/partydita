@@ -221,6 +221,45 @@ describe('createVersionWatch', () => {
 		expect(fetchFile).toHaveBeenCalledTimes(2);
 	});
 
+	it('checks now when told to, however recent the last check, and a minute after it next', async () => {
+		const { clock, file, fetchFile, watch, told } = setUp();
+		watch.checkNow();
+		expect(fetchFile).toHaveBeenCalledOnce();
+		await flush();
+		watch.checkNow();
+		expect(fetchFile).toHaveBeenCalledTimes(2);
+		file.deployed = { build: OWN + 1 };
+		await flush();
+		clock.advance(MINUTE - 1);
+		expect(fetchFile).toHaveBeenCalledTimes(2);
+		clock.advance(1);
+		expect(fetchFile).toHaveBeenCalledTimes(3);
+		await flush();
+		expect(told).toEqual([false, true]);
+	});
+
+	it('checks nothing now while a check is on its way, a newer one is out, or the page is hidden', async () => {
+		const { fetchFile, watch, show } = setUp();
+		let answer: (json: unknown) => void = () => {};
+		fetchFile.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		watch.checkNow();
+		watch.checkNow();
+		expect(fetchFile).toHaveBeenCalledOnce();
+		answer({ build: OWN });
+		await flush();
+		show(false);
+		watch.checkNow();
+		expect(fetchFile).toHaveBeenCalledOnce();
+		show(true);
+		watch.outdated();
+		watch.checkNow();
+		expect(fetchFile).toHaveBeenCalledOnce();
+	});
+
 	it('says at once that a newer version is out when told the app is out of date', () => {
 		const { clock, fetchFile, watch, told } = setUp();
 		watch.outdated();

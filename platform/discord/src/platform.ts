@@ -8,6 +8,7 @@ import {
 	type InviteOutcome,
 	type Platform,
 	type TextShareOutcome,
+	type Timers,
 } from '@partydita/core';
 import type { RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
@@ -48,16 +49,24 @@ interface SdkOptions {
 /** The part of the SDK's module this platform uses. */
 interface SdkModule {
 	readonly DiscordSDK: new (clientId: string, options?: SdkOptions) => Sdk;
-	/** The codes an Activity closes with, the normal one among them. */
-	readonly RPCCloseCodes: { readonly CLOSE_NORMAL: number };
+	/**
+	 * The codes an Activity closes with. With the normal one, Discord shows the player no message,
+	 * so the platform closes with another.
+	 */
+	readonly RPCCloseCodes: { readonly CLOSE_UNSUPPORTED: number };
 }
 
 type LoadSdk = () => Promise<SdkModule>;
 
+/** The SDK, created for the Discord app's client id, and the code it closes the Activity with. */
+interface Created {
+	readonly sdk: Sdk;
+	readonly clientId: string;
+	readonly closeCode: number;
+}
+
 /** What the platform asks of Discord, once the SDK is ready. */
 interface Discord {
-	/** Closes the Activity, with a message for the player. */
-	close(message: string): void;
 	authorize(): Promise<Authorization>;
 	/** Opens an absolute URL outside Discord. */
 	openExternalLink(url: string): void;
@@ -76,10 +85,19 @@ export interface DiscordOptions {
 	readonly query: URLSearchParams;
 	/** Loads the SDK. Only tests pass one. */
 	readonly loadSdk?: LoadSdk;
+	/** The page's timers, which the wait for Discord runs on. */
+	readonly timers: Timers;
 }
 
 // A separate chunk, fetched once the first screen is up, so the SDK weighs nothing on the entry.
 const importSdk: LoadSdk = () => import('@discord/embedded-app-sdk');
+
+/**
+ * How long the platform waits for Discord to say it's ready, from the page's start. Discord answers
+ * in a second or two, and sends it once per Activity, so a page reloaded inside one never gets it:
+ * past this, the platform stops waiting, and the app says to close the Activity.
+ */
+export const READY_TIMEOUT_MS = 20_000;
 
 // Discord's RPC error for a failed OAuth2 request, which `authorize` answers when the player declines
 // in Discord's dialog. The SDK's own list of RPC error codes leaves it out.
@@ -99,18 +117,29 @@ const ROOM_PLATFORMS = {
 
 /**
  * The Discord platform. It returns at once and starts the SDK in the background: the first screen
- * never waits for Discord, which may never answer.
+ * never waits for Discord, which may never answer, and the platform stops waiting for it after
+ * `READY_TIMEOUT_MS`.
  */
 export function createDiscordPlatform({
 	clientId,
 	query,
 	loadSdk = importSdk,
+	timers,
 }: DiscordOptions): Platform {
 	const { thermal, report } = createThermalReports();
-	const started = start(clientId, loadSdk, report);
+	const created = create(clientId, loadSdk);
+	const started = withinTime(start(created, report), READY_TIMEOUT_MS, timers);
 	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
+	/**
+	 * Closes the Activity with `message` for the player. The SDK sends it straight to Discord's
+	 * frame, so it works whether Discord ever answered or not. Without the SDK, there's nothing to
+	 * close it with.
+	 */
+	const close = (message: string): void => {
+		created.then(({ sdk, closeCode }) => sdk.close(closeCode, message)).catch(() => {});
+	};
 	const device = deviceIn(query);
 	return {
 		id: 'discord',
@@ -172,17 +201,25 @@ export function createDiscordPlatform({
 			},
 		},
 		storage: preferenceStorage(() => window.localStorage),
-		lifecycle: { available: true, ready: () => ready },
-		// Discord sends its ready signal once per Activity, so a reloaded page would never get it.
-		// Closing the Activity is the way out, and the player opens it again on the new version.
+		// Discord sends its ready signal once per Activity, so a page reloaded in one never gets it,
+		// and trying again there can't either: where it never came, closing the Activity is the way
+		// out, and the player opens it again.
+		lifecycle: {
+			available: true,
+			ready: () => ready,
+			failure: {
+				hint: 'platformFailed.reopen',
+				label: 'newVersion.closeActivity',
+				run: (t) => close(t('platformFailed.closed')),
+			},
+		},
+		// For the same reason, a reload would never get the ready signal: the player closes the
+		// Activity and opens it again on the new version.
 		relaunch: {
 			available: true,
 			label: 'newVersion.closeActivity',
-			run: (t) => {
-				const message = t('newVersion.openAgain');
-				// Without the SDK ready, there's nothing to close the Activity with.
-				started.then((discord) => discord.close(message)).catch(() => {});
-			},
+			missingGame: 'newVersion.missingGameReopen',
+			run: (t) => close(t('newVersion.openAgain')),
 		},
 		keyboard: UNAVAILABLE,
 		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
@@ -195,22 +232,47 @@ export function createDiscordPlatform({
 	};
 }
 
-/** Starts the SDK, and settles once it's ready with what the platform asks of Discord. */
-async function start(
-	clientId: string | undefined,
-	loadSdk: LoadSdk,
-	reportThermal: (value: unknown) => void,
-): Promise<Discord> {
+/** Loads the SDK and creates it, which sends Discord its handshake. */
+async function create(clientId: string | undefined, loadSdk: LoadSdk): Promise<Created> {
 	if (!clientId) throw new Error('The build has no Discord client id');
 	const { DiscordSDK, RPCCloseCodes } = await loadSdk();
 	// By default the SDK forwards every console message to the Discord client. Logs stay on the
 	// device instead, so nothing the app ever logs can leave it that way.
 	const sdk = new DiscordSDK(clientId, { disableConsoleLogOverride: true });
+	// Any code but the normal one has Discord show the player the message it closes with.
+	return { sdk, clientId, closeCode: RPCCloseCodes.CLOSE_UNSUPPORTED };
+}
+
+/**
+ * Settles as `promise` does, or rejects once `ms` have passed on `timers` without it settling, and
+ * then nothing more waits for it.
+ */
+function withinTime<Value>(promise: Promise<Value>, ms: number, timers: Timers): Promise<Value> {
+	return new Promise((resolve, reject) => {
+		const timer = timers.setTimeout(() => reject(new Error('Discord never said it was ready')), ms);
+		promise.then(
+			(value) => {
+				timers.clearTimeout(timer);
+				resolve(value);
+			},
+			(error: unknown) => {
+				timers.clearTimeout(timer);
+				reject(error);
+			},
+		);
+	});
+}
+
+/** Settles once the SDK is ready, with what the platform asks of Discord. */
+async function start(
+	created: Promise<Created>,
+	reportThermal: (value: unknown) => void,
+): Promise<Discord> {
+	const { sdk, clientId } = await created;
 	await sdk.ready();
 	// Discord takes the SDK's commands once it's ready. Getting ready doesn't wait for this one.
 	void followThermal(sdk, reportThermal);
 	return {
-		close: (message) => sdk.close(RPCCloseCodes.CLOSE_NORMAL, message),
 		authorize: () => authorize(sdk, clientId),
 		openExternalLink: (url) => {
 			// The player may say no to leaving Discord, which needs nothing more.

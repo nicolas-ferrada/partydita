@@ -508,17 +508,12 @@ export const en = {
 	'game.unknown': 'a game',
 
 	// A game's screen at its table, and its lobby wherever it's launched from, while the game loads,
-	// and when it couldn't; a game that can't be played here; and the card that says a game running
-	// in the room isn't in this version of the app.
+	// and when it couldn't; a game that can't be played here; and what says a game the room names
+	// isn't in this version of the app, where the platform has no way to a newer one.
 	'game.loading': 'Loading the game…',
 	'game.loadFailed': 'Couldn’t load the game. Check your connection.',
 	'game.locked': 'This game is locked for now.',
 	'game.missing': 'This game isn’t in this version yet',
-	'game.missingBody': 'The room goes on, and you can play the next game.',
-	// In a round's place, for a round of a game this version doesn't have, over the platform's way to
-	// the new version where it has one.
-	'game.roundMissing':
-		'Your version does not have this game: open the new version to play this round (you come back to the same match).',
 	// The end-of-round moment over a game's screen: what a tap on it, A, Enter, B or Escape do.
 	'moment.skip': 'Skip',
 
@@ -764,6 +759,18 @@ export const en = {
 	'newVersion.closeActivity': 'Close the activity',
 	// What Discord is told as the Activity closes for the new version.
 	'newVersion.openAgain': 'A new version of Partydita is ready. Open the activity again to play.',
+	// What says this version doesn't have a game the room names, over the platform's button: a
+	// reload, or in Discord, closing the Activity.
+	'newVersion.missingGame':
+		'Your version does not have this game. Reload: you come back to this same room.',
+	'newVersion.missingGameReopen':
+		'Your version does not have this game: close the activity and open it again (you come back to this same room).',
+
+	// The error where the platform couldn't get ready, as when Discord never answers the Activity:
+	// what to do, over the platform's button, and what Discord is told as the Activity closes.
+	'platformFailed.title': 'Oops, something went wrong',
+	'platformFailed.reopen': 'Close the activity and open it again.',
+	'platformFailed.closed': 'Partydita couldn’t start. Open the activity again to play.',
 
 	// Sharing a result, as the platform offers it: the button's words, and the line under it where
 	// sharing a text failed, which points to copying it instead.
