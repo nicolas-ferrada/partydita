@@ -21,6 +21,7 @@
 		"check:size": "node tools/check-size.ts",
 		"check:csp": "node tools/check-csp.ts",
 		"deploy:test": "npm run build -- --mode test && wrangler deploy --env=\"\"",
+		"deploy:prod": "node tools/deploy-prod.ts",
 		"lint": "eslint .",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
