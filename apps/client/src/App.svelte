@@ -1262,11 +1262,15 @@
 	}
 
 	/* While the game needs the screen's height, the strip along the top shrinks to a slim band,
-	   between the game's screen's buttons, which take its sides. */
+	   between the game's screen's buttons, which take its sides within the screen's safe area: the
+	   band goes up to the screen's edge, as the buttons' foot is a band's height under the area's
+	   top. */
 	.plaza.strip.band {
-		right: var(--band-side);
-		width: calc(100% - 2 * var(--band-side));
-		height: var(--band);
+		right: calc(var(--band-side) + env(safe-area-inset-right));
+		width: calc(
+			100% - 2 * var(--band-side) - env(safe-area-inset-left) - env(safe-area-inset-right)
+		);
+		height: calc(var(--band) + env(safe-area-inset-top));
 	}
 
 	/* On a wide screen, the plaza keeps the whole screen, under the table centered over it, with the
@@ -1315,7 +1319,12 @@
 		/* Safari before 15.4 has no dvh and keeps vh; dvh leaves out a phone's browser bars. */
 		min-height: 100vh;
 		min-height: 100dvh;
-		padding: 24px 16px;
+		/* Within the screen's safe area, clear of a notch, its rounded corners and the home
+		   indicator, which the page reaches under (viewport-fit=cover), as everything with controls
+		   or words near the screen's edges is. Only what's drawn, as the plaza and the backdrops,
+		   goes under them. */
+		padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+			calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 		text-align: center;
 	}
 
@@ -1405,7 +1414,8 @@
 		align-items: center;
 		gap: 0 12px;
 		min-height: 0;
-		padding: 8px 12px;
+		padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
+			calc(12px + env(safe-area-inset-left));
 		background: rgb(29 20 64 / 75%);
 		color: #fff;
 		text-align: start;
@@ -1612,7 +1622,7 @@
 		z-index: 3;
 		right: 0;
 		left: 0;
-		padding: 0 12px;
+		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 
@@ -1631,8 +1641,8 @@
 		left: 0;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100% - var(--rooms-top) - 8px);
-		padding: 0 12px;
+		max-height: calc(100% - var(--rooms-top) - 8px - env(safe-area-inset-bottom));
+		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 
@@ -1646,7 +1656,7 @@
 	.sit {
 		position: fixed;
 		z-index: 4;
-		bottom: 24px;
+		bottom: calc(24px + env(safe-area-inset-bottom));
 		left: 50%;
 		transform: translateX(-50%);
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
@@ -1687,13 +1697,15 @@
 	   shrinks over it. It fills the screen behind the strip, its content below it, so that no frame
 	   of a move ever shows a gap between the two. With no strip, the content moves up to the top.
 	   From over the plaza, as the page narrows across the rule, it goes back under it and takes its
-	   ink only once the views' move is over, when its content is clear of the strip. */
+	   ink only once the views' move is over, when its content is clear of the strip. Its content
+	   keeps within the screen's safe area, and its ink goes under the rest. */
 	.table {
 		position: fixed;
 		z-index: 0;
 		inset: 0;
 		box-sizing: border-box;
-		padding-top: var(--strip);
+		padding: var(--strip) env(safe-area-inset-right) env(safe-area-inset-bottom)
+			env(safe-area-inset-left);
 		overflow: hidden;
 		visibility: hidden;
 		background-color: rgb(29 20 64);
@@ -1719,12 +1731,12 @@
 	}
 
 	.table.open.full {
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 	}
 
-	/* Beside the band, the game's screen's buttons take its sides, from the screen's top. */
+	/* Beside the band, the game's screen's buttons take its sides, from the safe area's top. */
 	.table.open.band {
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 	}
 
 	/* While the player types where the visible part is cramped, from that part's top, at once, and
@@ -1742,7 +1754,7 @@
 	   once, while its content is still clear of the strip. */
 	.table.centered {
 		z-index: 1;
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 		transition:
 			transform var(--move),
 			padding var(--move),
@@ -1841,7 +1853,7 @@
 	.readout {
 		position: fixed;
 		z-index: 3;
-		bottom: 8px;
-		left: 8px;
+		bottom: calc(8px + env(safe-area-inset-bottom));
+		left: calc(8px + env(safe-area-inset-left));
 	}
 </style>

@@ -59,9 +59,9 @@
 	.after-game {
 		position: fixed;
 		z-index: 4;
-		top: 8px;
-		right: 12px;
-		left: 12px;
+		top: calc(8px + env(safe-area-inset-top));
+		right: calc(12px + env(safe-area-inset-right));
+		left: calc(12px + env(safe-area-inset-left));
 		display: flex;
 		justify-content: center;
 		pointer-events: none;
