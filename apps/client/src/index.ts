@@ -31,6 +31,7 @@ import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { followRoomGames } from './daily/dailyInRoom';
+import { openDailyFromLink } from './daily/dailyLink';
 import { createDailyStatus } from './daily/dailyStatus';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
@@ -344,6 +345,9 @@ const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale 
 // A game starting in the player's room closes its screen, for the player to go to the game, and one
 // ending asks for today's status again, for the card in the room's panel.
 followRoomGames({ rooms, status: dailyStatus, screen: daily });
+// A page opened from the "Play" of the day's public page opens the Daily Trivia once the player may
+// play, unless a room's link came with it, which wins.
+openDailyFromLink({ room: linked !== undefined, ready, screen: daily, page: window });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
