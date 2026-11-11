@@ -1,8 +1,8 @@
 // Trivia with an audience, drawn to HTML in English and Spanish through the game's screen: someone in
 // the audience gets the seat's options to vote on as a player does, every one open, in the seat's
 // order; at the reveal, their own vote marked, never the seat's, with no points and no report; and
-// the seat named as theirs. Everyone gets the audience's line under the reveal, by the letter of the
-// option on their own screen, only once the room says it, and the audience's top under the game's
+// the seat named as theirs. Everyone gets the audience's line under the reveal, by its option's
+// words, the same on every screen, only once the room says it, and the audience's top under the game's
 // end. As a round of the Zapping, alike. Their chip reads "Points" until the seat scores, and their
 // vote, which the device keeps, comes back after a reload while the question is open.
 import {
@@ -107,9 +107,11 @@ const lineOf = (html: string): string | undefined =>
 const saidOf = (html: string): string | undefined =>
 	/<p class="said[^"]*" role="status">\s*([^<]*?)\s*<\/p>/.exec(html)?.[1];
 
-/** The letter of the place `option` shows at on the screen of `you`, on the question revealed. */
-const letterFor = (you: string, option: number): string =>
-	'ABCD'[optionOrder(you, 3, 4).indexOf(option)] ?? '';
+/** The audience's line as the tests' game-kit texts say it, for the seat's Canberra, 16 of 25. */
+const CANBERRA_LINE = kit('kit.audienceLine', {
+	option: AUDIENCE_VIEWS.reveal.question.options[1] ?? '',
+	percent: 64,
+});
 
 const FLAG = /<button[^>]*class="flag/;
 const CROWD = /class="crowd[\s"]/g;
@@ -220,33 +222,50 @@ describe('Trivia in the audience', () => {
 			});
 			const tiles = tilesOf(draw(round('question'), t));
 			expect(tiles.every(({ button, look }) => button && look === 'open')).toBe(true);
-			expect(lineOf(draw(round('reveal'), t))).toBe(
-				kit('kit.audienceLine', { option: letterFor(AUDIENCE_SEAT, 1), percent: 64 }),
-			);
+			expect(lineOf(draw(round('reveal'), t))).toBe(CANBERRA_LINE);
 		});
 	});
 });
 
 describe('the audience’s line', () => {
 	/** The reveal as `you` sees it, with the room's audience as `crowd`. */
-	const revealFor = (you: string, crowd = crowdOf()): string =>
-		draw({ ...snapshotOf('reveal', { you, view: AUDIENCE_VIEWS.reveal }), crowd }, LANGUAGES[0][1]);
+	const revealFor = (you: string, crowd = crowdOf(), t = LANGUAGES[0][1]): string =>
+		draw({ ...snapshotOf('reveal', { you, view: AUDIENCE_VIEWS.reveal }), crowd }, t);
 
-	it('shows to everyone under the options, by the letter of its option on their own screen', () => {
+	it('shows to everyone under the options, by its option’s words, whatever the order on screen', () => {
 		for (const you of [ANA, BETO, CARO, AUDIENCE_SEAT]) {
 			const html = revealFor(you);
-			expect(lineOf(html), you).toBe(
-				kit('kit.audienceLine', { option: letterFor(you, 1), percent: 64 }),
-			);
+			expect(lineOf(html), you).toBe(CANBERRA_LINE);
 			expect(html.indexOf('class="line'), you).toBeGreaterThan(html.lastIndexOf('class="tile'));
 		}
-		expect(new Set([ANA, BETO, CARO].map((you) => letterFor(you, 1))).size).toBeGreaterThan(1);
+		// Each player's order is their own, so a letter would name another place on each screen.
+		const places = [ANA, BETO, CARO].map((you) => optionOrder(you, 3, 4).indexOf(1));
+		expect(new Set(places).size).toBeGreaterThan(1);
+	});
+
+	it('names the option’s words in the question’s language, in each language', () => {
+		const { question } = AUDIENCE_VIEWS.reveal;
+		for (const [language, t] of LANGUAGES) {
+			// The question in the room's content language, as the view brings it.
+			const options = question.options.map((words) =>
+				language === 'Spanish' ? `[es] ${words}` : words,
+			);
+			const view = { ...AUDIENCE_VIEWS.reveal, question: { ...question, options } };
+			for (const room of [
+				{ ...snapshotOf('reveal', { view }), crowd: crowdOf() },
+				audienceSnapshotOf('reveal', { view }),
+			]) {
+				const said = lineOf(draw(room, t));
+				expect(said, `${language} ${room.you}`).toBe(
+					kit('kit.audienceLine', { option: options[1] ?? '', percent: 64 }),
+				);
+				expect(said, language).not.toMatch(/kit\.audienceLine [A-D] /);
+			}
+		}
 	});
 
 	it('shows to someone in the audience too', () => {
-		expect(lineOf(draw(audienceSnapshotOf('reveal'), LANGUAGES[1][1]))).toBe(
-			kit('kit.audienceLine', { option: letterFor(AUDIENCE_SEAT, 1), percent: 64 }),
-		);
+		expect(lineOf(draw(audienceSnapshotOf('reveal'), LANGUAGES[1][1]))).toBe(CANBERRA_LINE);
 	});
 
 	it('shows nothing while the room holds the vote back, for another question or another game', () => {

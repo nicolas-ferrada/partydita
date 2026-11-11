@@ -137,6 +137,18 @@ describe('Rate in the audience', () => {
 		expect(member).toContain(`>${en.you}<`);
 	});
 
+	it('names the seat whole on its own tile, which alone may take two lines, in each language', () => {
+		const theirs = kit('kit.you', { name: kit('scoreboard.audience') });
+		for (const [language, t] of LANGUAGES) {
+			const html = draw(audienceOf('reveal', { view: revealed() }), t);
+			expect(html, language).toMatch(new RegExp(`<span class="name whole[^"]*">${theirs}</span>`));
+			expect(html.match(/class="name whole/g), language).toHaveLength(1);
+			// Everyone else's tiles keep their one line, the seat's included.
+			const member = draw(snapshotOf('reveal', { view: revealed() }), t);
+			expect(member, language).not.toContain('class="name whole');
+		}
+	});
+
 	it('ranks the seat at the round’s result with its crowd, and never asks the audience for Ready', () => {
 		const t = translatorOf(en);
 		const html = draw(audienceOf('round_result'), t);

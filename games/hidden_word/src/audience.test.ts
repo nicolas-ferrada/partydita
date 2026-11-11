@@ -1,8 +1,9 @@
 // Hidden Word drawn to HTML for someone in the room's audience, whose seat takes turns of its own,
 // and for a member, in English and Spanish, as the production client draws it: on the seat's turn,
 // the keys to vote a letter with and what the vote does, never "Risk the word"; on a player's, keys
-// to look at; the audience's vote under the letter its seat asked for, for everyone; its crowd
-// wherever the seat shows; and no "Ready" for the audience at the word's result.
+// to look at; the audience's vote under the letter its seat asked for, for everyone, by the key of
+// the seat's turn; its crowd wherever the seat shows, named "The audience (you)" in the turn order
+// to someone in it; and no "Ready" for the audience at the word's result.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -148,14 +149,36 @@ describe('the audience’s vote under the letter its seat asked for', () => {
 		expect(said.replace(/<[^>]+>/g, '').trim()).toBe(line('P', 67));
 	});
 
-	it('shows nothing for another game’s vote, another letter, or a move that isn’t the seat’s', () => {
+	it('shows the vote whose key is the seat’s turn’s, and no other turn’s, by the contract’s keys', () => {
+		const asked = AUDIENCE_VIEWS.asked;
+		// The seat asked on turn 8 of word 2, and the view is on Ana's turn after it, 9.
+		expect(asked.round).toBe(2);
+		expect(asked.turn).toBe(9);
+		expect(draw(member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, key: '2:8' })))).toContain(
+			line('P', 67),
+		);
+		for (const key of ['2:9', '2:7', '1:8', '3:8', '2:18', '12:8', '8', '2', 'v2', '2:8r', '']) {
+			const html = draw(member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, key })));
+			expect(html, key).not.toContain('kit.audienceLine');
+		}
+	});
+
+	it('shows nothing for another game’s vote, or a move that isn’t the seat’s', () => {
 		const asked = AUDIENCE_VIEWS.asked;
 		for (const [why, room] of [
 			['another game', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, game: 'quiz' }))],
-			['another letter', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, value: 16 }))],
+			['the Zapping', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, game: 'shuffle' }))],
 			['held back', member('turn', asked, crowdOf(null))],
 			['no crowd', snapshotOf('turn', { view: asked })],
 			['a player’s move', member('turn', AUDIENCE_VIEWS.turn, crowdOf(AUDIENCE_VOTE))],
+			[
+				'the seat’s turn that ran out',
+				member(
+					'turn',
+					{ ...asked, last: { kind: 'timeout', by: AUDIENCE_SEAT } },
+					crowdOf(AUDIENCE_VOTE),
+				),
+			],
 		] as const) {
 			expect(draw(room), why).not.toContain('kit.audienceLine');
 		}
@@ -177,7 +200,44 @@ describe('the audience’s seat', () => {
 			t('phase.turnOf', { name: kit('scoreboard.audience') }),
 		);
 	});
+
+	it('is “The audience (you)” in the turn order, to someone in the audience, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const view of [AUDIENCE_VIEWS.turn, AUDIENCE_VIEWS.asked]) {
+				const names = orderNamesOf(draw(audienceSnapshotOf('turn', { view }), texts));
+				// Caro, Dani, the seat, Ana and Beto, in the word's order.
+				expect(names, language).toEqual([
+					'Caro',
+					'Dani',
+					kit('kit.you', { name: kit('scoreboard.audience') }),
+					'Ana',
+					'Beto',
+				]);
+				expect(names, language).not.toContain(texts('you'));
+			}
+		}
+	});
+
+	it('is “The audience” in the turn order to a player, whose own seat is “you”', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			expect(orderNamesOf(draw(member('turn', AUDIENCE_VIEWS.turn), texts)), language).toEqual([
+				'Caro',
+				'Dani',
+				kit('scoreboard.audience'),
+				'Ana',
+				texts('you'),
+			]);
+		}
+	});
 });
+
+/** The turn order's names, in its order. */
+function orderNamesOf(html: string): string[] {
+	const order = html.slice(html.indexOf('class="seats'), html.indexOf('</ol>'));
+	return [...order.matchAll(/<span class="name[^"]*">([\s\S]*?)<\/span>/g)].map(
+		([, name]) => name?.trim() ?? '',
+	);
+}
 
 describe('the audience’s texts', () => {
 	const params = (text: string): string[] =>
