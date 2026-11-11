@@ -3,7 +3,7 @@
 	// Discord's symbol, what the community is for there, a close, and "Join the community" in
 	// Discord's Blurple, which opens the community's invite through the platform where a plain link
 	// can't, straight from the press, and in a new tab otherwise. Its close and its use both say the
-	// player is done with it.
+	// player is done with it. On a short screen, one row: the symbol, the button and the close.
 	import type { I18n } from '@partydita/ui';
 	import type { CommunityCard } from './communityCards';
 	import { followLink, type OpenLink } from './communityLinks';
@@ -177,5 +177,57 @@
 	:global(html:not([data-gamepad])) .close:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .join:focus:not(:focus-visible) {
 		outline: none;
+	}
+
+	/* On a screen too short for the whole card, which would end the room's panel past three quarters
+	   of it, as on a small phone, the panel leaves the plaza in view, as with the Daily Trivia's row:
+	   the card is one row, Discord's symbol, "Join the community", which says where it leads, and the
+	   close. Its title and its line stay for screen readers: beside them, the button has no room in
+	   a phone's row, and under them, the panel still ends past three quarters of a 320×568 screen.
+	   The button takes what's left, its words over two lines where they need them, and the close goes
+	   under it only where even the button's longest word doesn't fit beside the symbol, as zoomed in
+	   on a phone. */
+	@media (max-height: 700px) {
+		.invitation {
+			position: relative;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 6px 10px;
+			padding: 6px 0 6px 14px;
+		}
+
+		.head {
+			display: contents;
+		}
+
+		.mark {
+			margin-top: 0;
+		}
+
+		.words {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			padding: 0;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+			white-space: nowrap;
+		}
+
+		.join {
+			flex: 1 1 0;
+			margin: 0;
+			padding: 0 8px;
+			line-height: 1.2;
+		}
+
+		/* At the row's end, where a close is looked for, its glyph clear of the button by its own
+		   room. Tab still meets it before the button, as on the whole card. */
+		.close {
+			order: 1;
+			margin: 0 0 0 -10px;
+		}
 	}
 </style>
