@@ -219,15 +219,15 @@
 	.panel {
 		position: fixed;
 		z-index: 6;
-		top: 8px;
-		right: 0;
-		left: 0;
+		top: calc(8px + env(safe-area-inset-top));
+		right: env(safe-area-inset-right);
+		left: env(safe-area-inset-left);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
-		width: min(460px, calc(100% - 16px));
-		max-height: calc(100% - 16px);
+		width: min(460px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+		max-height: calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
 		margin: 0 auto;
 		overflow-y: auto;
 		padding: 12px 16px 20px;

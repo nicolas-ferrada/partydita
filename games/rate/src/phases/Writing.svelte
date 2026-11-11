@@ -380,7 +380,7 @@
 		bottom: var(--keyboard);
 		left: 0;
 		margin: 0;
-		padding: 6px 12px;
+		padding: 6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
 		border-radius: 16px 16px 0 0;
 		background: var(--kit-bottom);
 		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);

@@ -59,7 +59,8 @@
 		display: grid;
 		place-items: center;
 		overflow-y: auto;
-		padding: 24px 16px;
+		padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+			calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 		background: rgb(29 20 64 / 94%);
 		color: #fff;
 		text-align: center;
