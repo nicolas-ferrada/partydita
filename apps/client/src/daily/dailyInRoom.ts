@@ -11,7 +11,10 @@ import type { Rooms } from '../rooms';
 import { waitsForPlayers } from '../waitingForPlayers';
 import type { DailyStatusStore } from './dailyStatus';
 
-/** Whether the room's panel shows the Daily Trivia's card in `room`, in its lobby. */
+/**
+ * Whether the Daily Trivia's card is due on the room's panel in `room`, in its lobby, where it
+ * shows unless the one card the panel shows is the community's.
+ */
 export function showsDailyIn(room: RoomSnapshot): boolean {
 	return isMember(room) && waitsForPlayers(room);
 }
