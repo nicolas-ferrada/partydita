@@ -147,6 +147,9 @@ export const en = {
 		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
+	// Where logging out would be, where the platform signs the player in with its own account.
+	'account.inActivity':
+		'Inside Discord you play with your Discord account. To use another one, switch accounts in Discord.',
 
 	// A player's profile, card and progress after a game, as the production client says them: the
 	// level with its rank's name, each rank by name, the XP into the level of the XP it needs and
