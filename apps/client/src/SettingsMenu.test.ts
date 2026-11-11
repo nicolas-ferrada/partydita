@@ -1,6 +1,6 @@
 // The settings menu, drawn to HTML: "Settings", its title, over the graphics choices and the sound's
 // levels, each its own group, and the sound's level one setting with the game's sound menu, which
-// the device keeps.
+// the device keeps; and at its foot, under Close, the build's version and commit.
 import {
 	LOCALES,
 	preferenceStorage,
@@ -34,6 +34,8 @@ const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLo
 
 const clean = (html: string) => html.replace(/<!--.*?-->/g, '');
 
+const BUILD = { version: '0.58.0', commit: 'a1b2c3d' };
+
 function settingsIn(locale: Locale, volume: VolumeSetting) {
 	const storage = deviceStorage();
 	return clean(
@@ -42,6 +44,7 @@ function settingsIn(locale: Locale, volume: VolumeSetting) {
 				i18n: i18nIn(locale),
 				graphics: createGraphicsSetting(storage),
 				volume,
+				build: BUILD,
 				onClose() {},
 			},
 		}).body,
@@ -93,6 +96,27 @@ describe('the settings menu', () => {
 				})),
 			},
 		]);
+	});
+
+	it.each(LOCALES)(
+		'ends with the build’s version and commit, as text under Close, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = settingsIn(locale, createVolumeSetting(deviceStorage()));
+			const label = t('settings.version', BUILD);
+			expect(label).toContain('0.58.0');
+			expect(label).toContain('a1b2c3d');
+			// The panel's last element, after the Close button: a paragraph, which no focus stops at.
+			expect(html).toMatch(
+				new RegExp(
+					`>${t('settings.close')}</button>\\s*<p[^>]*>${label.replace(/[.()]/g, '\\$&')}</p>\\s*</div>\\s*$`,
+				),
+			);
+		},
+	);
+
+	it('words it as "Version 0.58.0 (a1b2c3d)" in English', () => {
+		expect(translator('en')('settings.version', BUILD)).toBe('Version 0.58.0 (a1b2c3d)');
 	});
 
 	it.each(VOLUMES)(
