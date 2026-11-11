@@ -1,7 +1,9 @@
 <script lang="ts">
 	// What "Your profile" shows, as the production client's, every number as the server sent it,
-	// none added up or worked out here: its head; the beta's notice while the server still makes
-	// founders; "Edit your account"; for a guest, what that means, with the ways to sign in; then, once
+	// none added up or worked out here: its head; the way to the community's Discord server, which
+	// from the silver rank up, and for a founder, says their rank shows there; the beta's notice
+	// while the server still makes founders; "Edit your account"; for a guest, what that means, with
+	// the ways to sign in; then, once
 	// the profile is there, with no game played, what it will show, or each game's numbers; the
 	// achievements, by group; who the player played with, where there's anyone, but not while they're
 	// live in the room they're in, since its names are current and unfiltered; and their recent
@@ -13,10 +15,13 @@
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { MyProfile, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import { Avatar, Button, FailureNote, type I18n } from '@partydita/ui';
+	import CommunityLink from '../CommunityLink.svelte';
+	import type { CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
 	import type { Departure } from '../webSignIn';
 	import AchievementList from './AchievementList.svelte';
+	import { communityLine } from './communityLine';
 	import { betaNotice } from './founders';
 	import GuestNotice from './GuestNotice.svelte';
 	import { gameLine, gamesOf, gameTitle } from './numbers';
@@ -36,6 +41,7 @@
 		signInWith,
 		onMaintenance,
 		live = false,
+		links,
 	}: {
 		i18n: I18n;
 		/** The games this app has, which name the profile's. */
@@ -59,14 +65,23 @@
 		onMaintenance: (step: Step) => void;
 		/** Whether the player is live in the room they're in, where their stream may show this. */
 		live?: boolean;
+		/** The ways to the community, the invite among them. */
+		links: Pick<CommunityLinks, 'invite' | 'open'>;
 	} = $props();
 
 	const id = $props.id();
 	const beta = $derived(profile && betaNotice(i18n, profile));
+	const community = $derived(communityLine(profile));
 </script>
 
 <div class="view" style:--view-muted={PALETTE.muted} style:--view-yellow={PALETTE.yellow}>
 	<ProfileHead {i18n} {player} {profile} />
+	<div class="community">
+		<CommunityLink href={links.invite} open={links.open} label={i18n.t(community.label)} />
+		{#if community.hint}
+			<p class="rank-hint">{i18n.t(community.hint)}</p>
+		{/if}
+	</div>
 	{#if beta}
 		<p class="beta">{beta}</p>
 	{/if}
@@ -169,6 +184,18 @@
 		color: var(--view-muted);
 		font-size: 0.6875rem;
 		font-style: italic;
+	}
+
+	/* The way to the community, under the head, and the production client's line under it: muted,
+	   12 px. Its finger-sized line leaves room around its words, so it starts 12 px nearer the head,
+	   and its words look as far from it as the parts' 20 px. */
+	.community {
+		margin-top: -12px;
+	}
+
+	.rank-hint {
+		color: var(--view-muted);
+		font-size: 0.75rem;
 	}
 
 	.edit {

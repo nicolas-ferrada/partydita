@@ -1,6 +1,6 @@
 // What the previous client kept on the device, carried over once into this client's own keys: the
-// session's token, the language, the volume and streamer mode. It ran on the same origins, so its
-// data is in the same storage, under keys of its own.
+// session's token, the language, the volume, streamer mode and the community's cards it closed. It
+// ran on the same origins, so its data is in the same storage, under keys of its own.
 import { readSessionClaims } from '@partydita/protocol';
 import { clamp } from './clamp';
 import { matchLocale } from './i18n/locale';
@@ -8,12 +8,23 @@ import { LOCALE_KEY } from './i18n/preference';
 import { PREVIOUS_SESSION_KEY, SESSION_KEY, type ErasableStore } from './identity';
 import { PREFIX } from './storage';
 
-/** The preferences, kept outside core, that the previous client's volume and streamer mode become. */
+/**
+ * The preferences, kept outside core, that the previous client's volume, streamer mode and closed
+ * community cards become.
+ */
 export interface CarryOverTargets {
 	/** The volume's key, and this client's levels by the value saved, each with its gain: 0 is silence. */
 	readonly volume: { readonly key: string; readonly levels: Readonly<Record<string, number>> };
 	/** Streamer mode's key, and the value saved while it's on. */
 	readonly streamerMode: { readonly key: string; readonly on: string };
+	/**
+	 * The closed community cards' key, and the value saved for those the previous client closed, by
+	 * its names for them: none where none of them is this client's.
+	 */
+	readonly closedCards: {
+		readonly key: string;
+		readonly value: (closed: readonly string[]) => string | undefined;
+	};
 }
 
 // Each of its values JSON-encoded, the session's object as a string within that.
@@ -24,6 +35,8 @@ const PREVIOUS_VOLUME = 'flutter.party.sound.volume';
 const PREVIOUS_MUTED = 'flutter.party.sound.muted';
 // Kept, with any value, only while it was on.
 const PREVIOUS_STREAMER = 'flutter.party.streamer';
+// A list of the cards' names.
+const PREVIOUS_CLOSED_CARDS = 'flutter.party.community.closed';
 
 // Set once it has run, so that it never runs again: a session forgotten here never comes back.
 const MARKER = `${PREFIX}carriedOver`;
@@ -66,6 +79,15 @@ export function carryOver(
 						: undefined,
 				targets.volume.levels,
 			),
+		);
+		const closed = decoded(store.getItem(PREVIOUS_CLOSED_CARDS));
+		copy(
+			PREFIX + targets.closedCards.key,
+			Array.isArray(closed)
+				? targets.closedCards.value(
+						closed.filter((name: unknown): name is string => typeof name === 'string'),
+					)
+				: undefined,
 		);
 		store.setItem(MARKER, '1');
 	} catch {

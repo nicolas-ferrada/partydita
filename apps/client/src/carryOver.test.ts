@@ -13,6 +13,13 @@ import { signInAsGuest } from '@partydita/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eraseAccount } from './account';
 import { carryPreviousOver } from './carryOver';
+import {
+	cardToShow,
+	COMMUNITY_CARDS,
+	createCommunityCards,
+	type CommunityCard,
+	type CommunityCards,
+} from './communityCards';
 import { showsEntry } from './entry';
 import { savedVolume } from './sound/volume';
 import { createStreamerMode } from './streamerMode';
@@ -106,7 +113,17 @@ function startPage(store: ErasableStore | null, server = alive()) {
 		locale: savedLocale(storage),
 		volume: savedVolume(storage),
 		streamerMode: createStreamerMode(storage).on,
+		cards: shownCards(createCommunityCards(storage)),
 	};
+}
+
+/** The community cards that would show, each in a room where it's due. */
+function shownCards(cards: CommunityCards): readonly CommunityCard[] {
+	let shown: readonly CommunityCard[] = [];
+	cards.subscribe((state) => {
+		shown = COMMUNITY_CARDS.filter((card) => cardToShow([card], 'room-1', state) !== undefined);
+	})();
+	return shown;
 }
 
 /** What a start on a device that kept `items` reads. */
@@ -198,6 +215,17 @@ describe('carrying the previous client’s data over', () => {
 			expect(startWith({ 'flutter.party.streamer': value }).streamerMode).toBe(true);
 		}
 		expect(startWith({}).streamerMode).toBe(false);
+	});
+
+	it('keeps the community cards the previous client closed closed', () => {
+		const closed = (value: string) => startWith({ 'flutter.party.community.closed': value }).cards;
+		expect(closed('["lfg"]')).toEqual(['night']);
+		expect(closed('["night"]')).toEqual(['waiting']);
+		expect(closed('["night","lfg"]')).toEqual([]);
+		for (const value of ['[]', '["daily"]', 'lfg', 'null']) {
+			expect(closed(value)).toEqual(['night', 'waiting']);
+		}
+		expect(startWith({}).cards).toEqual(['night', 'waiting']);
 	});
 
 	it('overwrites nothing this client already kept', () => {
