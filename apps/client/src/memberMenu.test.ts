@@ -1,7 +1,14 @@
 import type { ActionOutcome } from '@partydita/core';
 import type { Action, AckMessage } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { busyIn, choicesFor, createMemberMenu, refusalOf, type MenuStep } from './memberMenu';
+import {
+	askFor,
+	busyIn,
+	choicesFor,
+	createMemberMenu,
+	refusalOf,
+	type MenuStep,
+} from './memberMenu';
 import type { Member } from './roomMembers';
 
 const LUNA = 'p-5b0f3c2e';
@@ -202,6 +209,33 @@ describe('a report', () => {
 		await reported;
 		await menu.retry();
 		expect(menu.step).toEqual({ kind: 'reported' });
+	});
+});
+
+describe('what the host’s actions ask first', () => {
+	const LOBBY = { game: null };
+	const PLAYING = { game: { id: 'impostor', phase: 'clues', deadline: null, view: {} } };
+	const sol = member(SOL);
+	const watching = member(SOL, { watching: true });
+
+	it('says, while a game runs with them seated, that their points still count', () => {
+		expect(askFor('remove', PLAYING, sol)).toBe('member.removeConfirmInGame');
+		expect(askFor('block', PLAYING, sol)).toBe('member.blockConfirmInGame');
+	});
+
+	it('asks as it always does in the lobby, and of one who only watches the game', () => {
+		for (const [view, who] of [
+			[LOBBY, sol],
+			[PLAYING, watching],
+		] as const) {
+			expect(askFor('remove', view, who)).toBe('member.removeConfirm');
+			expect(askFor('block', view, who)).toBe('member.blockConfirm');
+		}
+	});
+
+	it('asks the same of handing them the host’s role, mid-game or not', () => {
+		expect(askFor('makeHost', LOBBY, sol)).toBe('member.makeHostConfirm');
+		expect(askFor('makeHost', PLAYING, sol)).toBe('member.makeHostConfirm');
 	});
 });
 

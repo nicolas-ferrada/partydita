@@ -9,7 +9,7 @@ export interface ReportSettings {
 	readonly project: string;
 	/** The environment the build is for, such as `dev` or `prod`. */
 	readonly environment: string;
-	/** `<app>@<build>`, the build being the commit the first screen shows. */
+	/** `<app>@<build>`, the build being the commit it was made from. */
 	readonly release: string;
 }
 

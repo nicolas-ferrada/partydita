@@ -2,9 +2,9 @@
 	// The settings, from the gear in the screen's bar: the graphics setting's choices and the sound's
 	// levels, each a group of radio buttons, which a finger, a mouse, the keyboard (Tab, the arrows,
 	// Space) and a gamepad's d-pad and A all pick from. The sound is the volume the game's speaker
-	// shows and sets too. Close, a tap outside, Escape and B close it. It opens with the focus on the
-	// current graphics choice, and gives it back to what had it, as a dialog does. Taller than the
-	// screen, it scrolls.
+	// shows and sets too. Close, a tap outside, Escape and B close it. Under Close, its foot says the
+	// build's version and commit, as small print. It opens with the focus on the current graphics
+	// choice, and gives it back to what had it, as a dialog does. Taller than the screen, it scrolls.
 	import { Button, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { GRAPHICS, GRAPHICS_NAMES } from './graphics';
@@ -16,12 +16,15 @@
 		i18n,
 		graphics,
 		volume,
+		build,
 		onClose,
 	}: {
 		i18n: I18n;
 		graphics: GraphicsSetting;
 		/** The player's volume for every sound, off included. */
 		volume: VolumeSetting;
+		/** What the build says it is: the app's version and the commit it was made from. */
+		build: { readonly version: string; readonly commit: string };
 		onClose: () => void;
 	} = $props();
 
@@ -88,6 +91,9 @@
 		{/each}
 	</fieldset>
 	<Button quiet onclick={onClose}>{i18n.t('settings.close')}</Button>
+	<p class="version">
+		{i18n.t('settings.version', { version: build.version, commit: build.commit })}
+	</p>
 </div>
 
 <style>
@@ -160,6 +166,14 @@
 		color: rgb(255 255 255 / 75%);
 		font-size: 0.9375rem;
 		font-weight: 600;
+	}
+
+	/* Small print, for whoever reports a bug, not for play. */
+	.version {
+		margin: 0;
+		color: rgb(255 255 255 / 70%);
+		font-size: 0.75rem;
+		text-align: center;
 	}
 
 	label {

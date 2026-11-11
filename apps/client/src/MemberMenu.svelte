@@ -4,7 +4,8 @@
 	// removing them and blocking them, and for anyone, reporting them. The card is asked for as it
 	// opens, and scrolls between the two, which stay in view. While it loads, its place says so, and
 	// a failure says why there, with "Try again"; the choices work all the while. A member with no
-	// card has none, and nothing says so. Each of the host's asks first, and a report asks why. Done,
+	// card has none, and nothing says so. Each of the host's asks first, a removal or a block while
+	// a game runs with them seated saying their points still count, and a report asks why. Done,
 	// the host's closes it, and the panel shows what it did; a report says it was sent, a refusal says
 	// why, and no answer offers "Try again". A member who's no longer in the room says so. Each step
 	// opens with the focus on its safe choice, "Close" or "Cancel", so that a press meant for
@@ -13,13 +14,13 @@
 	// behind the maintenance screen, no step takes the focus, and once the screen goes, the step
 	// showing then does.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
-	import { REPORT_REASONS, type ReportReason } from '@partydita/protocol';
+	import { REPORT_REASONS, type ReportReason, type RoomView } from '@partydita/protocol';
 	import { Button, FailureNote, MemberFace, type I18n } from '@partydita/ui';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
 	import type { MemberCard } from './memberCard';
-	import { busyIn, choicesFor, createMemberMenu, type Choice, type HostAction } from './memberMenu';
+	import { askFor, busyIn, choicesFor, createMemberMenu, type Choice } from './memberMenu';
 	// Only its type: the card's code comes in a chunk of its own as a card shows, never in the entry.
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	import { membersOf, tagsOf, type Member } from './roomMembers';
@@ -57,12 +58,6 @@
 		report: 'member.report',
 	} as const satisfies Record<Choice, MessageKey>;
 
-	const ASKS = {
-		makeHost: 'member.makeHostConfirm',
-		remove: 'member.removeConfirm',
-		block: 'member.blockConfirm',
-	} as const satisfies Record<HostAction, MessageKey>;
-
 	const REASONS = {
 		name: 'member.reasonName',
 		avatar: 'member.reasonAvatar',
@@ -80,6 +75,13 @@
 	const shown = $derived.by(() => {
 		if (member) seen = member;
 		return seen;
+	});
+	// The room's view as last seen too, so that what a step asks keeps its words while the room
+	// opens again.
+	let seenView: Pick<RoomView, 'game'> = { game: null };
+	const view = $derived.by((): Pick<RoomView, 'game'> => {
+		if (snapshot) seenView = snapshot.view;
+		return seenView;
 	});
 	const choices = $derived(member ? choicesFor(members, member) : []);
 	// For as long as the dialog shows: one member's, on one stay.
@@ -192,7 +194,9 @@
 					{#if screen === 'gone'}
 						<p id="{id}-says">{i18n.t('member.gone')}</p>
 					{:else if step.current.kind === 'confirm'}
-						<p id="{id}-says">{i18n.t(ASKS[step.current.action], { name: shown.name })}</p>
+						<p id="{id}-says">
+							{i18n.t(askFor(step.current.action, view, shown), { name: shown.name })}
+						</p>
 					{:else if step.current.kind === 'reasons'}
 						<p id="{id}-says">{i18n.t('member.reportWhy', { name: shown.name })}</p>
 					{:else if step.current.kind === 'reported'}

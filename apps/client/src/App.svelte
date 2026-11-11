@@ -1,13 +1,14 @@
 <script lang="ts">
-	// The first screen: the app's name, where it runs, the language switch and the build's commit,
-	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
+	// The first screen: the app's name, that it connects to the platform while it gets ready there,
+	// or couldn't, and the language switch. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
 	// the top, and the table's panel takes the rest, and further to a slim band while the game there
 	// needs the screen's height; or on a wide screen, the table's panel goes
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the settings menu. Wherever the player is signed in, the
+	// panel all of it. The bar's gear opens the settings menu, which says at its foot the build's
+	// version and commit, so that a tester names what they ran. Wherever the player is signed in, the
 	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
 	// the games' for the secret card, which covers everything as the settings menu does. Where the
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
@@ -18,7 +19,9 @@
 	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
 	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
-	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
+	// picks up the session, or waits for the terms, and the entry shows why it failed; where the page
+	// goes on to the account screen once the player is in, the entry says so over the providers'
+	// buttons, and after the player deleted their account, it says it's done. The bar's
 	// player opens "Your profile", as the player's own row in the room's panel does, which covers
 	// everything under the maintenance screen, as the settings menu does, its code coming as it first
 	// opens; its "Edit your account" opens the account screen over it, which covers everything under
@@ -38,7 +41,9 @@
 	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
 	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
 	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
+	// the plaza. As the room's host changes, a notice says who hosts it now for a few seconds, under
+	// the bar in the plaza, and over the game's screen or the table's panel at a table, which screen
+	// readers hear once, wherever it shows. As the room goes live with the player in it, a notice there says who streams, until
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
 	// While the player streams there, "Your profile" leaves out who they played with. While a game
 	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
@@ -60,7 +65,7 @@
 	// everything as "Your profile" does, its code coming as it first opens.
 	// A controller's A on a link to a new tab that the browser won't open from it shows the link's
 	// address in a dialog over the screen it was on, under the maintenance screen.
-	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
+	import type { InviteOutcome, Platform, Session } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -75,6 +80,7 @@
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
+	import type { AccountWay } from './accountReturn';
 	import AccountScreen from './AccountScreen.svelte';
 	// Only its type: the list's code comes in a chunk of its own, never in the entry.
 	import type AudienceListType from './AudienceList.svelte';
@@ -84,6 +90,7 @@
 	import type { BlockedLink } from './blockedLink';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
+	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, showsEntry } from './entry';
 	// The app's own Roboto, the page's type below and every game's.
@@ -102,6 +109,8 @@
 	} from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import HostNotice from './HostNotice.svelte';
+	import type { NewHost } from './hostNote';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
@@ -130,7 +139,7 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
-	import Readout from './Readout.svelte';
+	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
@@ -164,7 +173,7 @@
 	let {
 		platform,
 		i18n,
-		commit,
+		build,
 		plazaLoader,
 		readout,
 		views,
@@ -178,6 +187,7 @@
 		secretGames,
 		myProfile,
 		account,
+		deletedNotice,
 		daily,
 		maintenance,
 		platformFailure,
@@ -188,10 +198,12 @@
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,
 		liveNote,
+		hostNote,
 		leaving,
 		blockedLink,
 		inRoom,
@@ -206,11 +218,15 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
-		commit: string;
+		/** What the build says it is: the app's version and the commit it was made from. */
+		build: { readonly version: string; readonly commit: string };
 		/** Fetches the plaza and creates it, with the build's options. */
 		plazaLoader: PlazaLoader;
-		/** Shows how the plaza draws, for a manual test. */
-		readout: boolean;
+		/**
+		 * Shows how the plaza draws and how the page loaded, for a manual test: the test build's
+		 * alone.
+		 */
+		readout: ShowReadout | undefined;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
 		/**
@@ -236,6 +252,8 @@
 		myProfile: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
+		/** Whether the entry says the player just deleted their account, and the deletion's word. */
+		deletedNotice: DeletedNotice;
 		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
 		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
@@ -256,6 +274,8 @@
 		webSignIn: WebSignIn | undefined;
 		/** Starts that sign-in, coming back to the room the player is in or waits to get into. */
 		signInWith: WebSignIn['signInWith'] | undefined;
+		/** Where the page goes on to the account screen, whether that still waits for the player. */
+		toAccount: AccountWay | undefined;
 		/** The player's way into a room, and their stay there. */
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
@@ -264,6 +284,8 @@
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
 		liveNote: LiveNote;
+		/** Who hosts the room now, while the notice that its host changed shows. */
+		hostNote: Readable<NewHost | null>;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
 		/**
@@ -319,17 +341,7 @@
 		centering.subscribe(({ width }) => document.body.style.setProperty('--column', `${width}px`)),
 	);
 
-	const DEVICES = {
-		desktop: 'device.desktop',
-		mobile: 'device.mobile',
-	} as const satisfies Record<Device, MessageKey>;
-
 	const where = $derived(i18n.t(platform.name));
-	const runningIn = $derived(
-		platform.device
-			? i18n.t('home.runningInOn', { platform: where, device: i18n.t(DEVICES[platform.device]) })
-			: i18n.t('home.runningIn', { platform: where }),
-	);
 	// The same promise on every read. The screen shows how it's going and never waits for it.
 	const ready = $derived(platform.lifecycle.available ? platform.lifecycle.ready() : undefined);
 
@@ -376,6 +388,8 @@
 	const signing = $derived(signInState?.current);
 	const webSignInState = $derived(webSignIn ? fromStore(webSignIn) : undefined);
 	const back = $derived(webSignInState?.current);
+	const toAccountState = $derived(toAccount ? fromStore(toAccount) : undefined);
+	const deletedState = $derived(fromStore(deletedNotice));
 	// Picking up the session a provider's sign-in left: the bar says so in the player's place.
 	const pickingUp = $derived(back?.kind === 'signingIn');
 	// Where the platform signs the player in by itself, a session kept on the device counts only
@@ -598,6 +612,14 @@
 	const liveNoteState = $derived(fromStore(liveNote));
 	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
 	const streamers = $derived(atTable ? undefined : liveNoteState.current);
+	const hostNoteState = $derived(fromStore(hostNote));
+	// What the notice that the room has a new host says while it shows, or nothing: in the plaza
+	// among the other notices, and at a table, where they hide, over the game's screen.
+	const newHost = $derived.by(() => {
+		const now = hostNoteState.current;
+		if (now === null) return '';
+		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
+	});
 	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
 	let noticeHeight = $state(0);
 	// The room's panel, once the player may play, but not at a table, where it would cover the strip
@@ -845,13 +867,11 @@
 		</div>
 	{/if}
 	<div class="about">
-		<p>{runningIn}</p>
+		<!-- Empty once the platform is ready: the bar never says where the app runs. -->
 		{#if ready}
 			<p role="status">
 				{#await ready}
 					{i18n.t('status.loading', { platform: where })}
-				{:then}
-					{i18n.t('status.ready', { platform: where })}
 				{:catch}
 					{i18n.t('status.error', { platform: where })}
 				{/await}
@@ -898,7 +918,6 @@
 			</svg>
 		</button>
 	</div>
-	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
 <!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put. -->
@@ -924,7 +943,14 @@
 	{#if reconnectingNotice}
 		<ReconnectingNotice {i18n} />
 	{/if}
+	{#if newHost && !atTable}
+		<HostNotice text={newHost} />
+	{/if}
 </div>
+
+<!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
+     as the player sits or stands up meanwhile. There before it, and never inert. -->
+<p class="spoken" role="status">{newHost}</p>
 
 <!-- Under the bar and its notices, and as tall as what it holds, within the screen: none at all when
      empty. Taps on its sides go through to the plaza. -->
@@ -1058,6 +1084,15 @@
 				notice={missingGame ? missingAtTable : undefined}
 			/>
 		{/if}
+		<!-- At the foot of what shows of the game's screen, or the table's panel, over it, and letting
+		     every press through to it. -->
+		{#if newHost && atTable}
+			<div class="over-table">
+				<div class="foot">
+					<HostNotice text={newHost} />
+				</div>
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -1077,6 +1112,8 @@
 			{signInWith}
 			signInFailure={back?.kind === 'failed' ? back : undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
+			toAccount={toAccountState?.current ?? false}
+			deleted={deletedState.current}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>
@@ -1109,7 +1146,7 @@
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
 {#if menuOpen && !halted}
-	<SettingsMenu {i18n} {graphics} {volume} onClose={() => menu.setOpen(false)} />
+	<SettingsMenu {i18n} {graphics} {volume} {build} onClose={() => menu.setOpen(false)} />
 {/if}
 
 {#if soundOpen && !halted}
@@ -1295,6 +1332,7 @@
 			claimBack={account.claimBack}
 			{openPage}
 			onClose={() => account.setOpen(false)}
+			onDeleted={deletedNotice.deleted}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>
 	</div>
@@ -1324,9 +1362,7 @@
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
-	<div class="readout">
-		<Readout plaza={plaza.plaza} {i18n} />
-	</div>
+	<div class="readout" {@attach readout(plaza.plaza)}></div>
 {/if}
 
 <style>
@@ -1549,12 +1585,6 @@
 		white-space: nowrap;
 	}
 
-	/* Small print: it's for whoever reports a test, not for play. */
-	.build {
-		font-size: 0.75rem;
-		opacity: 0.7;
-	}
-
 	/* Over the plaza: a bar along the top, over the sky, in the plaza's ink whatever the theme. At a
 	   table, it rises out of the strip's way. */
 	main.over {
@@ -1754,10 +1784,6 @@
 		outline: none;
 	}
 
-	main.over .build {
-		grid-column: 1;
-	}
-
 	/* The 2D plaza fills the screen under the bar, as the 3D one does, and scrolls where it doesn't
 	   fit. A table's panel covers it. */
 	.flat {
@@ -1780,6 +1806,17 @@
 
 	.notices > :global(*) {
 		pointer-events: auto;
+	}
+
+	/* Heard, never seen, and out of the page's flow. */
+	.spoken {
+		position: fixed;
+		width: 1px;
+		height: 1px;
+		margin: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 
 	/* The same, for the room's panel under them, and no further down than the screen's foot, kept
@@ -1971,6 +2008,23 @@
 			border-radius var(--move),
 			box-shadow var(--move),
 			background-color var(--move);
+	}
+
+	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as
+	   it scrolls, taking no room, so that nothing under it moves, and letting every press through. */
+	.over-table {
+		position: sticky;
+		z-index: 2;
+		bottom: 16px;
+		height: 0;
+		pointer-events: none;
+	}
+
+	.over-table .foot {
+		position: absolute;
+		right: 12px;
+		bottom: 0;
+		left: 12px;
 	}
 
 	/* Beside the band, clear: as the page widens across the rule, the band shows through it as the

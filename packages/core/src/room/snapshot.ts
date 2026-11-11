@@ -17,13 +17,14 @@ export interface RoomSnapshot {
 	readonly private: unknown;
 	/** The ids of the members here now. */
 	readonly online: readonly string[];
-	/** This socket is a stream screen. */
-	readonly watch?: true;
 	/** This socket is in the audience, with the player's points in this room. */
 	readonly audience?: { readonly points: number };
 }
 
-/** The room as a `welcome` gives it, replacing whatever was kept. */
+/**
+ * The room as a `welcome` gives it, replacing whatever was kept. A stream screen's `watch` is left
+ * out: this app never opens one.
+ */
 export function snapshotOf(welcome: Welcome): RoomSnapshot {
 	return {
 		you: welcome.you,
@@ -31,7 +32,6 @@ export function snapshotOf(welcome: Welcome): RoomSnapshot {
 		view: welcome.view,
 		private: welcome.private,
 		online: welcome.online,
-		...(welcome.watch === undefined ? {} : { watch: welcome.watch }),
 		...(welcome.audience === undefined ? {} : { audience: welcome.audience }),
 	};
 }

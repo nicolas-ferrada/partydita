@@ -15,6 +15,11 @@ export interface LeaveOffer {
 	readonly logOut: boolean;
 	/** "Log out everywhere": on every device, this one included. */
 	readonly everywhere: boolean;
+	/**
+	 * The account is the one the platform signs the player in with: where logging out would be,
+	 * the screen says that switching accounts is the platform's.
+	 */
+	readonly platformAccount: boolean;
 }
 
 /**
@@ -22,12 +27,12 @@ export interface LeaveOffer {
  * entry, where a player with no session signs in.
  * - An account logs out, and switches account, only where there's an entry to come back to. Where
  *   the platform signs the player in by itself, as Discord's Activity does, the account is the
- *   platform's.
+ *   platform's, and the screen says so instead.
  * - A guest logs out nowhere, not even everywhere, which logs out this device too: a guest who
  *   loses their session loses their profile, with no way back. They sign in with a provider
  *   instead, which keeps everything.
  */
 export function leaveOffer(kind: AccountKind, entry: boolean): LeaveOffer {
 	const account = kind === 'user';
-	return { logOut: account && entry, everywhere: account };
+	return { logOut: account && entry, everywhere: account, platformAccount: account && !entry };
 }
