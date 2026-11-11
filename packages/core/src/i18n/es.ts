@@ -294,6 +294,10 @@ export const es: Messages = {
 	'member.removeConfirm': '¿Sacar a {name} de la sala? Puede volver a entrar con su código.',
 	'member.block': 'Bloquear',
 	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
+	'member.removeConfirmInGame':
+		'¿Sacar a {name} de la sala? Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
+	'member.blockConfirmInGame':
+		'¿Bloquear a {name}? Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
 	'member.report': 'Reportar',
 	'member.reportWhy': '¿Por qué reportas a {name}?',
 	'member.reasonName': 'Su nombre',

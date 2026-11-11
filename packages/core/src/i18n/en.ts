@@ -379,6 +379,11 @@ export const en = {
 	'member.removeConfirm': 'Remove {name} from the room? They can come back with its code.',
 	'member.block': 'Block',
 	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
+	// The same, while a game runs with them seated.
+	'member.removeConfirmInGame':
+		'Remove {name} from the room? Their points still count in the result, and they can join again with the code.',
+	'member.blockConfirmInGame':
+		'Block {name}? Their points still count in the result, and they can’t come back into this room.',
 	'member.report': 'Report',
 	'member.reportWhy': 'Why are you reporting {name}?',
 	'member.reasonName': 'Their name',

@@ -154,6 +154,19 @@ const ROOM: readonly State[] = [
 		room: HOSTED_ROOM,
 		steps: [{ press: '.members button.member:has-text("Caro")' }],
 	}),
+	// Removing someone while a game runs with them seated: their points still count.
+	stateOf(
+		'room/member-menu/remove-mid-game',
+		named('member.removeConfirmInGame', 'text', { name: 'Caro' }),
+		{
+			room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
+			steps: [
+				press('table.back'),
+				{ press: '.members button.member:has-text("Caro")' },
+				press('member.remove'),
+			],
+		},
+	),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: HOSTED_ROOM,
 		steps: [press('roomAudience.count', { count: 2 })],
