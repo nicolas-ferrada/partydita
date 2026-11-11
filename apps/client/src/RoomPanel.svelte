@@ -10,10 +10,10 @@
 	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
 	// and who won, as its podium named them, with the link that adds Partydita to the player's own
-	// Discord server. To a member, one invitation to the community at a time: after the night's
-	// awards, under the last game, and while the room waits for players, under who's in it, each in
-	// one room per page until the device closes it; and while it waits, under that one, the Daily
-	// Trivia's card, whose button opens its screen. Until the room lets the player in, it
+	// Discord server. To a member, one card at a time: an invitation to the community, after the
+	// night's awards, under the last game, or while the room waits for players, under who's in it,
+	// each in one room per page until the device closes it; or, while it waits, in that place, the
+	// Daily Trivia's card, whose button opens its screen. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
 	// it with nothing to open, and under them, the audience's card, with "Leave" alone, which leaves
@@ -37,11 +37,10 @@
 	import AudienceIcon from './AudienceIcon.svelte';
 	import AudiencePlace from './AudiencePlace.svelte';
 	import CommunityCard from './CommunityCard.svelte';
-	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
+	import type { CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
 	import { followLink, type CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
-	import { showsDailyIn } from './daily/dailyInRoom';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
@@ -52,6 +51,7 @@
 	import LiveDoor from './LiveDoor.svelte';
 	import { DISCORD_SYMBOL } from './marks/marks';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
+	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
 	import { stayEnd } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -190,16 +190,17 @@
 		void send(room.code).then((outcome) => (invited = outcome));
 	};
 
-	// The invitation to the community whose moment came, while the stay has the room: one card at a
-	// time, in the first room it showed in since the page loaded, until the device closes it.
+	// The one card whose moment came, while the stay has the room: the Daily Trivia's, or an
+	// invitation to the community, which shows in the first room it showed in since the page loaded,
+	// until the device closes it.
 	const cards = $derived(fromStore(community.cards));
-	const card = $derived(
-		cardToShow(
-			'room' in stay.current ? dueCards(stay.current.room, games) : [],
-			room.roomId,
-			cards.current,
-		),
+	const today = $derived(fromStore(daily));
+	const showing = $derived(
+		'room' in stay.current
+			? roomCard(stay.current.room, room.roomId, games, cards.current, today.current)
+			: undefined,
 	);
+	const card = $derived(showing === 'daily' ? undefined : showing);
 	$effect(() => {
 		const shown = card;
 		const roomId = room.roomId;
@@ -207,8 +208,6 @@
 			if (shown) community.cards.shown(shown, roomId);
 		});
 	});
-	// The Daily Trivia's card, while the stay has the room and it waits for players.
-	const dailyShown = $derived('room' in stay.current && showsDailyIn(stay.current.room));
 	// The fold, where the focus goes as a card goes from under it.
 	let fold = $state<HTMLButtonElement>();
 	const doneWith = (done: NonNullable<typeof card>) => {
@@ -410,7 +409,7 @@
 		{#if card === 'waiting'}
 			{@render invitation(card)}
 		{/if}
-		{#if dailyShown}
+		{#if showing === 'daily'}
 			<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
 		{/if}
 		{#if inAudience}

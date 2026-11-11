@@ -8,8 +8,9 @@
 // line, the link that adds Partydita to a server under the last game, and the community's cards,
 // one at a time, by the room's moment, never closed ones nor in another room than the first, and
 // none in the audience or while a game runs. And the room's QR code, a button beside "Invite"
-// wherever it shows, which opens a dialog. And the Daily Trivia's card, under the community's while
-// the room waits for players, never in the audience, while a game runs, or where the server has none.
+// wherever it shows, which opens a dialog. And the Daily Trivia's card while the room waits for
+// players, in the community's place until today's play is finished, and once it is, only where the
+// community's doesn't show; never in the audience, while a game runs, or where the server has none.
 /// <reference types="node" />
 import {
 	LOCALES,
@@ -28,8 +29,8 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { createCommunityCards, type CommunityCards } from './communityCards';
 import { COMMUNITY_INVITE, installLink } from './communityLinks';
-import type { DailyCard } from './daily/dailyStatus';
-import { HALFWAY, TODAY } from './daily/fixtures';
+import { statusAfter, type DailyCard } from './daily/dailyStatus';
+import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import RoomPanel from './RoomPanel.svelte';
 
@@ -708,11 +709,39 @@ describe('the room’s panel and the Daily Trivia', () => {
 			new RegExp(`<button type="button"[^>]*>\\s*${t('daily.play')}\\s*</button>`),
 		);
 		expect(html).toMatch(/<section class="card nested[^"]*"/);
-		// Under who's in the room, and under the community's card that waits with it.
+		// Under who's in the room, in the place of the community's card that waits with it.
 		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('daily.play')));
-		expect(html.indexOf(t('community.waitingTitle'))).toBeLessThan(
-			html.indexOf(t('daily.number', { day: 14 })),
-		);
+		expect(html).not.toContain(t('community.waitingTitle'));
+		expect(html).not.toContain('<section class="invitation');
+	});
+
+	it('leaves its place to the community’s card once today’s play is finished', () => {
+		const t = translator('en');
+		const finished: DailyCard = { kind: 'today', status: statusAfter(RESULT) };
+		const html = inLobby('en', lobby(true), finished);
+		expect(html).toContain(t('community.waitingTitle'));
+		expect(dailyOf(html)).toBeUndefined();
+		// And shows the finished play where the community's card doesn't.
+		const cards = createCommunityCards(UNAVAILABLE);
+		cards.close('waiting');
+		const alone = panelIn('en', { phase: 'in', room: lobby(true) }, true, {
+			daily: finished,
+			cards,
+		});
+		expect(dailyOf(alone)).toContain(t('daily.seeResult'));
+		expect(alone).not.toContain('<section class="invitation');
+	});
+
+	it('takes the place of the night’s card too while the room waits', () => {
+		const t = translator('en');
+		const alone = lobby(true);
+		const after = {
+			...alone,
+			view: { ...alone.view, lastResult: { gameId: 'awards', scores: {}, winners: [], at: NOW } },
+		};
+		const html = inLobby('en', after);
+		expect(dailyOf(html)).toContain(t('daily.play'));
+		expect(html).not.toContain(t('community.nightTitle'));
 	});
 
 	it('shows none in a room with players enough', () => {
