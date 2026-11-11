@@ -1,8 +1,15 @@
 // The Spanish texts (neutral Latin American), with the same keys and parameters as the English ones.
-import type { Messages } from './messages';
+
+// With its extension: the Vite config loads this file for the page's texts, and Vite warns on an
+// import in its config's files that doesn't name its file.
+import type { Messages } from './messages.ts';
 
 export const es: Messages = {
 	'app.name': 'Partydita',
+
+	'page.description':
+		'Juegos rápidos para jugar con amigos en Discord o en el navegador: Impostor, Tutti Frutti, Trivia, Palabra secreta y más',
+	'page.shortDescription': 'Juegos rápidos para jugar con amigos',
 
 	'home.runningIn': 'Funcionando en {platform}',
 	'home.runningInOn': 'Funcionando en {platform} ({device})',
