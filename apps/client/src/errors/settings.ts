@@ -4,6 +4,12 @@
 /** The app's name in each report's release, `<app>@<build>`. */
 const APP = 'partydita';
 
+/**
+ * The release of a build made from `commit`, as its reports name it. The deploys upload the build's
+ * source maps for it, so this file imports nothing: Node runs it in the deploy as it's written.
+ */
+export const releaseOf = (commit: string): string => `${APP}@${commit}`;
+
 export interface ReportSettings {
 	/** The error tracker project's public key. */
 	readonly key: string;
@@ -36,5 +42,5 @@ export function reportSettings(config: ReportConfig, commit: string): ReportSett
 	const project = config.project?.trim() ?? '';
 	const environment = config.environment?.trim() ?? '';
 	if (!KEY.test(key) || !PROJECT.test(project) || !ENVIRONMENT.test(environment)) return undefined;
-	return { key, project, environment, release: `${APP}@${commit}` };
+	return { key, project, environment, release: releaseOf(commit) };
 }

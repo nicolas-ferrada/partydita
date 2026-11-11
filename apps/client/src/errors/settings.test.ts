@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { reportSettings } from './settings';
+import { releaseOf, reportSettings } from './settings';
 
 const CONFIG = { key: 'publickey', project: '42', environment: 'dev' };
+
+describe('releaseOf', () => {
+	it("names a build's release as its reports carry it", () => {
+		expect(releaseOf('abc1234')).toBe('partydita@abc1234');
+		expect(reportSettings(CONFIG, 'abc1234')?.release).toBe(releaseOf('abc1234'));
+	});
+});
 
 describe('reportSettings', () => {
 	it('gives the settings, with the release named after the build', () => {
