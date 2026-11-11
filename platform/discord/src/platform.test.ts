@@ -16,24 +16,35 @@ const CLOSE_CODES = { CLOSE_NORMAL: 1000 };
 // The instance id the fake SDK reports, as the real one reads it from the page's query.
 const INSTANCE_ID = 'i-1234567890-gc-123-456';
 
+/** What Discord's share dialog answers as it closes. */
+interface SharedLink {
+	readonly success: boolean;
+	readonly didCopyLink: boolean;
+	readonly didSendMessage: boolean;
+}
+
 /**
  * An SDK whose ready() settles as `ready` does, whose subscribe() as `subscribe` does, whose
- * authorize() as `authorize` does, and whose openInviteDialog() as `openInviteDialog` does,
- * recording the client id it's created with, the events subscribed to, each close() with its code
- * and message, what each authorize() asked, each link opened and each invite dialog opened.
- * `sendThermal` sends a thermal state to its subscribers, as Discord does.
+ * authorize() as `authorize` does, whose openInviteDialog() as `openInviteDialog` does, and whose
+ * shareLink() as `shareLink` does, recording the client id it's created with, the events
+ * subscribed to, each close() with its code and message, what each authorize() asked, each link
+ * opened, each invite dialog opened and what each share dialog was given. `sendThermal` sends a
+ * thermal state to its subscribers, as Discord does.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
 	subscribe: () => Promise<unknown> = () => Promise.resolve(),
 	authorize: () => Promise<{ code: string }> = () => Promise.resolve({ code: 'the-code' }),
 	openInviteDialog: () => Promise<unknown> = () => Promise.resolve(null),
+	shareLink: () => Promise<SharedLink> = () =>
+		Promise.resolve({ success: true, didCopyLink: false, didSendMessage: true }),
 ) {
 	const created: string[] = [];
 	const subscribed: string[] = [];
 	const closed: [number, string][] = [];
 	const authorized: unknown[] = [];
 	const opened: string[] = [];
+	const shared: unknown[] = [];
 	let invites = 0;
 	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
@@ -64,6 +75,10 @@ function fakeSdk(
 					invites += 1;
 					return openInviteDialog();
 				},
+				shareLink: (args: unknown) => {
+					shared.push(args);
+					return shareLink();
+				},
 			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
@@ -78,6 +93,7 @@ function fakeSdk(
 		authorized,
 		opened,
 		invites: () => invites,
+		shared,
 		sendThermal,
 		loadSdk,
 	};
@@ -148,6 +164,7 @@ describe('createDiscordPlatform', () => {
 					authorize: () => Promise.resolve({ code: 'the-code' }),
 					openExternalLink: () => Promise.resolve(),
 					openInviteDialog: () => Promise.resolve(null),
+					shareLink: () => Promise.resolve({ success: false }),
 				};
 			},
 			RPCCloseCodes: CLOSE_CODES,
@@ -393,6 +410,118 @@ describe('the Discord platform’s invite', () => {
 	it('fails, without rejecting, where the SDK never started', async () => {
 		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
 		await expect(inviteOf(platform).toRoom(ROOM)).resolves.toBe('failed');
+	});
+});
+
+describe('the Discord platform’s text share', () => {
+	const TEXT = 'Partydita · 4/5\nhttps://partydita.test/today/14';
+
+	function textShareOf(platform: Platform) {
+		if (!platform.textShare.available)
+			throw new Error('the Discord text share should be available');
+		return platform.textShare;
+	}
+
+	it('says “Share on Discord”, and that Discord didn’t open it in its own words', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const share = textShareOf(createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk }));
+		expect(share.label).toBe('share.onDiscord');
+		expect(share.failure).toBe('share.discordFailed');
+	});
+
+	it('opens Discord’s share dialog with the text as its message, once the SDK is ready', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		const shared = textShareOf(platform).share(TEXT);
+		await settle();
+		expect(sdk.shared).toEqual([]);
+		becomeReady();
+		await expect(shared).resolves.toBe('dialog');
+		expect(sdk.shared).toEqual([{ message: TEXT }]);
+	});
+
+	// The dialog needs no scope: the only one the app ever asks for stays `identify`, at sign-in.
+	it('asks Discord for no authorization, and so for no new scope', async () => {
+		const sdk = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await textShareOf(platform).share(TEXT);
+		expect(sdk.authorized).toEqual([]);
+		expect(sdk.shared).toEqual([{ message: TEXT }]);
+	});
+
+	it('says cancelled when the player closes Discord’s dialog without sharing', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			undefined,
+			undefined,
+			undefined,
+			() => Promise.resolve({ success: false, didCopyLink: false, didSendMessage: false }),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('cancelled');
+	});
+
+	it('fails, without rejecting, when Discord refuses the dialog', async () => {
+		const sdk = fakeSdk(
+			() => Promise.resolve(),
+			undefined,
+			undefined,
+			undefined,
+			() => Promise.reject({ code: 4000, message: 'Invalid command' }),
+		);
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk: sdk.loadSdk });
+		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
+	});
+
+	it('fails, without rejecting, where the SDK never started', async () => {
+		const platform = createDiscordPlatform({ clientId: undefined, query: QUERY });
+		await expect(textShareOf(platform).share(TEXT)).resolves.toBe('failed');
+	});
+
+	it('logs nothing, whether Discord shares it or not', async () => {
+		const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+			vi.spyOn(console, method).mockImplementation(() => {}),
+		);
+		try {
+			for (const shareLink of [
+				() => Promise.resolve({ success: true, didCopyLink: true, didSendMessage: false }),
+				() => Promise.resolve({ success: false, didCopyLink: false, didSendMessage: false }),
+				() => Promise.reject({ code: 4000, message: 'Invalid command' }),
+			]) {
+				const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, shareLink);
+				const platform = createDiscordPlatform({
+					clientId: '123',
+					query: QUERY,
+					loadSdk: sdk.loadSdk,
+				});
+				await textShareOf(platform).share(TEXT);
+			}
+			await textShareOf(createDiscordPlatform({ clientId: undefined, query: QUERY })).share(TEXT);
+			for (const log of logs) expect(log).not.toHaveBeenCalled();
+		} finally {
+			vi.restoreAllMocks();
+		}
+	});
+});
+
+describe('the Discord platform’s clipboard and image share', () => {
+	// Tests run without a window: the page is read only once a copy is asked for.
+	it('copies, the older command first', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		expect(platform.clipboard).toMatchObject({ available: true });
+	});
+
+	it('shares no image, so that the caller shows it for a screenshot', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		const platform = createDiscordPlatform({ clientId: '123', query: QUERY, loadSdk });
+		expect(platform.imageShare).toEqual({ available: false });
 	});
 });
 

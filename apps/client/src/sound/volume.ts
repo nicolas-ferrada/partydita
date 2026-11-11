@@ -27,17 +27,18 @@ export const VOLUME_NAMES = {
 /** Where the player hasn't picked: quiet, since the group usually talks on a call. */
 export const DEFAULT_VOLUME: Volume = 'low';
 
-const KEY = 'volume';
+/** The preference that keeps it. */
+export const VOLUME_KEY = 'volume';
 
 const isVolume = (value: string): value is Volume => (VOLUMES as readonly string[]).includes(value);
 
 /** The player's pick on this device, or the default when there's none or it isn't one any more. */
 export function savedVolume(storage: Platform['storage']): Volume {
-	const saved = storage.available ? storage.get(KEY) : undefined;
+	const saved = storage.available ? storage.get(VOLUME_KEY) : undefined;
 	return saved !== undefined && isVolume(saved) ? saved : DEFAULT_VOLUME;
 }
 
 /** Remembers the player's pick. A device that can't store it forgets it, and nothing breaks. */
 export function saveVolume(storage: Platform['storage'], volume: Volume): void {
-	if (storage.available) storage.set(KEY, volume);
+	if (storage.available) storage.set(VOLUME_KEY, volume);
 }

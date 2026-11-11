@@ -741,6 +741,14 @@ export const en = {
 	// What Discord is told as the Activity closes for the new version.
 	'newVersion.openAgain': 'A new version of Partydita is ready. Open the activity again to play.',
 
+	// Sharing a result, as the platform offers it: the button's words, and the line under it where
+	// sharing a text failed, which points to copying it instead.
+	'share.share': 'Share',
+	'share.onDiscord': 'Share on Discord',
+	'share.downloadImage': 'Download image',
+	'share.failed': 'Couldn’t share it: use Copy',
+	'share.discordFailed': 'Discord didn’t open it: use Copy',
+
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;

@@ -1,7 +1,10 @@
 // The web platform, created from what the browser offers.
 import { identityStorage, preferenceStorage, UNAVAILABLE, type Platform } from '@partydita/core';
+import { createWebClipboard } from './copy';
+import { createWebImageShare } from './imageShare';
 import { createWebInvite } from './invite';
 import { createSignInRedirect } from './redirect';
+import { createWebTextShare } from './textShare';
 
 export function createWebPlatform(): Platform {
 	return {
@@ -27,6 +30,11 @@ export function createWebPlatform(): Platform {
 		// A browser runs in no Activity.
 		activityRoom: UNAVAILABLE,
 		invite: { available: true, ...createWebInvite(() => window.navigator) },
+		clipboard: { available: true, ...createWebClipboard(() => window) },
+		// The share sheet, where the browser has one. Where it hasn't, the caller offers copying.
+		textShare: createWebTextShare(() => window.navigator),
+		// The share sheet where it takes image files, and otherwise a download.
+		imageShare: createWebImageShare(() => window),
 		// A link opens in a new tab by itself.
 		externalLinks: UNAVAILABLE,
 		storage: preferenceStorage(() => window.localStorage),

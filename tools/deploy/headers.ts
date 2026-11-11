@@ -1,9 +1,10 @@
-// The headers that the test build's Worker puts on each response it serves.
+// The headers that the client's Worker, the test build's and production's, puts on each response
+// it serves.
 import { VERSION_FILE } from '@partydita/core';
 import { DISCORD_CSP_HEADER } from '../csp/policy.ts';
 
 /**
- * On every response. Discord's CSP makes a browser opening the test build's own URL hold the page
+ * On every response. Discord's CSP makes a browser opening the build at its own URL hold the page
  * to the rules Discord does.
  */
 export const SECURITY_HEADERS: Readonly<Record<string, string>> = {

@@ -27,4 +27,20 @@ describe('the web platform', () => {
 	it('invites through the browser', () => {
 		expect(createWebPlatform().invite).toMatchObject({ available: true });
 	});
+
+	it('copies through the browser', () => {
+		expect(createWebPlatform().clipboard).toMatchObject({ available: true });
+	});
+
+	// Tests run without a window, as a browser with no share sheet.
+	it('shares no text where the browser has no share sheet', () => {
+		expect(createWebPlatform().textShare).toEqual({ available: false });
+	});
+
+	it('downloads an image where the browser has no share sheet', () => {
+		expect(createWebPlatform().imageShare).toMatchObject({
+			available: true,
+			label: 'share.downloadImage',
+		});
+	});
 });

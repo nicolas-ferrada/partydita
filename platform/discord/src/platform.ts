@@ -7,8 +7,10 @@ import {
 	type Device,
 	type InviteOutcome,
 	type Platform,
+	type TextShareOutcome,
 } from '@partydita/core';
 import type { RoomPlatform } from '@partydita/protocol';
+import { createDiscordClipboard } from './copy';
 import { createThermalReports } from './thermal';
 
 /** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
@@ -34,6 +36,7 @@ interface Sdk {
 		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
 		openInviteDialog(): Promise<unknown>;
+		shareLink(args: { readonly message: string }): Promise<{ readonly success: boolean }>;
 	};
 }
 
@@ -62,6 +65,8 @@ interface Discord {
 	readonly instanceId: string;
 	/** Opens Discord's invite dialog, and settles with how it went: it never rejects. */
 	invite(): Promise<InviteOutcome>;
+	/** Opens Discord's share dialog with `message`, and settles with how it went: it never rejects. */
+	share(message: string): Promise<TextShareOutcome>;
 }
 
 export interface DiscordOptions {
@@ -83,6 +88,8 @@ const OAUTH2_ERROR = 5000;
 const DECLINED: Authorization = { kind: 'declined' };
 
 const FAILED: InviteOutcome = 'failed';
+
+const SHARE_FAILED: TextShareOutcome = 'failed';
 
 /** Where the player plays, as a room shows it, on each kind of device Discord names. */
 const ROOM_PLATFORMS = {
@@ -140,6 +147,22 @@ export function createDiscordPlatform({
 					() => FAILED,
 				),
 		},
+		// The frame blocks the browser's asynchronous clipboard: the older copy command goes first.
+		clipboard: { available: true, ...createDiscordClipboard(() => window) },
+		// Discord's share dialog, with the text as its message beside the Activity's link.
+		textShare: {
+			available: true,
+			label: 'share.onDiscord',
+			failure: 'share.discordFailed',
+			share: (text) =>
+				started.then(
+					(discord) => discord.share(text),
+					() => SHARE_FAILED,
+				),
+		},
+		// Discord's frame neither shares files nor downloads them: the caller shows the image for a
+		// screenshot.
+		imageShare: UNAVAILABLE,
 		// A link from the Activity's frame doesn't open: Discord opens it in the player's browser.
 		externalLinks: {
 			available: true,
@@ -195,7 +218,21 @@ async function start(
 		},
 		instanceId: sdk.instanceId,
 		invite: () => openInviteDialog(sdk),
+		share: (message) => shareLink(sdk, message),
 	};
+}
+
+/**
+ * Opens Discord's share dialog, which needs no scope, with `message` beside the Activity's link.
+ * Discord says itself how it went from there: a message sent, or the link copied.
+ */
+async function shareLink(sdk: Sdk, message: string): Promise<TextShareOutcome> {
+	try {
+		const { success } = await sdk.commands.shareLink({ message });
+		return success ? 'dialog' : 'cancelled';
+	} catch {
+		return SHARE_FAILED;
+	}
 }
 
 /**
