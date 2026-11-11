@@ -78,6 +78,43 @@ describe('startErrorReports', () => {
 		expect(reported(sent)).toEqual(['before the first screen', 'after it']);
 	});
 
+	it("never sends the browser's ResizeObserver loop notice, and still sends the page's errors and rejections", async () => {
+		const { window, paint, sent, load } = page();
+		startErrorReports({
+			target: window,
+			settings: SETTINGS,
+			afterPaint: () => paint.promise,
+			load,
+		});
+		const notice = (message: string) =>
+			Object.assign(new Event('error'), {
+				error: null,
+				message,
+				filename: 'https://partydita.com/',
+				lineno: 0,
+				colno: 0,
+			});
+		const rejection = (reason: unknown) =>
+			Object.assign(new Event('unhandledrejection'), { reason });
+		const dispatchAll = (when: string) => {
+			window.dispatchEvent(notice('ResizeObserver loop completed with undelivered notifications.'));
+			window.dispatchEvent(errorEvent(new TypeError(`uncaught ${when}`)));
+			window.dispatchEvent(notice('ResizeObserver loop limit exceeded'));
+			window.dispatchEvent(rejection(new Error(`rejected ${when}`)));
+		};
+
+		dispatchAll('before the reporter');
+		paint.resolve();
+		await flush();
+		dispatchAll('after it');
+		expect(reported(sent)).toEqual([
+			'uncaught before the reporter',
+			'rejected before the reporter',
+			'uncaught after it',
+			'rejected after it',
+		]);
+	});
+
 	it('without the settings, loads nothing and sends nothing', async () => {
 		const { window, paint, sent, load } = page();
 		const afterPaint = vi.fn(() => paint.promise);
