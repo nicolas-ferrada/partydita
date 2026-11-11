@@ -1,6 +1,6 @@
-// What every screen shares: its look, the state it reads, the gamepad and keys driving it, and a
-// cover keeping what's behind it out of their reach. And what an avatar draws, for a picture drawn
-// on a canvas to draw it the same.
+// What every screen shares: its look, the state it reads, the gamepad and keys driving it, a cover
+// keeping what's behind it out of their reach, and a part that scrolls within their reach. And what
+// an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { default as Avatar } from './avatar/Avatar.svelte';
 export { PRESET_ICONS } from './avatar/icons';
 export { provideLevels, type Levels } from './avatar/levels';
@@ -22,3 +22,4 @@ export { createKeyActions, type KeyActions, type KeyActionsOptions } from './key
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
 export { default as LevelChip } from './LevelChip.svelte';
 export { default as LiveChip } from './LiveChip.svelte';
+export { reachWhileScrolling } from './scrollReach';
