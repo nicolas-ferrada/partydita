@@ -1,8 +1,6 @@
 // The settings error reports need, from the build's configuration: without all of them, the page
 // reports nothing.
-
-/** The app's name in each report's release, `<app>@<build>`. */
-const APP = 'partydita';
+import { releaseOf } from '@partydita/core';
 
 export interface ReportSettings {
 	/** The error tracker project's public key. */
@@ -36,5 +34,5 @@ export function reportSettings(config: ReportConfig, commit: string): ReportSett
 	const project = config.project?.trim() ?? '';
 	const environment = config.environment?.trim() ?? '';
 	if (!KEY.test(key) || !PROJECT.test(project) || !ENVIRONMENT.test(environment)) return undefined;
-	return { key, project, environment, release: `${APP}@${commit}` };
+	return { key, project, environment, release: releaseOf(commit) };
 }
