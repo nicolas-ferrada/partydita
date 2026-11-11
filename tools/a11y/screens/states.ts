@@ -219,6 +219,8 @@ const ROOM: readonly State[] = [
 				{ press: '.members button.member:has-text("Caro")' },
 				press('member.remove'),
 			],
+			// The removal asks in the menu, in its choices' place: Escape closes the menu.
+			opener: '.members button.member:has-text("Caro")',
 		},
 	),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
@@ -228,6 +230,17 @@ const ROOM: readonly State[] = [
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
 		steps: [press('room.leave')],
+	}),
+	// The room's link as a QR code, from the panel's first line.
+	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [press('room.qr')],
+	}),
+	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
+	// to open in the browser.
+	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [{ pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, and after the night's awards, with
 	// the link that adds Partydita to a server.

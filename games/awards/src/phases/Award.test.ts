@@ -79,7 +79,7 @@ const winnersOf = (html: string): string[] =>
 const facesOf = (html: string): { faint: boolean; initial: string | null }[] =>
 	[...html.matchAll(/<li class="winner[^"]*">([\s\S]*?)<\/li>/g)].map(([, winner = '']) => ({
 		faint: /<span class="face[^"]*\baway\b/.test(winner),
-		initial: /<span aria-hidden="true">([^<]*)<\/span>/.exec(winner)?.[1] ?? null,
+		initial: /data-initial="([^"]*)"/.exec(winner)?.[1] ?? null,
 	}));
 
 /** The card's panel's classes. */

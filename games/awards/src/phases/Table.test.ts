@@ -243,7 +243,7 @@ describe('the night’s table', () => {
 		expect(textOf(gus ?? '', 'name')).toBe('Gus');
 		expect(buttonOf(gus ?? '')).toContain(`aria-label="${t('tableAwardsOf', { name: 'Gus' })}"`);
 		expect(gus).toMatch(/class="face away[\s"]/);
-		expect(gus).toContain('>G<');
+		expect(gus).toContain('data-initial="G"');
 		// The audience's seat draws its crowd, never faint.
 		expect(audience).toMatch(/<span class="face[\s"][^>]*><span class="crowd[\s"]/);
 		expect(audience).toContain(`<path d="${ICONS.groups.d}"`);
