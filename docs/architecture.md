@@ -14,7 +14,8 @@
   - Electron for Steam (Windows and, later, Linux and Steam Deck).
 - **The server** is authoritative and lives elsewhere. The app knows only its API, over HTTPS and a WebSocket with JSON messages, as defined in `packages/protocol` (`AGENTS.md`, rule 2).
   - **In local development,** the dev server forwards the page's `/api/…` calls, the room socket included, and the terms and the privacy policy that the consent links to, to the API's origin (`apps/client/.env.development`), so the page reaches the API on its own origin from `localhost` or a phone on the same network. That origin is the dev server's setting only and never in the build. The web sign-in by redirect works only on the API's own origin, so not locally.
-  - **The test build** is served from the dev origin, https://dev.partydita.com, the API's own, as production will be served from partydita.com after the switch (`plan.md`, Threshold 10). Inside Discord, the dev environment's Discord app opens it.
+  - **The test build** (`apps/client/.env.test`, `npm run deploy:test`) is served from the dev origin, https://dev.partydita.com, the API's own. Inside Discord, the dev environment's Discord app opens it.
+  - **The production build** (`apps/client/.env.production`, `npm run deploy:prod`) is served from partydita.com, the API's own origin, once production moves to this client, after Threshold 10 (`plan.md`; `decisions.md`, 2026-11-11, "The switch is a plain deploy, after a game night on dev"). Inside Discord, the production Discord app opens it. Until then, partydita.com and the production Discord app keep the production client, and the production build's Worker has no route and no URL of its own.
 
 ## 2. Layers
 
@@ -1170,10 +1171,10 @@ A streamer turns streamer mode on from the camera in the screen's bar, once: the
 
 ### 4.1 A newer build
 
-An open page keeps its code after a new build is deployed, so it checks for one (`apps/client/src/version/`, with the version file's name and reading in `core`'s `version.ts`, which the build and the test build's Worker read too):
+An open page keeps its code after a new build is deployed, so it checks for one (`apps/client/src/version/`, with the version file's name and reading in `core`'s `version.ts`, which the build and the client's Worker read too):
 
 - **The build's number:** the build writes it to `version.json` at its root, and the page knows its own. It's the time the build was made, in milliseconds, which only grows from one deploy to the next, whichever machine builds it. The dev server serves the file too.
-- **The check:** the page fetches the file relative to itself, so from its own origin, never from a cache. The test build's Worker sends it with `no-store`, so no proxy keeps it either.
+- **The check:** the page fetches the file relative to itself, so from its own origin, never from a cache. The client's Worker sends it with `no-store`, so no proxy keeps it either.
   - The first check comes a minute after the page loads, and the next about once a minute while the page shows. A page that comes back to the foreground checks at once if a check is due. A hidden page checks nothing, and checks never come more often.
   - `VersionWatch.check()` asks for one, as the room does each time it starts reconnecting, since that may follow a deploy (`version/onReconnect.ts`), and as a game ends: it runs at once only if a check is due.
   - Only a higher number counts, since an older file can still be served for a few seconds while a deploy spreads. An equal or lower number, a missing or off-shape file, or a failed fetch say nothing.
