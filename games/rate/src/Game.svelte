@@ -9,8 +9,8 @@
 	// the writing to each but's reveal, the screen needs its height. The strip over it stands out each
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
 	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
-	// the room's news comes. In streamer mode, the player's number shows only in the secret card, face
-	// down where they put it, which turns down at each new round.
+	// the room's news comes. In streamer mode, the player's number shows only in the secret card, where
+	// they put it.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -161,7 +161,7 @@
 
 {#snippet secretCard()}
 	{#if secret}
-		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+		<SecretCard {kit} memory={given.kitMemory}>
 			<span class="number">
 				<span>{t('writing.number')}</span>
 				<strong>{secret.number}</strong>

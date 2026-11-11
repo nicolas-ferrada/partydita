@@ -7,8 +7,7 @@
 	// its line over its first phase. The strip over it points, marks whose turn it is and reacts as
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
 	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows. In
-	// streamer mode, the player's card shows only in the secret card, face down where they put it,
-	// which turns down at each new round.
+	// streamer mode, the player's card shows only in the secret card, where they put it.
 	import {
 		ActionNote,
 		categoryIcon,
@@ -196,7 +195,7 @@
 
 {#snippet secretCard()}
 	{#if secret}
-		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+		<SecretCard {kit} memory={given.kitMemory}>
 			<SecretFace card={secret.card} {play} />
 		</SecretCard>
 	{/if}

@@ -13,8 +13,7 @@
 	// hand turns face up at its moment on the server's clock, and until then the points stand where
 	// they were before it. The strip over it reacts as every hand turns and at the game's end, and its
 	// sounds play as the room's news comes and as every hand turns. In streamer mode, the player's own
-	// hand shows only in the secret card, face down where they put it, until every hand turned, and
-	// the card turns down as the hands turn.
+	// hand shows only in the secret card, where they put it, until every hand turned.
 	import {
 		ActionNote,
 		EndGameButton,
@@ -162,7 +161,7 @@
 	});
 
 	// The player's own hand, in streamer mode, which the secret card holds.
-	const secret = $derived(secretOf(screen, turned));
+	const secret = $derived(secretOf(screen));
 
 	// The strip reacts as every hand turns on this screen, and at the game's end.
 	const cue = cueStrip(given.strip);
@@ -194,7 +193,7 @@
 
 {#snippet secretCard()}
 	{#if secret}
-		<SecretCard {kit} memory={given.kitMemory} turnDownOn={secret.turnDownOn}>
+		<SecretCard {kit} memory={given.kitMemory}>
 			<SecretHand {play} {secret} />
 		</SecretCard>
 	{/if}

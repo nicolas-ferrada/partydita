@@ -3,12 +3,13 @@
 	// the game if a viewer saw it, as the player's word, in one small card on their own screen, where
 	// they put it for a streamer's webcam to cover it. Face down, it shows only its back, "Secret" and
 	// how to turn it, and its content isn't on the page at all, for screen readers either; a press
-	// turns it over as a card turns, and another back, at once with less motion, and it turns down by
-	// itself, at once, as the game says. Face up, the secret takes its middle, and how to turn it back
-	// sits small at its foot. It floats over the game, over the margin beside the game's place too
-	// where there's one, as on a computer, and goes wherever it's dragged, whole on the screen; "Move",
-	// a small round button beside its top, moves it by the arrows or the d-pad, for the keyboard and a
-	// gamepad. The device keeps where it is, the same for every game (`secretSpot.ts`).
+	// turns it over as a card turns, and another back, at once with less motion, and nothing else
+	// turns it: it shows the side the player left it on, into the next round, hand or game. Face up,
+	// the secret takes its middle, and how to turn it back sits small at its foot. It floats over the
+	// game, over the margin beside the game's place too where there's one, as on a computer, and goes
+	// wherever it's dragged, whole on the screen; "Move", a small round button beside its top, moves
+	// it by the arrows or the d-pad, for the keyboard and a gamepad. The device keeps where it is and
+	// the side it shows, the same for every game (`secretSpot.ts`, `secretSide.ts`).
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { PAD_PRESS, type PadButton } from '@partydita/ui';
@@ -28,23 +29,21 @@
 		type CardSpot,
 		type Nudge,
 	} from './secretSpot';
+	import { isUp, keepSide } from './secretSide';
 	import { secretPlaceOf } from './secretPlace';
 	import type { KitTranslate } from './texts';
 
 	let {
 		kit,
 		memory = FORGETFUL,
-		turnDownOn,
 		children,
 	}: {
 		kit: KitTranslate;
 		/**
-		 * Where the device keeps the card's spot: game-kit's memory (`GameContext.kitMemory`), the
-		 * same for every game. Nothing is kept when left out.
+		 * Where the device keeps the card's spot and side: game-kit's memory
+		 * (`GameContext.kitMemory`), the same for every game. Nothing is kept when left out.
 		 */
 		memory?: GameMemory | undefined;
-		/** The card turns face down as this changes, as a new round, or the hands turning. */
-		turnDownOn: string | number;
 		/**
 		 * The secret, drawn only while the card is face up, in its middle, each size a share of the
 		 * card's width (`--card`), which it never spills out of.
@@ -61,7 +60,13 @@
 
 	const where = secretPlaceOf();
 	let spot = $state.raw<CardSpot>(spotIn(untrack(() => memory) ?? FORGETFUL));
-	let up = $state(false);
+	let up = $state(isUp(untrack(() => memory) ?? FORGETFUL));
+
+	/** Shows the side `to`, and keeps it. */
+	const show = (to: boolean): void => {
+		up = to;
+		keepSide(memory ?? FORGETFUL, to);
+	};
 
 	/** The card's press, which is the card itself, and turns. */
 	let face = $state<HTMLElement>();
@@ -75,22 +80,6 @@
 		turning?.motion.cancel();
 		turning = null;
 	};
-
-	// Down again each time the game says so, and as it starts: never up again by itself, even where
-	// what it says comes back to what it was, as a phase's name in the next round. What it says is
-	// compared, not merely read: a game reads it off each snapshot, which a fresh one replaces with
-	// the same value, as a clue coming in, and that leaves the card as it is. It goes down at once,
-	// a turn under way stopped, since what it holds may already be the next round's.
-	let said = untrack(() => turnDownOn);
-	$effect.pre(() => {
-		const now = turnDownOn;
-		if (now === said) return;
-		said = now;
-		untrack(() => {
-			stopTurning();
-			up = false;
-		});
-	});
 
 	$effect(() => stopTurning);
 
@@ -164,7 +153,7 @@
 		const to = !up;
 		const leaf = face;
 		if (leaf === undefined || lessMotion()) {
-			up = to;
+			show(to);
 			return;
 		}
 		const away = leaf.animate(turnFrames(0, 90), {
@@ -175,7 +164,7 @@
 		turning = { motion: away, to };
 		away.onfinish = () => {
 			if (turning?.motion !== away) return;
-			up = to;
+			show(to);
 			const back = leaf.animate(turnFrames(-90, 0), {
 				duration: HALF_TURN_MS,
 				easing: EASE.outCubic,

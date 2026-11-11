@@ -1,7 +1,7 @@
 import type { GameSnapshot } from '@partydita/game-kit';
 import { IMPOSTOR_PHASES } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { audienceOf, PRIVATE, SEATED_PHASES, snapshotOf, VIEWS, WORD, ZOE } from './fixtures';
+import { audienceOf, PRIVATE, SEATED_PHASES, snapshotOf, WORD, ZOE } from './fixtures';
 import { screenOf } from './screen';
 import { secretOf } from './secret';
 
@@ -15,35 +15,14 @@ describe('secretOf', () => {
 			);
 			expect(civilian, phase).toEqual({
 				card: expect.objectContaining({ kind: 'civilian', word: WORD }),
-				turnDownOn: 2,
 			});
 			const impostor = secretOf(
 				screenOf(streaming(snapshotOf(phase, { own: PRIVATE.impostor() }))),
 			);
 			expect(impostor, phase).toEqual({
 				card: expect.objectContaining({ kind: 'impostor' }),
-				turnDownOn: 2,
 			});
 		}
-	});
-
-	it('turns down at each new round, and at no phase within one', () => {
-		const turns = (round: number) =>
-			SEATED_PHASES.map(
-				(phase) =>
-					secretOf(
-						screenOf(
-							streaming(
-								snapshotOf(phase, {
-									view: { ...(VIEWS[phase] as object), round },
-									own: PRIVATE.civilian(round),
-								}),
-							),
-						),
-					)?.turnDownOn,
-			);
-		expect(new Set(turns(2))).toEqual(new Set([2]));
-		expect(new Set(turns(3))).toEqual(new Set([3]));
 	});
 
 	it('holds nothing out of streamer mode, where the card shows where it always did', () => {

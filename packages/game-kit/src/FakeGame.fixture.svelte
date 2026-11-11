@@ -8,7 +8,7 @@
 	// of the vote its reveal shows (`key`), and that a bar with "Ready" goes under the phase (`foot`);
 	// without them, the seats play, with no points, and there's no bar. The player's private view may
 	// hold a secret (`secret`), which it draws under its title, or in streamer mode only in the secret
-	// card, which turns down as the phase changes.
+	// card.
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudienceLine from './AudienceLine.svelte';
@@ -56,7 +56,7 @@
 </script>
 
 {#snippet secretCard()}
-	<SecretCard {kit} memory={given.kitMemory} turnDownOn={room.current.phase}>
+	<SecretCard {kit} memory={given.kitMemory}>
 		<span class="own">{secret}</span>
 	</SecretCard>
 {/snippet}

@@ -22,26 +22,8 @@ describe('secretOf', () => {
 		for (const room of holding()) {
 			expect(secretOf(screenOf(streaming(room))), room.phase).toEqual({
 				number: NUMBER,
-				turnDownOn: 1,
 			});
 		}
-	});
-
-	it('turns down at each new round, and at no phase or but within one', () => {
-		const turns = (round: number) =>
-			new Set(holding(round).map((room) => secretOf(screenOf(streaming(room)))?.turnDownOn));
-		expect(turns(1)).toEqual(new Set([1]));
-		expect(turns(2)).toEqual(new Set([2]));
-		// The next but, once the one before was revealed.
-		const view = {
-			...VIEWS.rating,
-			index: 2,
-			current: { id: 2, text: 'hums in the cinema' },
-			rated: VIEWS.reveal.rated,
-		};
-		const next = snapshotOf('rating', { view, own: PRIVATE.rating(2) });
-		expect(screenOf(next).game?.view.index).toBe(2);
-		expect(secretOf(screenOf(streaming(next)))?.turnDownOn).toBe(1);
 	});
 
 	it('holds nothing out of streamer mode, where the number shows where it always did', () => {
