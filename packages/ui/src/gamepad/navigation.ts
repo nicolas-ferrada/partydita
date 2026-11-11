@@ -1,9 +1,11 @@
 // Lets a gamepad drive the controls on screen: the d-pad moves the focus, A presses, B goes back.
 // The control with the focus may take a press as its own first, as a key goes to it before the
 // page, so that one that moves something with the arrows, as the secret card while it moves, moves
-// it with the d-pad too.
+// it with the d-pad too. A on a link to a new tab that the browser wouldn't open from the press goes
+// to the screen instead.
 import { focusedControl, moveFocus } from './focus';
 import { heldButtons, type PadButton } from './mapping';
+import { mayOpenTab, opensTab, pressBlockedLink } from './newTab';
 import { createPressTracker } from './presses';
 
 export type { PadButton } from './mapping';
@@ -29,6 +31,13 @@ export interface GamepadNavigationOptions {
 	readonly onBack?: () => void;
 	/** A while no control has the focus: the screen's own action. Without it, A does nothing then. */
 	readonly onAction?: () => void;
+	/**
+	 * A on a link that opens a new tab, where the browser doesn't count the press as the player's
+	 * own and so wouldn't open it: the link's address, for the screen to offer another way. A handler
+	 * of the link's own that takes the click, as one opening it through the platform, keeps it.
+	 * Without it, A clicks the link as any control.
+	 */
+	readonly onBlockedLink?: (address: string) => void;
 }
 
 export interface GamepadNavigation {
@@ -44,6 +53,7 @@ export function createGamepadNavigation({
 	window,
 	onBack,
 	onAction,
+	onBlockedLink,
 }: GamepadNavigationOptions): GamepadNavigation {
 	const { document } = window;
 	const root = document.documentElement;
@@ -70,7 +80,9 @@ export function createGamepadNavigation({
 		if (button === 'b') onBack?.();
 		else if (button === 'a') {
 			if (control === undefined) onAction?.();
-			else control.click();
+			else if (onBlockedLink && opensTab(control) && !mayOpenTab(window)) {
+				pressBlockedLink(window, control, onBlockedLink);
+			} else control.click();
 		} else moveFocus(window, button);
 	}
 

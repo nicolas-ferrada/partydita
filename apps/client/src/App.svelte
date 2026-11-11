@@ -63,6 +63,8 @@
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
 	// everything as "Your profile" does, its code coming as it first opens.
+	// A controller's A on a link to a new tab that the browser won't open from it shows the link's
+	// address in a dialog over the screen it was on, under the maintenance screen.
 	import type { InviteOutcome, Platform, Session } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
@@ -84,6 +86,8 @@
 	import type AudienceListType from './AudienceList.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
+	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
+	import type { BlockedLink } from './blockedLink';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
@@ -201,6 +205,7 @@
 		liveNote,
 		hostNote,
 		leaving,
+		blockedLink,
 		inRoom,
 		afterGame,
 		games,
@@ -283,6 +288,11 @@
 		hostNote: Readable<NewHost | null>;
 		/** Whether the dialog that asks to confirm leaving the room is open. */
 		leaving: Menu;
+		/**
+		 * The address of a link to a new tab that a controller pressed, where the browser wouldn't open
+		 * it, while its dialog shows it.
+		 */
+		blockedLink: BlockedLink;
 		/** What the room's panel needs besides the stay. */
 		inRoom: {
 			/** Whether it shows who's in the room. */
@@ -366,6 +376,13 @@
 	const failed = $derived(failureState.current);
 	// The maintenance screen or the platform's error covers everything: the menus wait behind it.
 	const halted = $derived(down || failed);
+	const blockedLinkState = $derived(fromStore(blockedLink));
+	const blockedAddress = $derived(blockedLinkState.current);
+	// Copying that address, where the platform copies.
+	const copyText = $derived.by(() => {
+		const { clipboard } = platform;
+		return clipboard.available ? (text: string) => clipboard.copy(text) : undefined;
+	});
 	const sessionState = $derived(fromStore(session));
 	const signInState = $derived(signIn ? fromStore(signIn) : undefined);
 	const signing = $derived(signInState?.current);
@@ -535,10 +552,12 @@
 	});
 	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
-	// host's audience list, the dialog that shares a game's result, the maintenance screen or the
-	// platform's error covers the screen: what's under it is inert, and the player stands still.
+	// host's audience list, the dialog that shares a game's result, the dialog with a link's address,
+	// the maintenance screen or the platform's error covers the screen: what's under it is inert, and
+	// the player stands still.
 	const covered = $derived(
-		menuOpen ||
+		blockedAddress !== undefined ||
+			menuOpen ||
 			soundOpen ||
 			streamerOpen ||
 			profileOpen ||
@@ -1206,9 +1225,10 @@
 	</div>
 {/if}
 
-<!-- Kept behind the account screen opened from it, and behind the maintenance screen, inert. -->
+<!-- Kept behind the account screen opened from it, the dialog with a link's address and the
+     maintenance screen, inert. -->
 {#if profileOpen && player}
-	<div {@attach inertWhile(halted || accountOpen)}>
+	<div {@attach inertWhile(halted || accountOpen || blockedAddress !== undefined)}>
 		<ScreenPanel
 			title={i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
@@ -1295,9 +1315,10 @@
 	</div>
 {/if}
 
-<!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
+<!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays, and behind
+     the dialog with the address of one of its links. -->
 {#if accountOpen}
-	<div {@attach inertWhile(halted)}>
+	<div {@attach inertWhile(halted || blockedAddress !== undefined)}>
 		<AccountScreen
 			{i18n}
 			{session}
@@ -1315,6 +1336,17 @@
 			onMaintenance={(step) => maintenance.report(step)}
 		/>
 	</div>
+{/if}
+
+<!-- Over the screen whose link a controller pressed: the entry, "Before you play", the room's panel,
+     "Your profile" or the account screen, which wait behind it, inert. -->
+{#if blockedAddress !== undefined && !halted}
+	<BlockedLinkDialog
+		{i18n}
+		address={blockedAddress}
+		copy={copyText}
+		onClose={() => blockedLink.close()}
+	/>
 {/if}
 
 {#if down && !failed}
