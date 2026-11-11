@@ -981,6 +981,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A dark panel behind the 2D plaza's words:** a new piece over the plaza, where a darker horizon changes one color.
   - **Leaving the initial in the page and naming buttons by hidden words:** a second way to name the same buttons, where drawing the initial fixes them all.
 
+## 2026-11-11 · The work gathers in dev, and main is production's
+
+- **Decision:** from the end of Threshold 10, `main` holds what production runs, and the work gathers in `dev`, the default branch (`AGENTS.md` § Workflow).
+  - **A ticket's PR goes to `dev`,** and the test build is deployed from it. `npm run deploy:test` refuses any other checkout, as `npm run deploy:prod` refuses anything but an up-to-date `main`, so that each build is what its branch holds.
+  - **A release is a PR from `dev` to `main`,** at the founder's OK, tagged `v<version>` on `main` once merged. A fix for production goes to `main` the same way, and is merged back into `dev`.
+  - **A release's version and its section in `CHANGELOG.md` are written as it's prepared,** in a PR to `dev` before the release's own, not as the work lands: parallel tickets don't all edit one file, and players read one section per release, in their words.
+  - **A bad release is undone by a revert and a fresh release:** the fresh build has a higher build number, so open pages are told to reload. Deploying an earlier build again only stops the damage meanwhile, since its number is lower and open pages aren't told.
+  - **Neither branch takes a direct push,** by discipline and CI while the repo is private. Branch protection turns on when it goes public.
+- **Why:** until Threshold 10, `main` was where the work gathered, and nothing on it reached players. Once production runs this client, the fixes and the polish need a place to gather and be tried on the test build before players meet them, and production needs one branch that says what it runs.
+- **Rejected alternatives:**
+  - **Releases as tags on `main`, with no `dev`:** every merge would land on the branch production deploys from, and the test build would have no branch of its own.
+  - **A release branch cut from `dev` for each release:** one more branch to merge back, for releases that take `dev` as it is.
+  - **Deploying the previous release again to undo a bad one:** the pages already open keep the bad build, since nothing tells them a lower build number is newer.
+
 ## Open
 
 - **The final license,** when the repo opens.
