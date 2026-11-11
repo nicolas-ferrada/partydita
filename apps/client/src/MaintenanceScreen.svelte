@@ -50,7 +50,7 @@
 </div>
 
 <style>
-	/* The whole screen, over the graphics menu too, in the plaza's ink whatever the theme. */
+	/* The whole screen, over the settings menu too, in the plaza's ink whatever the theme. */
 	.maintenance {
 		position: fixed;
 		z-index: 7;

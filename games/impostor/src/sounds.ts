@@ -1,11 +1,12 @@
 // The Impostor's sounds, at the moments the production client plays them, each brought by the
 // room's news: a card flips as a round deals the roles; a phase opens with the reveal; the votes
 // drop as their result comes, and the verdict sounds for the player's side as it shows, after its
-// suspense; each clue taps as it comes; and a round's and the game's end play a win for those who scored or won, and the reveal
-// for everyone else. Only what changed since the screen before plays: a screen that comes
-// mid-phase, as the first after joining a game that runs, plays nothing, nor does the same phase
-// coming back as the room opens again. The player's own vote drops as they cast it, and each of a
-// phase's last seconds ticks while the phase waits on the player.
+// suspense, or in streamer mode for its outcome alone; each clue taps as it comes; and a round's
+// and the game's end play a win for those who scored or won, and the reveal for everyone else.
+// Only what changed since the screen before plays: a screen that comes mid-phase, as the first
+// after joining a game that runs, plays nothing, nor does the same phase coming back as the room
+// opens again. The player's own vote drops as they cast it, and each of a phase's last seconds
+// ticks while the phase waits on the player.
 import {
 	secondsLeft,
 	soundsOf,
@@ -33,13 +34,16 @@ export const IMPOSTOR_SOUNDS = [
 /**
  * The verdict's sound, once the vote caught someone and the view says whether they were the
  * impostor: right when it's good news for the player's side (the impostor caught, for everyone but
- * the impostor; an innocent voted out, for the impostor), and wrong otherwise.
+ * the impostor; an innocent voted out, for the impostor), and wrong otherwise. In streamer mode,
+ * the outcome's for either role, right as the impostor is caught and wrong as an innocent is, since
+ * a stream hears it: it tells nothing the verdict on screen doesn't.
  */
 export function verdictOf(screen: Screen): SoundEffect[] {
 	if (screen.game?.phase !== 'vote_result') return [];
 	const { accusedId, accusedIsImpostor } = screen.game.view.reveal;
 	if (accusedId === null || accusedIsImpostor === null) return [];
-	return [accusedIsImpostor !== (screen.card.kind === 'impostor') ? 'correct' : 'wrong'];
+	const impostor = !screen.streamerMode && screen.card.kind === 'impostor';
+	return [accusedIsImpostor !== impostor ? 'correct' : 'wrong'];
 }
 
 /** The effects that `now` brings, coming after `before`. None after nothing. */
@@ -92,7 +96,7 @@ export interface ImpostorSounds extends Sounds {
 	hear(screen: Screen): void;
 	/** Give it the screen a few times a second: each of the phase's last seconds ticks once. */
 	tick(screen: Screen): void;
-	/** The verdict shows, after its suspense: its sound, for the player's side. */
+	/** The verdict shows, after its suspense: its sound, for the player's side or, streaming, either. */
 	verdict(screen: Screen): void;
 }
 

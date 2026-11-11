@@ -323,6 +323,26 @@ export const en = {
 	'room.lastEnded': 'The host ended it, so no points were kept.',
 	'room.lastNone': 'Nobody scored.',
 
+	// The ways to the community's Discord server, as the production client words them: its link,
+	// which the room's panel names Discord's mark by too; on "Your profile", from the silver rank
+	// up and for a founder, that their rank shows there, and how; the room panel's cards, one while
+	// the room waits for players and one after the night's awards, and their close; and the link
+	// that adds Partydita to the player's own Discord server.
+	'community.join': 'Join the community',
+	'community.rank': 'Show off your rank on Discord',
+	'community.rankHint':
+		'With your Discord account, your rank shows next to your name on our server.',
+	'community.founderHint':
+		'With your Discord account, your rank and your Founder badge show next to your name on our server.',
+	'community.waitingTitle': 'Partydita’s community',
+	'community.waitingBody':
+		'Our Discord has people to play with, news, and a game night every month.',
+	'community.nightTitle': 'Had fun?',
+	'community.nightBody':
+		'Once a month we all play together on our Discord, with a prize for the winner.',
+	'community.close': 'Close',
+	'community.addToServer': 'Add Partydita to your server',
+
 	// A room where someone streams: the chip that says so, shown in capitals, on the streamer's row
 	// and for the room, and what screen readers hear in its place; and the notice to a member already
 	// inside as it goes live, or coming back while it is, naming who streams, one or several, with the
@@ -422,6 +442,10 @@ export const en = {
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
 
+	// The settings, from the gear in the screen's bar, and closing them.
+	'settings.title': 'Settings',
+	'settings.close': 'Close',
+
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
@@ -429,9 +453,8 @@ export const en = {
 	'graphics.medium': 'Medium',
 	'graphics.low': 'Low',
 	'graphics.off': 'Off: the 2D plaza',
-	'graphics.close': 'Close',
 
-	// The volume of the games' sounds, and its levels: off is the mute.
+	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
 	'sound.off': 'Off',
 	'sound.veryLow': 'Very low',

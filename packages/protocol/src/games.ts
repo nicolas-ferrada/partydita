@@ -20,6 +20,23 @@ export type GameId = (typeof GAME_IDS)[number];
 export type SelectableGameId = Exclude<GameId, 'awards'>;
 
 /**
+ * Each game's fewest players, as the API's games table gives them, the room's bots counted where
+ * they play it, never the audience's seat. Only for what a screen shows: whether a game can start
+ * is the server's answer (`not_enough_players`).
+ */
+export const GAME_MIN_PLAYERS: Readonly<Record<GameId, number>> = {
+	shuffle: 2,
+	impostor: 3,
+	tutti_frutti: 2,
+	rate: 3,
+	dilemma: 3,
+	hidden_word: 2,
+	quiz: 2,
+	twenty_one: 2,
+	awards: 1,
+};
+
+/**
  * A game's id as the room gives it, or null for one this app doesn't know, as a newer server's:
  * never a failure, since the room goes on with it.
  */

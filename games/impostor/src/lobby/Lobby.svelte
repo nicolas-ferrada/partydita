@@ -25,7 +25,6 @@
 		RulesDialog,
 		Segmented,
 		StartBar,
-		Stepper,
 		SummaryLine,
 		Switch,
 		Theme,
@@ -35,7 +34,6 @@
 	import {
 		addBot,
 		CONTENT_LOCALES,
-		IMPOSTOR_AUTO,
 		removeBot,
 		selectImpostor,
 		setRoomLocale,
@@ -58,13 +56,13 @@
 		regionName,
 		regionPlayed,
 		regionsOf,
-		ROUND_CHOICES,
 		SCALE_CHOICES,
 		SCALE_NAMES,
 		VOTE_CHOICES,
 		withHeld,
 	} from './choices';
 	import { changeImpostor, holdsImpostor, IMPOSTOR, impostorOptionsOf } from './options';
+	import Rounds from './Rounds.svelte';
 
 	let { context }: { context: LobbyContext<typeof en> } = $props();
 
@@ -234,14 +232,10 @@
 										{/snippet}
 									</Dropdown>
 									<div class="gap"></div>
-									<Stepper
-										label={t('option.rounds')}
-										values={withHeld(ROUND_CHOICES, options.rounds)}
-										current={options.rounds}
-										name={(rounds) =>
-											rounds === IMPOSTOR_AUTO ? t('option.auto') : String(rounds)}
-										less={kit('kit.less')}
-										more={kit('kit.more')}
+									<Rounds
+										{t}
+										{kit}
+										rounds={options.rounds}
 										onpick={(rounds) => change({ rounds })}
 									/>
 									<span class="label" aria-hidden="true">{t('option.discussion')}</span>

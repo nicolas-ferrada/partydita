@@ -1,7 +1,7 @@
-// The page's sound, which plays the games' effects: one audio context for the page, created on the
-// player's first press, since browsers and Discord's web views start one only from a press, and
-// suspended while the page is hidden. A file is fetched once a game asks for it, from wherever the
-// game names it, and decoded once the context is there. Each plays at the player's volume, times its
+// The page's sound, which plays the games' effects and the room's pluck: one audio context for the
+// page, created on the player's first press, since browsers and Discord's web views start one only
+// from a press, and suspended while the page is hidden. A file is fetched once a game, or the room's
+// pluck, asks for it, from wherever it names it, and decoded once the context is there. Each plays at the player's volume, times its
 // own gain where the game gives one. A sound plays now or never: one that can't start at once, as
 // its file is still on its way or the context still starting, is dropped after a moment, so that
 // nothing that waited ever plays late or in a burst. A sound that fails is silence.

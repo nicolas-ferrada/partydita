@@ -4,11 +4,16 @@
 // level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
 // room's mark in its first line, each with its words for screen readers; and to a player in the
 // room's audience, who's in it with nothing to open; and on a screen too short for it, its first
-// line apart from what's under it, which scrolls.
+// line apart from what's under it, which scrolls. And the community: Discord's mark in its first
+// line, the link that adds Partydita to a server under the last game, and the community's cards,
+// one at a time, by the room's moment, never closed ones nor in another room than the first, and
+// none in the audience or while a game runs.
 /// <reference types="node" />
 import {
 	LOCALES,
 	translator,
+	UNAVAILABLE,
+	type InviteOutcome,
 	type Locale,
 	type RoomConnection,
 	type RoomConnectionState,
@@ -19,6 +24,8 @@ import type { I18n } from '@partydita/ui';
 import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { createCommunityCards, type CommunityCards } from './communityCards';
+import { COMMUNITY_INVITE, installLink } from './communityLinks';
 import { GAMES } from './gameHost/registry';
 import RoomPanel from './RoomPanel.svelte';
 
@@ -28,6 +35,9 @@ const BOT = '@bot:1';
 const BETO = 'p-beto';
 /** The server's clock as the panel reads it. */
 const NOW = Date.UTC(2026, 10, 10, 20);
+
+/** Discord's link that adds the app to a server, for a build with its Discord app. */
+const INSTALL = installLink('1290000000000000001');
 
 /** The level chip, its scoped class beside its own. */
 const CHIP = /class="chip[\s"]/;
@@ -95,7 +105,18 @@ function panelIn(
 	locale: Locale,
 	state: RoomConnectionState,
 	unfolded = true,
-	{ onWatch }: { readonly onWatch?: (() => void) | undefined } = {},
+	{
+		onWatch,
+		cards = createCommunityCards(UNAVAILABLE),
+		installs = true,
+		invite,
+	}: {
+		readonly onWatch?: (() => void) | undefined;
+		readonly cards?: CommunityCards;
+		/** Whether the build knows its Discord app, which the link that adds it to a server needs. */
+		readonly installs?: boolean;
+		readonly invite?: (code: string) => Promise<InviteOutcome>;
+	} = {},
 ): string {
 	const clock = { now: () => NOW };
 	const connection = { ...holding(state), state, clock } as unknown as RoomConnection;
@@ -107,9 +128,17 @@ function panelIn(
 			connection,
 			games: GAMES,
 			unfolded: { ...holding(unfolded), setOpen() {} },
-			invite: undefined,
+			invite,
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
+			community: {
+				cards,
+				links: {
+					invite: COMMUNITY_INVITE,
+					install: installs ? INSTALL : undefined,
+					open: undefined,
+				},
+			},
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
@@ -437,5 +466,152 @@ describe('the room’s panel on a screen too short for it', () => {
 		expect(rule('.panel')).toMatch(/\bmin-height: 0;/);
 		expect(rule('.body')).toMatch(/\bmin-height: 0;/);
 		expect(rule('.body')).toMatch(/\boverflow-y: auto;/);
+	});
+});
+
+describe('the room’s panel and the community', () => {
+	/** Luna's room, alone in it while `alone`, after `last`, the game that ended last, if any. */
+	function lobby({ alone = false, last }: { alone?: boolean; last?: string } = {}): RoomSnapshot {
+		const luna = room();
+		const lastResult =
+			last === undefined ? null : { gameId: last, scores: {}, winners: [], at: NOW };
+		const players = alone ? [player(LUNA, 'Luna', { level: 7 })] : luna.view.players;
+		const bots = { max: 3, seats: alone ? 0 : 1, humansOnly: [] };
+		return {
+			...luna,
+			view: { ...luna.view, players, lastResult, bots },
+			online: alone ? [LUNA] : luna.online,
+		};
+	}
+
+	const inLobby = (
+		locale: Locale,
+		snapshot: RoomSnapshot,
+		options: Parameters<typeof panelIn>[3] = {},
+	): string => panelIn(locale, { phase: 'in', room: snapshot }, true, options);
+
+	/** The community's card, as HTML, by its title's words, or nothing. */
+	const cardOf = (html: string) =>
+		/<section class="invitation[^"]*" aria-labelledby="[^"]+">(.*?)<\/section>/s.exec(html)?.[1];
+
+	/** A link that says `text`, and where it leads. */
+	const linkTo = (html: string, text: string) =>
+		new RegExp(
+			`<a class="([^"]*)" href="([^"]+)"[^>]*>(?:(?!</a>).)*${text}(?:(?!</a>).)*</a>`,
+			's',
+		).exec(html);
+
+	it.each(LOCALES)('puts Discord’s mark in the first line, beside "Invite", in %s', (locale) => {
+		const t = translator(locale);
+		const html = inLobby(locale, lobby(), { invite: async () => 'copied' });
+		const line = /<div class="top[^"]*">(.*?)<div class="body/s.exec(html)?.[1] ?? '';
+		const mark = new RegExp(
+			`<a class="community[^"]*" href="${COMMUNITY_INVITE}" target="_blank" rel="noopener" aria-label="${t('community.join')}"><img[^>]* alt=""[^>]*></a>`,
+		);
+		expect(line).toMatch(mark);
+		expect(line.search(mark)).toBeLessThan(line.indexOf(`>${t('room.invite')}</button>`));
+		expect(line.indexOf(`>${t('room.invite')}</button>`)).toBeLessThan(
+			line.indexOf(`>${t('room.leave')}</button>`),
+		);
+	});
+
+	it.each(LOCALES)('offers to add Partydita to a server under the last game, in %s', (locale) => {
+		const t = translator(locale);
+		const name = GAMES.quiz?.name[locale] ?? '';
+		const html = inLobby(locale, lobby({ last: 'quiz' }));
+		const link = linkTo(html, t('community.addToServer'));
+		expect(link?.[2]).toBe(INSTALL?.replace(/&/g, '&amp;'));
+		expect(html.indexOf(t('room.lastGame', { game: name }))).toBeLessThan(link?.index ?? -1);
+		// Before any game, and for a build that doesn't know its Discord app, there's none.
+		expect(inLobby(locale, lobby())).not.toContain(t('community.addToServer'));
+		const unknown = inLobby(locale, lobby({ last: 'quiz' }), { installs: false });
+		expect(unknown).not.toContain(t('community.addToServer'));
+	});
+
+	it.each(LOCALES)('invites a room that waits for players to the community, in %s', (locale) => {
+		const t = translator(locale);
+		const html = inLobby(locale, lobby({ alone: true }));
+		const card = cardOf(html) ?? '';
+		expect(card).toContain(`>${t('community.waitingTitle')}</h3>`);
+		expect(card).toContain(`>${t('community.waitingBody')}</p>`);
+		expect(card).toContain(`aria-label="${t('community.close')}"`);
+		expect(linkTo(card, t('community.join'))?.slice(1, 3)).toEqual([
+			expect.stringMatching(/^join\b/),
+			COMMUNITY_INVITE,
+		]);
+		// Under who's in the room.
+		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('community.waitingTitle')));
+		// A room with players enough has none.
+		expect(cardOf(inLobby(locale, lobby()))).toBeUndefined();
+	});
+
+	it.each(LOCALES)(
+		'invites the room to the community’s night after the awards, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = inLobby(locale, lobby({ last: 'awards' }));
+			const card = cardOf(html) ?? '';
+			expect(card).toContain(`>${t('community.nightTitle')}</h3>`);
+			expect(card).toContain(`>${t('community.nightBody')}</p>`);
+			expect(linkTo(card, t('community.join'))?.[2]).toBe(COMMUNITY_INVITE);
+			// Under the last game and the link to add Partydita, over who's in the room.
+			expect(html.indexOf(t('community.addToServer'))).toBeLessThan(
+				html.indexOf(t('community.nightTitle')),
+			);
+			expect(html.indexOf(t('community.nightTitle'))).toBeLessThan(html.indexOf('class="members'));
+		},
+	);
+
+	it('shows one card at a time, the night’s first', () => {
+		const t = translator('en');
+		const html = inLobby('en', lobby({ alone: true, last: 'awards' }));
+		expect(html).toContain(t('community.nightTitle'));
+		expect(html).not.toContain(t('community.waitingTitle'));
+		expect(html.match(/<section class="invitation/g)).toHaveLength(1);
+	});
+
+	it('shows none once closed on the device, and the next one due instead', () => {
+		const t = translator('en');
+		const cards = createCommunityCards(UNAVAILABLE);
+		cards.close('night');
+		const html = inLobby('en', lobby({ alone: true, last: 'awards' }), { cards });
+		expect(html).not.toContain(t('community.nightTitle'));
+		expect(html).toContain(t('community.waitingTitle'));
+		cards.close('waiting');
+		expect(
+			cardOf(inLobby('en', lobby({ alone: true, last: 'awards' }), { cards })),
+		).toBeUndefined();
+	});
+
+	it('shows each only in the room it first showed in since the page loaded', () => {
+		const cards = createCommunityCards(UNAVAILABLE);
+		cards.shown('waiting', 'room-other');
+		expect(cardOf(inLobby('en', lobby({ alone: true }), { cards }))).toBeUndefined();
+		cards.shown('night', 'room-8c1f2e');
+		expect(cardOf(inLobby('en', lobby({ alone: true, last: 'awards' }), { cards }))).toContain(
+			translator('en')('community.nightTitle'),
+		);
+	});
+
+	it('shows none to the room’s audience, nor the link to add Partydita', () => {
+		const t = translator('en');
+		const alone = lobby({ alone: true, last: 'awards' });
+		const html = inLobby('en', { ...alone, you: BETO, audience: { points: 0 } });
+		expect(cardOf(html)).toBeUndefined();
+		expect(html).not.toContain(t('community.addToServer'));
+		// Discord's mark stays in the first line.
+		expect(html).toContain(`aria-label="${t('community.join')}"`);
+	});
+
+	it('shows none while a game runs', () => {
+		const alone = lobby({ alone: true, last: 'awards' });
+		const game = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		const html = inLobby('en', { ...alone, view: { ...alone.view, game } });
+		expect(cardOf(html)).toBeUndefined();
+	});
+
+	it('shows none once the stay is over, with the room as it last was', () => {
+		const html = panelIn('en', { phase: 'out', exit: { why: 'closed', reason: 'live_timeout' } });
+		expect(cardOf(html)).toBeUndefined();
 	});
 });

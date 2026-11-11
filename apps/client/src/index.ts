@@ -2,13 +2,13 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the games' sounds and their volume, the device's streamer mode, which every room
+// setting, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, sharing a game's result, today's Daily Trivia, and mounts the first screen. Error reports
-// start before it all, and the previous client's data is carried over before anything reads the
-// device's storage.
+// game, sharing a game's result, today's Daily Trivia, the ways to the community, and mounts
+// the first screen. Error reports start before it all, and the previous client's data is carried
+// over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -27,6 +27,8 @@ import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
+import { createCommunityCards } from './communityCards';
+import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { createDailyStatus } from './daily/dailyStatus';
 import { showsEntry } from './entry';
@@ -65,6 +67,7 @@ import { pageSockets } from './roomSocket';
 import { createSecretGames } from './secretGames';
 import { createSessionConsent } from './sessionConsent';
 import { createSharing } from './share/sharing';
+import { playOnJoin } from './sound/joinSound';
 import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
@@ -119,8 +122,9 @@ const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 // top of a narrow one, and moves between them as the page changes shape.
 const centering = followCentered(window);
 const menu = createMenu();
-// The games' sounds, at the volume the player picks from the sound menu, through one audio context
-// for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
+// The sounds, at the volume the player picks from the settings or the game's sound menu, through one
+// audio context for the page, which the player's first press starts. Nothing is fetched until a game
+// asks for it, or the room welcomes the player.
 const volume = createVolumeSetting(platform.storage);
 const soundMenu = createMenu();
 const sound = createPageSound({
@@ -249,6 +253,8 @@ const rooms = createRooms({
 	onMaintenance: (step) => maintenance.report(step),
 });
 audienceRoom.follow(rooms);
+// A pluck as someone else joins the room while no game runs there.
+playOnJoin({ rooms, sound });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
 // room. The 2D plaza lists them instead.
 const plazaRoom = createPlazaRoom({
@@ -354,6 +360,13 @@ const invites = platform.invite;
 const invite = invites.available
 	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
 	: undefined;
+// The ways to the community: its invite, and the link that adds the app to the player's own Discord
+// server, opened through the platform where a plain link can't; and the room's cards, closed for
+// good on the device, each shown in one room per page.
+const community = {
+	cards: createCommunityCards(platform.storage),
+	links: communityLinks(platform.externalLinks, import.meta.env.VITE_DISCORD_CLIENT_ID),
+};
 // A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
 // the player is in, or waits to get into, from the entry and the account screen alike.
 const signInWith: WebSignIn['signInWith'] | undefined =
@@ -404,7 +417,7 @@ function plazaCovered(): boolean {
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
+// who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
 // profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
 // a member's menu, the host's audience list or the dialog that shares a game's result open, B and
 // Escape close it, the account screen first
@@ -511,5 +524,6 @@ mount(App, {
 		sharing,
 		portraits,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
+		community,
 	},
 });

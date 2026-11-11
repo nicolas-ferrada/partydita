@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isErrorCode } from './errors';
-import { GAME_IDS, readGameId, STALE_ERROR_CODES, type GameId } from './games';
+import { GAME_IDS, GAME_MIN_PLAYERS, readGameId, STALE_ERROR_CODES, type GameId } from './games';
 
 describe('readGameId', () => {
 	it('reads each game’s id', () => {
@@ -13,6 +13,23 @@ describe('readGameId', () => {
 		for (const id of ['karaoke', '', 'Impostor', 'constructor', 'toString']) {
 			expect(readGameId(id)).toBeNull();
 		}
+	});
+});
+
+describe('GAME_MIN_PLAYERS', () => {
+	it('gives each game the fewest players the API’s games table does', () => {
+		expect(GAME_MIN_PLAYERS).toEqual({
+			shuffle: 2,
+			impostor: 3,
+			tutti_frutti: 2,
+			rate: 3,
+			dilemma: 3,
+			hidden_word: 2,
+			quiz: 2,
+			twenty_one: 2,
+			awards: 1,
+		});
+		expect(Object.keys(GAME_MIN_PLAYERS).sort()).toEqual([...GAME_IDS].sort());
 	});
 });
 

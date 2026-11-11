@@ -254,6 +254,21 @@ export const es: Messages = {
 	'room.lastEnded': 'El anfitrión lo terminó, así que no quedaron puntos.',
 	'room.lastNone': 'Nadie sumó puntos.',
 
+	'community.join': 'Únete a la comunidad',
+	'community.rank': 'Luce tu rango en Discord',
+	'community.rankHint':
+		'Con tu cuenta de Discord, tu rango aparece junto a tu nombre en nuestro servidor.',
+	'community.founderHint':
+		'Con tu cuenta de Discord, tu rango y tu insignia de Fundador aparecen junto a tu nombre en nuestro servidor.',
+	'community.waitingTitle': 'La comunidad de Partydita',
+	'community.waitingBody':
+		'En nuestro Discord hay gente para jugar, novedades y una noche de juegos al mes.',
+	'community.nightTitle': '¿Les gustó?',
+	'community.nightBody':
+		'Una vez al mes jugamos todos juntos en nuestro Discord, con premio para quien gana.',
+	'community.close': 'Cerrar',
+	'community.addToServer': 'Añadir Partydita a tu servidor',
+
 	'live.chip': 'En vivo',
 	'live.memberLabel': '{name} está en vivo',
 	'live.roomLabel': 'Esta sala está en vivo',
@@ -331,13 +346,15 @@ export const es: Messages = {
 	'roomAudience.afterGame': 'Podrás invitar a alguien cuando termine la partida.',
 	'roomAudience.gone': 'Ya no está en el público.',
 
+	'settings.title': 'Ajustes',
+	'settings.close': 'Cerrar',
+
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
 	'graphics.high': 'Alto',
 	'graphics.medium': 'Medio',
 	'graphics.low': 'Bajo',
 	'graphics.off': 'Apagado: plaza en 2D',
-	'graphics.close': 'Cerrar',
 
 	'sound.title': 'Sonido',
 	'sound.off': 'Apagado',
