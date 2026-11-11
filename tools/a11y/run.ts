@@ -1,12 +1,14 @@
 // Plays each screen state in each look, a size and a language, in headless Chromium, with the
-// server faked as the state says, and audits it once it shows and has settled. Several pages play
-// at once, each in a browser context of its own.
+// server faked as the state says, and audits it once it shows and has settled, then walks it as the
+// look asks (walk.ts). Several pages play at once, each in a browser context of its own.
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
 	chromium,
 	errors,
 	type Browser,
 	type BrowserContextOptions,
+	type ElementHandle,
 	type Locator,
 	type Page,
 } from 'playwright-core';
@@ -16,9 +18,10 @@ import { audit } from './audit.ts';
 import { fakeServer, type FakedServer } from './fake.ts';
 import type { Named, State, Step } from './state.ts';
 import type { Audit } from './verdict.ts';
+import { walk, type Walks } from './walk.ts';
 
-/** A size and a language a state is audited in. */
-export interface Look {
+/** A size and a language a state is audited in, and what else it's walked for. */
+export interface Look extends Walks {
 	/** As the report names it, such as "390x844 es". */
 	readonly name: string;
 	readonly device: BrowserContextOptions;
@@ -108,7 +111,7 @@ function launch(channel: string | undefined): Promise<Browser> {
 	});
 }
 
-/** Plays `state` in `look` in a context of its own, and audits it. */
+/** Plays `state` in `look` in a context of its own, and audits and walks it. */
 async function auditOne(
 	browser: Browser,
 	origin: string,
@@ -120,6 +123,7 @@ async function auditOne(
 		...look.device,
 		locale: look.language === 'es' ? 'es-419' : 'en-US',
 		serviceWorkers: 'block',
+		...(look.lessMotion ? { reducedMotion: 'reduce' as const } : {}),
 	});
 	const problems: string[] = [];
 	const base = { state: state.name, look: look.name, violations: [], incomplete: [] };
@@ -150,13 +154,18 @@ async function auditOne(
 		if (state.steps.some((step) => 'later' in step)) await page.clock.install();
 		const path = state.room ? `/?room=${state.room.code}` : '/';
 		await page.goto(new URL(path, origin).href);
-		const shoot = async () => {
+		// Through the debugging protocol, which shoots the page as it's laid out, zoomed in too, where
+		// Playwright's own screenshot would lay it out at the look's size first.
+		const shoot = async (suffix?: string) => {
 			if (shots === undefined) return;
-			const file = `${state.name.replaceAll('/', '.')} ${look.name}.png`;
-			await page.screenshot({ path: join(shots, file) });
+			const file = `${state.name.replaceAll('/', '.')} ${look.name}${suffix ? ` ${suffix}` : ''}.png`;
+			const { data } = await devtools.send('Page.captureScreenshot', { format: 'png' });
+			await writeFile(join(shots, file), Buffer.from(data, 'base64'));
 		};
+		// What the last step pressed, where it was a press: what opened the layer it shows, if any.
+		let opener: ElementHandle | undefined;
 		try {
-			for (const step of state.steps) await play(page, look, server, step);
+			for (const step of state.steps) opener = await play(page, look, server, step);
 			await find(page, look, state.shows).waitFor({ state: 'visible', timeout: SHOWS_TIMEOUT_MS });
 		} catch (error) {
 			if (!(error instanceof errors.TimeoutError)) throw error;
@@ -167,20 +176,41 @@ async function auditOne(
 		await settle(page);
 		await shoot();
 		const found = await audit(page);
-		return { ...base, ...found, problems: [...problems, ...server.problems] };
+		const walked = await walk(page, devtools, look.device, look, opener, shoot).catch(
+			(error: unknown) => {
+				problems.push(`the walks stopped: ${error instanceof Error ? error.message : error}`);
+				return [];
+			},
+		);
+		return {
+			...base,
+			violations: [...found.violations, ...walked],
+			incomplete: found.incomplete,
+			problems: [...problems, ...server.problems],
+		};
 	} finally {
 		await context.close();
 	}
 }
 
-/** Plays a step: a press as the look's player presses, a tap on a touch screen. */
-async function play(page: Page, look: Look, server: FakedServer, step: Step): Promise<void> {
-	if ('send' in step) return server.send(step.send);
-	if ('drop' in step) return server.drop();
-	if ('later' in step) return page.clock.fastForward(step.later);
+/**
+ * Plays a step: a press as the look's player presses, a tap on a touch screen. Gives what it
+ * pressed, where it pressed something.
+ */
+async function play(
+	page: Page,
+	look: Look,
+	server: FakedServer,
+	step: Step,
+): Promise<ElementHandle | undefined> {
+	if ('send' in step) return void (await server.send(step.send));
+	if ('drop' in step) return void (await server.drop());
+	if ('later' in step) return void (await page.clock.fastForward(step.later));
 	const target = find(page, look, step.press);
+	const pressed = await target.elementHandle({ timeout: STEP_TIMEOUT_MS });
 	if (look.device.hasTouch) await target.tap({ timeout: STEP_TIMEOUT_MS });
 	else await target.click({ timeout: STEP_TIMEOUT_MS });
+	return pressed;
 }
 
 /** The first element a CSS selector finds, or the first a name names in the look's language. */
