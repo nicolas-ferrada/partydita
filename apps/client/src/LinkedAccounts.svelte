@@ -18,6 +18,7 @@
 	import { ROW_MARKS } from './marks/marks';
 	import ProviderButton from './ProviderButton.svelte';
 	import { PROVIDER_NAMES } from './providers';
+	import { createSignInPress } from './signInPress.svelte';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
@@ -55,16 +56,8 @@
 	// The linked account the player is asked to confirm unlinking, and whether it's being unlinked.
 	let confirming = $state<Provider>();
 	let unlinking = $state(false);
-	// The provider the page is leaving for, until it's gone.
-	let leaving = $state<WebSignInProvider>();
-	// What the last press came to, when it says something: why the page couldn't leave, why an
-	// account wasn't unlinked, or which one was.
+	// What the last unlinking came to: why the account wasn't unlinked, or which one was.
 	let said = $state.raw<
-		| {
-				readonly kind: 'notLeft';
-				readonly retry: () => void;
-				readonly departure: Exclude<Departure, { kind: 'leaving' | 'maintenance' }>;
-		  }
 		| {
 				readonly kind: 'notUnlinked';
 				readonly retry: () => void;
@@ -72,6 +65,14 @@
 		  }
 		| { readonly kind: 'unlinked'; readonly provider: Provider }
 	>();
+	// The providers' buttons, which wait while an account is being unlinked. Only the last press or
+	// unlinking says what it came to.
+	const signIn = createSignInPress({
+		signInWith: () => signInWith,
+		busy: () => unlinking,
+		onPress: () => (said = undefined),
+		onMaintenance: (step) => onMaintenance(step),
+	});
 	let section = $state<HTMLElement>();
 	// Why picking up the session that came back failed, where that offers "Try again".
 	const notPickedUp = $derived<Extract<Failure, { kind: 'note' }> | undefined>(
@@ -80,22 +81,15 @@
 
 	const providerName = (provider: Provider): string => i18n.t(PROVIDER_NAMES[provider]);
 
-	const leaveFor = async (provider: WebSignInProvider, start: OAuthStart): Promise<void> => {
-		if (!signInWith || leaving || unlinking) return;
-		leaving = provider;
+	// Nothing more is said of the last press or unlinking.
+	const quiet = () => {
 		said = undefined;
-		const departure = await signInWith(provider, start);
-		// On its way: the buttons wait until the page is gone.
-		if (departure.kind === 'leaving') return;
-		leaving = undefined;
-		const retry = () => void leaveFor(provider, start);
-		if (departure.kind === 'maintenance') onMaintenance(retry);
-		else said = { kind: 'notLeft', retry, departure };
+		signIn.forget();
 	};
 
 	const ask = (provider: Provider) => {
-		if (leaving || unlinking) return;
-		said = undefined;
+		if (signIn.leaving || unlinking) return;
+		quiet();
 		confirming = provider;
 	};
 
@@ -111,7 +105,7 @@
 	const confirm = async (provider: Provider): Promise<void> => {
 		if (unlinking) return;
 		unlinking = true;
-		said = undefined;
+		quiet();
 		const answer = await unlink(session, provider);
 		unlinking = false;
 		const retry = () => void confirm(provider);
@@ -138,18 +132,12 @@
 		confirmation.querySelector<HTMLElement>('.cancel button')?.focus();
 		return claimBack(() => cancel(provider));
 	};
-
-	// The browser may keep the page as it was and show it again as the player comes back from the
-	// provider without signing in: its buttons work again.
-	const onPageShow = (event: PageTransitionEvent) => {
-		if (event.persisted) leaving = undefined;
-	};
 </script>
 
 <section
 	class="accounts"
 	aria-labelledby="{id}-title"
-	aria-busy={leaving !== undefined || unlinking}
+	aria-busy={signIn.leaving !== undefined || unlinking}
 	tabindex="-1"
 	bind:this={section}
 >
@@ -164,8 +152,8 @@
 						{i18n}
 						{provider}
 						action="signIn"
-						leaving={leaving === provider}
-						onclick={() => void leaveFor(provider, SIGN_IN_START)}
+						leaving={signIn.leaving === provider}
+						onclick={() => void signIn.press(provider, SIGN_IN_START)}
 					/>
 				{/each}
 			</div>
@@ -230,17 +218,17 @@
 						{i18n}
 						{provider}
 						action="link"
-						leaving={leaving === provider}
-						onclick={() => void leaveFor(provider, LINK_START)}
+						leaving={signIn.leaving === provider}
+						onclick={() => void signIn.press(provider, LINK_START)}
 					/>
 				</li>
 			{/each}
 		</ul>
 	{/if}
-	{#if said?.kind === 'notLeft' && said.departure.kind === 'note'}
-		<FailureNote {i18n} note={said.departure} onRetry={said.retry} />
-	{:else if said?.kind === 'notLeft' && said.departure.kind === 'refused'}
-		<p class="failed" role="alert">{i18n.t(said.departure.text)}</p>
+	{#if signIn.notLeft?.departure.kind === 'note'}
+		<FailureNote {i18n} note={signIn.notLeft.departure} onRetry={signIn.notLeft.retry} />
+	{:else if signIn.notLeft?.departure.kind === 'refused'}
+		<p class="failed" role="alert">{i18n.t(signIn.notLeft.departure.text)}</p>
 	{:else if said?.kind === 'notUnlinked' && said.unlinked.kind === 'note'}
 		<FailureNote {i18n} note={said.unlinked} onRetry={said.retry} />
 	{:else if said?.kind === 'notUnlinked' && said.unlinked.kind === 'refused'}
@@ -254,7 +242,7 @@
 	{/if}
 </section>
 
-<svelte:window onpageshow={onPageShow} />
+<svelte:window onpageshow={signIn.pageShown} />
 
 <style>
 	.accounts {
