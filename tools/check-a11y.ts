@@ -32,6 +32,9 @@ const PHONE: Look['device'] = {
 };
 const DESKTOP: Look['device'] = { viewport: { width: 1280, height: 720 } };
 
+// The most pages that play at once.
+const MOST_PAGES = 4;
+
 const LOOKS: readonly Look[] = [
 	{ name: '1280x720 en', device: DESKTOP, language: 'en' },
 	{ name: '1280x720 es', device: DESKTOP, language: 'es' },
@@ -52,16 +55,18 @@ async function main(): Promise<boolean> {
 	console.log('Building the client...');
 	const { files } = readBuild(ROOT);
 	const server = await serve(files, DISCORD_CSP_HEADER);
+	// Each page is a renderer of its own, which spends part of its time waiting for the page's code
+	// and its animations: two per core, but no more than four.
+	const workers = Math.min(MOST_PAGES, 2 * availableParallelism());
 	try {
 		console.log(
-			`Auditing ${states.length === 1 ? '1 state' : `${states.length} states`} in ${LOOKS.length} looks, under Discord's CSP, against WCAG 2.2 A and AA.\n`,
+			`Auditing ${states.length === 1 ? '1 state' : `${states.length} states`} in ${LOOKS.length} looks, ${workers} pages at once, under Discord's CSP, against WCAG 2.2 A and AA.\n`,
 		);
 		const started = performance.now();
 		const audits = await auditStates(server.url, states, LOOKS, {
 			channel: values.channel,
 			shots: values.shots && resolve(values.shots),
-			// Each page is a renderer of its own: one per core, but no more than a few.
-			workers: Math.max(1, Math.min(4, availableParallelism())),
+			workers,
 			onState: (state, audits) => {
 				for (const line of formatState(state.name, audits)) console.log(line);
 			},
