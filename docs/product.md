@@ -46,6 +46,7 @@ When something flashy clashes with running on more devices, running wins. The fl
   - if the device draws without its graphics card, the plaza switches to a lighter quality, and a one-time notice says how to turn hardware acceleration on.
 - **At the end of a round,** the strip grows to full screen for the result and shrinks back with the scoreboard. It can be skipped.
 - **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
+- **A game's podium, and the night's table, can be shared as an image:** a phone's story with the game's name, its best three and, for the night, the award it features, drawn on the device. In a browser it goes to the share sheet or downloads; inside Discord, it shows for a screenshot. A "postcard of the night" can grow from it after the switch.
 - **The rules are the same on every platform.**
 - **The UI is in English and Spanish.**
   - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.
@@ -56,4 +57,5 @@ When something flashy clashes with running on more devices, running wins. The fl
 
 - **Five questions a day, the same for everyone,** and one try per player per day. Each question is read alone for a moment, then its four options open with the time to answer; the result says how many were right, the points and the streak of days played in a row, and what the play gave toward the player's level.
 - **It's played alone, from the plaza:** its card shows under the ways into a room while the server has one today. It's not a room game: no table, no strip, and nothing changes for the others.
+- **Coming back the same day,** the card shows how the day's play went, or how far one left halfway got, with a way to go on; the result adds the player's stats over every day, each question with its answer, and when the next one comes. Leaving mid-question costs that question, so the app asks first.
 - **It's the server's:** the day, the questions, what counts and every point. Where the server has none, the app shows nothing of it.

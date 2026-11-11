@@ -7,6 +7,7 @@ import {
 	CONSENT_VERSION,
 	DAILY_QUESTIONS,
 	type AuthResult,
+	type DailyQuestion,
 	type DailyStatus,
 	type GameState,
 	type LastResult,
@@ -157,6 +158,59 @@ const dailyOf = (): DailyStatus => ({
 		bestScore: 4210,
 	},
 });
+
+const DAILY_QUESTION_TEXTS = [
+	['Geography', 'Which is the longest river in South America?', 'Amazon'],
+	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide'],
+	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo'],
+	['Sports', 'How many players does a football team have on the field?', '11'],
+	['Music', 'Which instrument has 88 keys?', 'Piano'],
+] as const;
+
+/**
+ * Today's Daily Trivia once started, with `step` of its questions closed, every other one right:
+ * left halfway, or finished, with its questions and their answers.
+ */
+export function dailyPlayed(step: number): DailyStatus {
+	const mask = Array.from({ length: step }, (_, index) => (index % 2 === 0 ? 2 ** index : 0));
+	const hits = mask.filter((bit) => bit > 0).length;
+	return {
+		...dailyOf(),
+		played: {
+			mask: mask.reduce((sum, bit) => sum + bit, 0),
+			hits,
+			score: hits * 870,
+			streak: 4,
+			step,
+			questions:
+				step < DAILY_QUESTIONS
+					? []
+					: DAILY_QUESTION_TEXTS.map(([catName, text, answer]) => ({
+							cat: 'x',
+							catName,
+							text,
+							answer,
+						})),
+		},
+		streak: 4,
+	};
+}
+
+/** The question a start answers, its options open at once and a minute to answer them. */
+export const DAILY_QUESTION: DailyQuestion = {
+	day: 42,
+	index: 0,
+	total: DAILY_QUESTIONS,
+	question: {
+		cat: 'x',
+		catName: 'Geography',
+		text: 'Which is the longest river in South America?',
+		options: ['Amazon', 'Paraná', 'Orinoco', 'Magdalena'],
+	},
+	opensIn: 0,
+	answerMs: 60_000,
+	state: 'a11y-state',
+};
 
 /**
  * The API's answers to the device's session: its renewal, the account screen, the profiles and

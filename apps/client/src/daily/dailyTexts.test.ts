@@ -1,19 +1,15 @@
 // What the Daily Trivia says of a day, in English and from the Spanish texts: its title, the
-// streak, the hits and points in the language's number format, and where a question stands.
+// streak, the hits and points in the language's number format, and a play left halfway.
 import { translator, type Locale } from '@partydita/core';
 import { describe, expect, it } from 'vitest';
-import { dailyTitle, questionLine, scoreLine, streakLine } from './dailyTexts';
+import { statusAfter } from './dailyStatus';
+import { dailyTitle, playedLine, scoreLine, streakLine, unfinishedLine } from './dailyTexts';
+import { HALFWAY, RESULT } from './fixtures';
 
 const i18nIn = (locale: Locale) => ({ t: translator(locale) });
 const EN = i18nIn('en');
 const ES = i18nIn('es');
 const es = ES.t;
-
-const asked = (index: number, catName: string) => ({
-	index,
-	total: 5,
-	question: { cat: 'geo', catName, text: 'Which river?', options: ['a', 'b', 'c', 'd'] },
-});
 
 describe('the Daily Trivia’s words', () => {
 	it('titles the day by its number, or plainly before it’s known', () => {
@@ -41,12 +37,18 @@ describe('the Daily Trivia’s words', () => {
 		expect(scoreLine(ES, 5, 12_400)).toContain('12.400');
 	});
 
-	it('places a question among the day’s, from 1, with its category', () => {
-		expect(questionLine(EN, asked(0, 'Geography'))).toBe('Question 1 of 5 · Geography');
-		expect(questionLine(EN, asked(4, 'Art'))).toBe('Question 5 of 5 · Art');
-		expect(questionLine(EN, asked(1, ''))).toBe('Question 2 of 5');
-		expect(questionLine(ES, asked(1, '[es] Art'))).toBe(
-			`${es('daily.question', { index: 2, total: 5 })} · [es] Art`,
+	it('says how far a play left halfway got', () => {
+		expect(unfinishedLine(EN, 2)).toBe('Not finished · 2 of 5');
+		expect(unfinishedLine(ES, 2)).toBe(es('daily.unfinished', { hits: 2, total: 5 }));
+	});
+
+	it('says on the card how today’s play stands once started, with the streak it makes', () => {
+		const finished = statusAfter(RESULT).played;
+		expect(playedLine(EN, finished)).toBe('4/5 · 3,870 pts · 🔥 Streak: 4 days');
+		expect(playedLine(EN, HALFWAY.played)).toBe('Not finished · 1 of 5 · 🔥 Streak: 4 days');
+		expect(playedLine(EN, { ...HALFWAY.played, streak: 0 })).toBe('Not finished · 1 of 5');
+		expect(playedLine(ES, finished)).toBe(
+			`${es('daily.score', { hits: 4, total: 5, score: 3870 })} · ${es('daily.streak', { count: 4 })}`,
 		);
 	});
 });

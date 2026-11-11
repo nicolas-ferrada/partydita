@@ -1,7 +1,10 @@
 // What every screen shares: its look, the state it reads, the gamepad and keys driving it, and a
-// cover keeping what's behind it out of their reach.
+// cover keeping what's behind it out of their reach. And what an avatar draws, for a picture drawn
+// on a canvas to draw it the same.
 export { default as Avatar } from './avatar/Avatar.svelte';
+export { PRESET_ICONS } from './avatar/icons';
 export { provideLevels, type Levels } from './avatar/levels';
+export { avatarLook, type AvatarLook } from './avatar/look';
 export { default as MemberFace } from './avatar/MemberFace.svelte';
 export { providePortraits, type Portraits } from './avatar/portraits';
 export { default as Button } from './Button.svelte';
