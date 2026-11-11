@@ -73,9 +73,9 @@
 
 <style>
 	/* The production client's tile: 92 px wide, the icon, 28 px, 2 px over the name, 12 px, 700, on
-	   two lines at most, centered, and the progress, muted 11 px, under it; at 45% of its strength
-	   until it's done. The button around it is quiet until pressed, and takes the focus's ring at
-	   full strength. */
+	   two lines at most, centered, and the progress, muted 11 px, under it. Until it's done, the icon
+	   is at 45% of its strength and the name muted, where the production client fades the whole
+	   tile: its words would come short of 4.5:1. The button around it is quiet until pressed. */
 	.tile {
 		position: relative;
 		display: flex;
@@ -123,20 +123,17 @@
 		gap: 2px;
 		align-items: center;
 		min-width: 0;
-		opacity: 0.45;
-	}
-
-	.done .face {
-		opacity: 1;
 	}
 
 	.look {
 		display: flex;
 		color: var(--tile-muted);
+		opacity: 0.45;
 	}
 
 	.done .look {
 		color: var(--tile-yellow);
+		opacity: 1;
 	}
 
 	.name {
@@ -150,6 +147,10 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
+	}
+
+	.tile:not(.done) .name {
+		color: var(--tile-muted);
 	}
 
 	.progress {
