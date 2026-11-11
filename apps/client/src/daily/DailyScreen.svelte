@@ -1,3 +1,8 @@
+<script module lang="ts">
+	// The ask before leaving mid-question comes in this chunk too, for the frame to draw over itself.
+	export { default as DailyLeave } from './DailyLeave.svelte';
+</script>
+
 <script lang="ts">
 	// The Daily Trivia's screen, in the production client's look, inside the frame it opens in: its
 	// start, "5 questions, the same for everyone, once a day.", the streak and "Play"; a play left
@@ -7,8 +12,8 @@
 	// already finished, where the server says so before today's status does; a day with none; and why
 	// a call failed, with "Try again". The focus goes back to the option at the place it had as each
 	// question's options open, "Play" and "Continue" counting as the first's, so that A answers five
-	// in a row. No sounds, and nothing special in streamer mode. A chunk of its own, which the entry
-	// never carries.
+	// in a row. It tells the frame whether leaving now would cost a question. No sounds, and nothing
+	// special in streamer mode. A chunk of its own, which the entry never carries.
 	import GameButton from '@partydita/game-kit/GameButton';
 	import { placeFocus } from '@partydita/game-kit/placeFocus';
 	import Theme from '@partydita/game-kit/Theme';
@@ -21,7 +26,7 @@
 	import { finishedOfResult, finishedOfStatus } from './dailyFinished';
 	import DailyGrid from './DailyGrid.svelte';
 	import { PLAY_ICON } from './dailyIcons';
-	import { createDailyPlay, waitsOnServer } from './dailyPlay';
+	import { costsAQuestion, createDailyPlay, waitsOnServer } from './dailyPlay';
 	import DailyQuestion from './DailyQuestion.svelte';
 	import DailyResultView from './DailyResultView.svelte';
 	import DailyStats from './DailyStats.svelte';
@@ -35,6 +40,7 @@
 		onMaintenance,
 		onTerms,
 		onWaiting,
+		onHeld,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which plays with it. */
@@ -47,6 +53,8 @@
 		onTerms: () => void;
 		/** Whether what it asked the server for is on its way, each time that changes. */
 		onWaiting: (waiting: boolean) => void;
+		/** Whether leaving now would cost a question, each time that changes. */
+		onHeld: (held: boolean) => void;
 	} = $props();
 
 	// The device's clock, which the questions' times count on: one that never goes back.
@@ -75,6 +83,7 @@
 	onDestroy(() => play.stop());
 
 	$effect(() => onWaiting(waitsOnServer(shown.current)));
+	$effect(() => onHeld(costsAQuestion(shown.current)));
 
 	// The options, and "Play" or "Continue", each marked by its place.
 	const focus = placeFocus('data-place');

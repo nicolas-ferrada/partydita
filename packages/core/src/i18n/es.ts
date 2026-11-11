@@ -611,6 +611,9 @@ export const es: Messages = {
 	'daily.yours': 'Tu respuesta: {answer}',
 	'daily.noAnswer': 'Sin respuesta',
 	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
+	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',
+	'daily.stay': 'Quedarme',
+	'daily.leave': 'Salir',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',

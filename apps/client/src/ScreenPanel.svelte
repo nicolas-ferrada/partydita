@@ -1,17 +1,21 @@
 <script lang="ts">
 	// A screen over the plaza, the screen's bar and its notices, as the account screen is: a panel
 	// along the screen's top, in the plaza's ink, within a phone's narrow screen and scrolling where
-	// what it holds doesn't fit, under its title and "Close". A tap outside closes it too, and Escape
-	// and B do, from whoever drives the keys. Its frame comes with the entry, so that it opens at
-	// once, its focus with it, while what it holds may come as a chunk of its own.
-	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
-	import { Button } from '@partydita/ui';
+	// what it holds doesn't fit, under its title and "Close". A tap outside closes it too, unless what
+	// it holds says a stray tap would cost the player something, and Escape and B do, from whoever
+	// drives the keys. Its frame comes with the entry, so that it opens at once, its focus with it,
+	// while what it holds may come as a chunk of its own. It opens with the focus on itself, and gives
+	// it back to what had it, as a dialog does. While a question over it asks the player something,
+	// it's out of reach.
+	import { Button, inertWhile } from '@partydita/ui';
 	import { tick, type Snippet } from 'svelte';
 
 	let {
 		title,
 		close,
 		busy = false,
+		outsideCloses = true,
+		covered = false,
 		onClose,
 		children,
 	}: {
@@ -20,6 +24,10 @@
 		close: string;
 		/** Whether what it holds is still on its way. */
 		busy?: boolean;
+		/** Whether a tap outside closes it: not where a stray tap would cost the player something. */
+		outsideCloses?: boolean;
+		/** Whether a question over it asks the player something, which keeps it out of reach. */
+		covered?: boolean;
 		onClose: () => void;
 		children: Snippet;
 	} = $props();
@@ -38,9 +46,17 @@
 	};
 </script>
 
-<!-- Outside the panel, a tap closes it. The keyboard and a gamepad close it with Escape and B, so
-     this takes no focus. -->
-<button type="button" class="outside" tabindex="-1" aria-label={close} onclick={onClose}></button>
+<!-- Outside the panel, a tap closes it, where it may. The keyboard and a gamepad close it with Escape
+     and B, so this takes no focus. -->
+<button
+	type="button"
+	class="outside"
+	tabindex="-1"
+	aria-label={close}
+	onclick={() => {
+		if (outsideCloses) onClose();
+	}}
+></button>
 
 <div
 	class="panel"
@@ -49,6 +65,7 @@
 	aria-labelledby="{id}-title"
 	aria-busy={busy}
 	tabindex="-1"
+	{@attach inertWhile(covered)}
 	{@attach open}
 >
 	<div class="top">

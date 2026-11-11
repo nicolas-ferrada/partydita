@@ -764,6 +764,10 @@ export const en = {
 	'daily.noAnswer': 'No answer',
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
+	// Leaving mid-question asks first.
+	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
+	'daily.stay': 'Stay',
+	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

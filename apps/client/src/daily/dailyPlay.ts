@@ -128,6 +128,14 @@ export function waitsOnServer(shown: DailyShown): boolean {
 	return shown.kind === 'question' && shown.closed;
 }
 
+/**
+ * Whether leaving now would cost a question: one is on screen, or on its way after "Play", and on
+ * coming back it counts as wrong.
+ */
+export function costsAQuestion(shown: DailyShown): boolean {
+	return shown.kind === 'question' || (shown.kind === 'start' && shown.starting);
+}
+
 export function createDailyPlay({
 	status,
 	session,

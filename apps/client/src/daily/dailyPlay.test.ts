@@ -8,7 +8,13 @@
 import type { Timers } from '@partydita/core';
 import type { DailyStatus, DailyStep } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDailyPlay, waitsOnServer, type DailyAsking } from './dailyPlay';
+import {
+	costsAQuestion,
+	createDailyPlay,
+	waitsOnServer,
+	type DailyAsking,
+	type DailyShown,
+} from './dailyPlay';
 import { statusAfter, type DailyAsked, type DailyCard } from './dailyStatus';
 import {
 	fail,
@@ -695,5 +701,29 @@ describe('leaving a play halfway', () => {
 		await settled();
 		finished.play.stop();
 		expect(finished.status.ask).not.toHaveBeenCalled();
+	});
+});
+
+describe('costsAQuestion', () => {
+	it('is true while a question shows, or is on its way after "Play"', async () => {
+		const { play } = setUp({ answers: [ok(question(0)), 'pending'] });
+		expect(costsAQuestion(play.state)).toBe(false);
+		play.play();
+		expect(costsAQuestion(play.state)).toBe(true);
+		await settled();
+		expect(costsAQuestion(play.state)).toBe(true);
+	});
+
+	it('is false at any other step', () => {
+		const steps: DailyShown[] = [
+			{ kind: 'loading' },
+			{ kind: 'start', status: TODAY, starting: false },
+			{ kind: 'result', result: RESULT },
+			{ kind: 'played', status: statusAfter(RESULT) },
+			{ kind: 'over' },
+			{ kind: 'off' },
+			{ kind: 'failed', note: { kind: 'note', text: 'failure.offline', retry: true } },
+		];
+		for (const shown of steps) expect(costsAQuestion(shown), shown.kind).toBe(false);
 	});
 });
