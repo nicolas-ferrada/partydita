@@ -57,6 +57,7 @@ import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
 import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
+import { createSecretGames } from './secretGames';
 import { createSessionConsent } from './sessionConsent';
 import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
@@ -121,8 +122,10 @@ const sound = createPageSound({
 	volume: () => VOLUME_GAINS[volume.current],
 	now: () => performance.now(),
 });
-// The player's streamer mode, which the device keeps, and the camera's sheet, which turns it.
+// The player's streamer mode and the games whose secrets it keeps in the secret card, which the
+// device keeps, and the camera's sheet, which turns them.
 const streamerMode = createStreamerMode(platform.storage);
+const secretGames = createSecretGames(platform.storage);
 const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
@@ -245,7 +248,7 @@ const reportGame = (error: unknown): void =>
 // shows as a card, with the strip left as it is, while the player asks for less motion. What each
 // game keeps on the device, the same while it runs and in its lobby, and what game-kit's pieces keep
 // there for every game, as where the secret card sits, which a game draws while the player's streamer
-// mode is on, as it's switched. A round of another game, in the
+// mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
 // version doesn't have, the version watch checks for a newer build, which the card there offers.
 const memory = gameMemories(platform.storage);
@@ -261,6 +264,7 @@ const host = createGameHost({
 	memory,
 	kitMemory: kitMemory(platform.storage),
 	streamerMode,
+	secretGames,
 	roundNotes(place, note, retry) {
 		const shown = mount(RoundNote, {
 			target: place,
@@ -440,6 +444,7 @@ mount(App, {
 		soundMenu,
 		streamerSheet,
 		streamerMode,
+		secretGames,
 		myProfile,
 		account,
 		maintenance,

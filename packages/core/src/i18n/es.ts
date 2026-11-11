@@ -352,6 +352,8 @@ export const es: Messages = {
 	'streamer.title': 'Modo streamer',
 	'streamer.hint':
 		'Tus secretos van a una carta que puedes mover a donde quieras: pon tu webcam encima.',
+	'streamer.secretCard': 'Carta secreta',
+	'streamer.secretGames': 'Elige los juegos cuyos secretos van en la carta.',
 	'streamer.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',

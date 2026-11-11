@@ -8,9 +8,10 @@
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
 	// panel all of it. The bar's gear opens the graphics menu. Wherever the player is signed in, the
-	// bar's camera, which shows whether streamer mode is on, opens its sheet, the switch, which covers
-	// everything as the graphics menu does. Where the 3D plaza draws without the graphics card, a
-	// notice under the bar says how to turn hardware acceleration on, once. Once a
+	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
+	// the games' for the secret card, which covers everything as the graphics menu does. Where the
+	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
+	// acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
 	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
@@ -79,7 +80,7 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { listedGames, type GameRegistry } from './gameHost/registry';
+	import { listedGames, secretCardGames, type GameRegistry } from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -113,6 +114,7 @@
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 	import ScreenPanel from './ScreenPanel.svelte';
+	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
@@ -145,6 +147,7 @@
 		soundMenu,
 		streamerSheet,
 		streamerMode,
+		secretGames,
 		myProfile,
 		account,
 		maintenance,
@@ -193,6 +196,8 @@
 		streamerSheet: Menu;
 		/** The device's streamer mode, which the camera shows and its sheet turns. */
 		streamerMode: StreamerMode;
+		/** The games whose secrets go into the secret card in streamer mode, which its sheet turns. */
+		secretGames: SecretGames;
 		/** Whether "Your profile" is open. */
 		myProfile: Menu;
 		/** Whether the account screen is open. */
@@ -1003,7 +1008,13 @@
 {/if}
 
 {#if streamerOpen && !down}
-	<StreamerSheet {i18n} mode={streamerMode} onClose={() => streamerSheet.setOpen(false)} />
+	<StreamerSheet
+		{i18n}
+		mode={streamerMode}
+		secrets={secretGames}
+		games={secretCardGames(games)}
+		onClose={() => streamerSheet.setOpen(false)}
+	/>
 {/if}
 
 {#if leavingOpen && !down && roomsNow.kind === 'room'}

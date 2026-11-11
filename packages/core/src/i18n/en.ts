@@ -439,11 +439,14 @@ export const en = {
 	'sound.close': 'Close',
 
 	// The camera in the screen's bar, as screen readers name it while streamer mode is on and off,
-	// and its sheet: the switch, its one line of help, and closing it.
+	// and its sheet: the switch, its one line of help, while it's on the games whose secrets go into
+	// the secret card, under their heading and its line, and closing it.
 	'streamer.on': 'Streamer mode: on',
 	'streamer.off': 'Streamer mode: off',
 	'streamer.title': 'Streamer mode',
 	'streamer.hint': 'Your secrets go into a card you can move anywhere: put your webcam over it.',
+	'streamer.secretCard': 'Secret card',
+	'streamer.secretGames': 'Choose the games whose secrets go in the card.',
 	'streamer.close': 'Close',
 
 	// The plaza's table, where every game is played.
