@@ -800,7 +800,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Everything the passes find is fixed before production moves, not after** **[D]**.
   - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
   - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
-  - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). Until then, it lists them.
+  - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). The first ones were fixed the same day ("Where the production client's look comes short of AA").
   - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
@@ -935,6 +935,26 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Waiting for CI to come back before merging anything:** the threshold's merges would stop for something the same checks can tell on the agent's machine.
   - **Keeping both checks in CI:** every run would cost their minutes, for checks that change rarely between two pushes to one PR.
+
+## 2026-11-11 · Where the production client's look comes short of AA
+
+- **Decision:** what the accessibility check found is fixed with the least change to the look, each color in the one place it's set (`architecture.md` § 8). These are the main agent's calls, which the founder may still change:
+  - **The main action's words are dark on the pink,** in the palette's ink, as on the yellow: white came to 2.86:1, ink comes to 5.98:1.
+  - **A lesser button's pink words take a lighter pink of their own** (`pinkWords`, #FF9AC6), as Dilemma's second letter on its podium: the palette's pink came to 4.49:1 on a lobby's panel and 3.3:1 in the player's own highlight with a bubble behind it, as 21's "Stand"; the lighter one keeps 4.8:1 there. The fills, the highlights and the icons keep the palette's pink.
+  - **The level chip's muted words are lighter** (#E0DBF2), which came to 4.2:1 on a member's pill.
+  - **A locked achievement fades its icon alone, and mutes its name,** where the production client fades the whole row or tile, which took its words to 2.7:1 and 3.95:1.
+  - **The 2D plaza's horizon is a deep warm tone** (#B5543F) rather than the 3D sky's peach, which took "Play" to 2.45:1 and the note and "Show the 3D plaza" to about 3:1 wherever the room's panel pushes them down; white reads at 4.88:1 at least all the way down now.
+  - **A playing card's red is a shade deeper** (#D9263E), so that its rank reads at 4.89:1 on the card's white, where it came to 3.82:1.
+  - **The Impostor's "no clue" is 60% white,** which came to 4.05:1 at 50%.
+  - **The bar's profile button is "Luna, your profile"** rather than "Your profile (Luna)", and an avatar draws its initial rather than writing it, so that a control is named first by the words it shows, for a voice saying them to press it. Tutti Frutti's answer card is named by what it shows, in its order, then whether the player objects.
+  - **The room's panel ends 120 px above the screen's foot,** where it ran down to 8 px above it, so that the 2D plaza keeps room for its biggest control under it on a short screen or zoomed to 200%; and a part that scrolls with nothing to press in it takes the focus itself, for the keyboard and a controller to scroll it.
+- **Why:** WCAG 2.2 AA is the target before production moves (above), and the production client's palette reads well for most, but its pink with white words, its muted words on the lighter pills and its faded rows don't reach it. Each fix keeps the color's role and its look as near as it goes.
+- **Rejected alternatives:**
+  - **A darker pink for the fills, with white words:** the pink is the brand's main color everywhere, and pink words on the dark would read worse still.
+  - **The palette's pink a little lighter for everything:** enough for a lobby's panel, not for the player's own highlight, where only a lighter pink for words reaches 4.5:1.
+  - **Fading the bubbles or making the panels opaque, for the pink words:** the bubbles and the translucent panels are the production client's look throughout.
+  - **A dark panel behind the 2D plaza's words:** a new piece over the plaza, where a darker horizon changes one color.
+  - **Leaving the initial in the page and naming buttons by hidden words:** a second way to name the same buttons, where drawing the initial fixes them all.
 
 ## Open
 
