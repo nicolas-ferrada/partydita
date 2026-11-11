@@ -2,10 +2,10 @@
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
 	// the server says when it opens, with their avatar, nickname and level, then their nickname, their
 	// 3D character, their avatar and the accounts they sign in with, each changed in place, and last
-	// the ways out: logging out, here or everywhere, and deleting the account. At its foot, the terms
-	// of use and the privacy notice. A change shows in the bar at once, through the session it
-	// stores. While it loads it says so, and a failure says why, with "Try again", or shows as the
-	// maintenance screen. Close, a tap outside, Escape and B close it, but while unlinking an account
+	// the ways out: logging out, here or everywhere, or why not, and deleting the account, which it
+	// tells once done. At its foot, the terms of use and the privacy notice. A change shows in the
+	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
+	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close it, but while unlinking an account
 	// or a way out asks to confirm, Escape and B cancel that instead, and while a way out asks, the
 	// rest of the screen waits.
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
@@ -38,6 +38,7 @@
 		claimBack,
 		openPage,
 		onClose,
+		onDeleted,
 		onMaintenance,
 	}: {
 		i18n: I18n;
@@ -62,6 +63,8 @@
 		/** Opens the terms outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
 		onClose: () => void;
+		/** The account was deleted, and the device forgot its session. */
+		onDeleted: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 	} = $props();
@@ -206,6 +209,7 @@
 		ask={asking}
 		{claimBack}
 		onCancel={() => (asking = undefined)}
+		{onDeleted}
 		{onMaintenance}
 	/>
 {/if}

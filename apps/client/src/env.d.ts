@@ -11,7 +11,10 @@ interface ImportMetaEnv {
 	 * Without it, they're plain links on the page's own origin.
 	 */
 	readonly VITE_SITE_ORIGIN?: string;
-	/** 1 shows a readout of how the plaza draws, for a manual test: the test build sets it. */
+	/**
+	 * 1 shows a readout of how the plaza draws and how the page loaded, for a manual test: the test
+	 * build sets it. A build without it carries none of the readout.
+	 */
 	readonly VITE_PLAZA_READOUT?: string;
 	/** How many local walkers stroll the plaza, for checking its budget by hand. */
 	readonly VITE_PLAZA_TEST_WALKERS?: string;

@@ -8,16 +8,11 @@ export const en = {
 	'page.description': 'Quick party games with friends on Discord or in the browser.',
 	'page.shortDescription': 'Quick games to play with friends',
 
-	'home.runningIn': 'Running in {platform}',
-	'home.runningInOn': 'Running in {platform} ({device})',
-
 	'platform.web': 'the browser',
 	'platform.discord': 'Discord',
-	'device.desktop': 'desktop',
-	'device.mobile': 'mobile',
 
+	// The bar, while the platform gets ready, and when it couldn't.
 	'status.loading': 'Connecting to {platform}…',
-	'status.ready': 'Connected to {platform}',
 	'status.error': 'Couldn’t connect to {platform}',
 
 	// Where a call to the server failed, by why, and the button that tries it again.
@@ -48,6 +43,11 @@ export const en = {
 	'entry.or': 'or',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
+	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
+	// page on deleting an account links it; and once, after the player deleted their account.
+	'entry.toAccount':
+		'Here to delete your account? Log in with the account you play with and we’ll take you there.',
+	'entry.deleted': 'Done: we deleted your account and everything in it.',
 
 	// The accounts a player signs in with, by name.
 	'provider.discord': 'Discord',
@@ -84,6 +84,17 @@ export const en = {
 	'legal.privacy': 'Privacy notice',
 	// For screen readers, after a link's name.
 	'legal.newTab': '(opens in a new tab)',
+
+	// The dialog with the address of a link to a new tab that a controller pressed, where the
+	// browser wouldn't open it from the controller: its title and line over the address, copying it,
+	// how copying went, and closing it.
+	'blockedLink.title': 'Open it in your browser',
+	'blockedLink.body':
+		'The browser doesn’t open links from a controller. Open this address in a new tab:',
+	'blockedLink.copy': 'Copy',
+	'blockedLink.copied': 'Copied. Paste it into a new tab.',
+	'blockedLink.copyFailed': 'Couldn’t copy it: type it into a new tab.',
+	'blockedLink.close': 'Close',
 
 	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
 	'beforeYouPlay.title': 'Before you play',
@@ -153,6 +164,9 @@ export const en = {
 		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
+	// Where logging out would be, where the platform signs the player in with its own account.
+	'account.inActivity':
+		'Inside Discord you play with your Discord account. To use another one, switch accounts in Discord.',
 
 	// A player's profile, card and progress after a game, as the production client says them: the
 	// level with its rank's name, each rank by name, the XP into the level of the XP it needs and
@@ -302,13 +316,13 @@ export const en = {
 	'room.invite': 'Invite',
 	'room.inviteCopied': 'Link copied. Paste it to your friends.',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
-	// Who's in the room, which the player folds away and brings back, and who hosts it, for screen
-	// readers as it changes.
+	// Who's in the room, which the player folds away and brings back.
 	'room.members': 'In the room',
 	'room.showMembers': 'Show who’s in the room',
 	'room.hideMembers': 'Hide who’s in the room',
-	'room.hostIs': '{name} is the host.',
-	'room.youHost': 'You’re the host.',
+	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
+	'room.hostNowYou': 'You are the host now',
+	'room.hostNow': '{name} is the host now',
 	// The player's own nickname or avatar, saved on the account screen, that the room didn't take.
 	'room.profileNotShown': 'Your new nickname, avatar or character didn’t reach the room.',
 	'room.nameBlocked': 'This room can’t show that nickname.',
@@ -410,6 +424,11 @@ export const en = {
 	'member.removeConfirm': 'Remove {name} from the room? They can come back with its code.',
 	'member.block': 'Block',
 	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
+	// The same, while a game runs with them seated.
+	'member.removeConfirmInGame':
+		'Remove {name} from the room? Their points still count in the result, and they can join again with the code.',
+	'member.blockConfirmInGame':
+		'Block {name}? Their points still count in the result, and they can’t come back into this room.',
 	'member.report': 'Report',
 	'member.reportWhy': 'Why are you reporting {name}?',
 	'member.reasonName': 'Their name',
@@ -620,13 +639,6 @@ export const en = {
 	'kit.secretMove': 'Move the secret card',
 	'kit.secretMoving': 'Moving the secret card: use the arrows, then Enter to leave it there.',
 	'kit.secretPlaced': 'Secret card placed.',
-
-	// The test build's readout of how the plaza draws.
-	'readout.fps': '{fps} fps',
-	'readout.frames': '{frames} frames drawn',
-	'readout.refresh': '{hz} Hz screen',
-	// The quality tier, by its name in the graphics setting, and the pixel ratio.
-	'readout.quality': '{tier}, {ratio}×',
 
 	// Whose avatar it is, for screen readers and for a photo that can't show.
 	'avatar.label': '{name}’s avatar',

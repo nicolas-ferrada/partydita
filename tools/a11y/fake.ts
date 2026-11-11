@@ -36,6 +36,8 @@ export interface FakedServer extends FakedSocket {
 interface PageGlobals {
 	readonly localStorage: { setItem(key: string, value: string): void };
 	readonly Navigator: { readonly prototype: object };
+	/** The walks' simulated gamepad, while one of them holds it (walker.ts). */
+	readonly a11yPad?: unknown;
 }
 
 /** Sets `context` up to play `state`: its storage, its API and its room. */
@@ -135,13 +137,14 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 
 /**
  * Runs in the page before any of its own code: keeps what the state says on the device, and hides
- * any controller plugged into the machine, which would move the focus on its own.
+ * any controller plugged into the machine, which would move the focus on its own, behind the walks'
+ * simulated one, which shows only while a walk holds it.
  */
 function setUpPage(storage: Readonly<Record<string, string>>): void {
 	const page = globalThis as unknown as PageGlobals;
 	for (const [key, value] of Object.entries(storage)) page.localStorage.setItem(key, value);
 	Object.defineProperty(page.Navigator.prototype, 'getGamepads', {
 		configurable: true,
-		value: () => [null, null, null, null],
+		value: () => [page.a11yPad ?? null, null, null, null],
 	});
 }

@@ -834,6 +834,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
   - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
 
+## 2026-11-11 · A controller's A on a link the browser won't open shows its address
+
+- **Decision:** where the browser doesn't count a controller's A as the player's own press, A on a link to a new tab opens nothing, and a dialog over the screen shows the link's address whole, with "Copy" where the platform copies, and "Close" (`architecture.md` § 3.1). Where the browser counts the press, as Chromium and Firefox do as they read the button, A opens the tab as touch does. A link that opens through the platform, as inside Discord's Activity, opens as before. The gamepad's navigation decides it for every link it presses, so every link to a new tab, today's and any new one, gets it with nothing of its own.
+- **Why:** a browser opens a new tab only on the player's own press, which `AGENTS.md` rule 14 can't leave to the browser: Safari doesn't count a gamepad's, and there A on the terms would do nothing. In headless Chrome with its popup blocker, a simulated controller, which no browser counts, reproduced it. The press can't be made to count, so the player needs another way, and the address is the one way left that a controller alone can use.
+- **Rejected alternatives:**
+  - **The dialog on every A on a link:** Chrome's and Firefox's players would lose the tab they get.
+  - **Opening the link in the same tab:** the player would leave the room.
+  - **`window.open` and its answer,** opening the tab where it can and the dialog where it's refused: it replaces the link's own way of opening, and with `noopener` it answers nothing in either case.
+  - **Each link handling A itself:** every new link to a new tab would need it again.
+  - **The address in place under the link:** the room panel's Discord mark has no room under it.
+  - **Copy alone, without the address:** copying needs the same press the tab does, so where the dialog shows, a controller's Copy fails too.
+
 ## Open
 
 - **The final license,** when the repo opens.

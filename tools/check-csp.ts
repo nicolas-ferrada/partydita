@@ -8,11 +8,14 @@
 // commit --commit names.
 // With --url, it opens a deployed build instead, which must be served under Discord's CSP too, and
 // whose entry must name the commit --commit names, where it's given.
+// With --browser webkit, it runs the loads in WebKit, a stand-in for Safari, though not for an old
+// iPhone's: WebKit can't be told to draw on the CPU, so there the 3D plaza's tier and the notice
+// aren't judged.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { buildCommit } from './commit/commit.ts';
 import { buildProblem, entryScript, namedBuild, type ExpectedBuild } from './csp/build.ts';
-import { runLoads, type Load } from './csp/browser.ts';
+import { BROWSERS, runLoads, type BrowserName, type Load } from './csp/browser.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { previewTagProblems } from './csp/previewTags.ts';
 import { serve } from './csp/serve.ts';
@@ -33,11 +36,6 @@ const SOFTWARE_NOTICE = '[data-notice="software"]';
 // The 3D plaza's canvas, which says the tier it draws at.
 const PLAZA_TIER = '[data-plaza] canvas[data-tier]';
 
-// The 3D plaza drawn on the CPU with SwiftShader, as without a graphics card, so that it starts on
-// the low tier and shows the notice whatever the machine has: an installed Chrome would draw on
-// its graphics card otherwise. Chrome takes SwiftShader for WebGL only when told it's safe to.
-const ON_THE_CPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-
 // Discord opens an Activity with query parameters of its own. The names are Discord's, the values
 // made up: the app must start whatever they are.
 const DISCORD_MOBILE = new URLSearchParams({
@@ -53,22 +51,20 @@ const PHONE = {
 	hasTouch: true,
 };
 
+// The 3D plaza drawn on the CPU, as without a graphics card, so that it starts on the low tier and
+// shows the notice whatever the machine has.
 const LOADS: readonly Load[] = [
 	{
 		name: 'Desktop browser (1280x720)',
 		path: '/',
 		device: { viewport: { width: 1280, height: 720 } },
-		plaza: '3d',
-		software: true,
-		browserArgs: ON_THE_CPU,
+		drawing: 'cpu',
 	},
 	{
 		name: "Phone in Discord (390x844, DPR 3, touch, Discord's query)",
 		path: `/?${DISCORD_MOBILE}`,
 		device: PHONE,
-		plaza: '3d',
-		software: true,
-		browserArgs: ON_THE_CPU,
+		drawing: 'cpu',
 	},
 	// WebGL2 alone is turned off, as on a device with only the first WebGL: the 3D plaza needs the
 	// second.
@@ -76,26 +72,47 @@ const LOADS: readonly Load[] = [
 		name: "Phone in Discord without WebGL2 (390x844, DPR 3, touch, Discord's query)",
 		path: `/?${DISCORD_MOBILE}`,
 		device: PHONE,
-		plaza: '2d',
-		software: false,
-		browserArgs: ['--disable-webgl2'],
+		drawing: 'no-webgl2',
 	},
 ];
 
+/** Where the loads run, and how: the browser, and an installed Chrome to run as Chromium. */
+interface Runner {
+	readonly browser: BrowserName;
+	readonly channel: string | undefined;
+}
+
 async function main(): Promise<boolean> {
 	const { values } = parseArgs({
-		options: { channel: { type: 'string' }, url: { type: 'string' }, commit: { type: 'string' } },
+		options: {
+			channel: { type: 'string' },
+			url: { type: 'string' },
+			commit: { type: 'string' },
+			browser: { type: 'string', default: 'chromium' },
+		},
 	});
+	const runner = { browser: browserNamed(values.browser), channel: values.channel };
+	if (runner.browser !== 'chromium' && runner.channel !== undefined) {
+		throw new Error('--channel picks an installed Chrome, so it goes with Chromium only.');
+	}
 	return values.url === undefined
-		? checkBuild(values.channel, values.commit ?? buildCommit())
-		: checkDeployed(values.url, values.channel, values.commit);
+		? checkBuild(runner, values.commit ?? buildCommit())
+		: checkDeployed(values.url, runner, values.commit);
+}
+
+function browserNamed(name: string): BrowserName {
+	const found = BROWSERS.find((browser) => browser === name);
+	if (found === undefined) {
+		throw new Error(`--browser takes ${BROWSERS.join(' or ')}, not ${name}.`);
+	}
+	return found;
 }
 
 /**
  * Builds the client and serves it on a local port, under Discord's CSP, once its entry is found to
  * name the app's version and `commit`.
  */
-async function checkBuild(channel: string | undefined, commit: string): Promise<boolean> {
+async function checkBuild(runner: Runner, commit: string): Promise<boolean> {
 	console.log('Building the client...');
 	const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
 	const text = (path: string | undefined) => {
@@ -108,7 +125,7 @@ async function checkBuild(channel: string | undefined, commit: string): Promise<
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
 		console.log(`Serving it under Discord's CSP: ${DISCORD_CSP_HEADER}\n`);
-		return await judgeLoads(server.url, channel, plazaFiles);
+		return await judgeLoads(server.url, runner, plazaFiles);
 	} finally {
 		await server.close();
 	}
@@ -120,7 +137,7 @@ async function checkBuild(channel: string | undefined, commit: string): Promise<
  */
 async function checkDeployed(
 	url: string,
-	channel: string | undefined,
+	runner: Runner,
 	commit: string | undefined,
 ): Promise<boolean> {
 	const { origin } = new URL(url);
@@ -137,7 +154,7 @@ async function checkDeployed(
 	if (!judgeTags(html)) return false;
 	if (!judgeBuild(await fetchEntry(origin, html), { commit })) return false;
 	// A deployed build doesn't serve its manifest, so which files are the 3D plaza's isn't known.
-	return judgeLoads(origin, channel, undefined);
+	return judgeLoads(origin, runner, undefined);
 }
 
 /** Says whether the page, as it's served, carries the tags a room link's preview is written into. */
@@ -181,15 +198,21 @@ function judgeBuild(code: string | undefined, expected: ExpectedBuild): boolean 
  */
 async function judgeLoads(
 	origin: string,
-	channel: string | undefined,
+	{ browser, channel }: Runner,
 	plazaFiles: readonly string[] | undefined,
 ): Promise<boolean> {
+	if (browser === 'webkit') {
+		console.log(
+			"In WebKit, a stand-in for Safari: it can't be told to draw on the CPU, so the 3D plaza's tier and the notice aren't judged.\n",
+		);
+	}
 	const reports = await runLoads(origin, LOADS, {
 		firstScreen: FIRST_SCREEN,
 		plaza: PLAZA_SHOWN,
 		notice: SOFTWARE_NOTICE,
 		tier: PLAZA_TIER,
 		plazaFiles,
+		browser,
 		channel,
 	});
 	for (const report of reports) for (const line of formatLoad(report)) console.log(line);
