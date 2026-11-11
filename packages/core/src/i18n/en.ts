@@ -740,6 +740,18 @@ export const en = {
 	'newVersion.closeActivity': 'Close the activity',
 	// What Discord is told as the Activity closes for the new version.
 	'newVersion.openAgain': 'A new version of Partydita is ready. Open the activity again to play.',
+	// What says this version doesn't have a game the room names, over the platform's button: a
+	// reload, or in Discord, closing the Activity.
+	'newVersion.missingGame':
+		'Your version does not have this game. Reload: you come back to this same room.',
+	'newVersion.missingGameReopen':
+		'Your version does not have this game: close the activity and open it again (you come back to this same room).',
+
+	// The error where the platform couldn't get ready, as when Discord never answers the Activity:
+	// what to do, over the platform's button, and what Discord is told as the Activity closes.
+	'platformFailed.title': 'Oops, something went wrong',
+	'platformFailed.reopen': 'Close the activity and open it again.',
+	'platformFailed.closed': 'Partydita couldn’t start. Open the activity again to play.',
 
 	// Sharing a result, as the platform offers it: the button's words, and the line under it where
 	// sharing a text failed, which points to copying it instead.

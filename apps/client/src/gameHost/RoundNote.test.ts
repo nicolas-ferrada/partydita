@@ -11,7 +11,12 @@ import { createStore } from './store';
 
 const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
 
-const RELOAD: Platform['relaunch'] = { available: true, label: 'newVersion.reload', run() {} };
+const RELOAD: Platform['relaunch'] = {
+	available: true,
+	label: 'newVersion.reload',
+	missingGame: 'newVersion.missingGame',
+	run() {},
+};
 
 function draw(note: Note, locale: Locale = 'en', relaunch: Platform['relaunch'] = RELOAD): string {
 	return render(RoundNote, {

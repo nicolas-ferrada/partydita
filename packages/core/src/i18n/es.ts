@@ -594,6 +594,13 @@ export const es: Messages = {
 	'newVersion.closeActivity': 'Cerrar la actividad',
 	'newVersion.openAgain':
 		'Hay una nueva versión de Partydita. Vuelve a abrir la actividad para jugar.',
+	'newVersion.missingGame': 'Tu versión no tiene este juego. Recarga: vuelves a esta misma sala.',
+	'newVersion.missingGameReopen':
+		'Tu versión no tiene este juego: cierra la actividad y vuelve a abrirla (vuelves a esta misma sala).',
+
+	'platformFailed.title': 'Ups, algo salió mal',
+	'platformFailed.reopen': 'Cierra la actividad y vuelve a abrirla.',
+	'platformFailed.closed': 'Partydita no pudo iniciar. Vuelve a abrir la actividad para jugar.',
 
 	'share.share': 'Compartir',
 	'share.onDiscord': 'Compartir en Discord',

@@ -50,6 +50,7 @@ export type {
 	Invite,
 	InviteOutcome,
 	Lifecycle,
+	LifecycleFailure,
 	Platform,
 	PreferenceStorage,
 	Relaunch,
