@@ -562,12 +562,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-10 · After the switch, the plaza has things of its own to do [D]
 
-- **Decision:** a direction for after Threshold 10, after the dressed table. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
   - **Toys with no rules,** which decide nothing: a ball everyone can kick, a piñata the plaza breaks together, the fountain, swings, an instrument to play.
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses** come after the stalls: each player's own, which they decorate and others can visit.
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -585,6 +585,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
   - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
+
+## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
+
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
+  - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
+  - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
+  - **Light on the server:** the app sends the room what passes, as a walk, a gesture, a kick, a hit on the piñata or a note, as it sends the walks, and asks for none of it to be kept. What's only for show, as the ball's bounce, each device works out from the same event it receives, since it decides nothing. What lasts, the app sends once, at the end, as a house once its owner is done decorating. A picture is drawn on the device and never sent. At a public night, the app joins the plaza the server gives it.
+- **Why:** a place spreads through the people in it: what they make and show, an hour when something happens that only those there get, and what they take out of it. Moderation and cost grow with strangers and with what's stored, so the plaza keeps both small: a catalog rather than uploads, phrases rather than chat, and public only by appointment.
+- **Rejected alternatives:**
+  - **Public plazas open all day from the start:** strangers to moderate, among players as young as 13, at every hour. They come only if the weekly night fills.
+  - **Open chat in the plaza:** the voice and the chat are Discord's, and in the plaza they would need moderating.
 
 ## 2026-11-10 · How profiles meet the production client
 
@@ -731,10 +744,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
   - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot.
-  - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike. No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
+  - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike; on the room's panel while the room waits for players (below); and the "Play" of the day's public page (below). No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
   - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
-  - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, and again as its screen opens. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
+  - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, again as its screen opens, and as a game in the player's room ends, for one of its members, back in the lobby where the card may show. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
   - **The card is drawn in the panel's look,** its "Play" this client's button, as the ways into a room beside it are; its screen in the production client's, its "Play" pink. As in the production client, the card's "Play" opens the screen, and the screen's starts.
   - **The card offers today's play until it's finished,** and its "Continue" resumes one left halfway, as a start does on the server. Once it's finished, it opens its result (below).
   - **The focus comes back to its place:** as each question's options open, the focus goes to the option at the place it had, and the screen's "Play" counts as the first option's, so that a controller's A starts the play and answers five in a row, where the production client's controller had no way in.
@@ -747,13 +760,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card learns where a play left halfway stands** from one ask for today's status as the screen closes on it, once whatever the screen sent is back, where the production client asked at most once a minute.
   - **A finished play never offers another start:** where the server says today's play is finished before today's status does, the screen says "You already played today's Daily Trivia.", a text the production client didn't have, and offers no start for that day. The production client asked for the status again, which could offer "Continue" once more.
   - **A session without the current terms gets "Before you play",** where the production client said that something went wrong.
+  - **In a room, its card while the room waits for players,** by the one rule the community's card waits by (2026-11-11, "Where the community links go"), under that card, as the production client's lobby had it: to one of the room's members only, never in its audience, nor while a game runs, nor at a table, where the room's panel isn't. It's drawn as the panel's other cards are, the same card in the panel's look. On a phone, alone in a room, the two cards then take most of the screen, at 360×640 the panel ending at 95% where it ended at 71% with the community's card alone, and scrolling at 320×568, which it nearly filled already; a friend or a bot that would sit hides both, and the community's card closes for good.
+  - **Over a room, a game starting closes it,** with no notice: the game takes the player to its table whatever covers the plaza, and the card's "Not finished" and "Continue" say where the play was left, once the status asked as the screen closes comes back. The production client said "You can continue later; that question counts as wrong." in a passing notice, which the table would hide here.
+  - **From the day's page:** `?daily=1`, which the "Play" of the day's public page opens the app with, opens the screen once the player may play, a new guest after "Accept and play", once per page, and the address drops it as it's used, so a reload doesn't open it again. A room's link in the same address wins, and the screen doesn't open, where the production client opened it when the room couldn't be joined.
   - **When the next one comes** is counted as the result shows, without ticking, as the production client's; and the share of plays with every question right is worked out from the server's two counts, "20 %" in Spanish, as the production client wrote it.
   - **Sharing a result** is the production client's text, with the platform's share, which copies where the platform has none, and "Copy" on every platform. Where it differs:
     - the day's page is linked whole, `https://partydita.com/today/14`, where the production client wrote `partydita.com/today/14`, since Discord makes no link of an address without its scheme;
     - its buttons are this client's outlined ones, with the share and copy icons, as a game's "Share" is, where the production client filled its share, Discord's in Discord's blue with a chat icon: a button's look here doesn't depend on the platform it runs on;
     - a share that fails in a browser says "Couldn't share it: use Copy", the platform's line, where the production client said "Couldn't copy it";
     - the line under the buttons clears as either is pressed again, so that screen readers hear the next one, and a share on its way takes no second press, as its sheet may still be open.
-- **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, and the plaza's things to do come after the switch.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, the room's panel is where a member waiting for players does, and the plaza's things to do come after the switch.
 - **Rejected alternatives:**
   - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
   - **A game module:** a game mounts in a room, with its snapshots and the room's actions, and never calls the server's API; the Daily Trivia is three calls and no room.
@@ -761,6 +777,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
   - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
   - **Leaving at once mid-question,** as the production client: a stray tap or a controller's B cost the day's question.
+  - **Keeping the screen open over a game that started:** it would hide the game the player was just taken to.
+  - **A smaller card in a room,** for a phone's screen: the production client's lobby showed the same card, and the panel scrolls where it doesn't fit, while the player waits alone.
 
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
