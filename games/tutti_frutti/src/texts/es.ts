@@ -63,7 +63,6 @@ export const es: GameTranslation<typeof en> = {
 	'review.yourAnswer': 'Tu respuesta',
 	'review.objections': 'Objetan: {names}',
 	'review.toReject': '{against} de {need} para anular',
-	'review.label': '{text}, de {authors}. {status}',
 	'review.objecting': 'Objetaste esta respuesta',
 	'review.notObjecting': 'Toca para objetar',
 	'review.wrongLetter': 'No empiezan con {letter}: {answers}',

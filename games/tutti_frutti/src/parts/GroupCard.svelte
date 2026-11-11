@@ -4,7 +4,8 @@
 	// counts for the letter where only its article gives it; its authors' faces and names, the
 	// player's own said so; and, once anyone objects, who, and how many objections void it of those
 	// that count. In yellow while the player objects. A button where the player may object, which a
-	// tap, the keyboard or a controller's A toggles.
+	// tap, the keyboard or a controller's A toggles, named by what it shows, in its order, then by
+	// whether the player objects.
 	import { Face, namesList, Panel } from '@partydita/game-kit';
 	import type { TuttiFruttiGroup } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -56,22 +57,6 @@
 		objectors.length > 0 ? play.t('review.objections', { names: names(objectors) }) : '',
 	);
 	const tally = $derived(standing.tally ? play.t('review.toReject', standing.tally) : '');
-	// What it says to screen readers as a button: whose it is, whether the player objects, then
-	// where it stands.
-	const label = $derived(
-		[
-			play.t('review.label', {
-				text: group.text,
-				authors,
-				status: play.t(objecting ? 'review.objecting' : 'review.notObjecting'),
-			}),
-			chip,
-			objections,
-			tally,
-		]
-			.filter((part) => part !== '')
-			.join('. '),
-	);
 </script>
 
 {#snippet card()}
@@ -103,15 +88,13 @@
 {/snippet}
 
 {#if onobject}
-	<button
-		type="button"
-		class="card"
-		aria-pressed={objecting}
-		aria-label={label}
-		{disabled}
-		onclick={onobject}
-	>
+	<!-- Its words name it, so that a voice saying what it shows presses it: the faces say nothing
+	     more, and their initials aren't part of the name. -->
+	<button type="button" class="card" aria-pressed={objecting} {disabled} onclick={onobject}>
 		{@render card()}
+		<span class="said">
+			{play.t(objecting ? 'review.objecting' : 'review.notObjecting')}
+		</span>
 	</button>
 {:else}
 	<div class="card">{@render card()}</div>
@@ -124,6 +107,7 @@
 	}
 
 	button.card {
+		position: relative;
 		margin: 0;
 		padding: 0;
 		border: 0;
@@ -213,5 +197,15 @@
 	.objections {
 		margin-top: 4px;
 		font-weight: 600;
+	}
+
+	/* For screen readers only. */
+	.said {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>

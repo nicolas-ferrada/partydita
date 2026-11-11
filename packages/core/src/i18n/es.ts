@@ -155,7 +155,7 @@ export const es: Messages = {
 	'profile.best': 'mejor {points}',
 	'profile.anotherGame': 'Otro juego',
 
-	'profile.open': 'Tu perfil ({name})',
+	'profile.open': '{name}, tu perfil',
 	'profile.title': 'Tu perfil',
 	'profile.close': 'Cerrar',
 	'profile.loading': 'Cargando tu perfil…',

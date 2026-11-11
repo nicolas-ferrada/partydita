@@ -157,12 +157,11 @@ describe('Review', () => {
 		const [magenta = '', maroon = ''] = cardsOf(draw(reviewing()));
 		expect(magenta).not.toContain('<button');
 		expect(maroon).toMatch(/<button type="button" class="card[^"]*" aria-pressed="false"/);
-		expect(maroon).toContain(
-			`aria-label="${LANGUAGES.en('review.label', {
-				text: 'the Maroon',
-				authors: 'Ana',
-				status: LANGUAGES.en('review.notObjecting'),
-			})}. +10"`,
+		// Named by its words, as they show, then whether the player objects, for screen readers.
+		expect(maroon).not.toContain('aria-label');
+		expect(maroon).toMatch(/the Maroon.*\+10.*Ana/s);
+		expect(maroon).toMatch(
+			new RegExp(`class="said[^"]*">\\s*${LANGUAGES.en('review.notObjecting')}\\s*</span>`),
 		);
 		expect(maroon).not.toContain('highlight');
 	});

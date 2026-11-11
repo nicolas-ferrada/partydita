@@ -20,6 +20,11 @@ export interface Named {
 export type Step =
 	/** Presses an element by its name, or the first one a CSS selector finds. */
 	| { readonly press: Named | string }
+	/**
+	 * Takes the focus to an element, as the d-pad would, and presses a simulated controller's A on it:
+	 * a press the browser doesn't count as the player's own, as a link to a new tab needs.
+	 */
+	| { readonly pad: Named | string }
 	/** The room's socket sends a message, as the server would. */
 	| { readonly send: unknown }
 	/** The room's socket closes, and every one after it closes as it opens, as with no connection. */
@@ -70,4 +75,10 @@ export interface State {
 	readonly steps: readonly Step[];
 	/** What shows once the state is reached, by its name or a CSS selector: the audit waits for it. */
 	readonly shows: Named | string;
+	/**
+	 * What opened the layer the state shows, where its last step pressed something within it, as a
+	 * member's menu's "Remove", which asks in the same dialog in its place: Escape closes the menu
+	 * back to the member's row. The last press otherwise.
+	 */
+	readonly opener?: Named | string;
 }

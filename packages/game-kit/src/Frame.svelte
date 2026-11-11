@@ -17,13 +17,14 @@
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
 	// never comes in again with it, so that the focus stays on it as the phase changes.
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
-	// scroll where the player left it.
+	// scroll where the player left it. Where it scrolls with no control in it, as in the audience,
+	// what it scrolls in takes the focus itself, for the keyboard and a gamepad to scroll it.
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
 	// the game's end, and whether the app offers sharing the game's result, as its "Share" there.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose: the frame keeps no room for it.
 	import type { Snippet } from 'svelte';
-	import { inertWhile } from '@partydita/ui';
+	import { inertWhile, reachWhileScrolling } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
 	import { COLUMN_WIDTH, SIDE_WIDTH, WIDEST_COLUMN_WIDTH } from './column';
 	import Enter from './Enter.svelte';
@@ -170,6 +171,7 @@
 					class={{ body: true, short, fill }}
 					style:max-width={wider ? WIDEST : undefined}
 					bind:this={body}
+					{@attach reachWhileScrolling}
 				>
 					{#key enter}
 						<Enter {fill}>{@render children()}</Enter>
@@ -254,6 +256,17 @@
 
 	.body.short {
 		padding-bottom: 8px;
+	}
+
+	/* Where it takes the focus itself, as a long phase in the audience, with no control to stop on:
+	   ringed inside, since the frame cuts what goes past its edges. */
+	.body:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: -3px;
+	}
+
+	:global(html:not([data-gamepad])) .body:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Cramped, the header steps aside, and the phase leaves less room under it, as on a short place. */

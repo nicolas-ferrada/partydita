@@ -18,7 +18,8 @@
 
 <style>
 	/* The production client's: 12px, bold and muted, on white at 12%, 7px by 2px around the words.
-	   No taller than a 16px name's line, so that it never makes a row grow. */
+	   No taller than a 16px name's line, so that it never makes a row grow. Its muted is lighter than
+	   the production client's, which comes short of 4.5:1 on a member's pill in the room's panel. */
 	.chip {
 		position: relative;
 		display: inline-block;
@@ -26,7 +27,7 @@
 		padding: 2px 7px;
 		border-radius: 10px;
 		background: rgb(255 255 255 / 12%);
-		color: #b9aedc;
+		color: #e0dbf2;
 		font-size: 12px;
 		font-weight: 700;
 		line-height: 1.2;

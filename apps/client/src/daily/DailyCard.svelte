@@ -5,6 +5,7 @@
 	// today's play is finished, the grid, "4/5 · 3,870 pts" and the streak, and "See my result"; and
 	// for a play left halfway, the grid with the questions still to play in grey, "Not finished · 2 of
 	// 5" and the streak, and "Continue". Each opens its screen. Nothing where the server has none.
+	// On the room's panel, on a short screen, only its title and its button, in one row.
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
@@ -155,5 +156,37 @@
 	.streak {
 		flex: 1 1 auto;
 		font-weight: 700;
+	}
+
+	/* On a screen too short for the whole card on the room's panel, which would end the panel past
+	   three quarters of it, as on a small phone, the panel leaves the plaza in view: the card there
+	   is one row, its title and its button, which opens the rest on its screen. The title takes
+	   what the button leaves, over two lines where it needs them, and the button goes under it
+	   only where even that doesn't fit. */
+	@media (max-height: 700px) {
+		.nested {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: flex-end;
+			gap: 6px 12px;
+			padding: 6px 8px 6px 14px;
+		}
+
+		.nested .head {
+			flex: 1 1 0;
+			min-width: 7em;
+		}
+
+		.nested .body,
+		.nested .grid,
+		.nested .played,
+		.nested .streak {
+			display: none;
+		}
+
+		.nested .foot {
+			margin-top: 0;
+		}
 	}
 </style>

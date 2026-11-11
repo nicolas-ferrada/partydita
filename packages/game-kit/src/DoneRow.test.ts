@@ -36,8 +36,8 @@ const draw = (done: readonly string[]): string =>
 
 /** The faces drawn, by the initial each shows. */
 const faces = (html: string): string[] =>
-	[...html.matchAll(/<span class="face[^"]*"[^>]*>(.*?)<\/span>\s*<\/span>/gs)].map(([, face]) =>
-		(face ?? '').replace(/<[^>]+>/g, '').trim(),
+	[...html.matchAll(/<span class="face[^"]*"[^>]*>(.*?)<\/span>\s*<\/span>/gs)].map(
+		([, face]) => /data-initial="([^"]*)"/.exec(face ?? '')?.[1] ?? '',
 	);
 
 describe('DoneRow', () => {

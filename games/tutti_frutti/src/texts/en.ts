@@ -73,7 +73,6 @@ export const en = {
 	'review.yourAnswer': 'Your answer',
 	'review.objections': 'Objections: {names}',
 	'review.toReject': '{against} of {need} to reject',
-	'review.label': '{text}, by {authors}. {status}',
 	'review.objecting': 'You objected to this answer',
 	'review.notObjecting': 'Tap to object',
 	'review.wrongLetter': 'Don’t start with {letter}: {answers}',
