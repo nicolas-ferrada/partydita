@@ -1,35 +1,24 @@
 // The head of a finished Daily Trivia's result drawn to HTML: the grid, each question's square
 // right or wrong by its mark as well as its color; the hits and points in the language's number
-// format; the streak; and what the play gave, as the server sent it, in English and Spanish.
+// format; the streak; and what the play gave, as the server sent it, right after the play only, in
+// English and Spanish.
 import { translator, type Locale } from '@partydita/core';
-import { ICONS } from '@partydita/game-kit/icons';
 import type { DailyResult } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import { finishedOfResult, finishedOfStatus } from './dailyFinished';
 import DailyResultHead from './DailyResultHead.svelte';
-import { RESULT } from './fixtures';
+import { statusAfter } from './dailyStatus';
+import { RESULT, squares } from './fixtures';
 
 const i18nIn = (locale: Locale) => ({ t: translator(locale) });
 const es = translator('es');
 
 function draw(result: DailyResult, locale: Locale = 'en'): string {
-	return render(DailyResultHead, { props: { i18n: i18nIn(locale), result } }).body.replace(
-		/<!--.*?-->/g,
-		'',
-	);
+	return render(DailyResultHead, {
+		props: { i18n: i18nIn(locale), finished: finishedOfResult(result) },
+	}).body.replace(/<!--.*?-->/g, '');
 }
-
-const squares = (html: string) =>
-	[...html.matchAll(/<li class="square[^"]*" role="img" aria-label="([^"]+)">(.*?)<\/li>/g)].map(
-		([, label, inside]) => ({
-			label,
-			mark: inside?.includes(ICONS.check.d)
-				? 'check'
-				: inside?.includes(ICONS.close.d)
-					? 'cross'
-					: '',
-		}),
-	);
 
 describe('DailyResultHead', () => {
 	it('draws the grid from the server’s right answers, each with its mark', () => {
@@ -75,6 +64,22 @@ describe('DailyResultHead', () => {
 
 	it('says no streak where there’s none', () => {
 		expect(draw({ ...RESULT, streak: 0 })).not.toContain('🔥');
+	});
+
+	it('draws the same head from today’s status as the screen opens on it again, but what it gave', () => {
+		const html = render(DailyResultHead, {
+			props: { i18n: i18nIn('en'), finished: finishedOfStatus(statusAfter(RESULT)) },
+		}).body;
+		expect(squares(html).map(({ mark }) => mark)).toEqual([
+			'check',
+			'check',
+			'cross',
+			'check',
+			'check',
+		]);
+		expect(html).toContain('4/5 · 3,870 pts');
+		expect(html).toContain('🔥 Streak: 4 days');
+		expect(html).not.toContain('XP');
 	});
 
 	it('says it in Spanish, its points in the language’s number format', () => {

@@ -3,13 +3,18 @@
 // its plaza: the 3D plaza's first frame, drawn on the CPU, on the low tier and with the notice on
 // drawing without the graphics card, or with WebGL2 off, the 2D plaza, with none of the 3D one's
 // files requested. Before the loads, it fails if the page lacks the tags a shared room's link gets
-// its preview written into, each once and in the shape the API's contract asks for.
-// With --url, it opens a deployed build instead, which must be served under Discord's CSP too.
+// its preview written into, each once and in the shape the API's contract asks for, or if its
+// entry doesn't name the build expected: the app's version and the checkout's commit, or the
+// commit --commit names.
+// With --url, it opens a deployed build instead, which must be served under Discord's CSP too, and
+// whose entry must name the commit --commit names, where it's given.
 // With --browser webkit, it runs the loads in WebKit, a stand-in for Safari, though not for an old
 // iPhone's: WebKit can't be told to draw on the CPU, so there the 3D plaza's tier and the notice
 // aren't judged.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buildCommit } from './commit/commit.ts';
+import { buildProblem, entryScript, namedBuild, type ExpectedBuild } from './csp/build.ts';
 import { BROWSERS, runLoads, type BrowserName, type Load } from './csp/browser.ts';
 import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { previewTagProblems } from './csp/previewTags.ts';
@@ -19,6 +24,7 @@ import { formatLoad, formatVerdict, passed } from './csp/verdict.ts';
 import { readBuild } from './size/build.ts';
 import { PAGE, PLAZA } from './size/client.ts';
 import { entryFiles, lazyFiles } from './size/entry.ts';
+import { readVersion } from './version/version.ts';
 
 // An element of the app's first screen: a load has rendered once it's visible.
 const FIRST_SCREEN = 'h1';
@@ -81,6 +87,7 @@ async function main(): Promise<boolean> {
 		options: {
 			channel: { type: 'string' },
 			url: { type: 'string' },
+			commit: { type: 'string' },
 			browser: { type: 'string', default: 'chromium' },
 		},
 	});
@@ -88,7 +95,9 @@ async function main(): Promise<boolean> {
 	if (runner.browser !== 'chromium' && runner.channel !== undefined) {
 		throw new Error('--channel picks an installed Chrome, so it goes with Chromium only.');
 	}
-	return values.url === undefined ? checkBuild(runner) : checkDeployed(values.url, runner);
+	return values.url === undefined
+		? checkBuild(runner, values.commit ?? buildCommit())
+		: checkDeployed(values.url, runner, values.commit);
 }
 
 function browserNamed(name: string): BrowserName {
@@ -99,12 +108,19 @@ function browserNamed(name: string): BrowserName {
 	return found;
 }
 
-/** Builds the client and serves it on a local port, under Discord's CSP. */
-async function checkBuild(runner: Runner): Promise<boolean> {
+/**
+ * Builds the client and serves it on a local port, under Discord's CSP, once its entry is found to
+ * name the app's version and `commit`.
+ */
+async function checkBuild(runner: Runner, commit: string): Promise<boolean> {
 	console.log('Building the client...');
 	const { manifest, files } = readBuild(resolve(import.meta.dirname, '..'));
-	const page = files.find(({ path }) => path === PAGE);
-	if (!judgeTags(page ? new TextDecoder().decode(page.bytes) : '')) return false;
+	const text = (path: string | undefined) => {
+		const file = files.find((built) => built.path === path);
+		return file && new TextDecoder().decode(file.bytes);
+	};
+	if (!judgeTags(text(PAGE) ?? '')) return false;
+	if (!judgeBuild(text(manifest[PAGE]?.file), { version: readVersion(), commit })) return false;
 	const plazaFiles = lazyFiles(manifest, PLAZA, entryFiles(manifest, PAGE));
 	const server = await serve(files, DISCORD_CSP_HEADER);
 	try {
@@ -115,8 +131,15 @@ async function checkBuild(runner: Runner): Promise<boolean> {
 	}
 }
 
-/** Opens a deployed build at its own origin, once its page is found to come with Discord's CSP. */
-async function checkDeployed(url: string, runner: Runner): Promise<boolean> {
+/**
+ * Opens a deployed build at its own origin, once its page is found to come with Discord's CSP, and
+ * its entry to name `commit`, where it's given.
+ */
+async function checkDeployed(
+	url: string,
+	runner: Runner,
+	commit: string | undefined,
+): Promise<boolean> {
 	const { origin } = new URL(url);
 	console.log(`Checking the build deployed at ${origin}...`);
 	const response = await fetch(origin);
@@ -129,6 +152,7 @@ async function checkDeployed(url: string, runner: Runner): Promise<boolean> {
 	}
 	console.log(`It's served under Discord's CSP: ${DISCORD_CSP_HEADER}`);
 	if (!judgeTags(html)) return false;
+	if (!judgeBuild(await fetchEntry(origin, html), { commit })) return false;
 	// A deployed build doesn't serve its manifest, so which files are the 3D plaza's isn't known.
 	return judgeLoads(origin, runner, undefined);
 }
@@ -141,6 +165,30 @@ function judgeTags(html: string): boolean {
 		return false;
 	}
 	console.log("Its page carries the tags a room link's preview is written into.\n");
+	return true;
+}
+
+/** The code of the entry the page names, from the page's origin, or undefined where there's none. */
+async function fetchEntry(origin: string, html: string): Promise<string | undefined> {
+	const script = entryScript(html);
+	if (script === undefined) return undefined;
+	const response = await fetch(new URL(script, origin));
+	return response.ok ? response.text() : undefined;
+}
+
+/** Says which build the entry's code names, and whether it's the one `expected`. */
+function judgeBuild(code: string | undefined, expected: ExpectedBuild): boolean {
+	const found = code === undefined ? undefined : namedBuild(code);
+	const problem = buildProblem(found, expected);
+	if (problem !== undefined) {
+		console.error(`\nThe CSP check failed. ${problem}`);
+		return false;
+	}
+	console.log(
+		found
+			? `Its entry names version ${found.version}, commit ${found.commit}.\n`
+			: 'Its entry names no version and commit.\n',
+	);
 	return true;
 }
 

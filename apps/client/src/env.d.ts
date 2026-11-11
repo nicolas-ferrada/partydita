@@ -1,5 +1,5 @@
 // The build's settings that the client reads: from the environment or an .env file (.env.example),
-// and its commit and number, which vite.config.ts defines.
+// and its version, commit and number, which vite.config.ts defines.
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
@@ -30,6 +30,9 @@ interface ImportMetaEnv {
 	/** The environment the reports are for, such as `dev`. Without it, no error is reported. */
 	readonly VITE_ERROR_REPORTS_ENVIRONMENT?: string;
 }
+
+/** The app's version, from the repo's package.json, such as `0.58.0`. */
+declare const __BUILD_VERSION__: string;
 
 /** The short hash of the commit the build was made from, or `dev` when git couldn't say. */
 declare const __BUILD_COMMIT__: string;
