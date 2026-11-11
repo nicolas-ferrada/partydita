@@ -2,11 +2,12 @@
 	// The account screen, over the plaza, the screen's bar and its notices: who the player is, as
 	// the server says when it opens, with their avatar, nickname and level, then their nickname, their
 	// 3D character, their avatar and the accounts they sign in with, each changed in place, and last
-	// the ways out: logging out, here or everywhere, and deleting the account. A change shows in the
-	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
-	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close
-	// it, but while unlinking an account or a way out asks to confirm, Escape and B cancel that
-	// instead, and while a way out asks, the rest of the screen waits.
+	// the ways out: logging out, here or everywhere, and deleting the account. At its foot, the terms
+	// of use and the privacy notice. A change shows in the bar at once, through the session it
+	// stores. While it loads it says so, and a failure says why, with "Try again", or shows as the
+	// maintenance screen. Close, a tap outside, Escape and B close it, but while unlinking an account
+	// or a way out asks to confirm, Escape and B cancel that instead, and while a way out asks, the
+	// rest of the screen waits.
 	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
@@ -18,10 +19,12 @@
 	import AvatarPicker from './AvatarPicker.svelte';
 	import CharacterPicker from './CharacterPicker.svelte';
 	import LeaveAccount from './LeaveAccount.svelte';
+	import LegalLinks from './LegalLinks.svelte';
 	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
 	import NicknameForm from './NicknameForm.svelte';
 	import { levelLine } from './profile/level';
+	import type { OpenPage } from './siteLinks';
 	import type { Departure, WebSignInState } from './webSignIn';
 
 	let {
@@ -33,6 +36,7 @@
 		signInFailure,
 		pickUpAgain,
 		claimBack,
+		openPage,
 		onClose,
 		onMaintenance,
 	}: {
@@ -55,6 +59,8 @@
 		pickUpAgain: (() => Promise<void>) | undefined;
 		/** Lets a confirmation take Back (Escape, B) from the screen, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
+		/** Opens the terms outside the app, where a plain link can't. */
+		openPage: OpenPage | undefined;
 		onClose: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
@@ -189,6 +195,8 @@
 	{:else if !failure}
 		<p role="status">{i18n.t('account.loading')}</p>
 	{/if}
+	<!-- Whatever the account's answer, so that the terms are always a press away. -->
+	<LegalLinks {i18n} {openPage} />
 </div>
 
 {#if asking}
