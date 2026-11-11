@@ -5,7 +5,9 @@
 import {
 	ACHIEVEMENTS,
 	CONSENT_VERSION,
+	DAILY_QUESTIONS,
 	type AuthResult,
+	type DailyStatus,
 	type GameState,
 	type LastResult,
 	type Me,
@@ -138,7 +140,28 @@ const cardOf = (id: string): ProfileCard => ({
 	achievements: ['first_game', 'detective'],
 });
 
-/** The API's answers to the device's session: its renewal, the account screen and the profiles. */
+// Two plays with each number of right answers, from none to every question.
+const DAILY_DIST = Array.from({ length: DAILY_QUESTIONS + 1 }, () => 2);
+
+// Today's Daily Trivia, not played yet, by a player who has played it before.
+const dailyOf = (): DailyStatus => ({
+	day: 42,
+	endsAt: Date.now() + 6 * 3_600_000,
+	played: null,
+	streak: 3,
+	stats: {
+		played: DAILY_DIST.reduce((sum, plays) => sum + plays, 0),
+		perfect: DAILY_DIST.at(-1) ?? 0,
+		dist: DAILY_DIST,
+		bestStreak: 5,
+		bestScore: 4210,
+	},
+});
+
+/**
+ * The API's answers to the device's session: its renewal, the account screen, the profiles and
+ * today's Daily Trivia.
+ */
 export function sessionAnswers(viewer: string, account: Account): Answer[] {
 	const user = userOf(viewer, account);
 	const renewed: AuthResult = { session: tokenOf(user, account !== 'oldTerms'), user };
@@ -148,6 +171,7 @@ export function sessionAnswers(viewer: string, account: Account): Answer[] {
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
 		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
+		{ method: 'GET', path: '/api/daily', status: 200, body: dailyOf() },
 		...Object.keys(NAMES).map((id): Answer => ({
 			method: 'GET',
 			path: `/api/profile/${id}/card`,

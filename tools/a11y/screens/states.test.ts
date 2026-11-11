@@ -3,6 +3,7 @@
 import {
 	acceptConsent,
 	findRoomByCode,
+	getDailyStatus,
 	getMe,
 	getMyProfile,
 	getProfileCard,
@@ -23,6 +24,7 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
+	getDailyStatus('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),
@@ -44,8 +46,9 @@ describe('the screen states', () => {
 		for (const state of STATES) {
 			for (const answer of state.answers) {
 				if (!answer.path.startsWith('/api/') || answer.status !== 200) continue;
+				// A call's query isn't the faked server's to answer: the path is.
 				const call = CALLS.find(
-					({ method, path }) => method === answer.method && path === answer.path,
+					({ method, path }) => method === answer.method && path.split('?')[0] === answer.path,
 				);
 				expect(call, `${state.name}: ${answer.method} ${answer.path}`).toBeDefined();
 				expect(() => call?.parse(answer.body)).not.toThrow();
