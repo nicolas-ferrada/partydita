@@ -11,6 +11,7 @@
 	import type { I18n } from '@partydita/ui';
 	import { onDestroy, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
 	import type { Departure } from '../webSignIn';
@@ -29,6 +30,7 @@
 		onMaintenance,
 		onLoading,
 		live,
+		links,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with. */
@@ -50,6 +52,8 @@
 		onLoading: (loading: boolean) => void;
 		/** Whether the player is live in the room they're in, where their stream may show this. */
 		live: boolean;
+		/** The ways to the community, the invite among them. */
+		links: Pick<CommunityLinks, 'invite' | 'open'>;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -87,4 +91,5 @@
 	{signInWith}
 	{onMaintenance}
 	{live}
+	{links}
 />

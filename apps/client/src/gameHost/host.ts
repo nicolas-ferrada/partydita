@@ -15,9 +15,11 @@
 // registry marks as playing rounds of the others, and it alone, is given the way to play one inside
 // its own screen: each round is given what a game is, for the round alone, its layers taking Back
 // first and its asks for the height counting with the game's, and all of it goes as the round does,
-// or as the match ends.
+// or as the match ends. The game running is offered sharing its result as an image, while it runs,
+// and a round of it never is.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
+	GameContext,
 	GameLocales,
 	GameMemory,
 	GameSnapshot,
@@ -25,6 +27,7 @@ import type {
 	GameTexts,
 	MountedGame,
 	Readable,
+	SharedResult,
 	StripMoment,
 	StripState,
 } from '@partydita/game-kit';
@@ -167,6 +170,18 @@ export interface GameHostOptions {
 	readonly roundNotes?: RoundNotes;
 	/** A round of a game this app doesn't have was played: a newer build may have it. */
 	readonly onMissingRound?: () => void;
+	/**
+	 * Shares the result the game running hands over, as an image, saying which game it is: the game
+	 * is offered sharing it while it runs. No game is when left out.
+	 */
+	readonly share?: (shared: SharedGame) => void;
+}
+
+/** A game's result to share, and which game it is. */
+export interface SharedGame {
+	/** The game, by the id the room names it by. */
+	readonly game: string;
+	readonly result: SharedResult;
 }
 
 /** A game this app has, while it runs. */
@@ -246,6 +261,7 @@ export function createGameHost({
 	secretGames = EVERY_SECRET_HIDDEN,
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
+	share,
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
@@ -381,6 +397,16 @@ export function createGameHost({
 		stage.append(target);
 		const scope = scopeFor(hosted, hosted.id, loaded.module.texts, hosted.room);
 		hosted.scope = scope;
+		// Sharing goes to the game running, and to none of its rounds: what one shares once it ended
+		// goes nowhere.
+		const own: GameContext = share
+			? {
+					...scope.context,
+					share: (result) => {
+						if (current === hosted) share({ game: hosted.id, result });
+					},
+				}
+			: scope.context;
 		try {
 			if (loaded.playsRounds) {
 				// The way to play a round goes to the game marked as playing them, and to no other.
@@ -395,10 +421,10 @@ export function createGameHost({
 					secretGames,
 				});
 				hosted.rounds = rounds;
-				const context = { ...scope.context, games, rounds: rounds.player };
+				const context = { ...own, games, rounds: rounds.player };
 				hosted.mounted = { game: loaded.module.mount(target, context), target };
 			} else {
-				hosted.mounted = { game: loaded.module.mount(target, scope.context), target };
+				hosted.mounted = { game: loaded.module.mount(target, own), target };
 			}
 			hosted.status = 'playing';
 		} catch (error) {

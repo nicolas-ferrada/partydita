@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
-	// loud, "Invite" where the platform can, and "Leave", which asks first. Under them, who's in the
+	// loud, Discord's mark, the way to the community, "Invite" where the platform can, and "Leave",
+	// which asks first. Under them, who's in the
 	// room, which the player folds away and brings back: each member in the room's order, with their
 	// avatar, their name, their level where the room knows it, and whether they host it, are away,
 	// only watch the game running or are the player, as the room's view and who's online say on every
@@ -8,7 +9,10 @@
 	// bot's row says it's a bot, and in the lobby,
 	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
 	// a player who only watches it that the game lets them in; back in the lobby, which game was last
-	// and who won, as its podium named them. Until the room lets the player in, it
+	// and who won, as its podium named them, with the link that adds Partydita to the player's own
+	// Discord server. To a member, one invitation to the community at a time: after the night's
+	// awards, under the last game, and while the room waits for players, under who's in it, each in
+	// one room per page until the device closes it. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
 	// it with nothing to open, and under them, the audience's card, with "Leave" alone, which leaves
@@ -31,6 +35,10 @@
 	import { fromStore } from 'svelte/store';
 	import AudienceIcon from './AudienceIcon.svelte';
 	import AudiencePlace from './AudiencePlace.svelte';
+	import CommunityCard from './CommunityCard.svelte';
+	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
+	import CommunityLink from './CommunityLink.svelte';
+	import { followLink, type CommunityLinks } from './communityLinks';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
@@ -38,6 +46,7 @@
 	import { isLive } from './liveRoom';
 	import type { Menu } from './menu';
 	import LiveDoor from './LiveDoor.svelte';
+	import { DISCORD_SYMBOL } from './marks/marks';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
 	import type { RoomProfile } from './roomProfile';
 	import { stayEnd } from './rooms';
@@ -52,6 +61,7 @@
 		invite,
 		profile,
 		lastRoom,
+		community,
 		onMember,
 		onProfile,
 		onAudience,
@@ -76,6 +86,8 @@
 		profile: RoomProfile;
 		/** The room as the stay last had it, for once it's over. */
 		lastRoom: LastRoom;
+		/** The ways to the community: its links, and its cards, which the device closes for good. */
+		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
@@ -164,6 +176,30 @@
 		// Nothing awaited before it, so that the browser still counts the press.
 		void send(room.code).then((outcome) => (invited = outcome));
 	};
+
+	// The invitation to the community whose moment came, while the stay has the room: one card at a
+	// time, in the first room it showed in since the page loaded, until the device closes it.
+	const cards = $derived(fromStore(community.cards));
+	const card = $derived(
+		cardToShow(
+			'room' in stay.current ? dueCards(stay.current.room, games) : [],
+			room.roomId,
+			cards.current,
+		),
+	);
+	$effect(() => {
+		const shown = card;
+		const roomId = room.roomId;
+		untrack(() => {
+			if (shown) community.cards.shown(shown, roomId);
+		});
+	});
+	// The fold, where the focus goes as a card goes from under it.
+	let fold = $state<HTMLButtonElement>();
+	const doneWith = (done: NonNullable<typeof card>) => {
+		community.cards.close(done);
+		fold?.focus();
+	};
 </script>
 
 <section class="panel" aria-labelledby="{id}-name">
@@ -178,6 +214,7 @@
 			{/if}
 		</h2>
 		<button
+			bind:this={fold}
 			type="button"
 			class="toggle"
 			aria-expanded={open.current}
@@ -198,6 +235,16 @@
 			</span>
 		</button>
 		<div class="actions">
+			<a
+				class="community"
+				href={community.links.invite}
+				target="_blank"
+				rel="noopener"
+				aria-label={i18n.t('community.join')}
+				onclick={(event) => followLink(event, community.links.invite, community.links.open)}
+			>
+				<img src={DISCORD_SYMBOL} alt="" />
+			</a>
 			{#if invite && !audience}
 				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
 			{/if}
@@ -225,6 +272,16 @@
 				{/if}
 			{/if}
 		</p>
+		{#if last && community.links.install}
+			<CommunityLink
+				href={community.links.install}
+				open={community.links.open}
+				label={i18n.t('community.addToServer')}
+			/>
+		{/if}
+		{#if card === 'night'}
+			{@render invitation(card)}
+		{/if}
 		{#if onWatch}
 			<div class="way">
 				<Button onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
@@ -319,6 +376,9 @@
 				{/if}
 			{/if}
 		</div>
+		{#if card === 'waiting'}
+			{@render invitation(card)}
+		{/if}
 		{#if inAudience}
 			<AudiencePlace {i18n} {connection} room={inAudience} />
 		{/if}
@@ -340,6 +400,17 @@
 		{/if}
 	</div>
 </section>
+
+<!-- After the night, under the last game; while the room waits, under who's in it. -->
+{#snippet invitation(shown: NonNullable<typeof card>)}
+	<CommunityCard
+		{i18n}
+		card={shown}
+		invite={community.links.invite}
+		open={community.links.open}
+		onDone={() => doneWith(shown)}
+	/>
+{/snippet}
 
 <style>
 	/* In the plaza's ink, over it and under the screen's bar, and short enough to leave the player in
@@ -457,8 +528,9 @@
 		transition: transform 0.2s ease-out;
 	}
 
-	/* The narrowest phones keep the line with the count alone. */
-	@media (max-width: 359px) {
+	/* Phones narrower than 390px keep the line with the count alone, so that Discord's mark fits on
+	   it too down to 360px wide. */
+	@media (max-width: 389px) {
 		.people {
 			display: none;
 		}
@@ -474,14 +546,59 @@
 		}
 	}
 
+	/* Where the line can't hold them, as at 320px wide, the buttons go together to a second line, at
+	   its end. */
 	.actions {
 		display: flex;
 		gap: 6px;
+		margin-left: auto;
 	}
 
-	/* Narrower than the screens' other buttons, to keep the line. */
+	/* Narrower than the screens' other buttons, to keep the line, and narrower still on a phone
+	   under 390px wide. */
 	.actions :global(button) {
 		padding: 0 14px;
+	}
+
+	@media (max-width: 389px) {
+		.actions :global(button) {
+			padding: 0 12px;
+		}
+	}
+
+	/* The way to the community: Discord's white symbol, 22 px wide at its own 1.32:1, on a round,
+	   finger-sized button as faint as the fold. */
+	.community {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 10%);
+		/* No double-tap zoom, so a tap opens it at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.community img {
+		width: 22px;
+		height: 16.7px;
+	}
+
+	@media (hover: hover) {
+		.community:hover {
+			background: rgb(255 255 255 / 22%);
+		}
+	}
+
+	.community:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: 2px;
+	}
+
+	:global(html:not([data-gamepad])) .community:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	/* Everything under the first line, out to the panel's edges, so that it scrolls over the whole

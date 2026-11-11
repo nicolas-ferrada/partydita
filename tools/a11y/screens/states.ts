@@ -13,7 +13,17 @@ import * as shuffle from '../../../games/shuffle/src/fixtures.ts';
 import * as tuttiFrutti from '../../../games/tutti_frutti/src/fixtures.ts';
 import * as twentyOne from '../../../games/twenty_one/src/fixtures.ts';
 import type { Named, State, Step } from '../state.ts';
-import { ANA, BETO, CARO, CODE, changeTo, stateOf, type Person, type Room } from './world.ts';
+import {
+	ANA,
+	BETO,
+	CARO,
+	CODE,
+	changeTo,
+	PEOPLE,
+	stateOf,
+	type Person,
+	type Room,
+} from './world.ts';
 
 // --- What shows ----------------------------------------------------------------------------------
 
@@ -174,6 +184,14 @@ const ROOM: readonly State[] = [
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
 		steps: [press('room.leave')],
+	}),
+	// The community's cards: while the room waits for players, and after the night's awards, with
+	// the link that adds Partydita to a server.
+	stateOf('room/community-waiting', named('community.waitingTitle'), {
+		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+	}),
+	stateOf('room/community-night', named('community.nightTitle'), {
+		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 	}),
 	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
@@ -462,6 +480,24 @@ const GAMES: readonly State[] = [
 		'vote',
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
+	),
+	// Sharing the game's result as an image, from its podium's "Share", and the night's.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, variant: 'share' },
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+	),
+	phase(
+		'awards',
+		'table',
+		{
+			view: { ...awards.VIEWS.table, highlight: 'mvp' },
+			people: awards.SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share',
+		},
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
