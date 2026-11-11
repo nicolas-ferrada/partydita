@@ -25,7 +25,14 @@ import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
 import { card as impostorCard } from '@partydita/impostor/card';
 import { name as impostorName } from '@partydita/impostor/name';
 import { wheelLine as impostorWheel } from '@partydita/impostor/wheelLine';
-import { GAME_IDS, openAwards, readGameId, type Action, type GameId } from '@partydita/protocol';
+import {
+	GAME_IDS,
+	openAwards,
+	readGameId,
+	type Action,
+	type GameId,
+	type RoomView,
+} from '@partydita/protocol';
 import { card as quizCard } from '@partydita/quiz/card';
 import { name as quizName } from '@partydita/quiz/name';
 import { wheelLine as quizWheel } from '@partydita/quiz/wheelLine';
@@ -209,6 +216,19 @@ export interface ListedGame {
 export function gameEntry(registry: GameRegistry, id: string): GameEntry | undefined {
 	const known = readGameId(id);
 	return known === null ? undefined : registry[known];
+}
+
+/**
+ * Whether the room's view names a game this app doesn't have, as the game running or the game
+ * picked: a sign that this version is older than the server.
+ */
+export function namesMissingGame(
+	view: Pick<RoomView, 'game' | 'selectedGame'>,
+	registry: GameRegistry,
+): boolean {
+	return [view.game, view.selectedGame].some(
+		(game) => game !== null && gameEntry(registry, game.id) === undefined,
+	);
 }
 
 /** The games this app has, locked ones included, in the order the lobby lists them. */

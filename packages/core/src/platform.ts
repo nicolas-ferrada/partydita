@@ -26,6 +26,21 @@ export interface Lifecycle {
 	 * same promise on every call, and it may never settle: nothing on screen waits for it.
 	 */
 	ready(): Promise<void>;
+	/** The way out the app offers once `ready` rejects, where nothing else can go on. */
+	readonly failure: LifecycleFailure;
+}
+
+/** What the player does where the platform couldn't get ready, as the app's error says it. */
+export interface LifecycleFailure {
+	/** What to do, under the app's own words that something went wrong. */
+	readonly hint: MessageKey;
+	/** What the button that does it says. */
+	readonly label: MessageKey;
+	/**
+	 * Does it, whether the platform got ready or not, with a message for the player where the
+	 * platform shows one, in the language that `t` translates to.
+	 */
+	run(t: Translate): void;
 }
 
 /** Opening a page outside the app, in the player's browser. */
@@ -139,6 +154,11 @@ export interface ImageShare {
 export interface Relaunch {
 	/** What the button that does it says, such as reloading or closing the app. */
 	readonly label: MessageKey;
+	/**
+	 * The line that says this version doesn't have a game the room names, and how the button gets
+	 * one that has it, back in the same room.
+	 */
+	readonly missingGame: MessageKey;
 	/**
 	 * Leaves this version: reloads the app, or closes it with a message asking the player to open it
 	 * again, in the language that `t` translates to.

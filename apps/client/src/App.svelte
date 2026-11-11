@@ -41,18 +41,23 @@
 	// the plaza. As the room goes live with the player in it, a notice there says who streams, until
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
 	// While the player streams there, "Your profile" leaves out who they played with. While a game
-	// this app has runs, its screen takes the place of its table's panel, and
-	// a card under the room's panel says when the app doesn't have the game, and its speaker opens the
-	// sound menu, which covers everything as the graphics menu does. The end-of-round moment a game
+	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
+	// sound menu, which covers everything as the graphics menu does. Where the room names a game this
+	// app doesn't have, running or picked, a card under the room's panel, and on the table's panel,
+	// says so with the platform's way to a version that has it, its button taking the focus as the
+	// card first comes within reach. The end-of-round moment a game
 	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
 	// plaza, fades the screen out of its way and back, or shows as a card. While the server is in
-	// maintenance, its screen covers everything. Once the plaza shows, 3D or 2D, the characters'
+	// maintenance, its screen covers everything. Where the platform couldn't get ready, as a Discord
+	// Activity whose handshake never came, its error covers everything, the maintenance screen too,
+	// with the platform's way out. Once the plaza shows, 3D or 2D, the characters'
 	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere. After a
 	// game, a card at the top says for a few seconds what it gave the player and who else went up a
 	// level, over everything but the menus, the dialogs and the maintenance screen.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
+	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import { INK, P } from '@partydita/plaza/palette';
@@ -82,7 +87,12 @@
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
-	import { listedGames, secretCardGames, type GameRegistry } from './gameHost/registry';
+	import {
+		listedGames,
+		namesMissingGame,
+		secretCardGames,
+		type GameRegistry,
+	} from './gameHost/registry';
 	import { qualityOf } from './graphics';
 	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
@@ -101,6 +111,7 @@
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
+	import PlatformFailed from './PlatformFailed.svelte';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import type { PlazaRoom } from './plazaRoom';
@@ -157,6 +168,8 @@
 		account,
 		daily,
 		maintenance,
+		platformFailure,
+		onLeaveFailed,
 		version,
 		session,
 		consent,
@@ -212,6 +225,10 @@
 		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
+		/** Whether the platform couldn't get ready, whose error then covers everything. */
+		platformFailure: Readable<boolean>;
+		/** Takes the platform's way out of its error. */
+		onLeaveFailed: () => void;
 		/** Whether a newer version of the app is out. */
 		version: VersionWatch;
 		/** The signed-in player, or none, and their sign-in. */
@@ -319,6 +336,10 @@
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
+	const failureState = $derived(fromStore(platformFailure));
+	const failed = $derived(failureState.current);
+	// The maintenance screen or the platform's error covers everything: the menus wait behind it.
+	const halted = $derived(down || failed);
 	const sessionState = $derived(fromStore(session));
 	const signInState = $derived(signIn ? fromStore(signIn) : undefined);
 	const signing = $derived(signInState?.current);
@@ -459,8 +480,8 @@
 	});
 	// Whether the graphics menu, the sound menu, the camera's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
-	// host's audience list or the maintenance screen covers the screen: what's under it is inert, and
-	// the player stands still.
+	// host's audience list, the maintenance screen or the platform's error covers the screen: what's
+	// under it is inert, and the player stands still.
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
@@ -471,7 +492,7 @@
 			leavingOpen ||
 			memberOpen ||
 			audienceOpen ||
-			down,
+			halted,
 	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
 	const asking = $derived(entry || terms);
@@ -542,6 +563,8 @@
 	// The table of the game this app has running, where its screen takes the table panel's place.
 	const gameTable = $derived('table' in hosted ? hosted.table : undefined);
 	const gameShown = $derived(gameTable !== undefined && panelTable === gameTable);
+	// Whether the room names a game this app doesn't have, running or picked.
+	const missingGame = $derived(stayRoom !== undefined && namesMissingGame(stayRoom.view, games));
 	// The same, for the player to watch from the room's audience: none once it ended, as its exit plays.
 	const watchable = $derived(
 		stayRoom?.audience !== undefined && hosted.kind !== 'ending' ? gameTable : undefined,
@@ -551,6 +574,10 @@
 	const momentState = $derived(fromStore(host.moment));
 	const moment = $derived(momentState.current);
 	const grown = $derived(atTable && moment?.grow === true);
+	// Whether the table's panel, or the game in its place, is within reach: the player is at the
+	// table, and nothing covers it, the end-of-round moment over the game included, so that A and
+	// Enter skip the moment rather than press a control under it.
+	const tableReached = $derived(atTable && !covered && !asking && moment === null);
 	$effect(() => {
 		host.showGame(view.kind === 'table' && view.table === gameTable);
 	});
@@ -867,8 +894,8 @@
 				onLeaveNow={() => rooms.leave()}
 				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 			/>
-			{#if hosted.kind === 'missing'}
-				<MissingGame {i18n} />
+			{#if missingGame}
+				<MissingGame {i18n} relaunch={platform.relaunch} reached={!covered} />
 			{/if}
 		{:else if roomsNow.kind !== 'waiting'}
 			<JoinRoom
@@ -932,7 +959,7 @@
 		typing: typingAside,
 	}}
 	style:--visible-top={typingAside ? `${typing}px` : undefined}
-	{@attach inertWhile(!atTable || covered || asking || moment !== null)}
+	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
 	<div class="region">
@@ -966,10 +993,15 @@
 				tooSlow={tooSlowAtTable}
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+				notice={missingGame ? missingAtTable : undefined}
 			/>
 		{/if}
 	</div>
 </div>
+
+{#snippet missingAtTable()}
+	<MissingGame {i18n} relaunch={platform.relaunch} reached={tableReached} />
+{/snippet}
 
 <!-- After the table's panel, so that where it goes over the plaza, they still cover it as it goes. -->
 {#if entry}
@@ -1012,16 +1044,17 @@
 	{covered}
 />
 
-<!-- While the maintenance screen shows, the menu waits behind it, out of the controls' reach. -->
-{#if menuOpen && !down}
+<!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
+     controls' reach. -->
+{#if menuOpen && !halted}
 	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
 {/if}
 
-{#if soundOpen && !down}
+{#if soundOpen && !halted}
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-{#if streamerOpen && !down}
+{#if streamerOpen && !halted}
 	<StreamerSheet
 		{i18n}
 		mode={streamerMode}
@@ -1031,7 +1064,7 @@
 	/>
 {/if}
 
-{#if leavingOpen && !down && roomsNow.kind === 'room'}
+{#if leavingOpen && !halted && roomsNow.kind === 'room'}
 	<LeaveRoom
 		{i18n}
 		connection={roomsNow.connection}
@@ -1046,7 +1079,7 @@
 <!-- Kept behind the maintenance screen, inert, so that the card it asked for is what that screen's
      "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
 {#if memberOpen && member !== undefined && roomsNow.kind === 'room'}
-	<div {@attach inertWhile(down)}>
+	<div {@attach inertWhile(halted)}>
 		<MemberMenu
 			{i18n}
 			connection={roomsNow.connection}
@@ -1054,7 +1087,7 @@
 			{games}
 			{cardOf}
 			claimBack={inRoom.members.claimBack}
-			covered={down}
+			covered={halted}
 			onClose={() => inRoom.members.setOpen(false)}
 		/>
 	</div>
@@ -1063,13 +1096,13 @@
 <!-- Kept behind the maintenance screen, inert, as a member's menu is. Until its code is there, a
      frame says it's on its way, or that it couldn't come. -->
 {#if audienceOpen && roomsNow.kind === 'room'}
-	<div {@attach inertWhile(down)}>
+	<div {@attach inertWhile(halted)}>
 		{#if AudienceList}
 			<AudienceList
 				{i18n}
 				connection={roomsNow.connection}
 				claimBack={inRoom.audience.claimBack}
-				covered={down}
+				covered={halted}
 				onClose={() => inRoom.audience.setOpen(false)}
 			/>
 		{:else}
@@ -1095,7 +1128,7 @@
 
 <!-- Kept behind the account screen opened from it, and behind the maintenance screen, inert. -->
 {#if profileOpen && player}
-	<div {@attach inertWhile(down || accountOpen)}>
+	<div {@attach inertWhile(halted || accountOpen)}>
 		<ScreenPanel
 			title={i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
@@ -1131,7 +1164,7 @@
 <!-- Kept behind the maintenance screen, inert, so that a call that met it is what that screen's
      "Try again" runs again. -->
 {#if dailyOpen}
-	<div {@attach inertWhile(down)}>
+	<div {@attach inertWhile(halted)}>
 		<DailyFrame
 			{i18n}
 			{session}
@@ -1144,7 +1177,7 @@
 
 <!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
 {#if accountOpen}
-	<div {@attach inertWhile(down)}>
+	<div {@attach inertWhile(halted)}>
 		<AccountScreen
 			{i18n}
 			{session}
@@ -1163,12 +1196,16 @@
 	</div>
 {/if}
 
-{#if down}
+{#if down && !failed}
 	<MaintenanceScreen
 		{i18n}
 		trying={maintenanceState.current.trying}
 		onRetry={() => void maintenance.retry()}
 	/>
+{/if}
+
+{#if failed && platform.lifecycle.available}
+	<PlatformFailed {i18n} failure={platform.lifecycle.failure} onLeave={onLeaveFailed} />
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
