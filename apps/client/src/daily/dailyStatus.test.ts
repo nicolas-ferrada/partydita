@@ -4,7 +4,7 @@
 // play finishes.
 import { NetworkError } from '@partydita/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDailyStatus, offersPlay, statusAfter, type DailyCard } from './dailyStatus';
+import { createDailyStatus, isFinished, rightAt, statusAfter, type DailyCard } from './dailyStatus';
 import { fail, fakeServer, ok, RESULT, TODAY, type Answer } from './fixtures';
 
 /** Whether the player may play, as a store, set by the test. */
@@ -188,21 +188,34 @@ describe('statusAfter', () => {
 	});
 });
 
-describe('offersPlay', () => {
+describe('isFinished', () => {
 	const played = (step: number) => ({
-		kind: 'today' as const,
-		status: { ...TODAY, played: { mask: 1, hits: 1, score: 900, streak: 4, step, questions: [] } },
+		...TODAY,
+		played: { mask: 1, hits: 1, score: 900, streak: 4, step, questions: [] },
 	});
 
-	it('offers today’s play before it starts and while it isn’t finished', () => {
-		expect(offersPlay({ kind: 'today', status: TODAY })).toBe(true);
-		expect(offersPlay(played(2))).toBe(true);
+	it('is false before today’s play starts and while it isn’t finished', () => {
+		expect(isFinished(TODAY)).toBe(false);
+		expect(isFinished(played(0))).toBe(false);
+		expect(isFinished(played(4))).toBe(false);
 	});
 
-	it('offers nothing once it’s finished, where there’s none, or before it’s known', () => {
-		expect(offersPlay(played(5))).toBe(false);
-		expect(offersPlay({ kind: 'today', status: statusAfter(RESULT) })).toBe(false);
-		expect(offersPlay({ kind: 'off' })).toBe(false);
-		expect(offersPlay({ kind: 'unknown' })).toBe(false);
+	it('is true once every question of it is closed', () => {
+		expect(isFinished(played(5))).toBe(true);
+		expect(isFinished(statusAfter(RESULT))).toBe(true);
+	});
+});
+
+describe('rightAt', () => {
+	it('reads each question’s bit, the first question’s the lowest', () => {
+		expect([0, 1, 2, 3, 4].map((index) => rightAt(0b10110, index))).toEqual([
+			false,
+			true,
+			true,
+			false,
+			true,
+		]);
+		expect(rightAt(0, 0)).toBe(false);
+		expect(rightAt(0b11111, 4)).toBe(true);
 	});
 });

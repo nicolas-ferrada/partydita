@@ -34,6 +34,11 @@ export interface SessionConsent {
 	/** The note's press: "Before you play" shows again. */
 	review(): void;
 	/**
+	 * The server refused the player's own step for want of the current terms, which the session
+	 * seemed to carry: "Before you play" shows, for a signed-in player.
+	 */
+	refused(): void;
+	/**
 	 * "Accept" on "Before you play": records the acceptance and keeps the session it answers. A
 	 * session whose account no longer exists is forgotten, and the platform's sign-in, where there
 	 * is one, signs the player in again. Never rejects.
@@ -96,6 +101,9 @@ export function createSessionConsent({
 		},
 		review() {
 			if (state.kind === 'notNow') set(TERMS);
+		},
+		refused() {
+			if (session.state !== null) set(TERMS);
 		},
 		async accept() {
 			if (state.kind !== 'terms') return EXPIRED;
