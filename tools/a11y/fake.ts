@@ -15,6 +15,10 @@ const ERROR_RELAY = '/api/errors/';
 // Where the app keeps the session on the device, as the platform's storage names it.
 const SESSION_KEY = 'partydita:session';
 
+// How long a step on the socket waits for the room to welcome the player in, as generous as for a
+// state to show: a page that never opens its room fails the state rather than hang the check.
+const WELCOME_TIMEOUT_MS = 15_000;
+
 /** The room's socket, as a state's steps drive it, once the room has welcomed the player in. */
 export interface FakedSocket {
 	/** Sends a message on every socket open, as the server would. */
@@ -73,6 +77,20 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 	// Once the room has welcomed the player in, which a step on the socket waits for.
 	let welcomedIn = () => {};
 	const welcomed = new Promise<void>((resolve) => (welcomedIn = resolve));
+	const inRoom = async (): Promise<void> => {
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const late = new Promise<never>((_, reject) => {
+			timer = setTimeout(
+				() => reject(new Error('the room never welcomed the player in')),
+				WELCOME_TIMEOUT_MS,
+			);
+		});
+		try {
+			await Promise.race([welcomed, late]);
+		} finally {
+			clearTimeout(timer);
+		}
+	};
 	await context.routeWebSocket(/\/api\/rooms\/[^/]+\/ws/, (socket) => {
 		const room = state.room;
 		if (!room || dropped) {
@@ -103,11 +121,11 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 	return {
 		problems,
 		async send(message) {
-			await welcomed;
+			await inRoom();
 			for (const socket of sockets) socket.send(JSON.stringify(message));
 		},
 		async drop() {
-			await welcomed;
+			await inRoom();
 			dropped = true;
 			for (const socket of sockets) void socket.close({ code: DROPPED, reason: 'silent' });
 			sockets.clear();
