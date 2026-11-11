@@ -814,6 +814,11 @@ export const en = {
 	'daily.answer': 'Answer: {answer}',
 	'daily.yours': 'Your answer: {answer}',
 	'daily.noAnswer': 'No answer',
+	// Sharing a finished play's result: its button that copies it, beside the platform's share, and
+	// the line under them that says whether it copied.
+	'daily.copy': 'Copy',
+	'daily.copied': 'Copied: paste it anywhere',
+	'daily.copyFailed': 'Couldn’t copy it',
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
 	// Leaving mid-question asks first.

@@ -31,6 +31,7 @@ import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
+import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { showsEntry } from './entry';
@@ -76,7 +77,7 @@ import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
-import { pageOpener } from './siteLinks';
+import { pageOpener, siteOrigin } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { testMemberNames } from './testMembers';
@@ -353,6 +354,13 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 // Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
 // screen opens, never on a timer.
 const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
+// A finished play's result is shared the platform's way, and copied, linking the day's page at the
+// site's public origin, as a room's invite link does, or at the page's own where the build has none.
+const dailyShare: DailyShareWays = {
+	origin: siteOrigin(import.meta.env.VITE_SITE_ORIGIN) ?? window.location.origin,
+	textShare: platform.textShare,
+	clipboard: platform.clipboard,
+};
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room whose host changes tells everyone in it who hosts it now, for a few seconds.
@@ -532,7 +540,7 @@ mount(App, {
 		myProfile,
 		account,
 		deletedNotice,
-		daily: { status: dailyStatus, screen: daily },
+		daily: { status: dailyStatus, screen: daily, share: dailyShare },
 		maintenance,
 		platformFailure,
 		onLeaveFailed: leaveFailed,

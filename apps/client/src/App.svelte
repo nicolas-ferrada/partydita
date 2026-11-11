@@ -123,6 +123,7 @@
 	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
+	import type { DailyShareWays } from './daily/dailySharing';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
@@ -255,8 +256,15 @@
 		account: Menu;
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
-		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
-		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
+		/**
+		 * Today's Daily Trivia, which its card shows, whether its screen is open, and what sharing its
+		 * result needs.
+		 */
+		daily: {
+			readonly status: DailyStatusStore;
+			readonly screen: Menu;
+			readonly share: DailyShareWays;
+		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether the platform couldn't get ready, whose error then covers everything. */
@@ -1290,6 +1298,7 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			share={daily.share}
 			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
