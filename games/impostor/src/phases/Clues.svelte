@@ -2,9 +2,9 @@
 	// The clues, one turn each, as the production client lists them: the player's card, or in
 	// streamer mode a line in its place that it's in the secret card, the lap, every player in the
 	// room's order with their clues so far, whose turn it is in pink, and under them the player's
-	// field on their own turn, or whose turn it is. The host may skip someone else's turn. Someone in the audience, whose
-	// seat gives no clue, reads in the card's place that it only votes.
-	import { AudienceWait, GameButton, Panel } from '@partydita/game-kit';
+	// field on their own turn, or whose turn it is. The host who plays may skip someone else's turn.
+	// Someone in the audience, whose seat gives no clue, reads in the card's place that it only votes.
+	import { AudienceWait, GameButton, hostSeated, Panel } from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
 		impostorSubmitClue,
@@ -82,7 +82,7 @@
 	{:else}
 		<p class="turn">{play.t('clues.theirTurn', { name: play.nameOf(view.currentTurn) })}</p>
 		{@render note()}
-		{#if screen.hosting}
+		{#if hostSeated(screen)}
 			<div class="skip">
 				<GameButton
 					text

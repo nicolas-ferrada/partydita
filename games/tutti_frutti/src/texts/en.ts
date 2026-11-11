@@ -45,8 +45,6 @@ export const en = {
 
 	// Why the room didn't take one of the game's actions, by the game's own codes: game-kit says
 	// those every game says alike.
-	'refused.wrongPhase': 'That can’t be done now.',
-	'refused.tooLate': 'Too late: time ran out.',
 	'refused.badCategory': 'Write a category of {min} to {max} characters, no links.',
 	'refused.blockedWord': 'That word isn’t allowed. Try another one.',
 	'refused.bastaIncomplete': 'Some categories are still missing or don’t start with the letter.',

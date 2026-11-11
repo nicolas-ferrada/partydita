@@ -4,7 +4,13 @@
 // everyone, the audience's vote under the vote's result and its word under the round's result, as
 // the room and the view give them. Nothing of the word shows in the audience before the round's
 // result makes it public, even where a private view came.
-import type { GameCrowd, GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import {
+	keptVote,
+	type GameCrowd,
+	type GameMemory,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type AudienceVote, type ImpostorPhase } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -23,7 +29,9 @@ import {
 	VIEWS,
 	WORD,
 } from './fixtures';
+import { audienceBallotOf } from './ballot';
 import Game from './Game.svelte';
+import { screenOf } from './screen';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -310,5 +318,78 @@ describe('a member’s screen, with the audience seated', () => {
 			),
 		).toContain(t('guess.yours'));
 		expect(BETO).not.toBe(AUDIENCE_SEAT);
+	});
+});
+
+/** What the header's points chip reads. */
+const chipOf = (html: string): string =>
+	(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+describe('the header’s points chip, in the audience', () => {
+	it('reads “Points” until the seat scores, then the seat’s total', () => {
+		const t = translatorOf(en);
+		const { scores } = VIEWS.discussion as { readonly scores: Readonly<Record<string, number>> };
+		// Watching until the view seats it, then seated with none scored yet.
+		const none = { ...VIEWS.discussion, scores: { ...scores, [AUDIENCE_SEAT]: 0 } };
+		for (const room of [
+			audienceOf('discussion', { view: VIEWS.discussion }),
+			audienceOf('discussion', { view: none }),
+		]) {
+			expect(chipOf(draw(room, t))).toBe(kit('kit.scores'));
+		}
+		const scored = { ...VIEWS.discussion, scores: { ...scores, [AUDIENCE_SEAT]: 3 } };
+		expect(chipOf(draw(audienceOf('discussion', { view: scored }), t))).toBe(
+			kit('kit.points', { count: 3 }),
+		);
+	});
+});
+
+describe('the audience’s vote, kept on the device', () => {
+	/** A memory that keeps what it's given, as a device's storage. */
+	function memoryOf(): GameMemory & { readonly held: Map<string, string> } {
+		const held = new Map<string, string>();
+		return { held, get: (key) => held.get(key), set: (key, value) => void held.set(key, value) };
+	}
+
+	/** The vote's screen as someone in the audience gets it after a reload, the device's `memory`. */
+	const reloaded = (room: GameSnapshot, memory: GameMemory): string =>
+		render(Game, {
+			props: { context: contextOf(room, translatorOf(en), undefined, memory) },
+		}).body.replace(/<!--.*?-->/g, '');
+
+	/** Whom the vote's choices show as picked. */
+	const pickedOf = (html: string): string[] =>
+		[...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*aria-label="([^":]*)/g)].map(
+			([, name]) => name ?? '',
+		);
+
+	it('shows the vote the device kept on the ballot as the player’s, after a reload', () => {
+		const room = audienceOf('vote');
+		const ballot = audienceBallotOf(screenOf(room));
+		expect(ballot).not.toBeNull();
+		const memory = memoryOf();
+		keptVote(memory).keep(ballot!, DANI);
+		expect(pickedOf(reloaded(room, memory))).toEqual(['Dani']);
+	});
+
+	it('shows none kept on another ballot, nor one for no one on it', () => {
+		const room = audienceOf('vote');
+		const memory = memoryOf();
+		const kept = keptVote(memory);
+		kept.keep({ game: 'impostor', key: 'another ballot' }, DANI);
+		expect(pickedOf(reloaded(room, memory))).toEqual([]);
+		kept.keep(audienceBallotOf(screenOf(room))!, 'p-gone');
+		expect(pickedOf(reloaded(room, memory))).toEqual([]);
+	});
+
+	it('keeps none for a member of the room, whose own view says their vote', () => {
+		const memory = memoryOf();
+		const room = snapshotOf('vote', { view: seatedView('vote'), own: PRIVATE.civilian() });
+		expect(audienceBallotOf(screenOf(room))).toBeNull();
+		keptVote(memory).keep({ game: 'impostor', key: 'any' }, DANI);
+		expect(pickedOf(reloaded(room, memory))).toEqual([]);
 	});
 });

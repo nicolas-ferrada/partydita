@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ballotOf, ballotOptionOf, suspectOf, suspicionsOn } from './ballot';
-import { ANA, BETO, CARO, DANI } from './fixtures';
+import { audienceBallotOf, ballotOf, ballotOptionOf, suspectOf, suspicionsOn } from './ballot';
+import { ANA, audienceOf, BETO, CARO, DANI, seatedView, snapshotOf } from './fixtures';
+import { screenOf } from './screen';
 
 const players = [ANA, BETO, CARO, DANI];
 
@@ -60,5 +61,29 @@ describe('suspectOf', () => {
 		expect(suspectOf({ suspicions: { [BETO]: DANI } }, BETO)).toBe(DANI);
 		expect(suspectOf({ suspicions: { [ANA]: DANI } }, BETO)).toBeNull();
 		expect(suspectOf({ suspicions: {} }, 'constructor')).toBeNull();
+	});
+});
+
+describe('audienceBallotOf', () => {
+	const ballotIn = (...args: Parameters<typeof audienceOf>) =>
+		audienceBallotOf(screenOf(audienceOf(...args)));
+
+	it('keys the ballot the audience votes on by the game, its round, a runoff and when it closes', () => {
+		const first = ballotIn('vote', { deadline: 90_000 });
+		expect(first?.game).toBe('impostor');
+		const runoff = ballotIn('vote', {
+			deadline: 90_000,
+			view: { ...seatedView('vote'), runoff: true, candidates: [ANA, DANI] },
+		});
+		const later = ballotIn('vote', { deadline: 190_000 });
+		const keys = [first, runoff, later].map((ballot) => ballot?.key);
+		expect(new Set(keys).size).toBe(3);
+	});
+
+	it('has none in any other phase, as the vote’s result, nor for a member of the room', () => {
+		for (const phase of ['discussion', 'vote_result', 'impostor_guess', 'round_result'] as const) {
+			expect(ballotIn(phase), phase).toBeNull();
+		}
+		expect(audienceBallotOf(screenOf(snapshotOf('vote', { view: seatedView('vote') })))).toBeNull();
 	});
 });

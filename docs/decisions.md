@@ -736,6 +736,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
   - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
 
+## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
+
+- **Decision:** the founder's calls are marked **[D]**.
+  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too.
+  - **The age is the contract's,** 14, one protocol constant beside the consent's version (`CONSENT_MINIMUM_AGE`), which the text reads.
+  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again.
+  - **The privacy policy, which the server serves, lists the data this client keeps on the device that the production client didn't** **[D]**, such as the graphics setting, the tips seen, the secret card's place and side, and streamer mode's choice for each game, with its date updated and no new consent. The founder reviews its text before it's published.
+  - **The account screen's foot links the terms and the privacy notice,** as the production client's does, in the language on screen, and outside the app where the platform opens them, as the consent's links do.
+- **Why:** the server records which version of the consent each player accepted, and players accepted 2026-10-03 under the production client's words. This client said something else under the same version, so the same record would stand for different words depending on the client a player saw. The new device data never leaves the device, so naming it in the policy changes nothing a player gives the server.
+- **Rejected alternatives:**
+  - **This client's own words under the same version:** the record would no longer say what each player read.
+  - **This client's words under a new version:** every player asked again, for a change of wording alone.
+  - **A new consent for the privacy policy's update:** every player asked again for data that stays on their own device.
+
 ## Open
 
 - **The final license,** when the repo opens.

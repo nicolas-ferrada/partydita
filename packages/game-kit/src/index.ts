@@ -12,10 +12,11 @@
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
 // A question's answer tiles, the keys that pick them, and its chips: to pick, and a label. And the
-// room's audience: its vote under a reveal, its top, which the game's end shows, and what someone
-// in it waits for. And the secret card, which a game draws in streamer mode, and how much words
-// shrink to fit their room. The pieces the app's own screens share, as the Daily Trivia's, come
-// from their own paths too, so that a chunk takes only those.
+// room's audience: its vote under a reveal, its top, which the game's end shows, what someone in
+// it waits for, and their own vote, which the device keeps until its reveal. And the secret card,
+// which a game draws in streamer mode, and how much words shrink to fit their room. The pieces the
+// app's own screens share, as the Daily Trivia's, come from their own paths too, so that a chunk
+// takes only those.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
 export { Avatar, inertWhile } from '@partydita/ui';
@@ -28,6 +29,7 @@ export { audienceVoteIn, type AudienceShare } from './audienceVote';
 export { default as AudienceWait } from './AudienceWait.svelte';
 export {
 	createAsks,
+	isLate,
 	isStale,
 	type AskNote,
 	type AskOptions,
@@ -67,6 +69,7 @@ export { fitScale } from './fit';
 export { default as Fold } from './Fold.svelte';
 export { followKeyboard, type FollowOptions } from './keyboard';
 export { leaveOnBack } from './leaveOnBack';
+export { keptVote, type KeptChoice, type KeptVote, type VoteQuestion } from './keptVote';
 export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';
@@ -125,7 +128,15 @@ export {
 	type PointsView,
 	type Ranking,
 } from './ranking';
-export { orNull, privateViewOf, screenRoomOf, watchingOf, type ScreenRoom } from './reading';
+export {
+	chipTotalOf,
+	hostSeated,
+	orNull,
+	privateViewOf,
+	screenRoomOf,
+	watchingOf,
+	type ScreenRoom,
+} from './reading';
 export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
