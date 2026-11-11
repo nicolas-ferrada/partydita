@@ -1,8 +1,9 @@
 // Hidden Word drawn to HTML for someone in the room's audience, whose seat takes turns of its own,
 // and for a member, in English and Spanish, as the production client draws it: on the seat's turn,
 // the keys to vote a letter with and what the vote does, never "Risk the word"; on a player's, keys
-// to look at; the audience's vote under the letter its seat asked for, for everyone; its crowd
-// wherever the seat shows; and no "Ready" for the audience at the word's result.
+// to look at; the audience's vote under the letter its seat asked for, for everyone, by the key of
+// the seat's turn; its crowd wherever the seat shows, named "The audience (you)" in the turn order
+// to someone in it; and no "Ready" for the audience at the word's result.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -199,7 +200,44 @@ describe('the audience’s seat', () => {
 			t('phase.turnOf', { name: kit('scoreboard.audience') }),
 		);
 	});
+
+	it('is “The audience (you)” in the turn order, to someone in the audience, in each language', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const view of [AUDIENCE_VIEWS.turn, AUDIENCE_VIEWS.asked]) {
+				const names = orderNamesOf(draw(audienceSnapshotOf('turn', { view }), texts));
+				// Caro, Dani, the seat, Ana and Beto, in the word's order.
+				expect(names, language).toEqual([
+					'Caro',
+					'Dani',
+					kit('kit.you', { name: kit('scoreboard.audience') }),
+					'Ana',
+					'Beto',
+				]);
+				expect(names, language).not.toContain(texts('you'));
+			}
+		}
+	});
+
+	it('is “The audience” in the turn order to a player, whose own seat is “you”', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			expect(orderNamesOf(draw(member('turn', AUDIENCE_VIEWS.turn), texts)), language).toEqual([
+				'Caro',
+				'Dani',
+				kit('scoreboard.audience'),
+				'Ana',
+				texts('you'),
+			]);
+		}
+	});
 });
+
+/** The turn order's names, in its order. */
+function orderNamesOf(html: string): string[] {
+	const order = html.slice(html.indexOf('class="seats'), html.indexOf('</ol>'));
+	return [...order.matchAll(/<span class="name[^"]*">([\s\S]*?)<\/span>/g)].map(
+		([, name]) => name?.trim() ?? '',
+	);
+}
 
 describe('the audience’s texts', () => {
 	const params = (text: string): string[] =>
