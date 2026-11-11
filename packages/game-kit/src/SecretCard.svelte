@@ -62,11 +62,8 @@
 	let spot = $state.raw<CardSpot>(spotIn(untrack(() => memory) ?? FORGETFUL));
 	let up = $state(isUp(untrack(() => memory) ?? FORGETFUL));
 
-	/** Shows the side `to`, and keeps it. */
-	const show = (to: boolean): void => {
-		up = to;
-		keepSide(memory ?? FORGETFUL, to);
-	};
+	/** Keeps the side `to` for the next time the card shows. */
+	const keepFace = (to: boolean): void => keepSide(memory ?? FORGETFUL, to);
 
 	/** The card's press, which is the card itself, and turns. */
 	let face = $state<HTMLElement>();
@@ -145,15 +142,21 @@
 
 	// Pressed, the card turns over as a card does: away until it's edge-on, then in with its other
 	// side, which shows only from that half, so that neither side ever shows the other's. Pressed
-	// again before the half, it stays as it was; after it, it turns back from there.
+	// again before the half, it stays as it was; after it, it turns back from there. The side a press
+	// asks for is kept as it's pressed, not at the half: a card that goes mid-turn, as a round ends,
+	// comes back on the side the player chose.
 	const turn = (): void => {
 		const halfway = turning !== null && turning.to !== null;
 		stopTurning();
-		if (halfway) return;
+		if (halfway) {
+			keepFace(up);
+			return;
+		}
 		const to = !up;
+		keepFace(to);
 		const leaf = face;
 		if (leaf === undefined || lessMotion()) {
-			show(to);
+			up = to;
 			return;
 		}
 		const away = leaf.animate(turnFrames(0, 90), {
@@ -164,7 +167,7 @@
 		turning = { motion: away, to };
 		away.onfinish = () => {
 			if (turning?.motion !== away) return;
-			show(to);
+			up = to;
 			const back = leaf.animate(turnFrames(-90, 0), {
 				duration: HALF_TURN_MS,
 				easing: EASE.outCubic,
