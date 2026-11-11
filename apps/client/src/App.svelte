@@ -31,9 +31,11 @@
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
 	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
-	// as it first opens, or, in one, shows it and who's in it, with "Leave", which asks first in a
-	// dialog that covers everything as the settings menu does, and offers watching from the audience
-	// instead; a member's menu, from their row, with their card; and the host's list of the room's
+	// as it first opens, or, in one, shows it and who's in it, with the Daily Trivia's card while the
+	// room waits for players, its screen covering the room, which goes on under it, and "Leave",
+	// which asks first in a dialog that covers everything as the settings menu does, and offers
+	// watching from the audience instead; a member's menu, from their row, with their card; and the
+	// host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
@@ -92,7 +94,7 @@
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
-	import { hasEntry, showsEntry } from './entry';
+	import { hasEntry, invitedRoom, showsEntry } from './entry';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
 	import GameScreen from './gameHost/GameScreen.svelte';
@@ -123,6 +125,7 @@
 	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
+	import type { DailyShareWays } from './daily/dailySharing';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
@@ -143,6 +146,7 @@
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
+	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -254,8 +258,15 @@
 		account: Menu;
 		/** Whether the entry says the player just deleted their account, and the deletion's word. */
 		deletedNotice: DeletedNotice;
-		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
-		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
+		/**
+		 * Today's Daily Trivia, which its card shows, whether its screen is open, and what sharing its
+		 * result needs.
+		 */
+		daily: {
+			readonly status: DailyStatusStore;
+			readonly screen: Menu;
+			readonly share: DailyShareWays;
+		};
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether the platform couldn't get ready, whose error then covers everything. */
@@ -301,8 +312,12 @@
 			readonly members: Menu;
 			/** Whether the host's list of the room's audience is open. */
 			readonly audience: Menu;
+			/** Whether the room's link shows as a QR code. */
+			readonly qr: Menu;
 			/** Invites friends to a room by its code, where the platform can. */
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
+			readonly linkTo: (code: string) => string;
 			/** Whether the room took the player's own nickname and avatar. */
 			readonly profile: RoomProfile;
 			/** The room as the stay last had it, for once it's over. */
@@ -471,6 +486,9 @@
 	const leavingState = $derived(fromStore(leaving));
 	// Only from a room.
 	const leavingOpen = $derived(leavingState.current && roomsNow.kind === 'room');
+	const qrState = $derived(fromStore(inRoom.qr));
+	// Only from a room, too.
+	const qrOpen = $derived(qrState.current && roomsNow.kind === 'room');
 	const membersState = $derived(fromStore(inRoom.members));
 	// The member whose menu was opened last, from their row.
 	let member = $state<string>();
@@ -551,10 +569,10 @@
 		if (shared !== null) untrack(fetchShare);
 	});
 	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
-	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
-	// host's audience list, the dialog that shares a game's result, the dialog with a link's address,
-	// the maintenance screen or the platform's error covers the screen: what's under it is inert, and
-	// the player stands still.
+	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
+	// member's menu, the host's audience list, the dialog that shares a game's result, the dialog with a
+	// link's address, the maintenance screen or the platform's error covers the screen: what's under it
+	// is inert, and the player stands still.
 	const covered = $derived(
 		blockedAddress !== undefined ||
 			menuOpen ||
@@ -564,6 +582,7 @@
 			accountOpen ||
 			dailyOpen ||
 			leavingOpen ||
+			qrOpen ||
 			memberOpen ||
 			audienceOpen ||
 			shared !== null ||
@@ -972,12 +991,15 @@
 				profile={inRoom.profile}
 				lastRoom={inRoom.lastRoom}
 				{community}
+				daily={daily.status}
+				onDaily={() => daily.screen.setOpen(true)}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);
 				}}
 				onProfile={() => myProfile.setOpen(true)}
 				onAudience={() => inRoom.audience.setOpen(true)}
+				onQr={() => inRoom.qr.setOpen(true)}
 				onLeave={() => leaving.setOpen(true)}
 				onLeaveNow={() => rooms.leave()}
 				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
@@ -1107,6 +1129,7 @@
 		<Entry
 			{i18n}
 			{session}
+			invited={invitedRoom(roomsNow)}
 			{openPage}
 			top={barHeight + noticeHeight}
 			{signInWith}
@@ -1172,6 +1195,15 @@
 			leaving.setOpen(false);
 			rooms.leave();
 		}}
+	/>
+{/if}
+
+{#if qrOpen && !halted && roomsNow.kind === 'room'}
+	<RoomQr
+		{i18n}
+		code={roomsNow.room.code}
+		link={inRoom.linkTo(roomsNow.room.code)}
+		onClose={() => inRoom.qr.setOpen(false)}
 	/>
 {/if}
 
@@ -1270,6 +1302,7 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			share={daily.share}
 			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}

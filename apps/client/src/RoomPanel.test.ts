@@ -7,7 +7,9 @@
 // line apart from what's under it, which scrolls. And the community: Discord's mark in its first
 // line, the link that adds Partydita to a server under the last game, and the community's cards,
 // one at a time, by the room's moment, never closed ones nor in another room than the first, and
-// none in the audience or while a game runs.
+// none in the audience or while a game runs. And the room's QR code, a button beside "Invite"
+// wherever it shows, which opens a dialog. And the Daily Trivia's card, under the community's while
+// the room waits for players, never in the audience, while a game runs, or where the server has none.
 /// <reference types="node" />
 import {
 	LOCALES,
@@ -26,6 +28,8 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { createCommunityCards, type CommunityCards } from './communityCards';
 import { COMMUNITY_INVITE, installLink } from './communityLinks';
+import type { DailyCard } from './daily/dailyStatus';
+import { HALFWAY, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import RoomPanel from './RoomPanel.svelte';
 
@@ -110,12 +114,15 @@ function panelIn(
 		cards = createCommunityCards(UNAVAILABLE),
 		installs = true,
 		invite,
+		daily = { kind: 'unknown' },
 	}: {
 		readonly onWatch?: (() => void) | undefined;
 		readonly cards?: CommunityCards;
 		/** Whether the build knows its Discord app, which the link that adds it to a server needs. */
 		readonly installs?: boolean;
 		readonly invite?: (code: string) => Promise<InviteOutcome>;
+		/** Today's Daily Trivia, as the server last said it. */
+		readonly daily?: DailyCard;
 	} = {},
 ): string {
 	const clock = { now: () => NOW };
@@ -142,8 +149,11 @@ function panelIn(
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
+			onQr() {},
 			onLeave() {},
 			onLeaveNow() {},
+			daily: { ...holding(daily), state: daily },
+			onDaily() {},
 			onWatch,
 		},
 	}).body.replace(/<!--.*?-->/g, '');
@@ -469,6 +479,50 @@ describe('the room’s panel on a screen too short for it', () => {
 	});
 });
 
+describe('the room’s panel’s QR code', () => {
+	/** The panel's first line in the lobby, as HTML, where the platform invites or not. */
+	const lineIn = (locale: Locale, invites: boolean): string =>
+		/<div class="top[^"]*">(.*?)<div class="body/s.exec(
+			panelIn(
+				locale,
+				{ phase: 'in', room: room() },
+				true,
+				invites ? { invite: async () => 'copied' } : {},
+			),
+		)?.[1] ?? '';
+
+	/** The QR code's button, as HTML: named for screen readers, and opening a dialog. */
+	const buttonOf = (locale: Locale) =>
+		new RegExp(
+			`<button type="button" class="qr[^"]*" aria-label="${translator(locale)('room.qr')}" aria-haspopup="dialog">\\s*<svg[^>]*aria-hidden="true"`,
+		);
+
+	it.each(LOCALES)('puts it right before "Invite", named for screen readers, in %s', (locale) => {
+		const t = translator(locale);
+		const line = lineIn(locale, true);
+		const qr = line.search(buttonOf(locale));
+		expect(qr).toBeGreaterThan(line.indexOf('class="community'));
+		expect(qr).toBeLessThan(line.indexOf(`>${t('room.invite')}</button>`));
+		// Nothing else sits between them.
+		expect(line.slice(qr).replace(/<svg.*?<\/svg>/s, '')).toMatch(
+			new RegExp(`^<button[^>]*>\\s*</button>\\s*<button[^>]*>${t('room.invite')}</button>`),
+		);
+	});
+
+	it('shows only where "Invite" does: not where the platform can’t invite', () => {
+		expect(lineIn('en', false)).not.toMatch(buttonOf('en'));
+	});
+
+	it('shows none to the room’s audience, which has no "Invite"', () => {
+		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
+		const html = panelIn('en', { phase: 'in', room: audience }, true, {
+			invite: async () => 'copied',
+		});
+		expect(html).not.toMatch(buttonOf('en'));
+		expect(html).not.toContain(`>${translator('en')('room.invite')}</button>`);
+	});
+});
+
 describe('the room’s panel and the community', () => {
 	/** Luna's room, alone in it while `alone`, after `last`, the game that ended last, if any. */
 	function lobby({ alone = false, last }: { alone?: boolean; last?: string } = {}): RoomSnapshot {
@@ -613,5 +667,90 @@ describe('the room’s panel and the community', () => {
 	it('shows none once the stay is over, with the room as it last was', () => {
 		const html = panelIn('en', { phase: 'out', exit: { why: 'closed', reason: 'live_timeout' } });
 		expect(cardOf(html)).toBeUndefined();
+	});
+});
+
+describe('the room’s panel and the Daily Trivia', () => {
+	const today: DailyCard = { kind: 'today', status: TODAY };
+
+	/** Luna's room in its lobby, alone in it while `alone`. */
+	function lobby(alone: boolean): RoomSnapshot {
+		const luna = room();
+		if (!alone) return luna;
+		return {
+			...luna,
+			view: {
+				...luna.view,
+				players: [player(LUNA, 'Luna', { level: 7 })],
+				bots: { max: 3, seats: 0, humansOnly: [] },
+			},
+			online: [LUNA],
+		};
+	}
+
+	const inLobby = (locale: Locale, snapshot: RoomSnapshot, daily: DailyCard = today): string =>
+		panelIn(locale, { phase: 'in', room: snapshot }, true, { daily });
+
+	/** The Daily Trivia's card, as HTML, or nothing. */
+	const dailyOf = (html: string) =>
+		/<section class="card[^"]*" aria-labelledby="[^"]+">(.*?)<\/section>/s.exec(html)?.[1];
+
+	it.each(LOCALES)('shows its card while the room waits for players, in %s', (locale) => {
+		const t = translator(locale);
+		const html = inLobby(locale, lobby(true));
+		const card = dailyOf(html) ?? '';
+		// A card of the panel's, its title under the room's own.
+		expect(card).toMatch(
+			new RegExp(`<h3 id="[^"]+-title" class="title[^"]*">${t('daily.number', { day: 14 })}</h3>`),
+		);
+		expect(card).toContain(t('daily.cardBody', { count: 5 }));
+		expect(card).toMatch(
+			new RegExp(`<button type="button"[^>]*>\\s*${t('daily.play')}\\s*</button>`),
+		);
+		expect(html).toMatch(/<section class="card nested[^"]*"/);
+		// Under who's in the room, and under the community's card that waits with it.
+		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('daily.play')));
+		expect(html.indexOf(t('community.waitingTitle'))).toBeLessThan(
+			html.indexOf(t('daily.number', { day: 14 })),
+		);
+	});
+
+	it('shows none in a room with players enough', () => {
+		expect(dailyOf(inLobby('en', lobby(false)))).toBeUndefined();
+	});
+
+	it('says where a play left halfway stands, with "Continue"', () => {
+		const t = translator('en');
+		const card = dailyOf(inLobby('en', lobby(true), { kind: 'today', status: HALFWAY })) ?? '';
+		expect(card).toContain(t('daily.unfinished', { hits: 1, total: 5 }));
+		expect(card).toMatch(/<button type="button"[^>]*>\s*Continue\s*<\/button>/);
+	});
+
+	it('shows none to the room’s audience', () => {
+		const alone = lobby(true);
+		expect(
+			dailyOf(inLobby('en', { ...alone, you: BETO, audience: { points: 0 } })),
+		).toBeUndefined();
+	});
+
+	it('shows none while a game runs', () => {
+		const alone = lobby(true);
+		const game = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		expect(dailyOf(inLobby('en', { ...alone, view: { ...alone.view, game } }))).toBeUndefined();
+	});
+
+	it('shows none where the server has none today, or before it’s known', () => {
+		expect(dailyOf(inLobby('en', lobby(true), { kind: 'off' }))).toBeUndefined();
+		expect(dailyOf(inLobby('en', lobby(true), { kind: 'unknown' }))).toBeUndefined();
+	});
+
+	it('shows none once the stay is over, with the room as it last was', () => {
+		const html = panelIn(
+			'en',
+			{ phase: 'out', exit: { why: 'closed', reason: 'live_timeout' } },
+			true,
+			{ daily: today },
+		);
+		expect(dailyOf(html)).toBeUndefined();
 	});
 });

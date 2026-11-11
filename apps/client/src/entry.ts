@@ -1,5 +1,7 @@
-// Whether the platform has an entry, where a player with no session signs in, and whether it shows.
+// Whether the platform has an entry, where a player with no session signs in, whether it shows,
+// and which room it says the player was invited to.
 import type { Platform, SessionState } from '@partydita/core';
+import type { RoomsState } from './rooms';
 
 /**
  * Whether the platform has an entry: a player with no session signs in there, rather than the
@@ -16,4 +18,12 @@ export function hasEntry(identity: Platform['identity']): boolean {
  */
 export function showsEntry(identity: Platform['identity'], session: SessionState): boolean {
 	return hasEntry(identity) && session === null;
+}
+
+/**
+ * The code of the room the page's link invites the player to, while it waits for them to get in:
+ * none once that way in has gone, as after a session that ended, which the link doesn't open again.
+ */
+export function invitedRoom(rooms: RoomsState): string | undefined {
+	return rooms.kind === 'waiting' ? rooms.code : undefined;
 }

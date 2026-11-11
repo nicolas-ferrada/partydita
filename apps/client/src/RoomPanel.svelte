@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
-	// loud, Discord's mark, the way to the community, "Invite" where the platform can, and "Leave",
-	// which asks first. Under them, who's in the
+	// loud, Discord's mark, the way to the community, where the platform can invite, the room's QR
+	// code and "Invite", and "Leave", which asks first. Under them, who's in the
 	// room, which the player folds away and brings back: each member in the room's order, with their
 	// avatar, their name, their level where the room knows it, and whether they host it, are away,
 	// only watch the game running or are the player, as the room's view and who's online say on every
@@ -12,7 +12,8 @@
 	// and who won, as its podium named them, with the link that adds Partydita to the player's own
 	// Discord server. To a member, one invitation to the community at a time: after the night's
 	// awards, under the last game, and while the room waits for players, under who's in it, each in
-	// one room per page until the device closes it. Until the room lets the player in, it
+	// one room per page until the device closes it; and while it waits, under that one, the Daily
+	// Trivia's card, whose button opens its screen. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
 	// it with nothing to open, and under them, the audience's card, with "Leave" alone, which leaves
@@ -39,6 +40,9 @@
 	import { cardToShow, dueCards, type CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
 	import { followLink, type CommunityLinks } from './communityLinks';
+	import DailyCard from './daily/DailyCard.svelte';
+	import { showsDailyIn } from './daily/dailyInRoom';
+	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
@@ -62,11 +66,14 @@
 		profile,
 		lastRoom,
 		community,
+		daily,
 		onMember,
 		onProfile,
 		onAudience,
+		onQr,
 		onLeave,
 		onLeaveNow,
+		onDaily,
 		onWatch,
 	}: {
 		i18n: I18n;
@@ -88,12 +95,16 @@
 		lastRoom: LastRoom;
 		/** The ways to the community: its links, and its cards, which the device closes for good. */
 		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
+		/** Today's Daily Trivia, as the server last said it, which its card shows. */
+		daily: Pick<DailyStatusStore, 'subscribe' | 'state'>;
 		/** Opens the menu of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
 		onProfile: () => void;
 		/** Opens the host's list of the room's audience, from its count. */
 		onAudience: () => void;
+		/** Opens the room's link as a QR code, beside "Invite". */
+		onQr: () => void;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 		/**
@@ -101,6 +112,8 @@
 		 * to give up.
 		 */
 		onLeaveNow: () => void;
+		/** Opens the Daily Trivia's screen, from its card. */
+		onDaily: () => void;
 		/**
 		 * Takes the player in the room's audience to the game running, which they watch with no seat:
 		 * left out while there's none of this app's to watch, or they're one of the room's members.
@@ -194,6 +207,8 @@
 			if (shown) community.cards.shown(shown, roomId);
 		});
 	});
+	// The Daily Trivia's card, while the stay has the room and it waits for players.
+	const dailyShown = $derived('room' in stay.current && showsDailyIn(stay.current.room));
 	// The fold, where the focus goes as a card goes from under it.
 	let fold = $state<HTMLButtonElement>();
 	const doneWith = (done: NonNullable<typeof card>) => {
@@ -221,7 +236,7 @@
 			aria-controls="{id}-members {id}-audience"
 			onclick={() => unfolded.setOpen(!open.current)}
 		>
-			<svg class="people" viewBox="0 0 24 24" aria-hidden="true">
+			<svg viewBox="0 0 24 24" aria-hidden="true">
 				<circle cx="9" cy="8" r="3.5" />
 				<path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
 				<path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.8c2.1.8 3.5 3 3.5 6.2" />
@@ -246,6 +261,22 @@
 				<img src={DISCORD_SYMBOL} alt="" />
 			</a>
 			{#if invite && !audience}
+				<button
+					type="button"
+					class="qr"
+					aria-label={i18n.t('room.qr')}
+					aria-haspopup="dialog"
+					onclick={onQr}
+				>
+					<svg viewBox="0 0 24 24" aria-hidden="true">
+						<rect class="finder" x="3" y="3" width="5" height="5" rx="1" />
+						<rect class="finder" x="16" y="3" width="5" height="5" rx="1" />
+						<rect class="finder" x="3" y="16" width="5" height="5" rx="1" />
+						<path
+							d="M13 13h3v3h-3zM18.5 13h2.5v3h-2.5zM15.5 15.75h3v2.75h-3zM13 18.5h3v2.5h-3zM18.5 18.5h2.5v2.5h-2.5z"
+						/>
+					</svg>
+				</button>
 				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
 			{/if}
 			<Button quiet onclick={audience ? onLeaveNow : onLeave}>{i18n.t('room.leave')}</Button>
@@ -379,6 +410,9 @@
 		{#if card === 'waiting'}
 			{@render invitation(card)}
 		{/if}
+		{#if dailyShown}
+			<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
+		{/if}
 		{#if inAudience}
 			<AudiencePlace {i18n} {connection} room={inAudience} />
 		{/if}
@@ -431,8 +465,8 @@
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
 	}
 
-	/* On one line down to a phone 360px wide, where a second one would take more of the screen from
-	   the plaza. */
+	/* On one line where it fits: from 440px wide for a member, and on every phone in the audience,
+	   which has neither the QR code nor "Invite". */
 	.top {
 		display: flex;
 		flex-wrap: wrap;
@@ -528,14 +562,6 @@
 		transition: transform 0.2s ease-out;
 	}
 
-	/* Phones narrower than 390px keep the line with the count alone, so that Discord's mark fits on
-	   it too down to 360px wide. */
-	@media (max-width: 389px) {
-		.people {
-			display: none;
-		}
-	}
-
 	.chevron.up {
 		transform: rotate(180deg);
 	}
@@ -546,29 +572,24 @@
 		}
 	}
 
-	/* Where the line can't hold them, as at 320px wide, the buttons go together to a second line, at
-	   its end. */
+	/* Where the line can't hold them, as a member's on a phone, the buttons go together to a second
+	   line, at its end. */
 	.actions {
 		display: flex;
 		gap: 6px;
 		margin-left: auto;
 	}
 
-	/* Narrower than the screens' other buttons, to keep the line, and narrower still on a phone
-	   under 390px wide. */
+	/* Narrower than the screens' other buttons, to keep the line. */
 	.actions :global(button) {
 		padding: 0 14px;
 	}
 
-	@media (max-width: 389px) {
-		.actions :global(button) {
-			padding: 0 12px;
-		}
-	}
-
 	/* The way to the community: Discord's white symbol, 22 px wide at its own 1.32:1, on a round,
-	   finger-sized button as faint as the fold. */
-	.community {
+	   finger-sized button as faint as the fold. And beside "Invite", the room's QR code, its glyph
+	   as wide, on the same button. */
+	.community,
+	.qr {
 		display: grid;
 		flex: none;
 		place-items: center;
@@ -586,18 +607,41 @@
 		height: 16.7px;
 	}
 
+	/* None of the line's other buttons' padding, which would push the glyph off its middle. */
+	.actions .qr {
+		padding: 0;
+		border: 0;
+		color: inherit;
+		cursor: pointer;
+	}
+
+	.qr svg {
+		width: 22px;
+		height: 22px;
+		fill: currentColor;
+	}
+
+	.qr .finder {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+	}
+
 	@media (hover: hover) {
-		.community:hover {
+		.community:hover,
+		.qr:hover {
 			background: rgb(255 255 255 / 22%);
 		}
 	}
 
-	.community:focus {
+	.community:focus,
+	.qr:focus {
 		outline: 3px solid #0b62d6;
 		outline-offset: 2px;
 	}
 
-	:global(html:not([data-gamepad])) .community:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .community:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .qr:focus:not(:focus-visible) {
 		outline: none;
 	}
 

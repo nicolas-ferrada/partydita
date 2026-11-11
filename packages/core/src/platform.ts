@@ -58,17 +58,22 @@ export interface ActivityRoom {
 	instanceId(): Promise<string>;
 }
 
-/** A room to invite friends to: its code, and its link for a browser to open. */
+/**
+ * A room to invite friends to: its code, its link for a browser to open, and the line that says
+ * what it is, in the language on screen, for a platform that sends words with the link.
+ */
 export interface RoomInvite {
 	readonly code: string;
 	readonly link: string;
+	readonly message: string;
 }
 
 /**
  * How an invite went:
  * - `dialog`: the platform's own invite dialog opened, where the player picks whom to invite.
  * - `shared`: the system's share sheet shared the link.
- * - `copied`: the link is on the clipboard, for the player to paste.
+ * - `copied`: the link, with its line where the platform sends one, is on the clipboard, for the
+ *   player to paste.
  * - `cancelled`: the player closed the share sheet without sharing, which needs no message.
  * - `failed`: the platform refused or couldn't, and the caller can show the room's code instead.
  */
@@ -195,7 +200,10 @@ export interface Platform {
 	 * shares one room. Unavailable where the app runs in no Activity.
 	 */
 	readonly activityRoom: Capability<ActivityRoom>;
-	/** Inviting friends to a room: the platform's own dialog, a share sheet or a copied link. */
+	/**
+	 * Inviting friends to a room: the platform's own dialog, or a share sheet or the clipboard, with
+	 * the room's line and its link.
+	 */
 	readonly invite: Capability<Invite>;
 	/** Copying a text, such as a result, for the player to paste anywhere. */
 	readonly clipboard: Capability<TextClipboard>;

@@ -54,6 +54,7 @@ const SCREENS = {
 		draw(Entry, {
 			i18n,
 			session: { replaceWith: unexpected },
+			invited: undefined,
 			openPage: undefined,
 			top: 0,
 			signInWith: undefined,

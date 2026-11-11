@@ -37,6 +37,7 @@ function drawn(
 			session: { replaceWith: unexpected },
 			openPage: undefined,
 			top: 0,
+			invited: undefined,
 			signInWith: providers ? leavingNever : undefined,
 			signInFailure: undefined,
 			pickUpAgain: undefined,

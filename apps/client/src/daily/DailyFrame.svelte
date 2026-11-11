@@ -12,6 +12,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
 	import ScreenPanel from '../ScreenPanel.svelte';
+	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
 	import { dailyTitle } from './dailyTexts';
 	// Their types alone: their code is a chunk of its own.
@@ -22,6 +23,7 @@
 		i18n,
 		session,
 		status,
+		share,
 		claimBack,
 		onClose,
 		onMaintenance,
@@ -32,6 +34,8 @@
 		session: Pick<Session, 'send' | 'renew'>;
 		/** Today's Daily Trivia, which its card shows too. */
 		status: DailyStatusStore;
+		/** Where the day's page is, which a shared result links to, and the platform's ways to share it. */
+		share: DailyShareWays;
 		/** Takes Back (Escape, B) from the screen, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		onClose: () => void;
@@ -95,6 +99,7 @@
 			{i18n}
 			{session}
 			{status}
+			{share}
 			{onMaintenance}
 			{onTerms}
 			onWaiting={(now) => (waiting = now)}
