@@ -15,7 +15,7 @@
 	// one room per page until the device closes it. Until the room lets the player in, it
 	// says they're getting in, and at the door of a room where someone streams, it asks first, with
 	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
-	// it with nothing to open, and under them, the audience's card, with "Leave" alone, which leaves
+	// it with nothing to open, the list taking the focus itself where it scrolls, and under them, the audience's card, with "Leave" alone, which leaves
 	// at once too. While anyone in the room streams, its
 	// mark over the code says the room is live, and the streamer's row says they are, after their
 	// name. Under who's in the room, folded away with them, how many are in its audience, while
@@ -30,7 +30,14 @@
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { Button, LevelChip, LiveChip, MemberFace, type I18n } from '@partydita/ui';
+	import {
+		Button,
+		LevelChip,
+		LiveChip,
+		MemberFace,
+		reachWhileScrolling,
+		type I18n,
+	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudienceIcon from './AudienceIcon.svelte';
@@ -319,6 +326,7 @@
 			aria-label={i18n.t('room.members')}
 			hidden={!open.current}
 			{@attach keepFocus(open.current)}
+			{@attach reachWhileScrolling}
 		>
 			{#each members as member (member.id)}
 				{@const tags = tagsOf(member)}
@@ -711,6 +719,16 @@
 
 	.members[hidden] {
 		display: none;
+	}
+
+	/* Where it takes the focus itself, as in the audience, whose members are no buttons. */
+	.members:focus {
+		outline: 3px solid #0b62d6;
+		outline-offset: -3px;
+	}
+
+	:global(html:not([data-gamepad])) .members:focus:not(:focus-visible) {
+		outline: none;
 	}
 
 	.members li {

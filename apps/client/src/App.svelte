@@ -965,7 +965,7 @@
 <!-- Under the bar and its notices, and as tall as what it holds, within the screen: none at all when
      empty. Taps on its sides go through to the plaza. -->
 <div
-	class="rooms"
+	class={{ rooms: true, held: roomPanel }}
 	style:--rooms-top="{barHeight + noticeHeight}px"
 	{@attach inertWhile(covered)}
 	bind:clientHeight={roomsHeight}
@@ -1013,8 +1013,11 @@
 </div>
 
 {#if flat}
+	<!-- What the bar, its notices and the room's panel cover is left out of where the focus, or a
+	     scroll into view, brings a control of the plaza, so that it never lands under them. -->
 	<div
 		class="flat"
+		style:scroll-padding-top="{barHeight + noticeHeight + roomsHeight}px"
 		{@attach inertWhile(atTable || covered || asking)}
 		{@attach giveUpFocus(atTable)}
 	>
@@ -1840,20 +1843,30 @@
 		white-space: nowrap;
 	}
 
-	/* The same, for the room's panel under them, and no further down than the screen's foot, kept
-	   clear of it as the panel is of the notices, so that what doesn't fit scrolls in the panel. A
-	   column, so that the panel shrinks to it, each part as wide as a block would be. */
+	/* The same, for the room's panel under them, and no further down than 120 px above the screen's
+	   foot, so that what doesn't fit scrolls in the panel, and the plaza under it keeps room for its
+	   biggest control, whole, as on a short screen or a page zoomed in: it never ends under the panel.
+	   A column, so that the panel shrinks to it, each part as wide as a block would be, and never
+	   less than its first line and a line of who's in the room under it. What can't shrink, as the
+	   way into a room with the Daily Trivia's card under it, scrolls here instead, over its foot's
+	   8 px, which the panel's shadow falls on. */
 	.rooms {
 		position: fixed;
 		z-index: 3;
 		top: var(--rooms-top);
 		right: 0;
 		left: 0;
+		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100% - var(--rooms-top) - 8px - env(safe-area-inset-bottom));
+		max-height: max(128px, calc(100% - var(--rooms-top) - 120px - env(safe-area-inset-bottom)));
+		overflow-y: auto;
 		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
 		pointer-events: none;
+	}
+
+	.rooms.held {
+		padding-bottom: 8px;
 	}
 
 	.rooms > :global(*) {
