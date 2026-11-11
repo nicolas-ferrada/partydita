@@ -71,8 +71,6 @@ interface RoomOptions {
 	readonly step?: number;
 	/** The player is in the room's audience, rather than one of its members. */
 	readonly audience?: true;
-	/** The socket is a stream screen's. */
-	readonly watch?: true;
 }
 
 /** The room as the connection keeps it: Ana, Beto (the player) and Cata, with `game` running. */
@@ -82,7 +80,6 @@ function roomWith({
 	private: own = { role: 'civilian' },
 	step = 3,
 	audience,
-	watch,
 }: RoomOptions = {}): RoomSnapshot {
 	return {
 		you: 'beto',
@@ -113,7 +110,6 @@ function roomWith({
 		private: own,
 		online: players.map(({ id }) => id),
 		...(audience ? { audience: { points: 0 } } : {}),
-		...(watch ? { watch: true } : {}),
 	};
 }
 
@@ -496,13 +492,6 @@ describe('createGameHost: loading and mounting', () => {
 		stay.in(roomWith({ game: null }));
 		await loaded();
 		expect(game.mounts).toHaveLength(0);
-		expect(host.state).toEqual({ kind: 'none' });
-	});
-
-	it('mounts nothing for a stream screen, whose page draws the game its own way', async () => {
-		const { host, loads, enter } = setUp();
-		enter().in(roomWith({ watch: true }));
-		expect(loads).toHaveLength(0);
 		expect(host.state).toEqual({ kind: 'none' });
 	});
 });

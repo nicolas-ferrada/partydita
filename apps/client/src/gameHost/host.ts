@@ -491,8 +491,7 @@ export function createGameHost({
 
 	const see = (now: RoomConnectionState | undefined, connection: RoomConnection | undefined) => {
 		listen(connection);
-		// Never a stream screen's, whose page draws the game its own way.
-		const room = now && 'room' in now && now.room.watch === undefined ? now.room : undefined;
+		const room = now && 'room' in now ? now.room : undefined;
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;
 		missing = game !== null && entry === undefined;
