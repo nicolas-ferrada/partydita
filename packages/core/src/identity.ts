@@ -13,7 +13,7 @@ export interface SessionStore {
 	savedSession(): string | undefined;
 	/** Keeps a session token in place of any older one, and says whether it could. */
 	saveSession(token: string): boolean;
-	/** Forgets the session token kept on the device. */
+	/** Forgets the session token kept on the device, the previous client's included. */
 	forgetSession(): void;
 }
 
@@ -72,7 +72,13 @@ export interface ErasableStore extends KeyValueStore {
 }
 
 // Outside the preferences' prefix, so that no preference can read or overwrite it.
-const KEY = 'partydita:session';
+export const SESSION_KEY = 'partydita:session';
+
+/**
+ * Where the previous client kept its session on the same origins, in the same storage, which the
+ * carry-over copies from and leaves in place.
+ */
+export const PREVIOUS_SESSION_KEY = 'flutter.party.session';
 
 /**
  * Keeps the session token in the store that `open` returns, such as localStorage. Where the store
@@ -83,7 +89,7 @@ export function identityStorage(open: () => ErasableStore | null | undefined): S
 	return {
 		savedSession() {
 			try {
-				return store?.getItem(KEY) ?? undefined;
+				return store?.getItem(SESSION_KEY) ?? undefined;
 			} catch {
 				return undefined;
 			}
@@ -91,18 +97,22 @@ export function identityStorage(open: () => ErasableStore | null | undefined): S
 		saveSession(token) {
 			if (!store) return false;
 			try {
-				store.setItem(KEY, token);
+				store.setItem(SESSION_KEY, token);
 				return true;
 			} catch {
 				return false;
 			}
 		},
 		forgetSession() {
-			try {
-				store?.removeItem(KEY);
-			} catch {
-				// Nothing to do: removing needs no room, so it fails only on a store that can't be
-				// reached, which kept nothing.
+			// The previous client's session goes too, so that going back to that client never signs in
+			// again a player who left here.
+			for (const key of [SESSION_KEY, PREVIOUS_SESSION_KEY]) {
+				try {
+					store?.removeItem(key);
+				} catch {
+					// Nothing to do: removing needs no room, so it fails only on a store that can't be
+					// reached, which kept nothing.
+				}
 			}
 		},
 	};

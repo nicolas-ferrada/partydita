@@ -1,5 +1,5 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// and the version file.
+// the version file, and the previous client's data carried over.
 export {
 	createApiClient,
 	type ApiClient,
@@ -9,6 +9,7 @@ export {
 } from './api/client';
 export { ApiError, NetworkError } from './api/errors';
 export { describeErrorCode, describeFailure, type Failure, type OwnCode } from './api/failure';
+export { carryOver, type CarryOverTargets } from './carryOver';
 export { clamp } from './clamp';
 export { UNAVAILABLE, type Capability, type Unavailable } from './capability';
 export {
@@ -43,6 +44,9 @@ export type {
 	ActivityRoom,
 	Device,
 	ExternalLinks,
+	ImageShare,
+	ImageShareOutcome,
+	ImageToShare,
 	Invite,
 	InviteOutcome,
 	Lifecycle,
@@ -50,6 +54,9 @@ export type {
 	PreferenceStorage,
 	Relaunch,
 	RoomInvite,
+	TextClipboard,
+	TextShare,
+	TextShareOutcome,
 } from './platform';
 export {
 	createSession,

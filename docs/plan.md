@@ -6,7 +6,7 @@ The rewrite reaches the production client's features in eleven thresholds. Each 
 - The founder tests by hand, in a browser and inside Discord.
 - The next threshold starts only when that test passes (`AGENTS.md` § Workflow).
 
-Production keeps the current client until Threshold 10.
+Threshold 10 makes this client ready for production, and production keeps the current client until after it (below the table).
 
 **Thresholds 7 and 8 are tested together.** 21, the Zapping and the night's awards are all built first, and then the founder tests them in one playtest with friends, the Zapping included: Threshold 7 doesn't stop for a test of its own.
 
@@ -22,7 +22,9 @@ Production keeps the current client until Threshold 10.
 | 7 | **21** | The last game, 21. Doubt left the pack, and is out of scope. | With Threshold 8's, in one playtest. |
 | 8 | **The night** | Shuffle, the night's awards, and profiles with ranks. | A night with Shuffle and awards. |
 | 9 | **Audience and stream** | The audience that votes, and streamer mode: one switch, with the game-breaking secrets face down in the secret card. | With an audience, and streaming with streamer mode on. |
-| 10 | **Parity and switch** | The full checklist against the production client, the Daily Trivia included, and accessibility and performance passes. Then partydita.com and the Discord app move to this client, with a way back. | The whole checklist, then production. |
+| 10 | **Parity and switch** | The client ready for production: the whole checklist against the production client, the Daily Trivia, sharing a result as an image, the accessibility and performance passes with everything they find fixed, the device's data carried over, the page's head, and the release flow. | The whole checklist. |
+
+**Then production moves.** After Threshold 10, dev is polished, a game night is played on it, and what it finds is fixed. Only then do partydita.com and the Discord app move to this client, by a plain deploy, at the founder's go (`decisions.md`, 2026-11-11, "The switch is a plain deploy, after a game night on dev").
 
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), and storing the chosen 3D character (Threshold 4).
 
