@@ -461,7 +461,6 @@ mount(App, {
 	props: {
 		platform,
 		i18n,
-		commit: __BUILD_COMMIT__,
 		plazaLoader: browserLoader({
 			window,
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),

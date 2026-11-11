@@ -4,16 +4,10 @@ import type { Messages } from './messages';
 export const es: Messages = {
 	'app.name': 'Partydita',
 
-	'home.runningIn': 'Funcionando en {platform}',
-	'home.runningInOn': 'Funcionando en {platform} ({device})',
-
 	'platform.web': 'el navegador',
 	'platform.discord': 'Discord',
-	'device.desktop': 'escritorio',
-	'device.mobile': 'celular',
 
 	'status.loading': 'Conectando con {platform}…',
-	'status.ready': 'Conectado a {platform}',
 	'status.error': 'No se pudo conectar con {platform}',
 
 	'failure.unexpected': 'Algo salió mal.',
@@ -623,6 +617,4 @@ export const es: Messages = {
 	'share.downloadImage': 'Descargar imagen',
 	'share.failed': 'No se pudo compartir: usa Copiar',
 	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
-
-	'build.label': 'Compilación {commit}',
 };

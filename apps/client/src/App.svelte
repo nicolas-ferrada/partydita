@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The first screen: the app's name, where it runs, the language switch and the build's commit,
-	// so that a test names what it ran. The plaza loads behind it, and once it draws, it fills the
+	// The first screen: the app's name, that it connects to the platform while it gets ready there,
+	// or couldn't, and the language switch. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
 	// the top, and the table's panel takes the rest, and further to a slim band while the game there
 	// needs the screen's height; or on a wide screen, the table's panel goes
@@ -56,7 +56,7 @@
 	// level, over everything but the menus, the dialogs and the maintenance screen.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
-	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
+	import type { InviteOutcome, Platform, Session } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
@@ -152,7 +152,6 @@
 	let {
 		platform,
 		i18n,
-		commit,
 		plazaLoader,
 		readout,
 		views,
@@ -191,7 +190,6 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
-		commit: string;
 		/** Fetches the plaza and creates it, with the build's options. */
 		plazaLoader: PlazaLoader;
 		/** Shows how the plaza draws, for a manual test. */
@@ -295,17 +293,7 @@
 		centering.subscribe(({ width }) => document.body.style.setProperty('--column', `${width}px`)),
 	);
 
-	const DEVICES = {
-		desktop: 'device.desktop',
-		mobile: 'device.mobile',
-	} as const satisfies Record<Device, MessageKey>;
-
 	const where = $derived(i18n.t(platform.name));
-	const runningIn = $derived(
-		platform.device
-			? i18n.t('home.runningInOn', { platform: where, device: i18n.t(DEVICES[platform.device]) })
-			: i18n.t('home.runningIn', { platform: where }),
-	);
 	// The same promise on every read. The screen shows how it's going and never waits for it.
 	const ready = $derived(platform.lifecycle.available ? platform.lifecycle.ready() : undefined);
 
@@ -784,13 +772,11 @@
 		</div>
 	{/if}
 	<div class="about">
-		<p>{runningIn}</p>
+		<!-- Empty once the platform is ready: the bar never says where the app runs. -->
 		{#if ready}
 			<p role="status">
 				{#await ready}
 					{i18n.t('status.loading', { platform: where })}
-				{:then}
-					{i18n.t('status.ready', { platform: where })}
 				{:catch}
 					{i18n.t('status.error', { platform: where })}
 				{/await}
@@ -837,7 +823,6 @@
 			</svg>
 		</button>
 	</div>
-	<p class="build">{i18n.t('build.label', { commit })}</p>
 </main>
 
 <!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put. -->
@@ -1434,12 +1419,6 @@
 		white-space: nowrap;
 	}
 
-	/* Small print: it's for whoever reports a test, not for play. */
-	.build {
-		font-size: 0.75rem;
-		opacity: 0.7;
-	}
-
 	/* Over the plaza: a bar along the top, over the sky, in the plaza's ink whatever the theme. At a
 	   table, it rises out of the strip's way. */
 	main.over {
@@ -1637,10 +1616,6 @@
 	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible),
 	:global(html:not([data-gamepad])) .camera:focus:not(:focus-visible) {
 		outline: none;
-	}
-
-	main.over .build {
-		grid-column: 1;
 	}
 
 	/* The 2D plaza fills the screen under the bar, as the 3D one does, and scrolls where it doesn't

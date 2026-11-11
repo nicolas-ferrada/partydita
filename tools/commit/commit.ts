@@ -1,4 +1,4 @@
-// The commit a build is made from, which the first screen shows so that a test names what it ran.
+// The commit a build is made from, which its error reports name as their release.
 import { execFileSync } from 'node:child_process';
 
 /** What a build names when git can't say which commit it is: no git, or no repo. */

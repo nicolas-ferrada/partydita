@@ -2,16 +2,11 @@
 export const en = {
 	'app.name': 'Partydita',
 
-	'home.runningIn': 'Running in {platform}',
-	'home.runningInOn': 'Running in {platform} ({device})',
-
 	'platform.web': 'the browser',
 	'platform.discord': 'Discord',
-	'device.desktop': 'desktop',
-	'device.mobile': 'mobile',
 
+	// The bar, while the platform gets ready, and when it couldn't.
 	'status.loading': 'Connecting to {platform}…',
-	'status.ready': 'Connected to {platform}',
 	'status.error': 'Couldn’t connect to {platform}',
 
 	// Where a call to the server failed, by why, and the button that tries it again.
@@ -782,7 +777,4 @@ export const en = {
 	'share.downloadImage': 'Download image',
 	'share.failed': 'Couldn’t share it: use Copy',
 	'share.discordFailed': 'Discord didn’t open it: use Copy',
-
-	// The commit the build was made from, so that a tester can name what they ran.
-	'build.label': 'Build {commit}',
 } as const satisfies Record<string, string>;
