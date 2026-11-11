@@ -9,6 +9,7 @@ import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
 import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
+import { createBufferHold } from './bufferHold';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
@@ -488,9 +489,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 
 		let width = 0;
 		let height = 0;
+		const buffer = createBufferHold(software);
 		/**
 		 * Follows the host's size, the screen's density and the quality's resolution; says whether
-		 * anything changed.
+		 * anything changed. The view takes a new size at once, and the drawing buffer when `buffer`
+		 * says, stretched over the host meanwhile.
 		 */
 		const resize = (): boolean => {
 			const w = Math.max(1, Math.round(host.clientWidth));
@@ -498,18 +501,23 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			quality.fit(window.devicePixelRatio || 1);
 			applyTier();
 			const ratio = quality.rung.pixelRatio;
-			if (w === width && h === height && ratio === renderer.getPixelRatio()) return false;
-			width = w;
-			height = h;
-			renderer.setPixelRatio(ratio);
-			renderer.setSize(w, h, false);
-			world.sky.resize(w, h);
-			kit.outline.scale.value = thickFor(h);
-			plazaShot = undefined;
-			reframe = true;
+			const sized = w !== width || h !== height;
+			if (sized) {
+				width = w;
+				height = h;
+				world.sky.resize(w, h);
+				kit.outline.scale.value = thickFor(h);
+				plazaShot = undefined;
+				reframe = true;
+			}
+			const made = buffer.due({ width: w, height: h, ratio }, performance.now());
+			if (made) {
+				renderer.setPixelRatio(ratio);
+				renderer.setSize(w, h, false);
+			}
 			// A new size draws at another pace for a moment, which says nothing of the device.
-			quality.settle();
-			return true;
+			if (sized || made) quality.settle();
+			return sized || made;
 		};
 		/** Points the camera for this frame. */
 		const aim = (): void => {
