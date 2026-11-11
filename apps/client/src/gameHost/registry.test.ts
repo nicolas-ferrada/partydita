@@ -14,6 +14,7 @@ import {
 	listedGames,
 	loadGame,
 	roundEntry,
+	secretCardGames,
 	type GameEntry,
 	type GameRegistry,
 	type PlainEntry,
@@ -56,6 +57,15 @@ describe('GAMES', () => {
 	it('has the host pick every other game through the room', () => {
 		for (const { id, entry } of listedGames(GAMES)) {
 			if (id !== 'awards') expect(entry.opens, id).toBeUndefined();
+		}
+	});
+
+	it('marks the games with secrets for the secret card, and lists them in the lobby’s order', () => {
+		expect(secretCardGames(GAMES).map(({ id }) => id)).toEqual(['impostor', 'rate', 'twenty_one']);
+		for (const { id, entry } of listedGames(GAMES)) {
+			expect(entry.secretCard, id).toBe(
+				['impostor', 'rate', 'twenty_one'].includes(id) ? true : undefined,
+			);
 		}
 	});
 

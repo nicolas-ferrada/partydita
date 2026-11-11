@@ -10,11 +10,12 @@
 // height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
 // what it needs on the device, and it's told the other games by name. Whether it started while the
 // player was in the room, the room's news says, and the game is told, as it's told whether the
-// player's streamer mode is on, as they switch it. A game this app doesn't have is
-// only said to be missing, and the room goes on. The game the registry marks as playing rounds of the
-// others, and it alone, is given the way to play one inside its own screen: each round is given what
-// a game is, for the round alone, its layers taking Back first and its asks for the height counting
-// with the game's, and all of it goes as the round does, or as the match ends.
+// player's streamer mode is on and they keep its secrets in the card, as they switch either. A
+// game this app doesn't have is only said to be missing, and the room goes on. The game the
+// registry marks as playing rounds of the others, and it alone, is given the way to play one inside
+// its own screen: each round is given what a game is, for the round alone, its layers taking Back
+// first and its asks for the height counting with the game's, and all of it goes as the round does,
+// or as the match ends.
 import type { Locale, RoomConnection, RoomConnectionState, Timers } from '@partydita/core';
 import type {
 	GameLocales,
@@ -38,6 +39,7 @@ import {
 } from '@partydita/protocol';
 import { followStay } from '../followStay';
 import type { Rooms } from '../rooms';
+import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
 import type { StreamerMode } from '../streamerMode';
 import { TABLE } from '../tables';
 import { layCues, NO_CUES, sameCues } from './cues';
@@ -148,10 +150,16 @@ export interface GameHostOptions {
 	/** What game-kit's own pieces keep on the device, for every game. Nothing when left out. */
 	readonly kitMemory?: GameMemory;
 	/**
-	 * The player's streamer mode, which every game's snapshot says, now and as it's switched. Off
-	 * when left out.
+	 * The player's streamer mode, which a game's snapshot says, now and as it's switched, where the
+	 * player keeps the game's secrets in the card (`secretGames`). Off when left out.
 	 */
 	readonly streamerMode?: Pick<StreamerMode, 'subscribe' | 'on'>;
+	/**
+	 * The games whose secrets the player keeps in the secret card in streamer mode: a game's
+	 * snapshot, or a round's, says the mode only for those, now and as they're switched. Every
+	 * game's when left out.
+	 */
+	readonly secretGames?: Pick<SecretGames, 'subscribe' | 'hides'>;
 	/**
 	 * Draws what the app says in a round's place while its game isn't there: that it loads, that it
 	 * failed to, or the card of a game this app doesn't have. Nothing when left out.
@@ -235,12 +243,15 @@ export function createGameHost({
 	memory = () => FORGETFUL,
 	kitMemory = FORGETFUL,
 	streamerMode = NO_STREAMER_MODE,
+	secretGames = EVERY_SECRET_HIDDEN,
 	roundNotes = NO_NOTES,
 	onMissingRound = () => {},
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
 	const games = otherGames(registry, locale);
+	/** Whether the game the room names by `id` keeps its secrets in the secret card now. */
+	const streamed = (id: string): boolean => streamerMode.on && secretGames.hides(id);
 	let current: Hosted | undefined;
 	let missing = false;
 	// Games whose exit still plays, by the table they were played at, the latest last.
@@ -381,6 +392,7 @@ export function createGameHost({
 					missing: onMissingRound,
 					report,
 					covered: hosted.covered,
+					secretGames,
 				});
 				hosted.rounds = rounds;
 				const context = { ...scope.context, games, rounds: rounds.player };
@@ -484,7 +496,8 @@ export function createGameHost({
 		const game = room?.view.game ?? null;
 		const entry = game ? gameEntry(registry, game.id) : undefined;
 		missing = game !== null && entry === undefined;
-		const snapshot = room && gameSnapshot(room, now?.phase === 'in', false, streamerMode.on);
+		const snapshot =
+			room && gameSnapshot(room, now?.phase === 'in', false, game !== null && streamed(game.id));
 		if (!room || !game || !entry || !snapshot || !connection) {
 			end();
 			tell();
@@ -533,11 +546,16 @@ export function createGameHost({
 
 	followStay(rooms, see);
 
-	// A switch reaches the game running at once, rather than with the room's next change.
-	streamerMode.subscribe((on) => {
-		if (!current || (current.room.state.streamerMode === true) === on) return;
+	// A switch, the mode's or the game's own, reaches the game running at once, rather than with the
+	// room's next change. A round's own follows the match's (`createRounds`).
+	const restream = (): void => {
+		if (!current) return;
+		const on = streamed(current.id);
+		if ((current.room.state.streamerMode === true) === on) return;
 		current.room.set({ ...current.room.state, streamerMode: on });
-	});
+	};
+	streamerMode.subscribe(restream);
+	secretGames.subscribe(restream);
 
 	return {
 		subscribe: state.subscribe,

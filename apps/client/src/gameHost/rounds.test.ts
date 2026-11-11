@@ -1,6 +1,7 @@
-import type { Timers } from '@partydita/core';
+import { UNAVAILABLE, type Timers } from '@partydita/core';
 import type { GameContext, GameSnapshot, Readable, RoundsModule } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
+import { createSecretGames } from '../secretGames';
 import { NO_CUES } from './cues';
 import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
@@ -155,6 +156,8 @@ function setUp() {
 	}[] = [];
 	let missing = 0;
 	const reported: unknown[] = [];
+	// The games whose secrets the player keeps in the secret card, every one's until the test says.
+	const choice = createSecretGames(UNAVAILABLE);
 	const rounds = createRounds({
 		registry,
 		timers: clock.timers,
@@ -187,6 +190,7 @@ function setUp() {
 		missing: () => void (missing += 1),
 		report: (error) => void reported.push(error),
 		covered: createStore(false),
+		secretGames: choice,
 	});
 	/** Settles the first fetch of `id`'s module that's on its way, with its module or a failure. */
 	const load = async (id: 'quiz' | 'rate', ok = true) => {
@@ -211,6 +215,7 @@ function setUp() {
 		scopes,
 		noteOf,
 		reported,
+		choice,
 		missing: () => missing,
 	};
 }
@@ -228,11 +233,45 @@ describe('createRounds: playing a round', () => {
 		expect(mounted?.target.className).toBe('game');
 		expect(place.children).toEqual([mounted?.target]);
 		// Made for the round's game, from the room the match handed in.
-		expect(scopes).toMatchObject([{ id: 'quiz', module: quiz.module, room: ROOM }]);
+		expect(scopes).toMatchObject([{ id: 'quiz', module: quiz.module }]);
+		expect(scopes[0]?.room.state).toBe(ROOM.state);
 		expect(mounted?.context).toBe(scopes[0]?.scope.context);
 		expect(rounds.scopes()).toEqual([scopes[0]?.scope]);
 		// The note goes as the game shows.
 		expect(noteOf(place).drawn).toBe(false);
+	});
+
+	it('keeps the round’s secrets in the card only where the player keeps its game’s there, as they switch it', async () => {
+		const { rounds, load, scopes, choice } = setUp();
+		const match = createStore<GameSnapshot>({ ...ROOM.state, streamerMode: true });
+		rounds.player.play('quiz', asElement(fakePlace()), match);
+		await load('quiz');
+		const room = scopes[0]?.room;
+		const told: (boolean | undefined)[] = [];
+		room?.subscribe((now) => told.push(now.streamerMode));
+		choice.set('rate', false);
+		choice.set('quiz', false);
+		expect(room?.state).toMatchObject({ phase: 'answer', streamerMode: false });
+		match.set({ ...match.state, step: 4 });
+		choice.set('quiz', true);
+		match.set({ ...match.state, streamerMode: false });
+		choice.set('quiz', false);
+		expect(told).toEqual([true, false, false, true, false]);
+		expect(room?.state).toMatchObject({ step: 4, streamerMode: false });
+	});
+
+	it('tells a round that went nothing more of the player’s switches', async () => {
+		const { rounds, load, scopes, choice } = setUp();
+		const match = createStore<GameSnapshot>({ ...ROOM.state, streamerMode: true });
+		const round = rounds.player.play('quiz', asElement(fakePlace()), match);
+		await load('quiz');
+		const room = scopes[0]?.room;
+		const told: (boolean | undefined)[] = [];
+		room?.subscribe((now) => told.push(now.streamerMode));
+		void round.unmount();
+		choice.set('quiz', false);
+		expect(told).toEqual([true]);
+		expect(room?.state.streamerMode).toBe(true);
 	});
 
 	it('fetches a game ahead, once, and plays its round from what it fetched', async () => {

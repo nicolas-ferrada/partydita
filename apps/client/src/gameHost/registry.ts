@@ -2,8 +2,9 @@
 // Zapping's wheel where a match can play a round of it, its module, loaded only where the game is
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
 // whether it's a mode of the others, the mark of the game that plays rounds of the others, how the
-// room starts one it never picks, and the mark of one whose end names no winners. Every one is
-// launched from and played at the plaza's one table, so that a game joins it with its one line.
+// room starts one it never picks, the mark of one whose end names no winners, and the mark of one
+// with secrets for the secret card in streamer mode. Every one is launched from and played at the
+// plaza's one table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
@@ -82,6 +83,12 @@ interface Listing {
 	 * the panel names the winners the room's view gives.
 	 */
 	readonly namesWinners?: false;
+	/**
+	 * Marks a game with secrets that go into the secret card in streamer mode, as the Impostor's
+	 * word: the camera's sheet gives it a switch, which the player turns off to show them where the
+	 * game always draws them. Left out, the game has none to choose.
+	 */
+	readonly secretCard?: true;
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -136,6 +143,7 @@ export const GAMES: GameRegistry = {
 		wheel: impostorWheel,
 		load: async () => (await import('@partydita/impostor')).default,
 		available: true,
+		secretCard: true,
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
@@ -150,6 +158,7 @@ export const GAMES: GameRegistry = {
 		wheel: rateWheel,
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
+		secretCard: true,
 	},
 	dilemma: {
 		name: dilemmaName,
@@ -178,6 +187,7 @@ export const GAMES: GameRegistry = {
 		wheel: twentyOneWheel,
 		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
+		secretCard: true,
 	},
 	awards: {
 		name: awardsName,
@@ -207,6 +217,14 @@ export function listedGames(registry: GameRegistry): readonly ListedGame[] {
 		const entry = registry[id];
 		return entry ? [{ id, entry }] : [];
 	});
+}
+
+/**
+ * The games with secrets for the secret card, locked ones included, in the order the lobby lists
+ * them.
+ */
+export function secretCardGames(registry: GameRegistry): readonly ListedGame[] {
+	return listedGames(registry).filter(({ entry }) => entry.secretCard === true);
 }
 
 /** The name of the game the room names by `id`, or null for one this app doesn't have. */

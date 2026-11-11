@@ -684,6 +684,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Hiding a stale invitation only with the next view:** an invitation lasts 2 minutes, and a lobby can go longer without a change.
   - **"The room is full" only where the audience takes the seats,** as the production client's: a player who can still raise a hand where the host picks wouldn't learn why the host may not invite them yet.
 
+## 2026-11-11 · Secrets chosen per game
+
+- **Decision:** in streamer mode, the player chooses which games put their secrets in the secret card (`architecture.md` § 3.22). The founder's call is marked **[D]**:
+  - **A switch for each game with secrets** **[D]**: the Impostor, Rate Them and 21, each by its name. Off, that game shows its secrets where it always does, as with streamer mode off; everything else streamer mode does, as the live room, its door and "Played with", stays the same. The founder asked for it while testing the threshold: a streamer may want 21's hand on screen, for the viewers to follow, in a room of friends who don't watch the stream.
+  - **In the camera's sheet, under the mode's switch,** while the mode is on: a "Secret card" heading, one line, and the games' switches, a little smaller than the mode's. Streamer modes elsewhere do it so, as Discord's, with one main switch and one for each thing it hides under it, and it keeps the one switch of "Streaming from OBS".
+  - **Hidden by default:** the device keeps only the games the player chose to show, so every game starts hidden, one that gets secrets later included.
+  - **The device keeps it,** as it keeps the mode: across reloads and rooms, and for as long as the page where it can't.
+  - **The registry marks the games with secrets** (`secretCard`), and the sheet lists those: adding a game with secrets is one line, and no game is named anywhere else.
+  - **Nothing changes in the games:** their snapshot's `streamerMode` is true only where the mode is on and the player keeps that game's secrets in the card, at once as either is switched. A round of the Zapping follows its own game's switch.
+- **Why:** the card is for the secrets a viewer would break a game with, and what that is depends on who's playing: in a room of friends who don't watch the stream, 21's hand on screen only lets the viewers follow. A switch for each game, under the mode's own, keeps that one switch, and sits where a streamer already looks.
+- **Rejected alternative:**
+  - **A switch on the secret card itself:** it clutters a small card, and a tap that lands on it by mistake shows the secret on stream.
+
 ## Open
 
 - **The final license,** when the repo opens.

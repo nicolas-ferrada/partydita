@@ -1,27 +1,39 @@
 <script lang="ts">
 	// The camera's sheet, under the bar's end: one switch, "Streamer mode", which a finger, a mouse,
 	// the keyboard (Space, Enter) and a gamepad's A turn on and off, and one line of help under it.
-	// The device keeps the choice. "Close", a tap outside, Escape and B close it. It opens with the
-	// focus on the switch, and gives it back to what had it, as a dialog does.
+	// While it's on, under "Secret card", a smaller switch for each game with secrets, by its name,
+	// on while that game's secrets go into the card, turned the same ways. The device keeps them all.
+	// "Close", a tap outside, Escape and B close it. It opens with the focus on the first switch, and
+	// gives it back to what had it, as a dialog does. Taller than the screen, it scrolls.
 	import { Button, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import type { ListedGame } from './gameHost/registry';
+	import type { SecretGames } from './secretGames';
 	import type { StreamerMode } from './streamerMode';
 
 	let {
 		i18n,
 		mode,
+		secrets,
+		games,
 		onClose,
 	}: {
 		i18n: I18n;
 		/** The device's streamer mode, which the switch shows and turns. */
 		mode: StreamerMode;
+		/** The games whose secrets go into the secret card, which their switches show and turn. */
+		secrets: SecretGames;
+		/** The games with secrets for the card, each with a switch, in this order. */
+		games: readonly ListedGame[];
 		onClose: () => void;
 	} = $props();
 
 	const id = $props.id();
 	const modeState = $derived(fromStore(mode));
 	const on = $derived(modeState.current);
+	const secretsState = $derived(fromStore(secrets));
+	const shown = $derived(secretsState.current);
 
 	const focusSwitch = (panel: HTMLElement) => {
 		const before = document.activeElement;
@@ -64,6 +76,25 @@
 		<span class="track" aria-hidden="true"><span class="knob"></span></span>
 	</button>
 	<p id="{id}-line" class="line">{i18n.t('streamer.hint')}</p>
+	{#if on && games.length > 0}
+		<div class="games" role="group" aria-labelledby="{id}-card" aria-describedby="{id}-games">
+			<h2 id="{id}-card" class="heading">{i18n.t('streamer.secretCard')}</h2>
+			<p id="{id}-games" class="line">{i18n.t('streamer.secretGames')}</p>
+			{#each games as game (game.id)}
+				{@const hides = !shown.has(game.id)}
+				<button
+					type="button"
+					class="switch small"
+					role="switch"
+					aria-checked={hides}
+					onclick={() => secrets.set(game.id, !hides)}
+				>
+					<span class="label">{game.entry.name[i18n.locale]}</span>
+					<span class="track" aria-hidden="true"><span class="knob"></span></span>
+				</button>
+			{/each}
+		</div>
+	{/if}
 	<Button quiet onclick={onClose}>{i18n.t('streamer.close')}</Button>
 </div>
 
@@ -200,5 +231,43 @@
 		margin: 0 4px;
 		font-size: 0.875rem;
 		opacity: 0.8;
+	}
+
+	/* The games' switches, under a rule, each a little smaller than the mode's, still finger-sized. */
+	.games {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding-top: 12px;
+		border-top: 1px solid rgb(255 255 255 / 16%);
+	}
+
+	.heading {
+		margin: 0 4px;
+		font-size: 0.9375rem;
+		font-weight: 700;
+	}
+
+	.switch.small {
+		min-height: 44px;
+		padding: 4px 8px 4px 12px;
+		font-size: 1rem;
+		font-weight: 500;
+	}
+
+	.small .track {
+		width: 44px;
+		height: 26px;
+	}
+
+	.small .knob {
+		top: 3px;
+		left: 3px;
+		width: 16px;
+		height: 16px;
+	}
+
+	.switch.small[aria-checked='true'] .knob {
+		transform: translateX(18px);
 	}
 </style>
