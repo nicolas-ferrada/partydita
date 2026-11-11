@@ -73,8 +73,10 @@
 		line-height: 1.33;
 	}
 
+	/* Quieter than a clue, but no fainter than 4.5:1 on the screen's panels: at 50%, as the production
+	   client draws it, it comes short of it. */
 	.missed {
-		color: rgb(255 255 255 / 50%);
+		color: rgb(255 255 255 / 60%);
 		font-style: italic;
 	}
 
