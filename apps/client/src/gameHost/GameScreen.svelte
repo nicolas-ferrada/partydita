@@ -2,12 +2,13 @@
 	// A game's screen at its table: the way back to the plaza, the button that opens the volume of its
 	// sounds and, while the plaza draws, the switch that hides it, with a note when the plaza hid
 	// itself for being too slow, over the stage the host
-	// mounts the game in, which takes the rest of the screen, under the strip or without one. While
-	// the strip is a slim band, its buttons go round, at its sides, the way back on one and the other
-	// two stacked on the other, and the game's place moves up with the strip, never jumping as they
-	// change. While anyone in the room streams, the room's mark says it's live beside the way back, and
-	// under it in the band. While anyone is in the room's audience, the audience's icon and how many
-	// are in it go before the sound's button, and in the band, over the way back. While the game's
+	// mounts the game in, which takes the rest of the screen, under the strip or without one. On a
+	// phone, its buttons are round, all in one line. While the strip is a slim band, they go round at
+	// its sides, the way back on one and the other two stacked on the other, and the game's place moves
+	// up with the strip, never jumping as they change. While anyone in the room streams, the room's
+	// mark says it's live beside the way back, and under it in the band. While anyone is in the room's
+	// audience, the audience's icon and how many are in it go before the sound's button, and in the
+	// band, over the way back. While the game's
 	// module loads, it says so, and one that failed to load says why, with "Try again". It stays on
 	// the page, hidden while the game isn't what the player looks at, so that
 	// the game stays mounted while they're elsewhere. While the player types in the game where the
@@ -17,6 +18,7 @@
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, LiveChip, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import AudienceIcon from '../AudienceIcon.svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
@@ -72,6 +74,13 @@
 		onSound: () => void;
 	} = $props();
 
+	// On a phone, narrower than the 600 px where a tablet's layouts start, the way back and the plaza's
+	// switch in words, with the speaker, take about the line's whole width, and the audience's count or
+	// the LIVE mark beside them would wrap it to a second line, which the game would lose. Round, as in
+	// the band, they all keep one line, from 320 px wide. From 600 px, the words fit with all of it.
+	const phone = new MediaQuery('not all and (min-width: 600px)');
+	const round = $derived(band || phone.current);
+
 	// The screen is cramped while the player types in the game, as game-kit tells it for the game's own
 	// frame, whatever game it is.
 	const watch = (element: HTMLElement): (() => void) =>
@@ -121,15 +130,15 @@
 	});
 </script>
 
-<div class={{ screen: true, band, typing: typing !== null }} hidden={!shown}>
+<div class={{ screen: true, band, round, typing: typing !== null }} hidden={!shown}>
 	<div class="actions">
-		<!-- The same buttons in the band, round, so that the focus stays on one as it changes, and named
-		     by the same words, there for screen readers alone. -->
+		<!-- The same buttons round, so that the focus stays on one as they change, and named by the same
+		     words, there for screen readers alone. -->
 		<div class="lead">
 			<div class="back">
 				<Button quiet onclick={onBack}>
 					<span class="label">{i18n.t('table.back')}</span>
-					{#if band}
+					{#if round}
 						<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
 					{/if}
 				</Button>
@@ -170,12 +179,14 @@
 				<div class="toggle">
 					<Button quiet onclick={onTogglePlaza}>
 						<span class="label">{i18n.t(plazaHidden ? 'table.showPlaza' : 'table.hidePlaza')}</span>
-						{#if band}
-							<!-- The band shows only with the plaza: an eye crossed out hides it. -->
+						{#if round}
+							<!-- An eye crossed out hides the plaza, and an eye shows it again. -->
 							<svg viewBox="0 0 24 24" aria-hidden="true">
 								<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
 								<circle cx="12" cy="12" r="3" />
-								<path d="M4 4l16 16" />
+								{#if !plazaHidden}
+									<path d="M4 4l16 16" />
+								{/if}
 							</svg>
 						{/if}
 					</Button>
@@ -274,8 +285,10 @@
 		left: -4px;
 	}
 
-	.band .back :global(button),
-	.band .toggle :global(button) {
+	/* Round, in the band and on a phone: finger-sized rings, as the speaker is, their words for screen
+	   readers alone. */
+	.round .back :global(button),
+	.round .toggle :global(button) {
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -312,7 +325,7 @@
 	}
 
 	.hidden,
-	.band .label {
+	.round .label {
 		position: absolute;
 		width: 1px;
 		height: 1px;
