@@ -6,9 +6,9 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, sharing a game's result, today's Daily Trivia, the ways to the community, and mounts
-// the first screen. Error reports start before it all, and the previous client's data is carried
-// over before anything reads the device's storage.
+// game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
+// readout, and mounts the first screen. Error reports start before it all, and the previous
+// client's data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -56,6 +56,7 @@ import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
@@ -485,13 +486,17 @@ mount(App, {
 	props: {
 		platform,
 		i18n,
+		// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
+		// (tools/csp/build.ts).
+		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
 		plazaLoader: browserLoader({
 			window,
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
 		}),
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+		// Known as the client builds, so a build without the readout leaves all of it out.
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 		views,
 		centering,
 		graphics,

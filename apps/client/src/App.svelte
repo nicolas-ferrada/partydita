@@ -7,7 +7,8 @@
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the settings menu. Wherever the player is signed in, the
+	// panel all of it. The bar's gear opens the settings menu, which says at its foot the build's
+	// version and commit, so that a tester names what they ran. Wherever the player is signed in, the
 	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
 	// the games' for the secret card, which covers everything as the settings menu does. Where the
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
@@ -130,7 +131,7 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
-	import Readout from './Readout.svelte';
+	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
@@ -164,6 +165,7 @@
 	let {
 		platform,
 		i18n,
+		build,
 		plazaLoader,
 		readout,
 		views,
@@ -205,10 +207,15 @@
 	}: {
 		platform: Platform;
 		i18n: I18n;
+		/** What the build says it is: the app's version and the commit it was made from. */
+		build: { readonly version: string; readonly commit: string };
 		/** Fetches the plaza and creates it, with the build's options. */
 		plazaLoader: PlazaLoader;
-		/** Shows how the plaza draws, for a manual test. */
-		readout: boolean;
+		/**
+		 * Shows how the plaza draws and how the page loaded, for a manual test: the test build's
+		 * alone.
+		 */
+		readout: ShowReadout | undefined;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
 		/**
@@ -1106,7 +1113,7 @@
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
 {#if menuOpen && !halted}
-	<SettingsMenu {i18n} {graphics} {volume} onClose={() => menu.setOpen(false)} />
+	<SettingsMenu {i18n} {graphics} {volume} {build} onClose={() => menu.setOpen(false)} />
 {/if}
 
 {#if soundOpen && !halted}
@@ -1229,8 +1236,13 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
+			onTerms={() => {
+				daily.screen.setOpen(false);
+				consent.refused();
+			}}
 		/>
 	</div>
 {/if}
@@ -1303,9 +1315,7 @@
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
-	<div class="readout">
-		<Readout plaza={plaza.plaza} {i18n} />
-	</div>
+	<div class="readout" {@attach readout(plaza.plaza)}></div>
 {/if}
 
 <style>

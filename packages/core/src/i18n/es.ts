@@ -1,8 +1,15 @@
 // The Spanish texts (neutral Latin American), with the same keys and parameters as the English ones.
-import type { Messages } from './messages';
+
+// With its extension: the Vite config loads this file for the page's texts, and Vite warns on an
+// import in its config's files that doesn't name its file.
+import type { Messages } from './messages.ts';
 
 export const es: Messages = {
 	'app.name': 'Partydita',
+
+	'page.description':
+		'Juegos rápidos para jugar con amigos en Discord o en el navegador: Impostor, Tutti Frutti, Trivia, Palabra secreta y más',
+	'page.shortDescription': 'Juegos rápidos para jugar con amigos',
 
 	'platform.web': 'el navegador',
 	'platform.discord': 'Discord',
@@ -346,6 +353,7 @@ export const es: Messages = {
 
 	'settings.title': 'Ajustes',
 	'settings.close': 'Cerrar',
+	'settings.version': 'Versión {version} ({commit})',
 
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
@@ -477,11 +485,6 @@ export const es: Messages = {
 	'kit.secretMoving': 'Moviendo la carta secreta: usa las flechas y luego Enter para dejarla ahí.',
 	'kit.secretPlaced': 'Carta secreta colocada.',
 
-	'readout.fps': '{fps} fps',
-	'readout.frames': '{frames} cuadros dibujados',
-	'readout.refresh': 'pantalla de {hz} Hz',
-	'readout.quality': '{tier}, {ratio}×',
-
 	'avatar.label': 'Avatar de {name}',
 	'avatar.paw': 'Huella',
 	'avatar.rabbit': 'Conejo',
@@ -606,6 +609,29 @@ export const es: Messages = {
 	'daily.off': 'Hoy no hay Trivia del día.',
 	'daily.loading': 'Cargando la Trivia del día…',
 	'daily.close': 'Cerrar',
+	'daily.seeResult': 'Ver mi resultado',
+	'daily.unfinished': 'Sin terminar · {hits} de {total}',
+	'daily.resume': 'Seguir',
+	'daily.resumeHint': 'La pregunta que dejaste cuenta como errada.',
+	'daily.toPlay': 'Pregunta {index}: por jugar',
+	'daily.nextIn': 'La #{day} sale en {time}',
+	'daily.hoursMinutes': '{hours} h {minutes} min',
+	'daily.minutes': '{minutes} min',
+	'daily.stats': 'Tus estadísticas',
+	'daily.statsPlayed': 'Jugadas',
+	'daily.statsPerfect': '{total} de {total}',
+	'daily.statsStreak': 'Racha',
+	'daily.statsBest': 'Mejor racha',
+	'daily.percent': '{percent} %',
+	'daily.rightOf': '{hits} de {total}',
+	'daily.review': 'Las preguntas',
+	'daily.answer': 'Respuesta: {answer}',
+	'daily.yours': 'Tu respuesta: {answer}',
+	'daily.noAnswer': 'Sin respuesta',
+	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
+	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',
+	'daily.stay': 'Quedarme',
+	'daily.leave': 'Salir',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
