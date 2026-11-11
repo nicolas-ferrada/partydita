@@ -1,6 +1,7 @@
 // "Your profile" drawn to HTML from faked profiles, in English and Spanish, the Spanish built from
 // its locale file's keys: every number as the server sent it, none added up or worked out here; the
-// founder's badge, or how far from being one while the server still makes founders; the beta's
+// founder's badge, or how far from being one while the server still makes founders; the way to the
+// community, which from the silver rank up, and for a founder, shows off the rank; the beta's
 // notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
 // what a new player sees; each section, each recent game with when and where, in yellow for a win;
 // who the player played with, their faces without a ring; loading and failing; and each part that
@@ -9,6 +10,7 @@ import { LOCALES, translator, type Locale } from '@partydita/core';
 import {
 	ACHIEVEMENTS,
 	FOUNDERS_LEVEL,
+	RANKS,
 	SESSION_RENEWABLE_DAYS,
 	type MyProfile,
 	type PublicUser,
@@ -16,6 +18,7 @@ import {
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
+import { COMMUNITY_INVITE } from '../communityLinks';
 import { gameNameOf, GAMES } from '../gameHost/registry';
 import ProfileView from './ProfileView.svelte';
 
@@ -115,6 +118,7 @@ function draw({
 			signInWith: signIn ? async () => ({ kind: 'leaving' }) as const : undefined,
 			onMaintenance() {},
 			live,
+			links: { invite: COMMUNITY_INVITE, open: undefined },
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -133,6 +137,12 @@ const classText = (html: string, name: string): string[] =>
 	[...html.matchAll(new RegExp(`class="${name}(?:\\s[^"]*)?"[^>]*>([\\s\\S]*?)</`, 'g'))].map(
 		([, inner = '']) => textOf(inner),
 	);
+
+/** The way to the community: where it leads, and what it says. */
+const communityLinkOf = (html: string) => {
+	const link = /<a class="link[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
+	return link && { href: link[1], text: textOf(link[2] ?? '') };
+};
 
 /** Each recent game's row: its words, and whether its place is in yellow. */
 const recentRows = (html: string) =>
@@ -184,6 +194,26 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(text).not.toContain(
 			t('profile.founderProgress', { level: FOUNDERS_LEVEL, goal: FOUNDERS_LEVEL }),
 		);
+	});
+
+	it('links the community plainly under the silver rank, and from it up shows off the rank', () => {
+		const silver: MyProfile = { ...FULL, level: { ...FULL.level, level: RANKS[1].from } };
+		const cases = [
+			{ profile: FULL, label: t('community.join'), hint: undefined },
+			{ profile: silver, label: t('community.rank'), hint: t('community.rankHint') },
+			{ profile: FOUNDER, label: t('community.rank'), hint: t('community.founderHint') },
+		];
+		for (const { profile, label, hint } of cases) {
+			const html = draw({ locale, profile });
+			const link = communityLinkOf(html);
+			expect(link?.href).toBe(COMMUNITY_INVITE);
+			expect(link?.text).toBe(label);
+			expect(classText(html, 'rank-hint')).toEqual(hint === undefined ? [] : [hint]);
+			// Under the head, before the way to the account.
+			const text = textOf(html);
+			expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
+			expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.edit')));
+		}
 	});
 
 	it('shows the beta’s notice to everyone while the server makes founders, and to nobody after', () => {
@@ -298,10 +328,12 @@ describe('“Your profile”, while it loads', () => {
 				onEdit() {},
 				signInWith: undefined,
 				onMaintenance() {},
+				links: { invite: COMMUNITY_INVITE, open: undefined },
 			},
 		}).body;
 		const text = textOf(html);
 		const t = translator('en');
+		expect(communityLinkOf(html)?.text).toBe(t('community.join'));
 		expect(text).toContain('Luna');
 		expect(text).toContain(t('profile.guest'));
 		expect(text).toContain(t('profile.edit'));
