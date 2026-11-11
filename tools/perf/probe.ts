@@ -44,7 +44,11 @@ interface Probe {
 	readonly longTasks: LongTask[];
 	/** When each milestone was first drawn, in milliseconds from the navigation's start. */
 	readonly shown: Record<string, number>;
-	readonly renderers: Renderer[];
+	/**
+	 * Held weakly, so that the probe never keeps alive a renderer the page let go of, which would
+	 * count in the heap it measures as a leak of the page's.
+	 */
+	readonly renderers: WeakRef<Renderer>[];
 	/** The scene the plaza drew last. */
 	plazaScene: SceneObject | undefined;
 	/** The time of each frame the plaza drew since the check asked, or undefined while it doesn't. */
@@ -138,7 +142,7 @@ export function startProbe({
 	devtools.addEventListener('observe', ({ detail }) => {
 		const renderer = detail as Renderer;
 		if (renderer.isWebGLRenderer !== true) return;
-		probe.renderers.push(renderer);
+		probe.renderers.push(new WeakRef(renderer));
 		const render = renderer.render.bind(renderer);
 		renderer.render = (scene, camera) => {
 			render(scene, camera);
@@ -197,7 +201,12 @@ export interface WebGLCounts {
 /** What the plaza's renderer holds, or null while there's no plaza drawing. */
 export function readWebGL(plazaHost: string): WebGLCounts | null {
 	const renderers = (globalThis as unknown as ProbeGlobals).perfProbe?.renderers ?? [];
-	const alive = renderers.filter((renderer) => !renderer.getContext().isContextLost());
+	const alive = renderers
+		.map((held) => held.deref())
+		.filter(
+			(renderer): renderer is Renderer =>
+				renderer !== undefined && !renderer.getContext().isContextLost(),
+		);
 	const plaza = alive.find((renderer) => renderer.domElement.closest(plazaHost));
 	if (!plaza) return null;
 	return {
@@ -217,9 +226,14 @@ export function leakOnPurpose(plazaHost: string): void {
 	const probe = page.perfProbe;
 	if (!probe) return;
 	probe.leaked.push(Array.from({ length: 100_000 }, (_, i) => i + 0.5));
-	const plaza = probe.renderers.find(
-		(renderer) => !renderer.getContext().isContextLost() && renderer.domElement.closest(plazaHost),
-	);
+	const plaza = probe.renderers
+		.map((held) => held.deref())
+		.find(
+			(renderer) =>
+				renderer !== undefined &&
+				!renderer.getContext().isContextLost() &&
+				renderer.domElement.closest(plazaHost),
+		);
 	let texture: Texture | undefined;
 	probe.plazaScene?.traverse(({ material }) => {
 		for (const each of Array.isArray(material) ? material : [material]) {
