@@ -16,6 +16,7 @@
 	// hand shows only in the secret card, where they put it, until every hand turned.
 	import {
 		ActionNote,
+		chipTotalOf,
 		EndGameButton,
 		EndGameDialog,
 		Frame,
@@ -179,9 +180,10 @@
 	// The points as the server counts them, but where they stood before the hand until it turned.
 	const shown = $derived(game === null ? null : pointsShown(game, turned));
 
-	// The player's total: one who watches has none.
+	// The player's total: one who watches has none, and in the audience the seat's shows once it has
+	// scored, in a hand it sits out too.
 	const total = $derived(
-		shown === null || screen.watching ? null : (shown.scores[screen.you] ?? 0),
+		shown === null ? null : chipTotalOf(screen, shown.scores[screen.you] ?? 0),
 	);
 
 	const sheet = $derived(shown === null ? [] : sheetOf(standingsShown(shown), play));

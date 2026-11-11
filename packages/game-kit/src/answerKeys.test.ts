@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { answerKeys, placeOfKey } from './keys';
+import { answerKeys, placeOfKey } from './answerKeys';
 
 /** A key going down, by what it types and where it is on the keyboard. */
 const press = (key: string, code = '') => ({ key, code });

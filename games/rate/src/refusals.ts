@@ -1,7 +1,7 @@
 // Why the room didn't take one of the game's actions, as the player reads it, from its code: the
 // game's own codes in the production client's words, and those every game says alike in game-kit's.
-// Of one that came too late, game-kit's asks say nothing: the screen has moved on. Nor of one for a
-// phase that's over, which the production client keeps quiet too.
+// Of a press its moment passed by, as the writing, the rating or the round's result over, game-kit's
+// asks say nothing, as the production client did: the screen has moved on.
 import {
 	gameRefusalOf,
 	sayGameRefusal,
@@ -25,12 +25,6 @@ const REFUSALS: Readonly<Record<string, RefusalText>> = {
 	no_ideas_left: 'refused.noIdeasLeft',
 	own_but: 'refused.ownBut',
 };
-
-/**
- * The codes the production client says nothing of, besides those that came too late: the writing,
- * the rating or the round's result is over, which the screen already shows.
- */
-export const QUIET_CODES = ['too_late', 'wrong_phase'] as const;
 
 /**
  * The refusal of a code. Any code but these and those every game says alike, as one this app

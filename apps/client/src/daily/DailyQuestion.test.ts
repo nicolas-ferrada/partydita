@@ -1,0 +1,90 @@
+// A question of the Daily Trivia drawn to HTML: while it's read, its place, category and text with
+// "Get ready…", and no options and no timer; once open, the four options in the server's order,
+// each with its place's letter and color, a button, and the time to answer; once picked, the pick
+// ringed and the rest dimmed, still buttons, with "Answer sent"; once the time ran out, all dimmed.
+import { translator, type Locale } from '@partydita/core';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import type { DailyAsking } from './dailyPlay';
+import DailyQuestion from './DailyQuestion.svelte';
+import { question } from './fixtures';
+
+const i18nIn = (locale: Locale) => ({ t: translator(locale) });
+const es = translator('es');
+
+const NOW = 50_000;
+
+function draw(asking: Partial<DailyAsking>, locale: Locale = 'en'): string {
+	return render(DailyQuestion, {
+		props: {
+			i18n: i18nIn(locale),
+			asking: {
+				kind: 'question',
+				question: question(1),
+				open: false,
+				closesAt: NOW + 20_000,
+				picked: null,
+				closed: false,
+				...asking,
+			},
+			clock: { now: () => NOW },
+			restore: () => {},
+			onPick: () => true,
+		},
+	}).body.replace(/<!--.*?-->/g, '');
+}
+
+const tiles = (html: string) => [...html.matchAll(/<button type="button" class="tile[^>]*>/g)];
+
+describe('DailyQuestion', () => {
+	it('is read alone first: its place, its category and text, "Get ready…", no options, no timer', () => {
+		const html = draw({ open: false });
+		expect(html).toContain('Question 2 of 5 · Category 2');
+		expect(html).toContain('Question text 2?');
+		expect(html).toContain('Get ready…');
+		expect(tiles(html)).toHaveLength(0);
+		expect(html).not.toContain('role="timer"');
+	});
+
+	it('then shows the four options in the server’s order, each with its place, and the time to answer', () => {
+		const html = draw({ open: true });
+		expect(html).not.toContain('Get ready…');
+		const shown = tiles(html).map(([tile]) => [
+			/aria-label="([^"]+)"/.exec(tile)?.[1],
+			/data-place="(\d)"/.exec(tile)?.[1],
+			/aria-disabled="(\w+)"/.exec(tile)?.[1],
+		]);
+		expect(shown).toEqual([
+			['Option A: A2', '0', 'false'],
+			['Option B: B2', '1', 'false'],
+			['Option C: C2', '2', 'false'],
+			['Option D: D2', '3', 'false'],
+		]);
+		expect(html).toMatch(/role="timer" aria-label="20 seconds left"/);
+		expect(html).not.toContain('Answer sent');
+	});
+
+	it('rings the pick and dims the rest, still buttons, with "Answer sent"', () => {
+		const html = draw({ open: true, picked: 2, closed: true });
+		const pressed = tiles(html).map(([tile]) => /aria-pressed="(\w+)"/.exec(tile)?.[1]);
+		expect(pressed).toEqual(['false', 'false', 'true', 'false']);
+		expect(tiles(html).every(([tile]) => tile.includes('aria-disabled="true"'))).toBe(true);
+		expect(html).toContain('Answer sent');
+	});
+
+	it('dims every option once the time ran out, with nothing sent to say', () => {
+		const html = draw({ open: true, picked: null, closed: true });
+		expect(tiles(html)).toHaveLength(4);
+		expect(tiles(html).every(([tile]) => tile.includes('aria-pressed="false"'))).toBe(true);
+		expect(tiles(html).every(([tile]) => tile.includes('aria-disabled="true"'))).toBe(true);
+		expect(html).not.toContain('Answer sent');
+	});
+
+	it('says it in Spanish', () => {
+		expect(draw({ open: false }, 'es')).toContain(es('daily.getReady'));
+		expect(draw({ open: false }, 'es')).toContain(
+			`${es('daily.question', { index: 2, total: 5 })} · Category 2`,
+		);
+		expect(draw({ open: true, picked: 0, closed: true }, 'es')).toContain(es('daily.sent'));
+	});
+});

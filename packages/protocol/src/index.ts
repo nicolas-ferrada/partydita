@@ -1,7 +1,7 @@
 // The server's API as the app consumes it, with no dependencies: each endpoint's call, the
 // parsers that check what it answers, and its error codes; the 3D character's key; the room
 // socket's messages both ways, with its actions and its codes; each game's views, actions and
-// events; and the ranks and achievements profiles show.
+// events; the ranks and achievements profiles show; and the Daily Trivia's calls.
 export {
 	changeProfile,
 	deleteAccount,
@@ -113,6 +113,7 @@ export {
 	acceptPendingSignIn,
 	cancelPendingSignIn,
 	CONSENT_ERROR_CODES,
+	CONSENT_MINIMUM_AGE,
 	CONSENT_VERSION,
 	hasConsent,
 	PENDING_ERROR_CODES,
@@ -121,6 +122,31 @@ export {
 	type PendingAccept,
 	type PendingErrorCode,
 } from './consent';
+export {
+	answerDaily,
+	DAILY_ANSWER_ERROR_CODES,
+	DAILY_PAGE_PATHS,
+	DAILY_QUESTIONS,
+	DAILY_START_ERROR_CODES,
+	DAILY_STATUS_ERROR_CODES,
+	dailyPagePath,
+	getDailyStatus,
+	isDailyResult,
+	parseDailyStatus,
+	parseDailyStep,
+	startDaily,
+	type DailyAnswered,
+	type DailyAnswerErrorCode,
+	type DailyPlayed,
+	type DailyQuestion,
+	type DailyResult,
+	type DailyReviewed,
+	type DailyStartErrorCode,
+	type DailyStats,
+	type DailyStatus,
+	type DailyStatusErrorCode,
+	type DailyStep,
+} from './daily';
 export {
 	DILEMMA_ERROR_CODES,
 	DILEMMA_HOST_ERROR_CODES,
@@ -365,6 +391,7 @@ export {
 	type ProfileLevel,
 	type RecentGame,
 } from './profiles';
+export { type Progress } from './progress';
 export {
 	FOUNDERS_LEVEL,
 	isPractice,

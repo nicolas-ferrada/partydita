@@ -1,4 +1,4 @@
-import { isStale } from '@partydita/game-kit';
+import { isLate } from '@partydita/game-kit';
 import {
 	END_GAME_ERROR_CODES,
 	isErrorCode,
@@ -32,20 +32,14 @@ describe('refusalOf', () => {
 	});
 
 	it('says each code a player’s category may be refused with in its own words', () => {
-		const codes = TUTTI_FRUTTI_CATEGORY_ERROR_CODES.filter((code) => !isStale(code));
+		const codes = TUTTI_FRUTTI_CATEGORY_ERROR_CODES.filter((code) => !isLate(code));
 		const { texts, unexpected } = saidOf(codes);
 		expect(unexpected).toBe(false);
 		expect(new Set(texts).size).toBe(codes.length);
 	});
 
 	it('says why STOP! wasn’t taken in its own words, where the sheet can be refused', () => {
-		const codes = [
-			'basta_incomplete',
-			'basta_disabled',
-			'too_early',
-			'too_late',
-			'answer_too_long',
-		];
+		const codes = ['basta_incomplete', 'basta_disabled', 'too_early', 'answer_too_long'];
 		for (const code of codes)
 			expect(isErrorCode(TUTTI_FRUTTI_BASTA_ERROR_CODES, code), code).toBe(true);
 		const { texts, unexpected } = saidOf(codes);
@@ -56,7 +50,7 @@ describe('refusalOf', () => {
 	it('says each code the result’s Ready and the host’s way back may be refused with in its own words', () => {
 		const codes = [
 			...new Set([...TUTTI_FRUTTI_READY_ERROR_CODES, ...TUTTI_FRUTTI_HOST_ERROR_CODES]),
-		].filter((code) => !isStale(code));
+		].filter((code) => !isLate(code));
 		const { texts, unexpected } = saidOf(codes);
 		expect(unexpected).toBe(false);
 		expect(new Set(texts).size).toBe(codes.length);
@@ -85,7 +79,7 @@ describe('sayRefusal', () => {
 			const t = translatorOf(texts);
 			const own = [
 				['blocked_word', 'refused.blockedWord'],
-				['too_late', 'refused.tooLate'],
+				['too_early', 'refused.tooEarly'],
 			] as const;
 			for (const [code, text] of own) {
 				expect(sayRefusal(t, kit, refusalOf(code)), code).toBe(texts[text]);

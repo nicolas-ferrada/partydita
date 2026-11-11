@@ -13,7 +13,7 @@
 	// writing ends.
 	import {
 		ActionNote,
-		createAsks,
+		chipTotalOf,
 		EndGameButton,
 		EndGameDialog,
 		followKeyboard,
@@ -36,7 +36,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
-	import type { AskKind } from './asks';
+	import { createTuttiFruttiAsks, type AskKind } from './asks';
 	import { cueStrip } from './cues';
 	import { enterOf, headerOf } from './header';
 	import { keptSheets } from './keptSheet';
@@ -50,7 +50,7 @@
 	import Writing from './phases/Writing.svelte';
 	import type { Play } from './play';
 	import { RANKING } from './ranked';
-	import { refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { sayRefusal } from './refusals';
 	import { gainedOf } from './result';
 	import { screenOf } from './screen';
 	import { tuttiFruttiSounds } from './sounds';
@@ -62,7 +62,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
+	const asks = createTuttiFruttiAsks(given.act);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -157,14 +157,15 @@
 		layer = null;
 	};
 
-	// The player's total, as the server counts it: one who watches has none. While the round's moment
-	// plays, the total from before it, so that it counts up as the screen comes back.
+	// The player's total, as the server counts it: one who watches has none, and in the audience the
+	// seat's shows once it has scored, in a round it sits out too. While the round's moment plays, the
+	// total from before it, so that it counts up as the screen comes back.
 	const total = $derived.by(() => {
-		if (game === null || screen.watching) return null;
+		if (game === null) return null;
 		const now = game.view.scores[screen.you] ?? 0;
 		const gained =
 			game.phase === 'round_result' && held ? (gainedOf(game.view.result, screen.you) ?? 0) : 0;
-		return now - gained;
+		return chipTotalOf(screen, now - gained);
 	});
 
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view, RANKING), play));
