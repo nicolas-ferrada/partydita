@@ -578,6 +578,23 @@ export const es: Messages = {
 	'afterGame.and': 'y',
 	'afterGame.close': 'Cerrar',
 
+	'daily.title': 'Trivia del día',
+	'daily.number': 'Trivia del día #{day}',
+	'daily.cardBody': '{count} preguntas, las mismas para todos. ¿Cuántas sacas?',
+	'daily.intro': '{count} preguntas, las mismas para todos, una vez al día.',
+	'daily.streak': '🔥 Racha: {count} días',
+	'daily.streakOne': '🔥 Racha: 1 día',
+	'daily.play': 'Jugar',
+	'daily.question': 'Pregunta {index} de {total}',
+	'daily.getReady': 'Prepárate…',
+	'daily.sent': 'Respuesta enviada',
+	'daily.score': '{hits}/{total} · {score} pts',
+	'daily.right': 'Pregunta {index}: correcta',
+	'daily.wrong': 'Pregunta {index}: incorrecta',
+	'daily.off': 'Hoy no hay Trivia del día.',
+	'daily.loading': 'Cargando la Trivia del día…',
+	'daily.close': 'Cerrar',
+
 	'language.label': 'Idioma',
 	'language.name': 'Español',
 

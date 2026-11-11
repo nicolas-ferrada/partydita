@@ -5,8 +5,8 @@
 // setting, the games' sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, the characters' portraits every
-// avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
-// screen. Error reports start before it all.
+// avatar shows and the levels whose ranks they wear, the card after a game, today's Daily Trivia,
+// and mounts the first screen. Error reports start before it all.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -25,6 +25,7 @@ import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
+import { createDailyStatus } from './daily/dailyStatus';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -130,6 +131,8 @@ const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
+// The Daily Trivia's screen, from its card.
+const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
@@ -142,14 +145,15 @@ const members = createMenu();
 const audience = createMenu();
 const maintenance = createMaintenance();
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen, "Your profile" or the camera's sheet, it closes them: the account
-// no longer exists.
+// Forgotten on the account screen, "Your profile", the camera's sheet or the Daily Trivia, it closes
+// them: the account no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
 	if (state === null) {
 		account.setOpen(false);
 		myProfile.setOpen(false);
 		streamerSheet.setOpen(false);
+		daily.setOpen(false);
 	}
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
@@ -203,11 +207,12 @@ checkConsentAfterStart({
 // app runs in one. Otherwise the player creates or joins one from the panel over the plaza. The
 // room whose audience the player is in is kept on the device, by its id alone, so that after a
 // reload its first socket goes back to the audience rather than take a free place by surprise.
+const ready = createReadyToPlay({ session, signIn, webSignIn });
 const openSocket = pageSockets(window);
 const audienceRoom = audienceMemory(platform.storage);
 const rooms = createRooms({
 	session,
-	ready: createReadyToPlay({ session, signIn, webSignIn }),
+	ready,
 	activityRoom: platform.activityRoom,
 	// A room created now holds its content in the player's language.
 	locale: () => i18n.locale,
@@ -303,6 +308,9 @@ const lastRoom = keepLastRoom(rooms);
 checkStayOnForeground(document, rooms);
 // A room that takes more than a moment to reconnect says so under the bar.
 const reconnecting = createReconnectingNote({ rooms, timers: window });
+// Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
+// screen opens, never on a timer.
+const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room that reconnects may follow a deploy: the version watch checks for a newer build.
@@ -356,6 +364,7 @@ function plazaCovered(): boolean {
 		streamerSheet.open ||
 		myProfile.open ||
 		account.open ||
+		daily.open ||
 		leaving.open ||
 		members.open ||
 		audience.open ||
@@ -369,10 +378,10 @@ function plazaCovered(): boolean {
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
 // who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
-// profile", the account screen, the dialog that asks to confirm leaving the room, a member's menu
-// or the host's audience list open, B and Escape close it, the account screen first where it's open
-// over the profile, or cancel the confirmation the account screen or the audience's list shows,
-// and A and Enter only press what has the focus. At a game's
+// profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
+// a member's menu or the host's audience list open, B and Escape close it, the account screen first
+// where it's open over the profile, or cancel the confirmation the account screen or the audience's
+// list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
@@ -385,6 +394,7 @@ const back = (): void => {
 		streamerSheet.back() ||
 		account.back() ||
 		myProfile.back() ||
+		daily.back() ||
 		leaving.back() ||
 		members.back() ||
 		audience.back()
@@ -447,6 +457,7 @@ mount(App, {
 		secretGames,
 		myProfile,
 		account,
+		daily: { status: dailyStatus, screen: daily },
 		maintenance,
 		version,
 		session,

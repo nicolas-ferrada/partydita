@@ -1,8 +1,9 @@
 // What the card after a game says, in the production client's words, each part only where the news
 // says so, with the server's numbers as they came: what the player's game gave them, and who else
-// went up a level, one by name or several joined as a podium joins them.
+// went up a level, one by name or several joined as a podium joins them. What a Daily Trivia gave
+// the player is said the same way, on its result.
 import { namesList } from '@partydita/game-kit/names';
-import { rankOf, type ProgressMessage } from '@partydita/protocol';
+import { rankOf, type Progress } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { achievementName } from './achievementTexts';
 import { raisedLevel, type LevelUp } from './afterGameNews';
@@ -29,11 +30,7 @@ export interface MineLines {
 }
 
 /** What the card says of what the player's game gave them; `guest` where they could keep it. */
-export function mineLines(
-	i18n: Pick<I18n, 't'>,
-	progress: ProgressMessage,
-	guest: boolean,
-): MineLines {
+export function mineLines(i18n: Pick<I18n, 't'>, progress: Progress, guest: boolean): MineLines {
 	const up = raisedLevel(progress);
 	const rank = rankOf(progress.level);
 	return {

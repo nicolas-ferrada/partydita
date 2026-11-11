@@ -26,11 +26,13 @@
 	// closing that comes back to the profile. A signed-in session
 	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
-	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
-	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and offers watching from the audience instead; a member's menu, from
-	// their row, with their card; and the host's list of the room's audience, from its count, its
-	// code coming once the player hosts a room; which cover everything the same way.
+	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
+	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
+	// as it first opens, or, in one, shows it and who's in it, with "Leave", which asks first in a
+	// dialog that covers everything as the graphics menu does, and offers watching from the audience
+	// instead; a member's menu, from their row, with their card; and the host's list of the room's
+	// audience, from its count, its code coming once the player hosts a room; which cover everything
+	// the same way.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
 	// At a table it waits for the player to stand up. The 3D plaza's camera keeps the player below
 	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -92,6 +94,9 @@
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import DailyCard from './daily/DailyCard.svelte';
+	import DailyFrame from './daily/DailyFrame.svelte';
+	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
@@ -150,6 +155,7 @@
 		secretGames,
 		myProfile,
 		account,
+		daily,
 		maintenance,
 		version,
 		session,
@@ -202,6 +208,8 @@
 		myProfile: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
+		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
+		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether a newer version of the app is out. */
@@ -307,6 +315,7 @@
 	const streaming = $derived(streamerState.current);
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
+	const dailyScreenState = $derived(fromStore(daily.screen));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
@@ -327,6 +336,7 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
+	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
 	// The camera's sheet, for a player who's in, as the camera is.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
@@ -448,15 +458,16 @@
 		});
 	});
 	// Whether the graphics menu, the sound menu, the camera's sheet, "Your profile", the account
-	// screen, the dialog that asks to confirm leaving the room, a member's menu, the host's audience
-	// list or the maintenance screen covers the screen: what's under it is inert, and the player
-	// stands still.
+	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
+	// host's audience list or the maintenance screen covers the screen: what's under it is inert, and
+	// the player stands still.
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
 			streamerOpen ||
 			profileOpen ||
 			accountOpen ||
+			dailyOpen ||
 			leavingOpen ||
 			memberOpen ||
 			audienceOpen ||
@@ -868,6 +879,9 @@
 				onJoin={rooms.join}
 				onActivity={() => void rooms.joinActivity()}
 			/>
+			{#if roomsNow.kind === 'none' && player}
+				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
+			{/if}
 		{/if}
 	{/if}
 </div>
@@ -1111,6 +1125,20 @@
 				<p class="waiting" role="status">{i18n.t('profile.loading')}</p>
 			{/if}
 		</ScreenPanel>
+	</div>
+{/if}
+
+<!-- Kept behind the maintenance screen, inert, so that a call that met it is what that screen's
+     "Try again" runs again. -->
+{#if dailyOpen}
+	<div {@attach inertWhile(down)}>
+		<DailyFrame
+			{i18n}
+			{session}
+			status={daily.status}
+			onClose={() => daily.screen.setOpen(false)}
+			onMaintenance={(step) => maintenance.report(step)}
+		/>
 	</div>
 {/if}
 
