@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The entry, where a player with no session signs in, over the plaza that loads behind it. Its
-	// nickname comes already written, one of the client's suggestions in the language on screen
+	// The entry, where a player with no session signs in, over the plaza that loads behind it. Opened
+	// from a room's link, it says which room they were invited to, over the rest. Its nickname comes
+	// already written, one of the client's suggestions in the language on screen
 	// until the player types, and the field says and keeps its limit. Under the terms, "Accept and
 	// play" creates a guest with that nickname in the same press: nothing is sent before it. A
 	// nickname the server refuses says why under the field, which takes the focus back; any other
@@ -30,6 +31,7 @@
 	let {
 		i18n,
 		session,
+		invited,
 		openPage,
 		top,
 		signInWith,
@@ -41,6 +43,8 @@
 		i18n: I18n;
 		/** Keeps the guest's session once the server answers it. */
 		session: Pick<Session, 'replaceWith'>;
+		/** The code of the room the page's link invites the player to, if any. */
+		invited: string | undefined;
 		/** Opens the terms outside the app, where a plain link can't. */
 		openPage: OpenPage | undefined;
 		/** How much of its top, in pixels, the screen's bar and notices cover. */
@@ -162,11 +166,15 @@
 	style:padding-top="{top}px"
 	style:scroll-padding-top="{top}px"
 	aria-labelledby="{id}-title"
+	aria-describedby={invited === undefined ? undefined : `${id}-invited`}
 	{@attach fitVisible}
 >
 	<div class="card" aria-busy={busy}>
 		<!-- The plaza's sign, dimmed behind: the page's own heading already names it to screen readers. -->
 		<p class="sign" aria-hidden="true">{i18n.t('app.name')}</p>
+		{#if invited !== undefined}
+			<p id="{id}-invited" class="invited">{i18n.t('entry.invited', { code: invited })}</p>
+		{/if}
 		<h2 id="{id}-title">{i18n.t('entry.title')}</h2>
 		<Consent {i18n} id="{id}-accepting" {openPage} />
 		<div class="nickname">
@@ -277,6 +285,14 @@
 		font-weight: 800;
 		line-height: 1.1;
 		letter-spacing: -0.02em;
+	}
+
+	/* Which room the link invites the player to, between the sign and the title: bold, a size under
+	   the title. */
+	.invited {
+		font-size: 1.125rem;
+		font-weight: 800;
+		line-height: 1.3;
 	}
 
 	h2 {

@@ -26,7 +26,9 @@ export const en = {
 
 	// The entry, where a player with no session signs in: a nickname already written, which they may
 	// change, the terms, and the button that accepts them and creates a guest with that nickname.
+	// Opened from a room's link, it says which room they were invited to.
 	'entry.title': 'Who’s playing?',
+	'entry.invited': 'You’re invited to room {code}',
 	'entry.nickname': 'Your nickname',
 	'entry.nicknameLimit': 'Up to {max} characters.',
 	'entry.accept': 'Accept and play',

@@ -79,7 +79,7 @@
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
-	import { hasEntry, showsEntry } from './entry';
+	import { hasEntry, invitedRoom, showsEntry } from './entry';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
 	import GameScreen from './gameHost/GameScreen.svelte';
@@ -1016,6 +1016,7 @@
 		<Entry
 			{i18n}
 			{session}
+			invited={invitedRoom(roomsNow)}
 			{openPage}
 			top={barHeight + noticeHeight}
 			{signInWith}

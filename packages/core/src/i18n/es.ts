@@ -25,6 +25,7 @@ export const es: Messages = {
 	'maintenance.trying': 'Intentando…',
 
 	'entry.title': '¿Quién juega?',
+	'entry.invited': 'Te invitaron a la sala {code}',
 	'entry.nickname': 'Tu apodo',
 	'entry.nicknameLimit': 'Hasta {max} caracteres.',
 	'entry.accept': 'Aceptar y jugar',
