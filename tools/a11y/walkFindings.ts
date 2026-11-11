@@ -20,13 +20,18 @@ export interface TabWalk {
 	readonly cycled: boolean;
 }
 
-/** The layer a state opened, closed with Escape, then opened with A and closed with B. */
+/**
+ * The layer a state opened, closed with Escape, then opened with A and closed with B. A layer may
+ * ask first instead, as one that would lose something does: then a second Escape closes what asked.
+ */
 export interface LayerWalk {
 	/** What opened it, as the report names it. */
 	readonly opener: string;
 	/** As the state settled, before the walks. */
 	readonly settled: LayerReading;
 	readonly escape: LayerReading;
+	/** After a second Escape, where the first asked first. */
+	readonly again?: LayerReading;
 	/** After A, where Escape closed it. */
 	readonly a?: LayerReading;
 	/** After B, where A opened it again. */
@@ -125,9 +130,25 @@ function reopened(walk: LayerWalk, now: LayerReading): boolean {
 	return now.layers === walk.settled.layers && (walk.settled.onOpener || !now.onOpener);
 }
 
-/** What closing the top layer finds: Escape and B that don't close it, and A that doesn't open it. */
+/** Whether Escape asked first: a layer over the one the state opened, which took the focus. */
+export function askedFirst(walk: LayerWalk): boolean {
+	return walk.escape.layers > walk.settled.layers && !walk.escape.onSettled;
+}
+
+/**
+ * What closing the top layer finds: Escape and B that don't close it, A that doesn't open it, and
+ * a second Escape that doesn't close what the first asked, with the focus back where it was.
+ */
 export function layerFindings(walk: LayerWalk): Finding[] {
-	const { opener, escape, a, b } = walk;
+	const { opener, escape, again, a, b } = walk;
+	if (askedFirst(walk)) {
+		const back = again && again.layers === walk.settled.layers && again.onSettled;
+		return again && !back
+			? finding('layer-escape', [
+					`${opener}: Escape asked first, then left the focus on ${again.focus}`,
+				])
+			: [];
+	}
 	if (!closed(walk, escape)) {
 		return finding('layer-escape', [`${opener}: Escape left the focus on ${escape.focus}`]);
 	}

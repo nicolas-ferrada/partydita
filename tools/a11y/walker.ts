@@ -48,6 +48,8 @@ export interface LayerReading {
 	readonly settledShows: boolean;
 	/** Whether the focus is on the element given, as what opened the top layer. */
 	readonly onOpener: boolean;
+	/** Whether the focus is where it was as the state settled. */
+	readonly onSettled: boolean;
 	/** Where the focus is. */
 	readonly focus: string;
 }
@@ -564,6 +566,7 @@ export function installWalker(): void {
 					settled.closest('[inert]') === null &&
 					settled.checkVisibility({ visibilityProperty: true }),
 				onOpener,
+				onSettled: focus === settled,
 				focus: describe(focus),
 			};
 		},

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fails } from './verdict.ts';
 import {
+	askedFirst,
 	layerFindings,
 	motionFindings,
 	padFindings,
@@ -109,6 +110,7 @@ describe('closing the top layer', () => {
 		layers: 1,
 		settledShows: true,
 		onOpener: false,
+		onSettled: true,
 		focus: 'button "Cancel"',
 		...change,
 	});
@@ -151,6 +153,30 @@ describe('closing the top layer', () => {
 	it('finds A that leaves the layer shut, and B that leaves it open', () => {
 		expect(rules(layerFindings(layer({ a: closedReading })))).toEqual(['layer-pad']);
 		expect(rules(layerFindings(layer({ a: reading(), b: reading() })))).toEqual(['layer-pad']);
+	});
+
+	describe('that asks first', () => {
+		const asking = reading({ layers: 2, onSettled: false, focus: 'button "Stay"' });
+
+		it('takes a question over it as Escape asking first, not as a layer left open', () => {
+			expect(askedFirst(layer({ escape: asking }))).toBe(true);
+			expect(askedFirst(layer({ escape: closedReading }))).toBe(false);
+		});
+
+		it('finds nothing where a second Escape closes the question, the focus back where it was', () => {
+			expect(layerFindings(layer({ escape: asking, again: reading() }))).toEqual([]);
+		});
+
+		it("finds a second Escape that doesn't close the question, or loses the focus", () => {
+			const stillAsking = layerFindings(layer({ escape: asking, again: asking }));
+			expect(stillAsking[0]?.targets).toEqual([
+				'button.gear "Settings": Escape asked first, then left the focus on button "Stay"',
+			]);
+			const lost = reading({ onSettled: false, focus: 'nothing' });
+			expect(rules(layerFindings(layer({ escape: asking, again: lost })))).toEqual([
+				'layer-escape',
+			]);
+		});
 	});
 });
 

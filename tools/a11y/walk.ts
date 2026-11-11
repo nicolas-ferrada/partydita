@@ -5,6 +5,7 @@
 import type { BrowserContextOptions, CDPSession, ElementHandle, Page } from 'playwright-core';
 import type { Finding } from './verdict.ts';
 import {
+	askedFirst,
 	layerFindings,
 	motionFindings,
 	padFindings,
@@ -191,7 +192,8 @@ async function zoomIn(
 
 /**
  * Closes the top layer with Escape, opens it again with A from what opened it, and closes it with
- * B, as long as each does what it must.
+ * B, as long as each does what it must. Where Escape asks first, a second Escape closes what asked,
+ * and the layer stays, since only the player's answer leaves it.
  */
 async function walkLayer(
 	page: Page,
@@ -203,12 +205,10 @@ async function walkLayer(
 		await ask(page, 'calm', 2);
 		return ask(page, 'layers', opener);
 	};
+	const escape = () => page.keyboard.press('Escape');
 	await ask(page, 'restore');
-	let layer: LayerWalk = {
-		opener: what,
-		settled,
-		escape: await after(() => page.keyboard.press('Escape')),
-	};
+	let layer: LayerWalk = { opener: what, settled, escape: await after(escape) };
+	if (askedFirst(layer)) return { ...layer, again: await after(escape) };
 	if (layerFindings(layer).length > 0) return layer;
 	layer = { ...layer, a: await after(() => ask(page, 'press', 'a')) };
 	if (layerFindings(layer).length > 0) return layer;
