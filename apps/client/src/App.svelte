@@ -56,6 +56,8 @@
 	// level, over everything but the menus, the dialogs and the maintenance screen.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
+	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
+	// everything as "Your profile" does, its code coming as it first opens.
 	import type { Device, InviteOutcome, MessageKey, Platform, Session } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
@@ -88,6 +90,7 @@
 	import MissingGame from './gameHost/MissingGame.svelte';
 	import MomentLayer from './gameHost/MomentLayer.svelte';
 	import {
+		gameNameOf,
 		listedGames,
 		namesMissingGame,
 		secretCardGames,
@@ -103,6 +106,8 @@
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import type { CommunityCards } from './communityCards';
+	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
@@ -132,6 +137,9 @@
 	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
 	import SettingsMenu from './SettingsMenu.svelte';
+	// Its type alone: what the share dialog holds is a chunk of its own, fetched as it first opens.
+	import type ShareImageType from './share/ShareImage.svelte';
+	import type { Sharing } from './share/sharing';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
@@ -186,8 +194,10 @@
 		games,
 		launchLobby,
 		host,
+		sharing,
 		portraits,
 		openPage,
+		community,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -274,10 +284,14 @@
 		launchLobby: LobbyLauncher;
 		/** The game running in the room, mounted at its table while it's one this app has. */
 		host: GameHost;
+		/** The game's result the player shares as an image, while its dialog shows. */
+		sharing: Sharing;
 		/** The characters' portraits, which every avatar shows, told how to render them. */
 		portraits: PagePortraits;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
+		/** The ways to the community: its links, and the room's cards, which the device closes. */
+		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
 	} = $props();
 
 	// How long the views take to move, and how, which the styles below read, from their one source,
@@ -478,10 +492,37 @@
 			if (opening || (host && !audienceCodeFailed)) fetchAudienceList();
 		});
 	});
+	// The game's result the player shares as an image, while its dialog shows over the game. What
+	// the dialog holds, which draws the image and offers it, is a chunk of its own, which the entry
+	// never carries: fetched as it first opens, and again as it opens or on "Try again" after it
+	// failed to come. Meanwhile, the dialog says the image is on its way, or that it couldn't connect.
+	const sharingState = $derived(fromStore(sharing));
+	const shared = $derived(sharingState.current);
+	let ShareImage = $state.raw<typeof ShareImageType>();
+	let shareCodeFailed = $state(false);
+	let fetchingShare = false;
+	const fetchShare = (): void => {
+		if (fetchingShare || ShareImage !== undefined) return;
+		fetchingShare = true;
+		shareCodeFailed = false;
+		import('./share/ShareImage.svelte').then(
+			(module) => {
+				fetchingShare = false;
+				ShareImage = module.default;
+			},
+			() => {
+				fetchingShare = false;
+				shareCodeFailed = true;
+			},
+		);
+	};
+	$effect(() => {
+		if (shared !== null) untrack(fetchShare);
+	});
 	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
-	// host's audience list, the maintenance screen or the platform's error covers the screen: what's
-	// under it is inert, and the player stands still.
+	// host's audience list, the dialog that shares a game's result, the maintenance screen or the
+	// platform's error covers the screen: what's under it is inert, and the player stands still.
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
@@ -492,6 +533,7 @@
 			leavingOpen ||
 			memberOpen ||
 			audienceOpen ||
+			shared !== null ||
 			halted,
 	);
 	// Whether the entry or "Before you play" covers the plaza, but not the bar.
@@ -884,6 +926,7 @@
 				invite={inRoom.invite}
 				profile={inRoom.profile}
 				lastRoom={inRoom.lastRoom}
+				{community}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);
@@ -1147,6 +1190,7 @@
 					onMaintenance={(step) => maintenance.report(step)}
 					onLoading={(loading) => (profileLoading = loading)}
 					live={youLive}
+					links={community.links}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote
@@ -1169,9 +1213,48 @@
 			{i18n}
 			{session}
 			status={daily.status}
+			claimBack={daily.screen.claimBack}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
+			onTerms={() => {
+				daily.screen.setOpen(false);
+				consent.refused();
+			}}
 		/>
+	</div>
+{/if}
+
+<!-- Over the game, and kept behind the maintenance screen, inert, as the Daily Trivia is. A new
+     result shared is drawn anew. -->
+{#if shared !== null}
+	<div {@attach inertWhile(halted)}>
+		<ScreenPanel
+			title={i18n.t('share.share')}
+			close={i18n.t('shareImage.close')}
+			busy={ShareImage === undefined && !shareCodeFailed}
+			onClose={() => sharing.close()}
+		>
+			{#if ShareImage}
+				{#key shared}
+					<ShareImage
+						{i18n}
+						{shared}
+						game={sayGame(i18n, gameNameOf(games, shared.game))}
+						imageShare={platform.imageShare}
+						{portraits}
+						onShared={() => sharing.close()}
+					/>
+				{/key}
+			{:else if shareCodeFailed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchShare}
+				/>
+			{:else}
+				<p class="waiting" role="status">{i18n.t('shareImage.drawing')}</p>
+			{/if}
+		</ScreenPanel>
 	</div>
 {/if}
 

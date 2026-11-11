@@ -45,8 +45,8 @@ export type WheelLine = { readonly [Each in Locale]: string };
 /**
  * The keys of game-kit's own pieces' texts. They're the app's, in its dictionaries, as `ui`'s are:
  * game-kit is part of the app, and a game's own texts are the game's alone. The lobby's pieces say
- * who's in the room, and why the room refused one of its actions, in the words the app's own screens
- * use.
+ * who's in the room, and why the room refused one of its actions, and the game's end offers
+ * sharing its result, in the words the app's own screens use.
  */
 export type KitKey = Extract<
 	MessageKey,
@@ -65,6 +65,7 @@ export type KitKey = Extract<
 	| 'member.level'
 	| 'member.levelLabel'
 	| 'avatar.label'
+	| 'share.share'
 >;
 
 /**

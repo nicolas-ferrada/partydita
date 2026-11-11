@@ -1,13 +1,16 @@
 <script lang="ts">
 	// The Daily Trivia's card, in the panel over the plaza, as the production client's: its icon and
-	// "Daily Trivia #14", what it is, the player's streak where they have one, and "Play", which opens
-	// its screen. Only while the server has one and today's play isn't finished; nothing otherwise.
+	// "Daily Trivia #14", then what it is, the player's streak where they have one, and "Play"; once
+	// today's play is finished, the grid, "4/5 · 3,870 pts" and the streak, and "See my result"; and
+	// for a play left halfway, the grid with the questions still to play in grey, "Not finished · 2 of
+	// 5" and the streak, and "Continue". Each opens its screen. Nothing where the server has none.
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
+	import DailyGrid from './DailyGrid.svelte';
 	import { TODAY_ICON } from './dailyIcons';
-	import { offersPlay, type DailyStatusStore } from './dailyStatus';
-	import { dailyTitle, streakLine } from './dailyTexts';
+	import { isFinished, type DailyStatusStore } from './dailyStatus';
+	import { dailyTitle, playedLine, streakLine } from './dailyTexts';
 
 	let {
 		i18n,
@@ -24,7 +27,7 @@
 	const id = $props.id();
 	const cardState = $derived(fromStore(status));
 	const card = $derived(cardState.current);
-	const today = $derived(offersPlay(card) ? card.status : undefined);
+	const today = $derived(card.kind === 'today' ? card.status : undefined);
 	const streak = $derived(today && streakLine(i18n, today.streak));
 </script>
 
@@ -36,13 +39,31 @@
 			</svg>
 			<h2 id="{id}-title">{dailyTitle(i18n, today.day)}</h2>
 		</div>
-		<p class="body">{i18n.t('daily.cardBody', { count: DAILY_QUESTIONS })}</p>
-		<div class="foot">
-			{#if streak}
-				<p class="streak">{streak}</p>
-			{/if}
-			<Button onclick={onPlay}>{i18n.t('daily.play')}</Button>
-		</div>
+		{#if today.played}
+			<div class="grid">
+				<DailyGrid
+					{i18n}
+					mask={today.played.mask}
+					count={DAILY_QUESTIONS}
+					step={today.played.step}
+					size={26}
+				/>
+			</div>
+			<p class="played">{playedLine(i18n, today.played)}</p>
+			<div class="foot">
+				<Button onclick={onPlay}>
+					{i18n.t(isFinished(today) ? 'daily.seeResult' : 'daily.resume')}
+				</Button>
+			</div>
+		{:else}
+			<p class="body">{i18n.t('daily.cardBody', { count: DAILY_QUESTIONS })}</p>
+			<div class="foot">
+				{#if streak}
+					<p class="streak">{streak}</p>
+				{/if}
+				<Button onclick={onPlay}>{i18n.t('daily.play')}</Button>
+			</div>
+		{/if}
 	</section>
 {/if}
 
@@ -85,6 +106,17 @@
 		margin-top: 4px;
 		color: #b9aedc;
 		font-size: 0.875rem;
+	}
+
+	/* The grid to the start, as wide as its squares. */
+	.grid {
+		display: flex;
+		margin-top: 8px;
+	}
+
+	.played {
+		margin-top: 6px;
+		font-weight: 700;
 	}
 
 	/* The streak beside "Play", which keeps to the right, and under it where they don't fit. */

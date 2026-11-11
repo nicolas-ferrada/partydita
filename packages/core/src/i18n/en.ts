@@ -2,6 +2,12 @@
 export const en = {
 	'app.name': 'Partydita',
 
+	// The page's description, as search results show it, and the shorter one a shared link's
+	// preview shows. A crawler reads the page before it has a language, so the build writes each
+	// into the page's head in Spanish and English.
+	'page.description': 'Quick party games with friends on Discord or in the browser.',
+	'page.shortDescription': 'Quick games to play with friends',
+
 	'home.runningIn': 'Running in {platform}',
 	'home.runningInOn': 'Running in {platform} ({device})',
 
@@ -322,6 +328,26 @@ export const en = {
 	'room.lastYou': '{name} (you)',
 	'room.lastEnded': 'The host ended it, so no points were kept.',
 	'room.lastNone': 'Nobody scored.',
+
+	// The ways to the community's Discord server, as the production client words them: its link,
+	// which the room's panel names Discord's mark by too; on "Your profile", from the silver rank
+	// up and for a founder, that their rank shows there, and how; the room panel's cards, one while
+	// the room waits for players and one after the night's awards, and their close; and the link
+	// that adds Partydita to the player's own Discord server.
+	'community.join': 'Join the community',
+	'community.rank': 'Show off your rank on Discord',
+	'community.rankHint':
+		'With your Discord account, your rank shows next to your name on our server.',
+	'community.founderHint':
+		'With your Discord account, your rank and your Founder badge show next to your name on our server.',
+	'community.waitingTitle': 'Partydita’s community',
+	'community.waitingBody':
+		'Our Discord has people to play with, news, and a game night every month.',
+	'community.nightTitle': 'Had fun?',
+	'community.nightBody':
+		'Once a month we all play together on our Discord, with a prize for the winner.',
+	'community.close': 'Close',
+	'community.addToServer': 'Add Partydita to your server',
 
 	// A room where someone streams: the chip that says so, shown in capitals, on the streamer's row
 	// and for the room, and what screen readers hear in its place; and the notice to a member already
@@ -741,6 +767,36 @@ export const en = {
 	'daily.off': 'No Daily Trivia today.',
 	'daily.loading': 'Loading the Daily Trivia…',
 	'daily.close': 'Close',
+	// Today's play once started, on the card and the screen: finished, with the button that opens its
+	// result, or left halfway, with the one that goes on, and each question still to play in the
+	// grid, as screen readers hear it.
+	'daily.seeResult': 'See my result',
+	'daily.unfinished': 'Not finished · {hits} of {total}',
+	'daily.resume': 'Continue',
+	'daily.resumeHint': 'The question you left counts as wrong.',
+	'daily.toPlay': 'Question {index}: still to play',
+	// The rest of the result: when the next day's comes, the player's stats, with how many plays had
+	// each number of right answers, and each question with its answer.
+	'daily.nextIn': '#{day} comes in {time}',
+	'daily.hoursMinutes': '{hours} h {minutes} min',
+	'daily.minutes': '{minutes} min',
+	'daily.stats': 'Your stats',
+	'daily.statsPlayed': 'Played',
+	'daily.statsPerfect': '{total} of {total}',
+	'daily.statsStreak': 'Streak',
+	'daily.statsBest': 'Best streak',
+	'daily.percent': '{percent}%',
+	'daily.rightOf': '{hits} of {total}',
+	'daily.review': 'The questions',
+	'daily.answer': 'Answer: {answer}',
+	'daily.yours': 'Your answer: {answer}',
+	'daily.noAnswer': 'No answer',
+	// The server says today's play is finished, though what the screen last heard of it doesn't.
+	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
+	// Leaving mid-question asks first.
+	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
+	'daily.stay': 'Stay',
+	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
@@ -782,6 +838,17 @@ export const en = {
 	'share.downloadImage': 'Download image',
 	'share.failed': 'Couldn’t share it: use Copy',
 	'share.discordFailed': 'Discord didn’t open it: use Copy',
+
+	// A game's result as an image, in its dialog over the game: its close, the image as screen readers
+	// name it, while it's drawn, after a download, where sharing it failed, and where the platform can
+	// only show it. And the line the image carries at its foot, which goes with it as its text.
+	'shareImage.close': 'Close',
+	'shareImage.alt': '{game}: the image to share',
+	'shareImage.drawing': 'Getting the image ready…',
+	'shareImage.downloaded': 'Image downloaded.',
+	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
+	'shareImage.screenshot': 'Take a screenshot to share it.',
+	'shareImage.line': 'Play free at partydita.com',
 
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',

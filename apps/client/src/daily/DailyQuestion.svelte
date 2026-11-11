@@ -16,7 +16,7 @@
 	import type { I18n } from '@partydita/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import type { DailyAsking } from './dailyPlay';
-	import { questionLine } from './dailyTexts';
+	import { questionLine } from './dailyScreenTexts';
 
 	let {
 		i18n,

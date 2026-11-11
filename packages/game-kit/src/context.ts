@@ -1,12 +1,14 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
 // the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
 // its own shows, the screen's height while it needs it, the page's sound, what it keeps on the
-// device, and the other games by name. All of it is injected: a game looks nothing up, and never sees the connection, the
-// platform, the app's menus, the layout, the gamepad, the plaza or the audio itself.
+// device, the other games by name, and sharing its result as an image. All of it is injected: a
+// game looks nothing up, and never sees the connection, the platform, the app's menus, the layout,
+// the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action, AudienceLeader, AudienceVote } from '@partydita/protocol';
 import type { GameMemory } from './memory';
 import type { OtherGames } from './otherGames';
+import type { ShareResult } from './share';
 import type { GameSound } from './sound';
 import type { GameTexts, GameTranslate, KitTranslate } from './texts';
 
@@ -240,4 +242,10 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * The app always gives them: a game that names none needn't read them, nor its tests build them.
 	 */
 	readonly games?: OtherGames;
+	/**
+	 * Sharing the game's result as an image, where the app offers it: the game hands it to its frame,
+	 * and game-kit's end shows "Share" under its podium, or under the night's table. Left out where
+	 * the app doesn't offer it, as for a round of a match.
+	 */
+	readonly share?: ShareResult;
 }

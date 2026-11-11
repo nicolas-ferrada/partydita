@@ -2,7 +2,7 @@
 // then its part. Each says what it sets up (world.ts) and what shows once it's reached. The games'
 // views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
 // audience. Adding a screen, or a game's phase, is a line here.
-import type { GameState } from '@partydita/protocol';
+import { DAILY_QUESTIONS, type DailyStatus, type GameState } from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
@@ -12,8 +12,20 @@ import * as rate from '../../../games/rate/src/fixtures.ts';
 import * as shuffle from '../../../games/shuffle/src/fixtures.ts';
 import * as tuttiFrutti from '../../../games/tutti_frutti/src/fixtures.ts';
 import * as twentyOne from '../../../games/twenty_one/src/fixtures.ts';
-import type { Named, State, Step } from '../state.ts';
-import { ANA, BETO, CARO, CODE, changeTo, stateOf, type Person, type Room } from './world.ts';
+import type { Answer, Named, State, Step } from '../state.ts';
+import {
+	ANA,
+	BETO,
+	CARO,
+	CODE,
+	changeTo,
+	DAILY_QUESTION,
+	dailyPlayed,
+	PEOPLE,
+	stateOf,
+	type Person,
+	type Room,
+} from './world.ts';
 
 // --- What shows ----------------------------------------------------------------------------------
 
@@ -59,6 +71,47 @@ const LOBBY_ROOM: Room = {
 
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
+
+// --- The Daily Trivia, from its card over the plaza ------------------------------------------------
+
+const dailyStatus = (status: DailyStatus): Answer => ({
+	method: 'GET',
+	path: '/api/daily',
+	status: 200,
+	body: status,
+});
+const DAILY_START: Answer = {
+	method: 'POST',
+	path: '/api/daily/start',
+	status: 200,
+	body: DAILY_QUESTION,
+};
+const OPEN_DAILY = press('daily.play');
+// The screen's own "Play", and its "Close", rather than the card's, or the tap outside it.
+const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
+const CLOSE_DAILY: Step = { press: '[role="dialog"] .top button' };
+
+const DAILY: readonly State[] = [
+	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
+		steps: [OPEN_DAILY],
+	}),
+	stateOf('daily/question', '[role="dialog"] button.tile', {
+		answers: [DAILY_START],
+		steps: [OPEN_DAILY, PLAY_DAILY],
+	}),
+	stateOf('daily/leave', named('daily.leaveAsk', 'alertdialog'), {
+		answers: [DAILY_START],
+		steps: [OPEN_DAILY, PLAY_DAILY, CLOSE_DAILY],
+	}),
+	stateOf('daily/unfinished', named('daily.resumeHint', 'text'), {
+		answers: [dailyStatus(dailyPlayed(2))],
+		steps: [press('daily.resume')],
+	}),
+	stateOf('daily/result', named('daily.review'), {
+		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
+		steps: [press('daily.seeResult')],
+	}),
+];
 
 const SHELL: readonly State[] = [
 	stateOf('entry', named('entry.title'), { account: null }),
@@ -116,6 +169,7 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	stateOf('plaza', named('room.title')),
+	...DAILY,
 ];
 
 // --- The room ------------------------------------------------------------------------------------
@@ -145,6 +199,14 @@ const ROOM: readonly State[] = [
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
 		steps: [press('room.leave')],
+	}),
+	// The community's cards: while the room waits for players, and after the night's awards, with
+	// the link that adds Partydita to a server.
+	stateOf('room/community-waiting', named('community.waitingTitle'), {
+		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+	}),
+	stateOf('room/community-night', named('community.nightTitle'), {
+		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 	}),
 	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
@@ -428,6 +490,24 @@ const GAMES: readonly State[] = [
 		'vote',
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
+	),
+	// Sharing the game's result as an image, from its podium's "Share", and the night's.
+	phase(
+		'impostor',
+		'game_over',
+		{ view: impostor.VIEWS.game_over, variant: 'share' },
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+	),
+	phase(
+		'awards',
+		'table',
+		{
+			view: { ...awards.VIEWS.table, highlight: 'mvp' },
+			people: awards.SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share',
+		},
+		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,

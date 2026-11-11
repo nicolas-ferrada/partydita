@@ -1,7 +1,7 @@
 // A day of the Daily Trivia as the server would answer it, for the tests: today's status, its five
 // questions in a player's order, the result, and a fake server that answers each call as a test
-// says and records what was sent.
-import { ApiError } from '@partydita/core';
+// says and records what was sent; and the grid's squares read back from drawn HTML.
+import { ApiError, NetworkError } from '@partydita/core';
 import type {
 	ApiRequest,
 	DailyQuestion,
@@ -10,6 +10,8 @@ import type {
 	DailyStatus,
 	DailyStep,
 } from '@partydita/protocol';
+import { CHECK_ICON, CLOSE_ICON } from './dailyIcons';
+import type { PlayedStatus } from './dailyStatus';
 
 export const STATS: DailyStats = {
 	played: 9,
@@ -25,6 +27,12 @@ export const TODAY: DailyStatus = {
 	played: null,
 	streak: 3,
 	stats: STATS,
+};
+
+/** Today's play left halfway: two questions closed, the first of them right. */
+export const HALFWAY: PlayedStatus = {
+	...TODAY,
+	played: { mask: 0b01, hits: 1, score: 900, streak: 4, step: 2, questions: [] },
 };
 
 /** Today's question `index`, from 0, read for `opensIn` ms, with its own state. */
@@ -82,8 +90,11 @@ export interface Sent {
 	readonly body: unknown;
 }
 
-/** What the fake server answers: a value, or a code it fails with. */
-export type Answer = { readonly ok: unknown } | { readonly status: number; readonly error: string };
+/** What the fake server answers: a value, a code it fails with, or nothing, as with no connection. */
+export type Answer =
+	| { readonly ok: unknown }
+	| { readonly status: number; readonly error: string }
+	| { readonly offline: true };
 
 /**
  * A session whose server answers each call with what `answer` gives for it, or leaves it pending
@@ -98,6 +109,7 @@ export function fakeServer(answer: (call: Sent) => Answer | 'pending') {
 		reject: (error: unknown) => void,
 	): void => {
 		if ('ok' in answered) resolve(answered.ok as never);
+		else if ('offline' in answered) reject(new NetworkError());
 		else reject(new ApiError(answered.status, { error: answered.error }));
 	};
 	const send = <Response, Code extends string>(
@@ -127,3 +139,15 @@ export function fakeServer(answer: (call: Sent) => Answer | 'pending') {
 /** A step's answer, through the server. */
 export const ok = (value: DailyStatus | DailyStep): Answer => ({ ok: value });
 export const fail = (status: number, error: string): Answer => ({ status, error });
+export const OFFLINE: Answer = { offline: true };
+
+/** The grid's squares in drawn HTML, in order: how each is heard, and its mark, if any. */
+export const squares = (html: string) =>
+	[
+		...html.matchAll(
+			/<li class="square[^"]*">\s*<span[^>]*aria-label="([^"]+)"[^>]*>(.*?)<\/span>\s*<\/li>/gs,
+		),
+	].map(([, label, inside]) => ({
+		label,
+		mark: inside?.includes(CHECK_ICON) ? 'check' : inside?.includes(CLOSE_ICON) ? 'cross' : '',
+	}));
