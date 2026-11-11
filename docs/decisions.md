@@ -713,6 +713,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A rollout by players,** some on each client, or a way to try the new one first: a room's players would play on two clients, and nothing would choose for a player before they sign in.
   - **Moving production at the end of Threshold 10,** as planned first: right after the founder's test, with no game night on the new client before players meet it.
 
+## 2026-11-11 · Accessibility and performance before the switch
+
+- **Decision:** everything the accessibility and performance passes find is fixed before production moves, not after **[D]**. The performance budgets are the main agent's calls, set from the first baseline (`architecture.md` § 6, § 7.23):
+  - **Load, on a low-end phone,** its processor 4 and 6 times slower and on a slow mobile network: the first screen within 2.5 s, and the 3D plaza's first frame within 5 s.
+  - **No long task over 250 ms** on that phone, at load or as a chunk loads and mounts.
+  - **No leaks:** over a soak, the JS heap grows by 5 MB at most, and the 3D plaza's WebGL programs, textures and geometries not at all.
+  - **CI fails only on a leak** (`npm run check:perf`). The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
+- **Why:** the size and frame-rate budgets said nothing of how long a cheap phone waits, how long the page freezes, or what a long night leaves behind. How much a soak leaks is about the same on any machine, while a time moves with the machine and how busy it is.
+- **Alternatives:**
+  - **CI failing over the times too:** a busy or slower runner would fail it for nothing, and headless Chromium's software rendering isn't a phone's graphics card.
+  - **A heap margin of 10 MB:** the first baseline grew 1.4 to 2.4 MB over the soak, so 5 MB still passes it twice over, and catches a leak sooner.
+  - **Lighthouse:** a tree of dependencies, and it measures the load alone.
+
 ## Open
 
 - **The final license,** when the repo opens.

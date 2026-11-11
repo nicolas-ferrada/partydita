@@ -1265,7 +1265,12 @@ These are initial targets, adjusted with the first measurements in T0:
 - **Entry size:** ≤ 250 KB brotli until interactive, without the plaza, and with the fonts its first screen draws in.
 - **Plaza size:** ≤ 1.5 MB more (code, models and textures), loaded afterwards.
 - **Smoothness:** ≥ 30 fps sustained in the plaza with 30 avatars on the reference devices. No drops inside Discord on iPhone, which is capped at 30 fps.
+- **Load, on a low-end phone:** the first screen within 2.5 s of the navigation, and the 3D plaza's first frame within 5 s, on a phone's screen with its processor 4 and 6 times slower than the machine's, on a slow mobile network (150 ms more on each request, 1.6 Mbps down and 750 kbps up, Lighthouse's mobile figures).
+- **Long tasks:** none over 250 ms on that phone, at load or as a chunk loads and mounts: the plaza's, the profile's or a game's. A page held longer misses a tap and drops frames a player sees.
+- **No leaks:** over a soak (sitting down and standing up 20 times, starting and ending each game 5 times, and opening and closing each menu 5 times), the JS heap grows by 5 MB at most after garbage collection, and the 3D plaza holds no more WebGL programs, textures or geometries than before it. The heap's margin is set from the first baseline, which grew 1.4 to 2.4 MB (§ 7.23).
 - **No WebAssembly** unless justified, because compiling it stalls old iPhones.
+
+Each number lives in one place: the sizes in `tools/size/budget.ts`, and the load, long tasks and leaks in `tools/perf/budget.ts`. On every PR, `npm run check:size` fails over a size budget and `npm run check:perf` fails on a leak. The load times, the long tasks and the frame rate depend on the machine they're measured on, headless or on CI's runner, so `npm run check:perf` reports them against their budgets without failing, and the reference devices are where they hold.
 
 ## 7. What has been measured
 
@@ -1776,3 +1781,44 @@ Headless Chromium on the PC of § 7.2, which has no Roboto installed: the produc
 - **The entry** went from 107.47 to 181.99 KB brotli, the four fonts 74.36 KB of it (a woff2 is compressed already), and the plaza stayed at about 205 KB. Before the size check counted the entry's own files with it, it counted the fonts as the plaza's, and the CSP check's load without WebGL2 took the two it fetched for the 3D plaza's.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** Safari, an iPhone or any phone, Discord on any device, the test build.
+
+### 7.23 The first performance baseline (2026-11-11)
+
+`npm run check:perf` on the PC of § 7.2, in headless Chromium: the production build for the loads, and the test build, with its 18 walkers, for the rest, both served under Discord's CSP and compressed with brotli, with the server faked in the page: a room of 12, the player hosting one other person and 10 of the room's bots. Twice with the 3D plaza drawn on the CPU (SwiftShader), as CI draws it, and once on the PC's GeForce RTX 5070 Ti through Direct3D 11 (`-- --gpu`). Ranges are over the two runs on the CPU [M]:
+
+| Load, cold, from the navigation | First paint | First screen | First button | 3D plaza's first frame | Before the first screen | Longest task |
+|---|---|---|---|---|---|---|
+| Phone, CPU 4× slower, slow mobile network | 1.40–1.56 s | 1.64–1.86 s | 1.64–1.86 s | 3.29–3.90 s | 136 KB | 669–1004 ms |
+| Phone, CPU 6× slower, slow mobile network | 1.55–1.91 s | 1.59–1.98 s | 1.59–1.98 s | 4.09–5.45 s | 128 KB | 1274–2045 ms |
+| Desktop, 1280×720, full speed | 0.08–0.11 s | 0.10–0.13 s | 0.10–0.13 s | 0.36–0.43 s | 183 KB | 227–273 ms |
+| On the graphics card: phone 4× / 6× / desktop | 1.44 / 1.63 / 0.10 s | 1.46 / 1.67 / 0.09 s | the same | 3.50 / 4.43 / 0.33 s | 128 / 128 / 183 KB | 874 / 1458 / 204 ms |
+
+| The test build's plaza on a phone, 30 avatars | Frames a second | p50 | p95 | Worst | Over 50 ms in 10 s | Tier |
+|---|---|---|---|---|---|---|
+| In the plaza, on the CPU | 29.8–31.0 | 33.3 ms | 50.0–66.6 ms | 66.7–83.3 ms | 9–18 | low |
+| At the table in a game, on the CPU | 30.0 | 33.3 ms | 33.4 ms | 33.5 ms | 0 | low |
+| In the plaza, on the graphics card | 60.0 | 16.7 ms | 16.7 ms | 16.8 ms | 0 | high |
+| At the table in a game, on the graphics card | 30.0 | 33.3 ms | 33.4 ms | 33.5 ms | 0 | high |
+
+| Longest task as it loads and mounts, on the phone 4× slower | On the CPU | On the graphics card |
+|---|---|---|
+| The entry, to its first screen | 274–382 ms | 271 ms |
+| The plaza's chunk, to its first frame | 669–1004 ms | 874 ms |
+| Your profile | 392–461 ms | 81 ms |
+| The Impostor | 380–480 ms | 153 ms |
+| Tutti Frutti | 363–456 ms | 83 ms |
+| Rate Them | 135–214 ms | 70 ms |
+| Tough Call | 96–230 ms | 64 ms |
+| Hidden Word | 125–366 ms | 118 ms |
+| Trivia | 132–197 ms | 54 ms |
+| 21 | 130–205 ms | 114 ms |
+| The Zapping | 105–191 ms | 113 ms |
+| Tonight's Awards | 165–217 ms | 94 ms |
+
+- **Within their budgets on both phone profiles:** the first screen, at 1.5 to 2 s, the first button with it, and the 3D plaza's first frame, but for one run at 6×, 5.45 s. Most of the first screen's time is the slow network's: at 6× it came no later than at 4×.
+- **Over the long-task budget:** every load on the phone, with one task of 0.7 to 1 s at 4×, and 1.3 to 2 s at 6×, as the plaza's chunk runs and draws its first frame, and the entry's own code, 0.3 to 0.4 s, before the first screen. On the CPU, "Your profile" and three games' first mount went over too, the Impostor's and Tutti Frutti's by up to twice; on the graphics card, none of them did: drawing on the CPU takes the processor from the page as well.
+- **The frames:** on the CPU, the plaza held its low tier at about 30 fps, with one frame in 20 or so over 50 ms; on the graphics card, 60 fps on the high tier, every frame at 16.7 ms. At the table, the strip held its 30 fps cap on both, with no slow frame.
+- **Memory,** after garbage collection, before and after the soak, sitting down and standing up 20 times, starting and ending each game 5 times and opening and closing each menu 5 times, with the graphics held at Medium: the JS heap went from 13.2–13.6 MB to 15.3–15.4 MB, +1.8 to +2.2 MB, and +1.4 to +2.4 MB over the runs as the check was built; the plaza held 18 programs (36 on the graphics card, which compiles the other tiers' ahead), 8 textures and 33 geometries before and after, and one renderer. Over five soaks of the games alone, the heap grew 1.8, 1.0, 0.3, 0.2 and 0.4 MB: mostly a first time through, and then little, which a longer soak would have to tell from a leak.
+- **A leak made on purpose** (`-- --leak`: a hundred thousand numbers kept, and a texture put on the plaza and never disposed of, at every step of the soak) failed the check: the heap grew by 130 MB, and the plaza held 160 more textures.
+- **The whole check** took about 2 minutes, its two builds included.
+- **Not tested:** the reference devices, where these budgets hold; Discord on any device; Safari; a real room; and how CI's runner measures, whose numbers are its own.
