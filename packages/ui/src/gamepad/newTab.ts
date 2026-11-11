@@ -13,7 +13,8 @@ export function opensTab(control: HTMLElement): control is HTMLAnchorElement {
 
 /**
  * Whether the browser counts the press now as the player's own, which a new tab needs. One that
- * can't say, as Safari before 16.4, is taken as one that doesn't: Safari never counts a gamepad's.
+ * can't say, as Safari before 16.4, is taken as one that doesn't count it: Safari counts no
+ * gamepad's press.
  */
 export function mayOpenTab(window: Window): boolean {
 	const { navigator } = window;
