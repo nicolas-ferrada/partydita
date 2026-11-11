@@ -43,6 +43,9 @@ export type {
 	ActivityRoom,
 	Device,
 	ExternalLinks,
+	ImageShare,
+	ImageShareOutcome,
+	ImageToShare,
 	Invite,
 	InviteOutcome,
 	Lifecycle,
@@ -50,6 +53,9 @@ export type {
 	PreferenceStorage,
 	Relaunch,
 	RoomInvite,
+	TextClipboard,
+	TextShare,
+	TextShareOutcome,
 } from './platform';
 export {
 	createSession,
