@@ -40,7 +40,6 @@ const draw = (
 	const secret: Secret = {
 		mine: { cards, hidden, done: settled },
 		settled,
-		turnDownOn: '3:false',
 	};
 	return bare(render(SecretHand, { props: { play: playIn(t), secret } }).body);
 };

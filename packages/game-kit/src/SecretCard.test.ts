@@ -1,7 +1,7 @@
 // The secret card drawn to HTML, as it first shows, in English and Spanish: face down, its back and
 // how to turn it, what screen readers hear of it, and "Move", not moving yet, with nothing of what it
-// holds; and the fake game in streamer mode, which draws its secret only in the card, and out of it,
-// where it always did.
+// holds; face up, with it, where the player last left it up; and the fake game in streamer mode,
+// which draws its secret only in the card, and out of it, where it always did.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
@@ -11,6 +11,7 @@ import FakeGame from './FakeGame.fixture.svelte';
 import { ICONS } from './icons';
 import { FORGETFUL, type GameMemory } from './memory';
 import SecretCard from './SecretCard.svelte';
+import { keepSide } from './secretSide';
 import type { GameTranslate } from './texts';
 
 /** The secret the card holds in these tests, which mustn't show while it's down. */
@@ -32,11 +33,21 @@ const drawCard = (locale: Locale, memory: GameMemory = FORGETFUL): string =>
 			props: {
 				kit: translator(locale),
 				memory,
-				turnDownOn: 'clues',
 				children: createRawSnippet(() => ({ render: () => `<span>${SECRET}</span>` })),
 			},
 		}).body,
 	);
+
+/** A device's memory where the player last left the card up, or down. */
+const kept = (up: boolean): GameMemory => {
+	const values = new Map<string, string>();
+	const memory: GameMemory = {
+		get: (key) => values.get(key),
+		set: (key, value) => void values.set(key, value),
+	};
+	keepSide(memory, up);
+	return memory;
+};
 
 /** An icon's path, as the markup has it. */
 const path = (d: string): string => `<path d="${d}"`;
@@ -74,6 +85,25 @@ describe('SecretCard', () => {
 		expect(html).toContain(path(ICONS.openWith.d));
 		// Where screen readers hear a move start and stop, there before the first, and silent.
 		expect(html).toMatch(/<span class="heard svelte-[\w-]+" role="status"><\/span>/);
+	});
+
+	it.each(LOCALES)(
+		'in %s, draws face up, with what it holds, where the player last left it up',
+		(locale) => {
+			const kit = translator(locale);
+			const html = drawCard(locale, kept(true));
+			expect(said(html)).toBe(`${kit('kit.secretUp')} ${SECRET} ${kit('kit.secretHide')}`);
+			expect(html).toMatch(
+				/<button type="button" class="face up svelte-[\w-]+" aria-pressed="true">/,
+			);
+			expect(html).toContain(path(ICONS.visibilityOff.d));
+		},
+	);
+
+	it('draws face down where the player last turned it down', () => {
+		const html = drawCard('en', kept(false));
+		expect(html).not.toContain(SECRET);
+		expect(html).toMatch(/class="face down /);
 	});
 
 	it('floats over the screen, with no corner of its own', () => {
