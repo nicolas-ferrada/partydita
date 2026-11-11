@@ -2,6 +2,7 @@
 // who's seated in the ceremony has it, since the room refuses it from one who watches. It names what's
 // on screen, so that a late or repeated press never skips more than one, and through an award's
 // drumroll it waits, since the room takes it only once the view reveals the award's winners.
+import { hostSeated } from '@partydita/game-kit';
 import { awardsNext, type Action, type AwardsGame } from '@partydita/protocol';
 import type { Screen } from './screen';
 
@@ -14,7 +15,7 @@ export function nextOf(
 	screen: Pick<Screen, 'hosting' | 'watching'>,
 	now: number | null,
 ): NextLook {
-	if (game === null || game.phase === 'table' || !screen.hosting || screen.watching) return 'none';
+	if (game === null || game.phase === 'table' || !hostSeated(screen)) return 'none';
 	return game.phase === 'award' && (now === null || now < game.view.revealAt) ? 'waiting' : 'ready';
 }
 

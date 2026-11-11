@@ -112,7 +112,6 @@ export const en = {
 
 	// Why the room didn't take something, by the game's own codes: game-kit says those every game
 	// says alike.
-	'refused.wrongPhase': 'That can’t be done now.',
 	'refused.notYourTurn': 'It’s not your turn.',
 	'refused.clueEmpty': 'Type a clue.',
 	'refused.clueTooLong': 'Too long: {words} words at most.',

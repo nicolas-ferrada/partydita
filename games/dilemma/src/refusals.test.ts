@@ -1,6 +1,7 @@
+import { isLate } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import { kit, translatorOf } from './fixtures';
-import { QUIET_CODES, refusalOf, sayRefusal } from './refusals';
+import { refusalOf, sayRefusal } from './refusals';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -22,7 +23,7 @@ describe('a refusal', () => {
 	});
 
 	it('keeps quiet, as the production client does, where the pick or the podium came too late', () => {
-		expect(QUIET_CODES).toEqual(['too_late', 'wrong_phase']);
+		for (const code of ['too_late', 'wrong_phase']) expect(isLate(code), code).toBe(true);
 	});
 
 	it('says any other went wrong, with its code, as the production client does', () => {

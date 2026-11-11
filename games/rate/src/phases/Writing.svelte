@@ -174,7 +174,7 @@
 				: play.t('tip.write', { number: screen.number })}
 			when
 			{done}
-			take={() => takeTip(play.memory, 'write')}
+			take={() => takeTip(play.memory, 'write', screen)}
 			extra={scale}
 		/>
 		<!-- Followed as the keyboard opens, and styled to dock, never moved: the field keeps the focus,

@@ -226,3 +226,21 @@ function drawTurn(texts: GameTranslate<typeof en>, voted: string): string {
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 }
+
+describe('the header’s points chip, in the audience', () => {
+	/** What the chip reads. */
+	const chipOf = (html: string): string =>
+		(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '')
+			.replace(/<[^>]+>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	it('reads “Points” until the seat scores, then the seat’s total', () => {
+		for (const texts of [en, es]) {
+			const t = translatorOf(texts);
+			expect(chipOf(draw(audienceSnapshotOf('turn'), t))).toBe(kit('kit.scores'));
+			const asked = audienceSnapshotOf('turn', { view: AUDIENCE_VIEWS.asked });
+			expect(chipOf(draw(asked, t))).toBe(t('points', { count: 1 }));
+		}
+	});
+});

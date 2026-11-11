@@ -1,14 +1,14 @@
 <script lang="ts">
 	// A fake game, for the tests alone: never imported by a game. It draws its room with game-kit's
 	// pieces as every game does, knowing nothing of the audience beyond handing its frame the room's
-	// reading: the host's "End game" in its header, its line as it starts, a
+	// reading: the player's points and the host's "End game" in its header, its line as it starts, a
 	// first-time tip, everyone's points and the host's own "Next" in its vote, with the audience's wait
 	// line for someone in it, the audience's line under its reveal, and the game's end with the host's
-	// "Back to the lobby". Its view may say who plays (`players`), their points (`scores`), the key
-	// of the vote its reveal shows (`key`), and that a bar with "Ready" goes under the phase (`foot`);
-	// without them, the seats play, with no points, and there's no bar. The player's private view may
-	// hold a secret (`secret`), which it draws under its title, or in streamer mode only in the secret
-	// card.
+	// "Back to the lobby", the game's own host controls only for a host with a seat in it. Its view may
+	// say who plays (`players`), their points (`scores`), the key of the vote its reveal shows (`key`),
+	// and that a bar with "Ready" goes under the phase (`foot`); without them, the seats play, with no
+	// points, and there's no bar. The player's private view may hold a secret (`secret`), which it
+	// draws under its title, or in streamer mode only in the secret card.
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudienceLine from './AudienceLine.svelte';
@@ -20,7 +20,8 @@
 	import GameEnd from './GameEnd.svelte';
 	import Header from './Header.svelte';
 	import { namesOf, pointsOf } from './points';
-	import { privateViewOf, screenRoomOf } from './reading';
+	import { chipTotalOf, hostSeated, privateViewOf, screenRoomOf, watchingOf } from './reading';
+	import ScoreChip from './ScoreChip.svelte';
 	import ScoreRow from './ScoreRow.svelte';
 	import SecretCard from './SecretCard.svelte';
 	import { standingsOf } from './standings';
@@ -50,6 +51,8 @@
 		(privateViewOf(room.current) as { readonly secret?: string } | null)?.secret ?? null,
 	);
 	const ids = $derived(view.players ?? [...screen.seats.keys()]);
+	const watching = $derived(watchingOf(room.current, ids));
+	const seen = $derived({ ...screen, watching });
 	const standings = $derived(
 		standingsOf(Object.fromEntries(ids.map((id) => [id, view.scores?.[id] ?? 0])), ids),
 	);
@@ -75,6 +78,13 @@
 >
 	{#snippet header()}
 		<Header {kit} title={t(`phase.${room.current.phase}`)} deadline={null} clock={given.clock}>
+			{#snippet score()}
+				<ScoreChip
+					{kit}
+					total={chipTotalOf(seen, view.scores?.[screen.you] ?? 0)}
+					onopen={() => {}}
+				/>
+			{/snippet}
 			{#snippet help()}
 				{#if screen.hosting}
 					<EndGameButton {kit} onclick={() => {}} />
@@ -86,7 +96,7 @@
 		<p class="own">{secret}</p>
 	{/if}
 	{#if room.current.phase === 'vote'}
-		<Tip text={t('tip')} when={true} take={() => takeTip(given.memory, 'vote')} />
+		<Tip text={t('tip')} when={true} take={() => takeTip(given.memory, 'vote', screen)} />
 		{#if screen.inAudience}
 			<AudienceWait text={t('wait')} />
 		{/if}
@@ -103,7 +113,7 @@
 				</li>
 			{/each}
 		</ol>
-		{#if screen.hosting}
+		{#if hostSeated(seen)}
 			<GameButton text onclick={() => {}}>{t('next')}</GameButton>
 		{/if}
 	{:else if room.current.phase === 'reveal'}
@@ -120,6 +130,7 @@
 			nameOf={names.nameOf}
 			labelOf={(id) => names.labelOf(id)}
 			hosting={screen.hosting}
+			{watching}
 			disabled={!screen.live}
 			onback={() => {}}
 		/>

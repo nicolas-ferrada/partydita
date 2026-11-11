@@ -1128,6 +1128,7 @@
 				: undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
 			claimBack={account.claimBack}
+			{openPage}
 			onClose={() => account.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
 		/>

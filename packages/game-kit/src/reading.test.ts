@@ -1,7 +1,14 @@
 import { AUDIENCE_SEAT, ProtocolError } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
-import { orNull, privateViewOf, screenRoomOf, watchingOf } from './reading';
+import {
+	chipTotalOf,
+	hostSeated,
+	orNull,
+	privateViewOf,
+	screenRoomOf,
+	watchingOf,
+} from './reading';
 
 const seat = (id: string, name: string): GameSeat => ({
 	id,
@@ -132,5 +139,38 @@ describe('watchingOf', () => {
 	it('goes by the room alone while there’s no view to read', () => {
 		expect(watchingOf(snapshotOf({ you: 'p-zoe' }), undefined)).toBe(false);
 		expect(watchingOf(snapshotOf({ watching: true }), undefined)).toBe(true);
+	});
+});
+
+describe('hostSeated', () => {
+	it('gives the game’s host controls to a host who has a seat in it', () => {
+		expect(hostSeated({ hosting: true, watching: false })).toBe(true);
+	});
+
+	it('gives none to a host who only watches, as one who came in mid-game, nor to anyone else', () => {
+		expect(hostSeated({ hosting: true, watching: true })).toBe(false);
+		expect(hostSeated({ hosting: false, watching: false })).toBe(false);
+		expect(hostSeated({ hosting: false, watching: true })).toBe(false);
+	});
+});
+
+describe('chipTotalOf', () => {
+	it('shows a player’s total, none of it scored yet included', () => {
+		const player = { inAudience: false, watching: false };
+		expect(chipTotalOf(player, 0)).toBe(0);
+		expect(chipTotalOf(player, 12)).toBe(12);
+	});
+
+	it('shows none for one who watches, for “Points”', () => {
+		expect(chipTotalOf({ inAudience: false, watching: true }, 0)).toBeNull();
+		expect(chipTotalOf({ inAudience: false, watching: true }, 12)).toBeNull();
+	});
+
+	it('shows the audience’s seat’s total once it has scored, and none before', () => {
+		for (const watching of [false, true]) {
+			const audience = { inAudience: true, watching };
+			expect(chipTotalOf(audience, 0), String(watching)).toBeNull();
+			expect(chipTotalOf(audience, 7), String(watching)).toBe(7);
+		}
 	});
 });

@@ -4,8 +4,8 @@
 	// as the server names them, or that too few players were left, and how a tie at the top was
 	// settled; everyone in the match, and the audience's seat once it scored, with their place, their
 	// match points and how many rounds they won, equal totals by more rounds won; every round played,
-	// by its game; and when the room goes back to the lobby, by the phase's deadline. The host may go
-	// back now.
+	// by its game; and when the room goes back to the lobby, by the phase's deadline. The host in
+	// the match may go back now.
 	import {
 		GameEnd,
 		namesList,
@@ -34,6 +34,7 @@
 		gameNameOf,
 		points,
 		hosting,
+		watching,
 		disabled,
 		onback,
 		note,
@@ -52,8 +53,10 @@
 		/** A game, by the name the app gives it. */
 		gameNameOf: (id: string) => string;
 		points: PointsFormat;
-		/** "Back to the lobby" shows, as only the host's screen has it. */
+		/** The player hosts the room: "Back to the lobby" is theirs, where they're in the match. */
 		hosting: boolean;
+		/** The player isn't in the match: "Back to the lobby" isn't theirs. */
+		watching: boolean;
 		/** "Back to the lobby" can't be pressed now. */
 		disabled: boolean;
 		onback: () => void;
@@ -99,6 +102,7 @@
 	detailOf={roundsWon}
 	{points}
 	{hosting}
+	{watching}
 	{disabled}
 	{onback}
 	{note}
