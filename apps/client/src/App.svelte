@@ -104,6 +104,8 @@
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import type { CommunityCards } from './communityCards';
+	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
@@ -188,6 +190,7 @@
 		host,
 		portraits,
 		openPage,
+		community,
 	}: {
 		platform: Platform;
 		i18n: I18n;
@@ -278,6 +281,8 @@
 		portraits: PagePortraits;
 		/** Opens the site's pages, such as the terms, where a plain link can't. */
 		openPage: OpenPage | undefined;
+		/** The ways to the community: its links, and the room's cards, which the device closes. */
+		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
 	} = $props();
 
 	// How long the views take to move, and how, which the styles below read, from their one source,
@@ -884,6 +889,7 @@
 				invite={inRoom.invite}
 				profile={inRoom.profile}
 				lastRoom={inRoom.lastRoom}
+				{community}
 				onMember={(id) => {
 					member = id;
 					inRoom.members.setOpen(true);
@@ -1147,6 +1153,7 @@
 					onMaintenance={(step) => maintenance.report(step)}
 					onLoading={(loading) => (profileLoading = loading)}
 					live={youLive}
+					links={community.links}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote
