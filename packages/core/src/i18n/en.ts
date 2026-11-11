@@ -334,6 +334,26 @@ export const en = {
 	'room.lastEnded': 'The host ended it, so no points were kept.',
 	'room.lastNone': 'Nobody scored.',
 
+	// The ways to the community's Discord server, as the production client words them: its link,
+	// which the room's panel names Discord's mark by too; on "Your profile", from the silver rank
+	// up and for a founder, that their rank shows there, and how; the room panel's cards, one while
+	// the room waits for players and one after the night's awards, and their close; and the link
+	// that adds Partydita to the player's own Discord server.
+	'community.join': 'Join the community',
+	'community.rank': 'Show off your rank on Discord',
+	'community.rankHint':
+		'With your Discord account, your rank shows next to your name on our server.',
+	'community.founderHint':
+		'With your Discord account, your rank and your Founder badge show next to your name on our server.',
+	'community.waitingTitle': 'Partydita’s community',
+	'community.waitingBody':
+		'Our Discord has people to play with, news, and a game night every month.',
+	'community.nightTitle': 'Had fun?',
+	'community.nightBody':
+		'Once a month we all play together on our Discord, with a prize for the winner.',
+	'community.close': 'Close',
+	'community.addToServer': 'Add Partydita to your server',
+
 	// A room where someone streams: the chip that says so, shown in capitals, on the streamer's row
 	// and for the room, and what screen readers hear in its place; and the notice to a member already
 	// inside as it goes live, or coming back while it is, naming who streams, one or several, with the
@@ -793,6 +813,17 @@ export const en = {
 	'share.downloadImage': 'Download image',
 	'share.failed': 'Couldn’t share it: use Copy',
 	'share.discordFailed': 'Discord didn’t open it: use Copy',
+
+	// A game's result as an image, in its dialog over the game: its close, the image as screen readers
+	// name it, while it's drawn, after a download, where sharing it failed, and where the platform can
+	// only show it. And the line the image carries at its foot, which goes with it as its text.
+	'shareImage.close': 'Close',
+	'shareImage.alt': '{game}: the image to share',
+	'shareImage.drawing': 'Getting the image ready…',
+	'shareImage.downloaded': 'Image downloaded.',
+	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
+	'shareImage.screenshot': 'Take a screenshot to share it.',
+	'shareImage.line': 'Play free at partydita.com',
 
 	// The commit the build was made from, so that a tester can name what they ran.
 	'build.label': 'Build {commit}',

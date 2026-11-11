@@ -1,4 +1,5 @@
-// The providers' own marks, for their buttons and the linked accounts' rows: each one the
+// The providers' own marks, for their buttons and the linked accounts' rows, and Discord's beside
+// the community's links, which lead to its Discord server: each one the
 // provider's published file, never redrawn, recolored or stretched, which the build ships with the
 // app, so that no page ever fetches one from the provider's servers.
 //
@@ -27,6 +28,9 @@ import discordSymbol from './discord-symbol-white.svg';
 // A file of its own, never a data: URL in the code: only a screen that shows it fetches it, which
 // inside Discord's Activity, where no sign-in button shows, is only a linked Google account's row.
 import googleG from './google-g.webp?no-inline';
+
+/** Discord's symbol beside a way into Discord: the community's links, which lead there. */
+export const DISCORD_SYMBOL: string = discordSymbol;
 
 /** Each provider's mark on its sign-in button. */
 export const BUTTON_MARKS: Readonly<Record<WebSignInProvider, string>> = {

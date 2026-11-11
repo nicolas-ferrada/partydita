@@ -1,0 +1,7 @@
+logo-share.png is Partydita's brand: its name and its logo, which are reserved (LICENSE, at the
+repository's root). It is not under the code's license, whichever license the code takes.
+
+- logo-share.png: the logo the image of a shared result draws at its top, 724x192, in white and the
+  brand's colors on transparent.
+
+It is the brand's own file, as the production client draws it on the same image.

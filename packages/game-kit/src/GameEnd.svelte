@@ -8,6 +8,9 @@
 	// deadline. The host may go back now, where they have a seat in the game: the room refuses it from
 	// a host who only watches. The game says what each line says, whether the podium or the trophy
 	// stands, and how its players and points read.
+	// Where the app offers sharing the game's result, as the frame over it tells, "Share" stands under
+	// the podium, for everyone who sees it, and shares its best three as the podium names them; or,
+	// where the game hands its own result, as the night's table with its award, under the ranking.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import AudienceTop from './AudienceTop.svelte';
@@ -23,6 +26,7 @@
 	import { hostSeated } from './reading';
 	import ScoreRow from './ScoreRow.svelte';
 	import { serverNow } from './serverNow.svelte';
+	import { sharedPodium, shareUnder, type SharedResult } from './share';
 	import type { Standing } from './standings';
 	import type { KitTranslate } from './texts';
 
@@ -41,6 +45,7 @@
 		detailOf,
 		points = (count) => pointsOf(kit, count),
 		row,
+		shared,
 		hosting,
 		watching,
 		disabled,
@@ -79,6 +84,12 @@
 		 * given their standing, with their place.
 		 */
 		row?: Snippet<[standing: Standing]>;
+		/**
+		 * The game's own result to share, read as "Share" is pressed, where it shares more than its
+		 * podium, as the night's table with the award it features: "Share" goes under the ranking then,
+		 * podium or not.
+		 */
+		shared?: () => SharedResult;
 		/** The player hosts the room: "Back to the lobby" is theirs, where they have a seat. */
 		hosting: boolean;
 		/** The player has no seat in the game, as the game reads it: "Back to the lobby" isn't theirs. */
@@ -96,7 +107,26 @@
 	const seconds = $derived(secondsLeft(deadline, time.now));
 	const crowd = crowdUnder();
 	const audienceTop = $derived(crowd()?.top ?? []);
+	const share = shareUnder();
+	const sharing = $derived(share());
+
+	// The podium's best three, as it names them, read as "Share" is pressed.
+	const podiumResult = (): SharedResult => ({
+		podium: sharedPodium(standings, {
+			nameOf,
+			avatarOf: (id) => seatOf(id)?.avatar ?? null,
+			points,
+		}),
+	});
 </script>
+
+{#snippet shareButton(result: () => SharedResult)}
+	<div class="share">
+		<GameButton outlined narrow icon={ICONS.share} onclick={() => sharing?.(result())}>
+			{kit('share.share')}
+		</GameButton>
+	</div>
+{/snippet}
 
 <div class="end">
 	<Confetti />
@@ -109,6 +139,9 @@
 				place,
 			}))}
 		/>
+		{#if sharing && !shared}
+			{@render shareButton(podiumResult)}
+		{/if}
 	{:else if trophy}
 		<span class="trophy"><Icon icon={ICONS.trophy} size={56} /></span>
 	{/if}
@@ -136,6 +169,9 @@
 			</li>
 		{/each}
 	</ol>
+	{#if sharing && shared}
+		{@render shareButton(shared)}
+	{/if}
 	{#if audienceTop.length > 0}
 		<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
 	{/if}
@@ -167,6 +203,13 @@
 	.trophy {
 		display: flex;
 		justify-content: center;
+	}
+
+	/* As wide as its words, in the middle, as the production client's. */
+	.share {
+		display: flex;
+		justify-content: center;
+		margin-top: 12px;
 	}
 
 	.headline {
