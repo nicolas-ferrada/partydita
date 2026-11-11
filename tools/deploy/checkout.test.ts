@@ -50,7 +50,10 @@ describe('readCheckout', () => {
 
 	it('counts a changed, a staged or an untracked file as uncommitted', () => {
 		for (const status of [' M package.json\n', 'A  tools/new.ts\n', '?? notes.txt\n']) {
-			const { git } = fakeGit({ ...UP_TO_DATE, 'status --porcelain --untracked-files=all': status });
+			const { git } = fakeGit({
+				...UP_TO_DATE,
+				'status --porcelain --untracked-files=all': status,
+			});
 			expect(readCheckout(git).uncommitted).toBe(true);
 		}
 	});
