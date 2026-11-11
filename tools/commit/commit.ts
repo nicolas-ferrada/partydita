@@ -10,7 +10,8 @@ export type Git = (args: readonly string[]) => string;
 // A short hash is hexadecimal and at least 4 digits long, whatever length git picks for the repo.
 const SHORT_HASH = /^[0-9a-f]{4,40}$/;
 
-const runGit: Git = (args) =>
+/** Runs git in the current folder, without printing its errors: a failure throws. */
+export const runGit: Git = (args) =>
 	execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
 
 /** The short hash of the checked-out commit, or `dev` when git can't give one. */

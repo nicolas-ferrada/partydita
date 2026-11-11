@@ -142,7 +142,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - It stops at the end for the founder's manual test, in a browser and inside Discord.
   - The next threshold starts only when the test passes.
 - **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
-- **Production** keeps the current client until Threshold 10, the switch.
+- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev").
 
 ## 2026-11-08 · The games play as they do in the production client [D]
 
@@ -696,6 +696,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** the card is for the secrets a viewer would break a game with, and what that is depends on who's playing: in a room of friends who don't watch the stream, 21's hand on screen only lets the viewers follow. A switch for each game, under the mode's own, keeps that one switch, and sits where a streamer already looks.
 - **Rejected alternative:**
   - **A switch on the secret card itself:** it clutters a small card, and a tap that lands on it by mistake shows the secret on stream.
+
+## 2026-11-11 · The switch is a plain deploy, after a game night on dev [D]
+
+- **Decision:** production moves to this client by a plain deploy, at the founder's go, and not within Threshold 10. In order:
+  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`).
+  2. Dev is polished.
+  3. A game night is played on dev.
+  4. What it finds is fixed.
+  5. Only then does production move: partydita.com and the production Discord app serve this client.
+  - **No flag and no rollout by players:** everyone moves at once, with the deploy.
+  - **The way back** is deploying the previous version again.
+- **Why:** a game night on dev tries the whole client at once, every game in one night with friends, the way players will play it, and finds what's left before any player of production meets it. A plain deploy is the simplest way to move and to move back: nothing is built or kept for the switch alone.
+- **Rejected alternatives:**
+  - **A flag that picks which client production serves,** with both deployed and production flipped between them: a switch and a way back in seconds, but one more thing to build, test and keep for a step taken once.
+  - **A rollout by players,** some on each client, or a way to try the new one first: a room's players would play on two clients, and nothing would choose for a player before they sign in.
+  - **Moving production at the end of Threshold 10,** as planned first: right after the founder's test, with no game night on the new client before players meet it.
 
 ## Open
 
