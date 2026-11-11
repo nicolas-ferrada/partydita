@@ -853,6 +853,7 @@
 	<h1>{i18n.t('app.name')}</h1>
 	{#if player}
 		<div class="player">
+			<!-- Named first by the nickname it shows, so that a voice saying it presses it. -->
 			<button
 				type="button"
 				aria-label={i18n.t('profile.open', { name: player.name })}
