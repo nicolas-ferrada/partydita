@@ -133,6 +133,11 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [{ press: '.members button.member:has-text("Caro")' }],
 	}),
+	// What the host may do to someone in the room: make them host, remove or block them.
+	stateOf('room/member-menu/host', '[role="dialog"] h2', {
+		room: HOSTED_ROOM,
+		steps: [{ press: '.members button.member:has-text("Caro")' }],
+	}),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: HOSTED_ROOM,
 		steps: [press('roomAudience.count', { count: 2 })],
