@@ -7,6 +7,12 @@ import { selectGame, type Action, type SelectGameErrorCode } from './roomActions
 /** For `rounds`, `laps` and `turnSec`: the server picks by how many are seated. */
 export const IMPOSTOR_AUTO = 0;
 
+/**
+ * How many rounds `rounds: IMPOSTOR_AUTO` plays, as the server's API documents it: `rounds`, or
+ * `fewRounds` when exactly `fewPlayers` are seated as the game starts.
+ */
+export const IMPOSTOR_AUTO_ROUNDS = { rounds: 3, fewPlayers: 3, fewRounds: 2 } as const;
+
 /** The category that draws a random one each round. */
 export const IMPOSTOR_MIX = 'mix';
 

@@ -133,7 +133,8 @@ export const en = {
 	'lobby.pickGame': 'Pick a game',
 	'option.category': 'Category',
 	'option.rounds': 'Rounds',
-	'option.auto': 'Auto',
+	// Under the automatic rounds, which show as the count they play: what a table of `players` plays.
+	'option.autoRounds': 'With {players} players, {rounds} are played',
 	'option.discussion': 'Discussion',
 	'option.noDiscussion': 'None',
 	'option.vote': 'Vote',

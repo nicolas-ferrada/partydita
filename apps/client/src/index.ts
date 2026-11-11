@@ -2,7 +2,7 @@
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
-// setting, the games' sounds and their volume, the device's streamer mode, which every room
+// setting, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
@@ -63,6 +63,7 @@ import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSecretGames } from './secretGames';
 import { createSessionConsent } from './sessionConsent';
+import { playOnJoin } from './sound/joinSound';
 import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
@@ -117,8 +118,9 @@ const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 // top of a narrow one, and moves between them as the page changes shape.
 const centering = followCentered(window);
 const menu = createMenu();
-// The games' sounds, at the volume the player picks from the sound menu, through one audio context
-// for the page, which the player's first press starts. Nothing is fetched until a game asks for it.
+// The sounds, at the volume the player picks from the settings or the game's sound menu, through one
+// audio context for the page, which the player's first press starts. Nothing is fetched until a game
+// asks for it, or the room welcomes the player.
 const volume = createVolumeSetting(platform.storage);
 const soundMenu = createMenu();
 const sound = createPageSound({
@@ -245,6 +247,8 @@ const rooms = createRooms({
 	onMaintenance: (step) => maintenance.report(step),
 });
 audienceRoom.follow(rooms);
+// A pluck as someone else joins the room while no game runs there.
+playOnJoin({ rooms, sound });
 // The room's members walk in the 3D plaza whenever one is drawn, and the player's walks go to the
 // room. The 2D plaza lists them instead.
 const plazaRoom = createPlazaRoom({
@@ -394,7 +398,7 @@ function plazaCovered(): boolean {
 
 // For as long as the page lives. With no control focused, A and Enter sit at the table the player
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the graphics menu, the sound menu, the camera's sheet, "Your
+// who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
 // profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
 // a member's menu or the host's audience list open, B and Escape close it, the account screen first
 // where it's open over the profile, or cancel the confirmation the account screen or the audience's

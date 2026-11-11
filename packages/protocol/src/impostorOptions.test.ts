@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	IMPOSTOR_AUTO,
+	IMPOSTOR_AUTO_ROUNDS,
 	IMPOSTOR_CATEGORIES,
 	IMPOSTOR_PRESETS,
 	IMPOSTOR_RANGES,
@@ -54,6 +55,20 @@ describe('readImpostorOptions', () => {
 			{ ...held, category: null },
 		];
 		for (const value of offShape) expect(() => readImpostorOptions(value)).toThrow(ProtocolError);
+	});
+});
+
+describe('the automatic rounds', () => {
+	it('play 3, or 2 with exactly 3 seated, as the API documents them', () => {
+		expect(IMPOSTOR_AUTO_ROUNDS).toEqual({ rounds: 3, fewPlayers: 3, fewRounds: 2 });
+	});
+
+	it('play counts the host could pick by hand', () => {
+		const { min, max } = IMPOSTOR_RANGES.rounds;
+		for (const count of [IMPOSTOR_AUTO_ROUNDS.rounds, IMPOSTOR_AUTO_ROUNDS.fewRounds]) {
+			expect(count).toBeGreaterThanOrEqual(min);
+			expect(count).toBeLessThanOrEqual(max);
+		}
 	});
 });
 

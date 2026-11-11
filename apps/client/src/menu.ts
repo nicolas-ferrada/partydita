@@ -1,4 +1,4 @@
-// Whether a menu over the screen, such as the graphics menu or the account screen, is open, as a
+// Whether a menu over the screen, such as the settings menu or the account screen, is open, as a
 // store. While it is, Back closes it before it goes back anywhere else, and the screen's own action
 // waits. A layer inside it, such as a confirmation, may take Back first.
 

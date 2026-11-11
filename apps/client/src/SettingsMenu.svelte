@@ -1,20 +1,27 @@
 <script lang="ts">
-	// The graphics menu: the setting's choices as a group of radio buttons, which a finger, a mouse,
-	// the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A all pick from. Close, a tap
-	// outside, Escape and B close it. It opens with the focus on the current choice, and gives it
-	// back to what had it, as a dialog does.
+	// The settings, from the gear in the screen's bar: the graphics setting's choices and the sound's
+	// levels, each a group of radio buttons, which a finger, a mouse, the keyboard (Tab, the arrows,
+	// Space) and a gamepad's d-pad and A all pick from. The sound is the volume the game's speaker
+	// shows and sets too. Close, a tap outside, Escape and B close it. It opens with the focus on the
+	// current graphics choice, and gives it back to what had it, as a dialog does. Taller than the
+	// screen, it scrolls.
 	import { Button, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { GRAPHICS, GRAPHICS_NAMES } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
+	import { VOLUME_NAMES, VOLUMES } from './sound/volume';
+	import type { VolumeSetting } from './sound/volumeSetting.svelte';
 
 	let {
 		i18n,
 		graphics,
+		volume,
 		onClose,
 	}: {
 		i18n: I18n;
 		graphics: GraphicsSetting;
+		/** The player's volume for every sound, off included. */
+		volume: VolumeSetting;
 		onClose: () => void;
 	} = $props();
 
@@ -38,7 +45,7 @@
 	type="button"
 	class="outside"
 	tabindex="-1"
-	aria-label={i18n.t('graphics.close')}
+	aria-label={i18n.t('settings.close')}
 	onclick={onClose}
 ></button>
 
@@ -49,8 +56,9 @@
 	aria-labelledby="{id}-title"
 	{@attach focusPicked}
 >
+	<h2 id="{id}-title">{i18n.t('settings.title')}</h2>
 	<fieldset>
-		<legend id="{id}-title">{i18n.t('graphics.title')}</legend>
+		<legend>{i18n.t('graphics.title')}</legend>
 		{#each GRAPHICS as choice (choice)}
 			<label>
 				<input
@@ -64,7 +72,22 @@
 			</label>
 		{/each}
 	</fieldset>
-	<Button quiet onclick={onClose}>{i18n.t('graphics.close')}</Button>
+	<fieldset>
+		<legend>{i18n.t('sound.title')}</legend>
+		{#each VOLUMES as level (level)}
+			<label>
+				<input
+					type="radio"
+					name="{id}-volume"
+					value={level}
+					checked={volume.current === level}
+					onchange={() => volume.set(level)}
+				/>
+				<span>{i18n.t(VOLUME_NAMES[level])}</span>
+			</label>
+		{/each}
+	</fieldset>
+	<Button quiet onclick={onClose}>{i18n.t('settings.close')}</Button>
 </div>
 
 <style>
@@ -79,7 +102,8 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* Under the bar's end, in the plaza's ink, and within a phone's narrow screen. */
+	/* Under the bar's end, in the plaza's ink, and within a phone's narrow screen. Taller than the
+	   screen, as on a phone turned sideways, it scrolls. */
 	.panel {
 		position: fixed;
 		z-index: 6;
@@ -114,6 +138,12 @@
 		}
 	}
 
+	h2 {
+		margin: 0;
+		font-size: 1.125rem;
+		font-weight: 700;
+	}
+
 	fieldset {
 		display: flex;
 		flex-direction: column;
@@ -123,11 +153,13 @@
 		border: 0;
 	}
 
+	/* Each group's name, quieter than the title over them. */
 	legend {
-		margin-bottom: 8px;
+		margin-bottom: 4px;
 		padding: 0;
-		font-size: 1.125rem;
-		font-weight: 700;
+		color: rgb(255 255 255 / 75%);
+		font-size: 0.9375rem;
+		font-weight: 600;
 	}
 
 	label {

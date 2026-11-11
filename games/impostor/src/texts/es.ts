@@ -108,7 +108,7 @@ export const es: GameTranslation<typeof en> = {
 	'lobby.pickGame': 'Elige un juego',
 	'option.category': 'Categoría',
 	'option.rounds': 'Rondas',
-	'option.auto': 'Auto',
+	'option.autoRounds': 'Con {players} jugadores se juegan {rounds}',
 	'option.discussion': 'Discusión',
 	'option.noDiscussion': 'Sin',
 	'option.vote': 'Votación',

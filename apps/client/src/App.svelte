@@ -7,9 +7,9 @@
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the graphics menu. Wherever the player is signed in, the
+	// panel all of it. The bar's gear opens the settings menu. Wherever the player is signed in, the
 	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
-	// the games' for the secret card, which covers everything as the graphics menu does. Where the
+	// the games' for the secret card, which covers everything as the settings menu does. Where the
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
 	// acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
@@ -20,7 +20,7 @@
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
 	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
 	// player opens "Your profile", as the player's own row in the room's panel does, which covers
-	// everything under the maintenance screen, as the graphics menu does, its code coming as it first
+	// everything under the maintenance screen, as the settings menu does, its code coming as it first
 	// opens; its "Edit your account" opens the account screen over it, which covers everything under
 	// the maintenance screen the same way, and shows why a sign-in that came back to it failed, and
 	// closing that comes back to the profile. A signed-in session
@@ -29,7 +29,7 @@
 	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
 	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
 	// as it first opens, or, in one, shows it and who's in it, with "Leave", which asks first in a
-	// dialog that covers everything as the graphics menu does, and offers watching from the audience
+	// dialog that covers everything as the settings menu does, and offers watching from the audience
 	// instead; a member's menu, from their row, with their card; and the host's list of the room's
 	// audience, from its count, its code coming once the player hosts a room; which cover everything
 	// the same way.
@@ -42,7 +42,7 @@
 	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
 	// While the player streams there, "Your profile" leaves out who they played with. While a game
 	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
-	// sound menu, which covers everything as the graphics menu does. Where the room names a game this
+	// sound menu, which covers everything as the settings menu does. Where the room names a game this
 	// app doesn't have, running or picked, a card under the room's panel, and on the table's panel,
 	// says so with the platform's way to a version that has it, its button taking the focus as the
 	// card first comes within reach. The end-of-round moment a game
@@ -94,7 +94,6 @@
 		type GameRegistry,
 	} from './gameHost/registry';
 	import { qualityOf } from './graphics';
-	import GraphicsMenu from './GraphicsMenu.svelte';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
@@ -132,6 +131,7 @@
 	import ScreenPanel from './ScreenPanel.svelte';
 	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
+	import SettingsMenu from './SettingsMenu.svelte';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
@@ -205,9 +205,9 @@
 		centering: Centered;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
-		/** Whether the graphics menu is open. */
+		/** Whether the settings menu is open. */
 		menu: Menu;
-		/** The player's volume for the games' sounds, off included. */
+		/** The player's volume for every sound, off included: the settings' and the game's speaker's. */
 		volume: VolumeSetting;
 		/** Whether the sound menu is open. */
 		soundMenu: Menu;
@@ -478,7 +478,7 @@
 			if (opening || (host && !audienceCodeFailed)) fetchAudienceList();
 		});
 	});
-	// Whether the graphics menu, the sound menu, the camera's sheet, "Your profile", the account
+	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
 	// host's audience list, the maintenance screen or the platform's error covers the screen: what's
 	// under it is inert, and the player stands still.
@@ -824,7 +824,7 @@
 		<button
 			type="button"
 			class="gear"
-			aria-label={i18n.t('graphics.title')}
+			aria-label={i18n.t('settings.title')}
 			aria-haspopup="dialog"
 			aria-expanded={menuOpen}
 			onclick={() => menu.setOpen(true)}
@@ -1047,7 +1047,7 @@
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
 {#if menuOpen && !halted}
-	<GraphicsMenu {i18n} {graphics} onClose={() => menu.setOpen(false)} />
+	<SettingsMenu {i18n} {graphics} {volume} onClose={() => menu.setOpen(false)} />
 {/if}
 
 {#if soundOpen && !halted}
@@ -1571,7 +1571,7 @@
 		}
 	}
 
-	/* The graphics menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
+	/* The settings menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
 	   has little room, and the camera's, a camera in the same ring: drawn in outline while streamer
 	   mode is off, and on, filled in the plaza's ink on the production client's pink. */
 	.gear,

@@ -142,7 +142,7 @@ const SHELL: readonly State[] = [
 			},
 		],
 	}),
-	stateOf('menu/graphics', named('graphics.title', 'dialog'), { steps: [press('graphics.title')] }),
+	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [press('settings.title')] }),
 	stateOf('streamer/sheet', named('streamer.title', 'dialog'), { steps: [press('streamer.off')] }),
 	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
 		storage: { 'partydita.streamerMode': 'on' },

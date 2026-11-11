@@ -1,4 +1,4 @@
-// Keeps the player from walking behind whatever covers the plaza, such as the graphics menu or the
+// Keeps the player from walking behind whatever covers the plaza, such as the settings menu or the
 // maintenance screen: the stick and the arrows belong to it then.
 import type { Plaza } from '@partydita/plaza';
 
