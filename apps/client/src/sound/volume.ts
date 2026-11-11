@@ -1,4 +1,4 @@
-// The player's volume for the games' sounds, off or one of a few levels, remembered on the device
+// The player's volume for every sound, off or one of a few levels, remembered on the device
 // through the platform's storage. Off is the mute: one control, as in the production client.
 import type { MessageKey, Platform } from '@partydita/core';
 

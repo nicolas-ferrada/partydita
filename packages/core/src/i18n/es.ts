@@ -331,13 +331,15 @@ export const es: Messages = {
 	'roomAudience.afterGame': 'Podrás invitar a alguien cuando termine la partida.',
 	'roomAudience.gone': 'Ya no está en el público.',
 
+	'settings.title': 'Ajustes',
+	'settings.close': 'Cerrar',
+
 	'graphics.title': 'Gráficos',
 	'graphics.auto': 'Automático',
 	'graphics.high': 'Alto',
 	'graphics.medium': 'Medio',
 	'graphics.low': 'Bajo',
 	'graphics.off': 'Apagado: plaza en 2D',
-	'graphics.close': 'Cerrar',
 
 	'sound.title': 'Sonido',
 	'sound.off': 'Apagado',
