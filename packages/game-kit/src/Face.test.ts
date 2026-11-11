@@ -32,7 +32,7 @@ describe('Face', () => {
 	it('draws one who left by their initial on their color, faint', () => {
 		const html = draw({ seat: undefined, left: { id: 'p-zoe', name: 'zoe' }, size: 26 });
 		expect(html).toContain(avatar('p-zoe', 'zoe', 26));
-		expect(html).toContain('>Z</span>');
+		expect(html).toContain('data-initial="Z"');
 		expect(outerHasClass(html, 'away')).toBe(true);
 	});
 
