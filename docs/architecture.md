@@ -1756,3 +1756,17 @@ Headless Chromium on the PC of § 7.2, which has no Roboto installed: the produc
 - **The entry** went from 107.47 to 181.99 KB brotli, the four fonts 74.36 KB of it (a woff2 is compressed already), and the plaza stayed at about 205 KB. Before the size check counted the entry's own files with it, it counted the fonts as the plaza's, and the CSP check's load without WebGL2 took the two it fetched for the 3D plaza's.
 - **No CSP violation, console error or uncaught exception.**
 - **Not tested:** Safari, an iPhone or any phone, Discord on any device, the test build.
+
+## 8. Accessibility
+
+- **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
+  - **The 3D plaza's canvas:** a picture with nothing for a screen reader to read. The 2D plaza is the accessible path, as the graphics setting offers it (§ 5): the same tables, as big buttons, and who's in the room and where.
+  - **The games' timers:** the server runs them, in real time, and a game can't stop its clock for one player.
+- **The check:** `npm run check:a11y` (`tools/check-a11y.ts`, `tools/a11y/`), out of `npm test` because it builds, and in CI after the CSP check.
+  - It builds the client and serves it under Discord's CSP, as the CSP check does, and fakes the server in the page: the API's calls and the room's socket, in `packages/protocol`'s shapes: a unit test reads each of its answers and messages with protocol's own readers. Each game's views are its own fixtures (`games/<id>/src/fixtures.ts`), on the clock the fixtures set them on.
+  - **The screen states are data,** a line each in `tools/a11y/screens/states.ts`: what the device keeps, the API's answers, the room and its game, what the player presses and what the socket sends, and what shows once the state is reached. Adding a screen, or a game's phase, is a line there. Vite loads the list, since the fixtures' imports are a bundler's; it's type-checked with the browser's types, as the fixtures are.
+  - **Each state** is audited at 1280×720 and at 390×844 with touch, in English and Spanish, with the 3D plaza off, as the graphics setting turns it off. It's audited once what moves on screen has stopped, played ten times as fast to the same end.
+  - **axe-core** audits it against WCAG 2.0, 2.1 and 2.2 at levels A and AA. A serious or critical finding fails the check; the rest, and what axe-core couldn't decide, as text over a gradient or an image, are listed for review. A state that doesn't play as its data says fails the check too: what it shows never showed, the page threw or logged an error, or it called the server where the state doesn't answer.
+  - **Until the first findings are fixed,** CI runs it with `--report-only`, which lists them without failing on them.
+- **Not checked by it:** the keyboard's and a controller's walk through each screen, less motion and zoom, which come next; real screen readers and controllers, on the reference devices; contrast over the 3D plaza; the notice on drawing without the graphics card, which shows only over the 3D plaza; and Discord, since it plays the web platform.
+- **Text size:** page zoom is the supported way to enlarge text. The browser's own text size scales only the sizes written in `rem` or `em`, which most of the app's aren't. Moving every size to `rem` comes later.

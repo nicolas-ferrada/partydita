@@ -697,6 +697,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternative:**
   - **A switch on the secret card itself:** it clutters a small card, and a tap that lands on it by mistake shows the secret on stream.
 
+## 2026-11-11 · Accessibility and performance before the switch
+
+- **Decision:** the accessibility and performance passes come before production moves to this client. The founder's call is marked **[D]**:
+  - **Everything the passes find is fixed before production moves, not after** **[D]**.
+  - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
+  - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
+  - **CI fails on a serious or critical finding** once the first findings are fixed. Until then, it lists them.
+  - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
+  - **No paid device farm:** the reference devices, testers and the founder's own.
+  - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
+- **Why:** the app promises screen-reader names and reach by touch, mouse, keyboard and controller on every screen (`AGENTS.md`, rule 14), but only Svelte's compile-time warnings checked it, never a whole screen as it renders. Production moves once, and it should move to a client that's no harder to use than the one it replaces. Level AA is the usual target; a public claim would need an audit by people who use assistive technology, which comes after the switch.
+- **Rejected alternatives:**
+  - **Fixing what the passes find after the switch:** the founder's call is the other way.
+  - **Lighthouse:** it audits a page's load only, with many dependencies, where the app's screens are reached by playing.
+  - **axe-core's Playwright wrapper:** one more package for what two calls into the page do.
+  - **Failing CI on every finding at once:** the first run would block every pull request until all of them are fixed.
+  - **A paid device farm:** the reference devices and testers cover the platforms the app runs on.
+
 ## Open
 
 - **The final license,** when the repo opens.
