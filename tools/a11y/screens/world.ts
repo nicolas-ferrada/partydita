@@ -378,6 +378,8 @@ export interface Setup {
 	/** The API's answers that differ from the usual, which go first. */
 	readonly answers?: readonly Answer[];
 	readonly steps?: readonly Step[];
+	/** What opened the layer the state shows, where it isn't its last press. */
+	readonly opener?: State['opener'];
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -397,5 +399,6 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 		room: setup.room && roomOf(setup.room),
 		steps: setup.steps ?? [],
 		shows,
+		...(setup.opener ? { opener: setup.opener } : {}),
 	};
 }

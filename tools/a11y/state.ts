@@ -75,4 +75,10 @@ export interface State {
 	readonly steps: readonly Step[];
 	/** What shows once the state is reached, by its name or a CSS selector: the audit waits for it. */
 	readonly shows: Named | string;
+	/**
+	 * What opened the layer the state shows, where its last step pressed something within it, as a
+	 * member's menu's "Remove", which asks in the same dialog in its place: Escape closes the menu
+	 * back to the member's row. The last press otherwise.
+	 */
+	readonly opener?: Named | string;
 }

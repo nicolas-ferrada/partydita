@@ -219,6 +219,8 @@ const ROOM: readonly State[] = [
 				{ press: '.members button.member:has-text("Caro")' },
 				press('member.remove'),
 			],
+			// The removal asks in the menu, in its choices' place: Escape closes the menu.
+			opener: '.members button.member:has-text("Caro")',
 		},
 	),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {

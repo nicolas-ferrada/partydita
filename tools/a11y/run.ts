@@ -43,21 +43,9 @@ const ANIMATION_SPEED = 10;
 // The longest the check waits for what moves on screen to stop, such as a dialog sliding in.
 const SETTLE_TIMEOUT_MS = 3_000;
 
-// The layers over the screen, as the walker counts them.
-const LAYERS = '[role="dialog"], [role="alertdialog"], dialog[open]';
-
 // What the page holds for a simulated controller's press.
 interface PadGlobals {
 	readonly marked: { setAttribute(name: string, value: string): void };
-}
-
-// What the page's globals hold for finding what opened a layer.
-interface LayerGlobals {
-	readonly document: {
-		readonly activeElement: {
-			closest(selector: string): { contains(other: unknown): boolean } | null;
-		} | null;
-	};
 }
 
 // What the page's globals hold for the settling below. The tools are typed without the DOM, and
@@ -181,16 +169,11 @@ async function auditOne(
 			const { data } = await devtools.send('Page.captureScreenshot', { format: 'png' });
 			await writeFile(join(shots, file), Buffer.from(data, 'base64'));
 		};
-		// What the steps pressed, in order, and whether the last step was one: then the layer it shows,
-		// if any, was opened by one of them.
-		const pressed: ElementHandle[] = [];
-		let lastPressed = false;
+		// What the last step pressed, where it was a press: what opened the layer it shows, if any,
+		// unless the state names what did.
+		let opener: ElementHandle | undefined;
 		try {
-			for (const step of state.steps) {
-				const handle = await play(page, look, server, devtools, step);
-				lastPressed = handle !== undefined;
-				if (handle) pressed.push(handle);
-			}
+			for (const step of state.steps) opener = await play(page, look, server, devtools, step);
 			await find(page, look, state.shows).waitFor({ state: 'visible', timeout: SHOWS_TIMEOUT_MS });
 		} catch (error) {
 			if (!(error instanceof errors.TimeoutError)) throw error;
@@ -200,7 +183,9 @@ async function auditOne(
 		}
 		await settle(page);
 		await shoot();
-		const opener = lastPressed ? await openerOf(page, pressed) : undefined;
+		if (opener && state.opener) {
+			opener = await find(page, look, state.opener).elementHandle({ timeout: STEP_TIMEOUT_MS });
+		}
 		const found = await audit(page);
 		const walked = await walk(page, devtools, look.device, look, opener, shoot).catch(
 			(error: unknown) => {
@@ -274,29 +259,6 @@ async function padPress(
 		timeout: STEP_TIMEOUT_MS,
 	});
 	if (exceptionDetails) throw new Error(`A wasn't pressed: ${exceptionDetails.text}`);
-}
-
-/**
- * What opened the layer the focus settled in: the last press still on the page outside it, since a
- * press inside it, as a member's menu's "Remove", which asks in the same dialog in its place, moved
- * within the layer rather than open it. The last press, where the focus is in no layer, or where
- * every press went with what it opened.
- */
-async function openerOf(page: Page, pressed: readonly ElementHandle[]): Promise<ElementHandle> {
-	const at = await page.evaluate(
-		([elements, layers]) => {
-			const layer =
-				(globalThis as unknown as LayerGlobals).document.activeElement?.closest(layers) ?? null;
-			if (layer === null) return elements.length - 1;
-			for (let at = elements.length - 1; at >= 0; at -= 1) {
-				const element = elements[at] as { readonly isConnected: boolean };
-				if (element.isConnected && !layer.contains(element)) return at;
-			}
-			return elements.length - 1;
-		},
-		[pressed, LAYERS] as const,
-	);
-	return pressed[at]!;
 }
 
 /** The first element a CSS selector finds, or the first a name names in the look's language. */
