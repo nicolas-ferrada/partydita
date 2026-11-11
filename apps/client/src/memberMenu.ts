@@ -1,5 +1,6 @@
 // A member's menu, from their row in the room's panel: what the player may do to them, each asked
-// first, then sent to the room as an action, and how it went. The room decides: a refusal says why
+// first, and while a game runs with them seated, saying their points still count, then sent to the
+// room as an action, and how it went. The room decides: a refusal says why
 // from its code, and an action with no answer may be sent again, which the room never does twice.
 import type { ActionOutcome, MessageKey, RoomConnection } from '@partydita/core';
 import {
@@ -9,6 +10,7 @@ import {
 	transferHost,
 	type Action,
 	type ReportReason,
+	type RoomView,
 } from '@partydita/protocol';
 import type { Member } from './roomMembers';
 
@@ -28,6 +30,37 @@ export function choicesFor(members: readonly Member[], member: Member): readonly
 	if (member.you || member.bot) return [];
 	const host = members.some((other) => other.you && other.host);
 	return host ? ['makeHost', 'remove', 'block', 'report'] : ['report'];
+}
+
+/** What the menu asks before one of the host's actions. */
+export type HostAsk = Extract<
+	MessageKey,
+	| 'member.makeHostConfirm'
+	| 'member.removeConfirm'
+	| 'member.blockConfirm'
+	| 'member.removeConfirmInGame'
+	| 'member.blockConfirmInGame'
+>;
+
+const ASKS: Readonly<Record<HostAction, HostAsk>> = {
+	makeHost: 'member.makeHostConfirm',
+	remove: 'member.removeConfirm',
+	block: 'member.blockConfirm',
+};
+
+/** While they play a game that runs, a removal or a block also says their points still count. */
+const IN_GAME_ASKS: Readonly<Record<HostAction, HostAsk>> = {
+	...ASKS,
+	remove: 'member.removeConfirmInGame',
+	block: 'member.blockConfirmInGame',
+};
+
+/**
+ * What the menu asks before the host's `action` on `member`, as the room's view shows them: a game
+ * runs with them seated, not only watching, or not.
+ */
+export function askFor(action: HostAction, view: Pick<RoomView, 'game'>, member: Member): HostAsk {
+	return (view.game !== null && !member.watching ? IN_GAME_ASKS : ASKS)[action];
 }
 
 /** Why the room refused a member's action, as the menu says it. */

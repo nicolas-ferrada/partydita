@@ -1,25 +1,51 @@
 // A finished Daily Trivia's whole result drawn to HTML, as the server sent it, on a fake clock: its
-// head, when the next day's comes, the player's stats with today's bar marked, and each question
-// with its answer, the player's own wrong one, "No answer" where the time ran out, and right or
-// wrong alone where the pick isn't known; from the play's result and from today's status, in
-// English and from the Spanish texts.
-import { translator, type Locale } from '@partydita/core';
+// head, the buttons that share it, when the next day's comes, the player's stats with today's bar
+// marked, and each question with its answer, the player's own wrong one, "No answer" where the time
+// ran out, and right or wrong alone where the pick isn't known; from the play's result and from
+// today's status, in English and from the Spanish texts.
+import {
+	UNAVAILABLE,
+	translator,
+	type Capability,
+	type Locale,
+	type TextShare,
+} from '@partydita/core';
 import type { DailyResult } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { finishedOfResult, finishedOfStatus, type DailyFinished } from './dailyFinished';
 import DailyResultView from './DailyResultView.svelte';
+import type { DailyShareWays } from './dailySharing';
 import { statusAfter } from './dailyStatus';
 import { RESULT } from './fixtures';
 
-const i18nIn = (locale: Locale) => ({ t: translator(locale) });
+const i18nIn = (locale: Locale) => ({ t: translator(locale), locale });
 const es = translator('es');
 // 5 h 12 min before the day's end.
 const NOW = RESULT.endsAt - (5 * 60 + 12) * 60_000;
 
-function draw(finished: DailyFinished, locale: Locale = 'en', now = NOW): string {
+// Discord's: its own dialog, and copying.
+const IN_DISCORD: DailyShareWays = {
+	origin: 'https://partydita.com',
+	textShare: {
+		available: true,
+		label: 'share.onDiscord',
+		failure: 'share.discordFailed',
+		share: () => Promise.resolve('dialog'),
+	},
+	clipboard: { available: true, copy: () => Promise.resolve(true) },
+};
+
+function draw(
+	finished: DailyFinished,
+	locale: Locale = 'en',
+	now = NOW,
+	share: DailyShareWays = IN_DISCORD,
+): string {
 	return (
-		render(DailyResultView, { props: { i18n: i18nIn(locale), finished, now: () => now } })
+		render(DailyResultView, {
+			props: { i18n: i18nIn(locale), finished, now: () => now, share },
+		})
 			.body.replace(/<!--.*?-->/g, '')
 			// Not a no-break space, which a number's format may hold.
 			.replace(/[ \t\r\n]+/g, ' ')
@@ -71,7 +97,58 @@ const mixed: DailyResult = {
 	),
 };
 
+/** The buttons' words, in order. */
+const buttons = (html: string) =>
+	[...html.matchAll(/<button[^>]*>(.*?)<\/button>/g)].map(([, inside]) => text(inside ?? ''));
+
+/** The line under the share's buttons. */
+const shareLine = (html: string) => /<p class="said[^"]*" role="status">(.*?)<\/p>/.exec(html)?.[1];
+
 describe('DailyResultView', () => {
+	it('offers the platform’s share, by its words, and “Copy”, under the head, with nothing said yet', () => {
+		const html = draw(finishedOfResult(RESULT));
+		expect(buttons(html)).toEqual(['Share on Discord', 'Copy']);
+		expect(shareLine(html)).toBe('');
+		const words = text(html);
+		expect(words.indexOf('🔥 Streak: 4 days')).toBeLessThan(words.indexOf('Share on Discord'));
+		expect(words.indexOf('Copy')).toBeLessThan(words.indexOf('#15 comes in'));
+	});
+
+	it('offers “Share”, which copies, and “Copy” where the platform has no share', () => {
+		const web: DailyShareWays = { ...IN_DISCORD, textShare: UNAVAILABLE };
+		expect(buttons(draw(finishedOfResult(RESULT), 'en', NOW, web))).toEqual(['Share', 'Copy']);
+		const sheet: Capability<TextShare> = {
+			available: true,
+			label: 'share.share',
+			failure: 'share.failed',
+			share: () => Promise.resolve('shared'),
+		};
+		expect(
+			buttons(draw(finishedOfResult(RESULT), 'en', NOW, { ...IN_DISCORD, textShare: sheet })),
+		).toEqual(['Share', 'Copy']);
+	});
+
+	it('offers neither where the platform can neither share nor copy', () => {
+		const none: DailyShareWays = { ...IN_DISCORD, textShare: UNAVAILABLE, clipboard: UNAVAILABLE };
+		const html = draw(finishedOfResult(RESULT), 'en', NOW, none);
+		expect(buttons(html)).toEqual([]);
+		expect(shareLine(html)).toBeUndefined();
+	});
+
+	it('offers them on the result as the screen opens on it again too, and in Spanish', () => {
+		expect(buttons(draw(finishedOfStatus(statusAfter(RESULT))))).toEqual([
+			'Share on Discord',
+			'Copy',
+		]);
+		expect(buttons(draw(finishedOfResult(RESULT), 'es'))).toEqual([
+			es('share.onDiscord'),
+			es('daily.copy'),
+		]);
+		expect(
+			buttons(draw(finishedOfResult(RESULT), 'es', NOW, { ...IN_DISCORD, textShare: UNAVAILABLE })),
+		).toEqual([es('share.share'), es('daily.copy')]);
+	});
+
 	it('says when the next day’s comes, on the device’s clock, to the day’s end the server gave', () => {
 		expect(text(draw(finishedOfResult(RESULT)))).toContain('#15 comes in 5 h 12 min');
 		const lastHour = RESULT.endsAt - 12 * 60_000;

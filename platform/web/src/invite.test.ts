@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { createWebInvite } from './invite';
 import type { Sharing } from './sheet';
 
-const ROOM = { code: 'ABCD', link: 'https://partydita.test/?room=ABCD&lang=es' };
+const ROOM = {
+	code: 'ABCD',
+	link: 'https://partydita.test/?room=ABCD&lang=es',
+	message: 'Join my room: ABCD',
+};
+/** What a copy puts on the clipboard: the room's line, and its link on a line of its own. */
+const COPIED = `${ROOM.message}\n${ROOM.link}`;
 
 /** A browser error, as the share sheet and the clipboard reject with. */
 function browserError(name: string): Error {
@@ -59,20 +65,20 @@ describe('the web invite', () => {
 		expect(reads()).toBe(0);
 	});
 
-	it('shares the room’s link through the share sheet, where the browser has one', async () => {
+	it('shares the room’s line and its link through the share sheet, where the browser has one', async () => {
 		const { invite, shared, copied } = navigatorWith({ share: done, writeText: done });
 		await expect(invite.toRoom(ROOM)).resolves.toBe('shared');
-		expect(shared).toEqual([{ url: ROOM.link }]);
+		expect(shared).toEqual([{ text: ROOM.message, url: ROOM.link }]);
 		expect(copied).toEqual([]);
 	});
 
-	it('copies the link where the browser has no share sheet', async () => {
+	it('copies the room’s line and its link where the browser has no share sheet', async () => {
 		const { invite, copied } = navigatorWith({ writeText: done });
 		await expect(invite.toRoom(ROOM)).resolves.toBe('copied');
-		expect(copied).toEqual([ROOM.link]);
+		expect(copied).toEqual([COPIED]);
 	});
 
-	it('copies the link where the share sheet can’t share it', async () => {
+	it('copies them where the share sheet can’t share them', async () => {
 		const { invite, shared, copied } = navigatorWith({
 			share: done,
 			canShare: () => false,
@@ -80,16 +86,16 @@ describe('the web invite', () => {
 		});
 		await expect(invite.toRoom(ROOM)).resolves.toBe('copied');
 		expect(shared).toEqual([]);
-		expect(copied).toEqual([ROOM.link]);
+		expect(copied).toEqual([COPIED]);
 	});
 
-	it('copies the link where the browser refuses the share sheet', async () => {
+	it('copies them where the browser refuses the share sheet', async () => {
 		const { invite, copied } = navigatorWith({
 			share: () => Promise.reject(browserError('NotAllowedError')),
 			writeText: done,
 		});
 		await expect(invite.toRoom(ROOM)).resolves.toBe('copied');
-		expect(copied).toEqual([ROOM.link]);
+		expect(copied).toEqual([COPIED]);
 	});
 
 	it('says cancelled, and copies nothing, when the player closes the share sheet', async () => {

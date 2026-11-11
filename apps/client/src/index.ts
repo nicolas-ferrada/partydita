@@ -6,9 +6,9 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, sharing a game's result, today's Daily Trivia, the ways to the community, and mounts
-// the first screen. Error reports start before it all, and the previous client's data is carried
-// over before anything reads the device's storage.
+// game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
+// readout, and mounts the first screen. Error reports start before it all, and the previous
+// client's data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -21,10 +21,11 @@ import {
 	providePortraits,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
-import { reopenAccount } from './accountReturn';
+import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
+import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
@@ -32,7 +33,9 @@ import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { followRoomGames } from './daily/dailyInRoom';
 import { openDailyFromLink } from './daily/dailyLink';
+import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
+import { createDeletedNotice } from './deletedNotice';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -44,6 +47,7 @@ import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { followHostChanges } from './hostNote';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
@@ -57,10 +61,11 @@ import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
-import { roomLinker } from './roomLinks';
+import { roomInvites, roomLinker } from './roomLinks';
 import { isMember } from './roomMembers';
 import { tellRoomLive } from './roomLive';
 import { followProfile } from './roomProfile';
@@ -74,7 +79,7 @@ import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
-import { pageOpener } from './siteLinks';
+import { pageOpener, siteOrigin } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { testMemberNames } from './testMembers';
@@ -146,10 +151,16 @@ const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
+// Once the player deleted their account, the entry that follows says it's done, once.
+const deletedNotice = createDeletedNotice(session);
 // The Daily Trivia's screen, from its card.
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
+// The room's link as a QR code, from the room's panel.
+const qr = createMenu();
+// The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
+const blockedLink = createBlockedLink();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
 // menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
 // as the screen turns.
@@ -204,12 +215,14 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
-// One that came back to the account screen opens it again once the player is in, and why it failed
-// shows there until the screen closes.
-if (webSignIn) reopenAccount({ webSignIn, session, account });
+// One that came back to the account screen, or a page opened with it, as the site's page on deleting
+// an account links it, opens it once the player is in, and why the sign-in failed shows there until
+// the screen closes. Until the player is in, the entry says where it goes.
+const toAccount =
+	webSignIn && wayToAccount({ webSignIn, session, account, checked: session.start() });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
-// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
-// the account screen, only the note under the bar says so: the player came for their account.
+// "Before you play", once, over the plaza, with the player standing. Where the page goes on to the
+// account screen, only the note under the bar says so: the player came for their account.
 // Where the platform signs the player in by itself, once it first has, a "Try again" included, and
 // a session whose account no longer exists signs in again.
 const consent = createSessionConsent({
@@ -321,12 +334,13 @@ const launchLobby = lobbyLauncher({
 });
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
-// to it, and only that one. Out of a room, there's nothing to confirm leaving, no member's menu and
-// no audience's list.
+// to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
+// member's menu and no audience's list.
 rooms.subscribe((state) => {
 	showRoomInAddress(window, addressedRoom(state));
 	if (state.kind !== 'room') {
 		leaving.setOpen(false);
+		qr.setOpen(false);
 		members.setOpen(false);
 		audience.setOpen(false);
 	}
@@ -348,8 +362,17 @@ followRoomGames({ rooms, status: dailyStatus, screen: daily });
 // A page opened from the "Play" of the day's public page opens the Daily Trivia once the player may
 // play, unless a room's link came with it, which wins.
 openDailyFromLink({ room: linked !== undefined, ready, screen: daily, page: window });
+// A finished play's result is shared the platform's way, and copied, linking the day's page at the
+// site's public origin, as a room's invite link does, or at the page's own where the build has none.
+const dailyShare: DailyShareWays = {
+	origin: siteOrigin(import.meta.env.VITE_SITE_ORIGIN) ?? window.location.origin,
+	textShare: platform.textShare,
+	clipboard: platform.clipboard,
+};
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
+// A room whose host changes tells everyone in it who hosts it now, for a few seconds.
+const hostNote = followHostChanges({ rooms, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
@@ -361,13 +384,14 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, and the
 // session renewed after a level up, which it carries.
 const afterGame = followAfterGame({ rooms, session, timers: window });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room,
-// its preview in the language on screen as the player invites.
-const linkTo = roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin);
-const invites = platform.invite;
-const invite = invites.available
-	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
-	: undefined;
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link.
+const { invite, linkTo } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -406,6 +430,7 @@ function plazaCovered(): boolean {
 	return (
 		platformFailure.state ||
 		maintenance.state.shown ||
+		blockedLink.shown !== undefined ||
 		menu.open ||
 		soundMenu.open ||
 		streamerSheet.open ||
@@ -413,6 +438,7 @@ function plazaCovered(): boolean {
 		account.open ||
 		daily.open ||
 		leaving.open ||
+		qr.open ||
 		members.open ||
 		audience.open ||
 		sharing.state !== null ||
@@ -427,18 +453,20 @@ function plazaCovered(): boolean {
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
 // who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
 // profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
-// a member's menu, the host's audience list or the dialog that shares a game's result open, B and
-// Escape close it, the account screen first
+// the room's QR code, a member's menu, the host's audience list or the dialog that shares a game's
+// result open, B and Escape close it, the account screen first
 // where it's open over the profile, or cancel the confirmation the account screen or the audience's
 // list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
-// the entry and "Before you play", A and Enter only press what has the focus.
+// the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
+// link's address that a controller pressed comes over all of these, and B and Escape close it first.
 const back = (): void => {
 	if (platformFailure.state || maintenance.state.shown) return;
 	if (
+		blockedLink.back() ||
 		menu.back() ||
 		soundMenu.back() ||
 		streamerSheet.back() ||
@@ -446,6 +474,7 @@ const back = (): void => {
 		myProfile.back() ||
 		daily.back() ||
 		leaving.back() ||
+		qr.back() ||
 		members.back() ||
 		audience.back() ||
 		sharing.back()
@@ -462,7 +491,13 @@ const action = (): void => {
 	else if (maintenance.state.shown) void maintenance.retry();
 	else if (!host.skipMoment()) views.action();
 };
-createGamepadNavigation({ window, onAction: action, onBack: back });
+// A controller's A on a link to a new tab that the browser won't open from it shows its address.
+createGamepadNavigation({
+	window,
+	onAction: action,
+	onBack: back,
+	onBlockedLink: (address) => blockedLink.show(address),
+});
 createKeyActions({ window, onAction: action, onBack: back });
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
@@ -499,7 +534,8 @@ mount(App, {
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
 		}),
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+		// Known as the client builds, so a build without the readout leaves all of it out.
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 		views,
 		centering,
 		graphics,
@@ -511,7 +547,8 @@ mount(App, {
 		secretGames,
 		myProfile,
 		account,
-		daily: { status: dailyStatus, screen: daily },
+		deletedNotice,
+		daily: { status: dailyStatus, screen: daily, share: dailyShare },
 		maintenance,
 		platformFailure,
 		onLeaveFailed: leaveFailed,
@@ -521,12 +558,15 @@ mount(App, {
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,
 		liveNote,
+		hostNote,
 		leaving,
-		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
+		blockedLink,
+		inRoom: { unfolded, members, audience, qr, invite, linkTo, profile, lastRoom },
 		afterGame,
 		games: GAMES,
 		launchLobby,

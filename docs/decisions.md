@@ -737,6 +737,11 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Over a room, a game starting closes it,** with no notice: the game takes the player to its table whatever covers the plaza, and the card's "Not finished" and "Continue" say where the play was left, once the status asked as the screen closes comes back. The production client said "You can continue later; that question counts as wrong." in a passing notice, which the table would hide here.
   - **From the day's page:** `?daily=1`, which the "Play" of the day's public page opens the app with, opens the screen once the player may play, a new guest after "Accept and play", once per page, and the address drops it as it's used, so a reload doesn't open it again. A room's link in the same address wins, and the screen doesn't open, where the production client opened it when the room couldn't be joined.
   - **When the next one comes** is counted as the result shows, without ticking, as the production client's; and the share of plays with every question right is worked out from the server's two counts, "20 %" in Spanish, as the production client wrote it.
+  - **Sharing a result** is the production client's text, with the platform's share, which copies where the platform has none, and "Copy" on every platform. Where it differs:
+    - the day's page is linked whole, `https://partydita.com/today/14`, where the production client wrote `partydita.com/today/14`, since Discord makes no link of an address without its scheme;
+    - its buttons are this client's outlined ones, with the share and copy icons, as a game's "Share" is, where the production client filled its share, Discord's in Discord's blue with a chat icon: a button's look here doesn't depend on the platform it runs on;
+    - a share that fails in a browser says "Couldn't share it: use Copy", the platform's line, where the production client said "Couldn't copy it";
+    - the line under the buttons clears as either is pressed again, so that screen readers hear the next one, and a share on its way takes no second press, as its sheet may still be open.
 - **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, the room's panel is where a member waiting for players does, and the plaza's things to do come after the switch.
 - **Rejected alternatives:**
   - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
@@ -823,7 +828,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the production client's ways to the community's Discord server, and to adding Partydita to the player's own server, come to this client (`architecture.md` § 3.6 and § 3.20). This client has no home screen, so these are the main agent's calls on where they go, which the founder may still move:
   - **"Your profile":** the production client's quiet link, right under the head: "Join the community", or, from the silver rank up and for a founder, "Show off your rank on Discord", with its line that their rank, and a founder's badge, show next to their name there.
-  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stays one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px; at 320px, the buttons go together to a second line.
+  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stayed one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px, and at 320px, the buttons went together to a second line, until the room's QR code joined it (below, "The room's QR code beside "Invite"").
   - **The production client's two cards, in the room's panel,** one at a time, the night's first: after the night's awards, under the last game, and while the room waits for players, under who's in it. Each shows in one room per page at most, and its close or its use hides it for good on the device; the previous client's closed cards stay closed. Never in the audience.
   - **"Add Partydita to your server"** under the last game's line, on every platform, as the production client's lobby had it. Not on a home screen, which this client doesn't have.
   - **When a room waits for players** is one rule, which the Daily Trivia's card in a room uses too: the people in the room and connected, plus the bots that would sit at the picked game, are fewer than that game's minimum, the API's games table's, or than 2 with no game picked. It only says what the panel shows.
@@ -833,6 +838,32 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A link in the screen's bar,** always in view: a phone's bar has no room for it.
   - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
   - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
+
+## 2026-11-11 · The room's QR code beside "Invite"
+
+- **Decision:** the production client's QR code of the room's link comes to this client, on every platform, as the main agent's call, which the founder may still change (`architecture.md` § 3.6):
+  - **A round button beside "Invite",** wherever "Invite" shows, with a QR code's glyph, as wide as Discord's mark beside it, and named "QR code" for screen readers. It opens the room's link as a QR code in the frame the screen's panels open in, with the production client's words.
+  - **The first line:** with one more button, a member's line no longer fits a phone in portrait: under 440px wide, Discord's mark, the QR code, "Invite" and "Leave" go together to a second line, at its end, as they already did at 320px, and the panel unfolded is 50 px taller there. The narrower fold and buttons under 390px, which only kept the line whole at 360px, are gone. The audience's line, with neither button, stays one line.
+  - **The encoder:** `lean-qr`'s smallest build, `lean-qr/nano` (MIT, maintained, its last release in September 2026), in a chunk of its own with what draws the code, 2.02 KB brotli [M: `npm run check:size`], fetched as the dialog first opens. The frame comes with the entry, as "Your profile"'s and the Daily Trivia's do. The code is drawn as an SVG on the device, at medium error correction, with no image request.
+  - **"Invite"'s words:** the production client's line, "Join my Partydita room: {code} · free, no download", goes with the link on the web, through the share sheet as its text, or copied with it, which then says "Invitation copied!". Inside Discord, its own invite dialog, as before.
+- **Why:** in Discord, a phone in the same room or on the same couch has no other way to the room's link, since there's no web link to copy inside the Activity; on the web, a phone's camera is faster than typing a code. The production client offered it from its lobby.
+- **Rejected alternatives:**
+  - **"QR code" in words beside "Invite":** wider, and in Spanish at 320px, "Código QR" was squeezed and "Salir" went 14 px past the panel's edge [M: headless Chromium].
+  - **The QR code under who's in the room,** to keep the first line whole: as tall as the second line, folded away with who's in the room, and apart from "Invite".
+  - **The whole dialog in the chunk:** nothing would show while it comes, the focus would go nowhere, and a chunk that doesn't come would leave nothing to say why; the frame costs the entry little.
+  - **Other encoders,** each bundled and minified alone: `uqr`, 3.8 KB brotli, `qr`, 6.4 KB, and `qrcode-generator`, 6.9 KB, against `lean-qr/nano`'s 2.2 KB [M].
+
+## 2026-11-11 · A controller's A on a link the browser won't open shows its address
+
+- **Decision:** where the browser doesn't count a controller's A as the player's own press, A on a link to a new tab opens nothing, and a dialog over the screen shows the link's address whole, with "Copy" where the platform copies, and "Close" (`architecture.md` § 3.1). Where the browser counts the press, as Chromium and Firefox do as they read the button, A opens the tab as touch does. A link that opens through the platform, as inside Discord's Activity, opens as before. The gamepad's navigation decides it for every link it presses, so every link to a new tab, today's and any new one, gets it with nothing of its own.
+- **Why:** a browser opens a new tab only on the player's own press, which `AGENTS.md` rule 14 can't leave to the browser: Safari doesn't count a gamepad's, and there A on the terms would do nothing. In headless Chrome with its popup blocker, a simulated controller, which no browser counts, reproduced it. The press can't be made to count, so the player needs another way, and the address is the one way left that a controller alone can use.
+- **Rejected alternatives:**
+  - **The dialog on every A on a link:** Chrome's and Firefox's players would lose the tab they get.
+  - **Opening the link in the same tab:** the player would leave the room.
+  - **`window.open` and its answer,** opening the tab where it can and the dialog where it's refused: it replaces the link's own way of opening, and with `noopener` it answers nothing in either case.
+  - **Each link handling A itself:** every new link to a new tab would need it again.
+  - **The address in place under the link:** the room panel's Discord mark has no room under it.
+  - **Copy alone, without the address:** copying needs the same press the tab does, so where the dialog shows, a controller's Copy fails too.
 
 ## Open
 

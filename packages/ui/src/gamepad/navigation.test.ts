@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { createGamepadNavigation, PAD_PRESS, type GamepadNavigationOptions } from './navigation';
 import type { Rect } from './spatial';
 
+// Where the links the tests press lead.
+const ADDRESS = 'https://example.com/terms?lang=en';
+
 // The buttons in the standard mapping that the tests press.
 const A = 0;
 const B = 1;
@@ -24,13 +27,14 @@ function fakePad(): FakePad {
 
 /** A page with no DOM: what the navigation reads of a window, with handles to drive it. */
 function fakePage() {
-	const listeners = new Map<string, Set<() => void>>();
-	const on = (type: string, listener: () => void) => {
+	const listeners = new Map<string, Set<(event?: Event) => void>>();
+	const on = (type: string, listener: (event?: Event) => void) => {
 		const set = listeners.get(type) ?? new Set();
 		set.add(listener);
 		listeners.set(type, set);
 	};
-	const off = (type: string, listener: () => void) => void listeners.get(type)?.delete(listener);
+	const off = (type: string, listener: (event?: Event) => void) =>
+		void listeners.get(type)?.delete(listener);
 	const frames = new Map<number, (now: number) => void>();
 	let lastFrame = 0;
 	const marks = new Set<string>();
@@ -50,11 +54,13 @@ function fakePage() {
 		removeEventListener: off,
 	};
 	const pads: (FakePad | null)[] = [null, null, null, null];
+	// Whether the browser counts what happens now as the player's own press, as it says.
+	const userActivation = { isActive: false };
 	const window = {
 		document,
 		innerWidth: 800,
 		innerHeight: 600,
-		navigator: { getGamepads: () => pads },
+		navigator: { getGamepads: () => pads, userActivation },
 		requestAnimationFrame: (callback: (now: number) => void) => {
 			frames.set(++lastFrame, callback);
 			return lastFrame;
@@ -87,10 +93,40 @@ function fakePage() {
 		return button;
 	}
 
+	/**
+	 * A link to `ADDRESS` that opens in a new tab: its click goes to its own handler, which takes it
+	 * where `ownHandlerTakes`, then to the window's listeners, and opens it unless one cancelled it.
+	 */
+	function fakeLink(rect: Rect, { ownHandlerTakes = false } = {}) {
+		const link = Object.assign(fakeButton(rect), {
+			localName: 'a',
+			href: ADDRESS,
+			hasAttribute: (name: string) => name === 'href' || name === 'target',
+			getAttribute: (name: string) => (name === 'target' ? '_blank' : null),
+			opened: [] as string[],
+		});
+		link.click = vi.fn(() => {
+			let prevented = ownHandlerTakes;
+			const event = {
+				type: 'click',
+				target: link,
+				get defaultPrevented() {
+					return prevented;
+				},
+				preventDefault: () => void (prevented = true),
+			} as unknown as Event;
+			listeners.get('click')?.forEach((listener) => listener(event));
+			if (!prevented) link.opened.push(link.href);
+		});
+		controls.push(link);
+		return link;
+	}
+
 	return {
 		window: window as unknown as Window,
 		document,
 		pads,
+		userActivation,
 		frames,
 		marks,
 		listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
@@ -106,6 +142,7 @@ function fakePage() {
 			controls.push(button);
 			return button;
 		},
+		addLink: fakeLink,
 	};
 }
 
@@ -276,6 +313,58 @@ describe('createGamepadNavigation', () => {
 		expect(onBack).toHaveBeenCalledOnce();
 		tap(page, pad, RIGHT, 100);
 		expect(page.document.activeElement).toBe(next);
+	});
+
+	it('hands A on a link that opens a new tab to `onBlockedLink`, where the browser doesn’t count the press as the player’s own, and opens nothing', () => {
+		const page = fakePage();
+		const onBlockedLink = vi.fn();
+		start(page, { onBlockedLink });
+		const link = page.addLink({ left: 300, top: 280, right: 390, bottom: 320 });
+		link.focus();
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		expect(link.click).toHaveBeenCalledOnce();
+		expect(link.opened).toEqual([]);
+		expect(onBlockedLink).toHaveBeenCalledExactlyOnceWith(ADDRESS);
+	});
+
+	it('lets A open the link where the browser counts the press as the player’s own', () => {
+		const page = fakePage();
+		const onBlockedLink = vi.fn();
+		start(page, { onBlockedLink });
+		const link = page.addLink({ left: 300, top: 280, right: 390, bottom: 320 });
+		link.focus();
+		page.userActivation.isActive = true;
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		expect(link.opened).toEqual([ADDRESS]);
+		expect(onBlockedLink).not.toHaveBeenCalled();
+	});
+
+	it('leaves A on such a link to a handler of its own that takes the click, as one opening it through the platform', () => {
+		const page = fakePage();
+		const onBlockedLink = vi.fn();
+		start(page, { onBlockedLink });
+		const link = page.addLink(
+			{ left: 300, top: 280, right: 390, bottom: 320 },
+			{ ownHandlerTakes: true },
+		);
+		link.focus();
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		expect(link.click).toHaveBeenCalledOnce();
+		expect(link.opened).toEqual([]);
+		expect(onBlockedLink).not.toHaveBeenCalled();
+	});
+
+	it('clicks such a link as any control without `onBlockedLink`', () => {
+		const page = fakePage();
+		start(page);
+		const link = page.addLink({ left: 300, top: 280, right: 390, bottom: 320 });
+		link.focus();
+		const pad = connect(page);
+		tap(page, pad, A, 0);
+		expect(link.opened).toEqual([ADDRESS]);
 	});
 
 	it('does nothing for A or B with nothing to do', () => {
