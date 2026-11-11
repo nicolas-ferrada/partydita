@@ -12,13 +12,14 @@ export interface StreamerMode {
 	set(on: boolean): void;
 }
 
-const KEY = 'streamerMode';
-const ON = 'on';
+/** The preference that keeps it, and the value it keeps while it's on. */
+export const STREAMER_MODE_KEY = 'streamerMode';
+export const STREAMER_MODE_ON = 'on';
 const OFF = 'off';
 
 /** Where the device can't keep it, it lasts as long as the page, and nothing breaks. */
 export function createStreamerMode(storage: Platform['storage']): StreamerMode {
-	let on = storage.available && storage.get(KEY) === ON;
+	let on = storage.available && storage.get(STREAMER_MODE_KEY) === STREAMER_MODE_ON;
 	const runs = new Set<(on: boolean) => void>();
 	return {
 		subscribe(run) {
@@ -36,7 +37,7 @@ export function createStreamerMode(storage: Platform['storage']): StreamerMode {
 		set(next) {
 			if (next === on) return;
 			on = next;
-			if (storage.available) storage.set(KEY, on ? ON : OFF);
+			if (storage.available) storage.set(STREAMER_MODE_KEY, on ? STREAMER_MODE_ON : OFF);
 			for (const run of [...runs]) run(on);
 		},
 	};
