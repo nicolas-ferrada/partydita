@@ -169,6 +169,7 @@
 		{kit}
 		live={screen.live}
 		crowd={screen.crowd}
+		share={given.share}
 		enter={enterOf(game)}
 		covered={layer !== null}
 		after={next === 'none' ? undefined : nextButton}
