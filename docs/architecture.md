@@ -2053,7 +2053,8 @@ What each long task of § 7.23 was, from Chrome's trace of the throttled phone w
 - **No leak:** the WebGL programs, textures and geometries held at 18, 8 and 33 on the CPU and 36, 8 and 33 on the graphics card, before and after the soak, in every run.
 - **The plaza looked the same:** screenshots of the production build behind the entry, with less motion, drawn on the graphics card and on the CPU, on a phone and a desktop, differed in under 0.5% of their pixels on the graphics card, the fountain's water and the entry's random nickname, and the room's plaza, the strip over the Impostor, the table and a walk with the keys looked the same but for where the walkers had strolled to.
 - **The entry's field** still had the focus with its nickname selected as the first screen showed.
-- **Not tested:** the reference devices, where the budgets hold; Discord on any device; Safari and WebKit; CI's Linux runner; and the strip's move on a real device drawing on the CPU, as Discord with hardware acceleration off.
+- **In WebKit,** the CSP check's three loads passed, the plaza built in slices and drawn on the high tier (`npm run check:csp -- --browser webkit`).
+- **Not tested:** the reference devices, where the budgets hold; Discord on any device; Safari itself, and WebKit's long tasks, which it doesn't report; CI's Linux runner; and the strip's move on a real device drawing on the CPU, as Discord with hardware acceleration off.
 
 ## 8. Accessibility
 
