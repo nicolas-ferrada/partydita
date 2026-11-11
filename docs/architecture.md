@@ -1930,7 +1930,7 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
   - Tab goes from the way back to the speaker and the plaza's switch, and Shift+Tab back, as before; Enter opens the sound menu and Escape closes it, the focus back on the speaker.
   - A simulated controller's d-pad goes right through them in that order, and left back, and A and B open and close the sound menu. Before, where the row took two lines, at 320 and 360 px, the d-pad's right from the way back skipped the speaker, to the game's help or to "Hide plaza".
   - A tap or a click lands on each: the speaker opens the sound menu, the switch hides the plaza and shows it again, and the way back goes to the plaza.
-- **The entry** grew from 212.70 to 212.98 KB brotli.
+- **The entry** grew from 215.22 to 215.42 KB brotli.
 - **Not tested:** Safari, an iPhone or any phone, a phone's safe areas, Discord on any device, a real controller, and a real room.
 
 ## 8. Accessibility
