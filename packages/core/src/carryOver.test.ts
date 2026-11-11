@@ -16,6 +16,14 @@ const previousSession = (session: unknown): string => JSON.stringify(JSON.string
 const TARGETS: CarryOverTargets = {
 	volume: { key: 'sound', levels: { mute: 0, whisper: 0.15, soft: 0.35, mid: 0.6, full: 1 } },
 	streamerMode: { key: 'streaming', on: 'yes' },
+	// This client's own names for the cards it knows, as a list of its own.
+	closedCards: {
+		key: 'cards',
+		value: (closed) => {
+			const known = closed.filter((name) => name === 'lfg' || name === 'night');
+			return known.length > 0 ? known.map((name) => `card-${name}`).join('+') : undefined;
+		},
+	},
 };
 
 /** A device's storage, as localStorage is, with what's kept in it. */
@@ -44,6 +52,7 @@ const SESSION = 'partydita:session';
 const LOCALE = 'partydita.locale';
 const VOLUME = 'partydita.sound';
 const STREAMER = 'partydita.streaming';
+const CARDS = 'partydita.cards';
 const MARKER = 'partydita.carriedOver';
 
 // Every way the carry-over could say something, which no test expects it to use.
@@ -65,6 +74,7 @@ describe('carryOver', () => {
 			'flutter.party.locale': '"es"',
 			'flutter.party.sound.volume': '0.6',
 			'flutter.party.streamer': '"on"',
+			'flutter.party.community.closed': '["lfg","night"]',
 		};
 		expect(carried(previous)).toEqual({
 			...previous,
@@ -72,6 +82,7 @@ describe('carryOver', () => {
 			[LOCALE]: 'es',
 			[VOLUME]: 'mid',
 			[STREAMER]: 'yes',
+			[CARDS]: 'card-lfg+card-night',
 			[MARKER]: '1',
 		});
 	});
@@ -155,12 +166,24 @@ describe('carryOver', () => {
 		expect(carriedValue({}, STREAMER)).toBeUndefined();
 	});
 
+	it('copies the community cards it closed, as this client keeps those it knows', () => {
+		const cardsOf = (value: string) =>
+			carriedValue({ 'flutter.party.community.closed': value }, CARDS);
+		expect(cardsOf('["night"]')).toBe('card-night');
+		expect(cardsOf('["lfg",42,null,"night"]')).toBe('card-lfg+card-night');
+		for (const value of ['[]', '["daily"]', '"lfg"', 'lfg', 'null', '{"lfg":true}']) {
+			expect(cardsOf(value)).toBeUndefined();
+		}
+		expect(carriedValue({}, CARDS)).toBeUndefined();
+	});
+
 	it('overwrites nothing this client already kept', () => {
 		const mine = {
 			[SESSION]: 'mine',
 			[LOCALE]: 'en',
 			[VOLUME]: 'full',
 			[STREAMER]: 'no',
+			[CARDS]: '',
 		};
 		const items = carried({
 			...mine,
@@ -168,6 +191,7 @@ describe('carryOver', () => {
 			'flutter.party.locale': '"es"',
 			'flutter.party.sound.volume': '0',
 			'flutter.party.streamer': '"on"',
+			'flutter.party.community.closed': '["lfg"]',
 		});
 		expect(items).toMatchObject(mine);
 	});
