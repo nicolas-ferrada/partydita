@@ -6,8 +6,9 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, today's Daily Trivia, and mounts the first screen. Error reports start before it all, and
-// the previous client's data is carried over before anything reads the device's storage.
+// game, today's Daily Trivia, the test build's readout, and mounts the first screen. Error reports
+// start before it all, and the previous client's data is carried over before anything reads the
+// device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -52,6 +53,7 @@ import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
@@ -468,7 +470,8 @@ mount(App, {
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
 		}),
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+		// Known as the client builds, so a build without the readout leaves all of it out.
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 		views,
 		centering,
 		graphics,

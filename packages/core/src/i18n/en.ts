@@ -593,13 +593,6 @@ export const en = {
 	'kit.secretMoving': 'Moving the secret card: use the arrows, then Enter to leave it there.',
 	'kit.secretPlaced': 'Secret card placed.',
 
-	// The test build's readout of how the plaza draws.
-	'readout.fps': '{fps} fps',
-	'readout.frames': '{frames} frames drawn',
-	'readout.refresh': '{hz} Hz screen',
-	// The quality tier, by its name in the graphics setting, and the pixel ratio.
-	'readout.quality': '{tier}, {ratio}×',
-
 	// Whose avatar it is, for screen readers and for a photo that can't show.
 	'avatar.label': '{name}’s avatar',
 	// The presets, by what each one's icon shows.

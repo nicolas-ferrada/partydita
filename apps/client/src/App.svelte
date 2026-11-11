@@ -121,7 +121,7 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
-	import Readout from './Readout.svelte';
+	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import RoomPanel from './RoomPanel.svelte';
@@ -194,8 +194,11 @@
 		commit: string;
 		/** Fetches the plaza and creates it, with the build's options. */
 		plazaLoader: PlazaLoader;
-		/** Shows how the plaza draws, for a manual test. */
-		readout: boolean;
+		/**
+		 * Shows how the plaza draws and how the page loaded, for a manual test: the test build's
+		 * alone.
+		 */
+		readout: ShowReadout | undefined;
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
 		/**
@@ -1209,9 +1212,7 @@
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
-	<div class="readout">
-		<Readout plaza={plaza.plaza} {i18n} />
-	</div>
+	<div class="readout" {@attach readout(plaza.plaza)}></div>
 {/if}
 
 <style>
