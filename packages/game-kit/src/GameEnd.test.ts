@@ -1,12 +1,14 @@
 // A game's end, drawn to HTML: the podium or a trophy, the game's headline and the line under it,
 // everyone with their place and points, what the game adds under them, when the room goes back to
-// the lobby, and the host's way back now.
+// the lobby, the host's way back now, and "Share" where the app offers it.
 import { translator } from '@partydita/core';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import type { GameSeat } from './context';
 import GameEnd from './GameEnd.svelte';
+import ShareFixture from './Share.fixture.svelte';
+import type { SharedResult } from './share';
 import { standingsOf } from './standings';
 
 const kit = translator('en');
@@ -183,5 +185,56 @@ describe('GameEnd', () => {
 	it('gives a host who only watches, as one who came in mid-game, no “Back to the lobby”', () => {
 		expect(draw({ hosting: true, watching: true })).not.toContain('<button');
 		expect(draw({ watching: true })).not.toContain('<button');
+	});
+});
+
+describe('GameEnd’s “Share”', () => {
+	const share = () => {};
+	const night: SharedResult = { podium: [] };
+
+	/** The end under a frame that offers sharing, or doesn't, with whatever `extra` changes. */
+	const drawUnder = (offered: boolean, extra: object = {}): string =>
+		render(ShareFixture, {
+			props: { share: offered ? share : undefined, end: propsOf(extra) },
+		}).body.replace(/<!--.*?-->/g, '');
+
+	const SHARE = new RegExp(`<div class="share[^"]*"><button[^>]*>[\\s\\S]*?${kit('share.share')}`);
+
+	it('stands under the podium where the app offers sharing, for everyone who sees it', () => {
+		for (const extra of [{}, { watching: true }, { hosting: true }]) {
+			const html = drawUnder(true, extra);
+			expect(html).toMatch(SHARE);
+			const order = ['class="podium', 'class="share', 'class="headline', 'class="rows'];
+			const at = order.map((mark) => html.indexOf(mark));
+			expect(at.every((index) => index >= 0)).toBe(true);
+			expect(at).toEqual([...at].sort((a, b) => a - b));
+		}
+	});
+
+	it('stands nowhere the app doesn’t offer sharing', () => {
+		expect(drawUnder(false)).not.toContain('class="share');
+		expect(draw()).not.toContain('class="share');
+	});
+
+	it('stands nowhere without a podium, as a game that ended for too few players', () => {
+		expect(drawUnder(true, { podium: false })).not.toContain('class="share');
+		expect(drawUnder(true, { podium: false, trophy: false })).not.toContain('class="share');
+	});
+
+	it('stands under the ranking where the game hands its own result, podium or not', () => {
+		for (const podium of [false, true]) {
+			const html = drawUnder(true, {
+				podium,
+				trophy: false,
+				shared: () => night,
+				children: snippet('<p class="words">The words</p>'),
+			});
+			expect(html.match(/class="share/g)).toHaveLength(1);
+			const order = ['class="rows', 'class="share', 'class="words', 'class="lobby'];
+			const at = order.map((mark) => html.indexOf(mark));
+			expect(at.every((index) => index >= 0)).toBe(true);
+			expect(at).toEqual([...at].sort((a, b) => a - b));
+		}
+		expect(drawUnder(false, { shared: () => night })).not.toContain('class="share');
 	});
 });

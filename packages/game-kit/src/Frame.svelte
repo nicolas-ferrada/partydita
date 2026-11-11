@@ -19,7 +19,7 @@
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
 	// scroll where the player left it.
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
-	// the game's end.
+	// the game's end, and whether the app offers sharing the game's result, as its "Share" there.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose: the frame keeps no room for it.
 	import type { Snippet } from 'svelte';
@@ -33,6 +33,7 @@
 	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
 	import { tellSecretPlace } from './secretPlace';
+	import { tellShare, type ShareResult } from './share';
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
 	import Theme from './Theme.svelte';
@@ -41,6 +42,7 @@
 		kit,
 		live,
 		crowd,
+		share,
 		enter,
 		startLine = null,
 		covered = false,
@@ -63,6 +65,12 @@
 		 * or null: game-kit's pieces under the frame show it, as its top on the game's end.
 		 */
 		crowd: GameCrowd | null;
+		/**
+		 * Sharing the game's result as an image, as the app offers it in the game's context
+		 * (`GameContext.share`), or undefined where it doesn't: game-kit's end under the frame shows
+		 * "Share" where it's offered.
+		 */
+		share?: ShareResult | undefined;
 		/** What the phase comes in again on, as its phase, its round and its runoff. */
 		enter: string;
 		/** The game's line as it starts, while it shows, or null. */
@@ -106,6 +114,7 @@
 
 	returnFocus(() => covered);
 	tellCrowd(() => crowd);
+	tellShare(() => share);
 
 	// The secret card's place.
 	let place = $state<HTMLElement>();
