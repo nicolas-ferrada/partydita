@@ -1,6 +1,8 @@
-// The test build's Worker, which `npm run deploy:test` publishes: the client's build as static
-// files, with the headers of tools/deploy/headers.ts. The dev origin, https://dev.partydita.com,
-// serves it, on the API's own origin as the client needs.
+// The client's Workers, each serving the client's build as static files, with the headers of
+// tools/deploy/headers.ts:
+// - the test build's, at the top, which `npm run deploy:test` publishes. The dev origin,
+//   https://dev.partydita.com, serves it, on the API's own origin as the client needs;
+// - production's, the prod environment, which `npm run deploy:prod` publishes.
 //
 // No account id here: wrangler takes it from CLOUDFLARE_ACCOUNT_ID in the environment.
 {
@@ -16,5 +18,17 @@
 		"binding": "ASSETS",
 		// Without it, a request for a built file skips the Worker, and with it the headers.
 		"run_worker_first": true,
+	},
+	"env": {
+		// Inherits the entry, the compatibility date and the assets from the top. Its build is
+		// served from partydita.com, on the API's own origin, once production moves to this client.
+		"prod": {
+			"name": "partydita-web",
+			// No route and no URL of its own, as the test build's: not a workers.dev URL, and not
+			// one for each version uploaded either.
+			"routes": [],
+			"workers_dev": false,
+			"preview_urls": false,
+		},
 	},
 }

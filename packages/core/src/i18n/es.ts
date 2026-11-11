@@ -612,5 +612,11 @@ export const es: Messages = {
 	'newVersion.openAgain':
 		'Hay una nueva versión de Partydita. Vuelve a abrir la actividad para jugar.',
 
+	'share.share': 'Compartir',
+	'share.onDiscord': 'Compartir en Discord',
+	'share.downloadImage': 'Descargar imagen',
+	'share.failed': 'No se pudo compartir: usa Copiar',
+	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
+
 	'build.label': 'Compilación {commit}',
 };

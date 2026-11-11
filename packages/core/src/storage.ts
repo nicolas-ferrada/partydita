@@ -9,7 +9,7 @@ export interface KeyValueStore {
 }
 
 // Other apps can share the origin, such as on a local dev server.
-const PREFIX = 'partydita.';
+export const PREFIX = 'partydita.';
 
 /**
  * Preference storage on the store that `open` returns, or unavailable if it can't be reached.

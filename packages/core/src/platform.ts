@@ -69,6 +69,72 @@ export interface Invite {
 	toRoom(room: RoomInvite): Promise<InviteOutcome>;
 }
 
+/** Copying a text to the clipboard, for the player to paste anywhere. */
+export interface TextClipboard {
+	/**
+	 * Copies `text`, and settles with whether it did. It never rejects. A browser copies only right
+	 * after the player presses something, so it's called straight from the press, with nothing
+	 * awaited before it.
+	 */
+	copy(text: string): Promise<boolean>;
+}
+
+/**
+ * How sharing a text went:
+ * - `dialog`: the platform's own share dialog took it, and says itself how it went.
+ * - `shared`: the system's share sheet shared it.
+ * - `cancelled`: the player closed the sheet or the dialog without sharing, which needs no message.
+ * - `failed`: the platform refused or couldn't, which the capability's `failure` says.
+ */
+export type TextShareOutcome = 'dialog' | 'shared' | 'cancelled' | 'failed';
+
+/**
+ * Sharing a text the player made, such as a result, the platform's own way. Where it's unavailable,
+ * the caller offers copying it instead.
+ */
+export interface TextShare {
+	/** What the button that shares says, such as sharing on the platform by name. */
+	readonly label: MessageKey;
+	/** The line that says it failed, in the platform's words, pointing to copying it instead. */
+	readonly failure: MessageKey;
+	/**
+	 * Shares `text`, and settles with how it went. It never rejects: a refusal or a failure settles
+	 * as `failed`. It's called straight from the press, with nothing awaited before it.
+	 */
+	share(text: string): Promise<TextShareOutcome>;
+}
+
+/** An image to share: a PNG, its file's name, and the line of text that goes with it. */
+export interface ImageToShare {
+	readonly png: Blob;
+	readonly name: string;
+	readonly text: string;
+}
+
+/**
+ * How sharing an image went:
+ * - `shared`: the system's share sheet shared it.
+ * - `downloaded`: the image was saved to the device as a download.
+ * - `cancelled`: the player closed the sheet without sharing, which needs no message.
+ * - `failed`: the platform refused or couldn't, and the caller can ask for a screenshot instead.
+ */
+export type ImageShareOutcome = 'shared' | 'downloaded' | 'cancelled' | 'failed';
+
+/**
+ * Sharing an image, such as a result drawn on the device, the platform's own way. Where it's
+ * unavailable, the caller shows the image for the player to take a screenshot.
+ */
+export interface ImageShare {
+	/** What the button that shares says: sharing, or saving the image where it can only do that. */
+	readonly label: MessageKey;
+	/**
+	 * Shares `image`, and settles with how it went. It never rejects: a refusal or a failure settles
+	 * as `failed`. A browser shares only right after the player presses something, so the PNG is
+	 * ready before the press, and this is called straight from it, with nothing awaited before it.
+	 */
+	share(image: ImageToShare): Promise<ImageShareOutcome>;
+}
+
 /** How the player leaves this version of the app for a newer one that's out. */
 export interface Relaunch {
 	/** What the button that does it says, such as reloading or closing the app. */
@@ -111,6 +177,18 @@ export interface Platform {
 	readonly activityRoom: Capability<ActivityRoom>;
 	/** Inviting friends to a room: the platform's own dialog, a share sheet or a copied link. */
 	readonly invite: Capability<Invite>;
+	/** Copying a text, such as a result, for the player to paste anywhere. */
+	readonly clipboard: Capability<TextClipboard>;
+	/**
+	 * Sharing a text, such as a result: the platform's own share dialog, or the system's share
+	 * sheet. Unavailable where there's neither, as in a browser without a share sheet.
+	 */
+	readonly textShare: Capability<TextShare>;
+	/**
+	 * Sharing an image, such as a result drawn on the device: the system's share sheet, or a
+	 * download. Unavailable where the platform can do neither, as inside Discord's Activity frame.
+	 */
+	readonly imageShare: Capability<ImageShare>;
 	/**
 	 * Opening a page outside the app, such as the terms, where a link from the page can't, as from
 	 * Discord's Activity frame. Unavailable where a link opens in a new tab by itself.

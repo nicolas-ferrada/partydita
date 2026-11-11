@@ -1,13 +1,7 @@
 // Inviting friends from a browser: the system's share sheet where the browser has one, and
 // otherwise the room's link copied to the clipboard.
 import type { Invite, InviteOutcome } from '@partydita/core';
-
-/** The part of the browser's navigator an invite uses, so that tests can stand in for it. */
-export interface Sharing {
-	readonly share?: (data: ShareData) => Promise<void>;
-	readonly canShare?: (data: ShareData) => boolean;
-	readonly clipboard?: Pick<Clipboard, 'writeText'>;
-}
+import { isAbort, type Sharing } from './sheet';
 
 /** The invite on the navigator that `navigator` returns, read only once it's used. */
 export function createWebInvite(navigator: () => Sharing): Invite {
@@ -46,11 +40,4 @@ async function copy(sharing: Sharing, link: string): Promise<InviteOutcome> {
 		// The browser refused it, as without a press to copy on: the caller shows the code instead.
 		return 'failed';
 	}
-}
-
-/** Whether the share sheet failed because the player closed it: browsers reject with `AbortError`. */
-function isAbort(error: unknown): boolean {
-	return (
-		typeof error === 'object' && error !== null && 'name' in error && error.name === 'AbortError'
-	);
 }
