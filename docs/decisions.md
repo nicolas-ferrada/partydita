@@ -899,6 +899,26 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The address in place under the link:** the room panel's Discord mark has no room under it.
   - **Copy alone, without the address:** copying needs the same press the tab does, so where the dialog shows, a controller's Copy fails too.
 
+## 2026-11-11 · The plaza is built in slices, and the first screen measures nothing as it mounts
+
+- **Decision:** the long tasks the first performance baseline found are cut, without changing what the page draws on the graphics card (`architecture.md` § 4, § 5, § 7.26). The main agent's calls:
+  - **The 3D plaza is built in slices of 50 ms,** the page taking a turn between them: the world piece by piece, prop by prop and mesh by mesh as it's merged, then the avatars, the programs' compile, their first use and the first frame. Its canvas joins the page with its first frame.
+  - **The turn is a message the page posts to itself,** which every browser the app runs on has.
+  - **Every program's first use comes before the first frame,** rather than on the frame that first draws with it.
+  - **Nothing measures the page as the first screen mounts:** the bar's, the notices' and the room panel's heights come from the browser's resize observer alone, the entry reads the visible screen and focuses its field in the frame it first shows in, and the game's screen, mounted hidden, measures its place only once it has one to move from.
+  - **Where the plaza draws on the CPU, its drawing buffer follows the host once the host holds its size,** 200 ms, rather than on every frame of a strip's move; stretched meanwhile, a little blurry as it grows. On the graphics card, it follows on every frame, as before.
+- **Why:** profiles of the throttled phone, from Chrome's trace with its sampler mapped to the sources, showed what each long task was. The plaza's one task of 0.5 to 2 s at load was its build in one go: the world two thirds of it, a third of it the merge into a few draw calls, then the avatars, the compile and the first frame. The entry's, as much as half of it was the browser laying the page out for the first time, its first text and its fonts, which a measure as it mounted forced into the task that mounts it. As a game started on the CPU, the longest were the plaza's frames during the strip's move, each making a new drawing buffer, and the first frame at the table, reading back how two programs had linked, which the plaza view never drew with. The work is the same; a phone now answers between its pieces, and the CPU makes one buffer per move.
+- **Rejected alternatives:**
+  - **Building the world in a worker:** three.js's scene and renderer live on the page's thread, and a worker would add a chunk and a copy of what it builds back.
+  - **The world's geometry baked into a file as the client builds:** a second source for every prop, and more bytes in the plaza's budget, for work a slow phone does in under a second.
+  - **`scheduler.yield()`:** Chromium only, so Safari would still need the message.
+  - **A timer for the turn:** chained timers wait at least 4 ms each, and a page in the background waits a second for each.
+  - **Slices by count, as a number of meshes:** too long on a slow phone and too many turns on a fast one; time measures both alike.
+  - **Making the merge faster instead:** it's a third of the build; the rest would still hold the page.
+  - **Turning off three.js's checks of each program's link** (`debug.checkShaderErrors`): it would leave one read-back per program, and a shader that fails on some device would fail silently.
+  - **A fixed-size canvas, clipped by the host, for the strip:** no new buffer at all, but a clip over the canvas composites differently on each graphics card, which the plaza's host avoids (`architecture.md` § 3.2).
+  - **Keeping the buffer during a move on the graphics card too:** a new one costs little there, and the strip would look blurrier for nothing.
+
 ## 2026-11-11 · How Hidden Word's port meets the production client
 
 - **Decision:** Hidden Word plays as the production client's: its lobby, its texts, its header with whose turn it is, the turn order, the board, the balloon, the keys, risking the word, the word's result, its podium and its sounds (`architecture.md` § 3.12). Its port recorded no entry here, so where it differs is recorded now, as the main agent's calls, which the founder may still change:

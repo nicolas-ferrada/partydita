@@ -117,8 +117,11 @@
 		untrack(() => {
 			// Where it goes, without a move under way, which it takes over from where that had it.
 			moving?.cancel();
+			// Measured only with somewhere to move from: as the screen mounts, a measure would hold the
+			// page to lay it out at once.
+			if (!stage || from === undefined) return;
 			const to = topOf(stage);
-			if (!stage || from === undefined || to === undefined) return;
+			if (to === undefined) return;
 			const off = from - to;
 			if (Math.abs(off) < 1 || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 				return;

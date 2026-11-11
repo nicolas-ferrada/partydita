@@ -9,6 +9,7 @@ import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
 import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
+import { createBufferHold } from './bufferHold';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
@@ -36,6 +37,7 @@ import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
 import { applyShot, type Shot } from './shot';
+import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
 import { TABLES, tableOf, type TableId } from './tables';
 import { pickBoxes, tableTarget } from './tableTaps';
@@ -309,7 +311,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		canvas.style.height = '100%';
 		// A quick second tap walks again, rather than zoom the page.
 		canvas.style.touchAction = 'manipulation';
-		host.append(canvas);
+		// The plaza is built in slices, with the page taking turns between them, so that a slow phone
+		// isn't held for a second or more. Its canvas goes on the page only with its first frame.
+		const slices = createSlices({ now: () => performance.now(), nextTask: browserNextTask });
 
 		const root = new THREE.Group();
 		scene.add(root);
@@ -322,7 +326,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			onFrame: (ticker) => tickers.push(ticker),
 			reducedMotion,
 		};
-		const world = buildWorld(kit, scene, root);
+		const world = await buildWorld(kit, scene, root, slices.pause);
+		await slices.pause();
 		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
@@ -484,9 +489,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 
 		let width = 0;
 		let height = 0;
+		const buffer = createBufferHold(software);
 		/**
 		 * Follows the host's size, the screen's density and the quality's resolution; says whether
-		 * anything changed.
+		 * anything changed. The view takes a new size at once, and the drawing buffer when `buffer`
+		 * says, stretched over the host meanwhile.
 		 */
 		const resize = (): boolean => {
 			const w = Math.max(1, Math.round(host.clientWidth));
@@ -494,18 +501,23 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			quality.fit(window.devicePixelRatio || 1);
 			applyTier();
 			const ratio = quality.rung.pixelRatio;
-			if (w === width && h === height && ratio === renderer.getPixelRatio()) return false;
-			width = w;
-			height = h;
-			renderer.setPixelRatio(ratio);
-			renderer.setSize(w, h, false);
-			world.sky.resize(w, h);
-			kit.outline.scale.value = thickFor(h);
-			plazaShot = undefined;
-			reframe = true;
+			const sized = w !== width || h !== height;
+			if (sized) {
+				width = w;
+				height = h;
+				world.sky.resize(w, h);
+				kit.outline.scale.value = thickFor(h);
+				plazaShot = undefined;
+				reframe = true;
+			}
+			const made = buffer.due({ width: w, height: h, ratio }, performance.now());
+			if (made) {
+				renderer.setPixelRatio(ratio);
+				renderer.setSize(w, h, false);
+			}
 			// A new size draws at another pace for a moment, which says nothing of the device.
-			quality.settle();
-			return true;
+			if (sized || made) quality.settle();
+			return sized || made;
 		};
 		/** Points the camera for this frame. */
 		const aim = (): void => {
@@ -549,10 +561,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 
 		resize();
 		aim();
+		await slices.pause();
 		// Compiled before the first frame, so the lights are set up before the first shadow pass:
 		// otherwise three.js compiles the shadow programs twice. Every avatar part is shown for it,
 		// so that a member who comes wearing one nobody wore yet stalls no frame.
 		avatars.whileAllShown(() => renderer.compile(scene, camera));
+		await slices.pause();
+		// A program's first use reads back how its link went, which waits for whatever the graphics
+		// card still has to draw: here, with nothing drawn yet, rather than on the first frame that
+		// draws something out of the plaza view's sight, as at a table, where it held the page for
+		// half a second when drawing on the CPU.
+		for (const program of renderer.info.programs ?? []) program.getUniforms();
+		await slices.pause();
+		host.append(canvas);
 		draw(performance.now());
 		await nextFrame();
 

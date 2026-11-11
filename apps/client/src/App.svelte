@@ -90,6 +90,7 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
+	import { borderHeight } from './borderHeight';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
@@ -592,7 +593,10 @@
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
 	const covering = toStore(() => covered || asking);
-	// The bar's height, which the 2D plaza leaves as sky and the notice shows under.
+	// The bar's height, which the 2D plaza leaves as sky and the notice shows under. This one and the
+	// heights below come from the browser's resize observer alone, as it lays the page out
+	// (`borderHeight.ts`): a `bind:clientHeight` also measures as the page mounts, which holds the
+	// first screen's task to lay the whole page out then.
 	let barHeight = $state(0);
 
 	const viewState = $derived(fromStore(views));
@@ -857,7 +861,7 @@
 		streams: player !== undefined,
 	}}
 	{@attach inertWhile(atTable || covered)}
-	bind:clientHeight={barHeight}
+	{@attach borderHeight((height) => (barHeight = height))}
 	{@attach giveUpFocus(atTable)}
 >
 	<h1>{i18n.t('app.name')}</h1>
@@ -946,7 +950,7 @@
 	role="status"
 	style:top="{barHeight}px"
 	{@attach inertWhile(covered)}
-	bind:clientHeight={noticeHeight}
+	{@attach borderHeight((height) => (noticeHeight = height))}
 >
 	{#if versionNotice}
 		<VersionNotice {i18n} relaunch={platform.relaunch} />
@@ -978,7 +982,7 @@
 	class={{ rooms: true, held: roomPanel }}
 	style:--rooms-top="{barHeight + noticeHeight}px"
 	{@attach inertWhile(covered)}
-	bind:clientHeight={roomsHeight}
+	{@attach borderHeight((height) => (roomsHeight = height))}
 >
 	{#if roomPanel}
 		{#if roomsNow.kind === 'room'}

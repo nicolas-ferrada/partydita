@@ -1317,8 +1317,11 @@ A game's podium, and the night's table, as an image to share, as the production 
 
 1. **The entry:** a minimal shell, without the plaza, interactive as soon as possible.
    - **Its fonts:** Roboto, which every screen draws in, the app's own files (`apps/client/src/fonts/`, `decisions.md`, 2026-11-10): Google Fonts' Latin and Latin Extended subsets of its Regular and Bold faces, as woff2, which the page's stylesheet declares once, Regular for the weights up to 500 and Bold from 600. The browser fetches a face as the first screen draws text in it, and shows that text in the system's font meanwhile (`font-display: swap`), so nothing waits on them: in English or Spanish, the two Latin files, 44 KB; Latin Extended, 30 KB more, only for a character in it, as one in a player's name. No device's own Roboto is ever used (no `local()`). A font is never inlined into the stylesheet as a `data:` URL, which Discord's CSP refuses for a font. Google's sign-in button draws in Google Sans Medium, as Google asks (§ 3.1), the app's own file too: the subset Google Fonts makes for the letters of that button's texts in English and Spanish, 3.8 KB, which the browser fetches only where the button shows. The size check counts all five with the entry (§ 6).
+   - **Nothing measures the page as the first screen mounts:** a size or a place read then has the browser lay the whole page out at once, in the task that mounts it, which held a slow phone for over 0.3 s (§ 7.26). The bar's, the notices' and the room panel's heights come from the browser's resize observer alone (`bind:borderBoxSize`, never `bind:clientHeight`, which also reads as it mounts); the entry reads the visible part of the screen and focuses its field in the frame it first shows in, which lays the page out anyway; and the game's screen, mounted hidden, measures its place only once it has one to move from.
 2. **The plaza:** its code downloads once the first screen is painted, and its textures (the facades and the logo) after the plaza's own first frame. Until then, the first screen says it's loading. The client marks the plaza's host with how it's going (`data-plaza`: loading, drawn, or 2d once the 2D plaza shows), which the CSP check waits for.
    - Before fetching the code, the client asks a canvas of its own for a WebGL2 context, and lets it go at once. It asks after the first paint, which creating a context could hold up. Without WebGL2, the code is never fetched, and the 2D plaza shows (§ 5).
+   - **It's built in slices** (`packages/plaza/src/slices.ts`): the world piece by piece, prop by prop and mesh by mesh as it's merged, then the avatars, the programs' compile, their first use and the first frame, the page taking a turn whenever a slice has run 50 ms, the time a task may last before the browser counts it a long one. Built in one go, it held a slow phone for 0.5 to 2 s (§ 7.26). Its canvas joins the page with the first frame, so no empty canvas ever shows meanwhile. The turn is a message the page posts to itself, which the browser, unlike a timer, never delays or holds back in the background.
+   - **Every program's first use comes before the first frame:** three.js reads back how a program's link went the first time it draws with it, which waits for whatever the graphics card still has to draw. Left to the frame that first draws it, that was the first frame at a table, which draws what the plaza view never sees, and held a phone drawing on the CPU for up to half a second there (§ 7.26).
 3. **The error reporter:** the entry's first module catches the page's uncaught errors and unhandled rejections, and keeps the first few. Once the first screen is painted, the reporter's code downloads and sends them, and each one after, through the server's relay on the page's own origin.
    - A report carries the error's type, message and stack, the release (`partydita@<commit>`), the environment, the platform's id, the screen's size, whether there's a connection, and the user agent. No player, page address, query, cookie, breadcrumb or trace: addresses lose their query, and the page's and a socket's keep only their origin.
    - A page sends a few at most, each error once, never retries one, and sends none while the relay says to wait.
@@ -1413,6 +1416,7 @@ The page (`apps/client/index.html`) carries what search results and a shared lin
     - It never takes the focus, and screen readers read it as a status.
     - Only its button dismisses it, by touch, mouse, Enter, Space or a controller's A. Escape and B go back elsewhere, and a notice shown once mustn't go for good on a key pressed for something else.
     - Dismissed, it's remembered on the device through the platform's storage, and never shows again there. Where the device can't store it, it's dismissed until the page loads again.
+  - The canvas's drawing buffer follows the host's size once the host has held it for 200 ms (`packages/plaza/src/bufferHold.ts`): a new buffer there held the page for 0.1 to 0.3 s each time, and a strip's move, or the band's, changes the host's size on every frame, so a move made one on each of its frames, 3 to 9 of them, and now makes one (§ 7.26). Meanwhile, the buffer it has is stretched over the host, with the camera already framing the host's new shape, so nothing is out of proportion; growing, it's a little blurrier until the move ends. On the graphics card, the buffer follows on every frame, as a new one costs little there.
   - The CSP check draws the 3D plaza with SwiftShader, whatever the machine has, and fails unless its first frame is on the low tier and the notice shows.
 - **3D portraits** are images, rendered once per character on each page, not live 3D, and drawn flat where the 3D plaza can't draw on the graphics card (§ 3.10). The chosen character is kept in the player's profile, as the API's `character`.
 - **Without WebGL2, or if 3D fails,** the plaza falls back to a 2D view and the games keep working:
@@ -2022,6 +2026,45 @@ A phone inside Discord has no developer tools, so for the pass on the reference 
 `npm run check:csp -- --browser webkit` runs the CSP check's three loads in Playwright's WebKit, a stand-in for Safari: the same engine, not the same browser, and not an iPhone with iOS 15, which stays a reference device. WebKit takes no flag to draw on the CPU, and names its renderer "Apple GPU" whatever it draws on, as Safari does, so the 3D plaza can't tell, and its tier and the notice on drawing without the graphics card aren't judged. Nor does it take one to turn WebGL2 off, so the load without it refuses the page a WebGL2 context instead [M: on Windows, WebKit 27.2, all three passed, twice: the first screen in 108–280 ms; the 3D plaza's first frame in 659–1642 ms, on the high tier, as on a graphics card; and without WebGL2, the 2D plaza in 197–222 ms, none of the 3D plaza's files requested; no CSP violation, console error or uncaught exception. A page given an inline script, an image from another origin, a console error and an uncaught exception on purpose failed all three, each named].
 
 - **Not tested:** Safari itself; an iPhone, iOS 15 included; Discord on any device; the readout on a reference device; and WebKit on Linux, as CI's runner.
+
+### 7.26 The long tasks, cut (2026-11-11)
+
+What each long task of § 7.23 was, from Chrome's trace of the throttled phone with its sampler, mapped to the sources through the build's source maps, and what cut it (§ 4, § 5, `decisions.md`, 2026-11-11) [M]:
+
+- **The plaza's task at load,** 0.85 s on the phone 4× slower, traced: its build in one go, the world 64% of it (its merge into a few draw calls 31%, rebuilding its round props with the sides they need 12% of that), the avatars 7%, the programs' compile 6% and the first frame 11%. Built in slices, the medians of its longest task at load were 107 to 138 ms at 4× and 112 to 148 ms at 6×, over six sets of three loads, the largest the first frame's or the first slice's; its first frame came no later.
+- **The entry's task,** 0.3 s at 4× and 0.6 s at 6×, traced: as much as half of it the browser laying the page out for the first time, which a measure as the first screen mounted forced into it, and most of that loading the system's font for the first text while Roboto comes (60% of the layout at 6×); the rest, the module and the first screen's mount. Unforced, the layout comes in the next frame, as its own task of about 160 ms at 6×, and the mount's task's medians were 101 to 131 ms at 4× and 161 to 178 ms at 6× over the same loads. Making the language's number format only for the first number written saved nothing: the first screen writes one.
+- **As a game started or ended, on the CPU:** the plaza's frames during the strip's move or the band's, 74 to 93% of each of them a new drawing buffer; the strip made one on each frame, 3 to 9 per move. Holding the buffer until the host holds its size, it made 1. And the first frame at a table, 59% of it reading back how two programs had linked, a toon and an unlit one, both with a texture, which the plaza view never drew with, at 37 to 128 ms each even at full speed; used before the first frame, none was left for the table.
+- **"Your profile":** its long task is the page's audio context, made on the player's first press, which the check's own first press is (85% of the task): 60 to 90 ms on a calm machine, up to 0.4 to 0.95 s on a busy one, the system's audio rather than the page's script. Within the budget in the runs below; nothing changed.
+
+`npm run check:perf`'s two builds, before (`main` at f3128c2) and after, each run three times back to back on the CPU on the PC of § 7.2, while other builds and headless browsers ran on it: medians, with the range of the three, and one run each on its graphics card [M]:
+
+| | Before, on the CPU | After, on the CPU | Before / after, graphics card |
+|---|---|---|---|
+| Phone 4×: first screen, plaza's first frame | 1.60 s (1.58–1.62), 3.18 s (3.12–3.23) | 1.74 s (1.59–2.08), 3.52 s (3.10–4.41) | 1.44 / 1.44 s, 3.19 / 3.06 s |
+| Phone 6×: first screen, plaza's first frame | 1.53 s (1.50–1.54), 3.74 s (3.73–3.88) | 1.50 s (1.48–1.64), 3.50 s (3.50–3.88) | 1.44 / 1.48 s, 3.66 / 3.50 s |
+| Longest task at load, phone 4× | 579 ms (514–604) | 171 ms (127–313) | 574 / 123 ms |
+| Longest task at load, phone 6× | 952 ms (935–1044) | 172 ms (170–233) | 960 / 163 ms |
+| The entry, to its first screen (4×) | 205 ms (200–211) | 171 ms (108–313) | 205 / 109 ms |
+| The plaza, as it loads and draws (4×) | 579 ms (514–604) | 127 ms (121–264) | 574 / 123 ms |
+| Your profile | 70 ms (69–86) | 75 ms (63–94) | 61 / 60 ms |
+| The Impostor, the first game, as the player first sits | 178 ms (147–368) | 172 ms (142–227) | 64 / 63 ms |
+| Tutti Frutti | 411 ms (234–493) | 134 ms (128–149) | none / none |
+| Rate Them | 139 ms (112–348) | 50 ms (none–153) | none / 59 ms |
+| Tough Call | 128 ms (116–175) | 60 ms (none–199) | none / none |
+| Hidden Word | 173 ms (149–187) | 97 ms (none–183) | 54 / 66 ms |
+| Trivia | 90 ms (89–93) | 58 ms (none–86) | none / none |
+| 21 | 154 ms (132–214) | 121 ms (none–154) | 55 / 51 ms |
+| The Zapping | 119 ms (110–128) | 70 ms (60–99) | none / none |
+| Tonight's Awards | 98 ms (91–138) | 58 ms (none–61) | none / none |
+| The JS heap over the soak | +1.7 MB (1.7–1.9) | +1.7 MB | +1.8 / +1.5 MB |
+
+- **Every long-task budget held,** in every run of the change on the CPU but one: its second run, taken while the machine was busier (its first screen at 2.08 s), whose entry took 313 ms at 4× and its plaza 264 ms. Before the change, on the same machine earlier that day, `npm run check:perf` went as far as 1.98 s at load, 0.64 s for "Your profile" and 0.75 s for the Impostor.
+- **The first screen and the plaza's first frame** stayed within their budgets in every run, and the change moved them no more than the runs differed among themselves.
+- **No leak:** the WebGL programs, textures and geometries held at 18, 8 and 33 on the CPU and 36, 8 and 33 on the graphics card, before and after the soak, in every run.
+- **The plaza looked the same:** screenshots of the production build behind the entry, with less motion, drawn on the graphics card and on the CPU, on a phone and a desktop, differed in under 0.5% of their pixels on the graphics card, the fountain's water and the entry's random nickname, and the room's plaza, the strip over the Impostor, the table and a walk with the keys looked the same but for where the walkers had strolled to.
+- **The entry's field** still had the focus with its nickname selected as the first screen showed.
+- **In WebKit,** the CSP check's three loads passed, the plaza built in slices and drawn on the high tier (`npm run check:csp -- --browser webkit`).
+- **Not tested:** the reference devices, where the budgets hold; Discord on any device; Safari itself, and WebKit's long tasks, which it doesn't report; CI's Linux runner; and the strip's move on a real device drawing on the CPU, as Discord with hardware acceleration off.
 
 ## 8. Accessibility
 
