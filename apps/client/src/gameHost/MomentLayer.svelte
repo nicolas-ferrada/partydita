@@ -90,9 +90,9 @@
 	   sized by the width alone, they'd rise over whom the camera moved in on. */
 	.words {
 		position: absolute;
-		right: 16px;
+		right: calc(16px + env(safe-area-inset-right));
 		bottom: calc(clamp(52px, 10vh, 72px) + env(safe-area-inset-bottom));
-		left: 16px;
+		left: calc(16px + env(safe-area-inset-left));
 		display: flex;
 		flex-direction: column;
 		align-items: center;

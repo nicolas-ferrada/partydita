@@ -94,9 +94,9 @@
 		box-sizing: border-box;
 		display: flex;
 		overflow-y: auto;
-		padding-right: 16px;
-		padding-bottom: 16px;
-		padding-left: 16px;
+		padding-right: calc(16px + env(safe-area-inset-right));
+		padding-bottom: calc(16px + env(safe-area-inset-bottom));
+		padding-left: calc(16px + env(safe-area-inset-left));
 		background: rgb(29 20 64 / 80%);
 		color: #fff;
 	}
