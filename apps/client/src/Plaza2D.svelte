@@ -101,7 +101,9 @@
 </section>
 
 <style>
-	/* The 3D plaza's sky, from its top down to the warm light at the horizon. */
+	/* The 3D plaza's sky, from its top down to the warm light at the horizon, a deeper one than the
+	   3D sky's peach, so that the plaza's white words read wherever the room's panel pushes them:
+	   4.5:1 at least all the way down. */
 	.plaza {
 		box-sizing: border-box;
 		display: flex;
@@ -110,7 +112,7 @@
 		padding-right: calc(16px + env(safe-area-inset-right));
 		padding-bottom: calc(32px + env(safe-area-inset-bottom));
 		padding-left: calc(16px + env(safe-area-inset-left));
-		background: linear-gradient(#2a1a5c, #7a4290 55%, #ffb27a);
+		background: linear-gradient(#2a1a5c, #7a4290 55%, #b5543f);
 		color: #fff;
 		text-align: center;
 	}
@@ -205,7 +207,6 @@
 	/* Lines of even length where the browser can, rather than one word left alone on the last. */
 	.note {
 		max-width: 32ch;
-		opacity: 0.85;
 		text-wrap: balance;
 	}
 
