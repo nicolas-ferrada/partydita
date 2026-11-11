@@ -1,8 +1,8 @@
 // Lets a gamepad drive the controls on screen: the d-pad moves the focus, A presses, B goes back.
 // The control with the focus may take a press as its own first, as a key goes to it before the
 // page, so that one that moves something with the arrows, as the secret card while it moves, moves
-// it with the d-pad too. A on a link to a new tab the browser wouldn't open from the press goes to the
-// screen instead.
+// it with the d-pad too. A on a link to a new tab that the browser wouldn't open from the press goes
+// to the screen instead.
 import { focusedControl, moveFocus } from './focus';
 import { heldButtons, type PadButton } from './mapping';
 import { mayOpenTab, opensTab, pressBlockedLink } from './newTab';

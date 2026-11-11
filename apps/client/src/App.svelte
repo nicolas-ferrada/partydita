@@ -80,6 +80,8 @@
 	import type AudienceListType from './AudienceList.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
+	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
+	import type { BlockedLink } from './blockedLink';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import Entry from './Entry.svelte';
@@ -98,8 +100,6 @@
 		secretCardGames,
 		type GameRegistry,
 	} from './gameHost/registry';
-	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
-	import type { BlockedLink } from './blockedLink';
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import JoinRoom from './JoinRoom.svelte';
