@@ -29,6 +29,7 @@
 	import { costsAQuestion, createDailyPlay, waitsOnServer } from './dailyPlay';
 	import DailyQuestion from './DailyQuestion.svelte';
 	import DailyResultView from './DailyResultView.svelte';
+	import type { DailyShareWays } from './dailySharing';
 	import DailyStats from './DailyStats.svelte';
 	import type { DailyStatusStore } from './dailyStatus';
 	import { streakLine, unfinishedLine } from './dailyTexts';
@@ -37,6 +38,7 @@
 		i18n,
 		session,
 		status,
+		share,
 		onMaintenance,
 		onTerms,
 		onWaiting,
@@ -47,6 +49,8 @@
 		session: Pick<Session, 'send' | 'renew'>;
 		/** Today's Daily Trivia, which its card shows too. */
 		status: DailyStatusStore;
+		/** Where the day's page is, which a shared result links to, and the platform's ways to share it. */
+		share: DailyShareWays;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server asked for the current terms, which "Before you play" asks the player for. */
@@ -137,9 +141,19 @@
 				onPick={(place) => play.pick(place)}
 			/>
 		{:else if shown.current.kind === 'result'}
-			<DailyResultView {i18n} finished={finishedOfResult(shown.current.result)} now={deviceTime} />
+			<DailyResultView
+				{i18n}
+				finished={finishedOfResult(shown.current.result)}
+				now={deviceTime}
+				{share}
+			/>
 		{:else if shown.current.kind === 'played'}
-			<DailyResultView {i18n} finished={finishedOfStatus(shown.current.status)} now={deviceTime} />
+			<DailyResultView
+				{i18n}
+				finished={finishedOfStatus(shown.current.status)}
+				now={deviceTime}
+				{share}
+			/>
 		{:else if shown.current.kind === 'over'}
 			<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>
 		{:else if shown.current.kind === 'off'}

@@ -54,10 +54,10 @@ export function membersOf(room: RoomSnapshot): readonly Member[] {
 
 /**
  * Whether the player is one of the room's members. A socket the room put in its audience, as when
- * it's full, isn't, nor is a stream screen: neither walks in the room nor acts on its members.
+ * it's full, isn't: it neither walks in the room nor acts on its members.
  */
 export function isMember(room: RoomSnapshot): boolean {
-	return room.audience === undefined && room.watch === undefined;
+	return room.audience === undefined;
 }
 
 /** What a member's row says under their name, in words, so that no mark is told by its look alone. */

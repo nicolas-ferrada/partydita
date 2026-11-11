@@ -163,6 +163,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 			draw(Entry, {
 				i18n,
 				session,
+				invited: undefined,
 				openPage: undefined,
 				top: 0,
 				signInWith: signIn ? leavingNever : undefined,

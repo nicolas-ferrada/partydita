@@ -54,8 +54,7 @@ export function seatAtGames(
 
 	return followStay(rooms, (state) => {
 		const room = state && 'room' in state ? state.room : undefined;
-		// A stream screen's page draws the game its own way.
-		if (!room || room.watch !== undefined) last = undefined;
+		if (!room) last = undefined;
 		else if (room.audience !== undefined) watchGame(room);
 		else takeSeat(room);
 	});

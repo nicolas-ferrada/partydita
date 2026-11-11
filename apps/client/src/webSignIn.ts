@@ -79,7 +79,10 @@ export type Departure =
 	/** A failure any call can meet, shown where the button is. */
 	| Extract<Failure, { kind: 'note' }>;
 
-/** Where the sign-in that came back said to go on to: an invite's room, or the account screen. */
+/**
+ * Where the sign-in that came back said to go on to, an invite's room or the account screen, or
+ * the account screen a page from no sign-in was opened with.
+ */
 export type Destination = Omit<LoginReturn, 'outcome'>;
 
 export interface WebSignIn {

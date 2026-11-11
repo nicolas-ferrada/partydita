@@ -10,25 +10,29 @@ describe('translator', () => {
 	});
 
 	it('fills in the parameters', () => {
-		expect(translator('en')('home.runningIn', { platform: 'Discord' })).toBe('Running in Discord');
-		expect(translator('es')('home.runningInOn', { platform: 'Discord', device: 'X' })).toBe(
-			es['home.runningInOn'].replace('{platform}', 'Discord').replace('{device}', 'X'),
+		expect(translator('en')('status.loading', { platform: 'Discord' })).toBe(
+			'Connecting to Discord…',
+		);
+		expect(translator('es')('profile.founderProgress', { level: 'X', goal: 'Y' })).toBe(
+			es['profile.founderProgress'].replace('{level}', 'X').replace('{goal}', 'Y'),
 		);
 	});
 
 	it('writes a number parameter the locale’s way', () => {
-		expect(translator('en')('home.runningIn', { platform: 12345.5 })).toBe('Running in 12,345.5');
-		expect(translator('es')('home.runningIn', { platform: 12345.5 })).toBe(
-			es['home.runningIn'].replace('{platform}', '12.345,5'),
+		expect(translator('en')('status.loading', { platform: 12345.5 })).toBe(
+			'Connecting to 12,345.5…',
+		);
+		expect(translator('es')('status.loading', { platform: 12345.5 })).toBe(
+			es['status.loading'].replace('{platform}', '12.345,5'),
 		);
 	});
 
 	it('leaves a parameter without a value as it is written, which is also a type error', () => {
-		// @ts-expect-error: home.runningIn needs its platform.
-		expect(translator('en')('home.runningIn')).toBe('Running in {platform}');
-		// @ts-expect-error: home.runningInOn needs its device too.
-		expect(translator('en')('home.runningInOn', { platform: 'Discord' })).toBe(
-			'Running in Discord ({device})',
+		// @ts-expect-error: status.loading needs its platform.
+		expect(translator('en')('status.loading')).toBe('Connecting to {platform}…');
+		// @ts-expect-error: profile.founderProgress needs its goal too.
+		expect(translator('en')('profile.founderProgress', { level: 7 })).toBe(
+			'Founder: level 7 of {goal}',
 		);
 	});
 });

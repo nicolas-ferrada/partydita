@@ -543,14 +543,18 @@ describe('the Discord platform’s Activity room', () => {
 });
 
 describe('the Discord platform’s invite', () => {
-	const ROOM = { code: 'ABCD', link: 'https://partydita.test/?room=ABCD&lang=en' };
+	const ROOM = {
+		code: 'ABCD',
+		link: 'https://partydita.test/?room=ABCD&lang=en',
+		message: 'Join my room: ABCD',
+	};
 
 	function inviteOf(platform: Platform) {
 		if (!platform.invite.available) throw new Error('the Discord invite should be available');
 		return platform.invite;
 	}
 
-	it('opens Discord’s invite dialog, once the SDK is ready', async () => {
+	it('opens Discord’s invite dialog, once the SDK is ready, and nothing else', async () => {
 		let becomeReady = () => {};
 		const sdk = fakeSdk(
 			() =>
@@ -570,6 +574,8 @@ describe('the Discord platform’s invite', () => {
 		becomeReady();
 		await expect(invited).resolves.toBe('dialog');
 		expect(sdk.invites()).toBe(1);
+		// Discord writes its own invite: the room's line goes through no share dialog.
+		expect(sdk.shared).toEqual([]);
 	});
 
 	// Discord refuses it in a DM or a group DM, and without the permission to invite to the channel.

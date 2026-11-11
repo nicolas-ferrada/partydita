@@ -11,16 +11,10 @@ export const es: Messages = {
 		'Juegos rápidos para jugar con amigos en Discord o en el navegador: Impostor, Tutti Frutti, Trivia, Palabra secreta y más',
 	'page.shortDescription': 'Juegos rápidos para jugar con amigos',
 
-	'home.runningIn': 'Funcionando en {platform}',
-	'home.runningInOn': 'Funcionando en {platform} ({device})',
-
 	'platform.web': 'el navegador',
 	'platform.discord': 'Discord',
-	'device.desktop': 'escritorio',
-	'device.mobile': 'celular',
 
 	'status.loading': 'Conectando con {platform}…',
-	'status.ready': 'Conectado a {platform}',
 	'status.error': 'No se pudo conectar con {platform}',
 
 	'failure.unexpected': 'Algo salió mal.',
@@ -32,6 +26,7 @@ export const es: Messages = {
 	'maintenance.trying': 'Intentando…',
 
 	'entry.title': '¿Quién juega?',
+	'entry.invited': 'Te invitaron a la sala {code}',
 	'entry.nickname': 'Tu apodo',
 	'entry.nicknameLimit': 'Hasta {max} caracteres.',
 	'entry.accept': 'Aceptar y jugar',
@@ -43,6 +38,9 @@ export const es: Messages = {
 	'entry.or': 'o',
 	'entry.continueWith': 'Continuar con {provider}',
 	'entry.opening': 'Abriendo {provider}…',
+	'entry.toAccount':
+		'¿Vienes a borrar tu cuenta? Entra con la cuenta con la que juegas y te llevamos a ella.',
+	'entry.deleted': 'Listo: borramos tu cuenta y todo lo que tenía.',
 
 	'provider.discord': 'Discord',
 	'provider.google': 'Google',
@@ -68,6 +66,14 @@ export const es: Messages = {
 	'legal.terms': 'Términos de uso',
 	'legal.privacy': 'Política de privacidad',
 	'legal.newTab': '(se abre en una pestaña nueva)',
+
+	'blockedLink.title': 'Ábrelo en tu navegador',
+	'blockedLink.body':
+		'El navegador no abre enlaces desde un control. Abre esta dirección en una pestaña nueva:',
+	'blockedLink.copy': 'Copiar',
+	'blockedLink.copied': 'Copiada. Pégala en una pestaña nueva.',
+	'blockedLink.copyFailed': 'No se pudo copiar: escríbela en una pestaña nueva.',
+	'blockedLink.close': 'Cerrar',
 
 	'beforeYouPlay.title': 'Antes de jugar',
 	'beforeYouPlay.accept': 'Aceptar',
@@ -124,6 +130,8 @@ export const es: Messages = {
 		'¿Eliminar tu cuenta? Se eliminan tu perfil, su historial de partidas y sus totales, y sus vínculos con otras cuentas. No se puede deshacer.',
 	'account.deleteForGood': 'Eliminar para siempre',
 	'account.deleting': 'Eliminando…',
+	'account.inActivity':
+		'Dentro de Discord juegas con tu cuenta de Discord. Para usar otra, cambia de cuenta en Discord.',
 
 	'profile.level': 'Nivel {level} · {rank}',
 	'profile.rank.bronze': 'Bronce',
@@ -240,13 +248,17 @@ export const es: Messages = {
 	'room.noPlace': 'La sala no tiene lugar para ti en este momento.',
 	'room.lost': 'Se perdió la conexión con la sala.',
 	'room.invite': 'Invitar',
-	'room.inviteCopied': 'Enlace copiado. Pégaselo a tus amigos.',
+	'room.inviteMessage': 'Únete a mi sala de Partydita: {code} · gratis, sin descargar',
+	'room.inviteCopied': '¡Invitación copiada!',
 	'room.inviteFailed': 'No se pudo abrir la invitación. Diles a tus amigos el código: {code}',
+	'room.qr': 'Código QR',
+	'room.qrTitle': 'Escanéalo con la cámara del celular',
+	'room.qrClose': 'Cerrar',
 	'room.members': 'En la sala',
 	'room.showMembers': 'Mostrar quién está en la sala',
 	'room.hideMembers': 'Ocultar quién está en la sala',
-	'room.hostIs': '{name} es el anfitrión.',
-	'room.youHost': 'Eres el anfitrión.',
+	'room.hostNowYou': 'Ahora eres el anfitrión',
+	'room.hostNow': 'Ahora {name} es el anfitrión',
 	'room.profileNotShown': 'Tu nuevo apodo, avatar o personaje no llegó a la sala.',
 	'room.nameBlocked': 'Esta sala no puede mostrar ese apodo.',
 	'room.gameOn': 'Ahora se juega: {game}',
@@ -322,6 +334,10 @@ export const es: Messages = {
 	'member.removeConfirm': '¿Sacar a {name} de la sala? Puede volver a entrar con su código.',
 	'member.block': 'Bloquear',
 	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
+	'member.removeConfirmInGame':
+		'¿Sacar a {name} de la sala? Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
+	'member.blockConfirmInGame':
+		'¿Bloquear a {name}? Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
 	'member.report': 'Reportar',
 	'member.reportWhy': '¿Por qué reportas a {name}?',
 	'member.reasonName': 'Su nombre',
@@ -630,6 +646,9 @@ export const es: Messages = {
 	'daily.answer': 'Respuesta: {answer}',
 	'daily.yours': 'Tu respuesta: {answer}',
 	'daily.noAnswer': 'Sin respuesta',
+	'daily.copy': 'Copiar',
+	'daily.copied': 'Copiado: pégalo donde quieras',
+	'daily.copyFailed': 'No se pudo copiar',
 	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
 	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',
 	'daily.stay': 'Quedarme',
