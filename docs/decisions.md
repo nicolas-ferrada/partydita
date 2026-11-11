@@ -589,7 +589,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **No sound, and no cheer in the plaza** **[D]**, for a level up, as the production client has none.
   - **A guest** **[D]** sees on "Your profile" the production client's notice, with the account screen's sign-in buttons; the card after a game says to keep it "by signing in from your profile", where the production client said "from the home screen", which this client doesn't have.
   - **The beta's notice** shows on "Your profile", under its head, to everyone while the server still makes founders (`foundersOpen`), in the production client's words, and never in the room, where the production client showed it under every lobby; a player who isn't a founder also reads "Founder: level 3 of 5" there. The beta's progress still resets at launch, and being a founder is what carries over, so the line still holds; the profile is where the progress shows. This one was the agent's call.
-  - **No link to the community** **[D]** in Threshold 8: one parity ticket for every community link, in Threshold 10.
+  - **No link to the community** **[D]** in Threshold 8: one parity ticket for every community link, in Threshold 10, which placed them (2026-11-11, "Where the community links go").
   - **The Daily Trivia** **[D]**: its two achievements, and the part of a game's XP it doubled, show as the server sends them, as the production client's. The Daily Trivia itself comes to this client before the switch, in Threshold 10 (`plan.md`).
   - **Achievements in the production client's groups** **[D]**: the whole pack's first, then each game's, the games in the registry's order, which is the production client's, then the Daily Trivia's.
   - **Achievements this version doesn't know** come last, in a group of their own, "More achievements" / "Más logros".
@@ -782,6 +782,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The normal close code,** as before: Discord shows no message with it, and the player doesn't learn to open the Activity again.
   - **The card only between games,** as the new-version notice: the player would watch a game they can't play.
   - **Checking for a newer build only when one is due,** once a minute: the room already says this version is older, and the plaza's notice that a new version is ready would wait up to a minute for it.
+
+## 2026-11-11 · Where the community links go
+
+- **Decision:** the production client's ways to the community's Discord server, and to adding Partydita to the player's own server, come to this client (`architecture.md` § 3.6 and § 3.20). This client has no home screen, so these are the main agent's calls on where they go, which the founder may still move:
+  - **"Your profile":** the production client's quiet link, right under the head: "Join the community", or, from the silver rank up and for a founder, "Show off your rank on Discord", with its line that their rank, and a founder's badge, show next to their name there.
+  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stays one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px; at 320px, the buttons go together to a second line.
+  - **The production client's two cards, in the room's panel,** one at a time, the night's first: after the night's awards, under the last game, and while the room waits for players, under who's in it. Each shows in one room per page at most, and its close or its use hides it for good on the device; the previous client's closed cards stay closed. Never in the audience.
+  - **"Add Partydita to your server"** under the last game's line, on every platform, as the production client's lobby had it. Not on a home screen, which this client doesn't have.
+  - **When a room waits for players** is one rule, which the Daily Trivia's card in a room uses too: the people in the room and connected, plus the bots that would sit at the picked game, are fewer than that game's minimum, the API's games table's, or than 2 with no game picked. It only says what the panel shows.
+  - **The links:** the community's invite and Discord's install link, built from the build's Discord client id, are each in one place in the client, and open through the platform where a plain link can't, as inside Discord's Activity, and in a new tab otherwise.
+- **Why:** the production client leads its players to the community from its home screen, the profile, the lobby's corner and two lobby cards (2026-11-10, "How profiles meet the production client", left them to one ticket). The profile and the room's panel are where this client's players already look for those moments, and the panel's first line is always in reach in the plaza without taking a phone's screen.
+- **Rejected alternatives:**
+  - **A link in the screen's bar,** always in view: a phone's bar has no room for it.
+  - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
+  - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
 
 ## Open
 
