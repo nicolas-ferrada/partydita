@@ -54,3 +54,6 @@ jobs:
         run: npx playwright-core install --with-deps --only-shell chromium
 
       - run: npm run check:csp
+
+      # Fails only on a leak: the load times, long tasks and frames it prints depend on the runner.
+      - run: npm run check:perf
