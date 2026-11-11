@@ -220,6 +220,17 @@ export function installWalker(): void {
 		].map((role) => `[role="${role}"]`),
 	].join(', ');
 	const LAYERS = '[role="dialog"], [role="alertdialog"], dialog[open]';
+	// What the player places on the screen where they choose, covering what they put it over, as the
+	// secret card in streamer mode.
+	const PLACED = '.secret[role="group"]';
+	// Where a control is found under something: its middle, and a quarter in from its corners.
+	const POINTS = [
+		[0.5, 0.5],
+		[0.25, 0.25],
+		[0.75, 0.25],
+		[0.25, 0.75],
+		[0.75, 0.75],
+	] as const;
 	// What draws a focus indicator, besides the outline, which is read on its own: a ring may also be
 	// a pseudo-element that shows only with the focus.
 	const LOOKS = [
@@ -359,14 +370,36 @@ export function installWalker(): void {
 
 	/**
 	 * What lies over a point of the element, if anything else does: a part of itself, its label and
-	 * a part around it don't count, as one that takes no pointer isn't found at its own points.
+	 * a part around it don't count, as one that takes no pointer isn't found at its own points; nor
+	 * does what the player places, which `hidden` judges.
 	 */
 	function over(element: El, x: number, y: number): string | null {
 		const hit = document.elementFromPoint(x, y);
 		if (hit === null) return 'nothing';
 		if (element.contains(hit) || hit.contains(element)) return null;
 		for (const label of element.labels ?? []) if (label.contains(hit)) return null;
+		if (hit.closest(PLACED) !== null) return null;
 		return describe(hit);
+	}
+
+	/**
+	 * What the player places, where a control's `box` lies under it whole, at its middle and at the
+	 * points a quarter in from its corners: WCAG judges what the player moves, as the secret card,
+	 * only where it hides a control whole, at the place it first shows. Its own controls aren't under
+	 * it.
+	 */
+	function hidden(control: El, box: Box): string | null {
+		if (control.closest(PLACED) !== null) return null;
+		const width = box.right - box.left;
+		const height = box.bottom - box.top;
+		let placed: El | null = null;
+		for (const [x, y] of POINTS) {
+			const hit = document.elementFromPoint(box.left + width * x, box.top + height * y);
+			const on = hit?.closest(PLACED) ?? null;
+			if (on === null || (placed !== null && on !== placed)) return null;
+			placed = on;
+		}
+		return placed === null ? null : describe(placed);
 	}
 
 	function outlineOf(look: Style): string {
@@ -498,7 +531,8 @@ export function installWalker(): void {
 					...asControl(previous),
 					onScreen,
 					coveredBy: onScreen
-						? over(previous, (box.left + box.right) / 2, (box.top + box.bottom) / 2)
+						? (over(previous, (box.left + box.right) / 2, (box.top + box.bottom) / 2) ??
+							hidden(previous, box))
 						: null,
 					looks: looksOf(previous),
 				},
@@ -620,19 +654,13 @@ export function installWalker(): void {
 				if (style(control).pointerEvents === 'none') continue;
 				const width = box.right - box.left;
 				const height = box.bottom - box.top;
-				const points = [
-					[0.5, 0.5],
-					[0.25, 0.25],
-					[0.75, 0.25],
-					[0.25, 0.75],
-					[0.75, 0.75],
-				] as const;
-				for (const [x, y] of points) {
-					const by = over(control, box.left + width * x, box.top + height * y);
-					if (by === null) continue;
-					notWhole.push({ what: describe(control), why: `under ${by}` });
-					break;
+				let by: string | null = null;
+				for (const [x, y] of POINTS) {
+					by = over(control, box.left + width * x, box.top + height * y);
+					if (by !== null) break;
 				}
+				by ??= hidden(control, box);
+				if (by !== null) notWhole.push({ what: describe(control), why: `under ${by}` });
 			}
 			return { wider: Math.max(0, Math.round(wider)), sticking, notWhole };
 		},
