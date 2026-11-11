@@ -8,8 +8,9 @@ coverage/
 .env
 .env.*
 !.env.example
-# The test build's settings, which are public.
+# The test build's and production's settings, which are public.
 !apps/client/.env.test
+!apps/client/.env.production
 # The dev server's settings, which are public.
 !apps/client/.env.development
 .DS_Store

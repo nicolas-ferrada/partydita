@@ -6,7 +6,8 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, the characters' portraits every
 // avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
-// screen. Error reports start before it all.
+// screen. Error reports start before it all, and the previous client's data is carried over before
+// anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -23,6 +24,7 @@ import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
+import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
 import { showsEntry } from './entry';
@@ -75,6 +77,9 @@ import { createViews } from './views';
 import { walkerCount } from './walkers';
 import { createWebSignIn, type WebSignIn } from './webSignIn';
 
+// What the previous client kept on the device, on the same origins and in the same storage as both
+// platforms here, carried over once, before anything reads the storage.
+carryPreviousOver(() => window.localStorage);
 const platform = pickPlatform(
 	new URLSearchParams(window.location.search),
 	import.meta.env.VITE_DISCORD_CLIENT_ID,
