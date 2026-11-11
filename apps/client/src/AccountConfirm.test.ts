@@ -32,6 +32,7 @@ function drawn(locale: Locale, ask: Ask) {
 			ask,
 			claimBack: () => () => {},
 			onCancel: unsent,
+			onDeleted: unsent,
 			onMaintenance: unsent,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');

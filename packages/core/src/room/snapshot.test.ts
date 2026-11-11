@@ -62,8 +62,12 @@ describe('snapshotOf', () => {
 			private: { word: 'luna' },
 			online: [LUNA, SOL],
 		});
-		const watching = snapshotOf({ ...WELCOME, watch: true, audience: { points: 40 } });
-		expect(watching).toMatchObject({ watch: true, audience: { points: 40 } });
+		const watching = snapshotOf({ ...WELCOME, audience: { points: 40 } });
+		expect(watching).toEqual({ ...ROOM, audience: { points: 40 } });
+	});
+
+	it('leaves out a stream screen’s watch, which this app never opens', () => {
+		expect(snapshotOf({ ...WELCOME, watch: true })).toEqual(ROOM);
 	});
 });
 

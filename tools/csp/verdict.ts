@@ -36,9 +36,9 @@ export interface LoadReport {
 	/**
 	 * Whether the load draws the 3D plaza on the CPU: the plaza must then start on the low tier and
 	 * show the notice on drawing without the graphics card. Where it doesn't, the notice mustn't
-	 * show.
+	 * show. Null where the browser can't be told which, and neither is judged.
 	 */
-	readonly software: boolean;
+	readonly software: boolean | null;
 	/** The tier the 3D plaza drew its first frame at, or null where it never drew or didn't say. */
 	readonly firstTier: string | null;
 	/** Whether the notice on drawing without the graphics card showed. */
@@ -88,15 +88,15 @@ function problems(report: LoadReport): string[] {
 		...consoleErrors.map((line) => `console error: ${line}`),
 		...uncaught.map((line) => `uncaught exception: ${line}`),
 		...(plazaFiles ?? []).map((file) => `the 3D plaza's file requested: ${file}`),
-		...(software && firstTier !== LOW_TIER
+		...(software === true && firstTier !== LOW_TIER
 			? [
 					firstTier === null
 						? "the plaza didn't say which tier it started on"
 						: `the plaza started on the ${firstTier} tier, not the ${LOW_TIER} one`,
 				]
 			: []),
-		...(software && !noticeShown ? ['the software rendering notice never showed'] : []),
-		...(!software && noticeShown
+		...(software === true && !noticeShown ? ['the software rendering notice never showed'] : []),
+		...(software === false && noticeShown
 			? ["the software rendering notice showed, though the plaza doesn't draw on the CPU"]
 			: []),
 	];
@@ -117,8 +117,9 @@ function describePlaza({ plaza, plazaMs, plazaFiles, firstTier }: LoadReport): s
 
 /**
  * A load's time to its first screen and to its plaza, with the tier the 3D plaza started on, and
- * the notice on drawing without the graphics card where it showed as it must, then each problem it reported, with the further lines
- * of a problem, such as an exception's stack, indented below its first.
+ * the notice on drawing without the graphics card where it showed as it must, or where it isn't
+ * judged, then each problem it reported, with the further lines of a problem, such as an
+ * exception's stack, indented below its first.
  */
 export function formatLoad(report: LoadReport): string[] {
 	const screen =
@@ -126,7 +127,7 @@ export function formatLoad(report: LoadReport): string[] {
 			? 'the first screen never showed'
 			: `first screen in ${Math.round(report.firstScreenMs)} ms`;
 	const notice =
-		report.software && report.noticeShown ? ', the software rendering notice shown' : '';
+		report.software !== false && report.noticeShown ? ', the software rendering notice shown' : '';
 	return [
 		`${report.name}: ${screen}, ${describePlaza(report)}${notice}`,
 		...problems(report).flatMap((problem) =>
@@ -135,10 +136,13 @@ export function formatLoad(report: LoadReport): string[] {
 	];
 }
 
-/** How many loads failed, or that they all passed. */
+/** How many loads failed, or that they all passed, naming the tier and the notice where judged. */
 export function formatVerdict(reports: readonly LoadReport[]): string {
 	const failed = reports.filter((report) => !passed(report)).length;
+	const shown = reports.some(({ software }) => software === true)
+		? 'the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice'
+		: 'the first screen and their plaza';
 	return failed === 0
-		? `All ${reports.length} loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.`
+		? `All ${reports.length} loads showed ${shown} under Discord's CSP, with no CSP violation, console error or uncaught exception.`
 		: `${failed} of ${reports.length} loads failed under Discord's CSP.`;
 }

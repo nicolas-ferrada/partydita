@@ -163,6 +163,13 @@ describe('passed', () => {
 		expect(passed({ ...software, firstTier: 'high' })).toBe(false);
 		expect(passed({ ...software, firstTier: null })).toBe(false);
 	});
+
+	it('judges neither the tier nor the notice where the browser can’t be told how it draws', () => {
+		const untold: LoadReport = { ...clean, software: null };
+		expect(passed({ ...untold, firstTier: 'high', noticeShown: false })).toBe(true);
+		expect(passed({ ...untold, firstTier: 'low', noticeShown: true })).toBe(true);
+		expect(passed({ ...untold, firstTier: null })).toBe(true);
+	});
 });
 
 describe('formatLoad', () => {
@@ -212,6 +219,15 @@ describe('formatLoad', () => {
 		]);
 	});
 
+	it('says the tier and the notice, unjudged, where the browser can’t be told how it draws', () => {
+		expect(formatLoad({ ...clean, software: null, firstTier: 'high' })).toEqual([
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms on the high tier",
+		]);
+		expect(formatLoad({ ...clean, software: null, firstTier: 'low', noticeShown: true })).toEqual([
+			"Desktop browser: first screen in 84 ms, the plaza's first frame in 913 ms on the low tier, the software rendering notice shown",
+		]);
+	});
+
 	it('names what went wrong with the tier and the notice', () => {
 		expect(formatLoad({ ...software, firstTier: 'high', noticeShown: false })).toEqual([
 			"Phone in Discord: first screen in 84 ms, the plaza's first frame in 913 ms on the high tier",
@@ -242,6 +258,12 @@ describe('formatVerdict', () => {
 	it('says every load passed', () => {
 		expect(formatVerdict([clean, software])).toBe(
 			"All 2 loads showed the first screen, their plaza and, where it draws on the CPU, the low tier and the software rendering notice under Discord's CSP, with no CSP violation, console error or uncaught exception.",
+		);
+	});
+
+	it('leaves the tier and the notice out where no load judged them', () => {
+		expect(formatVerdict([{ ...clean, software: null }, flat])).toBe(
+			"All 2 loads showed the first screen and their plaza under Discord's CSP, with no CSP violation, console error or uncaught exception.",
 		);
 	});
 

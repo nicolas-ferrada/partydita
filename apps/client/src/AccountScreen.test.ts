@@ -30,6 +30,7 @@ function drawn(locale: Locale): string {
 			claimBack: () => () => {},
 			openPage: unexpected,
 			onClose: unexpected,
+			onDeleted: unexpected,
 			onMaintenance: unexpected,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
