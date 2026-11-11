@@ -21,6 +21,7 @@
 		"check:size": "node tools/check-size.ts",
 		"check:csp": "node tools/check-csp.ts",
 		"check:a11y": "node tools/check-a11y.ts",
+		"check:perf": "node tools/check-perf.ts",
 		"deploy:test": "node tools/deploy-test.ts",
 		"deploy:prod": "node tools/deploy-prod.ts",
 		"lint": "eslint .",
