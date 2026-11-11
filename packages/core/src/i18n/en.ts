@@ -2,6 +2,12 @@
 export const en = {
 	'app.name': 'Partydita',
 
+	// The page's description, as search results show it, and the shorter one a shared link's
+	// preview shows. A crawler reads the page before it has a language, so the build writes each
+	// into the page's head in Spanish and English.
+	'page.description': 'Quick party games with friends on Discord or in the browser.',
+	'page.shortDescription': 'Quick games to play with friends',
+
 	'home.runningIn': 'Running in {platform}',
 	'home.runningInOn': 'Running in {platform} ({device})',
 
@@ -772,6 +778,36 @@ export const en = {
 	'daily.off': 'No Daily Trivia today.',
 	'daily.loading': 'Loading the Daily Trivia…',
 	'daily.close': 'Close',
+	// Today's play once started, on the card and the screen: finished, with the button that opens its
+	// result, or left halfway, with the one that goes on, and each question still to play in the
+	// grid, as screen readers hear it.
+	'daily.seeResult': 'See my result',
+	'daily.unfinished': 'Not finished · {hits} of {total}',
+	'daily.resume': 'Continue',
+	'daily.resumeHint': 'The question you left counts as wrong.',
+	'daily.toPlay': 'Question {index}: still to play',
+	// The rest of the result: when the next day's comes, the player's stats, with how many plays had
+	// each number of right answers, and each question with its answer.
+	'daily.nextIn': '#{day} comes in {time}',
+	'daily.hoursMinutes': '{hours} h {minutes} min',
+	'daily.minutes': '{minutes} min',
+	'daily.stats': 'Your stats',
+	'daily.statsPlayed': 'Played',
+	'daily.statsPerfect': '{total} of {total}',
+	'daily.statsStreak': 'Streak',
+	'daily.statsBest': 'Best streak',
+	'daily.percent': '{percent}%',
+	'daily.rightOf': '{hits} of {total}',
+	'daily.review': 'The questions',
+	'daily.answer': 'Answer: {answer}',
+	'daily.yours': 'Your answer: {answer}',
+	'daily.noAnswer': 'No answer',
+	// The server says today's play is finished, though what the screen last heard of it doesn't.
+	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
+	// Leaving mid-question asks first.
+	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
+	'daily.stay': 'Stay',
+	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

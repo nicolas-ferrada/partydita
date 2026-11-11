@@ -1,0 +1,157 @@
+// A finished Daily Trivia's whole result drawn to HTML, as the server sent it, on a fake clock: its
+// head, when the next day's comes, the player's stats with today's bar marked, and each question
+// with its answer, the player's own wrong one, "No answer" where the time ran out, and right or
+// wrong alone where the pick isn't known; from the play's result and from today's status, in
+// English and from the Spanish texts.
+import { translator, type Locale } from '@partydita/core';
+import type { DailyResult } from '@partydita/protocol';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import { finishedOfResult, finishedOfStatus, type DailyFinished } from './dailyFinished';
+import DailyResultView from './DailyResultView.svelte';
+import { statusAfter } from './dailyStatus';
+import { RESULT } from './fixtures';
+
+const i18nIn = (locale: Locale) => ({ t: translator(locale) });
+const es = translator('es');
+// 5 h 12 min before the day's end.
+const NOW = RESULT.endsAt - (5 * 60 + 12) * 60_000;
+
+function draw(finished: DailyFinished, locale: Locale = 'en', now = NOW): string {
+	return (
+		render(DailyResultView, { props: { i18n: i18nIn(locale), finished, now: () => now } })
+			.body.replace(/<!--.*?-->/g, '')
+			// Not a no-break space, which a number's format may hold.
+			.replace(/[ \t\r\n]+/g, ' ')
+	);
+}
+
+const text = (html: string) =>
+	html
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
+
+/** The stats' four numbers, each with its label. */
+const numbers = (html: string) =>
+	[...html.matchAll(/<dt[^>]*>(.*?)<\/dt>\s*<dd[^>]*>(.*?)<\/dd>/g)].map(([, label, value]) => [
+		label,
+		value,
+	]);
+
+/** The bars, the most right answers first: its label, its plays, its length and whether it's today's. */
+const bars = (html: string) =>
+	[
+		...html.matchAll(
+			/<span class="of[^"]*">(.*?)<\/span>.*?<span class="bar([^"]*)" style="width: ([^;"]+);?"><\/span>.*?<span class="plays[^"]*">(\d+)<\/span>/g,
+		),
+	].map(([, label, classes, width, plays]) => ({
+		label,
+		plays: Number(plays),
+		width,
+		today: (classes ?? '').includes('mine'),
+	}));
+
+/** The review's questions: how each is heard, and its lines. */
+const reviewed = (html: string) =>
+	[
+		...html.matchAll(
+			/<li[^>]*><span class="mark[^"]*" role="img" aria-label="([^"]+)">.*?<\/span> <div class="words[^"]*">(.*?)<\/div><\/li>/g,
+		),
+	].map(([, label, words]) => ({ label, lines: text(words ?? '') }));
+
+const mixed: DailyResult = {
+	...RESULT,
+	results: RESULT.results.map((each, index) =>
+		index === 1
+			? { ...each, pick: 3, correct: 0, right: false, points: 0 }
+			: index === 3
+				? { ...each, pick: -2, correct: 2, right: false, points: null }
+				: each,
+	),
+};
+
+describe('DailyResultView', () => {
+	it('says when the next day’s comes, on the device’s clock, to the day’s end the server gave', () => {
+		expect(text(draw(finishedOfResult(RESULT)))).toContain('#15 comes in 5 h 12 min');
+		const lastHour = RESULT.endsAt - 12 * 60_000;
+		expect(text(draw(finishedOfResult(RESULT), 'en', lastHour))).toContain('#15 comes in 12 min');
+	});
+
+	it('shows the player’s stats as the server counted them', () => {
+		const html = draw(finishedOfResult(RESULT));
+		expect(text(html)).toContain('Your stats');
+		// 10 plays, 2 of them with every question right.
+		expect(numbers(html)).toEqual([
+			['Played', '10'],
+			['5 of 5', '20%'],
+			['Streak', '4'],
+			['Best streak', '6'],
+		]);
+	});
+
+	it('draws a bar for each number of right answers, the most first, today’s marked', () => {
+		// [0, 1, 1, 3, 2, 2], today 4 right.
+		expect(bars(draw(finishedOfResult(RESULT)))).toEqual([
+			{ label: '5 of 5', plays: 2, width: 'max(4px, 66.66666666666666%)', today: false },
+			{ label: '4 of 5', plays: 2, width: 'max(4px, 66.66666666666666%)', today: true },
+			{ label: '3 of 5', plays: 3, width: 'max(4px, 100%)', today: false },
+			{ label: '2 of 5', plays: 1, width: 'max(4px, 33.33333333333333%)', today: false },
+			{ label: '1 of 5', plays: 1, width: 'max(4px, 33.33333333333333%)', today: false },
+			{ label: '0 of 5', plays: 0, width: 'max(4px, 0%)', today: false },
+		]);
+	});
+
+	it('reviews each question with its answer, the player’s own wrong one, and none where the time ran out', () => {
+		expect(reviewed(draw(finishedOfResult(mixed)))).toEqual([
+			{ label: 'Question 1: right', lines: 'Category 1 Question text 1? Answer: A1' },
+			{
+				label: 'Question 2: wrong',
+				lines: 'Category 2 Question text 2? Answer: A2 Your answer: D2',
+			},
+			// The time ran out.
+			{ label: 'Question 3: wrong', lines: 'Category 3 Question text 3? Answer: B3 No answer' },
+			// Answered before a resume: wrong alone.
+			{ label: 'Question 4: wrong', lines: 'Category 4 Question text 4? Answer: C4' },
+			{ label: 'Question 5: right', lines: 'Category 5 Question text 5? Answer: A5' },
+		]);
+		expect(text(draw(finishedOfResult(mixed)))).toContain('The questions');
+	});
+
+	it('shows the same from today’s status as the screen opens on it again, with no pick and nothing it gave', () => {
+		const html = draw(finishedOfStatus(statusAfter(RESULT)));
+		expect(text(html)).toContain('4/5 · 3,870 pts');
+		expect(text(html)).toContain('#15 comes in 5 h 12 min');
+		expect(text(html)).not.toContain('XP');
+		expect(bars(html).find(({ today }) => today)?.label).toBe('4 of 5');
+		expect(reviewed(html).map(({ lines }) => lines)).toEqual([
+			'Category 1 Question text 1? Answer: A1',
+			'Category 2 Question text 2? Answer: A2',
+			'Category 3 Question text 3? Answer: B3',
+			'Category 4 Question text 4? Answer: A4',
+			'Category 5 Question text 5? Answer: A5',
+		]);
+	});
+
+	it('says it in Spanish', () => {
+		const html = draw(finishedOfResult(mixed), 'es');
+		const words = text(html);
+		expect(words).toContain(
+			es('daily.nextIn', { day: 15, time: es('daily.hoursMinutes', { hours: 5, minutes: 12 }) }),
+		);
+		expect(words).toContain(es('daily.stats'));
+		expect(words).toContain(es('daily.review'));
+		expect(numbers(html)).toEqual([
+			[es('daily.statsPlayed'), '10'],
+			[es('daily.statsPerfect', { total: 5 }), es('daily.percent', { percent: 20 })],
+			[es('daily.statsStreak'), '4'],
+			[es('daily.statsBest'), '6'],
+		]);
+		expect(bars(html)[0]?.label).toBe(es('daily.rightOf', { hits: 5, total: 5 }));
+		expect(reviewed(html)[1]).toEqual({
+			label: es('daily.wrong', { index: 2 }),
+			lines: `Category 2 Question text 2? ${es('daily.answer', { answer: 'A2' })} ${es('daily.yours', { answer: 'D2' })}`,
+		});
+		expect(reviewed(html)[2]?.lines).toContain(es('daily.noAnswer'));
+	});
+});

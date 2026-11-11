@@ -722,12 +722,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
   - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, and again as its screen opens. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
   - **The card is drawn in the panel's look,** its "Play" this client's button, as the ways into a room beside it are; its screen in the production client's, its "Play" pink. As in the production client, the card's "Play" opens the screen, and the screen's starts.
-  - **The card offers today's play until it's finished,** and "Play" resumes one left halfway, as a start does on the server. Once it's finished, the card goes.
+  - **The card offers today's play until it's finished,** and its "Continue" resumes one left halfway, as a start does on the server. Once it's finished, it opens its result (below).
   - **The focus comes back to its place:** as each question's options open, the focus goes to the option at the place it had, and the screen's "Play" counts as the first option's, so that a controller's A starts the play and answers five in a row, where the production client's controller had no way in.
   - **The time running out sends no pick,** `choice: null`, as the API's contract asks, once the time to answer has passed on the device since the options opened, never before: the server judges it as it comes.
   - **Its keys** are the room's Trivia's, the numpad's included, which the production client's Daily left out: one piece of game-kit's for both.
   - **What a play gave** says it in the words of the card after a game, a new rank included, which the production client's Daily didn't say, with no confetti and no pop, as its own; and a play that raised the player's level renews their session once, as a game's news does (2026-11-10, "How profiles meet the production client").
   - **Its points** are written in the language's number format, "3,870 pts" in English and "3870 pts" in Spanish, as every game's points here.
+  - **Leaving mid-question asks first:** from "Play" until the result, a tap outside the screen does nothing, and "Close", Escape and B ask, "You can continue later; that question counts as wrong.", with "Leave" and "Stay", the focus on "Stay"; at any other step, they close at once. Leaving costs the question on screen, which counts as wrong on coming back, and the production client closed at once, so that a stray tap below the options on a phone, or a controller's B, cost it.
+  - **The card shows today's play once started,** as the production client's: the grid, the hits, points and streak and "See my result" once it's finished, or how far it got and "Continue". Its button is this client's, as the card's "Play" is, where the production client's "See my result" was sky.
+  - **The card learns where a play left halfway stands** from one ask for today's status as the screen closes on it, once whatever the screen sent is back, where the production client asked at most once a minute.
+  - **A finished play never offers another start:** where the server says today's play is finished before today's status does, the screen says "You already played today's Daily Trivia.", a text the production client didn't have, and offers no start for that day. The production client asked for the status again, which could offer "Continue" once more.
+  - **A session without the current terms gets "Before you play",** where the production client said that something went wrong.
+  - **When the next one comes** is counted as the result shows, without ticking, as the production client's; and the share of plays with every question right is worked out from the server's two counts, "20 %" in Spanish, as the production client wrote it.
 - **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, and the plaza's things to do come after the switch.
 - **Rejected alternatives:**
   - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
@@ -735,6 +741,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A package of its own:** one screen, for a layer kind the layer check doesn't have.
   - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
   - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
+  - **Leaving at once mid-question,** as the production client: a stray tap or a controller's B cost the day's question.
 
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
