@@ -125,7 +125,9 @@ async function measure(
 	}
 	print(formatLoads(loads));
 
-	const frames = await framesOf(browser, testing);
+	// The API's calls the faked server had no answer for, which the app may have needed.
+	const unanswered = new Set<string>();
+	const frames = await framesOf(browser, testing, unanswered);
 	print(
 		formatFrames(
 			"The test build's plaza on a phone, 30 avatars: the room's 12 and 18 walkers:",
@@ -133,7 +135,7 @@ async function measure(
 		),
 	);
 
-	const soak = await soakOf(browser, testing, leakOn);
+	const soak = await soakOf(browser, testing, leakOn, unanswered);
 	// The slowed phone's load, split at its first screen, then every chunk the soak mounted.
 	const phone = loads.find(({ budgeted }) => budgeted);
 	const atLoad = phone && loadTasks(phone);
@@ -161,6 +163,12 @@ async function measure(
 	);
 	print(formatBudgets(judgeBudgets(loads, soak.chunks)));
 
+	if (unanswered.size > 0) {
+		print([
+			`The faked server had no answer for ${[...unanswered].join(', ')}: what the app asked it for didn't show.`,
+		]);
+	}
+
 	const found = leaks(soak.before, soak.after);
 	if (found.length > 0) {
 		console.error(`\nThe performance check failed: a leak.\n${found.join('\n')}`);
@@ -175,7 +183,11 @@ function print(lines: readonly string[]): void {
 }
 
 /** The plaza's frames on a phone: in the plaza view, and at the table in a game. */
-async function framesOf(browser: Browser, origin: string): Promise<FramesRow[]> {
+async function framesOf(
+	browser: Browser,
+	origin: string,
+	unanswered: Set<string>,
+): Promise<FramesRow[]> {
 	const session = await openSession(browser, origin, { device: PHONE });
 	try {
 		await session.page.waitForTimeout(SETTLE_MS);
@@ -188,6 +200,7 @@ async function framesOf(browser: Browser, origin: string): Promise<FramesRow[]> 
 			{ name: 'At the table, in a game', ...table },
 		];
 	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
 		await session.close();
 	}
 }
@@ -203,6 +216,7 @@ async function soakOf(
 	browser: Browser,
 	origin: string,
 	leakOn: boolean,
+	unanswered: Set<string>,
 ): Promise<{ chunks: TasksRow[]; before: Memory; after: Memory }> {
 	const session = await openSession(browser, origin, { device: PHONE, graphics: 'medium' });
 	try {
@@ -248,6 +262,7 @@ async function soakOf(
 		const after = await measureMemory(session);
 		return { chunks, before, after };
 	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
 		await session.close();
 	}
 }
