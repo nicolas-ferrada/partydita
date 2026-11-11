@@ -549,12 +549,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-10 · After the switch, the plaza has things of its own to do [D]
 
-- **Decision:** a direction for after Threshold 10, after the dressed table. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
   - **Toys with no rules,** which decide nothing: a ball everyone can kick, a piñata the plaza breaks together, the fountain, swings, an instrument to play.
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses** come after the stalls: each player's own, which they decorate and others can visit.
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -572,6 +572,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
   - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
+
+## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
+
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
+  - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
+  - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
+  - **Light on the server:** the app sends the room what passes, as a walk, a gesture, a kick, a hit on the piñata or a note, as it sends the walks, and asks for none of it to be kept. What's only for show, as the ball's bounce, each device works out from the same event it receives, since it decides nothing. What lasts, the app sends once, at the end, as a house once its owner is done decorating. A picture is drawn on the device and never sent. At a public night, the app joins the plaza the server gives it.
+- **Why:** a place spreads through the people in it: what they make and show, an hour when something happens that only those there get, and what they take out of it. Moderation and cost grow with strangers and with what's stored, so the plaza keeps both small: a catalog rather than uploads, phrases rather than chat, and public only by appointment.
+- **Rejected alternatives:**
+  - **Public plazas open all day from the start:** strangers to moderate, among players as young as 13, at every hour. They come only if the weekly night fills.
+  - **Open chat in the plaza:** the voice and the chat are Discord's, and in the plaza they would need moderating.
 
 ## 2026-11-10 · How profiles meet the production client
 
