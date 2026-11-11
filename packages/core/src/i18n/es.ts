@@ -62,6 +62,14 @@ export const es: Messages = {
 	'legal.privacy': 'Política de privacidad',
 	'legal.newTab': '(se abre en una pestaña nueva)',
 
+	'blockedLink.title': 'Ábrelo en tu navegador',
+	'blockedLink.body':
+		'El navegador no abre enlaces desde un control. Abre esta dirección en una pestaña nueva:',
+	'blockedLink.copy': 'Copiar',
+	'blockedLink.copied': 'Copiada. Pégala en una pestaña nueva.',
+	'blockedLink.copyFailed': 'No se pudo copiar: escríbela en una pestaña nueva.',
+	'blockedLink.close': 'Cerrar',
+
 	'beforeYouPlay.title': 'Antes de jugar',
 	'beforeYouPlay.accept': 'Aceptar',
 	'beforeYouPlay.accepting': 'Aceptando…',

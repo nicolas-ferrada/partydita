@@ -79,6 +79,17 @@ export const en = {
 	// For screen readers, after a link's name.
 	'legal.newTab': '(opens in a new tab)',
 
+	// The dialog with the address of a link to a new tab that a controller pressed, where the
+	// browser wouldn't open it from the controller: its title and line over the address, copying it,
+	// how copying went, and closing it.
+	'blockedLink.title': 'Open it in your browser',
+	'blockedLink.body':
+		'The browser doesn’t open links from a controller. Open this address in a new tab:',
+	'blockedLink.copy': 'Copy',
+	'blockedLink.copied': 'Copied. Paste it into a new tab.',
+	'blockedLink.copyFailed': 'Couldn’t copy it: type it into a new tab.',
+	'blockedLink.close': 'Close',
+
 	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
 	'beforeYouPlay.title': 'Before you play',
 	'beforeYouPlay.accept': 'Accept',

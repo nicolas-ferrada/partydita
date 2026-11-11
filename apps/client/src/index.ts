@@ -24,6 +24,7 @@ import { reopenAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
+import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
 import { checkConsentAfterStart } from './consentCheck';
@@ -144,6 +145,8 @@ const account = createMenu();
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
+// The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
+const blockedLink = createBlockedLink();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
 // menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
 // as the screen turns.
@@ -380,6 +383,7 @@ function plazaCovered(): boolean {
 	return (
 		platformFailure.state ||
 		maintenance.state.shown ||
+		blockedLink.shown !== undefined ||
 		menu.open ||
 		soundMenu.open ||
 		streamerSheet.open ||
@@ -407,10 +411,12 @@ function plazaCovered(): boolean {
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
-// the entry and "Before you play", A and Enter only press what has the focus.
+// the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
+// link's address that a controller pressed comes over all of these, and B and Escape close it first.
 const back = (): void => {
 	if (platformFailure.state || maintenance.state.shown) return;
 	if (
+		blockedLink.back() ||
 		menu.back() ||
 		soundMenu.back() ||
 		streamerSheet.back() ||
@@ -433,7 +439,13 @@ const action = (): void => {
 	else if (maintenance.state.shown) void maintenance.retry();
 	else if (!host.skipMoment()) views.action();
 };
-createGamepadNavigation({ window, onAction: action, onBack: back });
+// A controller's A on a link to a new tab that the browser won't open from it shows its address.
+createGamepadNavigation({
+	window,
+	onAction: action,
+	onBack: back,
+	onBlockedLink: (address) => blockedLink.show(address),
+});
 createKeyActions({ window, onAction: action, onBack: back });
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
@@ -495,6 +507,7 @@ mount(App, {
 		reconnecting,
 		liveNote,
 		leaving,
+		blockedLink,
 		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
 		afterGame,
 		games: GAMES,
