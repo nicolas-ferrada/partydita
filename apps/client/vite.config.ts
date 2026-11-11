@@ -2,6 +2,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from 'vite';
 import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
+import { writePageTexts } from '../../tools/head/texts.ts';
 // By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
 // config, but leaves a package to Node, which can't load core's other files as they're written.
 // This one imports nothing.
@@ -36,6 +37,17 @@ function writeVersionFile(build: number): Plugin {
 }
 
 /**
+ * Writes the texts the page's head names by their keys, from the locale files, so that its Spanish
+ * stays in the Spanish one. The dev server's page gets them too.
+ */
+function pageTexts(): Plugin {
+	return {
+		name: 'partydita:page-texts',
+		transformIndexHtml: (html) => writePageTexts(html),
+	};
+}
+
+/**
  * The client calls the server's API on the page's own origin, as relative /api/… paths, and links
  * to the terms and the privacy policy there. The dev server forwards them, the room socket
  * included, to the API's origin in .env.development. The setting has no VITE_ prefix, so it's
@@ -54,7 +66,11 @@ function apiProxy(mode: string): Record<string, ProxyOptions> {
 
 export default defineConfig(({ command, mode }) => ({
 	// The Svelte config is shared by every package with components, so it lives at the repo root.
-	plugins: [svelte({ configFile: '../../svelte.config.js' }), writeVersionFile(buildNumber)],
+	plugins: [
+		svelte({ configFile: '../../svelte.config.js' }),
+		writeVersionFile(buildNumber),
+		pageTexts(),
+	],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
 	define: {
 		__BUILD_COMMIT__: JSON.stringify(buildCommit()),
