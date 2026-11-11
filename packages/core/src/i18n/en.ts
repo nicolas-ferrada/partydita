@@ -722,6 +722,28 @@ export const en = {
 	'afterGame.and': 'and',
 	'afterGame.close': 'Close',
 
+	// The Daily Trivia, as the production client words it: its card in the panel and its screen's
+	// title, its start, each question with its category, the result's grid, hits and points, the
+	// streak, a day with none, and its frame while its screen comes. What a play gave says it as the
+	// card after a game does.
+	'daily.title': 'Daily Trivia',
+	'daily.number': 'Daily Trivia #{day}',
+	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
+	'daily.intro': '{count} questions, the same for everyone, once a day.',
+	'daily.streak': '🔥 Streak: {count} days',
+	'daily.streakOne': '🔥 Streak: 1 day',
+	'daily.play': 'Play',
+	'daily.question': 'Question {index} of {total}',
+	'daily.getReady': 'Get ready…',
+	'daily.sent': 'Answer sent',
+	'daily.score': '{hits}/{total} · {score} pts',
+	// Each square of the result's grid, as screen readers hear it.
+	'daily.right': 'Question {index}: right',
+	'daily.wrong': 'Question {index}: wrong',
+	'daily.off': 'No Daily Trivia today.',
+	'daily.loading': 'Loading the Daily Trivia…',
+	'daily.close': 'Close',
+
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.
 	'language.name': 'English',

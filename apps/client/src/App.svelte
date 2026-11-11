@@ -26,11 +26,13 @@
 	// closing that comes back to the profile. A signed-in session
 	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
 	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
-	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, or, in one, shows it
-	// and who's in it, with "Leave", which asks first in a dialog that covers everything as the
-	// graphics menu does, and offers watching from the audience instead; a member's menu, from
-	// their row, with their card; and the host's list of the room's audience, from its count, its
-	// code coming once the player hosts a room; which cover everything the same way.
+	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
+	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
+	// as it first opens, or, in one, shows it and who's in it, with "Leave", which asks first in a
+	// dialog that covers everything as the graphics menu does, and offers watching from the audience
+	// instead; a member's menu, from their row, with their card; and the host's list of the room's
+	// audience, from its count, its code coming once the player hosts a room; which cover everything
+	// the same way.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
 	// At a table it waits for the player to stand up. The 3D plaza's camera keeps the player below
 	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
@@ -92,6 +94,9 @@
 	import { isLive, streamsHere } from './liveRoom';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
+	import DailyCard from './daily/DailyCard.svelte';
+	import DailyFrame from './daily/DailyFrame.svelte';
+	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
 	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
@@ -150,6 +155,7 @@
 		secretGames,
 		myProfile,
 		account,
+		daily,
 		maintenance,
 		version,
 		session,
@@ -202,6 +208,8 @@
 		myProfile: Menu;
 		/** Whether the account screen is open. */
 		account: Menu;
+		/** Today's Daily Trivia, which its card shows, and whether its screen is open. */
+		daily: { readonly status: DailyStatusStore; readonly screen: Menu };
 		/** Whether a step met the server's maintenance, whose screen then covers everything. */
 		maintenance: Maintenance;
 		/** Whether a newer version of the app is out. */
@@ -307,6 +315,7 @@
 	const streaming = $derived(streamerState.current);
 	const myProfileState = $derived(fromStore(myProfile));
 	const accountState = $derived(fromStore(account));
+	const dailyScreenState = $derived(fromStore(daily.screen));
 	const consentState = $derived(fromStore(consent));
 	const maintenanceState = $derived(fromStore(maintenance));
 	const down = $derived(maintenanceState.current.shown);
@@ -327,6 +336,7 @@
 	// "Your profile" and the account screen, for a player who's in.
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
+	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
 	// The camera's sheet, for a player who's in, as the camera is.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
@@ -448,15 +458,16 @@
 		});
 	});
 	// Whether the graphics menu, the sound menu, the camera's sheet, "Your profile", the account
-	// screen, the dialog that asks to confirm leaving the room, a member's menu, the host's audience
-	// list or the maintenance screen covers the screen: what's under it is inert, and the player
-	// stands still.
+	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, a member's menu, the
+	// host's audience list or the maintenance screen covers the screen: what's under it is inert, and
+	// the player stands still.
 	const covered = $derived(
 		menuOpen ||
 			soundOpen ||
 			streamerOpen ||
 			profileOpen ||
 			accountOpen ||
+			dailyOpen ||
 			leavingOpen ||
 			memberOpen ||
 			audienceOpen ||
@@ -868,6 +879,9 @@
 				onJoin={rooms.join}
 				onActivity={() => void rooms.joinActivity()}
 			/>
+			{#if roomsNow.kind === 'none' && player}
+				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
+			{/if}
 		{/if}
 	{/if}
 </div>
@@ -1114,6 +1128,20 @@
 	</div>
 {/if}
 
+<!-- Kept behind the maintenance screen, inert, so that a call that met it is what that screen's
+     "Try again" runs again. -->
+{#if dailyOpen}
+	<div {@attach inertWhile(down)}>
+		<DailyFrame
+			{i18n}
+			{session}
+			status={daily.status}
+			onClose={() => daily.screen.setOpen(false)}
+			onMaintenance={(step) => maintenance.report(step)}
+		/>
+	</div>
+{/if}
+
 <!-- Kept behind the maintenance screen, inert, so that what the player wrote there stays. -->
 {#if accountOpen}
 	<div {@attach inertWhile(down)}>
@@ -1234,11 +1262,15 @@
 	}
 
 	/* While the game needs the screen's height, the strip along the top shrinks to a slim band,
-	   between the game's screen's buttons, which take its sides. */
+	   between the game's screen's buttons, which take its sides within the screen's safe area: the
+	   band goes up to the screen's edge, as the buttons' foot is a band's height under the area's
+	   top. */
 	.plaza.strip.band {
-		right: var(--band-side);
-		width: calc(100% - 2 * var(--band-side));
-		height: var(--band);
+		right: calc(var(--band-side) + env(safe-area-inset-right));
+		width: calc(
+			100% - 2 * var(--band-side) - env(safe-area-inset-left) - env(safe-area-inset-right)
+		);
+		height: calc(var(--band) + env(safe-area-inset-top));
 	}
 
 	/* On a wide screen, the plaza keeps the whole screen, under the table centered over it, with the
@@ -1287,7 +1319,12 @@
 		/* Safari before 15.4 has no dvh and keeps vh; dvh leaves out a phone's browser bars. */
 		min-height: 100vh;
 		min-height: 100dvh;
-		padding: 24px 16px;
+		/* Within the screen's safe area, clear of a notch, its rounded corners and the home
+		   indicator, which the page reaches under (viewport-fit=cover), as everything with controls
+		   or words near the screen's edges is. Only what's drawn, as the plaza and the backdrops,
+		   goes under them. */
+		padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+			calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 		text-align: center;
 	}
 
@@ -1377,7 +1414,8 @@
 		align-items: center;
 		gap: 0 12px;
 		min-height: 0;
-		padding: 8px 12px;
+		padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
+			calc(12px + env(safe-area-inset-left));
 		background: rgb(29 20 64 / 75%);
 		color: #fff;
 		text-align: start;
@@ -1584,7 +1622,7 @@
 		z-index: 3;
 		right: 0;
 		left: 0;
-		padding: 0 12px;
+		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 
@@ -1603,8 +1641,8 @@
 		left: 0;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100% - var(--rooms-top) - 8px);
-		padding: 0 12px;
+		max-height: calc(100% - var(--rooms-top) - 8px - env(safe-area-inset-bottom));
+		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 
@@ -1618,7 +1656,7 @@
 	.sit {
 		position: fixed;
 		z-index: 4;
-		bottom: 24px;
+		bottom: calc(24px + env(safe-area-inset-bottom));
 		left: 50%;
 		transform: translateX(-50%);
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
@@ -1659,13 +1697,15 @@
 	   shrinks over it. It fills the screen behind the strip, its content below it, so that no frame
 	   of a move ever shows a gap between the two. With no strip, the content moves up to the top.
 	   From over the plaza, as the page narrows across the rule, it goes back under it and takes its
-	   ink only once the views' move is over, when its content is clear of the strip. */
+	   ink only once the views' move is over, when its content is clear of the strip. Its content
+	   keeps within the screen's safe area, and its ink goes under the rest. */
 	.table {
 		position: fixed;
 		z-index: 0;
 		inset: 0;
 		box-sizing: border-box;
-		padding-top: var(--strip);
+		padding: var(--strip) env(safe-area-inset-right) env(safe-area-inset-bottom)
+			env(safe-area-inset-left);
 		overflow: hidden;
 		visibility: hidden;
 		background-color: rgb(29 20 64);
@@ -1691,12 +1731,12 @@
 	}
 
 	.table.open.full {
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 	}
 
-	/* Beside the band, the game's screen's buttons take its sides, from the screen's top. */
+	/* Beside the band, the game's screen's buttons take its sides, from the safe area's top. */
 	.table.open.band {
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 	}
 
 	/* While the player types where the visible part is cramped, from that part's top, at once, and
@@ -1714,7 +1754,7 @@
 	   once, while its content is still clear of the strip. */
 	.table.centered {
 		z-index: 1;
-		padding-top: 0;
+		padding-top: env(safe-area-inset-top);
 		transition:
 			transform var(--move),
 			padding var(--move),
@@ -1813,7 +1853,7 @@
 	.readout {
 		position: fixed;
 		z-index: 3;
-		bottom: 8px;
-		left: 8px;
+		bottom: calc(8px + env(safe-area-inset-bottom));
+		left: calc(8px + env(safe-area-inset-left));
 	}
 </style>

@@ -4,11 +4,15 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./AnswerTile": "./src/AnswerTile.svelte",
+		"./answerKeys": "./src/answerKeys.ts",
 		"./card": "./src/card.ts",
 		"./column": "./src/column.ts",
 		"./crowdIcon": "./src/crowdIcon.ts",
 		"./Confetti": "./src/Confetti.svelte",
 		"./Enter": "./src/Enter.svelte",
+		"./GameButton": "./src/GameButton.svelte",
+		"./Icon": "./src/Icon.svelte",
 		"./icons": "./src/icons.ts",
 		"./keyboard": "./src/keyboard.ts",
 		"./lobbyRequests": "./src/lobbyRequests.ts",
@@ -16,9 +20,13 @@
 		"./motion": "./src/motion.ts",
 		"./names": "./src/names.ts",
 		"./palette": "./src/palette.ts",
+		"./Panel": "./src/Panel.svelte",
+		"./placeFocus": "./src/placeFocus.ts",
 		"./Pop": "./src/Pop.svelte",
 		"./serverMoment": "./src/serverMoment.ts",
-		"./standings": "./src/standings.ts"
+		"./standings": "./src/standings.ts",
+		"./Theme": "./src/Theme.svelte",
+		"./Timer": "./src/Timer.svelte"
 	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"

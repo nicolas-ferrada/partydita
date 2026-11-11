@@ -270,7 +270,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		padding: 16px;
+		padding: calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+			calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
 	}
 
 	.outside {

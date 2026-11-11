@@ -15,6 +15,7 @@
 	import { guestSignIns, SIGN_IN_START } from '../linkedAccounts';
 	import type { Step } from '../maintenance';
 	import ProviderButton from '../ProviderButton.svelte';
+	import { createSignInPress } from '../signInPress.svelte';
 	import type { Departure } from '../webSignIn';
 	import { INFO_ICON } from './profileIcons';
 
@@ -33,36 +34,16 @@
 
 	const id = $props.id();
 	const providers = $derived(guestSignIns(signInWith !== undefined));
-	// The provider the page is leaving for, until it's gone, and why the last press couldn't leave.
-	let leaving = $state<WebSignInProvider>();
-	let notLeft = $state.raw<{
-		readonly provider: WebSignInProvider;
-		readonly departure: Exclude<Departure, { kind: 'leaving' | 'maintenance' }>;
-	}>();
-
-	const leaveFor = async (provider: WebSignInProvider): Promise<void> => {
-		if (!signInWith || leaving) return;
-		leaving = provider;
-		notLeft = undefined;
-		const departure = await signInWith(provider, SIGN_IN_START);
-		// On its way: the buttons wait until the page is gone.
-		if (departure.kind === 'leaving') return;
-		leaving = undefined;
-		if (departure.kind === 'maintenance') onMaintenance(() => leaveFor(provider));
-		else notLeft = { provider, departure };
-	};
-
-	// The browser may keep the page as it was and show it again as the player comes back from the
-	// provider without signing in: its buttons work again.
-	const onPageShow = (event: PageTransitionEvent) => {
-		if (event.persisted) leaving = undefined;
-	};
+	const signIn = createSignInPress({
+		signInWith: () => signInWith,
+		onMaintenance: (step) => onMaintenance(step),
+	});
 </script>
 
 <section
 	class="guest"
 	aria-labelledby="{id}-title"
-	aria-busy={leaving !== undefined}
+	aria-busy={signIn.leaving !== undefined}
 	style:--guest-yellow={PALETTE.yellow}
 	style:--guest-yellow-rgb={rgbOf(PALETTE.yellow)}
 >
@@ -85,21 +66,20 @@
 					{i18n}
 					{provider}
 					action="signIn"
-					leaving={leaving === provider}
-					onclick={() => void leaveFor(provider)}
+					leaving={signIn.leaving === provider}
+					onclick={() => void signIn.press(provider, SIGN_IN_START)}
 				/>
 			{/each}
 		</div>
-		{#if notLeft?.departure.kind === 'note'}
-			{@const { provider } = notLeft}
-			<FailureNote {i18n} note={notLeft.departure} onRetry={() => void leaveFor(provider)} />
-		{:else if notLeft?.departure.kind === 'refused'}
-			<p class="failed" role="alert">{i18n.t(notLeft.departure.text)}</p>
+		{#if signIn.notLeft?.departure.kind === 'note'}
+			<FailureNote {i18n} note={signIn.notLeft.departure} onRetry={signIn.notLeft.retry} />
+		{:else if signIn.notLeft?.departure.kind === 'refused'}
+			<p class="failed" role="alert">{i18n.t(signIn.notLeft.departure.text)}</p>
 		{/if}
 	{/if}
 </section>
 
-<svelte:window onpageshow={onPageShow} />
+<svelte:window onpageshow={signIn.pageShown} />
 
 <style>
 	.guest {
