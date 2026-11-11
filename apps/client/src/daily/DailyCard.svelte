@@ -1,5 +1,6 @@
 <script lang="ts">
-	// The Daily Trivia's card, in the panel over the plaza, as the production client's: its icon and
+	// The Daily Trivia's card, in the panel over the plaza, or on the room's panel among its other
+	// cards, as the production client's home screen and lobby had it: its icon and
 	// "Daily Trivia #14", then what it is, the player's streak where they have one, and "Play"; once
 	// today's play is finished, the grid, "4/5 · 3,870 pts" and the streak, and "See my result"; and
 	// for a play left halfway, the grid with the questions still to play in grey, "Not finished · 2 of
@@ -15,11 +16,14 @@
 	let {
 		i18n,
 		status,
+		nested = false,
 		onPlay,
 	}: {
 		i18n: Pick<I18n, 't'>;
 		/** Today's Daily Trivia, as the server last said it. */
 		status: Pick<DailyStatusStore, 'subscribe' | 'state'>;
+		/** On the room's panel, as its other cards, rather than a panel of its own over the plaza. */
+		nested?: boolean;
 		/** Opens the Daily Trivia's screen. */
 		onPlay: () => void;
 	} = $props();
@@ -32,12 +36,17 @@
 </script>
 
 {#if today}
-	<section class="card" aria-labelledby="{id}-title">
+	<section class={{ card: true, nested }} aria-labelledby="{id}-title">
 		<div class="head">
 			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
 				<path d={TODAY_ICON} />
 			</svg>
-			<h2 id="{id}-title">{dailyTitle(i18n, today.day)}</h2>
+			<!-- Not a dynamic element, whose runtime would weigh on the entry. -->
+			{#if nested}
+				<h3 id="{id}-title" class="title">{dailyTitle(i18n, today.day)}</h3>
+			{:else}
+				<h2 id="{id}-title" class="title">{dailyTitle(i18n, today.day)}</h2>
+			{/if}
 		</div>
 		{#if today.played}
 			<div class="grid">
@@ -80,6 +89,15 @@
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
 	}
 
+	/* On the room's panel, as its community card: white at 10% over the panel's ink. */
+	.card.nested {
+		max-width: none;
+		margin: 8px 0 0;
+		padding: 10px 14px 12px;
+		background: rgb(255 255 255 / 10%);
+		filter: none;
+	}
+
 	.head {
 		display: flex;
 		align-items: center;
@@ -92,7 +110,7 @@
 		fill: #ffd166;
 	}
 
-	h2 {
+	.title {
 		margin: 0;
 		font-size: 1.0625rem;
 		font-weight: 800;
@@ -106,6 +124,11 @@
 		margin-top: 4px;
 		color: #b9aedc;
 		font-size: 0.875rem;
+	}
+
+	/* The room's panel's own quiet line, as its community card's beside it. */
+	.nested .body {
+		color: rgb(255 255 255 / 80%);
 	}
 
 	/* The grid to the start, as wide as its squares. */

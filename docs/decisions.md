@@ -85,7 +85,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **A large 3D table with the game in a side panel,** or the same on PC only: the 3D takes most of the PC screen and is more decoration than information.
   - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts.
   - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
-  - **On the stage:** left for later, with stream mode and the audience.
+  - **On the stage:** left for after the switch, with the plaza's own things to do, among them the night's awards on the stage (2026-11-10, "After the switch, the plaza has things of its own to do"). Stream mode and the audience came in Threshold 9 without it.
 
 ## 2026-11-06 · The plaza's look: cozy [D]
 
@@ -164,7 +164,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 
 ## 2026-11-08 · Who's speaking on the call waits [D]
 
-- **Decision:** the strip doesn't show who's speaking on the call for now. It comes back with the parity pass (Threshold 10).
+- **Decision:** the strip doesn't show who's speaking on the call for now. It comes back with the parity pass (Threshold 10). (Changed on 2026-11-11, not a call of the founder's: it's out of Threshold 10, and comes after the switch. The production client never had it, so the switch takes nothing from players without it, and asking for it would have Discord ask every player's consent again just as the app changes under them.)
 - **Why:** in Discord it needs a permission the app doesn't ask for today (`rpc.voice.read`), which would ask every player for consent again, and changes on the server to give the app the player's Discord token on every start and to tell which Discord account each member is. The strip already says whose turn it is, whom each one points at, and how they react.
 
 ## 2026-11-08 · A contract's documented values are the contract's [D]
@@ -185,6 +185,12 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - **The server's numbers:** none of its internal limits shows, as a clue's letters; a game rule shows only as the contract says it (`IMPOSTOR_CLUE_WORDS`) or the views do; the verdict's moment counts from when the screen saw the result come, never from a copied length of the phase; and what only a server's number could say, as the automatic rounds' count, is left out. (The automatic rounds' count, changed on 2026-11-11, not a call of the founder's: the contract now documents their rule, 3 rounds, or 2 with exactly 3 seated (`IMPOSTOR_AUTO_ROUNDS`), so the advanced options read "3" for them, with "With 3 players, 2 are played" under it, as the production client's do, and the room still holds the automatic rounds. As in the production client, a step from them goes to 2 or 4, and only the normal pace brings them back.)
   - **The look:** Roboto where the device has it, the system's font elsewhere, nothing downloaded. (The type, replaced on 2026-11-10: the app ships its own Roboto, "Every screen draws in the app's own Roboto, as heavy as the production client's".) The games and game-kit's pieces take the production client's buttons and colors; the app's own screens stay as they are.
   - **The strip and the 2D:** the screen keeps the production client's 2D, as how many point at each player; the strip's pointing adds who.
+  - **Recorded on 2026-11-11, not calls of the founder's:** what the port does where the production client differs, kept as the main agent's calls.
+    - **Who has voted** counts the seated players alone, never the audience's seat, which the view may count among who voted, so that it never reads "4/3", as the production client's could.
+    - **A round cut short for too few players** says "Round cancelled: too few players left" (`round.abortedFew`), by the reason its result gives (`not_enough_players`), where the production client said "Round cancelled: the impostor left" of every round cut short.
+    - **Someone in the audience, in the discussion,** reads the audience's wait line in the card's place, "Waiting: the audience gives no clue, it only votes." (`audience.detective`), as in the role's reveal and the clues, with no line asking for a tap. The production client told them there that they were watching the round and would play from the next one, which the audience never does.
+    - **A phase this version doesn't know,** or a view off the API's shape, says that part doesn't show in this version and that the game goes on (`unknown`), where the production client drew its game's end.
+    - **The clue's draft** goes as the API's contract asks: a pause after the player stops typing, on every change in the turn's last stretch, and again after the room opens again on the same turn (`IMPOSTOR_CLUE_DRAFT`). The production client also sent it once more just before the turn ended, changed or not: the room already holds the latest draft, and one a reconnection lost goes again.
 - **Why:** each game's port follows "The games play as they do in the production client", and `AGENTS.md` rule 2 keeps the server's numbers out of the app.
 
 ## 2026-11-08 · A table hosts a family of games [D]
@@ -220,6 +226,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The marks follow the letter check as the API documents it,** an ñ written as an n and its tilde included, which the production client's own table of accents took for an n.
   - **What the server has comes back only into the fields the player left empty and never typed in,** so that a field they emptied stays empty.
   - **No Ñ key:** a player whose keyboard has none types it as the device lets them, as in the production client.
+  - **Beyond the writing, recorded on 2026-11-11, not calls of the founder's:** what the port does where the production client differs, kept as the main agent's calls.
+    - **A category of the host's own that can't go in** says which of four reasons stops it, under its field, before it's sent: no room for another (`option.customFull`), the most of the host's own already (`option.customMost`), a name the API doesn't take (`option.customBad`), or one already picked (`option.customTaken`). The production client said "Try another category" for any of them, which this one keeps for a name already picked.
+    - **What each group of answers is worth in the review, the objections that count, how many void it and whether it's rejected** are the view's (`worth`, `against`, `need`, `voided`), which the server counts again as who's here changes, and are never worked out here (`AGENTS.md`, rule 1). The production client worked them out from the answers and who was there.
+    - **A view of the game's earlier review,** which the API's contract says no new game uses, a phase this version doesn't know, or a view off the API's shape says that part doesn't show in this version and that the game goes on (`unknown`), where the production client still drew that review.
 - **Why:** the production client's sheet is what players know, and every action has to be within reach of the keyboard and a controller (`AGENTS.md`, rule 14). Nothing a player writes may be lost, and the screen has to say when it couldn't send.
 - **Rejected alternatives:**
   - **The step on every save,** as on every other action: the save that crosses into the close would be refused as late, and has to be sent again.
@@ -312,6 +322,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Ties on the podium** go by more right answers, as the production client orders them, and still share their place.
   - **Its words:** points are "pts", as the production client words them, and "Too few players left" is game-kit's, with no number. The refusals every game says alike are game-kit's, and Trivia says its own, two of them new in the production client's voice: "Wait for the options to open." for an answer before they open, as a clock a little behind the server's can send, and "You're watching this question." for one who watches. Any other says something went wrong, with its code, as the production client does.
   - **Nothing a player picks is ever logged.**
+  - **One who left** is named "Someone who left" (`scoreboard.gone`), as game-kit names them in every game, where the production client named them "?" (recorded on 2026-11-11, not a call of the founder's).
 - **Why:** the games play as they do in the production client (2026-11-08). On a phone, the question with its four options and who answered doesn't fit under the strip. A moment at every reveal would cover most of it and hold its ranking back, five to twenty times a game. The production client's report was a layer that outlived the reveal, covering the next question and taking its first tap, and it was offered to those without a seat, who were refused.
 - **Rejected alternatives:**
   - **A moment at each reveal, on the question's fastest, or only at the last one's:** most of each reveal covered, or one reveal unlike the others.
@@ -333,6 +344,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The pick shows at once,** then as the room holds it (game-kit's shown choice); a refused or unanswered pick shows the server's.
   - **No sound as a dilemma opens,** as in the production client: the reveal's sound is the beat.
   - **Its own line for one who watches,** "You're watching this one.", where game-kit says "this round"; the refusals every game says alike are game-kit's, and "Too few players left" has no number.
+  - **One who left** is named "Someone who left" (`scoreboard.gone`), as game-kit names them in every game, where the production client named them "?" (recorded on 2026-11-11, not a call of the founder's).
 - **Why:** the production client's Dilemma is what players know, and its screen depends on the place it has more than any other game's. The server decides every number (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14).
 - **Rejected alternatives:**
   - **The production client's arithmetic for the shares and the bigger side:** two counts and no rule, but a number computed on the client.
@@ -419,11 +431,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An award or a game this version doesn't know** reads generically: "A new award" / "Un premio nuevo", with the view's number as its line, and "Another game" / "Otro juego" over it, where the production client showed their raw ids.
   - **Widths:** an award's card keeps game-kit's card width, the production client's 560 px, and the night's table grows with the column.
   - **The audience's seat** reads "The audience" everywhere, never as the view names it.
-  - **The audience's and the stream's parts** come with Threshold 9.
+  - **A phase this version doesn't know,** or a view off the API's shape, says that part doesn't show in this version and that the ceremony goes on (`unknown`), where the production client showed its title card (recorded on 2026-11-11, not a call of the founder's).
+  - **The audience's and the stream's parts** came with Threshold 9: the audience watches, with nothing to vote on, and the ceremony has no secret for streamer mode to hide (`architecture.md` § 3.18).
 - **Why:** the games play as they do in the production client (2026-11-08), and every game is launched from and played at the plaza's one table (2026-11-09), so the night ends there too, with everyone seated and the strip for its reactions. The server decides every award, number and order (`AGENTS.md`, rule 1), and every action has to be within reach of the keyboard and a controller (rule 14). Ten moments of about four seconds would cover most of each award's five-second reveal, and the MVP is the night's peak. On a phone, an award's card with a quote, a long title or several winners doesn't fit under the strip.
 - **Rejected alternatives:**
   - **The production client's card above the choice,** for everyone at the table, as a lobby of the awards' own: the choice already shows every game as a tile, and a card over it would push the tiles down on a phone.
-  - **The ceremony on the plaza's stage:** a new 3D view, left for later with the audience.
+  - **The ceremony on the plaza's stage:** a new 3D view, left for after the switch (2026-11-10, "After the switch, the plaza has things of its own to do").
   - **A moment at every reveal:** it would cover each reveal, ten times a ceremony.
   - **The drum's beats in the production client's milliseconds:** a copy of the server's drumroll's length.
   - **"Next" and "Back to the lobby" for a host who only watches,** as the production client showed them: the room refuses them, and the refusal would say something went wrong.
@@ -549,12 +562,12 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-10 · After the switch, the plaza has things of its own to do [D]
 
-- **Decision:** a direction for after Threshold 10, after the dressed table. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. All the fun is at the table, and between games the plaza offers nothing: it gets fun of its own, the table's opposite, with no rules, no host and no wait, alone or with whoever is near.
   - **Toys with no rules,** which decide nothing: a ball everyone can kick, a piñata the plaza breaks together, the fountain, swings, an instrument to play.
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses** come after the stalls: each player's own, which they decorate and others can visit.
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -572,6 +585,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **Every language at once, machine-translated and unreviewed:** a party game lives on its words and jokes, and wrong ones read at once.
   - **A game's content translated for each player:** it works only for closed content, never where players write or guess words, as in the Impostor and Tutti Frutti.
+
+## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
+
+- **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
+  - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
+  - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
+  - **Light on the server:** the app sends the room what passes, as a walk, a gesture, a kick, a hit on the piñata or a note, as it sends the walks, and asks for none of it to be kept. What's only for show, as the ball's bounce, each device works out from the same event it receives, since it decides nothing. What lasts, the app sends once, at the end, as a house once its owner is done decorating. A picture is drawn on the device and never sent. At a public night, the app joins the plaza the server gives it.
+- **Why:** a place spreads through the people in it: what they make and show, an hour when something happens that only those there get, and what they take out of it. Moderation and cost grow with strangers and with what's stored, so the plaza keeps both small: a catalog rather than uploads, phrases rather than chat, and public only by appointment.
+- **Rejected alternatives:**
+  - **Public plazas open all day from the start:** strangers to moderate, among players as young as 13, at every hour. They come only if the weekly night fills.
+  - **Open chat in the plaza:** the voice and the chat are Discord's, and in the plaza they would need moderating.
 
 ## 2026-11-10 · How profiles meet the production client
 
@@ -671,6 +697,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A vote can change while it's open,** as the room keeps each member's last, where the production client's Trivia locked the first tap.
   - **A player's own vote shows from what their screen sent,** since no private view tells someone in the audience what they voted.
   - **Their points show only as the server sends them,** in the `welcome` and each `audience_me`, never added up here from a vote's counts, as the production client's Dilemma did.
+  - **The audience's top three shows under every game's end,** the night's table and the Zapping's podium included, wherever the room's audience has anyone in it, where the production client showed it under Trivia's and Dilemma's only: game-kit's end draws it, so that every game says the same of its audience, a new one with no change (recorded on 2026-11-11).
   - **"Move to the players" can't be pressed where the audience takes the seats and the room has none,** as the production client's; where the host picks, it still raises the hand, and "The room is full: when a seat frees up, you can move to the players." shows in both while the room has no seat to give and the player's hand is down.
   - **"Nobody is playing: move to the players to start."** shows on the card while no person is one of the room's members, bots aside, where the production client's lobby said it in its start bar.
   - **One button for "Move to the players" and "Cancel",** in the same place, so that the focus stays on it as the hand goes up and down; a focus left on nothing by a button that went, as an invitation turned down, goes to it too. Nothing else on the card takes the focus, and a new invitation is a status screen readers read as it shows.
@@ -717,10 +744,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
   - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot.
-  - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike. No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
+  - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike; on the room's panel while the room waits for players (below); and the "Play" of the day's public page (below). No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
   - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
-  - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, and again as its screen opens. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
+  - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, again as its screen opens, and as a game in the player's room ends, for one of its members, back in the lobby where the card may show. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
   - **The card is drawn in the panel's look,** its "Play" this client's button, as the ways into a room beside it are; its screen in the production client's, its "Play" pink. As in the production client, the card's "Play" opens the screen, and the screen's starts.
   - **The card offers today's play until it's finished,** and its "Continue" resumes one left halfway, as a start does on the server. Once it's finished, it opens its result (below).
   - **The focus comes back to its place:** as each question's options open, the focus goes to the option at the place it had, and the screen's "Play" counts as the first option's, so that a controller's A starts the play and answers five in a row, where the production client's controller had no way in.
@@ -733,8 +760,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card learns where a play left halfway stands** from one ask for today's status as the screen closes on it, once whatever the screen sent is back, where the production client asked at most once a minute.
   - **A finished play never offers another start:** where the server says today's play is finished before today's status does, the screen says "You already played today's Daily Trivia.", a text the production client didn't have, and offers no start for that day. The production client asked for the status again, which could offer "Continue" once more.
   - **A session without the current terms gets "Before you play",** where the production client said that something went wrong.
+  - **In a room, its card while the room waits for players,** by the one rule the community's card waits by (2026-11-11, "Where the community links go"), under that card, as the production client's lobby had it: to one of the room's members only, never in its audience, nor while a game runs, nor at a table, where the room's panel isn't. It's drawn as the panel's other cards are, the same card in the panel's look. On a phone, alone in a room, the two cards then take most of the screen, at 360×640 the panel ending at 95% where it ended at 71% with the community's card alone, and scrolling at 320×568, which it nearly filled already; a friend or a bot that would sit hides both, and the community's card closes for good.
+  - **Over a room, a game starting closes it,** with no notice: the game takes the player to its table whatever covers the plaza, and the card's "Not finished" and "Continue" say where the play was left, once the status asked as the screen closes comes back. The production client said "You can continue later; that question counts as wrong." in a passing notice, which the table would hide here.
+  - **From the day's page:** `?daily=1`, which the "Play" of the day's public page opens the app with, opens the screen once the player may play, a new guest after "Accept and play", once per page, and the address drops it as it's used, so a reload doesn't open it again. A room's link in the same address wins, and the screen doesn't open, where the production client opened it when the room couldn't be joined.
   - **When the next one comes** is counted as the result shows, without ticking, as the production client's; and the share of plays with every question right is worked out from the server's two counts, "20 %" in Spanish, as the production client wrote it.
-- **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, and the plaza's things to do come after the switch.
+  - **Sharing a result** is the production client's text, with the platform's share, which copies where the platform has none, and "Copy" on every platform. Where it differs:
+    - the day's page is linked whole, `https://partydita.com/today/14`, where the production client wrote `partydita.com/today/14`, since Discord makes no link of an address without its scheme;
+    - its buttons are this client's outlined ones, with the share and copy icons, as a game's "Share" is, where the production client filled its share, Discord's in Discord's blue with a chat icon: a button's look here doesn't depend on the platform it runs on;
+    - a share that fails in a browser says "Couldn't share it: use Copy", the platform's line, where the production client said "Couldn't copy it";
+    - the line under the buttons clears as either is pressed again, so that screen readers hear the next one, and a share on its way takes no second press, as its sheet may still be open.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, the room's panel is where a member waiting for players does, and the plaza's things to do come after the switch.
 - **Rejected alternatives:**
   - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
   - **A game module:** a game mounts in a room, with its snapshots and the room's actions, and never calls the server's API; the Daily Trivia is three calls and no room.
@@ -742,6 +777,8 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
   - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
   - **Leaving at once mid-question,** as the production client: a stray tap or a controller's B cost the day's question.
+  - **Keeping the screen open over a game that started:** it would hide the game the player was just taken to.
+  - **A smaller card in a room,** for a phone's screen: the production client's lobby showed the same card, and the panel scrolls where it doesn't fit, while the player waits alone.
 
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
@@ -763,7 +800,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Everything the passes find is fixed before production moves, not after** **[D]**.
   - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
   - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
-  - **CI fails on a serious or critical finding** once the first findings are fixed. Until then, it lists them.
+  - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). Until then, it lists them.
   - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
@@ -771,7 +808,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
     - **Load, on a low-end phone,** its processor 4 and 6 times slower and on a slow mobile network: the first screen within 2.5 s, and the 3D plaza's first frame within 5 s.
     - **No long task over 250 ms** on that phone, at load or as a chunk loads and mounts.
     - **No leaks:** over a soak, the JS heap grows by 5 MB at most, and the 3D plaza's WebGL programs, textures and geometries not at all.
-    - **CI fails only on a leak** (`npm run check:perf`). The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
+    - **The check fails only on a leak** (`npm run check:perf`), run by hand before each merge. The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
 - **Why:** the app promises screen-reader names and reach by touch, mouse, keyboard and controller on every screen (`AGENTS.md`, rule 14), but only Svelte's compile-time warnings checked it, never a whole screen as it renders. Production moves once, and it should move to a client that's no harder to use than the one it replaces. Level AA is the usual target; a public claim would need an audit by people who use assistive technology, which comes after the switch. the size and frame-rate budgets said nothing of how long a cheap phone waits, how long the page freezes, or what a long night leaves behind. How much a soak leaks is about the same on any machine, while a time moves with the machine and how busy it is.
 - **Rejected alternatives:**
   - **Fixing what the passes find after the switch:** the founder's call is the other way.
@@ -874,6 +911,50 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Turning off three.js's checks of each program's link** (`debug.checkShaderErrors`): it would leave one read-back per program, and a shader that fails on some device would fail silently.
   - **A fixed-size canvas, clipped by the host, for the strip:** no new buffer at all, but a clip over the canvas composites differently on each graphics card, which the plaza's host avoids (`architecture.md` § 3.2).
   - **Keeping the buffer during a move on the graphics card too:** a new one costs little there, and the strip would look blurrier for nothing.
+
+## 2026-11-11 · How Hidden Word's port meets the production client
+
+- **Decision:** Hidden Word plays as the production client's: its lobby, its texts, its header with whose turn it is, the turn order, the board, the balloon, the keys, risking the word, the word's result, its podium and its sounds (`architecture.md` § 3.12). Its port recorded no entry here, so where it differs is recorded now, as the main agent's calls, which the founder may still change:
+  - **Who comes next is the view's** (`next`), marked under them in the turn order, and never worked out here, where the production client worked it out from the turn order.
+  - **A short place leaves the turn order out:** under 644 px, the production client's short screen less its bar, the header's portrait and "Your turn!", and the strip's cue, already say whose turn it is, so that the word fits without scrolling. The production client kept the turn order on a short screen too.
+  - **The keys go beside the rest where the place is under 480 px tall and at least half again as wide as it's tall,** as on a phone turned sideways, where the production client put them there once a place that low was wider than tall: under the strip, a phone held upright can leave the game a place about as wide as it's tall, whose halves would be too narrow for the keys and the board.
+  - **A physical keyboard types an accented letter as its plain one,** as the server reads it, and ñ as ñ where the alphabet has it; and Enter sends only once every tile has its letter, leaving the key to another control where one has the focus. The production client ignored an accented key, and took Enter with tiles still empty.
+  - **A view of the game's earlier version,** everyone at once, which the API's contract says no new game uses, a phase this version doesn't know, or a view off the API's shape says that part doesn't show in this version and that the game goes on (`unknown`), where the production client still drew that version.
+  - **The audience's top three** shows under its end, as under every game's (2026-11-10, "How the audience meets the production client").
+- **Why:** the games play as they do in the production client (2026-11-08), and the server decides whose turn comes (`AGENTS.md`, rule 1). On a phone, a turn takes about 715 px at the production client's sizes, and the band leaves it 540 to 744 (2026-11-08, "On a phone, the strip shrinks to a band while a game needs the height"), so every line the turn can spare keeps the word from scrolling. A player types the word as their keyboard writes it, accents included.
+- **Rejected alternatives:**
+  - **The turn order on a short place,** as the production client's: the word would scroll on a phone, for what the header and the strip already say.
+  - **The keys beside the rest once the place is wider than tall,** the production client's rule: a phone held upright, under the strip, would split its place between the keys and a board too narrow for its word.
+  - **Drawing the game's earlier version:** a screen of its own for what no new game starts.
+
+## 2026-11-11 · How the shell meets the production client
+
+- **Decision:** around the games, the app meets the production client's shell, its entry, its settings, the room's panel and its invites, as the entries above and `architecture.md` § 3.1, § 3.6 and § 3.11 say. Where it differs and no entry said so, these are the main agent's calls, which the founder may still change:
+  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first.
+  - **The volume is one of five levels,** Off, Very low, Low, Medium and High, Low the default, as loud as the production client's own default, set from the speaker on the game's screen and from the settings' "Sound" group. The production client had a slider, with 0 for the mute, from a speaker in the bar on every screen and in the game's bar. Each level is a radio button that a finger, the mouse, the keyboard and a controller pick alike, and a phone's bar has no room for one more button. The production client's volume carries over to the nearest audible level, or to Off.
+  - **Inside Discord, "Invite" opens Discord's own invite dialog,** which invites to the Activity, and so to its room, where the production client copied the room's web link: friends in Discord join from Discord, with no code or link to paste, and the room's code still shows for anyone else.
+  - **No nickname for one room only:** the player's nickname is their account's, and a change saved on the account screen reaches the room they're in. The production client also let a player take another name in one room alone. One name everywhere is simpler, and renaming already reaches the room.
+  - **Each first-time tip shows once on the device,** which remembers it (game-kit's `takeTip`): where and when a tip shows is the production client's, but not who sees it. The production client showed a game's tips to a profile that had played none of it, each once while the app stayed open, and kept nothing on the device. So a player who comes back from the production client sees each tip once on this client, as there was nothing to carry over. A game's screen knows nothing of the player's numbers, which only "Your profile" asks the server for.
+  - **No splash before the script runs:** until the app's script runs, the page shows nothing, and then the first screen shows at once, with the plaza loading behind it ("Loading the plaza…"). The production client showed a page of plain HTML first, with its logo, a spinner and what it was loading, a room's code included. This client's first screen comes within its budget, in 1.5 to 2 s on the throttled phone (`architecture.md` § 7.23), and a splash in the player's language would need a script of its own before the app's, since Discord's CSP allows no inline one (`AGENTS.md`, rule 8).
+  - **In the plaza, the note that the room is reconnecting waits a few seconds** (`RECONNECTING_GRACE_MS`), and a quick reconnect, as most drops heal, shows nothing; at a table, the game's yellow banner says it at once, as the production client's did everywhere (`architecture.md` § 3.6). A note at every quick drop would flash for nothing over the plaza.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does what's around them. Where this client's shell differs, it's for touch, the mouse, the keyboard and a controller alike (`AGENTS.md`, rule 14), for a phone's room, or for one thing fewer to keep.
+- **Rejected alternatives:**
+  - **The accounts behind a link,** as the production client's: a press more for every player who has one.
+  - **The production client's slider:** a drag, which a controller and the keyboard reach only in small steps.
+  - **A name for one room,** as the production client's: two names to keep apart, and the room showing one the account doesn't have.
+  - **The tips by the player's numbers,** as the production client's: a call to the server for them in every room the player enters, for the tips alone.
+  - **The production client's splash:** a screen and a script more for the second or two before the first screen.
+  - **The reconnecting note at once in the plaza,** as the production client's: it would flash at every quick drop.
+
+## 2026-11-11 · The accessibility and performance checks run before a merge, not in CI [D]
+
+- **Decision:** the founder's calls are marked **[D]**.
+  - **CI runs the quick checks** **[D]**: `npm test`, the size and the CSP check. The accessibility and performance checks leave it, and run by hand on the merged head before each merge, with their last lines in the PR (`AGENTS.md` § Workflow).
+  - **Where GitHub Actions can't run, CI's checks run by hand** **[D]**, the same way, and the agent goes on merging.
+- **Why:** the two checks build the client and play every screen in a browser, and took most of a CI run, about 15 minutes in all. GitHub Actions stopped starting jobs on this private repository, and the threshold's work shouldn't wait on it.
+- **Rejected alternatives:**
+  - **Waiting for CI to come back before merging anything:** the threshold's merges would stop for something the same checks can tell on the agent's machine.
+  - **Keeping both checks in CI:** every run would cost their minutes, for checks that change rarely between two pushes to one PR.
 
 ## Open
 

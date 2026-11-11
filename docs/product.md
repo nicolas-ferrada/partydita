@@ -24,12 +24,14 @@ When something flashy clashes with running on more devices, running wins. The fl
 
 - **Every room is a plaza.** Players appear as avatars, walk on the ground and sit at a table to play.
 - **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
-- **Later,** after Threshold 10 (`decisions.md`, 2026-11-10):
+- **Later,** after Threshold 10 (`decisions.md`, 2026-11-10 and 2026-11-11):
   - the table dresses for the game it plays, and nobody moves to change games;
-  - things of its own to do: toys with no rules, and fair stalls with short games;
-  - the night's awards on the stage;
+  - a postcard of the night, and everything shared carrying a way back in;
+  - things of its own to do: gestures and quick phrases, toys with no rules, and fair stalls with short games;
+  - the night's awards on the stage, and a weekly night there, open to everyone;
   - the players' houses, which they decorate and others can visit;
-  - public plazas to meet more people (a separate decision).
+  - public plazas to meet more people (a separate decision);
+  - who is speaking on the call, shown at the table while playing (2026-11-08, "Who's speaking on the call waits").
 - **Style: cozy.**
   - Round, pastel characters with an ink outline and one accessory each.
   - A Latin American plaza with painted facades, papel picado and warm dusk light.
@@ -39,7 +41,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 
 - **They are 2D** and launched from the plaza.
 - **While playing, the plaza shows beside the game:** on a wide screen, the game sits centered over the plaza, as in the production client, with the table framed to its left; on a phone, the plaza is a strip on top.
-  - the table with the players, who point at whoever they voted for, show who is speaking and react;
+  - the table with the players, who point at whoever they voted for and react;
   - the game takes the rest of the screen under the strip, or on a wide screen, about 60% of it in the middle, framed as the rim of the table they play at;
   - while it shows, it is always gently alive, never frozen;
   - on every platform the plaza can be hidden, and while hidden it uses no battery;
