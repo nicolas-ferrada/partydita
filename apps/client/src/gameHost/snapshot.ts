@@ -1,9 +1,9 @@
 // The room as a game draws it: the running game's phase, deadline and views, the step an action
 // on its phase carries, who plays it, who the player is and who hosts, and the room's audience as
 // everyone sees it, from the room's snapshot, whether the game started while the player was in the
-// room, which the host heard, whether the player's streamer mode is on, as the device has it, and
-// that it plays on its own: the room's game is never a round of another's match. Someone in the
-// room's audience plays as its seat.
+// room, which the host heard, whether the game keeps its secrets in the secret card, as the device
+// has the player's streamer mode and their choice for the game, and that it plays on its own: the
+// room's game is never a round of another's match. Someone in the room's audience plays as its seat.
 import type { RoomSnapshot } from '@partydita/core';
 import type { GameSnapshot } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
@@ -12,8 +12,8 @@ import { membersOf } from '../roomMembers';
 /**
  * The game running in `room`, as the game draws it, or none in the lobby. `live` says whether the
  * room is live, rather than as it last was while it opens again, `started` whether the room said
- * the game started while the player was in it, and `streamerMode` whether the player's streamer
- * mode is on.
+ * the game started while the player was in it, and `streamerMode` whether the game keeps its
+ * secrets in the secret card: the player's streamer mode is on, and they keep this game's there.
  */
 export function gameSnapshot(
 	room: RoomSnapshot,

@@ -29,6 +29,7 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { MOVE_MS } from '../move';
 import type { RoomsState } from '../rooms';
+import { createSecretGames } from '../secretGames';
 import { createStreamerMode } from '../streamerMode';
 import { EXIT_LIMIT_MS } from './exit';
 import { fakeCard } from './fakeCard';
@@ -337,12 +338,14 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 	const notes: { readonly said: RoundNote[]; drawn: boolean; readonly retry: () => void }[] = [];
 	let missingRounds = 0;
 	const streamerMode = createStreamerMode(storage);
+	const secretGames = createSecretGames(storage);
 	const host = createGameHost({
 		rooms,
 		registry,
 		memory: gameMemories(storage),
 		kitMemory: kitMemory(storage),
 		streamerMode,
+		secretGames,
 		locale: () => locale,
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
@@ -393,6 +396,7 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		kept,
 		notes,
 		streamerMode,
+		secretGames,
 		missingRounds: () => missingRounds,
 		ends: () => ends,
 		setLocale: (next: Locale) => void (locale = next),
@@ -1297,6 +1301,30 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(seen).toEqual([true, false, undefined, true, true]);
 		expect(game.mounts).toHaveLength(1);
 	});
+
+	it('tells the game the mode only where the player keeps its secrets in the card, at once as they switch it', async () => {
+		const { game, enter, loaded, streamerMode, secretGames } = setUp();
+		streamerMode.set(true);
+		secretGames.set('impostor', false);
+		const stay = enter();
+		stay.in(roomWith());
+		await loaded();
+		const { context } = mountedOf({ game });
+		expect(context.room.state.streamerMode).toBeUndefined();
+		const seen: (boolean | undefined)[] = [];
+		context.room.subscribe((room) => seen.push(room.streamerMode));
+		secretGames.set('rate', false);
+		secretGames.set('impostor', true);
+		expect(context.room.state).toMatchObject({ phase: 'role_reveal', streamerMode: true });
+		stay.in(roomWith({ step: 4 }));
+		secretGames.set('impostor', false);
+		expect(context.room.state.streamerMode).toBe(false);
+		stay.in(roomWith({ step: 5 }));
+		streamerMode.set(false);
+		secretGames.set('impostor', true);
+		expect(seen).toEqual([undefined, true, true, false, undefined]);
+		expect(game.mounts).toHaveLength(1);
+	});
 });
 
 /** A match of rounds of other games, as the room runs it. */
@@ -1391,7 +1419,7 @@ describe('createGameHost: rounds of other games', () => {
 		host.showStrip({ fromLeft: [1, 0, 2], cues: fakeDrawer().drawer });
 		const { room } = await play('quiz');
 		const given = roundOf(quiz).context;
-		expect(given.room).toBe(room);
+		expect(given.room.state).toBe(room.state);
 		expect(given.room.state).toMatchObject({
 			you: AUDIENCE_SEAT,
 			inAudience: true,
@@ -1410,7 +1438,7 @@ describe('createGameHost: rounds of other games', () => {
 		const { place, room, round } = await play('quiz');
 		const given = roundOf(quiz);
 		expect(place.children).toEqual([given.target]);
-		expect(given.context.room).toBe(room);
+		expect(given.context.room.state).toBe(room.state);
 		expect(given.context.strip.state).toEqual(context.strip.state);
 		expect(given.context.games?.name('rate')).toBe('A game');
 		expect(given.context.t('greeting', { name: 'Ana' })).toBe('Quiz says hello, Ana');
@@ -1430,6 +1458,21 @@ describe('createGameHost: rounds of other games', () => {
 		expect(next.context.t('greeting', { name: 'Ana' })).toBe('[es] Rate says hello, Ana');
 		next.context.memory.set('tip', 'seen');
 		expect(kept.get('game.rate.tip')).toBe('seen');
+	});
+
+	it('keeps the match in streamer mode, and a round only where the player keeps its game’s secrets in the card', async () => {
+		const { context, quiz, play, streamerMode, secretGames } = await aMatch();
+		streamerMode.set(true);
+		secretGames.set('rate', false);
+		expect(context.room.state.streamerMode).toBe(true);
+		await play('quiz');
+		const round = roundOf(quiz).context.room;
+		expect(round.state.streamerMode).toBe(true);
+		secretGames.set('quiz', false);
+		expect(round.state).toMatchObject({ phase: 'answer', streamerMode: false });
+		expect(context.room.state.streamerMode).toBe(true);
+		secretGames.set('quiz', true);
+		expect(round.state.streamerMode).toBe(true);
 	});
 
 	it('gives a round the same memory of game-kit’s pieces as the match', async () => {

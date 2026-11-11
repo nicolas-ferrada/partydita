@@ -2,9 +2,13 @@
 // each round of its match: the round's game loads, a chunk of its own, and is mounted in the element
 // that game gives, with a scope of its own, until it's unmounted. While its module loads, or where it
 // failed to, the app says so there, with "Try again", and for a game this app doesn't have, its card:
-// the room goes on. One round is one mount, and a match that ends lets every round of it go.
+// the room goes on. One round is one mount, and a match that ends lets every round of it go. A
+// round's game keeps its secrets in the secret card where the match is in streamer mode and the
+// player keeps that game's there.
 import type { Timers } from '@partydita/core';
 import type { GameSnapshot, MountedGame, Readable, RoundPlayer } from '@partydita/game-kit';
+import { EVERY_SECRET_HIDDEN, type SecretGames } from '../secretGames';
+import { chosenSecrets } from './chosenSecrets';
 import { exitThen } from './exit';
 import { roundEntry, type GameRegistry, type PlainEntry, type PlainModule } from './registry';
 import type { Scope } from './scope';
@@ -38,6 +42,11 @@ export interface RoundsOptions {
 	readonly report: (error: unknown) => void;
 	/** Whether a layer of a round covers it, as whoever keeps the rounds' scopes tells it. */
 	readonly covered: Readable<boolean>;
+	/**
+	 * The games whose secrets the player keeps in the secret card in streamer mode, as they switch
+	 * them. Every game's when left out.
+	 */
+	readonly secretGames?: Pick<SecretGames, 'subscribe' | 'hides'>;
 }
 
 /** The rounds of one match. */
@@ -67,6 +76,7 @@ export function createRounds({
 	missing,
 	report,
 	covered,
+	secretGames = EVERY_SECRET_HIDDEN,
 }: RoundsOptions): Rounds {
 	// Each game's module as it's fetched: one that failed is fetched anew.
 	const modules = new Map<string, Promise<PlainModule>>();
@@ -84,9 +94,10 @@ export function createRounds({
 		return load;
 	};
 
-	const play = (id: string, place: HTMLElement, room: Readable<GameSnapshot>): MountedGame => {
+	const play = (id: string, place: HTMLElement, match: Readable<GameSnapshot>): MountedGame => {
 		if (ended) return NOTHING;
 		const entry = roundEntry(registry, id);
+		const room = chosenSecrets(match, id, secretGames);
 		const note = createStore<RoundNote>(entry ? 'loading' : 'missing');
 		let module: PlainModule | undefined;
 		let mounted: { readonly game: MountedGame; readonly target: HTMLElement } | undefined;
@@ -138,6 +149,7 @@ export function createRounds({
 			unmount() {
 				gone ??= new Promise((resolve) => {
 					playing.delete(round);
+					room.hold();
 					round.scope?.letGo();
 					hide?.();
 					hide = undefined;

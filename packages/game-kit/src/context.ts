@@ -80,9 +80,10 @@ export interface GameSnapshot {
 	 */
 	readonly asRound?: boolean;
 	/**
-	 * The player's streamer mode is on, on this device: the secrets that would break the game if a
-	 * viewer saw them go into the secret card (`SecretCard`), face down where the player puts it on
-	 * their own screen, rather than where the game draws them otherwise. False, or left out, otherwise.
+	 * The player's streamer mode is on, on this device, and they keep this game's secrets in the card:
+	 * the secrets that would break the game if a viewer saw them go into the secret card
+	 * (`SecretCard`), face down where the player puts it on their own screen, rather than where the
+	 * game draws them otherwise. False, or left out, otherwise.
 	 */
 	readonly streamerMode?: boolean;
 	/**
