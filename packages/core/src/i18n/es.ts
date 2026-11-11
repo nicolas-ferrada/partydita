@@ -487,11 +487,6 @@ export const es: Messages = {
 	'kit.secretMoving': 'Moviendo la carta secreta: usa las flechas y luego Enter para dejarla ahí.',
 	'kit.secretPlaced': 'Carta secreta colocada.',
 
-	'readout.fps': '{fps} fps',
-	'readout.frames': '{frames} cuadros dibujados',
-	'readout.refresh': 'pantalla de {hz} Hz',
-	'readout.quality': '{tier}, {ratio}×',
-
 	'avatar.label': 'Avatar de {name}',
 	'avatar.paw': 'Huella',
 	'avatar.rabbit': 'Conejo',
