@@ -1,6 +1,6 @@
 // What a seated player asks of the running Hidden Word: each action with the word it's for, and the
-// turn where it takes one, so that a late tap never lands on the next; and the codes each may be
-// refused with.
+// turn where it takes one, so that a late tap never lands on the next; the codes each may be refused
+// with; and the key the room keeps the audience's vote on its seat's letter under.
 import type { HiddenWordView } from './hiddenWordView';
 import type { Action } from './roomActions';
 
@@ -117,4 +117,13 @@ export function hiddenWordSetReady(round: number): Action<HiddenWordErrorCode> {
 /** The host leaves the podium now, in `game_over`, and the room goes back to the lobby. */
 export function hiddenWordFinish(round: number): Action<HiddenWordHostErrorCode> {
 	return { type: 'game.finish', payload: { round }, errors: HIDDEN_WORD_HOST_ERROR_CODES };
+}
+
+/**
+ * The key the room keeps the audience's vote on its seat's letter under (`AudienceVote`), the letter
+ * a member votes with `hiddenWordLetter` on the seat's turn: `<round>:<turn>`, the view's word and
+ * turn on that turn. Its count is by the letter's place in the view's `alphabet`.
+ */
+export function hiddenWordVoteKey(round: number, turn: number): string {
+	return `${round}:${turn}`;
 }

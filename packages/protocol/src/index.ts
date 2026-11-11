@@ -234,6 +234,7 @@ export {
 	hiddenWordGuess,
 	hiddenWordLetter,
 	hiddenWordSetReady,
+	hiddenWordVoteKey,
 	type HiddenWordErrorCode,
 	type HiddenWordGuessErrorCode,
 	type HiddenWordHostErrorCode,
