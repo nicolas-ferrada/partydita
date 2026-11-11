@@ -2,13 +2,32 @@
 // question read alone until the server's reading time has passed, then open for the time to answer;
 // a pick sent once as its place on screen; none sent as the time runs out, and never before; the
 // result, which the card shows and which renews the session after a level up; a day with none;
-// failures; and nothing the player picks or the server sends to continue a play in any log.
+// coming back to a play finished or left halfway, here or elsewhere; failures, and what the server
+// refuses; leaving a play halfway; and nothing the player picks or the server sends to continue a
+// play in any log.
 import type { Timers } from '@partydita/core';
 import type { DailyStatus, DailyStep } from '@partydita/protocol';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDailyPlay, waitsOnServer, type DailyAsking } from './dailyPlay';
-import type { DailyAsked, DailyCard } from './dailyStatus';
-import { fail, fakeServer, ok, question, RESULT, TODAY, type Answer, type Sent } from './fixtures';
+import {
+	costsAQuestion,
+	createDailyPlay,
+	waitsOnServer,
+	type DailyAsking,
+	type DailyShown,
+} from './dailyPlay';
+import { statusAfter, type DailyAsked, type DailyCard } from './dailyStatus';
+import {
+	fail,
+	fakeServer,
+	HALFWAY,
+	OFFLINE,
+	ok,
+	question,
+	RESULT,
+	TODAY,
+	type Answer,
+	type Sent,
+} from './fixtures';
 
 /** A clock and its timers that move only as the test says. */
 function fakeClock() {
@@ -71,6 +90,7 @@ function setUp({
 	const status = statusStore(card, asked);
 	const renew = vi.fn(() => Promise.resolve(true));
 	const onMaintenance = vi.fn();
+	const onTerms = vi.fn();
 	const play = createDailyPlay({
 		status,
 		session: { send: server.send, renew },
@@ -78,8 +98,9 @@ function setUp({
 		timers: clock.timers,
 		now: clock.now,
 		onMaintenance,
+		onTerms,
 	});
-	return { clock, server, status, renew, onMaintenance, play, queue };
+	return { clock, server, status, renew, onMaintenance, onTerms, play, queue };
 }
 
 const asking = (shown: unknown): DailyAsking => {
@@ -412,5 +433,297 @@ describe('closing the screen', () => {
 		expect(status.finished).toHaveBeenCalledWith(up);
 		expect(renew).toHaveBeenCalledTimes(1);
 		expect(asking(play.state).closed).toBe(true);
+	});
+});
+
+const starts = (sent: readonly Sent[]) => sent.filter(({ path }) => path === '/api/daily/start');
+
+describe('coming back the same day', () => {
+	const PLAYED = statusAfter(RESULT);
+
+	it('opens on a finished play’s result at once from the card, and asks for the status again', async () => {
+		const { play, status, server } = setUp({
+			card: { kind: 'today', status: PLAYED },
+			asked: () => Promise.resolve({ kind: 'today', status: PLAYED }),
+		});
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+		play.open();
+		await settled();
+		expect(status.ask).toHaveBeenCalledTimes(1);
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+		expect(server.sent).toEqual([]);
+	});
+
+	it('keeps the card’s result through a failed status', async () => {
+		const { play } = setUp({
+			card: { kind: 'today', status: PLAYED },
+			asked: () => Promise.resolve({ kind: 'note', text: 'failure.offline', retry: true }),
+		});
+		play.open();
+		await settled();
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+	});
+
+	it('offers the next day’s play once the status says the day has ended, with no reload', async () => {
+		const tomorrow: DailyStatus = { ...TODAY, day: 15 };
+		const { play } = setUp({
+			card: { kind: 'today', status: PLAYED },
+			asked: () => Promise.resolve({ kind: 'today', status: tomorrow }),
+		});
+		play.open();
+		await settled();
+		expect(play.state).toEqual({ kind: 'start', status: tomorrow, starting: false });
+	});
+
+	it('opens a play left halfway on its start, whose "Continue" goes on where the server says', async () => {
+		const { play, server } = setUp({
+			card: { kind: 'today', status: HALFWAY },
+			asked: () => Promise.resolve({ kind: 'today', status: HALFWAY }),
+			answers: [ok(question(3))],
+		});
+		expect(play.state).toEqual({ kind: 'start', status: HALFWAY, starting: false });
+		play.open();
+		await settled();
+		play.play();
+		await settled();
+		expect(server.sent).toEqual([
+			{ method: 'POST', path: '/api/daily/start', body: { lang: 'en' } },
+		]);
+		expect(asking(play.state).question.index).toBe(3);
+	});
+
+	it('never offers another start where the status says today’s play is finished', async () => {
+		const { play, server } = setUp({
+			card: { kind: 'unknown' },
+			asked: () => Promise.resolve({ kind: 'today', status: PLAYED }),
+		});
+		play.open();
+		await settled();
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+		play.play();
+		expect(server.sent).toEqual([]);
+	});
+
+	it('shows the result once "Try again" asks again after the last answer’s reply was lost', async () => {
+		let asked: DailyAsked = { kind: 'today', status: TODAY };
+		const steps = [1, 2, 3, 4].map((index) => ok(question(index)));
+		const { play, server, clock } = setUp({
+			asked: () => Promise.resolve(asked),
+			answers: [ok(question(0)), ...steps, OFFLINE],
+		});
+		play.play();
+		await settled();
+		for (let index = 0; index < 5; index += 1) {
+			clock.advance(3000);
+			expect(play.pick(0)).toBe(true);
+			await settled();
+		}
+		expect(play.state).toEqual({
+			kind: 'failed',
+			note: { kind: 'note', text: 'failure.offline', retry: true },
+		});
+		// The server got it, and the play is finished there.
+		asked = { kind: 'today', status: PLAYED };
+		play.retry();
+		await settled();
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+		play.play();
+		expect(starts(server.sent)).toHaveLength(1);
+	});
+
+	it('shows the result a start meets as already played elsewhere, asking for the status once', async () => {
+		const { play, server, status } = setUp({
+			asked: () => Promise.resolve({ kind: 'today', status: PLAYED }),
+			answers: [fail(409, 'already_played')],
+		});
+		play.play();
+		await settled();
+		expect(status.ask).toHaveBeenCalledTimes(1);
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+		expect(starts(server.sent)).toHaveLength(1);
+	});
+
+	it('says it was already played, never "Play", where the status still offers it', async () => {
+		const { play, server, status } = setUp({
+			asked: () => Promise.resolve({ kind: 'today', status: HALFWAY }),
+			answers: [fail(409, 'already_played')],
+		});
+		play.play();
+		await settled();
+		expect(play.state).toEqual({ kind: 'over' });
+		expect(status.ask).toHaveBeenCalledTimes(1);
+		play.play();
+		play.retry();
+		await settled();
+		expect(starts(server.sent)).toHaveLength(1);
+		expect(status.ask).toHaveBeenCalledTimes(1);
+	});
+
+	it('remembers that day’s play is finished through a failed status and its "Try again"', async () => {
+		let asked: DailyAsked = { kind: 'note', text: 'failure.offline', retry: true };
+		const { play, server } = setUp({
+			asked: () => Promise.resolve(asked),
+			answers: [fail(409, 'already_played')],
+		});
+		play.play();
+		await settled();
+		expect(play.state).toMatchObject({ kind: 'failed' });
+		asked = { kind: 'today', status: HALFWAY };
+		play.retry();
+		await settled();
+		expect(play.state).toEqual({ kind: 'over' });
+		expect(starts(server.sent)).toHaveLength(1);
+	});
+
+	it('shows where a play moved on from another device stands, which "Continue" resumes', async () => {
+		const { play, server, clock, status } = setUp({
+			asked: () => Promise.resolve({ kind: 'today', status: HALFWAY }),
+			answers: [ok(question(0)), fail(409, 'stale_state'), ok(question(3))],
+		});
+		play.play();
+		await settled();
+		clock.advance(3000);
+		play.pick(2);
+		await settled();
+		expect(status.ask).toHaveBeenCalledTimes(1);
+		expect(play.state).toEqual({ kind: 'start', status: HALFWAY, starting: false });
+		play.play();
+		await settled();
+		expect(starts(server.sent)).toHaveLength(2);
+		expect(asking(play.state).question.index).toBe(3);
+	});
+
+	it('shows the result where the play moved on to its end from another device', async () => {
+		const { play, clock } = setUp({
+			asked: () => Promise.resolve({ kind: 'today', status: PLAYED }),
+			answers: [ok(question(0)), fail(409, 'stale_state')],
+		});
+		play.play();
+		await settled();
+		clock.advance(3000);
+		play.pick(2);
+		await settled();
+		expect(play.state).toEqual({ kind: 'played', status: PLAYED });
+	});
+});
+
+describe('what the server refuses', () => {
+	it.each([
+		[400, 'bad_state'],
+		[400, 'bad_choice'],
+		[409, 'too_early'],
+		[400, 'a_code_this_app_lacks'],
+	])('says something went wrong for %i %s, with "Try again"', async (code, error) => {
+		const { play, clock } = setUp({ answers: [ok(question(0)), fail(code, error)] });
+		play.play();
+		await settled();
+		clock.advance(3000);
+		play.pick(0);
+		await settled();
+		expect(play.state).toEqual({
+			kind: 'failed',
+			note: { kind: 'note', text: 'failure.unexpected', retry: true },
+		});
+	});
+
+	it('says there’s no connection, with "Try again"', async () => {
+		const { play } = setUp({ answers: [OFFLINE] });
+		play.play();
+		await settled();
+		expect(play.state).toEqual({
+			kind: 'failed',
+			note: { kind: 'note', text: 'failure.offline', retry: true },
+		});
+	});
+
+	it('shows the maintenance screen where a start meets it, whose "Try again" starts again', async () => {
+		const { play, server, onMaintenance, queue } = setUp({
+			answers: [fail(503, 'maintenance')],
+		});
+		play.play();
+		await settled();
+		expect(onMaintenance).toHaveBeenCalledTimes(1);
+		queue.push(ok(question(0)));
+		await onMaintenance.mock.calls[0]?.[0]();
+		await settled();
+		expect(starts(server.sent)).toHaveLength(2);
+		expect(asking(play.state).question.index).toBe(0);
+	});
+
+	it('asks for the current terms where the session lacks them, showing no failure', async () => {
+		const { play, onTerms } = setUp({ answers: [fail(409, 'consent_required')] });
+		play.play();
+		await settled();
+		expect(onTerms).toHaveBeenCalledTimes(1);
+		expect(play.state).not.toMatchObject({ kind: 'failed' });
+	});
+
+	it('shows no failure where the account is gone, which the session forgets', async () => {
+		const { play, status, onTerms } = setUp({ answers: [fail(401, 'session_revoked')] });
+		play.play();
+		await settled();
+		expect(play.state).not.toMatchObject({ kind: 'failed' });
+		play.stop();
+		expect(status.ask).not.toHaveBeenCalled();
+		expect(onTerms).not.toHaveBeenCalled();
+	});
+});
+
+describe('leaving a play halfway', () => {
+	it('has the card ask where it stands as the screen closes mid-question, once', async () => {
+		const { play, status } = setUp({ answers: [ok(question(0))] });
+		play.play();
+		await settled();
+		play.stop();
+		play.stop();
+		expect(status.ask).toHaveBeenCalledTimes(1);
+	});
+
+	it('waits for an answer on its way before the card asks', async () => {
+		const { play, server, status, clock } = setUp({ answers: [ok(question(0)), 'pending'] });
+		play.play();
+		await settled();
+		clock.advance(3000);
+		play.pick(0);
+		play.stop();
+		expect(status.ask).not.toHaveBeenCalled();
+		server.pending[0]?.settle(ok(question(1)));
+		await settled();
+		expect(status.ask).toHaveBeenCalledTimes(1);
+	});
+
+	it('asks nothing where no play started, or once it finished', async () => {
+		const opened = setUp();
+		opened.play.stop();
+		expect(opened.status.ask).not.toHaveBeenCalled();
+		const finished = setUp({ answers: [ok(RESULT)] });
+		finished.play.play();
+		await settled();
+		finished.play.stop();
+		expect(finished.status.ask).not.toHaveBeenCalled();
+	});
+});
+
+describe('costsAQuestion', () => {
+	it('is true while a question shows, or is on its way after "Play"', async () => {
+		const { play } = setUp({ answers: [ok(question(0)), 'pending'] });
+		expect(costsAQuestion(play.state)).toBe(false);
+		play.play();
+		expect(costsAQuestion(play.state)).toBe(true);
+		await settled();
+		expect(costsAQuestion(play.state)).toBe(true);
+	});
+
+	it('is false at any other step', () => {
+		const steps: DailyShown[] = [
+			{ kind: 'loading' },
+			{ kind: 'start', status: TODAY, starting: false },
+			{ kind: 'result', result: RESULT },
+			{ kind: 'played', status: statusAfter(RESULT) },
+			{ kind: 'over' },
+			{ kind: 'off' },
+			{ kind: 'failed', note: { kind: 'note', text: 'failure.offline', retry: true } },
+		];
+		for (const shown of steps) expect(costsAQuestion(shown), shown.kind).toBe(false);
 	});
 });

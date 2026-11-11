@@ -12,6 +12,7 @@ import {
 	readServerMessage,
 	readSessionClaims,
 	refreshSession,
+	startDaily,
 	type ApiRequest,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,7 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getMe(),
 	getMyProfile(),
 	getDailyStatus('en'),
+	startDaily('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),

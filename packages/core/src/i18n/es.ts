@@ -1,8 +1,15 @@
 // The Spanish texts (neutral Latin American), with the same keys and parameters as the English ones.
-import type { Messages } from './messages';
+
+// With its extension: the Vite config loads this file for the page's texts, and Vite warns on an
+// import in its config's files that doesn't name its file.
+import type { Messages } from './messages.ts';
 
 export const es: Messages = {
 	'app.name': 'Partydita',
+
+	'page.description':
+		'Juegos rápidos para jugar con amigos en Discord o en el navegador: Impostor, Tutti Frutti, Trivia, Palabra secreta y más',
+	'page.shortDescription': 'Juegos rápidos para jugar con amigos',
 
 	'home.runningIn': 'Funcionando en {platform}',
 	'home.runningInOn': 'Funcionando en {platform} ({device})',
@@ -258,6 +265,21 @@ export const es: Messages = {
 	'room.lastYou': '{name} (tú)',
 	'room.lastEnded': 'El anfitrión lo terminó, así que no quedaron puntos.',
 	'room.lastNone': 'Nadie sumó puntos.',
+
+	'community.join': 'Únete a la comunidad',
+	'community.rank': 'Luce tu rango en Discord',
+	'community.rankHint':
+		'Con tu cuenta de Discord, tu rango aparece junto a tu nombre en nuestro servidor.',
+	'community.founderHint':
+		'Con tu cuenta de Discord, tu rango y tu insignia de Fundador aparecen junto a tu nombre en nuestro servidor.',
+	'community.waitingTitle': 'La comunidad de Partydita',
+	'community.waitingBody':
+		'En nuestro Discord hay gente para jugar, novedades y una noche de juegos al mes.',
+	'community.nightTitle': '¿Les gustó?',
+	'community.nightBody':
+		'Una vez al mes jugamos todos juntos en nuestro Discord, con premio para quien gana.',
+	'community.close': 'Cerrar',
+	'community.addToServer': 'Añadir Partydita a tu servidor',
 
 	'live.chip': 'En vivo',
 	'live.memberLabel': '{name} está en vivo',
@@ -598,6 +620,29 @@ export const es: Messages = {
 	'daily.off': 'Hoy no hay Trivia del día.',
 	'daily.loading': 'Cargando la Trivia del día…',
 	'daily.close': 'Cerrar',
+	'daily.seeResult': 'Ver mi resultado',
+	'daily.unfinished': 'Sin terminar · {hits} de {total}',
+	'daily.resume': 'Seguir',
+	'daily.resumeHint': 'La pregunta que dejaste cuenta como errada.',
+	'daily.toPlay': 'Pregunta {index}: por jugar',
+	'daily.nextIn': 'La #{day} sale en {time}',
+	'daily.hoursMinutes': '{hours} h {minutes} min',
+	'daily.minutes': '{minutes} min',
+	'daily.stats': 'Tus estadísticas',
+	'daily.statsPlayed': 'Jugadas',
+	'daily.statsPerfect': '{total} de {total}',
+	'daily.statsStreak': 'Racha',
+	'daily.statsBest': 'Mejor racha',
+	'daily.percent': '{percent} %',
+	'daily.rightOf': '{hits} de {total}',
+	'daily.review': 'Las preguntas',
+	'daily.answer': 'Respuesta: {answer}',
+	'daily.yours': 'Tu respuesta: {answer}',
+	'daily.noAnswer': 'Sin respuesta',
+	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
+	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',
+	'daily.stay': 'Quedarme',
+	'daily.leave': 'Salir',
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
@@ -628,6 +673,14 @@ export const es: Messages = {
 	'share.downloadImage': 'Descargar imagen',
 	'share.failed': 'No se pudo compartir: usa Copiar',
 	'share.discordFailed': 'Discord no lo abrió: usa Copiar',
+
+	'shareImage.close': 'Cerrar',
+	'shareImage.alt': '{game}: la imagen para compartir',
+	'shareImage.drawing': 'Preparando la imagen…',
+	'shareImage.downloaded': 'Imagen descargada.',
+	'shareImage.failed': 'No se pudo compartir: haz una captura.',
+	'shareImage.screenshot': 'Haz una captura para compartirla.',
+	'shareImage.line': 'Juega gratis en partydita.com',
 
 	'build.label': 'Compilación {commit}',
 };

@@ -589,7 +589,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **No sound, and no cheer in the plaza** **[D]**, for a level up, as the production client has none.
   - **A guest** **[D]** sees on "Your profile" the production client's notice, with the account screen's sign-in buttons; the card after a game says to keep it "by signing in from your profile", where the production client said "from the home screen", which this client doesn't have.
   - **The beta's notice** shows on "Your profile", under its head, to everyone while the server still makes founders (`foundersOpen`), in the production client's words, and never in the room, where the production client showed it under every lobby; a player who isn't a founder also reads "Founder: level 3 of 5" there. The beta's progress still resets at launch, and being a founder is what carries over, so the line still holds; the profile is where the progress shows. This one was the agent's call.
-  - **No link to the community** **[D]** in Threshold 8: one parity ticket for every community link, in Threshold 10.
+  - **No link to the community** **[D]** in Threshold 8: one parity ticket for every community link, in Threshold 10, which placed them (2026-11-11, "Where the community links go").
   - **The Daily Trivia** **[D]**: its two achievements, and the part of a game's XP it doubled, show as the server sends them, as the production client's. The Daily Trivia itself comes to this client before the switch, in Threshold 10 (`plan.md`).
   - **Achievements in the production client's groups** **[D]**: the whole pack's first, then each game's, the games in the registry's order, which is the production client's, then the Daily Trivia's.
   - **Achievements this version doesn't know** come last, in a group of their own, "More achievements" / "Más logros".
@@ -722,12 +722,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
   - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, and again as its screen opens. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
   - **The card is drawn in the panel's look,** its "Play" this client's button, as the ways into a room beside it are; its screen in the production client's, its "Play" pink. As in the production client, the card's "Play" opens the screen, and the screen's starts.
-  - **The card offers today's play until it's finished,** and "Play" resumes one left halfway, as a start does on the server. Once it's finished, the card goes.
+  - **The card offers today's play until it's finished,** and its "Continue" resumes one left halfway, as a start does on the server. Once it's finished, it opens its result (below).
   - **The focus comes back to its place:** as each question's options open, the focus goes to the option at the place it had, and the screen's "Play" counts as the first option's, so that a controller's A starts the play and answers five in a row, where the production client's controller had no way in.
   - **The time running out sends no pick,** `choice: null`, as the API's contract asks, once the time to answer has passed on the device since the options opened, never before: the server judges it as it comes.
   - **Its keys** are the room's Trivia's, the numpad's included, which the production client's Daily left out: one piece of game-kit's for both.
   - **What a play gave** says it in the words of the card after a game, a new rank included, which the production client's Daily didn't say, with no confetti and no pop, as its own; and a play that raised the player's level renews their session once, as a game's news does (2026-11-10, "How profiles meet the production client").
   - **Its points** are written in the language's number format, "3,870 pts" in English and "3870 pts" in Spanish, as every game's points here.
+  - **Leaving mid-question asks first:** from "Play" until the result, a tap outside the screen does nothing, and "Close", Escape and B ask, "You can continue later; that question counts as wrong.", with "Leave" and "Stay", the focus on "Stay"; at any other step, they close at once. Leaving costs the question on screen, which counts as wrong on coming back, and the production client closed at once, so that a stray tap below the options on a phone, or a controller's B, cost it.
+  - **The card shows today's play once started,** as the production client's: the grid, the hits, points and streak and "See my result" once it's finished, or how far it got and "Continue". Its button is this client's, as the card's "Play" is, where the production client's "See my result" was sky.
+  - **The card learns where a play left halfway stands** from one ask for today's status as the screen closes on it, once whatever the screen sent is back, where the production client asked at most once a minute.
+  - **A finished play never offers another start:** where the server says today's play is finished before today's status does, the screen says "You already played today's Daily Trivia.", a text the production client didn't have, and offers no start for that day. The production client asked for the status again, which could offer "Continue" once more.
+  - **A session without the current terms gets "Before you play",** where the production client said that something went wrong.
+  - **When the next one comes** is counted as the result shows, without ticking, as the production client's; and the share of plays with every question right is worked out from the server's two counts, "20 %" in Spanish, as the production client wrote it.
 - **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, and the plaza's things to do come after the switch.
 - **Rejected alternatives:**
   - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
@@ -735,6 +741,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A package of its own:** one screen, for a layer kind the layer check doesn't have.
   - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
   - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
+  - **Leaving at once mid-question,** as the production client: a stray tap or a controller's B cost the day's question.
 
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
@@ -789,6 +796,38 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The normal close code,** as before: Discord shows no message with it, and the player doesn't learn to open the Activity again.
   - **The card only between games,** as the new-version notice: the player would watch a game they can't play.
   - **Checking for a newer build only when one is due,** once a minute: the room already says this version is older, and the plaza's notice that a new version is ready would wait up to a minute for it.
+
+## 2026-11-11 · Sharing a result as an image comes before the switch
+
+- **Decision:** the founder's call is marked **[D]**; the rest are the main agent's calls, which the founder may still change (`architecture.md` § 3.24).
+  - **"Share" under every game's podium and under the night's table, before the switch, as the production client has it, built so that the later "postcard of the night" can grow from it** **[D]**. Everyone who sees the game's end has it, the audience included. A game that ended for too few players, which stands no podium, has none, as the production client's.
+  - **Through the game's context:** the app offers sharing in the game's context (`GameContext.share`), and game-kit's end draws "Share" wherever it's offered, so that no game draws its own and a new game has it with no change. The game hands its result over: the podium's best three by default, or its own, as the night's table with the award the server features (`highlight`). The match of the Zapping shares its podium; a round of it is never offered sharing.
+  - **Drawn on the device,** with the browser's 2D canvas and no dependency: a phone's story, 1080 × 1920, as the production client's card lays it out, in the app's Roboto, loaded before it draws. It names players only, never anything one wrote, as the award's quote, and never the room's code, and it goes to no server. It's drawn from data, what to show and then how to lay it out, so that a card of the whole night is another layout of the same.
+  - **The platform shares it** (`Platform.imageShare`): the share sheet where it takes images, a download where it doesn't, and inside Discord, whose frame does neither, the image shows with "Take a screenshot to share it.". The image is drawn as the dialog opens, so that a press only hands it over: a browser shares only right after one.
+  - **The dialog** is the app's panel over the game, as the Daily Trivia's, with "Share" for a title and "Close" at its top, where the production client's centered dialog had "Close" at its foot. After a download it stays open and says so, where the production client closed it and said so in a passing note; after a share it closes.
+  - **Avatars as the app draws them:** a photo, the API's on the page's own origin; a 3D character's portrait where the page has rendered it, which it waits a moment for; a preset's icon; the initial where a picture doesn't come in time; and the audience's crowd.
+  - **The award's icon** is in the ceremony's colors, pink for one that teases, where the production client's card drew it in gold.
+- **Why:** the production client lets players share a result from every podium, and players who switch shouldn't lose it. The game's context is where a game gets everything it uses from the app (`AGENTS.md`, rule 6), and the platform is where what differs by platform lives (rule 5). Drawing on the device needs nothing from the server and sends nothing anywhere, and the canvas costs a few KB where a library that turns HTML into an image costs far more and depends on what each browser lets it read.
+- **Rejected alternatives:**
+  - **A library that turns the game's end into an image:** it weighs more than the drawing, and browsers differ on what it may read.
+  - **Each game drawing its own "Share":** a new game would need it too, and every game would say it its own way.
+  - **The dialog and its drawing in the entry:** about 5 KB brotli for every player, for a press most never make.
+  - **Discord's own "share a moment":** it needs more than the app has, and comes later, if at all.
+
+## 2026-11-11 · Where the community links go
+
+- **Decision:** the production client's ways to the community's Discord server, and to adding Partydita to the player's own server, come to this client (`architecture.md` § 3.6 and § 3.20). This client has no home screen, so these are the main agent's calls on where they go, which the founder may still move:
+  - **"Your profile":** the production client's quiet link, right under the head: "Join the community", or, from the silver rank up and for a founder, "Show off your rank on Discord", with its line that their rank, and a founder's badge, show next to their name there.
+  - **The room's panel, in the plaza:** Discord's mark on its first line, beside "Invite", named "Join the community" for screen readers, where the production client had it in the lobby's corner. Not at a table, where the panel isn't. It stays one line down to 360px wide, the fold's people and 4 px of the buttons given up under 390px; at 320px, the buttons go together to a second line.
+  - **The production client's two cards, in the room's panel,** one at a time, the night's first: after the night's awards, under the last game, and while the room waits for players, under who's in it. Each shows in one room per page at most, and its close or its use hides it for good on the device; the previous client's closed cards stay closed. Never in the audience.
+  - **"Add Partydita to your server"** under the last game's line, on every platform, as the production client's lobby had it. Not on a home screen, which this client doesn't have.
+  - **When a room waits for players** is one rule, which the Daily Trivia's card in a room uses too: the people in the room and connected, plus the bots that would sit at the picked game, are fewer than that game's minimum, the API's games table's, or than 2 with no game picked. It only says what the panel shows.
+  - **The links:** the community's invite and Discord's install link, built from the build's Discord client id, are each in one place in the client, and open through the platform where a plain link can't, as inside Discord's Activity, and in a new tab otherwise.
+- **Why:** the production client leads its players to the community from its home screen, the profile, the lobby's corner and two lobby cards (2026-11-10, "How profiles meet the production client", left them to one ticket). The profile and the room's panel are where this client's players already look for those moments, and the panel's first line is always in reach in the plaza without taking a phone's screen.
+- **Rejected alternatives:**
+  - **A link in the screen's bar,** always in view: a phone's bar has no room for it.
+  - **The mark at a table too:** the table's screen is the game's, and the production client showed its mark in the lobby only.
+  - **The waiting card while a game runs:** a game running has its players; the production client showed it in the lobby only.
 
 ## Open
 

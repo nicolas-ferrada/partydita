@@ -1,5 +1,5 @@
 // Today's Daily Trivia as the player stands in it, which its card and its screen show: asked once
-// the player may play, and again as the screen opens, never on a timer; forgotten as the player
+// the player may play, and again as the screen asks, never on a timer; forgotten as the player
 // can no longer play, so that a late answer for a session that went shows nothing. A finished play
 // tells it at once, with no call, and the server saying there's none hides it. A failure leaves it
 // as it was. Nothing of it is logged or reported.
@@ -10,6 +10,7 @@ import {
 	DAILY_STATUS_ERROR_CODES,
 	getDailyStatus,
 	type ContentLocale,
+	type DailyPlayed,
 	type DailyResult,
 	type DailyStatus,
 } from '@partydita/protocol';
@@ -107,7 +108,7 @@ export function createDailyStatus({ session, ready, lang }: DailyStatusOptions):
 }
 
 /** Today's status as a finished play leaves it, as the server would answer it then. */
-export function statusAfter(result: DailyResult): DailyStatus {
+export function statusAfter(result: DailyResult): PlayedStatus {
 	return {
 		day: result.day,
 		endsAt: result.endsAt,
@@ -129,10 +130,16 @@ export function statusAfter(result: DailyResult): DailyStatus {
 	};
 }
 
-/** Whether the card offers to play today: the server has one, and today's play isn't finished. */
-export function offersPlay(card: DailyCard): card is Extract<DailyCard, { kind: 'today' }> {
-	return (
-		card.kind === 'today' &&
-		(card.status.played === null || card.status.played.step < DAILY_QUESTIONS)
-	);
+/** Today's status once the player has started today's play. */
+export type PlayedStatus = DailyStatus & { readonly played: DailyPlayed };
+
+/** Whether today's play is finished: every question of it closed. */
+export function isFinished(status: DailyStatus): status is PlayedStatus {
+	return status.played !== null && status.played.step >= DAILY_QUESTIONS;
+}
+
+/** Whether the question at `index`, from 0, was right, as a play's mask of right answers says. */
+export function rightAt(mask: number, index: number): boolean {
+	// The mask's bits read one by one: no more than the day's few questions.
+	return Math.floor(mask / 2 ** index) % 2 === 1;
 }
