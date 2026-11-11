@@ -20,7 +20,7 @@ import {
 	providePortraits,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
-import { reopenAccount } from './accountReturn';
+import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
@@ -196,12 +196,13 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
-// One that came back to the account screen opens it again once the player is in, and why it failed
-// shows there until the screen closes.
-if (webSignIn) reopenAccount({ webSignIn, session, account });
+// One that came back to the account screen, or a page opened with it, as the site's page on deleting
+// an account links it, opens it once the player is in, and why the sign-in failed shows there until
+// the screen closes. Until the player is in, the entry says where it goes.
+const toAccount = webSignIn && wayToAccount({ webSignIn, session, account });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
-// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
-// the account screen, only the note under the bar says so: the player came for their account.
+// "Before you play", once, over the plaza, with the player standing. Where the page goes on to the
+// account screen, only the note under the bar says so: the player came for their account.
 // Where the platform signs the player in by itself, once it first has, a "Try again" included, and
 // a session whose account no longer exists signs in again.
 const consent = createSessionConsent({
@@ -490,6 +491,7 @@ mount(App, {
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,

@@ -18,7 +18,9 @@
 	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
 	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
-	// picks up the session, or waits for the terms, and the entry shows why it failed. The bar's
+	// picks up the session, or waits for the terms, and the entry shows why it failed; where the page
+	// goes on to the account screen once the player is in, the entry says so over the providers'
+	// buttons. The bar's
 	// player opens "Your profile", as the player's own row in the room's panel does, which covers
 	// everything under the maintenance screen, as the settings menu does, its code coming as it first
 	// opens; its "Edit your account" opens the account screen over it, which covers everything under
@@ -71,6 +73,7 @@
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore, toStore } from 'svelte/store';
+	import type { AccountWay } from './accountReturn';
 	import AccountScreen from './AccountScreen.svelte';
 	// Only its type: the list's code comes in a chunk of its own, never in the entry.
 	import type AudienceListType from './AudienceList.svelte';
@@ -176,6 +179,7 @@
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,
@@ -241,6 +245,8 @@
 		webSignIn: WebSignIn | undefined;
 		/** Starts that sign-in, coming back to the room the player is in or waits to get into. */
 		signInWith: WebSignIn['signInWith'] | undefined;
+		/** Where the page goes on to the account screen, whether that still waits for the player. */
+		toAccount: AccountWay | undefined;
 		/** The player's way into a room, and their stay there. */
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
@@ -345,6 +351,7 @@
 	const signing = $derived(signInState?.current);
 	const webSignInState = $derived(webSignIn ? fromStore(webSignIn) : undefined);
 	const back = $derived(webSignInState?.current);
+	const toAccountState = $derived(toAccount ? fromStore(toAccount) : undefined);
 	// Picking up the session a provider's sign-in left: the bar says so in the player's place.
 	const pickingUp = $derived(back?.kind === 'signingIn');
 	// Where the platform signs the player in by itself, a session kept on the device counts only
@@ -1015,6 +1022,7 @@
 			{signInWith}
 			signInFailure={back?.kind === 'failed' ? back : undefined}
 			pickUpAgain={webSignIn?.pickUpAgain}
+			toAccount={toAccountState?.current ?? false}
 			onMaintenance={(step) => maintenance.report(step)}
 			onOutdated={() => version.outdated()}
 		/>

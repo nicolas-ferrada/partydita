@@ -1,6 +1,6 @@
 import type { SessionState } from '@partydita/core';
 import { describe, expect, it } from 'vitest';
-import { reopenAccount } from './accountReturn';
+import { wayToAccount } from './accountReturn';
 import { createMenu } from './menu';
 import type { Destination, WebSignInState } from './webSignIn';
 
@@ -35,9 +35,24 @@ const PLAYER: SessionState = {
 	consent: true,
 };
 
-/** Reopens the account screen for `webSignIn`, with a player in or none, counting each opening. */
+/** Follows the way to the account screen for `webSignIn`, with a player in or none, counting each opening. */
 function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = PLAYER) {
-	const session = { state: player };
+	let state = player;
+	const sessionRuns = new Set<(state: SessionState) => void>();
+	const session = {
+		get state() {
+			return state;
+		},
+		subscribe(run: (state: SessionState) => void) {
+			sessionRuns.add(run);
+			run(state);
+			return () => void sessionRuns.delete(run);
+		},
+	};
+	const setSession = (next: SessionState) => {
+		state = next;
+		for (const run of [...sessionRuns]) run(state);
+	};
 	const menu = createMenu();
 	let opened = 0;
 	const account = {
@@ -50,24 +65,29 @@ function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = 
 			menu.setOpen(open);
 		},
 	};
-	reopenAccount({ webSignIn, session, account });
+	const way = wayToAccount({ webSignIn, session, account });
+	const waits: boolean[] = [];
+	way.subscribe((now) => waits.push(now));
 	return {
 		account,
+		way,
+		waits,
 		opened: () => opened,
-		signOut: () => {
-			session.state = null;
-		},
+		signOut: () => setSession(null),
+		signIn: () => setSession(PLAYER),
 	};
 }
 
-describe('reopenAccount', () => {
+describe('wayToAccount', () => {
 	it('opens the account screen once the session the sign-in left is picked up, once', () => {
 		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'signingIn' });
-		const { opened } = setup(webSignIn);
+		const { opened, way } = setup(webSignIn);
 		expect(opened()).toBe(0);
+		expect(way.waits).toBe(true);
 		webSignIn.set({ kind: 'idle' });
 		webSignIn.set({ kind: 'failed', text: 'signIn.expired' });
 		expect(opened()).toBe(1);
+		expect(way.waits).toBe(false);
 	});
 
 	it('opens it to show why a sign-in failed, for a player who’s in', () => {
@@ -86,21 +106,46 @@ describe('reopenAccount', () => {
 		expect(opened()).toBe(1);
 	});
 
-	it('opens nothing for a player who isn’t in once it’s over', () => {
+	it('opens nothing for a player who isn’t in once it’s over, and waits for them', () => {
 		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'signingIn' });
-		const { opened, signOut } = setup(webSignIn);
+		const { opened, signOut, way } = setup(webSignIn);
 		signOut();
 		webSignIn.set({ kind: 'failed', text: 'signIn.expired' });
 		webSignIn.set({ kind: 'idle' });
 		expect(opened()).toBe(0);
+		expect(way.waits).toBe(true);
 	});
 
-	it('opens nothing where the sign-in didn’t come back to the account screen', () => {
+	it('opens it at once on a page opened with it, for a player who’s in', () => {
+		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'idle' });
+		const { opened, waits } = setup(webSignIn);
+		expect(opened()).toBe(1);
+		expect(waits).toEqual([false]);
+	});
+
+	it('waits on such a page for a player who isn’t in, and opens it once they are, once', () => {
+		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'idle' });
+		const { opened, waits, signIn, signOut, account } = setup(webSignIn, null);
+		expect(opened()).toBe(0);
+		expect(waits).toEqual([true]);
+		signIn();
+		expect(opened()).toBe(1);
+		expect(waits).toEqual([true, false]);
+		account.setOpen(false);
+		signOut();
+		signIn();
+		expect(opened()).toBe(1);
+		expect(waits).toEqual([true, false]);
+	});
+
+	it('opens nothing, and never waits, where the page doesn’t go on to the account screen', () => {
 		for (const destination of [{}, { room: 'ABCD' }]) {
 			const webSignIn = fakeSignIn(destination, { kind: 'signingIn' });
-			const { opened } = setup(webSignIn);
+			const { opened, signIn, waits } = setup(webSignIn, null);
 			webSignIn.set({ kind: 'idle' });
+			signIn();
 			expect(opened()).toBe(0);
+			expect(waits).toEqual([false]);
 		}
 	});
 

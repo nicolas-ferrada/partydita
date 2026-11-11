@@ -27,7 +27,10 @@ export type AccountsOffer =
 			readonly link: readonly WebSignInProvider[];
 	  };
 
-/** A guest's sign-in from the screen: it converts or merges the guest, and comes back to it. */
+/**
+ * A sign-in that comes back to the screen: a guest's from it, which converts or merges the guest,
+ * or the entry's, on a page on its way there.
+ */
 export const SIGN_IN_START: OAuthStart = { open: 'account' };
 
 /** Linking a provider to the signed-in account, and coming back to the screen. */

@@ -7,19 +7,22 @@
 	// failure shows under the button, or as the maintenance screen. Where the platform signs in with
 	// a provider by redirect, a button for each, under it, as that provider's rules draw it, sends
 	// the whole page there, and says so while it goes. Why one couldn't, or why the sign-in that came back failed, shows under them,
-	// with "Try again" where picking up its session may still work. It opens with the focus on the
-	// field, and fits the part of the screen a phone's keyboard leaves, keeping the button in view
-	// while the player types.
+	// with "Try again" where picking up its session may still work. Where the page goes on to the
+	// account screen once the player is in, a line over the buttons says so, and their sign-in comes
+	// back to it. It opens with the focus on the field, and fits the part of the screen a phone's
+	// keyboard leaves, keeping the button in view while the player types.
 	import type { Failure, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
 		WEB_SIGN_IN_PROVIDERS,
+		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import Consent from './Consent.svelte';
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
+	import { SIGN_IN_START } from './linkedAccounts';
 	import type { Step } from './maintenance';
 	import { suggestNickname } from './nicknames';
 	import ProviderButton from './ProviderButton.svelte';
@@ -35,6 +38,7 @@
 		signInWith,
 		signInFailure,
 		pickUpAgain,
+		toAccount = false,
 		onMaintenance,
 		onOutdated,
 	}: {
@@ -45,12 +49,18 @@
 		openPage: OpenPage | undefined;
 		/** How much of its top, in pixels, the screen's bar and notices cover. */
 		top: number;
-		/** Signs in with a provider by redirect, where the platform can: none, no buttons. */
-		signInWith: ((provider: WebSignInProvider) => Promise<Departure>) | undefined;
+		/**
+		 * Signs in with a provider by redirect, with what `start` asks for besides, where the platform
+		 * can: none, no buttons.
+		 */
+		signInWith:
+			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
 		/** Why the sign-in that came back failed, if it did, and whether it offers "Try again". */
 		signInFailure: Extract<WebSignInState, { kind: 'failed' }> | undefined;
 		/** That "Try again": picks up the session the sign-in left once more. */
 		pickUpAgain: (() => Promise<void>) | undefined;
+		/** Whether the page goes on to the account screen once the player is in. */
+		toAccount?: boolean;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** The server says this version is out of date, which the new-version notice then says too. */
@@ -209,6 +219,9 @@
 		{/if}
 		{#if signInWith}
 			<p class="or">{i18n.t('entry.or')}</p>
+			{#if toAccount}
+				<p class="to-account">{i18n.t('entry.toAccount')}</p>
+			{/if}
 			<div class="providers" aria-busy={signIn.leaving !== undefined}>
 				{#each WEB_SIGN_IN_PROVIDERS as provider (provider)}
 					<ProviderButton
@@ -216,7 +229,7 @@
 						{provider}
 						action="continue"
 						leaving={signIn.leaving === provider}
-						onclick={() => void signIn.press(provider)}
+						onclick={() => void signIn.press(provider, toAccount ? SIGN_IN_START : undefined)}
 					/>
 				{/each}
 			</div>
@@ -341,6 +354,10 @@
 
 	.outdated,
 	.failed {
+		text-align: center;
+	}
+
+	.to-account {
 		text-align: center;
 	}
 

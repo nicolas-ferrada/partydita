@@ -36,6 +36,8 @@ export const es: Messages = {
 	'entry.or': 'o',
 	'entry.continueWith': 'Continuar con {provider}',
 	'entry.opening': 'Abriendo {provider}…',
+	'entry.toAccount':
+		'¿Vienes a borrar tu cuenta? Entra con la cuenta con la que juegas y te llevamos a ella.',
 
 	'provider.discord': 'Discord',
 	'provider.google': 'Google',
