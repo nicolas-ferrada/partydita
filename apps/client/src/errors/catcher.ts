@@ -30,6 +30,13 @@ export type Caught =
 
 export type Report = (caught: Caught) => void;
 
+// The notice a browser dispatches as an `error` event when a ResizeObserver's callback changed the
+// layout and the rest of its notifications went to the next frame: nothing was thrown, so it comes
+// with no error, and nothing is wrong. Browsers word it as the first today, and older ones as the
+// second.
+const RESIZE_LOOP =
+	/^ResizeObserver loop (?:completed with undelivered notifications|limit exceeded)\.?$/;
+
 export interface Catcher {
 	/** Gives `report` what was kept, and from then on each error as it's caught. */
 	handOver(report: Report): void;
@@ -45,6 +52,7 @@ export function catchErrors(target: EventTarget): Catcher {
 	};
 	target.addEventListener('error', (event) => {
 		const { error, message, filename, lineno, colno } = event as ErrorEvent;
+		if (error == null && RESIZE_LOOP.test(message)) return;
 		take({ kind: 'error', error, message, file: filename, line: lineno, column: colno });
 	});
 	target.addEventListener('unhandledrejection', (event) => {

@@ -20,16 +20,18 @@ export interface Build {
 const VITE_DIR = '.vite/';
 
 /**
- * Runs the client's build script, the one `npm run build` runs, adding Vite's manifest. It builds
- * into a temporary folder, so it never measures a stale build and leaves `apps/client/dist` alone.
+ * Runs the client's build script, the one `npm run build` runs, adding Vite's manifest: as for
+ * production, or in `mode`, such as test for the test build. It builds into a temporary folder, so
+ * it never measures a stale build and leaves `apps/client/dist` alone.
  */
-export function readBuild(root: string): Build {
+export function readBuild(root: string, mode?: string): Build {
 	const outDir = mkdtempSync(join(tmpdir(), 'partydita-size-'));
+	const inMode = mode === undefined ? '' : ` --mode ${mode}`;
 	try {
 		// A single command string through the shell: on Windows, npm is a .cmd that Node won't run
 		// without one.
 		const { status, error } = spawnSync(
-			`npm run build --silent -w @partydita/client -- --manifest --outDir "${outDir}" --emptyOutDir --logLevel warn`,
+			`npm run build --silent -w @partydita/client -- --manifest --outDir "${outDir}" --emptyOutDir --logLevel warn${inMode}`,
 			{ cwd: root, shell: true, stdio: 'inherit' },
 		);
 		if (error) throw error;

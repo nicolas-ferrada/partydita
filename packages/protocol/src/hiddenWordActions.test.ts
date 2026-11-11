@@ -7,6 +7,7 @@ import {
 	hiddenWordGuess,
 	hiddenWordLetter,
 	hiddenWordSetReady,
+	hiddenWordVoteKey,
 	type HiddenWordGuessErrorCode,
 	type HiddenWordLetterErrorCode,
 } from './hiddenWordActions';
@@ -176,5 +177,12 @@ describe('the Hidden Word’s actions', () => {
 
 	it('score as the contract says: per tile a letter uncovers, and per tile still hidden for the word', () => {
 		expect(HIDDEN_WORD_POINTS).toEqual({ letter: 1, guess: 2 });
+	});
+});
+
+describe('hiddenWordVoteKey', () => {
+	it('keeps the audience’s vote under the word and the turn of its seat’s, as the contract’s example', () => {
+		expect(hiddenWordVoteKey(2, 21)).toBe('2:21');
+		expect(hiddenWordVoteKey(10, 3)).toBe('10:3');
 	});
 });

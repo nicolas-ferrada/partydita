@@ -2,14 +2,14 @@
 	// A question's reveal, as the production client's: the question's words, smaller than while it's
 	// asked; its options in the player's own order, the right one beating in mint and the player's
 	// wrong one shaking in coral, the rest aside, each with the faces of who at the table picked it,
-	// the audience's seat as its crowd; under them, for everyone, the audience's vote, by the letter
-	// its option shows here, once the room says it; how the player did, with the points the server
-	// gave them; everyone at the table ranked, sliding from where they stood before the question while
-	// the points count up, with what it gave each, above nothing; and what comes next, with the
-	// question's report for those with a seat. Someone in the audience sees their own vote as theirs,
-	// as their screen kept it, never the seat's, with no points, since the seat's aren't theirs, and
-	// has no report, which the room takes only from a seat. It moves on at its deadline: nobody says
-	// they're ready.
+	// the audience's seat as its crowd; under them, for everyone, the audience's vote, by its option's
+	// words, as the production client's, once the room says it; how the player did, with the points
+	// the server gave them; everyone at the table ranked, sliding from where they stood before the
+	// question while the points count up, with what it gave each, above nothing; and what comes next,
+	// with the question's report for those with a seat. Someone in the audience sees their own vote as
+	// theirs, as their screen kept it, never the seat's, with no points, since the seat's aren't
+	// theirs, and has no report, which the room takes only from a seat. It moves on at its deadline:
+	// nobody says they're ready.
 	import {
 		AnswerTile,
 		AudienceLine,
@@ -18,7 +18,6 @@
 		RankedList,
 		ScoreRow,
 		Shake,
-		TILE_LETTERS,
 		totalsBefore,
 	} from '@partydita/game-kit';
 	import type { QuizPhaseViews } from '@partydita/protocol';
@@ -44,11 +43,8 @@
 	const member = $derived(screen.inAudience ? { voted: play.votedOn(view.index) } : undefined);
 	const options = $derived(revealedOptions(view, screen.you, member));
 	const outcome = $derived(outcomeOf(view, screen.you, member));
-	// An option by the letter of its place on this screen, as its tile shows it.
-	const letterOf = (option: number): string => {
-		const place = options.find((shown) => shown.option === option)?.place;
-		return place === undefined ? '' : (TILE_LETTERS[place] ?? '');
-	};
+	// An option by its words, the same on every screen, whatever place each player's order gives it.
+	const wordsOf = (option: number): string => view.question.options[option] ?? '';
 	const before = $derived(totalsBefore(view.players, view, view.result));
 	const last = $derived(view.index + 1 >= view.total);
 </script>
@@ -75,7 +71,7 @@
 			{/if}
 		{/each}
 	</div>
-	<AudienceLine kit={play.kit} game={QUIZ} voteKey={String(view.index)} option={letterOf} />
+	<AudienceLine kit={play.kit} game={QUIZ} voteKey={String(view.index)} option={wordsOf} />
 	{#if !screen.watching}
 		<div class="outcome">
 			{#if outcome.kind === 'right'}
