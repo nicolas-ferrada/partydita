@@ -148,14 +148,36 @@ describe('the audience’s vote under the letter its seat asked for', () => {
 		expect(said.replace(/<[^>]+>/g, '').trim()).toBe(line('P', 67));
 	});
 
-	it('shows nothing for another game’s vote, another letter, or a move that isn’t the seat’s', () => {
+	it('shows the vote whose key is the seat’s turn’s, and no other turn’s, by the contract’s keys', () => {
+		const asked = AUDIENCE_VIEWS.asked;
+		// The seat asked on turn 8 of word 2, and the view is on Ana's turn after it, 9.
+		expect(asked.round).toBe(2);
+		expect(asked.turn).toBe(9);
+		expect(draw(member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, key: '2:8' })))).toContain(
+			line('P', 67),
+		);
+		for (const key of ['2:9', '2:7', '1:8', '3:8', '2:18', '12:8', '8', '2', 'v2', '2:8r', '']) {
+			const html = draw(member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, key })));
+			expect(html, key).not.toContain('kit.audienceLine');
+		}
+	});
+
+	it('shows nothing for another game’s vote, or a move that isn’t the seat’s', () => {
 		const asked = AUDIENCE_VIEWS.asked;
 		for (const [why, room] of [
 			['another game', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, game: 'quiz' }))],
-			['another letter', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, value: 16 }))],
+			['the Zapping', member('turn', asked, crowdOf({ ...AUDIENCE_VOTE, game: 'shuffle' }))],
 			['held back', member('turn', asked, crowdOf(null))],
 			['no crowd', snapshotOf('turn', { view: asked })],
 			['a player’s move', member('turn', AUDIENCE_VIEWS.turn, crowdOf(AUDIENCE_VOTE))],
+			[
+				'the seat’s turn that ran out',
+				member(
+					'turn',
+					{ ...asked, last: { kind: 'timeout', by: AUDIENCE_SEAT } },
+					crowdOf(AUDIENCE_VOTE),
+				),
+			],
 		] as const) {
 			expect(draw(room), why).not.toContain('kit.audienceLine');
 		}
