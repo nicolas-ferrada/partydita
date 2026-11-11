@@ -800,7 +800,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Everything the passes find is fixed before production moves, not after** **[D]**.
   - **The target is WCAG 2.2 at level AA, on every screen,** except the 3D plaza's canvas, since the 2D plaza is the accessible path, and the games' timers, which the server runs in real time (`architecture.md` § 8). There's no public claim of conformance.
   - **axe-core audits every screen state** (`npm run check:a11y`), as a dev dependency only: the app never loads it.
-  - **CI fails on a serious or critical finding** once the first findings are fixed. Until then, it lists them.
+  - **The check fails on a serious or critical finding** once the first findings are fixed, run by hand before each merge (2026-11-11, "The accessibility and performance checks run before a merge, not in CI"). Until then, it lists them.
   - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
@@ -808,7 +808,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
     - **Load, on a low-end phone,** its processor 4 and 6 times slower and on a slow mobile network: the first screen within 2.5 s, and the 3D plaza's first frame within 5 s.
     - **No long task over 250 ms** on that phone, at load or as a chunk loads and mounts.
     - **No leaks:** over a soak, the JS heap grows by 5 MB at most, and the 3D plaza's WebGL programs, textures and geometries not at all.
-    - **CI fails only on a leak** (`npm run check:perf`). The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
+    - **The check fails only on a leak** (`npm run check:perf`), run by hand before each merge. The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
 - **Why:** the app promises screen-reader names and reach by touch, mouse, keyboard and controller on every screen (`AGENTS.md`, rule 14), but only Svelte's compile-time warnings checked it, never a whole screen as it renders. Production moves once, and it should move to a client that's no harder to use than the one it replaces. Level AA is the usual target; a public claim would need an audit by people who use assistive technology, which comes after the switch. the size and frame-rate budgets said nothing of how long a cheap phone waits, how long the page freezes, or what a long night leaves behind. How much a soak leaks is about the same on any machine, while a time moves with the machine and how busy it is.
 - **Rejected alternatives:**
   - **Fixing what the passes find after the switch:** the founder's call is the other way.
@@ -925,6 +925,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The tips by the player's numbers,** as the production client's: a call to the server for them in every room the player enters, for the tips alone.
   - **The production client's splash:** a screen and a script more for the second or two before the first screen.
   - **The reconnecting note at once in the plaza,** as the production client's: it would flash at every quick drop.
+
+## 2026-11-11 · The accessibility and performance checks run before a merge, not in CI [D]
+
+- **Decision:** the founder's calls are marked **[D]**.
+  - **CI runs the quick checks** **[D]**: `npm test`, the size and the CSP check. The accessibility and performance checks leave it, and run by hand on the merged head before each merge, with their last lines in the PR (`AGENTS.md` § Workflow).
+  - **Where GitHub Actions can't run, CI's checks run by hand** **[D]**, the same way, and the agent goes on merging.
+- **Why:** the two checks build the client and play every screen in a browser, and took most of a CI run, about 15 minutes in all. GitHub Actions stopped starting jobs on this private repository, and the threshold's work shouldn't wait on it.
+- **Rejected alternatives:**
+  - **Waiting for CI to come back before merging anything:** the threshold's merges would stop for something the same checks can tell on the agent's machine.
+  - **Keeping both checks in CI:** every run would cost their minutes, for checks that change rarely between two pushes to one PR.
 
 ## Open
 

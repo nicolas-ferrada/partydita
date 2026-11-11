@@ -1,4 +1,4 @@
-# Runs every check on every pull request and on every push to main.
+# Runs the quick checks on every pull request and on every push to main.
 name: CI
 
 on:
@@ -55,8 +55,5 @@ jobs:
 
       - run: npm run check:csp
 
-      # Lists what it finds without failing on it until the first findings are fixed. A state that
-      # doesn't play as its data says fails it still.
-      - run: npm run check:a11y -- --report-only
-      # Fails only on a leak: the load times, long tasks and frames it prints depend on the runner.
-      - run: npm run check:perf
+      # The accessibility and performance checks run by hand before each merge (AGENTS.md § Workflow):
+      # they took most of a run's minutes.
