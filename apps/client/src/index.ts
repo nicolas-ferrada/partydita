@@ -4,10 +4,10 @@
 // the room's panel needs and what follows the stay as it goes, the game running there, the graphics
 // setting, the games' sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
-// screen's store and the controls that drive them, the characters' portraits every
-// avatar shows and the levels whose ranks they wear, the card after a game, and mounts the first
-// screen. Error reports start before it all, and the previous client's data is carried over before
-// anything reads the device's storage.
+// screen's store and the controls that drive them, whether the platform failed to get ready, the
+// characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
+// game, and mounts the first screen. Error reports start before it all, and the previous client's
+// data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -46,6 +46,7 @@ import { createMenu } from './menu';
 import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
+import { followPlatformFailure } from './platformFailure';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
@@ -146,6 +147,12 @@ const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
 const audience = createMenu();
 const maintenance = createMaintenance();
+// Where the platform can't get ready, as a Discord Activity whose handshake never came, its error
+// covers everything, the maintenance screen too, with the platform's way out.
+const platformFailure = followPlatformFailure(platform.lifecycle);
+const leaveFailed = (): void => {
+	if (platform.lifecycle.available) platform.lifecycle.failure.run(i18n.t);
+};
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
 // Forgotten on the account screen, "Your profile" or the camera's sheet, it closes them: the account
 // no longer exists.
@@ -355,6 +362,7 @@ function watchesGameAt(table: TableId): boolean {
 // it only when a table is asked for, once all it reads exists.
 function plazaCovered(): boolean {
 	return (
+		platformFailure.state ||
 		maintenance.state.shown ||
 		menu.open ||
 		soundMenu.open ||
@@ -381,9 +389,10 @@ function plazaCovered(): boolean {
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
-// again. Over the entry and "Before you play", A and Enter only press what has the focus.
+// again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
+// the entry and "Before you play", A and Enter only press what has the focus.
 const back = (): void => {
-	if (maintenance.state.shown) return;
+	if (platformFailure.state || maintenance.state.shown) return;
 	if (
 		menu.back() ||
 		soundMenu.back() ||
@@ -402,7 +411,8 @@ const back = (): void => {
 	else views.back();
 };
 const action = (): void => {
-	if (maintenance.state.shown) void maintenance.retry();
+	if (platformFailure.state) leaveFailed();
+	else if (maintenance.state.shown) void maintenance.retry();
 	else if (!host.skipMoment()) views.action();
 };
 createGamepadNavigation({ window, onAction: action, onBack: back });
@@ -453,6 +463,8 @@ mount(App, {
 		myProfile,
 		account,
 		maintenance,
+		platformFailure,
+		onLeaveFailed: leaveFailed,
 		version,
 		session,
 		consent,
