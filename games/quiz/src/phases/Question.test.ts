@@ -3,7 +3,12 @@
 // each with the letter and the color of its place, the player's pick ringed and the rest dimmed,
 // "Answer sent", and who answered; "Double points!" over a question that counts double; and for
 // one who watches, that they play from the next question, over options they can't press.
-import type { GameSeat, GameSnapshot, GameTranslate } from '@partydita/game-kit';
+import {
+	placeOfKey,
+	type GameSeat,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -23,7 +28,6 @@ import {
 	ZOE,
 } from '../fixtures';
 import Game from '../Game.svelte';
-import { placeOfKey } from '../keys';
 import { optionOrder } from '../order';
 import { canAnswer, looksOf, shownAnswer } from '../pick';
 import { NO_VOTES, voteAnswered, votedOn, voteSent } from '../vote';

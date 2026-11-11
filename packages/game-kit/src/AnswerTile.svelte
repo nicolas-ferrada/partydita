@@ -6,8 +6,9 @@
 	// four who picked it, the audience's seat as its crowd, each ringed so that one in the tile's
 	// color still shows, then how many more. A screen reader hears its letter, its words and how it
 	// stands. While the player may pick it, it's a button, and it stays one once spent, a press doing
-	// nothing, so that the d-pad keeps its place; at the reveal, it's none. How it comes in, pops or
-	// shakes is the game's.
+	// nothing, so that the d-pad keeps its place; at the reveal, it's none. Marked by its place, for
+	// the focus to come back to it as the next question's options open (`placeFocus('data-place')`).
+	// How it comes in, pops or shakes is the game's.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
@@ -73,6 +74,7 @@
 		aria-label={label}
 		aria-pressed={look === 'mine'}
 		aria-disabled={!open}
+		data-place={place}
 		onclick={() => {
 			if (open) onpick();
 		}}

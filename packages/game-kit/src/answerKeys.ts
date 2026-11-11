@@ -1,10 +1,12 @@
-// A question's options on a physical keyboard, as the production client takes them: 1 to 4, the
-// numpad's too, and A to D pick the option at that place on screen, whichever option lands there.
-// Listened for on the page, through game-kit's page keys, which leave alone a shortcut, a word being
-// composed, a field and a layer over the game, and never take the focus. No arrows: four options in
-// a column leave left and right nothing to do, and the d-pad already moves between them.
-import { pageKeys, TILE_LETTERS } from '@partydita/game-kit';
+// A question's options on a physical keyboard, as the production client takes them, in Trivia and
+// in the Daily Trivia: 1 to 4, the numpad's too, and A to D pick the option at that place on
+// screen, whichever option lands there. Listened for on the page, through the page keys, which
+// leave alone a shortcut, a word being composed, a field and a layer over the question, and never
+// take the focus. No arrows: four options in a column leave left and right nothing to do, and the
+// d-pad already moves between them.
 import type { Attachment } from 'svelte/attachments';
+import { pageKeys } from './pageKeys';
+import { TILE_LETTERS } from './tile';
 
 /** What the screen reads of a key going down. */
 export interface KeyPress {

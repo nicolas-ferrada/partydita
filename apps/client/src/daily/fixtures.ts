@@ -1,0 +1,129 @@
+// A day of the Daily Trivia as the server would answer it, for the tests: today's status, its five
+// questions in a player's order, the result, and a fake server that answers each call as a test
+// says and records what was sent.
+import { ApiError } from '@partydita/core';
+import type {
+	ApiRequest,
+	DailyQuestion,
+	DailyResult,
+	DailyStats,
+	DailyStatus,
+	DailyStep,
+} from '@partydita/protocol';
+
+export const STATS: DailyStats = {
+	played: 9,
+	perfect: 2,
+	dist: [0, 1, 1, 3, 2, 2],
+	bestStreak: 6,
+	bestScore: 4620,
+};
+
+export const TODAY: DailyStatus = {
+	day: 14,
+	endsAt: 1_762_840_800_000,
+	played: null,
+	streak: 3,
+	stats: STATS,
+};
+
+/** Today's question `index`, from 0, read for `opensIn` ms, with its own state. */
+export function question(index: number, opensIn = 3000): DailyQuestion {
+	return {
+		day: 14,
+		index,
+		total: 5,
+		question: {
+			cat: 'geo',
+			catName: `Category ${index + 1}`,
+			text: `Question text ${index + 1}?`,
+			options: [`A${index + 1}`, `B${index + 1}`, `C${index + 1}`, `D${index + 1}`],
+		},
+		opensIn,
+		answerMs: 20_000,
+		state: `secret-state-${index + 1}`,
+	};
+}
+
+export const RESULT: DailyResult = {
+	done: true,
+	day: 14,
+	endsAt: 1_762_840_800_000,
+	mask: 0b11011,
+	hits: 4,
+	score: 3870,
+	streak: 4,
+	results: [0, 1, 2, 3, 4].map((index) => ({
+		cat: 'geo',
+		catName: `Category ${index + 1}`,
+		text: `Question text ${index + 1}?`,
+		options: [`A${index + 1}`, `B${index + 1}`, `C${index + 1}`, `D${index + 1}`],
+		pick: index === 2 ? -1 : 0,
+		correct: index === 2 ? 1 : 0,
+		right: index !== 2,
+		points: index === 2 ? 0 : 900,
+	})),
+	progress: {
+		game: 'daily',
+		xp: 14,
+		levelFrom: 4,
+		level: 4,
+		into: 40,
+		needed: 75,
+		unlocked: [],
+	},
+	stats: { ...STATS, played: 10 },
+};
+
+/** A call as the fake server saw it. */
+export interface Sent {
+	readonly method: string;
+	readonly path: string;
+	readonly body: unknown;
+}
+
+/** What the fake server answers: a value, or a code it fails with. */
+export type Answer = { readonly ok: unknown } | { readonly status: number; readonly error: string };
+
+/**
+ * A session whose server answers each call with what `answer` gives for it, or leaves it pending
+ * until the test resolves it, and records every call.
+ */
+export function fakeServer(answer: (call: Sent) => Answer | 'pending') {
+	const sent: Sent[] = [];
+	const pending: { readonly call: Sent; readonly settle: (answer: Answer) => void }[] = [];
+	const settle = (
+		answered: Answer,
+		resolve: (value: never) => void,
+		reject: (error: unknown) => void,
+	): void => {
+		if ('ok' in answered) resolve(answered.ok as never);
+		else reject(new ApiError(answered.status, { error: answered.error }));
+	};
+	const send = <Response, Code extends string>(
+		request: ApiRequest<Response, Code>,
+	): Promise<Response> => {
+		const call: Sent = { method: request.method, path: request.path, body: request.body };
+		sent.push(call);
+		return new Promise<Response>((resolve, reject) => {
+			const answered = answer(call);
+			if (answered === 'pending') {
+				pending.push({ call, settle: (late) => settle(late, resolve as never, reject) });
+			} else {
+				// Through the request's own parser, as the API client checks what comes.
+				if ('ok' in answered) {
+					try {
+						resolve(request.parse(answered.ok));
+					} catch (error) {
+						reject(error);
+					}
+				} else settle(answered, resolve as never, reject);
+			}
+		});
+	};
+	return { send, sent, pending };
+}
+
+/** A step's answer, through the server. */
+export const ok = (value: DailyStatus | DailyStep): Answer => ({ ok: value });
+export const fail = (status: number, error: string): Answer => ({ status, error });
