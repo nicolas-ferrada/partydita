@@ -422,6 +422,10 @@ export const en = {
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
 
+	// The settings, from the gear in the screen's bar, and closing them.
+	'settings.title': 'Settings',
+	'settings.close': 'Close',
+
 	// The graphics setting, and its choices.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
@@ -429,9 +433,8 @@ export const en = {
 	'graphics.medium': 'Medium',
 	'graphics.low': 'Low',
 	'graphics.off': 'Off: the 2D plaza',
-	'graphics.close': 'Close',
 
-	// The volume of the games' sounds, and its levels: off is the mute.
+	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
 	'sound.off': 'Off',
 	'sound.veryLow': 'Very low',
