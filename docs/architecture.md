@@ -1233,6 +1233,7 @@ Five questions, the same for everyone each day, one try per player per day, play
 6. **Characters' portraits:** nothing of their own. Once the plaza shows, they render in 3D with the plaza's chunk, already there, or flat (§ 3.10).
 7. **Profiles:** what "Your profile" shows loads as it first opens, as a chunk of its own, in the frame the entry carries (§ 3.20).
 8. **The Daily Trivia:** its screen loads as it first opens, as a chunk of its own, in the frame the entry carries; its card and today's status come with the entry (§ 3.23).
+9. **The test build's readout:** its watch of the load starts with the entry, and what it shows loads as the 3D plaza first draws, as a chunk of its own, with its own texts (§ 7.24). Whether a build has it is known as it builds (`VITE_PLAZA_READOUT`), so a build without it, as production's, carries none of its code or texts.
 
 ### 4.1 A newer build
 
@@ -1880,6 +1881,20 @@ Headless Chromium on the PC of § 7.2, which has no Roboto installed: the produc
 - **The whole check** took about 2 minutes, its two builds included.
 - **On CI's runner** (GitHub's `ubuntu-24.04`, on the CPU), it took about 6 minutes, and passed: the heap grew 2.1 MB over the soak, from 13.0 to 15.1 MB, and the plaza's WebGL resources not at all, as here. Its times are its own: the phone's first screen at 1.6–2.3 s, the plaza's first frame at 5.0–5.1 s, and longest tasks of 1.1 to 2.2 s as the profile, Trivia and the Zapping first mounted. SwiftShader drew the plaza at about 2 fps there, so the frames say nothing of the app on that runner.
 - **Not tested:** the reference devices, where these budgets hold; Discord on any device; Safari; and a real room.
+
+### 7.24 The device pass's readout, and a WebKit load (2026-11-11)
+
+A phone inside Discord has no developer tools, so for the pass on the reference devices the test build's readout (`apps/client/src/readout/`) says how the page loaded too, under how the plaza draws:
+
+- **The first screen and the plaza's first frame:** the seconds from the navigation's start, each timed by the paint after it shows, as `npm run check:perf` times them. The readout shows once the 3D plaza has drawn, so a device on the 2D plaza shows none of it.
+- **Long tasks:** how many held the page for over 50 ms since the navigation, and the longest, where the browser reports them: Chromium does, so Chrome and Discord on Android and on a computer.
+- **The JS heap,** where the browser tells it: Chromium again. Read it with care: Chromium rounds it, and keeps a reading for a long while, twenty minutes by its own source [I], so it says how big the heap was as the readout first read it, and little of what came after [M: headless Chromium read 10,000,000 bytes before and after the page took about 80 MB more, and followed it with `--enable-precise-memory-info`].
+- **A dash** stands for what the browser doesn't report. Safari reports neither long tasks nor the heap, and nor does Discord on an iPhone, which draws with WebKit.
+- **Measured** [M: headless, the test build under Discord's CSP, with no server, at 1280×720 in English and at 390×844 in Spanish]: in Chromium on the CPU, the first screen at 0.07–0.08 s, the plaza's first frame at 0.29–0.66 s, 1 to 2 long tasks, the longest 177–294 ms, and a heap of 29.4–31.2 MB; on the PC's graphics card, 0.07–0.16 s, 0.25–0.54 s, 1 to 3 long tasks, the longest 145–247 ms, and 31.2–33.1 MB; in WebKit, 0.12–0.15 s and 0.49–0.58 s, with a dash for the long tasks and the heap. The production build drew its plaza with no readout, and its entry carries none of the readout's code or texts, which left it 1.89 KB smaller (brotli): with the readout's code, `svelte/reactivity` left it too.
+
+`npm run check:csp -- --browser webkit` runs the CSP check's three loads in Playwright's WebKit, a stand-in for Safari: the same engine, not the same browser, and not an iPhone with iOS 15, which stays a reference device. WebKit takes no flag to draw on the CPU, and names its renderer "Apple GPU" whatever it draws on, as Safari does, so the 3D plaza can't tell, and its tier and the notice on drawing without the graphics card aren't judged. Nor does it take one to turn WebGL2 off, so the load without it refuses the page a WebGL2 context instead [M: on Windows, WebKit 27.2, all three passed: the first screen in 108–137 ms; the 3D plaza's first frame in 659–729 ms, on the high tier, as on a graphics card; and without WebGL2, the 2D plaza in 197 ms, none of the 3D plaza's files requested; no CSP violation, console error or uncaught exception].
+
+- **Not tested:** Safari itself; an iPhone, iOS 15 included; Discord on any device; the readout on a reference device; and WebKit on Linux, as CI's runner.
 
 ## 8. Accessibility
 
