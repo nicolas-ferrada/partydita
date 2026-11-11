@@ -14,7 +14,7 @@ What it brings:
 - **The audience:** when the table is full, more people can watch from the audience, vote together as one more seat, and earn their own points.
 - **Streamer mode:** one switch, and the secrets that would spoil a game on stream, such as a role or a secret word, stay face down in a card until you turn it up.
 - **Characters and profiles:** a 3D character as your portrait, and a profile with your rank, your games and your achievements.
-- **The Daily Trivia,** played from the plaza.
+- **The Daily Trivia,** played from the plaza, from a room while it waits for players, or straight from the day's page.
 - **Sharing a result** as an image, from any game's podium and the night's table.
 - **Partydita's Discord community** and adding Partydita to your own server, a press away from the room and your profile.
 - **Touch, mouse, keyboard and controller** reach everything.
