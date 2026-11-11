@@ -760,9 +760,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Page zoom is the way to enlarge text** in Threshold 10. Moving every size to `rem`, for the browser's own text size, comes later.
   - **No paid device farm:** the reference devices, testers and the founder's own.
   - **A screen-reader user tests the app after the switch,** once the passes' findings are fixed.
-- **Why:** the app promises screen-reader names and reach by touch, mouse, keyboard and controller on every screen (`AGENTS.md`, rule 14), but only Svelte's compile-time warnings checked it, never a whole screen as it renders. Production moves once, and it should move to a client that's no harder to use than the one it replaces. Level AA is the usual target; a public claim would need an audit by people who use assistive technology, which comes after the switch.
+  - **The performance budgets** are the main agent's calls, set from the first baseline (`architecture.md` § 6, § 7.23):
+    - **Load, on a low-end phone,** its processor 4 and 6 times slower and on a slow mobile network: the first screen within 2.5 s, and the 3D plaza's first frame within 5 s.
+    - **No long task over 250 ms** on that phone, at load or as a chunk loads and mounts.
+    - **No leaks:** over a soak, the JS heap grows by 5 MB at most, and the 3D plaza's WebGL programs, textures and geometries not at all.
+    - **CI fails only on a leak** (`npm run check:perf`). The load times and long tasks are reported against their budgets, and the reference devices are where they hold.
+- **Why:** the app promises screen-reader names and reach by touch, mouse, keyboard and controller on every screen (`AGENTS.md`, rule 14), but only Svelte's compile-time warnings checked it, never a whole screen as it renders. Production moves once, and it should move to a client that's no harder to use than the one it replaces. Level AA is the usual target; a public claim would need an audit by people who use assistive technology, which comes after the switch. the size and frame-rate budgets said nothing of how long a cheap phone waits, how long the page freezes, or what a long night leaves behind. How much a soak leaks is about the same on any machine, while a time moves with the machine and how busy it is.
 - **Rejected alternatives:**
   - **Fixing what the passes find after the switch:** the founder's call is the other way.
+  - **CI failing over the times too:** a busy or slower runner would fail it for nothing, and headless Chromium's software rendering isn't a phone's graphics card.
+  - **A heap margin of 10 MB:** the first baseline grew 1.4 to 2.4 MB over the soak, so 5 MB still passes it twice over, and catches a leak sooner.
   - **Lighthouse:** it audits a page's load only, with many dependencies, where the app's screens are reached by playing.
   - **axe-core's Playwright wrapper:** one more package for what two calls into the page do.
   - **Failing CI on every finding at once:** the first run would block every pull request until all of them are fixed.

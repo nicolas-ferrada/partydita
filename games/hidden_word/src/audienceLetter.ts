@@ -1,21 +1,18 @@
-// The audience's vote under the letter its seat just asked for, as the turn's line shows it: the
-// room's last closed vote, where it's this game's and the letter it played is the one the turn's
-// last move says the seat asked for, so that the line never says another turn's vote. The room
-// names the vote by a key of its own, which the screen only hands on, and an option by its place in
-// the view's alphabet. Never who voted.
-import { AUDIENCE_SEAT, type AudienceVote, type HiddenWordView } from '@partydita/protocol';
-import { HIDDEN_WORD } from './lobby/options';
+// The key of the audience's vote under the letter its seat just asked for, as the turn's line shows
+// it: the key the room keeps the vote on the seat's turn under, which the line matches the room's
+// last vote by, so that it never says another turn's vote. Never who voted.
+import { AUDIENCE_SEAT, hiddenWordVoteKey, type HiddenWordView } from '@partydita/protocol';
 
 /**
- * The key of the room's `last` vote where it's the seat's letter the view's last move asked for, or
- * null for any other vote, none, and a last move that isn't the seat's letter.
+ * The key of the vote on the seat's turn whose letter the view's last move is, or null where the
+ * last move isn't the seat's letter. The view's `turn` counts every turn of the game, so the seat's
+ * is the one before it. A turn that passed since with no move of its own, as one who left skipped,
+ * names a turn the audience never voted on, so the line shows nothing rather than another's vote.
  */
 export function audienceLetterKey(
-	last: AudienceVote | null,
-	view: Pick<HiddenWordView, 'alphabet' | 'last'>,
+	view: Pick<HiddenWordView, 'round' | 'turn' | 'last'>,
 ): string | null {
 	const move = view.last;
-	if (last === null || last.game !== HIDDEN_WORD) return null;
 	if (move?.kind !== 'letter' || move.by !== AUDIENCE_SEAT) return null;
-	return [...view.alphabet][last.value] === move.letter ? last.key : null;
+	return hiddenWordVoteKey(view.round, view.turn - 1);
 }

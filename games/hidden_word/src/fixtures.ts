@@ -208,7 +208,10 @@ export const AUDIENCE_VIEWS = {
 	},
 } as const;
 
-/** The audience's vote for the P the seat asked for: 2 of 3 voted it, 1 a Q. */
+/**
+ * The audience's vote for the P the seat asked for on its turn, 8 of word 2, under that turn's key:
+ * 2 of 3 voted it, 1 a Q.
+ */
 export const AUDIENCE_VOTE: AudienceVote = {
 	game: 'hidden_word',
 	key: '2:8',

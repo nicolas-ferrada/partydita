@@ -1,16 +1,24 @@
 <script lang="ts">
 	// Who plays when, under the header during the turns, as the production client's turn order: the
-	// word's seats in turn order, each an avatar and a name, the player's own named "you", whoever's
-	// turn it is bigger, ringed in yellow and beating as the turn reaches them, and a mark under who
-	// comes next, as the view says. Where they don't all fit, the seats narrow with no arrows between
-	// them, and where even that doesn't fit, the row scrolls sideways to keep the turn's seat in its
-	// middle. It takes no press.
+	// word's seats in turn order, each an avatar and a name, the player's own named "you", or for
+	// someone in the audience, whose seat is all of it, "The audience (you)", whoever's turn it is
+	// bigger, ringed in yellow and beating as the turn reaches them, and a mark under who comes next,
+	// as the view says. Where they don't all fit, the seats narrow with no arrows between them, and
+	// where even that doesn't fit, the row scrolls sideways to keep the turn's seat in its middle. It
+	// takes no press.
 	import { Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
+	import { AUDIENCE_SEAT } from '@partydita/protocol';
 	import { ICONS } from '../icons';
 	import type { Play } from '../play';
 	import { centerOn, seatLayout, type TurnOrder } from '../turnOrder';
 
 	let { order, play }: { order: TurnOrder; play: Play } = $props();
+
+	/** A seat's name: the player's own as "you", or as the audience's seat, whose name it keeps. */
+	const nameOf = (id: string): string => {
+		if (id !== play.you) return play.nameOf(id);
+		return id === AUDIENCE_SEAT ? play.labelOf(id, { away: false }) : play.t('you');
+	};
 
 	/** The row's width, once it's laid out. */
 	let width = $state<number>();
@@ -63,9 +71,7 @@
 					{:else}
 						{@render face(id, false)}
 					{/if}
-					<span class={{ name: true, current }}>
-						{id === play.you ? play.t('you') : play.nameOf(id)}
-					</span>
+					<span class={{ name: true, current }}>{nameOf(id)}</span>
 					<span class={{ next: true, shown: id === order.next }} aria-hidden="true">
 						<Icon icon={ICONS.dropUp} size={16} />
 					</span>

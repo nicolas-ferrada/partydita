@@ -175,9 +175,7 @@
 	};
 
 	// The key of the audience's vote under the letter its seat just asked for, for everyone.
-	const voteKey = $derived(
-		game?.phase === 'turn' ? audienceLetterKey(screen.crowd?.last ?? null, game.view) : null,
-	);
+	const voteKey = $derived(game?.phase === 'turn' ? audienceLetterKey(game.view) : null);
 
 	// The game's own place, as the page lays it out, which the turn's layout follows.
 	let width = $state<number>();
