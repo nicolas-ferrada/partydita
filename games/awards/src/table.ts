@@ -1,13 +1,11 @@
 // The night's table as the screen lays it out, as the production client's: each row in the server's
 // order, which sorts it, numbered by its position in it, never a shared place; the awards each row
 // took of those this ceremony gave, by their look and their game, of which it shows the first few
-// icons and how many more; the games and wins under each one's name; and "Back to the lobby" for the
-// host who's seated, since the room refuses it from one who only watches. Every number is the view's.
+// icons and how many more; and the games and wins under each one's name. Every number is the view's.
 import type { GameTranslate, Standing } from '@partydita/game-kit';
 import type { Award, AwardsRow } from '@partydita/protocol';
 import { gameOf, lookOf, type AwardLook } from './look';
 import type { Play } from './play';
-import type { Screen } from './screen';
 import type { en } from './texts/en';
 
 /** The icons a row shows of the awards it took, as the production client's: the rest is "+N". */
@@ -74,9 +72,4 @@ export function lineOf(t: GameTranslate<typeof en>, { played, wins }: AwardsRow)
 				? t('tableWinsOne')
 				: t('tableWins', { count: wins });
 	return t('tableLine', { games, wins: won });
-}
-
-/** "Back to the lobby" shows: only to the host who's seated in the ceremony. */
-export function backShows(screen: Pick<Screen, 'hosting' | 'watching'>): boolean {
-	return screen.hosting && !screen.watching;
 }

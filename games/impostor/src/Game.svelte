@@ -7,19 +7,22 @@
 	// its line over its first phase. The strip over it points, marks whose turn it is and reacts as
 	// the game goes, and as a round's result comes, its moment moves in on the impostor, which the
 	// ranking waits for. Its sounds play as the room's news comes, the verdict's as it shows. In
-	// streamer mode, the player's card shows only in the secret card, where they put it.
+	// streamer mode, the player's card shows only in the secret card, where they put it. Someone in
+	// the audience finds their vote again after a reload, until the ballot closes.
 	import {
 		ActionNote,
 		categoryIcon,
-		createAsks,
+		chipTotalOf,
 		EndGameButton,
 		EndGameDialog,
 		followMoments,
+		FORGETFUL,
 		Frame,
 		Header,
 		Icon,
 		IconButton,
 		ICONS,
+		keptVote,
 		namesOf,
 		RulesDialog,
 		ScoreChip,
@@ -34,7 +37,8 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { fade } from 'svelte/transition';
-	import type { AskKind } from './asks';
+	import { createImpostorAsks, type AskKind } from './asks';
+	import { audienceBallotOf } from './ballot';
 	import { cueStrip } from './cues';
 	import { outcomeText, roundMomentBetween } from './moment';
 	import SecretFace from './parts/SecretFace.svelte';
@@ -48,7 +52,7 @@
 	import VoteResult from './phases/VoteResult.svelte';
 	import type { Play } from './play';
 	import { RANKING } from './ranked';
-	import { refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { sayRefusal } from './refusals';
 	import { screenOf } from './screen';
 	import { secretOf } from './secret';
 	import { impostorSounds } from './sounds';
@@ -61,7 +65,7 @@
 	const given = untrack(() => context);
 	const { t, kit } = given;
 	const room = fromStore(given.room);
-	const asks = createAsks<AskKind, Refusal>(given.act, refusalOf);
+	const asks = createImpostorAsks(given.act);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
@@ -84,6 +88,11 @@
 		clearTimeout: (id) => window.clearTimeout(id),
 	};
 
+	// The vote someone in the audience sent on the ballot on screen, which the device keeps so that a
+	// reload finds it, and forgets as the screen moves on from the ballot, as to its result.
+	const kept = keptVote(given.kitMemory ?? FORGETFUL);
+	$effect(() => kept.follow(audienceBallotOf(screen)));
+
 	const play: Play = {
 		t,
 		kit,
@@ -91,6 +100,9 @@
 		timers,
 		get you() {
 			return screen.you;
+		},
+		get inAudience() {
+			return screen.inAudience;
 		},
 		get seats() {
 			return room.current.seats;
@@ -104,6 +116,7 @@
 		claimBack: (onBack, claim) => given.claimBack(onBack, claim),
 		sound: sounds,
 		memory: given.memory,
+		kept,
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
@@ -166,14 +179,15 @@
 		return t(`phase.${game.phase}`);
 	});
 
-	// The player's total, as the server counts it: one who watches has none. While the round's moment
-	// plays, the total from before it, so that it counts up as the screen comes back.
+	// The player's total, as the server counts it: one who watches has none, and in the audience the
+	// seat's shows once it has scored. While the round's moment plays, the total from before it, so
+	// that it counts up as the screen comes back.
 	const total = $derived.by(() => {
-		if (game === null || screen.watching) return null;
+		if (game === null) return null;
 		const now = game.view.scores[screen.you] ?? 0;
 		const gained =
 			game.phase === 'round_result' && held ? (game.view.result.points[screen.you] ?? 0) : 0;
-		return now - gained;
+		return chipTotalOf(screen, now - gained);
 	});
 
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view, RANKING), play));

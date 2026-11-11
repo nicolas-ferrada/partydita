@@ -3,10 +3,10 @@
 	// in streamer mode a line in its place that it's in the secret card, a big countdown to the vote,
 	// and every player in the room's order with their clues, whom the player points at in pink, and
 	// how many point at each, never who. A tap points, and a tap on the same one takes it back. "Ready to vote" says
-	// how many are; the host may open the vote at once. Someone in the audience, whose seat neither
-	// points nor says it's ready, reads in the card's place that it only votes, and has the rows as
-	// one who watches does.
-	import { AudienceWait, BigCountdown, GameButton } from '@partydita/game-kit';
+	// how many are; the host who plays may open the vote at once. Someone in the audience, whose seat
+	// neither points nor says it's ready, reads in the card's place that it only votes, and has the
+	// rows as one who watches does.
+	import { AudienceWait, BigCountdown, GameButton, hostSeated } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
 		impostorReadyToVote,
@@ -94,7 +94,7 @@
 			</GameButton>
 		</div>
 	{/if}
-	{#if screen.hosting}
+	{#if hostSeated(screen)}
 		<div class="now">
 			<GameButton
 				text
