@@ -1,85 +1,135 @@
-// Whether this checkout may deploy production: on main, with nothing uncommitted, equal to
-// origin/main, and with no local setting that would replace the production build's.
+// Whether this checkout may deploy a build: on the build's branch, with nothing uncommitted, equal to
+// that branch on origin, and with no local setting that would replace the build's own.
 import type { Git } from '../commit/commit.ts';
 
-/** The branch production deploys from, which must equal its copy on the remote. */
-export const RELEASE_BRANCH = 'main';
-export const RELEASE_REMOTE = 'origin';
+/** The remote whose copy of a build's branch the checkout must equal. */
+export const REMOTE = 'origin';
 
-const REMOTE_BRANCH = `${RELEASE_REMOTE}/${RELEASE_BRANCH}`;
+/** A build a deploy publishes, and the one branch it's published from. */
+export interface Build {
+	/** Its mode, which picks its settings file in apps/client. */
+	readonly mode: 'test' | 'production';
+	/** The branch it deploys from, which must equal its copy on the remote. */
+	readonly branch: string;
+}
+
+/** The test build: from dev, where the work gathers. */
+export const TEST_BUILD: Build = { mode: 'test', branch: 'dev' };
+/** Production's: from main, which only a release moves. */
+export const PRODUCTION_BUILD: Build = { mode: 'production', branch: 'main' };
 
 /**
- * The one settings file that outranks apps/client/.env.production in a production build, and that
- * git ignores, so `git status` never shows it. A .env.local can't replace what that file sets.
+ * The one settings file that outranks a build's own, apps/client/.env.<mode>, and that git ignores,
+ * so `git status` never shows it. A .env.local can't replace what the mode's file sets.
  */
-export const PRODUCTION_SETTINGS_OVERRIDE = 'apps/client/.env.production.local';
+export const localSettings = (mode: Build['mode']): string => `apps/client/.env.${mode}.local`;
 
 // The client's settings: a variable of the environment with this prefix outranks every file.
 const SETTING = /^VITE_/;
+
+const onRemote = (branch: string): string => `${REMOTE}/${branch}`;
 
 export interface Checkout {
 	/** The branch checked out, or '' with none, on a detached HEAD. */
 	readonly branch: string;
 	/** Whether a file is changed, staged or untracked. */
 	readonly uncommitted: boolean;
-	/** Commits the checkout has that origin/main lacks. */
+	/** Commits the checkout has that the build's branch on origin lacks. */
 	readonly ahead: number;
-	/** Commits origin/main has that the checkout lacks. */
+	/** Commits the build's branch on origin has that the checkout lacks. */
 	readonly behind: number;
-	/** The local settings that would replace the production build's, each by its name. */
+	/** The local settings that would replace the build's own, each by its name. */
 	readonly overrides: readonly string[];
 }
 
-/** Reads the checkout from git, against origin/main as last fetched. */
-export function readCheckout(git: Git): Omit<Checkout, 'overrides'> {
-	const branch = git(['branch', '--show-current']).trim();
+/** What a deploy looks at on the machine it runs on. */
+export interface Machine {
+	/** Git, in this checkout. */
+	readonly git: Git;
+	readonly env: Readonly<Record<string, string | undefined>>;
+	/** Whether a file exists, by its path from the repo's root. */
+	readonly exists: (path: string) => boolean;
+}
+
+/** Reads the checkout from git, against `branch` on origin as last fetched. */
+export function readCheckout(git: Git, branch: string): Omit<Checkout, 'overrides'> {
+	const checkedOut = git(['branch', '--show-current']).trim();
 	// Untracked files counted whatever the git config says, since the build takes them too.
 	const uncommitted = git(['status', '--porcelain', '--untracked-files=all']).trim() !== '';
-	const counted = git(['rev-list', '--left-right', '--count', `HEAD...${REMOTE_BRANCH}`]).trim();
+	const remote = onRemote(branch);
+	const counted = git(['rev-list', '--left-right', '--count', `HEAD...${remote}`]).trim();
 	const counts = /^(\d+)\s+(\d+)$/.exec(counted);
 	if (!counts) {
-		throw new Error(`git counted the commits apart from ${REMOTE_BRANCH} as "${counted}"`);
+		throw new Error(`git counted the commits apart from ${remote} as "${counted}"`);
 	}
-	return { branch, uncommitted, ahead: Number(counts[1]), behind: Number(counts[2]) };
+	return {
+		branch: checkedOut,
+		uncommitted,
+		ahead: Number(counts[1]),
+		behind: Number(counts[2]),
+	};
 }
 
 /**
- * The local settings that would replace the production build's: the local file, where it exists,
- * and every client setting in the environment, an empty one included.
+ * The local settings that would replace the build's own: its local file, where it exists, and every
+ * client setting in the environment, an empty one included.
  */
 export function localOverrides(
-	env: Readonly<Record<string, string | undefined>>,
-	exists: (path: string) => boolean,
+	mode: Build['mode'],
+	env: Machine['env'],
+	exists: Machine['exists'],
 ): string[] {
 	const variables = Object.keys(env)
 		.filter((name) => SETTING.test(name) && env[name] !== undefined)
 		.sort()
 		.map((name) => `${name} in the environment`);
-	return exists(PRODUCTION_SETTINGS_OVERRIDE)
-		? [PRODUCTION_SETTINGS_OVERRIDE, ...variables]
-		: variables;
+	const file = localSettings(mode);
+	return exists(file) ? [file, ...variables] : variables;
 }
 
 const commits = (count: number): string => `${count} commit${count === 1 ? '' : 's'}`;
 
-/** Why the checkout may not deploy production, one line each: none when it may. */
-export function refusals({ branch, uncommitted, ahead, behind, overrides }: Checkout): string[] {
+/** Why the checkout may not deploy the build, one line each: none when it may. */
+export function refusals(
+	{ branch, uncommitted, ahead, behind, overrides }: Checkout,
+	build: Build,
+): string[] {
+	const remote = onRemote(build.branch);
 	const reasons: string[] = [];
-	if (branch !== RELEASE_BRANCH) {
+	if (branch !== build.branch) {
 		const where = branch === '' ? 'no branch (a detached HEAD)' : branch;
-		reasons.push(`The checkout is on ${where}, not ${RELEASE_BRANCH}.`);
+		reasons.push(`The checkout is on ${where}, not ${build.branch}.`);
 	}
 	if (uncommitted) reasons.push('The checkout has uncommitted changes: `git status` lists them.');
+	// Not "push it": neither branch takes a push, only a PR's merge.
 	if (ahead > 0) {
 		reasons.push(
-			`The checkout is ${commits(ahead)} ahead of ${REMOTE_BRANCH}: push it, or drop it.`,
+			`The checkout is ${commits(ahead)} ahead of ${remote}, which takes commits only through a PR.`,
 		);
 	}
-	if (behind > 0) {
-		reasons.push(`The checkout is ${commits(behind)} behind ${REMOTE_BRANCH}: pull it.`);
-	}
+	if (behind > 0) reasons.push(`The checkout is ${commits(behind)} behind ${remote}: pull it.`);
 	for (const override of overrides) {
-		reasons.push(`${override} would replace the production build's settings.`);
+		reasons.push(`${override} would replace the ${build.mode} build's settings.`);
 	}
 	return reasons;
+}
+
+/** Why this checkout may not deploy the build, once its branch is fetched: none when it may. */
+export function checkoutRefusals(build: Build, { git, env, exists }: Machine): string[] {
+	try {
+		git(['fetch', '--quiet', REMOTE, build.branch]);
+	} catch {
+		return [
+			`${onRemote(build.branch)} couldn't be fetched: ${REMOTE} may not have the branch, or be out of reach.`,
+		];
+	}
+	return refusals(
+		{ ...readCheckout(git, build.branch), overrides: localOverrides(build.mode, env, exists) },
+		build,
+	);
+}
+
+/** The line a refused deploy starts with: where the build deploys from. */
+export function refusedHeading({ mode, branch }: Build): string {
+	return `The deploy refused. The ${mode} build deploys only from ${branch}, with nothing uncommitted, equal to ${onRemote(branch)}, and with its own settings.`;
 }
