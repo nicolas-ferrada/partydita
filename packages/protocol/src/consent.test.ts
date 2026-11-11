@@ -4,11 +4,21 @@ import {
 	acceptConsent,
 	acceptPendingSignIn,
 	cancelPendingSignIn,
+	CONSENT_MINIMUM_AGE,
 	CONSENT_VERSION,
 	hasConsent,
 } from './consent';
 
 const claims: SessionClaims = { aud: 'session', sub: 'id', name: 'Luna', kind: 'guest', exp: 1 };
+
+describe('the consent', () => {
+	// Players have accepted this version, at this age: changing what they accept takes a new version,
+	// which asks every player again, so both stay as the API's contract states them.
+	it('is the contract’s version, for players 14 or older', () => {
+		expect(CONSENT_VERSION).toBe('2026-10-03');
+		expect(CONSENT_MINIMUM_AGE).toBe(14);
+	});
+});
 
 describe('hasConsent', () => {
 	it('is true only for a session that carries this app’s version', () => {

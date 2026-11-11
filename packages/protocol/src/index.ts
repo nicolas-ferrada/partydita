@@ -113,6 +113,7 @@ export {
 	acceptPendingSignIn,
 	cancelPendingSignIn,
 	CONSENT_ERROR_CODES,
+	CONSENT_MINIMUM_AGE,
 	CONSENT_VERSION,
 	hasConsent,
 	PENDING_ERROR_CODES,
