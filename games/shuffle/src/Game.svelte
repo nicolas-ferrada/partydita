@@ -251,6 +251,7 @@
 			{kit}
 			live={screen.live}
 			crowd={screen.crowd}
+			share={given.share}
 			enter={game ? enterOf(game) : ''}
 			fill={game?.phase === 'spin'}
 			covered={layer !== null}

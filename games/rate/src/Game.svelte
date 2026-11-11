@@ -176,6 +176,7 @@
 		{kit}
 		live={screen.live}
 		crowd={screen.crowd}
+		share={given.share}
 		enter={game ? enterOf(game) : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
