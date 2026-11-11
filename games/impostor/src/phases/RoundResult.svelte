@@ -4,12 +4,13 @@
 	// the audience's votes, where the view gives it; then everyone ranked by their points, the
 	// audience's seat with its crowd, sliding from how they stood before the round to how they stand
 	// now while the points count up, each with their clues and what they gained. The ranking and the
-	// impostor's beat wait for the round's moment to give the screen back. The host moves on to the
-	// next round; as a round of a match, which plays just the one, to the match's results.
+	// impostor's beat wait for the round's moment to give the screen back. The host who plays moves
+	// on to the next round; as a round of a match, which plays just the one, to the match's results.
 	import {
 		AudienceLine,
 		Face,
 		GameButton,
+		hostSeated,
 		Panel,
 		Pop,
 		pointsOf,
@@ -100,7 +101,7 @@
 			{/snippet}
 		</RankedList>
 	{/if}
-	{#if screen.hosting}
+	{#if hostSeated(screen)}
 		<div class="next">
 			<GameButton
 				disabled={!screen.live || sending}

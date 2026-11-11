@@ -41,6 +41,7 @@ const propsOf = (extra: object = {}) => ({
 	nameOf: (id: string) => NAMES[id] ?? id,
 	labelOf: (id: string) => (id === 'p-beto' ? kit('kit.you', { name: 'Beto' }) : (NAMES[id] ?? id)),
 	hosting: false,
+	watching: false,
 	disabled: false,
 	onback() {},
 	...extra,
@@ -177,5 +178,10 @@ describe('GameEnd', () => {
 		expect(draw({ hosting: true, disabled: true })).toMatch(
 			new RegExp(`<button[^>]*disabled[^>]*>\\s*${kit('kit.toLobby')}`),
 		);
+	});
+
+	it('gives a host who only watches, as one who came in mid-game, no “Back to the lobby”', () => {
+		expect(draw({ hosting: true, watching: true })).not.toContain('<button');
+		expect(draw({ watching: true })).not.toContain('<button');
 	});
 });

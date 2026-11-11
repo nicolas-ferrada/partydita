@@ -51,3 +51,9 @@ When something flashy clashes with running on more devices, running wins. The fl
   - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.
   - The player can switch it at any time, and the device remembers the pick.
   - More languages join after Threshold 10, one at a time (`decisions.md`, 2026-11-10, "How a new language joins").
+
+## The Daily Trivia
+
+- **Five questions a day, the same for everyone,** and one try per player per day. Each question is read alone for a moment, then its four options open with the time to answer; the result says how many were right, the points and the streak of days played in a row, and what the play gave toward the player's level.
+- **It's played alone, from the plaza:** its card shows under the ways into a room while the server has one today. It's not a room game: no table, no strip, and nothing changes for the others.
+- **It's the server's:** the day, the questions, what counts and every point. Where the server has none, the app shows nothing of it.

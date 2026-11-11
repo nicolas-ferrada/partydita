@@ -5,7 +5,7 @@
 	// how many questions they got right, equal totals by more right answers; the audience's top,
 	// where it has anyone; the game's questions, folded, each with its answer and its report, which
 	// the room takes only from a seat, never from the audience; and when the room goes back to the
-	// lobby, by the phase's deadline. The host may go back now.
+	// lobby, by the phase's deadline. The host who plays may go back now.
 	import { Fold, GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
 	import { quizFinish, type QuizPhaseViews } from '@partydita/protocol';
 	import Played from '../parts/Played.svelte';
@@ -63,6 +63,7 @@
 		play.t('over.right', { right: view.right[id] ?? 0, total: view.history.length })}
 	{points}
 	hosting={screen.hosting}
+	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', quizFinish())}
 >

@@ -2,7 +2,8 @@
 // the game's own reader, as nothing to draw when it's off the API's shape, who the player is, whether
 // they host, play or watch, whether the room is live, its step, the phase's deadline, who's who,
 // whether the player is in the audience, playing as its seat, the room's audience as everyone sees
-// it, and whether the player's streamer mode is on.
+// it, and whether the player's streamer mode is on. And what follows from it alike in every game:
+// whether the game's host controls are the player's, and the total the header's chip shows.
 import { ProtocolError } from '@partydita/protocol';
 import type { GameCrowd, GameSeat, GameSnapshot } from './context';
 
@@ -20,7 +21,10 @@ export function orNull<T>(read: () => T): T | null {
 export interface ScreenRoom {
 	/** The player's own id: the audience's seat's, where they're in the audience. */
 	readonly you: string;
-	/** The player hosts the room, so the host's controls are theirs. */
+	/**
+	 * The player hosts the room, so the room's "End game" is theirs, and the game's own host controls
+	 * too, where they have a seat in it (`hostSeated`).
+	 */
 	readonly hosting: boolean;
 	/**
 	 * The player is in the room's audience, playing as its seat: their moves are votes, which the room
@@ -79,4 +83,32 @@ export function watchingOf(
 	players: readonly string[] | undefined,
 ): boolean {
 	return snapshot.watching || (players !== undefined && !players.includes(snapshot.you));
+}
+
+/** What the screen says of the player: whether they host, and whether they only watch the game. */
+interface Seated {
+	readonly hosting: boolean;
+	/** They have no seat in what the view plays, as the game reads it (`watchingOf`). */
+	readonly watching: boolean;
+}
+
+/**
+ * Whether the game's own host controls are the player's, as its podium's "Back to the lobby": only a
+ * host who has a seat in it, since the room refuses a game's action from one who only watches, as a
+ * host who came in mid-game. The room's "End game" is any host's.
+ */
+export function hostSeated({ hosting, watching }: Seated): boolean {
+	return hosting && !watching;
+}
+
+/**
+ * The total the header's chip shows, from the player's `total` as the view counts it, or null for
+ * the chip's "Points": none for one who watches, and in the audience, the seat's once it has scored.
+ */
+export function chipTotalOf(
+	screen: Pick<ScreenRoom, 'inAudience'> & Pick<Seated, 'watching'>,
+	total: number,
+): number | null {
+	if (screen.inAudience) return total > 0 ? total : null;
+	return screen.watching ? null : total;
 }

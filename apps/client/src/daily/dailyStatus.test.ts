@@ -1,0 +1,208 @@
+// Today's Daily Trivia for its card: asked once the player may play and again as the screen opens,
+// never on a timer and never before the terms are accepted; hidden where the server has none; kept
+// as it was through a failure; forgotten as the player can no longer play; and shown at once as a
+// play finishes.
+import { NetworkError } from '@partydita/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDailyStatus, offersPlay, statusAfter, type DailyCard } from './dailyStatus';
+import { fail, fakeServer, ok, RESULT, TODAY, type Answer } from './fixtures';
+
+/** Whether the player may play, as a store, set by the test. */
+function readiness(initial: boolean) {
+	let state = initial;
+	const runs = new Set<(ready: boolean) => void>();
+	return {
+		subscribe(run: (ready: boolean) => void) {
+			runs.add(run);
+			run(state);
+			return () => runs.delete(run);
+		},
+		set(next: boolean) {
+			state = next;
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+function setUp({
+	ready = false,
+	answer = (): Answer | 'pending' => ok(TODAY),
+	lang = 'en' as 'en' | 'es',
+} = {}) {
+	const server = fakeServer(answer);
+	const may = readiness(ready);
+	const store = createDailyStatus({ session: server, ready: may, lang: () => lang });
+	const shown: DailyCard[] = [];
+	store.subscribe((card) => shown.push(card));
+	return { server, may, store, shown };
+}
+
+const settled = () => new Promise((done) => setTimeout(done, 0));
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
+describe('createDailyStatus', () => {
+	it('asks nothing before the player may play, terms included, and asks once they may', async () => {
+		const { server, may, store } = setUp();
+		await settled();
+		expect(server.sent).toEqual([]);
+		expect(store.state).toEqual({ kind: 'unknown' });
+		may.set(true);
+		await settled();
+		expect(server.sent).toEqual([{ method: 'GET', path: '/api/daily?lang=en', body: undefined }]);
+		expect(store.state).toEqual({ kind: 'today', status: TODAY });
+	});
+
+	it('asks in the language on screen', async () => {
+		const { server } = setUp({ ready: true, lang: 'es' });
+		await settled();
+		expect(server.sent.map(({ path }) => path)).toEqual(['/api/daily?lang=es']);
+	});
+
+	it('never asks again by itself, however long the page stays', async () => {
+		vi.useFakeTimers();
+		const { server } = setUp({ ready: true });
+		await vi.advanceTimersByTimeAsync(48 * 60 * 60 * 1000);
+		expect(server.sent).toHaveLength(1);
+	});
+
+	it('asks again as the screen opens, shows what it says, and says how it went', async () => {
+		const started = {
+			...TODAY,
+			played: { mask: 1, hits: 1, score: 900, streak: 4, step: 2, questions: [] },
+		};
+		let answer: Answer = ok(TODAY);
+		const { server, store } = setUp({ ready: true, answer: () => answer });
+		await settled();
+		answer = ok(started);
+		await expect(store.ask()).resolves.toEqual({ kind: 'today', status: started });
+		expect(store.state).toEqual({ kind: 'today', status: started });
+		expect(server.sent).toHaveLength(2);
+	});
+
+	it('hides the card where the server has no Daily Trivia', async () => {
+		const { store } = setUp({ ready: true, answer: () => fail(404, 'no_daily') });
+		await settled();
+		expect(store.state).toEqual({ kind: 'off' });
+		await expect(store.ask()).resolves.toEqual({ kind: 'off' });
+	});
+
+	it('keeps what it had through a failure, and tells the screen that asked why', async () => {
+		let answer: Answer = ok(TODAY);
+		const { store } = setUp({ ready: true, answer: () => answer });
+		await settled();
+		answer = fail(500, 'internal');
+		await expect(store.ask()).resolves.toEqual({
+			kind: 'note',
+			text: 'failure.unexpected',
+			retry: true,
+		});
+		expect(store.state).toEqual({ kind: 'today', status: TODAY });
+		answer = fail(503, 'maintenance');
+		await expect(store.ask()).resolves.toEqual({ kind: 'maintenance' });
+		expect(store.state).toEqual({ kind: 'today', status: TODAY });
+	});
+
+	it('says no connection where the server can’t be reached', async () => {
+		const server = {
+			send: () => Promise.reject(new NetworkError()),
+		};
+		const store = createDailyStatus({ session: server, ready: readiness(true), lang: () => 'en' });
+		await expect(store.ask()).resolves.toEqual({
+			kind: 'note',
+			text: 'failure.offline',
+			retry: true,
+		});
+		expect(store.state).toEqual({ kind: 'unknown' });
+	});
+
+	it('forgets it as the player can no longer play, and a late answer shows nothing', async () => {
+		const { server, may, store } = setUp({ ready: true, answer: () => 'pending' });
+		expect(server.pending).toHaveLength(1);
+		may.set(false);
+		expect(store.state).toEqual({ kind: 'unknown' });
+		server.pending[0]?.settle(ok(TODAY));
+		await settled();
+		expect(store.state).toEqual({ kind: 'unknown' });
+	});
+
+	it('shows only the latest ask’s answer', async () => {
+		const { server, store } = setUp({ ready: true, answer: () => 'pending' });
+		void store.ask();
+		const [first, second] = server.pending;
+		second?.settle(ok({ ...TODAY, streak: 5 }));
+		await settled();
+		first?.settle(ok(TODAY));
+		await settled();
+		expect(store.state).toEqual({ kind: 'today', status: { ...TODAY, streak: 5 } });
+	});
+
+	it('shows a finished play at once, with no call, over an older answer on its way', async () => {
+		const { server, store } = setUp({ ready: true, answer: () => 'pending' });
+		store.finished(RESULT);
+		expect(store.state).toEqual({ kind: 'today', status: statusAfter(RESULT) });
+		server.pending[0]?.settle(ok(TODAY));
+		await settled();
+		expect(store.state).toEqual({ kind: 'today', status: statusAfter(RESULT) });
+		expect(server.sent).toHaveLength(1);
+	});
+
+	it('hides the card where a play met no Daily Trivia', async () => {
+		const { store } = setUp({ ready: true });
+		await settled();
+		store.off();
+		expect(store.state).toEqual({ kind: 'off' });
+	});
+
+	it('takes nothing from a play while the player may not play', () => {
+		const { store } = setUp();
+		store.finished(RESULT);
+		store.off();
+		expect(store.state).toEqual({ kind: 'unknown' });
+	});
+});
+
+describe('statusAfter', () => {
+	it('is the status a finished play leaves, its answers by the right option’s place', () => {
+		expect(statusAfter(RESULT)).toEqual({
+			day: 14,
+			endsAt: RESULT.endsAt,
+			played: {
+				mask: RESULT.mask,
+				hits: 4,
+				score: 3870,
+				streak: 4,
+				step: 5,
+				questions: RESULT.results.map((each) => ({
+					cat: each.cat,
+					catName: each.catName,
+					text: each.text,
+					answer: each.options[each.correct],
+				})),
+			},
+			streak: 4,
+			stats: RESULT.stats,
+		});
+	});
+});
+
+describe('offersPlay', () => {
+	const played = (step: number) => ({
+		kind: 'today' as const,
+		status: { ...TODAY, played: { mask: 1, hits: 1, score: 900, streak: 4, step, questions: [] } },
+	});
+
+	it('offers today’s play before it starts and while it isn’t finished', () => {
+		expect(offersPlay({ kind: 'today', status: TODAY })).toBe(true);
+		expect(offersPlay(played(2))).toBe(true);
+	});
+
+	it('offers nothing once it’s finished, where there’s none, or before it’s known', () => {
+		expect(offersPlay(played(5))).toBe(false);
+		expect(offersPlay({ kind: 'today', status: statusAfter(RESULT) })).toBe(false);
+		expect(offersPlay({ kind: 'off' })).toBe(false);
+		expect(offersPlay({ kind: 'unknown' })).toBe(false);
+	});
+});

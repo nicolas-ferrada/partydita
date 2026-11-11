@@ -7,6 +7,7 @@ import {
 	FORGETFUL,
 	type GameContext,
 	type GameCrowd,
+	type GameMemory,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -248,11 +249,15 @@ export const englishOf = (texts: typeof en): GameTranslate<typeof en> => transla
 export const kit = ((key: string, params?: Readonly<Record<string, string | number>>) =>
 	[key, ...Object.values(params ?? {})].join(' ')) as KitTranslate;
 
-/** A context with the room fixed at `room`, whose actions are recorded and answered by `answer`. */
+/**
+ * A context with the room fixed at `room`, whose actions are recorded and answered by `answer`, and
+ * game-kit's memory on the device `kitMemory`, where given.
+ */
 export function contextOf(
 	room: GameSnapshot,
 	t: GameTranslate<typeof en>,
 	answer: GameContext['act'] = () => new Promise(() => {}),
+	kitMemory?: GameMemory,
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
@@ -278,5 +283,6 @@ export function contextOf(
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
 		memory: FORGETFUL,
+		...(kitMemory === undefined ? {} : { kitMemory }),
 	};
 }

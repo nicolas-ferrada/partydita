@@ -67,15 +67,17 @@ export const en = {
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
 
-	// What accepting the terms means, wherever a player accepts them, and the links to read them.
-	'consent.stores':
-		'Partydita stores your nickname, your avatar, the accounts you link and the results of your games.',
-	'consent.terms': 'Terms of use',
-	'consent.privacy': 'Privacy policy',
-	// For screen readers, after a link's name.
-	'consent.newTab': '(opens in a new tab)',
+	// What accepting the terms means, wherever a player accepts them, in the words players accepted
+	// under the consent's version: changing them may take a new version. The age is the protocol's.
+	'consent.body':
+		'Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It’s all in the terms and the privacy notice.',
 	'consent.accepting':
-		'By accepting, you confirm you’re 14 or older and you accept the Terms of use and the Privacy policy.',
+		'By accepting, you confirm you’re {age} or older and that you accept the Terms of use and the Privacy notice.',
+	// The links to the terms and the privacy notice, in the consent and at the account screen's foot.
+	'legal.terms': 'Terms of use',
+	'legal.privacy': 'Privacy notice',
+	// For screen readers, after a link's name.
+	'legal.newTab': '(opens in a new tab)',
 
 	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
 	'beforeYouPlay.title': 'Before you play',
@@ -719,6 +721,28 @@ export const en = {
 	'afterGame.othersLevelUp': '{names} leveled up',
 	'afterGame.and': 'and',
 	'afterGame.close': 'Close',
+
+	// The Daily Trivia, as the production client words it: its card in the panel and its screen's
+	// title, its start, each question with its category, the result's grid, hits and points, the
+	// streak, a day with none, and its frame while its screen comes. What a play gave says it as the
+	// card after a game does.
+	'daily.title': 'Daily Trivia',
+	'daily.number': 'Daily Trivia #{day}',
+	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
+	'daily.intro': '{count} questions, the same for everyone, once a day.',
+	'daily.streak': '🔥 Streak: {count} days',
+	'daily.streakOne': '🔥 Streak: 1 day',
+	'daily.play': 'Play',
+	'daily.question': 'Question {index} of {total}',
+	'daily.getReady': 'Get ready…',
+	'daily.sent': 'Answer sent',
+	'daily.score': '{hits}/{total} · {score} pts',
+	// Each square of the result's grid, as screen readers hear it.
+	'daily.right': 'Question {index}: right',
+	'daily.wrong': 'Question {index}: wrong',
+	'daily.off': 'No Daily Trivia today.',
+	'daily.loading': 'Loading the Daily Trivia…',
+	'daily.close': 'Close',
 
 	'language.label': 'Language',
 	// Each language names itself, so a player finds theirs whatever the current one is.

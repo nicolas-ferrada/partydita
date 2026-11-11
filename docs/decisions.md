@@ -713,6 +713,43 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A rollout by players,** some on each client, or a way to try the new one first: a room's players would play on two clients, and nothing would choose for a player before they sign in.
   - **Moving production at the end of Threshold 10,** as planned first: right after the founder's test, with no game night on the new client before players meet it.
 
+## 2026-11-11 · How the Daily Trivia meets the production client
+
+- **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
+  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot.
+  - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike. No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
+  - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
+  - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
+  - **Today's status is asked on events, never on a timer:** once the player may play, so never before the terms are accepted, and again as its screen opens. The production client also asked at most once a minute while its home screen showed. A finished play tells the card at once, with no call.
+  - **The card is drawn in the panel's look,** its "Play" this client's button, as the ways into a room beside it are; its screen in the production client's, its "Play" pink. As in the production client, the card's "Play" opens the screen, and the screen's starts.
+  - **The card offers today's play until it's finished,** and "Play" resumes one left halfway, as a start does on the server. Once it's finished, the card goes.
+  - **The focus comes back to its place:** as each question's options open, the focus goes to the option at the place it had, and the screen's "Play" counts as the first option's, so that a controller's A starts the play and answers five in a row, where the production client's controller had no way in.
+  - **The time running out sends no pick,** `choice: null`, as the API's contract asks, once the time to answer has passed on the device since the options opened, never before: the server judges it as it comes.
+  - **Its keys** are the room's Trivia's, the numpad's included, which the production client's Daily left out: one piece of game-kit's for both.
+  - **What a play gave** says it in the words of the card after a game, a new rank included, which the production client's Daily didn't say, with no confetti and no pop, as its own; and a play that raised the player's level renews their session once, as a game's news does (2026-11-10, "How profiles meet the production client").
+  - **Its points** are written in the language's number format, "3,870 pts" in English and "3870 pts" in Spanish, as every game's points here.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does the Daily Trivia, with its look ported the way the profiles' was. The server decides (`AGENTS.md`, rule 1), and the client learns that there's none today from the server's answer, never from a flag of its own (rule 2). A card under the ways into a room is where a player in no room already looks, and the plaza's things to do come after the switch.
+- **Rejected alternatives:**
+  - **A design of its own:** the production client's players know this one, and the switch should change nothing they use every day.
+  - **A game module:** a game mounts in a room, with its snapshots and the room's actions, and never calls the server's API; the Daily Trivia is three calls and no room.
+  - **A package of its own:** one screen, for a layer kind the layer check doesn't have.
+  - **The status asked once a minute,** as the production client's: a timer, which nothing in this client calls the server on (`architecture.md` § 3.1).
+  - **Its whole screen in the entry:** about 3 KB brotli more for every player, for a screen opened once a day.
+
+## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
+
+- **Decision:** the founder's calls are marked **[D]**.
+  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too.
+  - **The age is the contract's,** 14, one protocol constant beside the consent's version (`CONSENT_MINIMUM_AGE`), which the text reads.
+  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again.
+  - **The privacy policy, which the server serves, lists the data this client keeps on the device that the production client didn't** **[D]**, such as the graphics setting, the tips seen, the secret card's place and side, and streamer mode's choice for each game, with its date updated and no new consent. The founder reviews its text before it's published.
+  - **The account screen's foot links the terms and the privacy notice,** as the production client's does, in the language on screen, and outside the app where the platform opens them, as the consent's links do.
+- **Why:** the server records which version of the consent each player accepted, and players accepted 2026-10-03 under the production client's words. This client said something else under the same version, so the same record would stand for different words depending on the client a player saw. The new device data never leaves the device, so naming it in the policy changes nothing a player gives the server.
+- **Rejected alternatives:**
+  - **This client's own words under the same version:** the record would no longer say what each player read.
+  - **This client's words under a new version:** every player asked again, for a change of wording alone.
+  - **A new consent for the privacy policy's update:** every player asked again for data that stays on their own device.
+
 ## 2026-11-11 · Accessibility and performance before the switch
 
 - **Decision:** everything the accessibility and performance passes find is fixed before production moves, not after **[D]**. The performance budgets are the main agent's calls, set from the first baseline (`architecture.md` § 6, § 7.23):

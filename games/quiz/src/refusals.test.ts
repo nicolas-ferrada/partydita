@@ -1,4 +1,4 @@
-import { isStale } from '@partydita/game-kit';
+import { isLate } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import { kit, translatorOf } from './fixtures';
 import { QUIET_CODES, refusalOf, sayRefusal } from './refusals';
@@ -31,13 +31,13 @@ describe('refusalOf', () => {
 });
 
 describe('the quiet refusals', () => {
-	it('are a late answer, a phase that moved on, and a question already answered', () => {
-		expect([...QUIET_CODES].sort()).toEqual(['already_answered', 'too_late', 'wrong_phase']);
+	it('are a question already answered', () => {
+		expect(QUIET_CODES).toEqual(['already_answered']);
 	});
 
-	it('leave out those that came too late, which every game keeps quiet', () => {
-		for (const code of ['stale', 'stale_action']) {
-			expect(isStale(code), code).toBe(true);
+	it('leave out a late answer and a phase that moved on, which every game keeps quiet', () => {
+		for (const code of ['stale', 'stale_action', 'too_late', 'wrong_phase']) {
+			expect(isLate(code), code).toBe(true);
 			expect(QUIET_CODES as readonly string[], code).not.toContain(code);
 		}
 	});

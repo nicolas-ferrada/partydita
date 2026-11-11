@@ -13,6 +13,7 @@
 	// question takes the focus.
 	import {
 		AnswerTile,
+		answerKeys,
 		DoneRow,
 		Enter,
 		Icon,
@@ -23,7 +24,6 @@
 	} from '@partydita/game-kit';
 	import { quizAnswer, type QuizPhaseViews } from '@partydita/protocol';
 	import type { AskNote } from '../asks';
-	import { answerKeys } from '../keys';
 	import { optionOrder } from '../order';
 	import { canAnswer, looksOf, shownAnswer } from '../pick';
 	import type { Play } from '../play';

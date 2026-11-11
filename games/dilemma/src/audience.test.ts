@@ -3,8 +3,16 @@
 // player changes their pick; at the reveal, their own vote ringed, never the seat's, with a line of
 // no points; and the seat named as theirs. Everyone gets the audience's line under the reveal, by its
 // side's words, only once the room says it, and the audience's top under the game's end. As a round
-// of the Zapping, alike.
-import { namesOf, placeFocus, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
+// of the Zapping, alike. Their chip reads "Points" until the seat scores, and their vote, which the
+// device keeps, comes back after a reload while the dilemma is picked.
+import {
+	keptVote,
+	namesOf,
+	placeFocus,
+	type GameMemory,
+	type GameSnapshot,
+	type GameTranslate,
+} from '@partydita/game-kit';
 import {
 	AUDIENCE_SEAT,
 	DILEMMA_POINTS,
@@ -31,6 +39,7 @@ import Choose from './phases/Choose.svelte';
 import Reveal from './phases/Reveal.svelte';
 import type { Play } from './play';
 import { screenOf } from './screen';
+import { audienceQuestionOf } from './vote';
 import { en } from './texts/en';
 import { es } from './texts/es';
 
@@ -129,12 +138,20 @@ describe('Dilemma in the audience', () => {
 			expect(html).not.toContain(words.watching);
 		});
 
-		it('keeps the seat’s points off their own chip, so that none of its gains floats as theirs', () => {
+		it('reads “Points” on their chip until the seat scores, then the seat’s total', () => {
 			for (const phase of ['choose', 'reveal'] as const) {
-				const html = draw(audienceSnapshotOf(phase), t);
-				expect(chipOf(html), phase).toBe(kit('kit.scores'));
-				expect(chipOf(draw(snapshotOf(phase), t)), phase).not.toBe(kit('kit.scores'));
+				const scores = { ...AUDIENCE_VIEWS[phase].scores, [AUDIENCE_SEAT]: 0 };
+				const none = audienceSnapshotOf(phase, { view: { ...AUDIENCE_VIEWS[phase], scores } });
+				expect(chipOf(draw(none, t)), phase).toBe(kit('kit.scores'));
+				const total = AUDIENCE_VIEWS[phase].scores[AUDIENCE_SEAT];
+				expect(chipOf(draw(audienceSnapshotOf(phase), t)), phase).toBe(
+					t('points', { count: total }),
+				);
 			}
+			// Before the seat sits, it has none.
+			expect(chipOf(draw(audienceSnapshotOf('choose', { view: VIEWS.choose }), t))).toBe(
+				kit('kit.scores'),
+			);
 			// Everyone's points still name the seat as theirs.
 			expect(draw(audienceSnapshotOf('game_over'), t)).toContain(
 				kit('kit.you', { name: kit('scoreboard.audience') }),
@@ -242,5 +259,65 @@ describe('the audience’s line', () => {
 			t,
 		);
 		expect(audienceLineOf(html)).toBeUndefined();
+	});
+});
+
+describe('the audience’s vote, kept on the device', () => {
+	const t = LANGUAGES[0][1];
+
+	/** A memory that keeps what it's given, as a device's storage. */
+	function memoryOf(): GameMemory & { readonly held: Map<string, string> } {
+		const held = new Map<string, string>();
+		return { held, get: (key) => held.get(key), set: (key, value) => void held.set(key, value) };
+	}
+
+	/** The screen after a reload, the device's game-kit memory `kitMemory`. */
+	const reloaded = (room: GameSnapshot, kitMemory: GameMemory): string =>
+		render(Game, { props: { context: contextOf(room, t, undefined, kitMemory) } }).body.replace(
+			/<!--.*?-->/g,
+			'',
+		);
+
+	it('rings the side the device kept on the dilemma, as after a reload', () => {
+		const room = audienceSnapshotOf('choose');
+		const question = audienceQuestionOf(screenOf(room));
+		if (question === null) throw new Error('no dilemma to pick in');
+		for (const side of [0, 1] as const) {
+			const memory = memoryOf();
+			keptVote(memory).keep(question, side);
+			const halves = halvesOf(reloaded(room, memory));
+			expect(halves[side]?.look, String(side)).toBe('mine');
+			// As the pick on its own shows the vote its screen kept.
+			expect(halves, String(side)).toEqual(halvesOf(choose(side, t)));
+		}
+	});
+
+	it('rings none kept on another dilemma, of another game, or no side', () => {
+		const room = audienceSnapshotOf('choose');
+		const question = audienceQuestionOf(screenOf(room));
+		if (question === null) throw new Error('no dilemma to pick in');
+		const { index, closesAt } = VIEWS.choose;
+		for (const [on, choice] of [
+			[{ ...question, key: `${index + 1}@${closesAt}` }, 1],
+			[{ ...question, key: `${index}@${closesAt + 60_000}` }, 1],
+			[{ ...question, game: 'quiz' }, 1],
+			[question, 2],
+			[question, 'p-dani'],
+		] as const) {
+			const memory = memoryOf();
+			keptVote(memory).keep(on, choice);
+			expect(halvesOf(reloaded(room, memory)).every(({ look }) => look === 'open')).toBe(true);
+		}
+	});
+
+	it('has the dilemma to keep it on only while it’s picked, and only in the audience', () => {
+		expect(audienceQuestionOf(screenOf(audienceSnapshotOf('choose')))).toEqual({
+			game: 'dilemma',
+			key: `${VIEWS.choose.index}@${VIEWS.choose.closesAt}`,
+		});
+		for (const phase of ['reveal', 'game_over'] as const) {
+			expect(audienceQuestionOf(screenOf(audienceSnapshotOf(phase))), phase).toBeNull();
+		}
+		expect(audienceQuestionOf(screenOf(snapshotOf('choose')))).toBeNull();
 	});
 });
