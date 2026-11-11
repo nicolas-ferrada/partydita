@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The account screen's way out, at its bottom, as `leaveOffer` says for this player: "Switch
 	// account" and "Log out", which forget the session on this device with no call, for the entry to
-	// sign in on again; "Log out everywhere"; and "Delete my account". The last two ask first, in a
-	// confirmation the screen shows over itself.
+	// sign in on again, or, where the platform signs the player in with its own account, a line that
+	// says switching accounts is the platform's; "Log out everywhere"; and "Delete my account". The
+	// last two ask first, in a confirmation the screen shows over itself.
 	import type { Session } from '@partydita/core';
 	import type { AccountKind } from '@partydita/protocol';
 	import { Button, type I18n } from '@partydita/ui';
@@ -34,6 +35,8 @@
 		<!-- Both bring the entry back, where switching signs in with another account. -->
 		<Button quiet onclick={() => session.logOut()}>{i18n.t('account.switchAccount')}</Button>
 		<Button quiet onclick={() => session.logOut()}>{i18n.t('account.logOut')}</Button>
+	{:else if offer.platformAccount}
+		<p class="platform">{i18n.t('account.inActivity')}</p>
 	{/if}
 	{#if offer.everywhere}
 		<Button quiet onclick={() => onAsk('everywhere')}>{i18n.t('account.logOutEverywhere')}</Button>
@@ -49,5 +52,12 @@
 		gap: 8px;
 		padding-top: 16px;
 		border-top: 1px solid rgb(255 255 255 / 20%);
+	}
+
+	/* A row of its own, over the buttons. */
+	.platform {
+		flex-basis: 100%;
+		margin: 0;
+		opacity: 0.8;
 	}
 </style>

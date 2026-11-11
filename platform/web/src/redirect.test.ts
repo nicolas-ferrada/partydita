@@ -68,11 +68,25 @@ describe('createSignInRedirect', () => {
 	});
 
 	it('leaves the address of a page that isn’t a sign-in’s return alone', () => {
-		for (const address of ['/', '/?room=ABCD', '/?open=account&lang=es']) {
+		for (const address of ['/', '/?room=ABCD', '/?open=other&lang=es', '/?open=']) {
 			const { redirect, replaced } = pageAt(address);
 			expect(redirect.takeReturn()).toBeUndefined();
 			expect(replaced).toEqual([]);
 		}
+	});
+
+	it('takes a page opened with the account screen from no sign-in once, dropping only that', () => {
+		const { redirect, replaced, state } = pageAt('/?open=account#top');
+		expect(redirect.takeReturn()).toEqual({ open: 'account' });
+		expect(replaced).toEqual([{ state, url: '/#top' }]);
+		expect(redirect.takeReturn()).toBeUndefined();
+		expect(replaced).toHaveLength(1);
+	});
+
+	it('keeps the room such a page was opened with in its address, for its own link', () => {
+		const { redirect, replaced } = pageAt('/?room=ABCD&open=account&lang=es');
+		expect(redirect.takeReturn()).toEqual({ open: 'account' });
+		expect(replaced.map(({ url }) => url)).toEqual(['/?room=ABCD&lang=es']);
 	});
 
 	it('still takes the return when the browser refuses to change the address', () => {
@@ -88,5 +102,9 @@ describe('withoutLoginReturn', () => {
 		expect(withoutLoginReturn('?a=1&login=discord&b=2')).toBe('?a=1&b=2');
 		expect(withoutLoginReturn('login=discord&a=1')).toBe('?a=1');
 		expect(withoutLoginReturn('')).toBe('');
+	});
+
+	it('removes only the parameters it’s given', () => {
+		expect(withoutLoginReturn('?room=ABCD&open=account', ['open'])).toBe('?room=ABCD');
 	});
 });

@@ -44,8 +44,9 @@ export interface SignInRedirect {
 	go(url: string): void;
 	/**
 	 * How the sign-in that sent the page back went, or undefined when the page isn't its return.
-	 * The first call reads it and removes its parameters from the page's address, keeping any
-	 * others, so that a reload doesn't repeat it. Every later call says undefined.
+	 * A page opened from no sign-in but to go on to the account screen says only that, as a link
+	 * to it does. The first call reads it and removes its parameters from the page's address,
+	 * keeping any others, so that a reload doesn't repeat it. Every later call says undefined.
 	 */
 	takeReturn(): LoginReturn | undefined;
 }

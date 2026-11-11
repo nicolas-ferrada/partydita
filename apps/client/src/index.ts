@@ -6,9 +6,9 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, sharing a game's result, today's Daily Trivia, the ways to the community, and mounts
-// the first screen. Error reports start before it all, and the previous client's data is carried
-// over before anything reads the device's storage.
+// game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
+// readout, and mounts the first screen. Error reports start before it all, and the previous
+// client's data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -21,16 +21,18 @@ import {
 	providePortraits,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
-import { reopenAccount } from './accountReturn';
+import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
 import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
+import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { createDailyStatus } from './daily/dailyStatus';
+import { createDeletedNotice } from './deletedNotice';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -42,6 +44,7 @@ import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { followHostChanges } from './hostNote';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
@@ -55,6 +58,7 @@ import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
+import { startReadout } from './readout/start';
 import { createReadyToPlay } from './readyToPlay';
 import { createReconnectingNote } from './reconnectingNote';
 import { roomInAddress, showRoomInAddress, startWithRoom } from './roomAddress';
@@ -144,10 +148,14 @@ const streamerSheet = createMenu();
 // "Your profile", and the account screen it opens over it.
 const myProfile = createMenu();
 const account = createMenu();
+// Once the player deleted their account, the entry that follows says it's done, once.
+const deletedNotice = createDeletedNotice(session);
 // The Daily Trivia's screen, from its card.
 const daily = createMenu();
 // The dialog that asks to confirm leaving the room.
 const leaving = createMenu();
+// The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
+const blockedLink = createBlockedLink();
 // Who's in the room, in its panel, which shows them until the player folds it away, and a member's
 // menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
 // as the screen turns.
@@ -202,12 +210,14 @@ const webSignIn =
 			})
 		: undefined;
 void webSignIn?.start();
-// One that came back to the account screen opens it again once the player is in, and why it failed
-// shows there until the screen closes.
-if (webSignIn) reopenAccount({ webSignIn, session, account });
+// One that came back to the account screen, or a page opened with it, as the site's page on deleting
+// an account links it, opens it once the player is in, and why the sign-in failed shows there until
+// the screen closes. Until the player is in, the entry says where it goes.
+const toAccount =
+	webSignIn && wayToAccount({ webSignIn, session, account, checked: session.start() });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
-// "Before you play", once, over the plaza, with the player standing. Where the sign-in came back to
-// the account screen, only the note under the bar says so: the player came for their account.
+// "Before you play", once, over the plaza, with the player standing. Where the page goes on to the
+// account screen, only the note under the bar says so: the player came for their account.
 // Where the platform signs the player in by itself, once it first has, a "Try again" included, and
 // a session whose account no longer exists signs in again.
 const consent = createSessionConsent({
@@ -342,6 +352,8 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
+// A room whose host changes tells everyone in it who hosts it now, for a few seconds.
+const hostNote = followHostChanges({ rooms, timers: window });
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
 // that names a game this version doesn't have is on a newer server: it checks at once.
 checkVersionOnReconnect(rooms, version);
@@ -398,6 +410,7 @@ function plazaCovered(): boolean {
 	return (
 		platformFailure.state ||
 		maintenance.state.shown ||
+		blockedLink.shown !== undefined ||
 		menu.open ||
 		soundMenu.open ||
 		streamerSheet.open ||
@@ -427,10 +440,12 @@ function plazaCovered(): boolean {
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
-// the entry and "Before you play", A and Enter only press what has the focus.
+// the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
+// link's address that a controller pressed comes over all of these, and B and Escape close it first.
 const back = (): void => {
 	if (platformFailure.state || maintenance.state.shown) return;
 	if (
+		blockedLink.back() ||
 		menu.back() ||
 		soundMenu.back() ||
 		streamerSheet.back() ||
@@ -454,7 +469,13 @@ const action = (): void => {
 	else if (maintenance.state.shown) void maintenance.retry();
 	else if (!host.skipMoment()) views.action();
 };
-createGamepadNavigation({ window, onAction: action, onBack: back });
+// A controller's A on a link to a new tab that the browser won't open from it shows its address.
+createGamepadNavigation({
+	window,
+	onAction: action,
+	onBack: back,
+	onBlockedLink: (address) => blockedLink.show(address),
+});
 createKeyActions({ window, onAction: action, onBack: back });
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
@@ -482,14 +503,17 @@ mount(App, {
 	props: {
 		platform,
 		i18n,
-		commit: __BUILD_COMMIT__,
+		// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
+		// (tools/csp/build.ts).
+		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
 		plazaLoader: browserLoader({
 			window,
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
 		}),
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1',
+		// Known as the client builds, so a build without the readout leaves all of it out.
+		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 		views,
 		centering,
 		graphics,
@@ -501,6 +525,7 @@ mount(App, {
 		secretGames,
 		myProfile,
 		account,
+		deletedNotice,
 		daily: { status: dailyStatus, screen: daily },
 		maintenance,
 		platformFailure,
@@ -511,11 +536,14 @@ mount(App, {
 		signIn,
 		webSignIn,
 		signInWith,
+		toAccount,
 		rooms,
 		plazaRoom,
 		reconnecting,
 		liveNote,
+		hostNote,
 		leaving,
+		blockedLink,
 		inRoom: { unfolded, members, audience, invite, profile, lastRoom },
 		afterGame,
 		games: GAMES,

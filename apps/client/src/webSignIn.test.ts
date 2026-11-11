@@ -390,6 +390,14 @@ describe('coming back signed in', () => {
 		expect(flow.webSignIn.destination).toEqual({ room: 'ABCD', open: 'account' });
 	});
 
+	it('keeps the account screen a page from no sign-in was opened with, and calls nothing', async () => {
+		const flow = setup({ back: { open: 'account' } });
+		await flow.webSignIn.start();
+		expect(flow.webSignIn.destination).toEqual({ open: 'account' });
+		expect(flow.states).toEqual([{ kind: 'idle' }]);
+		expect(flow.calls).toEqual([]);
+	});
+
 	it('does nothing on a page that isn’t a sign-in’s return', async () => {
 		const flow = setup();
 		await flow.webSignIn.start();

@@ -4,7 +4,8 @@
 	// with the focus on "Cancel", so that a press meant for something else never confirms, and gives
 	// the focus back to what had it. "Cancel", a tap outside, Escape and B cancel it, and only it, but
 	// not while its call is on its way. Once the call is done, the device forgets the session and the
-	// screen closes. A failure says why in the dialog, or shows as the maintenance screen.
+	// screen closes, and a deletion is told to whoever says it next. A failure says why in the
+	// dialog, or shows as the maintenance screen.
 	import type { MessageKey, Session } from '@partydita/core';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
@@ -18,6 +19,7 @@
 		ask,
 		claimBack,
 		onCancel,
+		onDeleted,
 		onMaintenance,
 	}: {
 		i18n: I18n;
@@ -28,6 +30,8 @@
 		/** Takes Back (Escape, B) from the screen while it shows, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		onCancel: () => void;
+		/** The account was deleted, and the device forgot its session. */
+		onDeleted: () => void;
 		/** The call met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 	} = $props();
@@ -64,10 +68,15 @@
 		if (busy) return;
 		busy = true;
 		failure = undefined;
-		const outcome = await ASKS[ask].act(session);
+		// Read now: forgetting the session closes the screen, this dialog with it, before the call's
+		// answer comes back here.
+		const ending = ask;
+		const deleted = onDeleted;
+		const outcome = await ASKS[ending].act(session);
 		busy = false;
 		if (outcome.kind === 'maintenance') onMaintenance(confirm);
 		else if (outcome.kind === 'note') failure = outcome;
+		else if (outcome.kind === 'ended' && ending === 'delete') deleted();
 		// Done, or the account no longer exists: the session is gone, and the screen closes.
 	};
 
