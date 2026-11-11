@@ -33,7 +33,8 @@ export interface Checkout {
 /** Reads the checkout from git, against origin/main as last fetched. */
 export function readCheckout(git: Git): Omit<Checkout, 'overrides'> {
 	const branch = git(['branch', '--show-current']).trim();
-	const uncommitted = git(['status', '--porcelain']).trim() !== '';
+	// Untracked files counted whatever the git config says, since the build takes them too.
+	const uncommitted = git(['status', '--porcelain', '--untracked-files=all']).trim() !== '';
 	const counted = git(['rev-list', '--left-right', '--count', `HEAD...${REMOTE_BRANCH}`]).trim();
 	const counts = /^(\d+)\s+(\d+)$/.exec(counted);
 	if (!counts) {

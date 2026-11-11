@@ -22,7 +22,7 @@ function fakeGit(printed: Readonly<Record<string, string>>) {
 
 const UP_TO_DATE = {
 	'branch --show-current': 'main\n',
-	'status --porcelain': '',
+	'status --porcelain --untracked-files=all': '',
 	'rev-list --left-right --count HEAD...origin/main': '0\t0\n',
 };
 
@@ -50,7 +50,7 @@ describe('readCheckout', () => {
 
 	it('counts a changed, a staged or an untracked file as uncommitted', () => {
 		for (const status of [' M package.json\n', 'A  tools/new.ts\n', '?? notes.txt\n']) {
-			const { git } = fakeGit({ ...UP_TO_DATE, 'status --porcelain': status });
+			const { git } = fakeGit({ ...UP_TO_DATE, 'status --porcelain --untracked-files=all': status });
 			expect(readCheckout(git).uncommitted).toBe(true);
 		}
 	});
