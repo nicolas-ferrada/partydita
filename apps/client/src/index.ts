@@ -30,6 +30,7 @@ import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
+import { followRoomGames } from './daily/dailyInRoom';
 import { createDailyStatus } from './daily/dailyStatus';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
@@ -340,6 +341,9 @@ const reconnecting = createReconnectingNote({ rooms, timers: window });
 // Today's Daily Trivia, for its card and its screen: asked once the player may play, and as its
 // screen opens, never on a timer.
 const dailyStatus = createDailyStatus({ session, ready, lang: () => i18n.locale });
+// A game starting in the player's room closes its screen, for the player to go to the game, and one
+// ending asks for today's status again, for the card in the room's panel.
+followRoomGames({ rooms, status: dailyStatus, screen: daily });
 // A room that goes live with the player in it tells them who streams, once, under the bar.
 const liveNote = createLiveNote(rooms);
 // A room that reconnects may follow a deploy: the version watch checks for a newer build. A room
