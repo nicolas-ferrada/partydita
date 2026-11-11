@@ -7,7 +7,8 @@
 // line apart from what's under it, which scrolls. And the community: Discord's mark in its first
 // line, the link that adds Partydita to a server under the last game, and the community's cards,
 // one at a time, by the room's moment, never closed ones nor in another room than the first, and
-// none in the audience or while a game runs.
+// none in the audience or while a game runs. And the room's QR code, a button beside "Invite"
+// wherever it shows, which opens a dialog.
 /// <reference types="node" />
 import {
 	LOCALES,
@@ -142,6 +143,7 @@ function panelIn(
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
+			onQr() {},
 			onLeave() {},
 			onLeaveNow() {},
 			onWatch,
@@ -466,6 +468,50 @@ describe('the room’s panel on a screen too short for it', () => {
 		expect(rule('.panel')).toMatch(/\bmin-height: 0;/);
 		expect(rule('.body')).toMatch(/\bmin-height: 0;/);
 		expect(rule('.body')).toMatch(/\boverflow-y: auto;/);
+	});
+});
+
+describe('the room’s panel’s QR code', () => {
+	/** The panel's first line in the lobby, as HTML, where the platform invites or not. */
+	const lineIn = (locale: Locale, invites: boolean): string =>
+		/<div class="top[^"]*">(.*?)<div class="body/s.exec(
+			panelIn(
+				locale,
+				{ phase: 'in', room: room() },
+				true,
+				invites ? { invite: async () => 'copied' } : {},
+			),
+		)?.[1] ?? '';
+
+	/** The QR code's button, as HTML: named for screen readers, and opening a dialog. */
+	const buttonOf = (locale: Locale) =>
+		new RegExp(
+			`<button type="button" class="qr[^"]*" aria-label="${translator(locale)('room.qr')}" aria-haspopup="dialog">\\s*<svg[^>]*aria-hidden="true"`,
+		);
+
+	it.each(LOCALES)('puts it right before "Invite", named for screen readers, in %s', (locale) => {
+		const t = translator(locale);
+		const line = lineIn(locale, true);
+		const qr = line.search(buttonOf(locale));
+		expect(qr).toBeGreaterThan(line.indexOf('class="community'));
+		expect(qr).toBeLessThan(line.indexOf(`>${t('room.invite')}</button>`));
+		// Nothing else sits between them.
+		expect(line.slice(qr).replace(/<svg.*?<\/svg>/s, '')).toMatch(
+			new RegExp(`^<button[^>]*>\\s*</button>\\s*<button[^>]*>${t('room.invite')}</button>`),
+		);
+	});
+
+	it('shows only where "Invite" does: not where the platform can’t invite', () => {
+		expect(lineIn('en', false)).not.toMatch(buttonOf('en'));
+	});
+
+	it('shows none to the room’s audience, which has no "Invite"', () => {
+		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
+		const html = panelIn('en', { phase: 'in', room: audience }, true, {
+			invite: async () => 'copied',
+		});
+		expect(html).not.toMatch(buttonOf('en'));
+		expect(html).not.toContain(`>${translator('en')('room.invite')}</button>`);
 	});
 });
 

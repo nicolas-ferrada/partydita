@@ -167,7 +167,7 @@ export function createDiscordPlatform({
 			instanceId: () => started.then((discord) => discord.instanceId),
 		},
 		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
-		// code nor its link.
+		// code, nor its link, nor its line, and Discord writes its own invite.
 		invite: {
 			available: true,
 			toRoom: () =>

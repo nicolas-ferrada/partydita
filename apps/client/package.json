@@ -8,6 +8,7 @@
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},
 	"dependencies": {
+		"lean-qr": "2.7.4",
 		"svelte": "^5.57.3"
 	},
 	"devDependencies": {
