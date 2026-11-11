@@ -148,6 +148,8 @@ describe('between rounds, for someone in the audience', () => {
 				t('points', { count: 12 }),
 			);
 			expect(chipOf(draw(audienceIn(phase))), phase).toBe(kit('kit.scores'));
+			const none = { ...seated(phase), scores: { ...VIEWS[phase].scores, [AUDIENCE_SEAT]: 0 } };
+			expect(chipOf(draw(audienceIn(phase, none))), phase).toBe(kit('kit.scores'));
 		}
 	});
 

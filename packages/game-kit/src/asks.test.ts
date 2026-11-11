@@ -1,7 +1,7 @@
 import type { ActionOutcome, ActOptions } from '@partydita/core';
 import { STALE_ERROR_CODES, type Action } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { createAsks, isStale } from './asks';
+import { createAsks, isLate, isStale } from './asks';
 
 const settled = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -103,31 +103,52 @@ describe('createAsks', () => {
 		expect(asks.state).toEqual({ waiting: [], note: undefined });
 	});
 
-	it.each(['stale', 'stale_action'])(
-		'ignores one that came too late (%s), saying nothing',
+	it.each(['stale', 'stale_action', 'too_late', 'wrong_phase'])(
+		'ignores one its moment passed by (%s), saying nothing, in every game',
 		async (code) => {
 			const room = fakeRoom();
 			const asks = newAsks(room);
 			void asks.send('vote', action('vote', 2, 'p-dani'), 7);
 			await room.answer(refused(code));
 			expect(asks.state).toEqual({ waiting: [], note: undefined });
+			// What was said before of its kind is over with it.
+			void asks.send('vote', action('vote', 2, 'p-beto'), 7);
+			await room.answer(refused('self_vote'));
+			void asks.send('vote', action('vote', 2, 'p-dani'), 7);
+			await room.answer(refused(code));
+			expect(asks.state).toEqual({ waiting: [], note: undefined });
 		},
 	);
 
+	it('still says why for any other code, as one the game doesn’t know', async () => {
+		for (const code of ['self_vote', 'not_host', 'spectator', 'a_newer_code']) {
+			const room = fakeRoom();
+			const asks = newAsks(room);
+			void asks.send('vote', action('vote', 2, 'p-dani'), 7);
+			await room.answer(refused(code));
+			expect(asks.state.note, code).toEqual({
+				kind: 'refused',
+				ask: 'vote',
+				text: `refused: ${code}`,
+				step: 7,
+			});
+		}
+	});
+
 	it('says nothing of a refusal the game keeps quiet, as one the screen already shows', async () => {
 		const room = fakeRoom();
-		const asks = createAsks<Kind, string>(room.act, refusalOf, { quiet: ['wrong_phase'] });
+		const asks = createAsks<Kind, string>(room.act, refusalOf, { quiet: ['not_your_turn'] });
 		void asks.send('vote', action('vote', 2, 'p-beto'), 7);
 		void asks.send('mark', action('mark', 2, 'p-dani'), 7);
 		await room.answer(refused('self_vote'), 0);
-		await room.answer(refused('wrong_phase'), 1);
+		await room.answer(refused('not_your_turn'), 1);
 		// What was said of another kind stays, as when it goes through.
 		expect(asks.state).toEqual({
 			waiting: [],
 			note: { kind: 'refused', ask: 'vote', text: 'refused: self_vote', step: 7 },
 		});
 		void asks.send('vote', action('vote', 2, 'p-dani'), 7);
-		await room.answer(refused('wrong_phase'));
+		await room.answer(refused('not_your_turn'));
 		expect(asks.state).toEqual({ waiting: [], note: undefined });
 		// Any other code still says why.
 		void asks.send('vote', action('vote', 2, 'p-beto'), 7);
@@ -283,5 +304,14 @@ describe('isStale', () => {
 	it('tells the codes that say an action came too late', () => {
 		for (const code of STALE_ERROR_CODES) expect(isStale(code)).toBe(true);
 		expect(isStale('wrong_phase')).toBe(false);
+	});
+});
+
+describe('isLate', () => {
+	it('tells the codes of a press its moment passed by, and no other', () => {
+		for (const code of [...STALE_ERROR_CODES, 'too_late', 'wrong_phase'])
+			expect(isLate(code), code).toBe(true);
+		for (const code of ['not_host', 'spectator', 'too_soon', 'rate_limited', 'constructor'])
+			expect(isLate(code), code).toBe(false);
 	});
 });

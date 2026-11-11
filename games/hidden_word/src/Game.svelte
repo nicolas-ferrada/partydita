@@ -15,6 +15,7 @@
 	// own, each letter they press a vote, which shows as theirs until the turn moves on.
 	import {
 		ActionNote,
+		chipTotalOf,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
@@ -199,9 +200,9 @@
 	$effect(() => () => letGo?.());
 
 	// The player's total, as the server counts it, which grows with each of their moves: one who
-	// watches has none.
+	// watches has none, and in the audience the seat's shows once it has scored.
 	const total = $derived(
-		game === null || screen.watching ? null : (game.view.scores[screen.you] ?? 0),
+		game === null ? null : chipTotalOf(screen, game.view.scores[screen.you] ?? 0),
 	);
 
 	const points = (count: number): string => t('points', { count });

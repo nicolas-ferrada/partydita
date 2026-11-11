@@ -88,7 +88,6 @@ export const es: GameTranslation<typeof en> = {
 	'over.won': '¡Ganó {names}!',
 	'over.wonMany': '¡Ganaron {names}!',
 
-	'refused.wrongPhase': 'Eso no se puede hacer ahora.',
 	'refused.notYourTurn': 'No es tu turno.',
 	'refused.clueEmpty': 'Escribe una pista.',
 	'refused.clueTooLong': 'Demasiado larga: máximo {words} palabras.',

@@ -1,6 +1,6 @@
 // Why the room didn't take one of the game's actions, as the player reads it, from its code: the
-// game's own codes in its own words, and those every game says alike in game-kit's. Of one that
-// came too late, game-kit's asks say nothing: the screen has moved on.
+// game's own codes in its own words, and those every game says alike in game-kit's. Of a press its
+// moment passed by, game-kit's asks say nothing: the screen has moved on.
 import {
 	gameRefusalOf,
 	sayGameRefusal,
@@ -18,8 +18,6 @@ export type RefusalText = Extract<keyof typeof en, `refused.${string}`>;
 export type Refusal = GameRefusal<RefusalText>;
 
 const REFUSALS: Readonly<Record<string, RefusalText>> = {
-	wrong_phase: 'refused.wrongPhase',
-	too_late: 'refused.tooLate',
 	bad_category: 'refused.badCategory',
 	blocked_word: 'refused.blockedWord',
 	basta_incomplete: 'refused.bastaIncomplete',

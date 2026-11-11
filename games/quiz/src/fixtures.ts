@@ -8,6 +8,7 @@ import {
 	FORGETFUL,
 	type GameContext,
 	type GameCrowd,
+	type GameMemory,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -262,7 +263,7 @@ export function reportingOf(change: Partial<Reporting> = {}): Reporting {
 
 /**
  * A context with the room fixed at `room` and the server's clock at `now`, whose actions are
- * answered by `answer`.
+ * answered by `answer`, and game-kit's memory on the device `kitMemory`, where given.
  */
 export function contextOf(
 	room: GameSnapshot,
@@ -270,7 +271,12 @@ export function contextOf(
 	{
 		now = OPENS_AT + 5_000,
 		answer = () => new Promise(() => {}),
-	}: { now?: number | null | undefined; answer?: GameContext['act'] } = {},
+		kitMemory,
+	}: {
+		now?: number | null | undefined;
+		answer?: GameContext['act'];
+		kitMemory?: GameMemory;
+	} = {},
 ): GameContext<typeof en> {
 	const fixed = <Value>(value: Value) => ({
 		subscribe(run: (value: Value) => void) {
@@ -296,5 +302,6 @@ export function contextOf(
 		claimHeight: () => () => {},
 		sound: { load() {}, play() {} },
 		memory: FORGETFUL,
+		...(kitMemory === undefined ? {} : { kitMemory }),
 	};
 }

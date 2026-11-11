@@ -302,3 +302,27 @@ describe('the member’s vote, over Hit and Stand', () => {
 		expect(voteOf(drawMine(t, null))).toBe(t('audience.decide'));
 	});
 });
+
+describe('the header’s points chip, in the audience', () => {
+	/** What the chip reads. */
+	const chipOf = (html: string): string =>
+		(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '')
+			.replace(/<[^>]+>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	it('reads “Points” until the seat scores, then the seat’s total', () => {
+		const t = translatorOf(en);
+		const view = {
+			...AUDIENCE_VIEWS.play,
+			scores: { ...AUDIENCE_VIEWS.play.scores, [AUDIENCE_SEAT]: 0 },
+		};
+		expect(chipOf(draw(audienceOf('play', { view }), t))).toBe(kit('kit.scores'));
+		expect(chipOf(draw(audienceOf('play'), t))).toBe(kit('kit.point'));
+		// In a hand the seat sits out, once it has scored.
+		const out = { ...VIEWS.play, scores: { ...VIEWS.play.scores, [AUDIENCE_SEAT]: 2 } };
+		expect(chipOf(draw(audienceOf('play', { view: out, own: null }), t))).toBe(
+			kit('kit.points', { count: 2 }),
+		);
+	});
+});

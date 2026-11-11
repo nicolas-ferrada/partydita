@@ -110,7 +110,7 @@
 		when
 		done={wrote || sending}
 		hold={8_000}
-		take={() => takeTip(play.memory, 'clue')}
+		take={() => takeTip(play.memory, 'clue', play)}
 	/>
 	<div class="row">
 		<div class="entry" {@attach leaveOnBack(play.claimBack)}>

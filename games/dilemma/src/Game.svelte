@@ -6,7 +6,7 @@
 	// the room opens again, a banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. Someone in the audience picks as the
 	// audience's seat, each pick a vote they may change, which the screen keeps as theirs, since no
-	// view says it.
+	// view says it, and the device until the reveal.
 	// It lays out by its own place, which it measures: while a dilemma is picked and revealed, its two
 	// options fill the height, side by side where the place is wide enough, wider then than the
 	// column, up to the production client's widest; a low place asks less of the question, and a tight
@@ -15,14 +15,17 @@
 	// play as the room's news comes.
 	import {
 		ActionNote,
+		chipTotalOf,
 		CompactChip,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
+		FORGETFUL,
 		Frame,
 		Header,
 		IconButton,
 		ICONS,
+		keptVote,
 		namesOf,
 		placeFocus,
 		RulesDialog,
@@ -47,11 +50,11 @@
 	import GameOver from './phases/GameOver.svelte';
 	import Reveal from './phases/Reveal.svelte';
 	import type { Play } from './play';
-	import { QUIET_CODES, refusalOf, sayRefusal, type Refusal } from './refusals';
+	import { refusalOf, sayRefusal, type Refusal } from './refusals';
 	import { screenOf } from './screen';
 	import { dilemmaSounds } from './sounds';
 	import type { en } from './texts/en';
-	import { createVotes, votedOn } from './vote';
+	import { audienceQuestionOf, createVotes, keptVotesOn, votedOn } from './vote';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
 
@@ -61,14 +64,29 @@
 	const room = fromStore(given.room);
 	// What someone in the audience voted, as the screen keeps it: the room keeps their last vote with
 	// no view of it, so the halves show it and the reveal marks it, never the seat's. Every action
-	// goes through the votes, which hear what the room made of a vote, "Try again" included.
-	const votes = createVotes(given.act);
+	// goes through the votes, which hear what the room made of a vote, "Try again" included. The
+	// device keeps it too, which brings it back after a reload, until the dilemma's reveal.
+	const kept = keptVote(given.kitMemory ?? FORGETFUL);
+	const votes = createVotes(
+		given.act,
+		untrack(() => keptVotesOn(kept, screenOf(room.current))),
+	);
 	const voted = fromStore(votes);
-	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf, { quiet: QUIET_CODES });
+	const asks = createAsks<AskKind, Refusal>(votes.act, refusalOf);
 	const asked = fromStore(asks);
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+
+	// The device keeps what shows as the audience's vote on the dilemma, and forgets it as the
+	// screen moves on from the dilemma, as to its reveal.
+	$effect(() => {
+		const question = audienceQuestionOf(screen);
+		kept.follow(question);
+		if (question !== null && game !== null) {
+			kept.keep(question, votedOn(voted.current, game.view.index));
+		}
+	});
 
 	// As a round of a match, whose banner over it says which round and holds the match's points, the
 	// header shows neither the dilemma's number nor the points.
@@ -139,13 +157,10 @@
 	// takes: each half is marked by its side.
 	const halves = placeFocus('data-half');
 
-	// The player's total, as the server counts it: one who watches has none, nor does someone in the
-	// audience, since the seat's points aren't theirs, so that none of its gains floats as theirs.
-	// Everyone's points still name the seat as theirs.
+	// The player's total, as the server counts it: one who watches has none, and in the audience the
+	// seat's shows once it has scored, as in every game.
 	const total = $derived(
-		game === null || screen.watching || screen.inAudience
-			? null
-			: (game.view.scores[screen.you] ?? 0),
+		game === null ? null : chipTotalOf(screen, game.view.scores[screen.you] ?? 0),
 	);
 
 	const points = (count: number): string => t('points', { count });

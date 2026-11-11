@@ -266,6 +266,24 @@ describe('Game', () => {
 		expect(draw(snapshotOf('game_over', { host: ANA }))).not.toMatch(back);
 	});
 
+	it('gives a host who only watches, as one who came in mid-game, none of them but the game’s end', () => {
+		const back = new RegExp(`<button[^>]*>\\s*${kit('kit.toLobby')}\\s*</button>`);
+		// Zoe came in mid-game: the room says she watches, and the view seats her nowhere.
+		for (const watcher of [{ you: BETO, watching: true }, { you: ZOE }]) {
+			const host = { host: watcher.you, ...watcher };
+			const clues = draw(
+				snapshotOf('clues', { ...host, view: { ...VIEWS.clues, currentTurn: DANI } }),
+			);
+			expect(clues).not.toContain(t('clues.skip'));
+			expect(clues).toContain(kit('kit.endGame'));
+			expect(draw(snapshotOf('discussion', host))).not.toContain(t('discussion.voteNow'));
+			expect(draw(snapshotOf('round_result', host))).not.toContain(t('round.next'));
+			const over = draw(snapshotOf('game_over', host));
+			expect(over).not.toMatch(back);
+			expect(over).toContain(kit('kit.endGame'));
+		}
+	});
+
 	it('holds what the player could press while the room opens again, under its banner', () => {
 		const html = draw(snapshotOf('role_reveal', { live: false, own: PRIVATE.civilian() }));
 		expect(html).toContain(kit('kit.reconnecting'));

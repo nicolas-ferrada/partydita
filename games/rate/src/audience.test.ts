@@ -180,3 +180,25 @@ describe('a member’s screen, with the audience seated', () => {
 		expect(BETO).not.toBe(AUDIENCE_SEAT);
 	});
 });
+
+describe('the header’s points chip, in the audience', () => {
+	/** What the chip reads. */
+	const chipOf = (html: string): string =>
+		(/<span class="label[^"]*">([\s\S]*?)<\/span>\s*<\/button>/.exec(html)?.[1] ?? '')
+			.replace(/<[^>]+>/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	it('reads “Points” until the seat scores, then the seat’s total', () => {
+		for (const [language, t] of LANGUAGES) {
+			const none = {
+				...seatedView('rating'),
+				scores: { ...VIEWS.rating.scores, [AUDIENCE_SEAT]: 0 },
+			};
+			for (const view of [none, VIEWS.rating]) {
+				expect(chipOf(draw(audienceOf('rating', { view }), t)), language).toBe(kit('kit.scores'));
+			}
+			expect(chipOf(draw(audienceOf('rating'), t)), language).toBe(t('points', { count: 2 }));
+		}
+	});
+});
