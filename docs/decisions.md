@@ -858,6 +858,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The keys beside the rest once the place is wider than tall,** the production client's rule: a phone held upright, under the strip, would split its place between the keys and a board too narrow for its word.
   - **Drawing the game's earlier version:** a screen of its own for what no new game starts.
 
+## 2026-11-11 · How the shell meets the production client
+
+- **Decision:** around the games, the app meets the production client's shell, its entry, its settings, the room's panel and its invites, as the entries above and `architecture.md` § 3.1, § 3.6 and § 3.11 say. Where it differs and no entry said so, these are the main agent's calls, which the founder may still change:
+  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first.
+  - **The volume is one of five levels,** Off, Very low, Low, Medium and High, Low the default, as loud as the production client's own default, set from the speaker on the game's screen and from the settings' "Sound" group. The production client had a slider, with 0 for the mute, from a speaker in the bar on every screen and in the game's bar. Each level is a radio button that a finger, the mouse, the keyboard and a controller pick alike, and a phone's bar has no room for one more button. The production client's volume carries over to the nearest audible level, or to Off.
+  - **Inside Discord, "Invite" opens Discord's own invite dialog,** which invites to the Activity, and so to its room, where the production client copied the room's web link: friends in Discord join from Discord, with no code or link to paste, and the room's code still shows for anyone else.
+  - **No nickname for one room only:** the player's nickname is their account's, and a change saved on the account screen reaches the room they're in. The production client also let a player take another name in one room alone. One name everywhere is simpler, and renaming already reaches the room.
+  - **Each first-time tip shows once on the device,** which remembers it (game-kit's `takeTip`): where and when a tip shows is the production client's, but not who sees it. The production client showed a game's tips to a profile that had played none of it, each once while the app stayed open, and kept nothing on the device. So a player who comes back from the production client sees each tip once on this client, as there was nothing to carry over. A game's screen knows nothing of the player's numbers, which only "Your profile" asks the server for.
+  - **No splash before the script runs:** until the app's script runs, the page shows nothing, and then the first screen shows at once, with the plaza loading behind it ("Loading the plaza…"). The production client showed a page of plain HTML first, with its logo, a spinner and what it was loading, a room's code included. This client's first screen comes within its budget, in 1.5 to 2 s on the throttled phone (`architecture.md` § 7.23), and a splash in the player's language would need a script of its own before the app's, since Discord's CSP allows no inline one (`AGENTS.md`, rule 8).
+  - **In the plaza, the note that the room is reconnecting waits a few seconds** (`RECONNECTING_GRACE_MS`), and a quick reconnect, as most drops heal, shows nothing; at a table, the game's yellow banner says it at once, as the production client's did everywhere (`architecture.md` § 3.6). A note at every quick drop would flash for nothing over the plaza.
+- **Why:** the games play as they do in the production client (2026-11-08), and so does what's around them. Where this client's shell differs, it's for touch, the mouse, the keyboard and a controller alike (`AGENTS.md`, rule 14), for a phone's room, or for one thing fewer to keep.
+- **Rejected alternatives:**
+  - **The accounts behind a link,** as the production client's: a press more for every player who has one.
+  - **The production client's slider:** a drag, which a controller and the keyboard reach only in small steps.
+  - **A name for one room,** as the production client's: two names to keep apart, and the room showing one the account doesn't have.
+  - **The tips by the player's numbers,** as the production client's: a call to the server for them in every room the player enters, for the tips alone.
+  - **The production client's splash:** a screen and a script more for the second or two before the first screen.
+  - **The reconnecting note at once in the plaza,** as the production client's: it would flash at every quick drop.
+
 ## Open
 
 - **The final license,** when the repo opens.
