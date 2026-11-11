@@ -1,4 +1,4 @@
-// The commit a build is made from, which the first screen shows so that a test names what it ran.
+// The commit a build is made from, which the settings show, so that a tester names what they ran.
 import { execFileSync } from 'node:child_process';
 
 /** What a build names when git can't say which commit it is: no git, or no repo. */
@@ -10,9 +10,17 @@ export type Git = (args: readonly string[]) => string;
 // A short hash is hexadecimal and at least 4 digits long, whatever length git picks for the repo.
 const SHORT_HASH = /^[0-9a-f]{4,40}$/;
 
-/** Runs git in the current folder, without printing its errors: a failure throws. */
+/**
+ * Runs git in the checkout this file is in, without printing its errors: a failure throws. Not in
+ * the current folder, which can be another checkout's, as when a worktree's build or deploy is
+ * started from the main checkout: git would read that one's commit instead.
+ */
 export const runGit: Git = (args) =>
-	execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+	execFileSync('git', args, {
+		cwd: import.meta.dirname,
+		encoding: 'utf8',
+		stdio: ['ignore', 'pipe', 'ignore'],
+	});
 
 /** The short hash of the checked-out commit, or `dev` when git can't give one. */
 export function buildCommit(git: Git = runGit): string {
