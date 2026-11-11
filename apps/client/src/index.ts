@@ -6,8 +6,9 @@
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
-// game, today's Daily Trivia, and mounts the first screen. Error reports start before it all, and
-// the previous client's data is carried over before anything reads the device's storage.
+// game, sharing a game's result, today's Daily Trivia, the ways to the community, and mounts
+// the first screen. Error reports start before it all, and the previous client's data is carried
+// over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
@@ -26,6 +27,8 @@ import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { carryPreviousOver } from './carryOver';
 import { followCentered } from './centered';
+import { createCommunityCards } from './communityCards';
+import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
 import { createDailyStatus } from './daily/dailyStatus';
 import { showsEntry } from './entry';
@@ -63,6 +66,7 @@ import { addressedRoom, createRooms } from './rooms';
 import { pageSockets } from './roomSocket';
 import { createSecretGames } from './secretGames';
 import { createSessionConsent } from './sessionConsent';
+import { createSharing } from './share/sharing';
 import { playOnJoin } from './sound/joinSound';
 import { createPageSound } from './sound/pageSound';
 import { VOLUME_GAINS } from './sound/volume';
@@ -152,6 +156,8 @@ foldForShape(window, unfolded);
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
 const audience = createMenu();
+// The dialog that shares a game's result as an image, from the game's "Share".
+const sharing = createSharing();
 const maintenance = createMaintenance();
 // Where the platform can't get ready, as a Discord Activity whose handshake never came, its error
 // covers everything, the maintenance screen too, with the platform's way out.
@@ -273,14 +279,18 @@ const reportGame = (error: unknown): void =>
 // mode is on and they keep its secrets there, as either is switched. A round of another game, in the
 // game that plays them, says in its place while its game loads or failed to, and for a game this
 // version doesn't have, the version watch checks for a newer build at once, and the card there
-// offers the platform's way to one.
+// offers the platform's way to one. Its "Share" opens the dialog that shares its result, which
+// closes as the game ends.
 const memory = gameMemories(platform.storage);
 const host = createGameHost({
 	rooms,
 	registry: GAMES,
 	locale: () => i18n.locale,
 	timers: window,
-	onEnd: () => version.check(),
+	onEnd: () => {
+		sharing.close();
+		version.check();
+	},
 	report: reportGame,
 	reducedMotion: () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 	sound,
@@ -296,6 +306,7 @@ const host = createGameHost({
 		return () => void unmount(shown);
 	},
 	onMissingRound: () => version.checkNow(),
+	share: sharing.open,
 });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
 const lobbyLayers = lobbyBack();
@@ -349,6 +360,13 @@ const invites = platform.invite;
 const invite = invites.available
 	? (code: string) => invites.toRoom({ code, link: linkTo(code, i18n.locale) })
 	: undefined;
+// The ways to the community: its invite, and the link that adds the app to the player's own Discord
+// server, opened through the platform where a plain link can't; and the room's cards, closed for
+// good on the device, each shown in one room per page.
+const community = {
+	cards: createCommunityCards(platform.storage),
+	links: communityLinks(platform.externalLinks, import.meta.env.VITE_DISCORD_CLIENT_ID),
+};
 // A provider's sign-in takes the whole page away, and the address with it: it comes back to the room
 // the player is in, or waits to get into, from the entry and the account screen alike.
 const signInWith: WebSignIn['signInWith'] | undefined =
@@ -389,6 +407,7 @@ function plazaCovered(): boolean {
 		leaving.open ||
 		members.open ||
 		audience.open ||
+		sharing.state !== null ||
 		showsEntry(platform.identity, session.state) ||
 		signIn?.state.kind === 'terms' ||
 		webSignIn?.state.kind === 'terms' ||
@@ -400,7 +419,8 @@ function plazaCovered(): boolean {
 // stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
 // who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
 // profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
-// a member's menu or the host's audience list open, B and Escape close it, the account screen first
+// a member's menu, the host's audience list or the dialog that shares a game's result open, B and
+// Escape close it, the account screen first
 // where it's open over the profile, or cancel the confirmation the account screen or the audience's
 // list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
@@ -419,7 +439,8 @@ const back = (): void => {
 		daily.back() ||
 		leaving.back() ||
 		members.back() ||
-		audience.back()
+		audience.back() ||
+		sharing.back()
 	) {
 		return;
 	}
@@ -500,7 +521,9 @@ mount(App, {
 		games: GAMES,
 		launchLobby,
 		host,
+		sharing,
 		portraits,
 		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
+		community,
 	},
 });

@@ -24,6 +24,7 @@
 		"./placeFocus": "./src/placeFocus.ts",
 		"./Pop": "./src/Pop.svelte",
 		"./serverMoment": "./src/serverMoment.ts",
+		"./share": "./src/share.ts",
 		"./standings": "./src/standings.ts",
 		"./Theme": "./src/Theme.svelte",
 		"./Timer": "./src/Timer.svelte"
