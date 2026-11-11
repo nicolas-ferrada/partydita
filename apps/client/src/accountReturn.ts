@@ -20,6 +20,13 @@ export interface AccountWayOptions {
 	readonly session: Pick<Session, 'subscribe' | 'state'>;
 	/** Whether the account screen is open. */
 	readonly account: Pick<Menu, 'subscribe' | 'setOpen'>;
+	/**
+	 * The start's renewal of a session saved on the device, which says whether the server still
+	 * takes it: the way waits for it, so that a session it no longer takes never opens the screen
+	 * and spends the way, and the entry it ends on still says where it goes. Left out, the session
+	 * is taken as it is.
+	 */
+	readonly checked?: Promise<unknown>;
 }
 
 /**
@@ -28,7 +35,12 @@ export interface AccountWayOptions {
  * Once at most: from then on, the way no longer waits. Whenever the screen closes, why the
  * sign-in failed is dismissed, so that it doesn't show when it opens again.
  */
-export function wayToAccount({ webSignIn, session, account }: AccountWayOptions): AccountWay {
+export function wayToAccount({
+	webSignIn,
+	session,
+	account,
+	checked,
+}: AccountWayOptions): AccountWay {
 	let waits = webSignIn.destination.open === 'account';
 	const runs = new Set<(waits: boolean) => void>();
 	const way: AccountWay = {
@@ -47,9 +59,11 @@ export function wayToAccount({ webSignIn, session, account }: AccountWayOptions)
 	};
 	if (!waits) return way;
 
+	let sessionChecked = checked === undefined;
 	const open = (): void => {
 		const back = webSignIn.state.kind;
-		if (!waits || back === 'signingIn' || back === 'terms' || session.state === null) return;
+		if (!waits || !sessionChecked || back === 'signingIn' || back === 'terms') return;
+		if (session.state === null) return;
 		waits = false;
 		// A subscriber may end itself or another while they're called.
 		for (const run of [...runs]) run(waits);
@@ -57,6 +71,11 @@ export function wayToAccount({ webSignIn, session, account }: AccountWayOptions)
 	};
 	webSignIn.subscribe(open);
 	session.subscribe(open);
+	const settled = (): void => {
+		sessionChecked = true;
+		open();
+	};
+	void checked?.then(settled, settled);
 
 	let shown = false;
 	account.subscribe((now) => {

@@ -208,7 +208,8 @@ void webSignIn?.start();
 // One that came back to the account screen, or a page opened with it, as the site's page on deleting
 // an account links it, opens it once the player is in, and why the sign-in failed shows there until
 // the screen closes. Until the player is in, the entry says where it goes.
-const toAccount = webSignIn && wayToAccount({ webSignIn, session, account });
+const toAccount =
+	webSignIn && wayToAccount({ webSignIn, session, account, checked: session.start() });
 // Once the start is over, a signed-in session that still doesn't carry the current terms gets
 // "Before you play", once, over the plaza, with the player standing. Where the page goes on to the
 // account screen, only the note under the bar says so: the player came for their account.

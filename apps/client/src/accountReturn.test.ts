@@ -36,7 +36,11 @@ const PLAYER: SessionState = {
 };
 
 /** Follows the way to the account screen for `webSignIn`, with a player in or none, counting each opening. */
-function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = PLAYER) {
+function setup(
+	webSignIn: ReturnType<typeof fakeSignIn>,
+	player: SessionState = PLAYER,
+	checked?: Promise<unknown>,
+) {
 	let state = player;
 	const sessionRuns = new Set<(state: SessionState) => void>();
 	const session = {
@@ -65,7 +69,7 @@ function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = 
 			menu.setOpen(open);
 		},
 	};
-	const way = wayToAccount({ webSignIn, session, account });
+	const way = wayToAccount({ webSignIn, session, account, ...(checked ? { checked } : {}) });
 	const waits: boolean[] = [];
 	way.subscribe((now) => waits.push(now));
 	return {
@@ -79,6 +83,33 @@ function setup(webSignIn: ReturnType<typeof fakeSignIn>, player: SessionState = 
 }
 
 describe('wayToAccount', () => {
+	it('waits for a saved session to be checked, and keeps the way where the server no longer takes it', async () => {
+		let check = (): void => {};
+		const checked = new Promise<void>((resolve) => (check = resolve));
+		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'idle' });
+		const { opened, signIn, signOut, way } = setup(webSignIn, PLAYER, checked);
+		expect(opened()).toBe(0);
+		// The start's renewal finds the saved session dead, and forgets it.
+		signOut();
+		check();
+		await checked;
+		expect(opened()).toBe(0);
+		expect(way.waits).toBe(true);
+		signIn();
+		expect(opened()).toBe(1);
+		expect(way.waits).toBe(false);
+	});
+
+	it('opens it once a saved session is checked and still holds', async () => {
+		let check = (): void => {};
+		const checked = new Promise<void>((resolve) => (check = resolve));
+		const { opened } = setup(fakeSignIn({ open: 'account' }, { kind: 'idle' }), PLAYER, checked);
+		expect(opened()).toBe(0);
+		check();
+		await checked;
+		expect(opened()).toBe(1);
+	});
+
 	it('opens the account screen once the session the sign-in left is picked up, once', () => {
 		const webSignIn = fakeSignIn({ open: 'account' }, { kind: 'signingIn' });
 		const { opened, way } = setup(webSignIn);
