@@ -2,8 +2,8 @@
 	// The game's end, as the production client's: confetti, the top three on the podium, rising one
 	// after another, who won as the server names them and how a tie at the top broke, everyone with
 	// their place and points, who wrote each player's category, told only now, and when the room goes
-	// back to the lobby, by the phase's deadline. The host may go back now. A game that ended for too
-	// few players says so, with a trophy for a podium.
+	// back to the lobby, by the phase's deadline. The host who plays may go back now. A game that ended
+	// for too few players says so, with a trophy for a podium.
 	import { GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
 	import { tuttiFruttiFinish, type TuttiFruttiPhaseViews } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -58,6 +58,7 @@
 		labelOf={play.labelOf}
 		points={play.points}
 		hosting={screen.hosting}
+		watching={screen.watching}
 		disabled={!screen.live || sending}
 		onback={() => play.send('finish', tuttiFruttiFinish(view.round))}
 	>

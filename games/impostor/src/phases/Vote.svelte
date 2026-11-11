@@ -5,9 +5,10 @@
 	// at once, until the room says otherwise: a change it refused, or that got no answer, shows the
 	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
-	// vote for. Someone in the audience votes for its seat as a player does, among every seated
-	// player, their tap staying theirs, since no private view says it. The count is of the players at
-	// the table alone, never the audience's seat.
+	// vote for, never in the audience. Someone in the audience votes for its seat as a player does,
+	// among every seated player, their tap staying theirs, since no private view says it, and kept on
+	// their device, which brings it back after a reload. The count is of the players at the table
+	// alone, never the audience's seat.
 	import {
 		Choice,
 		namesList,
@@ -17,9 +18,9 @@
 		type ChoiceTap,
 	} from '@partydita/game-kit';
 	import { impostorCastVote, type ImpostorPhaseViews } from '@partydita/protocol';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
-	import { ballotOf } from '../ballot';
+	import { audienceBallotOf, ballotOf } from '../ballot';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { cluesLine } from '../words';
@@ -44,8 +45,19 @@
 
 	const choices = $derived(ballotOf(view, screen.you));
 	const ballot = $derived(`${view.round}:${view.runoff}`);
+	// The ballot as the device keeps the audience's vote on it, or null for a member of the room.
+	const kept = $derived(audienceBallotOf(screen));
+
+	/** The vote the device kept on this ballot, as the player's tap, as after a reload. */
+	const keptTap = (): ChoiceTap<string> | null => {
+		const choice = kept === null ? null : play.kept.of(kept);
+		return typeof choice === 'string' && choices.includes(choice)
+			? { choice, question: ballot, heard }
+			: null;
+	};
+
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
-	let tapped = $state.raw<ChoiceTap<string> | null>(null);
+	let tapped = $state.raw<ChoiceTap<string> | null>(untrack(keptTap));
 	const picked = $derived(
 		shownChoice(tapped, {
 			question: ballot,
@@ -55,6 +67,11 @@
 			audience: screen.inAudience,
 		}),
 	);
+
+	// The device keeps what shows as the audience's vote, and nothing where nothing does.
+	$effect(() => {
+		if (kept !== null) play.kept.keep(kept, picked);
+	});
 
 	const voted = $derived(view.voted.filter((id) => view.players.includes(id)).length);
 
@@ -82,7 +99,7 @@
 		when={!screen.watching}
 		done={picked !== null}
 		hold={7_000}
-		take={() => takeTip(play.memory, 'vote')}
+		take={() => takeTip(play.memory, 'vote', screen)}
 	/>
 	{#if screen.watching}
 		<p class="watching">{play.t('watching')}</p>

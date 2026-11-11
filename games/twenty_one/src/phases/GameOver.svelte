@@ -3,7 +3,8 @@
 	// after another, or a trophy alone where the game ended early; who won as the server names them,
 	// or that too few players were left, and how a tie at the top was settled; everyone at the table
 	// with their place, their points and how many hands they won or tied, equal totals by more hands
-	// won; and when the room goes back to the lobby, by the phase's deadline. The host may go back now.
+	// won; and when the room goes back to the lobby, by the phase's deadline. The host who plays may go
+	// back now.
 	import { GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
 	import { twentyOneFinish, type TwentyOnePhaseViews } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -58,6 +59,7 @@
 	labelOf={(id) => play.labelOf(id, { away: false })}
 	detailOf={handsWon}
 	hosting={screen.hosting}
+	watching={screen.watching}
 	disabled={!screen.live || sending}
 	onback={() => play.send('finish', twentyOneFinish())}
 />
