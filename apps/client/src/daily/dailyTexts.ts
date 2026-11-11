@@ -1,7 +1,7 @@
-// What the Daily Trivia says of a day, in the production client's words, with the server's numbers
-// as they came, in the language's number format: its title, the streak, the hits and points, and
-// where a question stands among the day's.
-import { DAILY_QUESTIONS, type DailyQuestion } from '@partydita/protocol';
+// What the Daily Trivia says of a day on its card and its screen alike, in the production client's
+// words, with the server's numbers as they came, in the language's number format: its title, the
+// streak, the hits and points, and a play left halfway.
+import { DAILY_QUESTIONS, type DailyPlayed } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 
 type Say = Pick<I18n, 't'>;
@@ -22,12 +22,20 @@ export function scoreLine(i18n: Say, hits: number, score: number): string {
 	return i18n.t('daily.score', { hits, total: DAILY_QUESTIONS, score });
 }
 
-/** "Question 2 of 5 · Geography": the question's place among the day's, from 1, and its category. */
-export function questionLine(
-	i18n: Say,
-	{ index, total, question }: Pick<DailyQuestion, 'index' | 'total' | 'question'>,
-): string {
-	return [i18n.t('daily.question', { index: index + 1, total }), question.catName]
-		.filter((part) => part !== '')
-		.join(' · ');
+/** "Not finished · 2 of 5": a play left halfway, and its right answers so far. */
+export function unfinishedLine(i18n: Say, hits: number): string {
+	return i18n.t('daily.unfinished', { hits, total: DAILY_QUESTIONS });
+}
+
+/**
+ * What the card says of today's play once started, with the streak it makes: "4/5 · 3,870 pts ·
+ * 🔥 Streak: 6 days" once it's finished, or "Not finished · 2 of 5 · 🔥 Streak: 4 days".
+ */
+export function playedLine(i18n: Say, played: DailyPlayed): string {
+	const head =
+		played.step >= DAILY_QUESTIONS
+			? scoreLine(i18n, played.hits, played.score)
+			: unfinishedLine(i18n, played.hits);
+	const streak = streakLine(i18n, played.streak);
+	return streak === null ? head : `${head} · ${streak}`;
 }

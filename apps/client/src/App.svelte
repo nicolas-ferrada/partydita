@@ -1171,6 +1171,10 @@
 			status={daily.status}
 			onClose={() => daily.screen.setOpen(false)}
 			onMaintenance={(step) => maintenance.report(step)}
+			onTerms={() => {
+				daily.screen.setOpen(false);
+				consent.refused();
+			}}
 		/>
 	</div>
 {/if}

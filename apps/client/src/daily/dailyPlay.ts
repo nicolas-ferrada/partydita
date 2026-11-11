@@ -1,12 +1,15 @@
-// One opening of the Daily Trivia's screen, as a store of what it shows: today's start, at once from
-// the card's status and then from the server's as it opens; each question, read alone until the
-// server's reading time has passed since it came, then its options and its time to answer, both
-// counted on the device; the pick, sent once, as its place on screen; no pick as the time runs out,
-// sent as none; and the result, which the card then shows, and which renews the session once where
-// it raised the player's level. The server decides everything: when the options open, what counts,
-// every point. A failure shows as any failed call does, and a day with none says so. Nothing the
-// player picks, and nothing the server sends to continue a play, is logged or reported. Once the
-// screen closes, nothing it asked for shows, and its clocks stop.
+// One opening of the Daily Trivia's screen, as a store of what it shows: where today's play stands,
+// at once from the card's status and then from the server's as it opens: its start, a play left
+// halfway with "Continue", or a finished one's result; each question, read alone until the server's
+// reading time has passed since it came, then its options and its time to answer, both counted on
+// the device; the pick, sent once, as its place on screen; no pick as the time runs out, sent as
+// none; and the result, which the card then shows, and which renews the session once where it
+// raised the player's level. The server decides everything: when the options open, what counts,
+// every point. A play finished or moved on elsewhere shows what the server says of it now, and a
+// finished one never offers another start. A failure shows as any failed call does, and a day with
+// none says so. Nothing the player picks, and nothing the server sends to continue a play, is logged
+// or reported. Once the screen closes, nothing it asked for shows, and its clocks stop; a play it
+// leaves halfway has the card ask where it stands.
 import { describeFailure, type Failure, type Session, type Timers } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import {
@@ -23,7 +26,12 @@ import {
 import { createStore } from '../gameHost/store';
 import type { Step } from '../maintenance';
 import { raisedLevel } from '../profile/afterGameNews';
-import type { DailyCard, DailyStatusStore } from './dailyStatus';
+import {
+	isFinished,
+	type DailyCard,
+	type DailyStatusStore,
+	type PlayedStatus,
+} from './dailyStatus';
 
 type Note = Extract<Failure, { kind: 'note' }>;
 
@@ -45,10 +53,18 @@ export interface DailyAsking {
 export type DailyShown =
 	/** Today's status is on its way, with nothing to show meanwhile. */
 	| { readonly kind: 'loading' }
-	/** Today's start, with "Play", and whether its start is on its way. */
+	/**
+	 * Today's start, with "Play", or a play left halfway, with "Continue", and whether its start is
+	 * on its way.
+	 */
 	| { readonly kind: 'start'; readonly status: DailyStatus; readonly starting: boolean }
 	| DailyAsking
+	/** The play just finished, with what it gave. */
 	| { readonly kind: 'result'; readonly result: DailyResult }
+	/** Today's play, finished before, as today's status says it. */
+	| { readonly kind: 'played'; readonly status: PlayedStatus }
+	/** The server said today's play is finished, though today's status didn't say so yet. */
+	| { readonly kind: 'over' }
 	/** The server has no Daily Trivia here or today. */
 	| { readonly kind: 'off' }
 	/** Why the last call failed, with "Try again". */
@@ -66,12 +82,14 @@ export interface DailyPlayOptions {
 	readonly now: () => number;
 	/** A call met the server's maintenance: its screen's "Try again" runs `step` again. */
 	readonly onMaintenance: (step: Step) => void;
+	/** The server asked for the current terms, which "Before you play" asks the player for. */
+	readonly onTerms: () => void;
 }
 
 export interface DailyPlay extends Readable<DailyShown> {
 	/** As the screen opens: asks for today's status. */
 	open(): void;
-	/** "Play": starts today's play, or resumes it. */
+	/** "Play", or "Continue": starts today's play, or resumes it. */
 	play(): void;
 	/** Picks the option at `place` on screen, and says whether it took it: only once, while open. */
 	pick(place: number): boolean;
@@ -82,12 +100,23 @@ export interface DailyPlay extends Readable<DailyShown> {
 }
 
 const LOADING: DailyShown = { kind: 'loading' };
+const OVER: DailyShown = { kind: 'over' };
 const OFF: DailyShown = { kind: 'off' };
 const UNEXPECTED: Note = { kind: 'note', text: 'failure.unexpected', retry: true };
 
+/**
+ * What today's status shows: its result where today's play is finished, and otherwise its start,
+ * but "already played" where the server said that day's play is finished (`over`).
+ */
+function shownOf(status: DailyStatus, over?: number): DailyShown {
+	if (isFinished(status)) return { kind: 'played', status };
+	if (status.day === over) return OVER;
+	return { kind: 'start', status, starting: false };
+}
+
 /** What the screen shows as it opens, from what the card knows. */
 function shownFirst(card: DailyCard): DailyShown {
-	if (card.kind === 'today') return { kind: 'start', status: card.status, starting: false };
+	if (card.kind === 'today') return shownOf(card.status);
 	if (card.kind === 'off') return OFF;
 	return LOADING;
 }
@@ -106,10 +135,17 @@ export function createDailyPlay({
 	timers,
 	now,
 	onMaintenance,
+	onTerms,
 }: DailyPlayOptions): DailyPlay {
 	const shown = createStore<DailyShown>(shownFirst(status.state));
 	let stopped = false;
 	let clocks: number[] = [];
+	// The day of the play this opening started or resumed, until its result comes.
+	let playing: number | undefined;
+	// The day the server said today's play is finished.
+	let over: number | undefined;
+	// A start or an answer on its way.
+	let sending = false;
 
 	const show = (next: DailyShown): void => {
 		if (!stopped) shown.set(next);
@@ -132,17 +168,32 @@ export function createDailyPlay({
 		const waiting =
 			current.kind === 'loading' ||
 			current.kind === 'failed' ||
+			current.kind === 'played' ||
 			(current.kind === 'start' && !current.starting);
 		if (!waiting) return;
-		if (asked.kind === 'today') show({ kind: 'start', status: asked.status, starting: false });
+		if (asked.kind === 'today') show(shownOf(asked.status, over));
 		else if (asked.kind === 'off') show(OFF);
-		// With the card's status on screen, its "Play" still works.
-		else if (current.kind === 'start') return;
+		// With the card's status on screen, its start still works, and its result still shows.
+		else if (current.kind === 'start' || current.kind === 'played') return;
 		else if (asked.kind === 'maintenance') onMaintenance(askStatus);
 		else show({ kind: 'failed', note: asked });
 	};
 
+	/** What the server says of today's play now, after it said the play moved on without this one. */
+	const askAgain = (): void => {
+		show(LOADING);
+		void askStatus();
+	};
+
+	/** The screen closed on a play left halfway: the card asks where it stands, once. */
+	const left = (): void => {
+		if (playing === undefined) return;
+		playing = undefined;
+		void status.ask();
+	};
+
 	const finish = (result: DailyResult): void => {
+		playing = undefined;
 		// Even once the screen closed: the play is over, and the card and the session say so.
 		status.finished(result);
 		// Once for this play, never tried again: a failure leaves the level the session had.
@@ -191,24 +242,43 @@ export function createDailyPlay({
 
 	const failed = (error: unknown, codes: readonly string[], again: Step): void => {
 		const failure = describeFailure(error, codes);
-		if (failure.kind === 'own' && failure.code === 'no_daily') {
+		if (failure.kind === 'maintenance') onMaintenance(again);
+		else if (failure.kind === 'note') show({ kind: 'failed', note: failure });
+		else if (failure.code === 'no_daily') {
 			status.off();
 			show(OFF);
-		} else if (failure.kind === 'maintenance') onMaintenance(again);
-		else show({ kind: 'failed', note: failure.kind === 'note' ? failure : UNEXPECTED });
+		} else if (failure.code === 'already_played') {
+			// Finished elsewhere: its result, and never another start for that day.
+			over = playing;
+			playing = undefined;
+			askAgain();
+		}
+		// Moved on elsewhere, or sent twice: where it stands, which "Continue" resumes.
+		else if (failure.code === 'stale_state') askAgain();
+		else if (failure.code === 'consent_required') {
+			playing = undefined;
+			onTerms();
+		}
+		// The account no longer exists: the session forgets it, and the screen closes.
+		else if (failure.code === 'session_revoked') playing = undefined;
+		else show({ kind: 'failed', note: UNEXPECTED });
 	};
 
 	/** Sends a start or an answer, and shows what comes: again, as is, after maintenance. */
 	const go = async (request: ApiRequest<DailyStep, string>): Promise<void> => {
+		sending = true;
 		let step: DailyStep;
 		try {
 			step = await session.send(request);
 		} catch (error) {
-			if (!stopped) failed(error, request.errors, () => go(request));
+			sending = false;
+			if (stopped) left();
+			else failed(error, request.errors, () => go(request));
 			return;
 		}
-		if (stopped && !isDailyResult(step)) return;
-		next(step);
+		sending = false;
+		if (stopped && !isDailyResult(step)) left();
+		else next(step);
 	};
 
 	return {
@@ -222,6 +292,7 @@ export function createDailyPlay({
 		play() {
 			const current = shown.state;
 			if (current.kind !== 'start' || current.starting) return;
+			playing = current.status.day;
 			show({ ...current, starting: true });
 			void go(startDaily(lang()));
 		},
@@ -237,12 +308,13 @@ export function createDailyPlay({
 		},
 		retry() {
 			if (shown.state.kind !== 'failed') return;
-			show(LOADING);
-			void askStatus();
+			askAgain();
 		},
 		stop() {
 			stopped = true;
 			clear();
+			// A start or an answer on its way says where the play stands once it's back.
+			if (!sending) left();
 		},
 	};
 }

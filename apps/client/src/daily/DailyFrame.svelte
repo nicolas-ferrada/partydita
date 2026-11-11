@@ -21,6 +21,7 @@
 		status,
 		onClose,
 		onMaintenance,
+		onTerms,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which plays with it. */
@@ -30,6 +31,8 @@
 		onClose: () => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
+		/** The server asked for the current terms, which "Before you play" asks the player for. */
+		onTerms: () => void;
 	} = $props();
 
 	const cardState = $derived(fromStore(status));
@@ -65,7 +68,14 @@
 	{onClose}
 >
 	{#if Screen}
-		<Screen {i18n} {session} {status} {onMaintenance} onWaiting={(now) => (waiting = now)} />
+		<Screen
+			{i18n}
+			{session}
+			{status}
+			{onMaintenance}
+			{onTerms}
+			onWaiting={(now) => (waiting = now)}
+		/>
 	{:else if failed}
 		<FailureNote
 			{i18n}
