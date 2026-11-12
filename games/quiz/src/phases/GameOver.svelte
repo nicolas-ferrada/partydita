@@ -1,12 +1,10 @@
 <script lang="ts">
-	// The game's end, as the production client's: confetti, the top three on the podium, rising one
-	// after another, or a trophy alone where the game ended early; who won as the server names them,
-	// and how a tie at the top was settled; everyone at the table with their place, their points and
-	// how many questions they got right, equal totals by more right answers; the audience's top,
-	// where it has anyone; the game's questions, folded, each with its answer and its report, which
-	// the room takes only from a seat, never from the audience; and when the room goes back to the
-	// lobby, by the phase's deadline. The host who plays may go back now.
-	import { Fold, GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
+	// The game's end, on game-kit's (one game over for every game): its standings, equal totals by more
+	// right answers, who won as the server names them and how a tie at the top was settled, whether it
+	// ended for too few players, how many questions each one got right, the game's questions, folded,
+	// each with its answer and its report, which the room takes only from a seat, never from the
+	// audience, and the host's way back to the lobby.
+	import { Fold, GameEnd, namesList, standingsIn } from '@partydita/game-kit';
 	import { quizFinish, type QuizPhaseViews } from '@partydita/protocol';
 	import Played from '../parts/Played.svelte';
 	import type { Play } from '../play';
@@ -30,9 +28,7 @@
 	} = $props();
 
 	const standings = $derived(standingsIn(view, rankingOf(view)));
-	const early = $derived(view.endReason === 'not_enough_players');
 	const headline = $derived.by(() => {
-		if (early) return play.kit('kit.notEnough');
 		if (view.winners.length === 0) return null;
 		const names = namesList(
 			view.winners.map((id) => play.nameOf(id)),
@@ -41,7 +37,6 @@
 		return play.t(view.winners.length === 1 ? 'over.wonOne' : 'over.wonMany', { names });
 	});
 	const tiebreak = $derived.by(() => {
-		if (early) return null;
 		if (view.tiebreak === 'right_answers') return play.t('over.tiebreak');
 		return view.tiebreak === 'shared' ? play.t('over.shared') : null;
 	});
@@ -53,7 +48,7 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	podium={podiumShows(view, standings)}
+	early={view.endReason === 'not_enough_players'}
 	{headline}
 	detail={tiebreak}
 	seatOf={play.seatOf}
@@ -83,6 +78,6 @@
 
 <style>
 	.played {
-		margin-top: 8px;
+		margin-top: var(--ui-space-4);
 	}
 </style>

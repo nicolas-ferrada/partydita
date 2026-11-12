@@ -28,6 +28,12 @@ export function countAt(from: number, to: number, elapsed: number): number {
 	return Math.round(from + (to - from) * easeOutCubic(elapsed / COUNT_MS));
 }
 
+/**
+ * How long each row of a game's end waits after the one before it to come in, in milliseconds, as
+ * the production client's night's table.
+ */
+export const ROW_DELAY_MS = 60;
+
 /** How long a shake takes, in milliseconds. */
 export const SHAKE_MS = 450;
 

@@ -1,9 +1,7 @@
 <script lang="ts">
-	// The game's end, as the production client's: confetti, the top three on the podium, rising one
-	// after another, who won as the server names them, everyone with their place and points, and when
-	// the room goes back to the lobby, by the phase's deadline. The host who plays may go back now. A
-	// game that ended for too few players says so, with a trophy for a podium.
-	import { GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
+	// The game's end, on game-kit's (one game over for every game): its standings, who won as the
+	// server names them, whether it ended for too few players, and the host's way back to the lobby.
+	import { GameEnd, namesList, standingsIn } from '@partydita/game-kit';
 	import { impostorFinish, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { Play } from '../play';
@@ -39,10 +37,8 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	podium={podiumShows(view, standings)}
-	headline={view.endReason === 'not_enough_players'
-		? play.kit('kit.notEnough')
-		: play.t(view.winners.length === 1 ? 'over.won' : 'over.wonMany', { names: winners })}
+	early={view.endReason === 'not_enough_players'}
+	headline={play.t(view.winners.length === 1 ? 'over.won' : 'over.wonMany', { names: winners })}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
 	labelOf={play.labelOf}
