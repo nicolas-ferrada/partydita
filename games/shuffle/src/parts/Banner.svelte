@@ -96,8 +96,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: flex-end;
-		gap: 0 4px;
-		min-height: 40px;
+		gap: var(--ui-space-1) var(--ui-space-2);
+		min-height: var(--ui-size-round);
 	}
 
 	/* The round takes what the controls leave, down to a few words, which an ellipsis cuts: in a round,
@@ -107,7 +107,7 @@
 		display: flex;
 		flex: 1 1 0;
 		align-items: center;
-		gap: 6px;
+		gap: var(--ui-space-2);
 		min-width: 7.5rem;
 	}
 
@@ -116,37 +116,40 @@
 		min-width: 0;
 	}
 
-	.whole .label {
-		overflow: visible;
-	}
-
 	.mark {
 		display: inline-flex;
 		flex: none;
 		color: var(--kit-yellow);
 	}
 
+	/* In a round, a line over the round's own header, whose title is the heading. */
 	.label {
 		min-width: 0;
 		margin: 0;
 		overflow: hidden;
-		font-size: 15px;
-		font-weight: 800;
-		line-height: 1.43;
+		font: var(--ui-text-subheading);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	/* The production client's badge: ink on yellow, heavy. */
+	/* Between rounds, the screen's title, as a game's header's. */
+	.whole .label {
+		overflow: visible;
+		font: var(--ui-text-heading);
+	}
+
+	/* A chip in the game's yellow, with ink words. */
 	.double {
+		display: inline-flex;
 		flex: none;
-		padding: 1px 6px;
-		border-radius: 8px;
+		align-items: center;
+		box-sizing: border-box;
+		height: var(--ui-size-chip);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
 		background: var(--kit-yellow);
 		color: var(--kit-ink);
-		font-size: 14px;
-		font-weight: 900;
-		line-height: 1.43;
+		font: var(--ui-text-chip);
 	}
 
 	/* The points keep their whole width. */
@@ -160,6 +163,5 @@
 	.timer {
 		display: inline-flex;
 		flex: none;
-		margin: 0 4px;
 	}
 </style>

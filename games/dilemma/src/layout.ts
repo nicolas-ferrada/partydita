@@ -1,7 +1,7 @@
 // How Dilemma lays out in the game's own place, never the window's, which the strip shares, as the
 // production client lays its screen out in its own box: the two options side by side where the
 // place is wide enough, or much wider than tall, as a phone turned sideways, and one over the other
-// elsewhere; low, where its question and the player's line take less, so that the options get more;
+// elsewhere; low, where the player's line takes less, so that the options get more;
 // and tight, where the header goes in one row and the question and the lines under the options go,
 // so that the options keep the height.
 
@@ -24,7 +24,7 @@ export const TIGHT_UNDER = 360;
 export interface DuelLayout {
 	/** The options side by side, the first on the left; otherwise the first over the second. */
 	readonly sideBySide: boolean;
-	/** A smaller question and player's line. */
+	/** A smaller player's line. */
 	readonly low: boolean;
 	/** The header in one row, and no question, no help and no "next" line. */
 	readonly tight: boolean;
