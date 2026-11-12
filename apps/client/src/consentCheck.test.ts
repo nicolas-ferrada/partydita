@@ -27,15 +27,22 @@ function base64url(text: string): string {
 
 let issued = 0;
 
-/** A new session token, unlike any other, carrying the terms' acceptance or not. */
-function sessionToken(consent: boolean): string {
+// Terms the player accepted before this app's.
+const EARLIER = '2026-10-03';
+
+/**
+ * A new session token, unlike any other, carrying the acceptance of this app's terms (true), of
+ * none (false), or of the version given.
+ */
+function sessionToken(consent: boolean | string): string {
 	issued += 1;
+	const version = consent === true ? CONSENT_VERSION : consent;
 	const claims = {
 		aud: 'session',
 		sub: USER.id,
 		name: USER.name,
 		kind: USER.kind,
-		...(consent ? { consent: CONSENT_VERSION } : {}),
+		...(version === false ? {} : { consent: version }),
 		exp: 1_784_000_000,
 	};
 	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
@@ -46,7 +53,7 @@ interface Answer {
 	readonly body?: unknown;
 }
 
-const signedIn = (consent: boolean): Answer => ({
+const signedIn = (consent: boolean | string): Answer => ({
 	status: 200,
 	body: { session: sessionToken(consent), user: USER },
 });
@@ -55,13 +62,16 @@ const signedIn = (consent: boolean): Answer => ({
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 /**
- * A device that keeps a session without the terms, a server that answers each path's calls with
- * the answers queued for it ('offline' when it can't be reached), and asking for the terms, with
- * every state it goes through.
+ * A device that keeps a session, without the terms unless `saved` says otherwise, a server that
+ * answers each path's calls with the answers queued for it ('offline' when it can't be reached),
+ * and asking for the terms, with every state it goes through, "We updated the terms" as 'changed',
+ * and every path called.
  */
-function setup() {
+function setup(saved: string = sessionToken(false)) {
 	const queues = new Map<string, (Answer | 'offline')[]>();
+	const calls: string[] = [];
 	const fetch: Fetch = async (path) => {
+		calls.push(path);
 		const next = queues.get(path)?.shift() ?? { status: 599, body: { error: 'unscripted' } };
 		if (next === 'offline') throw new TypeError('Failed to fetch');
 		return {
@@ -69,7 +79,7 @@ function setup() {
 			text: async () => (next.body === undefined ? '' : JSON.stringify(next.body)),
 		};
 	};
-	let kept: string | undefined = sessionToken(false);
+	let kept: string | undefined = saved;
 	const device: SessionStore = {
 		savedSession: () => kept,
 		saveSession: (token) => {
@@ -85,12 +95,15 @@ function setup() {
 		identity: { available: true, ...device },
 	});
 	const consent = createSessionConsent({ session });
-	const states: SessionConsentState['kind'][] = [];
-	consent.subscribe((state) => states.push(state.kind));
+	const states: (SessionConsentState['kind'] | 'changed')[] = [];
+	consent.subscribe((state) =>
+		states.push(state.kind === 'terms' && state.changed ? 'changed' : state.kind),
+	);
 	return {
 		session,
 		consent,
 		states,
+		calls,
 		answer(path: string, ...answers: (Answer | 'offline')[]) {
 			queues.set(path, [...(queues.get(path) ?? []), ...answers]);
 		},
@@ -111,6 +124,35 @@ describe('checkConsentAfterStart', () => {
 		});
 		await settle();
 		expect(states).toEqual(['idle', 'terms']);
+	});
+
+	it('renews a session that accepted earlier terms first, then asks once, saying they changed', async () => {
+		const { session, consent, states, calls, answer } = setup(sessionToken(EARLIER));
+		answer(REFRESH, signedIn(EARLIER));
+		checkConsentAfterStart({
+			consent,
+			started: session.start(),
+			signIn: undefined,
+			ask: 'ask',
+		});
+		expect(states).toEqual(['idle']);
+		await settle();
+		expect(calls).toEqual([REFRESH]);
+		expect(states).toEqual(['idle', 'changed']);
+	});
+
+	it('asks nothing where the renewal carries the terms, accepted on another device', async () => {
+		const { session, consent, states, answer } = setup(sessionToken(EARLIER));
+		answer(REFRESH, signedIn(true));
+		checkConsentAfterStart({
+			consent,
+			started: session.start(),
+			signIn: undefined,
+			ask: 'ask',
+		});
+		await settle();
+		expect(session.state?.consent).toBe(true);
+		expect(states).toEqual(['idle']);
 	});
 
 	it('only reminds where the sign-in came back to the account screen', async () => {
@@ -162,6 +204,27 @@ describe('checkConsentAfterStart', () => {
 		await settle();
 		expect(signIn.state.kind).toBe('in');
 		expect(states).toEqual(['idle', 'terms', 'notNow', 'idle']);
+	});
+
+	it('asks once, saying the terms changed, after an Activity sign-in that carries earlier ones', async () => {
+		const { session, consent, states, calls, answer } = setup();
+		session.logOut();
+		const signIn = createActivitySignIn({
+			session,
+			platform: { authorize: async () => ({ kind: 'code', code: 'discord-code' }) },
+			onMaintenance: () => {},
+		});
+		answer('/api/auth/discord', {
+			status: 200,
+			body: { session: sessionToken(EARLIER), user: USER, discordAccessToken: 'discord-token' },
+		});
+		const started = Promise.all([session.start().catch(() => {}), signIn.start()]);
+		checkConsentAfterStart({ consent, started, signIn, ask: 'ask' });
+		await started;
+		await settle();
+		expect(signIn.state.kind).toBe('in');
+		expect(calls).toEqual(['/api/auth/discord']);
+		expect(states).toEqual(['idle', 'changed']);
 	});
 
 	it('asks nothing in the Activity until its sign-in has the player in', async () => {

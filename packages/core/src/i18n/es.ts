@@ -62,10 +62,8 @@ export const es: Messages = {
 	'signIn.signedOut': 'Tu sesión terminó.',
 	'signIn.again': 'Iniciar sesión',
 
-	'consent.body':
-		'Partydita guarda lo mínimo para que puedas jugar: tu apodo, tu progreso y lo necesario para frenar abusos. Todo está en los términos y en la política de privacidad.',
-	'consent.accepting':
-		'Al aceptar, confirmas que tienes {age} años o más y que aceptas los Términos de uso y la Política de privacidad.',
+	'consent.line':
+		'Al tocar «{action}», confirmas que tienes {age} años o más y aceptas los {terms} y la {privacy}.',
 	'legal.terms': 'Términos de uso',
 	'legal.privacy': 'Política de privacidad',
 	'legal.newTab': '(se abre en una pestaña nueva)',
@@ -212,7 +210,6 @@ export const es: Messages = {
 
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.unavailable': 'La plaza en 3D no está disponible en este dispositivo.',
-	'plaza.play': 'Jugar',
 	'plaza.off': 'La plaza en 3D está apagada.',
 	'plaza.tooSlow': 'La plaza en 3D iba muy lenta en este dispositivo, así que se ocultó.',
 	'plaza.show': 'Mostrar la plaza en 3D',
@@ -223,6 +220,8 @@ export const es: Messages = {
 	'plaza.away': 'Ausente',
 	'plaza.gameOn': 'Ahora se juega: {game}',
 	'plaza.watching': 'Mirando',
+	'plaza.and': 'y',
+	'plaza.nobody': 'Todavía no hay nadie en la mesa.',
 
 	'room.title': 'Juega con amigos',
 	'room.create': 'Crear una sala',

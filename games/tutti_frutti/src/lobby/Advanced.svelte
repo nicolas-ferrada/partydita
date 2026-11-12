@@ -135,17 +135,17 @@
 />
 
 <style>
+	/* As the pace's name over its choice. */
 	.label {
 		flex: none;
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.spaced {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.label + :global(.segmented) {
-		margin-top: 4px;
+		margin-top: var(--ui-space-2);
 	}
 </style>

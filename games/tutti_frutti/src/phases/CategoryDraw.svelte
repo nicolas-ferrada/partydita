@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The players' categories in a draw before round 1, as the production client's: a highlight runs
 	// through them, slower and slower, and lands on the one the server drew, which then says it's
-	// played. Never who wrote which: nobody learns that until the end. Where it can't spin, it holds
-	// still on the drawn one from the start (`wheel.ts`), as on a screen that comes in late, and with
-	// less motion asked for.
-	import { lessMotion, Pop } from '@partydita/game-kit';
+	// played, on a card that comes into sight. Never who wrote which: nobody learns that until the
+	// end. Where it can't spin, it holds still on the drawn one from the start (`wheel.ts`), as on a
+	// screen that comes in late, and with less motion asked for. The highlight is the one ring of
+	// what's picked among choices, and the one it lands on gets its check.
+	import { Icon, ICONS, lessMotion, Pop, Ring } from '@partydita/game-kit';
 	import type { TuttiFruttiPhaseViews } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import type { Play } from '../play';
@@ -58,20 +59,37 @@
 		next();
 		return () => window.clearTimeout(timer);
 	});
+
+	// What's played comes into sight under a long list, wherever it was scrolled to.
+	const show = (node: HTMLElement): void => node.scrollIntoView({ block: 'nearest' });
 </script>
 
 <div class="phase">
 	<p class="help">{play.t('draw.help')}</p>
 	<ul class="wheel">
 		{#each view.candidates as candidate, index (index)}
-			<li class={{ pill: true, on: index === at }}>{candidate.name}</li>
+			{@const on = index === at}
+			<li class={{ pill: true, on }}>
+				<span class="name">{candidate.name}</span>
+				{#if on && played}
+					<span class="check"><Icon icon={ICONS.check} size={20} /></span>
+				{/if}
+				{#if on}
+					<Ring radius="var(--ui-radius-option)" />
+				{/if}
+			</li>
 		{/each}
 	</ul>
 	<div role="status">
 		{#if played}
-			<Pop trigger={played.id}>
-				<p class="played">{play.t('draw.played', { name: played.name })}</p>
-			</Pop>
+			<div class="played" {@attach show}>
+				<Pop trigger={played.id}>
+					<p class="words">
+						<span class="star"><Icon icon={ICONS.star} size={24} /></span>
+						<span>{play.t('draw.played', { name: played.name })}</span>
+					</p>
+				</Pop>
+			</div>
 		{/if}
 	</div>
 </div>
@@ -90,37 +108,67 @@
 	}
 
 	.help {
-		color: rgb(255 255 255 / 70%);
+		font: var(--ui-text-body);
 	}
 
+	/* One under another, far enough apart for the ring outside each. */
 	.wheel {
 		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 8px;
-		margin: 12px 0 0;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+		margin: var(--ui-space-3) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.pill {
-		padding: 8px 12px;
-		border: 1px solid var(--kit-sky);
-		border-radius: 999px;
-		background: rgb(255 255 255 / 6%);
-		font-weight: 700;
+		position: relative;
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+		min-height: var(--ui-size-option);
+		padding: var(--ui-space-2) var(--ui-space-4);
+		border-radius: var(--ui-radius-option);
+		background: var(--ui-surface);
+		font: var(--ui-text-option);
+	}
+
+	.name {
+		flex: 1;
+		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 
 	.on {
-		background: var(--kit-sky);
-		color: var(--kit-ink);
+		font-weight: 700;
+	}
+
+	.check {
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-success);
 	}
 
 	.played {
-		padding-top: 16px;
-		font-size: 20px;
-		font-weight: 900;
-		line-height: 1.3;
+		margin-top: var(--ui-space-3);
+		padding: var(--ui-space-5) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		scroll-margin-bottom: var(--ui-space-4);
+	}
+
+	.words {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--ui-space-2);
+		font: var(--ui-text-heading);
 		text-align: center;
+	}
+
+	.star {
+		display: inline-flex;
+		color: var(--kit-yellow);
 	}
 </style>
