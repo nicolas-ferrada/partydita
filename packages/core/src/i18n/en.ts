@@ -832,8 +832,10 @@ export const en = {
 	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
-	// Each language names itself, so a player finds theirs whatever the current one is.
+	// Each language names itself, so a player finds theirs whatever the current one is: in full, and
+	// shortly, as the entry's small switch shows it, where screen readers say it in full.
 	'language.name': 'English',
+	'language.short': 'EN',
 
 	'help.hardwareAcceleration.web':
 		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',

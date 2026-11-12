@@ -659,6 +659,7 @@ export const es: Messages = {
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
+	'language.short': 'ES',
 
 	'help.hardwareAcceleration.web':
 		'Activa la aceleración por hardware en la configuración de tu navegador (puede llamarse “Usar aceleración de gráficos cuando esté disponible”) y reinícialo.',
