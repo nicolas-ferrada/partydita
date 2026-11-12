@@ -265,9 +265,10 @@
 		font-weight: 900;
 	}
 
+	/* What the Daily Trivia doubled, as points won: the theme's success. */
 	.daily {
 		padding-top: 2px;
-		color: var(--mint);
+		color: var(--ui-success);
 		font-weight: 800;
 	}
 
