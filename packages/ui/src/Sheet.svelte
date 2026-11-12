@@ -17,7 +17,9 @@
 	// In the room the screen gives it (sheetRoom.svelte.ts), it tells the screen how tall it stands,
 	// and whether a keyboard covers part of the page; while the screen's box shows over it, as the
 	// plaza's on a phone held upright, its veil lets the box show, and it keeps the box's least height
-	// clear under the screen's top, besides what its holder says covers it.
+	// clear under the screen's top, besides what its holder says covers it. Opened over another sheet
+	// there, as the account screen over "Your profile", its veil shades that sheet, and the box too,
+	// so that the one under it, taller, never shows unshaded around it.
 	//
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
@@ -91,6 +93,8 @@
 	const room = sheetRoomHere();
 	const opened = room?.open();
 	const box = $derived(room?.box ?? 'none');
+	// Whether it opened over another sheet, whose veil it shades, over the screen's box too.
+	const over = opened?.over ?? false;
 	// Its height, as it lays out and on every change, for the room.
 	let height = $state<number>();
 	// What had the focus as it opened, read before anything it holds can take it.
@@ -151,13 +155,13 @@
 {#if onClose && outsideCloses}
 	<button
 		type="button"
-		class={{ veil: true, boxed: box !== 'none' }}
+		class={{ veil: true, boxed: box !== 'none' && !over, over }}
 		tabindex="-1"
 		aria-label={close}
 		onclick={onClose}
 	></button>
 {:else if onClose}
-	<div class={{ veil: true, boxed: box !== 'none' }}></div>
+	<div class={{ veil: true, boxed: box !== 'none' && !over, over }}></div>
 {/if}
 
 <div
@@ -214,6 +218,12 @@
 	   outside the sheet closes it. */
 	.veil.boxed {
 		background: transparent;
+	}
+
+	/* Over another sheet, its veil goes over that one too, as the sheets come in the page in the
+	   order they open, so that the one under it never shows unshaded around it. */
+	.veil.over {
+		z-index: 6;
 	}
 
 	/* A phone's: along the foot of what shows of the screen, on a phone's keyboard while one covers

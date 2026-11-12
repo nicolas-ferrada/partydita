@@ -41,6 +41,23 @@ describe('createSheetRoom', () => {
 		expect(room.stand).toEqual({ height: 320, keyboard: false });
 	});
 
+	it('tells a sheet that opens while another is open that it stands over it', () => {
+		const room = createSheetRoom(() => 'none');
+		const profile = room.open();
+		expect(profile.over).toBe(false);
+		// Over it, though the one under it hasn't told its stand yet.
+		const account = room.open();
+		expect(account.over).toBe(true);
+		account.close();
+		// Closing twice takes nothing else with it.
+		account.close();
+		expect(room.open().over).toBe(true);
+		const alone = createSheetRoom(() => 'none');
+		const first = alone.open();
+		first.close();
+		expect(alone.open().over).toBe(false);
+	});
+
 	it('says what the screen says shows over its sheets', () => {
 		let box: SheetBox = 'none';
 		const room = createSheetRoom(() => box);

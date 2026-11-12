@@ -1,7 +1,8 @@
 // The room the open sheets take, as the screen around them lays out what shows over them on a
 // phone: each sheet tells how tall it stands, and whether a keyboard covers part of the page, and
 // the screen tells them whether its box shows over them, as the plaza's does on a phone held
-// upright. The screen provides it to the sheets it holds; a sheet with none stands under its veil.
+// upright; and a sheet that opens while another is open learns that it stands over it. The screen
+// provides it to the sheets it holds; a sheet with none stands under its veil.
 import { getContext, setContext } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 
@@ -22,6 +23,8 @@ export interface SheetStand {
 
 /** One open sheet, as it tells the room how it stands. */
 export interface OpenSheet {
+	/** Whether another sheet was open as it opened, which it stands over. */
+	readonly over: boolean;
 	/** Its height in CSS pixels now, and whether a keyboard covers part of the page. */
 	stand(height: number, keyboard: boolean): void;
 	/** It closed. */
@@ -51,6 +54,8 @@ export function createSheetRoom(box: () => SheetBox): SheetRoom {
 		}
 		return tallest;
 	});
+	// How many sheets are open now, whether they've told their stand or not: read only as one opens.
+	let opened = 0;
 	return {
 		get box() {
 			return box();
@@ -60,13 +65,19 @@ export function createSheetRoom(box: () => SheetBox): SheetRoom {
 		},
 		open() {
 			const sheet = {};
+			const over = opened > 0;
+			opened += 1;
+			let closed = false;
 			return {
+				over,
 				stand(height, keyboard) {
 					const was = stands.get(sheet);
 					if (was?.height === height && was.keyboard === keyboard) return;
 					stands.set(sheet, { height, keyboard });
 				},
 				close() {
+					if (!closed) opened -= 1;
+					closed = true;
 					stands.delete(sheet);
 				},
 			};

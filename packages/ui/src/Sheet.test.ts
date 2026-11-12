@@ -136,4 +136,18 @@ describe('a sheet with nothing that closes it', () => {
 			expect(sheet(html)).not.toContain('boxed');
 		}
 	});
+
+	it('shades the sheet under it, and the box, where it opens over another', () => {
+		const room = createSheetRoom(() => 'shown');
+		room.open();
+		const html = render(Sheet, {
+			props: { title: 'Your account', close: 'Close', onClose() {}, children: HELD },
+			context: new Map([[SHEET_ROOM, room]]),
+		}).body.replace(/<!--.*?-->/g, '');
+		expect(buttons(html)[0]).toMatch(/class="veil over\b/);
+		// It still keeps the box clear over it.
+		expect(sheet(html)).toMatch(/class="sheet[^"]*\bboxed\b/);
+		// Alone, nothing marks its veil over another.
+		expect(buttons(inRoom('shown'))[0]).not.toContain('over');
+	});
 });
