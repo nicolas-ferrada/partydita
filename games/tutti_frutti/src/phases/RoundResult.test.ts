@@ -1,7 +1,8 @@
 // The round's result drawn to HTML, in English and Spanish, as the production client lays it out:
 // how the writing closed, the STOP! penalty, the answers nobody else gave, everyone ranked from where
-// they stood before the round with what it gave each, the player's own round and Ready, and the
-// ranking's place kept empty while the round's moment plays. Every number on it is the view's.
+// they stood before the round with what it gave each, the player's own round and Ready, at the
+// frame's foot, and the ranking's place kept empty while the round's moment plays. Every number on it
+// is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -25,6 +26,7 @@ import type { Play } from '../play';
 import type { RoundAnswer } from '../result';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
+import { ICONS } from '../icons';
 import YourRound from '../parts/YourRound.svelte';
 import { screenOf } from '../screen';
 import RoundResult from './RoundResult.svelte';
@@ -65,10 +67,13 @@ function rowsOf(html: string, list: string): string[] {
 	});
 }
 
+/** Each of the ranking's rows' height, in CSS pixels. */
+const ROW = 48;
+
 /** Where each row of the ranking stands, by its place from the top. */
 const placesOf = (html: string): number[] =>
-	[...html.matchAll(/style="height: 34px; transform: translateY\((\d+)px\);"/g)].map(
-		([, y]) => Number(y) / 34,
+	[...html.matchAll(/style="height: 48px; transform: translateY\((\d+)px\);"/g)].map(
+		([, y]) => Number(y) / ROW,
 	);
 
 const escaped = (text: string): string => text.replace(/&/g, '&amp;').replace(/'/g, '&#39;');
@@ -114,7 +119,7 @@ describe('the round’s result', () => {
 			}),
 		);
 		// Drawn as they stood before the round, which the ranking moves from as it shows, in the
-		// room's order, each moved to its place, in rows of the production client's height.
+		// room's order, each moved to its place, in rows of the design's height.
 		expect(rowsOf(html, 'ranked')).toEqual([
 			`Ana ${kit('kit.gained', { points: 7 })} ${t('points', { count: 24 })}`,
 			`${kit('kit.you', { name: 'Beto' })} ${kit('kit.gained', { points: 23 })} ${t('points', { count: 29 })}`,
@@ -220,12 +225,27 @@ describe('the player’s own round', () => {
 		}
 	});
 
-	it('strikes what scored nothing, and sets a player’s own category apart', () => {
+	it('strikes what scored nothing, and sets a player’s own category apart by a person', () => {
 		const html = drawRound(t);
 		expect(
 			[...html.matchAll(/<s class="text[^"]*">([^<]*)<\/s>/g)].map(([, text]) => text),
 		).toEqual(['Red', t('result.blocked')]);
-		expect(html).toMatch(/<span class="category written[^"]*">A Simpsons character<\/span>/);
+		// Each row's category: whether it's set apart, and whether a person stands before it.
+		const categories = [
+			...html.matchAll(/<li class="answer[^"]*"><span class="category([^"]*)">(.*?)<\/li>/gs),
+		];
+		expect(categories.map(([, look]) => / written/.test(look ?? ''))).toEqual([
+			false,
+			false,
+			false,
+			true,
+		]);
+		expect(categories.map(([, , row]) => (row ?? '').includes(ICONS.person.d))).toEqual([
+			false,
+			false,
+			false,
+			true,
+		]);
 	});
 });
 
@@ -235,14 +255,14 @@ describe('while the round’s moment plays', () => {
 		const screen = screenOf(at());
 		if (screen.game?.phase !== 'round_result') throw new Error('no round result');
 		return render(RoundResult, {
-			props: { view: screen.game.view, screen, play: playOf(t), board, sending: false },
+			props: { view: screen.game.view, screen, play: playOf(t), board },
 		}).body.replace(/<!--.*?-->/g, '');
 	};
 
 	it('keeps the ranking’s place empty, so that nothing under it moves as it comes', () => {
 		const held = drawHeld(false);
 		expect(placesOf(held)).toEqual([]);
-		expect(held).toContain('style="min-height: 136px;"');
+		expect(held).toContain(`style="min-height: ${4 * ROW}px;"`);
 		expect(held).toContain('Beto called STOP!');
 		expect(held).toContain(t('result.yours'));
 		expect(placesOf(drawHeld(true))).toHaveLength(4);

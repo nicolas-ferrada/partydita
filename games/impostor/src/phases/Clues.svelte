@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The clues, one turn each, as the production client lists them: the player's card, or in
 	// streamer mode a line in its place that it's in the secret card, the lap, every player in the
-	// room's order with their clues so far, whose turn it is in pink, and under them the player's
-	// field on their own turn, or whose turn it is. The host who plays may skip someone else's turn.
+	// room's order in one group, their clues so far at each row's end, whose turn it is ringed in
+	// pink, and under them the player's field on their own turn, or whose turn it is. The host who
+	// plays may skip someone else's turn.
 	// Someone in the audience, whose seat gives no clue, reads in the card's place that it only votes.
 	import { AudienceWait, GameButton, hostSeated, Panel } from '@partydita/game-kit';
 	import {
@@ -12,9 +13,9 @@
 	} from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
-	import ClueRow from '../parts/ClueRow.svelte';
 	import Composer from '../parts/Composer.svelte';
 	import OwnCard from '../parts/OwnCard.svelte';
+	import TurnRow from '../parts/TurnRow.svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -60,7 +61,7 @@
 	</p>
 	<ul class="rows">
 		{#each view.players as id (id)}
-			<li><ClueRow {id} {view} {play} highlight={id === view.currentTurn} /></li>
+			<li><TurnRow {id} {view} {play} turn={id === view.currentTurn} /></li>
 		{/each}
 	</ul>
 	{#if mine}
@@ -107,31 +108,35 @@
 	}
 
 	.watching {
-		font-weight: 700;
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
 	.lap {
-		margin-top: 12px;
-		color: rgb(255 255 255 / 70%);
+		margin-top: var(--ui-space-3);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
+	/* One group of rows on a card, each apart from the next by a line. */
 	.rows {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		margin: 6px 0 18px;
+		margin: var(--ui-space-2) 0 var(--ui-space-4);
 		padding: 0;
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 		list-style: none;
 	}
 
+	.rows > li + li {
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
 	.turn {
-		font-size: 16px;
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 		text-align: center;
 	}
 
 	.skip {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 </style>

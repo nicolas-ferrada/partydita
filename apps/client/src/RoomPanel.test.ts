@@ -227,9 +227,36 @@ describe('the room’s panel', () => {
 	it.each(LOCALES)('says how each one is, as the plaza has them, in %s', (locale) => {
 		const t = translator(locale);
 		const roster: Roster = [
-			{ id: LUNA, name: 'Luna', away: false, watching: false, you: true, table: null },
-			{ id: SOL, name: 'Sol', away: false, watching: false, you: false, table: 'games' },
-			{ id: BOT, name: 'Pixel', away: false, watching: false, you: false, table: 'games' },
+			{
+				id: LUNA,
+				name: 'Luna',
+				avatar: null,
+				host: true,
+				away: false,
+				watching: false,
+				you: true,
+				table: null,
+			},
+			{
+				id: SOL,
+				name: 'Sol',
+				avatar: null,
+				host: false,
+				away: false,
+				watching: false,
+				you: false,
+				table: 'games',
+			},
+			{
+				id: BOT,
+				name: 'Pixel',
+				avatar: null,
+				host: false,
+				away: false,
+				watching: false,
+				you: false,
+				table: 'games',
+			},
 		];
 		const [luna = '', sol = '', bot = ''] = rowsIn(locale, [], roster);
 		const says = (row: string) => /<span class="says[^"]*">(.*?)<\/span>/s.exec(row)?.[1];
@@ -257,7 +284,18 @@ describe('the room’s panel', () => {
 				room: { ...lobby, online: [LUNA], view: { ...lobby.view, game: quiz, players } },
 			},
 			{
-				roster: [{ id: SOL, name: 'Sol', away: true, watching: true, you: false, table: 'games' }],
+				roster: [
+					{
+						id: SOL,
+						name: 'Sol',
+						avatar: null,
+						host: false,
+						away: true,
+						watching: true,
+						you: false,
+						table: 'games',
+					},
+				],
 			},
 		);
 		const [, sol = ''] = rowsOf(html);

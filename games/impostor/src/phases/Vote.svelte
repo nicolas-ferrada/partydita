@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The vote, secret, for who the impostor is, and the runoff among the tied, as the production
 	// client's: a big choice for each player the player may vote for, in the room's order, with their
-	// clues under the name, the player's pick in pink with a check. A tap votes, and drops its sound,
+	// clues under the name, the player's pick ringed with a check. A tap votes, and drops its sound,
 	// at once, until the room says otherwise: a change it refused, or that got no answer, shows the
 	// vote it holds, as a newer private view does. Another tap changes it until the phase closes.
 	// How many have voted shows, never for whom. The first time, a tip over the choices says whom to
@@ -140,12 +140,12 @@
 	}
 
 	.title {
-		font-size: 18px;
-		font-weight: 800;
+		font: var(--ui-text-subheading);
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.center {
@@ -153,19 +153,19 @@
 	}
 
 	.watching {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.choices {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin: 10px 0 8px;
+		gap: var(--ui-space-3);
+		margin: var(--ui-space-3) 0 var(--ui-space-2);
 		padding: 0;
 		list-style: none;
 	}
 
 	.count {
-		margin-top: 6px;
+		margin-top: var(--ui-space-2);
 	}
 </style>

@@ -41,6 +41,13 @@
 				removeLabel: string;
 		  }
 	) = $props();
+
+	/**
+	 * Whether a click on an own chip's ✕ button takes it out: on the ✕ itself, or with no pointer, as
+	 * the keyboard's Enter and a controller's A press it.
+	 */
+	const onMark = (event: MouseEvent): boolean =>
+		event.detail === 0 || (event.target instanceof Element && event.target.closest('.x') !== null);
 </script>
 
 {#snippet inside()}
@@ -66,7 +73,14 @@
 	<span class={{ chip: true, on, own: true, off: disabled, lead: icon !== undefined }}>
 		{@render inside()}
 		{#if !disabled}
-			<button type="button" class="remove" aria-label={removeLabel} onclick={onremove}>
+			<button
+				type="button"
+				class="remove"
+				aria-label={removeLabel}
+				onclick={(event) => {
+					if (onMark(event)) onremove();
+				}}
+			>
 				<span class="x"><Icon icon={ICONS.close} size={18} /></span>
 			</button>
 		{/if}
@@ -118,9 +132,10 @@
 		color: inherit;
 	}
 
-	/* The ✕'s button covers the whole chip, the pointer going through it but on the ✕, so that a
-	   d-pad goes to it as to any chip of its row and rings the whole chip: a box at the chip's end
-	   alone sits off to the side of the chips above and below. */
+	/* The ✕'s button covers the whole chip, so that a d-pad goes to it as to any chip of its row and
+	   rings the whole chip: a box at the chip's end alone sits off to the side of the chips above and
+	   below. It takes the pointer, so that what's at its middle is itself, but a tap or a click acts
+	   only on the ✕ (onMark). */
 	.chip.own {
 		position: relative;
 		cursor: default;
@@ -142,7 +157,7 @@
 		border-radius: var(--ui-radius-chip);
 		background: transparent;
 		color: inherit;
-		pointer-events: none;
+		cursor: default;
 		-webkit-tap-highlight-color: transparent;
 	}
 
@@ -152,7 +167,6 @@
 		place-items: center;
 		padding: 0 9px 0 4px;
 		cursor: pointer;
-		pointer-events: auto;
 		touch-action: manipulation;
 	}
 

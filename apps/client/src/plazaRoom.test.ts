@@ -792,6 +792,32 @@ describe('createPlazaRoom: a game’s table', () => {
 	});
 });
 
+// Each member as the 2D plaza lists them, Ana hosting, each with the initial for an avatar.
+const ROSTER_ANA = {
+	id: 'ana',
+	name: 'Ana',
+	avatar: null,
+	host: true,
+	watching: false,
+	you: false,
+};
+const ROSTER_BETO = {
+	id: 'beto',
+	name: 'Beto',
+	avatar: null,
+	host: false,
+	watching: false,
+	you: true,
+};
+const ROSTER_CATA = {
+	id: 'cata',
+	name: 'Cata',
+	avatar: null,
+	host: false,
+	watching: false,
+	you: false,
+};
+
 describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 	it('lists each member and the table they sit at, told only when that changes', () => {
 		const { enter, rosters } = setup();
@@ -804,14 +830,14 @@ describe('createPlazaRoom: who’s in the room, for the 2D plaza', () => {
 		expect(rosters).toEqual([
 			[],
 			[
-				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: null },
-				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
+				{ ...ROSTER_ANA, away: false, table: null },
+				{ ...ROSTER_BETO, away: false, table: null },
+				{ ...ROSTER_CATA, away: true, table: null },
 			],
 			[
-				{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'games' },
-				{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: null },
-				{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
+				{ ...ROSTER_ANA, away: false, table: 'games' },
+				{ ...ROSTER_BETO, away: false, table: null },
+				{ ...ROSTER_CATA, away: true, table: null },
 			],
 		]);
 	});

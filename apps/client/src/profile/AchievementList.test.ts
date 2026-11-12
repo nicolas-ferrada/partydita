@@ -1,9 +1,8 @@
-// The player's own achievements drawn to HTML as rows, in English and Spanish, as the production
-// client's profile lists them: how many are done, of how many; each group under its heading, in the
-// groups' order, each taking the focus; and each row's icon, yellow once done, its name, which a
-// screen reader hears with whether it's unlocked, its hint, and how far along it is while it isn't
-// done, where its goal is more than once, faint until it's done. One this app doesn't know comes
-// last, as a new one.
+// The player's own achievements drawn to HTML as rows, in English and Spanish: how many are done,
+// of how many; each group under its heading, in the groups' order, each taking the focus; and each
+// row's icon, marked done once it is, its name, which a screen reader hears with whether it's
+// unlocked, its hint, and how far along it is while it isn't done, where its goal is more than once.
+// One this app doesn't know comes last, as a new one.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ACHIEVEMENTS, type Achievement } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -79,7 +78,7 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 		]);
 	});
 
-	it('draw each with its icon, name and hint, yellow and whole once done, faint with its progress until then', () => {
+	it('draw each with its icon, name and hint, marked once done, with its progress until then', () => {
 		const rows = readRows(draw(PROFILE, locale));
 		expect(rows).toHaveLength(ACHIEVEMENTS.length);
 		for (const achievement of PROFILE) {

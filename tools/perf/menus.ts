@@ -51,24 +51,24 @@ const pressingNamed = (page: Page, name: string) => () =>
 	page.getByRole('button', { name, exact: true }).first().press('Enter');
 
 /** Opens Friends from the bar, runs `step` over it, and closes Friends. */
-async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
+export async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
 	await openLayer(page, pressingNamed(page, 'Friends'), 'Friends');
 	await step();
 	await closeLayer(page, 'Friends');
 }
 
-/** A setting's row in the settings, by the end of its id. */
+/** A row that opens a step in its sheet's place, as a setting's, by the end of its id. */
 const settingRow = (page: Page, which: string) => page.locator(`${LAYERS} [id$="-${which}"]`);
 
 /**
- * Opens a setting's choices from its row, in the settings' place, waits until they show, and goes
- * back with Escape, until its row shows again.
+ * Opens a step from its row, in its sheet's place, as a setting's choices, waits until it shows,
+ * and goes back with Escape, until its row shows again.
  */
 async function stepInAndBack(page: Page, which: string): Promise<void> {
 	await settingRow(page, which).press('Enter');
-	await until(async () => (await settingRow(page, which).count()) === 0, `the ${which} choices`);
+	await until(async () => (await settingRow(page, which).count()) === 0, `the ${which} step`);
 	await page.keyboard.press('Escape');
-	await until(async () => (await settingRow(page, which).count()) === 1, `the settings again`);
+	await until(async () => (await settingRow(page, which).count()) === 1, `the ${which} row again`);
 }
 
 /** Every menu and dialog the player opens from the plaza in the room. */
@@ -99,6 +99,8 @@ export const MENUS: readonly Menu[] = [
 				() => page.getByRole('button', { name: 'Edit your account' }).press('Enter'),
 				'your account',
 			);
+			// "Your character", whose preview draws the character in 3D.
+			await stepInAndBack(page, 'character');
 			await closeLayer(page, 'your account');
 			await closeLayer(page, 'your profile');
 		},

@@ -138,11 +138,24 @@ const classText = (html: string, name: string): string[] =>
 		([, inner = '']) => textOf(inner),
 	);
 
-/** The way to the community: where it leads, and what it says. */
+/** The way to the community, a row that's a link: where it leads, its title and the line under it. */
 const communityLinkOf = (html: string) => {
-	const link = /<a class="link[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
-	return link && { href: link[1], text: textOf(link[2] ?? '') };
+	const link = /<a class="row[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(html);
+	return (
+		link && {
+			href: link[1],
+			text: classText(link[2] ?? '', 'title')[0],
+			hint: classText(link[2] ?? '', 'detail')[0],
+		}
+	);
 };
+
+/** Each game's row under "By game": its name and its line. */
+const gameRows = (html: string) =>
+	[...html.matchAll(/<li class="game[^"]*"[^>]*>([\s\S]*?)<\/li>/g)].map(([, row = '']) => ({
+		title: classText(row, 'title')[0],
+		line: classText(row, 'line')[0],
+	}));
 
 /** Each recent game's row: its words, and whether its place is in yellow. */
 const recentRows = (html: string) =>
@@ -166,12 +179,12 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(text).toContain(
 			`${t('profile.xp', { into: 17, needed: 75 })} · ${t('profile.games', { count: 23 })} · ${t('profile.won', { count: 6 })}`,
 		);
-		expect(classText(html, 'title').slice(0, 3)).toEqual([
+		expect(gameRows(html).map(({ title }) => title)).toEqual([
 			name('quiz'),
 			name('impostor'),
 			t('profile.anotherGame'),
 		]);
-		expect(classText(html, 'line')).toContain(
+		expect(gameRows(html).map(({ line }) => line)).toContain(
 			`${t('profile.played', { count: 9 })} · ${t('profile.won', { count: 2 })} · ${t('profile.best', { points: 2710 })}`,
 		);
 		expect(text).toContain(t('achievements.title', { done: 2, total: ACHIEVEMENTS.length }));
@@ -208,7 +221,7 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 			const link = communityLinkOf(html);
 			expect(link?.href).toBe(COMMUNITY_INVITE);
 			expect(link?.text).toBe(label);
-			expect(classText(html, 'rank-hint')).toEqual(hint === undefined ? [] : [hint]);
+			expect(link?.hint).toBe(hint);
 			// Under the head, before the way to the account.
 			const text = textOf(html);
 			expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
@@ -289,15 +302,14 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		const html = draw({ locale });
 		const text = textOf(html);
 		expect(text).toContain(t('profile.playedWith'));
-		expect(text).toContain('Sol 12');
-		expect(text).toContain(`Sol, ${t('profile.games', { count: 12 })}`);
-		expect(text).toContain(`Caro, ${t('profile.gamesOne')}`);
+		expect(text).toContain(`Sol ${t('profile.games', { count: 12 })}`);
+		expect(text).toContain(`Caro ${t('profile.gamesOne')}`);
 	});
 
 	it('hides who the player played with while they’re live in their room, and shows it after', () => {
 		const live = textOf(draw({ locale, live: true }));
 		expect(live).not.toContain(t('profile.playedWith'));
-		expect(live).not.toContain(`Sol, ${t('profile.games', { count: 12 })}`);
+		expect(live).not.toContain(`Sol ${t('profile.games', { count: 12 })}`);
 		// The rest stays: the games, the achievements and the recent games.
 		expect(live).toContain(t('profile.byGame'));
 		expect(live).toContain(t('profile.recent'));
@@ -364,9 +376,9 @@ describe('“Your profile”’s faces', () => {
 			}),
 		);
 		expect(avatars).toEqual([
-			{ size: '72', ring: true },
-			{ size: '28', ring: false },
-			{ size: '28', ring: false },
+			{ size: '64', ring: true },
+			{ size: '32', ring: false },
+			{ size: '32', ring: false },
 		]);
 	});
 });
@@ -379,8 +391,8 @@ describe('“Your profile”’s parts the d-pad reaches', () => {
 		);
 		const groups = focusable.filter((part) => part === 'div.group').length;
 		expect(focusable.filter((part) => part !== 'div.group')).toEqual([
-			'section.card',
-			'section.card',
+			'section.part',
+			'section.part',
 			'li.recent',
 			'li.recent',
 			'li.recent',

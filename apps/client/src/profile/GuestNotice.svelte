@@ -1,23 +1,21 @@
 <script lang="ts">
-	// What playing as a guest means, on "Your profile", before the numbers, as the production client
-	// tells it: in a box ringed in yellow, with its icon, that the player plays as a guest and why,
-	// and under it the account screen's sign-in buttons, each as its provider's rules draw it, where
-	// the platform can take the page to a provider and back. A sign-in keeps everything, and comes back to the account screen, as one
-	// started there does. The button says so while the page leaves, and one that couldn't leave says
-	// why under them, with "Try again" where that can work.
-	import { PALETTE, rgbOf } from '@partydita/game-kit/palette';
+	// What playing as a guest means, on "Your profile", right under its head: a card with its icon,
+	// that the player plays as a guest and why, and under it the account screen's sign-in buttons,
+	// each as its provider's rules draw it, where the platform can take the page to a provider and
+	// back. A sign-in keeps everything, and comes back to the account screen, as one started there
+	// does. The button says so while the page leaves, and one that couldn't leave says why under
+	// them, with "Try again" where that can work.
 	import {
 		SESSION_RENEWABLE_DAYS,
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
-	import { FailureNote, type I18n } from '@partydita/ui';
+	import { FailureNote, Icon, type I18n } from '@partydita/ui';
 	import { guestSignIns, SIGN_IN_START } from '../linkedAccounts';
 	import type { Step } from '../maintenance';
 	import ProviderButton from '../ProviderButton.svelte';
 	import { createSignInPress } from '../signInPress.svelte';
 	import type { Departure } from '../webSignIn';
-	import { INFO_ICON } from './profileIcons';
 
 	let {
 		i18n,
@@ -40,24 +38,16 @@
 	});
 </script>
 
-<section
-	class="guest"
-	aria-labelledby="{id}-title"
-	aria-busy={signIn.leaving !== undefined}
-	style:--guest-yellow={PALETTE.yellow}
-	style:--guest-yellow-rgb={rgbOf(PALETTE.yellow)}
->
+<section class="guest" aria-labelledby="{id}-title" aria-busy={signIn.leaving !== undefined}>
 	<!-- Focusable, so that Tab and a controller's d-pad, which move only between what takes the
 	     focus, bring it into view as the panel scrolls, where no button follows it. -->
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 	<div class="notice reach" tabindex="0">
-		<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-			<path d={INFO_ICON} />
-		</svg>
-		<div>
+		<div class="title">
+			<Icon name="info" />
 			<h3 id="{id}-title">{i18n.t('profile.guestTitle')}</h3>
-			<p>{i18n.t('profile.guestWhy', { days: SESSION_RENEWABLE_DAYS })}</p>
 		</div>
+		<p>{i18n.t('profile.guestWhy', { days: SESSION_RENEWABLE_DAYS })}</p>
 	</div>
 	{#if providers.length > 0}
 		<div class="providers">
@@ -82,56 +72,56 @@
 <svelte:window onpageshow={signIn.pageShown} />
 
 <style>
+	/* A card: its words, then the providers' buttons, each as wide as it. */
 	.guest {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
 	}
 
-	/* The production client's: 12 px inside a box ringed in yellow at 60%, on yellow at 10%, its
-	   corners rounded 14 px; the icon, 20 px, in yellow, 10 px from the words; the title, 700, in
-	   yellow, 4 px over why, 13 px. */
 	.notice {
 		display: flex;
-		align-items: flex-start;
-		gap: 10px;
-		padding: 12px;
-		border: 1px solid rgb(var(--guest-yellow-rgb) / 60%);
-		border-radius: 14px;
-		background: rgb(var(--guest-yellow-rgb) / 10%);
+		flex-direction: column;
+		gap: var(--ui-space-2);
+		border-radius: var(--ui-radius-button-small);
 	}
 
-	svg {
-		flex: none;
-		fill: var(--guest-yellow);
+	.title {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+		color: var(--ui-muted);
 	}
 
 	h3 {
-		margin: 0 0 4px;
-		color: var(--guest-yellow);
-		font-size: 0.875rem;
-		font-weight: 700;
+		margin: 0;
+		color: var(--ui-text);
+		font: var(--ui-text-subheading);
 	}
 
 	p {
 		margin: 0;
-		font-size: 0.8125rem;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
-	/* The providers' buttons one under the other, each as wide as the panel. */
+	/* The providers' buttons one under the other. */
 	.providers {
 		display: grid;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.failed {
-		color: #ffc2c2;
-		font-weight: 600;
+		color: var(--ui-danger-words);
+		font: var(--ui-text-label);
 	}
 
 	.reach:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */

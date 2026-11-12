@@ -3,7 +3,6 @@
 	// of 24", counted from the list given, then each group under its heading, its tiles side by side
 	// and centered. A press on a tile shows its hint in place under its group's tiles, one at a time,
 	// and the same press hides it, so that nothing hangs on hover.
-	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { I18n } from '@partydita/ui';
 	import { listedGames, type GameRegistry } from '../gameHost/registry';
 	import AchievementTile from './AchievementTile.svelte';
@@ -34,7 +33,7 @@
 	let shown = $state<string | null>(null);
 </script>
 
-<section class="achievements" aria-labelledby="{id}-title" style:--grid-muted={PALETTE.muted}>
+<section class="achievements" aria-labelledby="{id}-title">
 	<h3 id="{id}-title">{i18n.t('achievements.title', achievementCount(achievements))}</h3>
 	{#each groups as { group, achievements: tiles }, index (group ?? '')}
 		{@const hint =
@@ -72,7 +71,7 @@
 	h4 {
 		margin: 0;
 		padding: 8px 0 6px;
-		color: var(--grid-muted);
+		color: var(--ui-muted);
 		font-size: 0.75rem;
 		font-weight: 800;
 		text-align: center;
@@ -96,7 +95,7 @@
 		margin: 8px auto 0;
 		padding: 6px 10px;
 		border-radius: 8px;
-		background: rgb(255 255 255 / 10%);
+		background: var(--ui-surface);
 		font-size: 0.8125rem;
 		line-height: 1.33;
 		text-align: center;

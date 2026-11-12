@@ -1,7 +1,7 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the strip's cues on
-// them and the close-up on one of them, the loop that draws it and the quality it draws at, the
-// watch on its WebGL context, and freeing all of it again.
+// them, the close-up on one of them and the table framed from the plaza, the loop that draws it and
+// the quality it draws at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -140,6 +140,14 @@ export interface Plaza {
 	seatsFromLeft(table: TableId): readonly number[];
 	/** Stands the player up, while the camera moves back, and draws on every refresh again. */
 	standUp(): void;
+	/**
+	 * From the plaza, moves the camera to `table` as its wide strip frames it, those seated there and
+	 * its middle, refit to the host's shape as it changes, as the client shrinks the host into a box
+	 * over a sheet; with null, back to the plaza view, as the client grows it back. The player stays
+	 * where they are. Once the camera is there, the plaza draws at a strip's capped rate. At a table,
+	 * the camera stays on its strip, and moves to what this says once the player stands up.
+	 */
+	frameTable(table: TableId | null): void;
 	/**
 	 * Walks the player, sitting at a table or on the way to a seat there, to another seat there that
 	 * no member holds, or with none, held only by members who give theirs up, or with none of those
@@ -456,11 +464,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			});
 		});
 		removeLabels = labels.dispose;
+		// Whether the camera frames a table: the player's, or one it looks at from the plaza.
+		const atATable = (): boolean => visit.table !== null || visit.framed !== null;
 		// Capped once the camera has arrived at a table, framing those seated there: its moves play
 		// on every refresh.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
-			() => visit.table !== null && director.settled && visit.settled,
+			() => atATable() && director.settled && visit.settled,
 		);
 
 		/**
@@ -556,11 +566,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		};
 		/**
 		 * Tells the quality of a frame drawn by the loop. Only the plaza view, at full rate and with
-		 * the camera at rest, says how the device keeps up: a strip is capped, and a view on its way
-		 * draws what it passes.
+		 * the camera at rest, says how the device keeps up: a table framed is capped, and a view on its
+		 * way draws what it passes.
 		 */
 		const judge = (now: number): void => {
-			if (visit.table !== null || !director.settled) {
+			if (atATable() || !director.settled) {
 				quality.settle();
 				return;
 			}
@@ -652,6 +662,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setStripShape: (shape) => visit.setShape(shape),
 			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
 			standUp: () => visit.standUp(),
+			frameTable: (table) => visit.frameTable(table),
 			changeSeat: () => visit.changeSeat(),
 			onWalk: (listener) => {
 				listener(report.now());
