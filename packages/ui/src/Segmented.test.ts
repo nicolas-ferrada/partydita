@@ -8,7 +8,9 @@ import Segmented from './Segmented.svelte';
 const PACES = ['quick', 'normal', 'long'] as const;
 type Pace = (typeof PACES)[number];
 
-const draw = (props: { current?: Pace; disabled?: boolean; detail?: boolean } = {}) =>
+const draw = (
+	props: { current?: Pace; disabled?: boolean; detail?: boolean; spoken?: boolean } = {},
+) =>
 	render(Segmented<Pace>, {
 		props: {
 			choices: PACES,
@@ -17,6 +19,7 @@ const draw = (props: { current?: Pace; disabled?: boolean; detail?: boolean } = 
 			...(props.detail
 				? { detail: (pace: Pace) => (pace === 'long' ? '~14 min' : undefined) }
 				: {}),
+			...(props.spoken ? { spoken: (pace: Pace) => `${pace} pace` } : {}),
 			lang: (pace) => (pace === 'quick' ? 'en' : undefined),
 			label: 'Pace',
 			disabled: props.disabled ?? false,
@@ -59,6 +62,13 @@ describe('Segmented', () => {
 		expect(html.match(/<small[^>]*>[^<]*<\/small>/g)).toHaveLength(1);
 		expect(html).toMatch(/LONG\s*<small[^>]*>~14 min<\/small>/);
 		expect(draw()).not.toContain('<small');
+	});
+
+	it('names a choice in full for screen readers where it has a full name', () => {
+		expect(
+			radios(draw({ spoken: true })).map((tag) => /aria-label="([^"]*)"/.exec(tag)?.[1]),
+		).toEqual(PACES.map((pace) => `${pace} pace`));
+		expect(radios(draw()).some((tag) => tag.includes('aria-label'))).toBe(false);
 	});
 
 	it('is out of reach while it can’t be picked from', () => {
