@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The room the player is in, over the plaza and out of its way: its code, big enough to read out
-	// loud, Discord's mark, the way to the community, where the platform can invite, the room's QR
-	// code and "Invite", and "Leave", which asks first. Under them, who's in the
-	// room, which the player folds away and brings back: each member in the room's order, with their
+	// The room the player is in, in Friends' sheet: its code, big enough to read out loud, Discord's
+	// mark, the way to the community, where the platform can invite, the room's QR code and
+	// "Invite", and "Leave", which asks first. Under them, who's in the room: each member in the
+	// room's order, with their
 	// avatar, their name, their level where the room knows it, and whether they host it, are away,
 	// only watch the game running or are the player, as the room's view and who's online say on every
 	// change. Another person's row opens their menu, and the player's own opens their profile. A
@@ -19,8 +19,8 @@
 	// it with nothing to open, the list taking the focus itself where it scrolls, and under them, the audience's card, with "Leave" alone, which leaves
 	// at once too. While anyone in the room streams, its
 	// mark over the code says the room is live, and the streamer's row says they are, after their
-	// name. Under who's in the room, folded away with them, how many are in its audience, while
-	// anyone is, and always for the host, whose count opens the audience's list. To someone in the
+	// name. Under who's in the room, how many are in its audience, while anyone is, and always for
+	// the host, whose count opens the audience's list. To someone in the
 	// audience, while a game runs, it says which, with "Watch the game".
 	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
 	// another tab or device took over, or "Try again", and the room as it last was. An invite says
@@ -54,7 +54,6 @@
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
 	import { isLive } from './liveRoom';
-	import type { Menu } from './menu';
 	import LiveDoor from './LiveDoor.svelte';
 	import { DISCORD_SYMBOL } from './marks/marks';
 	import { isMember, membersOf, tagsOf } from './roomMembers';
@@ -68,7 +67,6 @@
 		room,
 		connection,
 		games,
-		unfolded,
 		invite,
 		profile,
 		lastRoom,
@@ -89,8 +87,6 @@
 		connection: RoomConnection;
 		/** The games this app has, which name the game running, or the last one. */
 		games: GameRegistry;
-		/** Whether who's in the room shows: the player folds it away and brings it back. */
-		unfolded: Pick<Menu, 'subscribe' | 'setOpen'>;
 		/**
 		 * Invites friends to the room by its code, the platform's own way, where it has one. Called
 		 * straight from the press, which a browser needs to share or copy.
@@ -130,7 +126,6 @@
 
 	const id = $props.id();
 	const stay = $derived(fromStore(connection));
-	const open = $derived(fromStore(unfolded));
 	const note = $derived(fromStore(profile));
 	const connecting = $derived(stay.current.phase === 'connecting');
 	// At the door of a room where someone streams: who streams, for the player to say yes first.
@@ -184,13 +179,6 @@
 				: '',
 	);
 
-	// Folded away with the focus on a member, or on the audience's count, as B and Escape fold it,
-	// the focus goes to the fold rather than to nowhere.
-	const keepFocus = (shown: boolean) => (list: HTMLElement) => {
-		if (shown || !list.contains(document.activeElement)) return;
-		document.querySelector<HTMLElement>(`[aria-controls~="${list.id}"]`)?.focus();
-	};
-
 	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
 		invited = undefined;
 		// Nothing awaited before it, so that the browser still counts the press.
@@ -215,15 +203,15 @@
 			if (shown) community.cards.shown(shown, roomId);
 		});
 	});
-	// The fold, where the focus goes as a card goes from under it.
-	let fold = $state<HTMLButtonElement>();
+	// The panel, where the focus goes as a card goes from under it, rather than to nowhere.
+	let panel = $state<HTMLElement>();
 	const doneWith = (done: NonNullable<typeof card>) => {
 		community.cards.close(done);
-		fold?.focus();
+		panel?.focus();
 	};
 </script>
 
-<section class="panel" aria-labelledby="{id}-name">
+<section bind:this={panel} class="panel" aria-labelledby="{id}-name" tabindex="-1">
 	<div class="top">
 		<h2 id="{id}-name">
 			<span class={{ label: true, hidden: live }}>{i18n.t('room.label')}</span>
@@ -234,27 +222,6 @@
 				</span>
 			{/if}
 		</h2>
-		<button
-			bind:this={fold}
-			type="button"
-			class="toggle"
-			aria-expanded={open.current}
-			aria-controls="{id}-members {id}-audience"
-			onclick={() => unfolded.setOpen(!open.current)}
-		>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				<circle cx="9" cy="8" r="3.5" />
-				<path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" />
-				<path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.8c2.1.8 3.5 3 3.5 6.2" />
-			</svg>
-			<span class="count">{members.length}</span>
-			<svg class={{ chevron: true, up: open.current }} viewBox="0 0 24 24" aria-hidden="true">
-				<path d="M6 9l6 6 6-6" />
-			</svg>
-			<span class="hidden">
-				{i18n.t(open.current ? 'room.hideMembers' : 'room.showMembers')}
-			</span>
-		</button>
 		<div class="actions">
 			<a
 				class="community"
@@ -331,14 +298,7 @@
 				<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
 			</div>
 		{/if}
-		<ul
-			id="{id}-members"
-			class="members"
-			aria-label={i18n.t('room.members')}
-			hidden={!open.current}
-			{@attach keepFocus(open.current)}
-			{@attach reachWhileScrolling}
-		>
+		<ul class="members" aria-label={i18n.t('room.members')} {@attach reachWhileScrolling}>
 			{#each members as member (member.id)}
 				{@const tags = tagsOf(member)}
 				<li>
@@ -394,12 +354,7 @@
 				</li>
 			{/each}
 		</ul>
-		<div
-			id="{id}-audience"
-			class="crowd"
-			hidden={!crowdShown || !open.current}
-			{@attach keepFocus(open.current)}
-		>
+		<div class="crowd" hidden={!crowdShown}>
 			{#if crowd && crowdShown}
 				{#snippet count()}
 					<span class="face"><AudienceIcon size={20} /></span>
@@ -454,10 +409,9 @@
 {/snippet}
 
 <style>
-	/* In the plaza's ink, over it and under the screen's bar, and short enough to leave the player in
-	   view on a phone in portrait: the code, the fold and the buttons on one line, and who's in the
-	   room on one line under them, which scrolls sideways where they don't fit. No taller than the
-	   screen leaves it, where its first line stays and what's under it scrolls. */
+	/* In the plaza's ink, in Friends' sheet: the code and the buttons on one line, and who's in the
+	   room on one line under them, which scrolls sideways where they don't fit. No taller than what
+	   holds it leaves it, where its first line stays and what's under it scrolls. */
 	.panel {
 		box-sizing: border-box;
 		display: flex;
@@ -470,6 +424,11 @@
 		background: rgb(29 20 64 / 88%);
 		color: #fff;
 		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
+	}
+
+	/* It takes the focus only as a card goes from under the focus, so that Tab goes on from it. */
+	.panel:focus {
+		outline: none;
 	}
 
 	/* On one line where it fits: from 440px wide for a member, and on every phone in the audience,
@@ -515,70 +474,6 @@
 		letter-spacing: 0.15em;
 	}
 
-	/* How many are in the room and which way it folds, finger-sized. It takes what's left of the
-	   line, and pushes the buttons to its end. */
-	.toggle {
-		display: flex;
-		align-items: center;
-		gap: 2px;
-		min-width: 44px;
-		min-height: 44px;
-		margin-right: auto;
-		padding: 0 6px 0 8px;
-		border: 0;
-		border-radius: 999px;
-		background: rgb(255 255 255 / 10%);
-		color: inherit;
-		font: inherit;
-		font-weight: 700;
-		cursor: pointer;
-		/* No double-tap zoom, so a tap folds it at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	@media (hover: hover) {
-		.toggle:hover {
-			background: rgb(255 255 255 / 22%);
-		}
-	}
-
-	.toggle:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
-	}
-
-	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .toggle:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	.toggle svg {
-		width: 20px;
-		height: 20px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-	}
-
-	.toggle .chevron {
-		width: 16px;
-		height: 16px;
-		transition: transform 0.2s ease-out;
-	}
-
-	.chevron.up {
-		transform: rotate(180deg);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.chevron {
-			transition: none;
-		}
-	}
-
 	/* Where the line can't hold them, as a member's on a phone, the buttons go together to a second
 	   line, at its end. */
 	.actions {
@@ -593,8 +488,8 @@
 	}
 
 	/* The way to the community: Discord's white symbol, 22 px wide at its own 1.32:1, on a round,
-	   finger-sized button as faint as the fold. And beside "Invite", the room's QR code, its glyph
-	   as wide, on the same button. */
+	   finger-sized, faint button. And beside "Invite", the room's QR code, its glyph as wide, on
+	   the same button. */
 	.community,
 	.qr {
 		display: grid;
@@ -729,10 +624,6 @@
 			overflow-y: auto;
 			touch-action: auto;
 		}
-	}
-
-	.members[hidden] {
-		display: none;
 	}
 
 	/* Where it takes the focus itself, as in the audience, whose members are no buttons. */

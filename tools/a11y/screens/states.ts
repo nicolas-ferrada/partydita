@@ -55,14 +55,16 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 	press: { name, ...(values ? { values } : {}) },
 });
 
-// The steps into the screens over the plaza.
-const SIT = press('table.sit');
+// The steps into the screens over the plaza: Play, from the bar at its foot, which sits the player at
+// the table; Friends and Profile, beside it; and the gear.
+const SIT: Step = { press: 'button.play' };
+const OPEN_FRIENDS = press('bar.friends');
 const OPEN_SETTINGS = press('settings.title');
 /** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
-const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
+const OPEN_PROFILE = press('bar.profile');
 const EDIT_ACCOUNT = press('profile.edit');
 
 // --- The shell -----------------------------------------------------------------------------------
@@ -128,7 +130,7 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
-const OPEN_DAILY = press('daily.play');
+const OPEN_DAILY = press('daily.cardStart');
 // The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
 const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
@@ -146,11 +148,12 @@ const DAILY: readonly State[] = [
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY],
 	}),
-	// Right after the play, with what it gave. The card that opened it then opens its result.
+	// Right after the play, with what it gave. The card that opened it, which hides with the bar under
+	// the screen, then opens its result: found by its place, since a search by role skips the hidden.
 	stateOf('daily/finished', named('daily.review'), {
 		answers: [DAILY_LAST, DAILY_FINISHED],
 		steps: [OPEN_DAILY, PLAY_DAILY, ANSWER_DAILY],
-		opener: named('daily.seeResult', 'button'),
+		opener: '.daily button',
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
@@ -245,29 +248,42 @@ const SHELL: readonly State[] = [
 	stateOf('account/unlink', named('account.unlinkTitle', 'alertdialog', { provider: 'Google' }), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
-	stateOf('plaza', named('room.title')),
+	// The plaza with its bar, the first time on the device, with the tip over Play, and the Daily
+	// Trivia's card over the bar.
+	stateOf('plaza', named('bar.playTip', 'text')),
+	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	...DAILY,
 ];
 
 // --- The room ------------------------------------------------------------------------------------
 
 const ROOM: readonly State[] = [
+	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), { room: HOSTED_ROOM }),
+	stateOf('room/friends', '[role="dialog"] .members', {
+		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
+	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
+		room: HOSTED_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
 	stateOf('room/audience', named('inAudience.title'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
+		steps: [OPEN_FRIENDS],
 	}),
+	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
 	stateOf('room/member-menu', '[role="dialog"] h2', {
 		room: LOBBY_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// What the host may do to someone in the room: make them host, remove or block them.
 	stateOf('room/member-menu/host', '[role="dialog"] h2', {
 		room: HOSTED_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Removing someone while a game runs with them seated: their points still count.
 	stateOf(
@@ -277,6 +293,7 @@ const ROOM: readonly State[] = [
 			room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
 			steps: [
 				press('table.back'),
+				OPEN_FRIENDS,
 				{ press: '.members button.member:has-text("Caro")' },
 				press('member.remove'),
 			],
@@ -286,22 +303,22 @@ const ROOM: readonly State[] = [
 	),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: HOSTED_ROOM,
-		steps: [press('roomAudience.count', { count: 2 })],
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 2 })],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.leave')],
+		steps: [OPEN_FRIENDS, press('room.leave')],
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.qr')],
+		steps: [OPEN_FRIENDS, press('room.qr')],
 	}),
 	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
 	// to open in the browser.
 	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [{ pad: named('community.addToServer', 'link') }],
+		steps: [OPEN_FRIENDS, { pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, once today's Daily Trivia is
 	// finished, since an unplayed one shows in its place, and after the night's awards, with the
@@ -309,17 +326,20 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
+		steps: [OPEN_FRIENDS],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+		steps: [OPEN_FRIENDS],
 	}),
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_DAILY],
+		steps: [OPEN_FRIENDS, OPEN_DAILY],
 	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
+		steps: [OPEN_FRIENDS],
 	}),
 	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
