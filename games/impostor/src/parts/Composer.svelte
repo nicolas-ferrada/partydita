@@ -1,16 +1,18 @@
 <script lang="ts">
-	// The player's clue, on their turn, as the production client's: "Your turn! Give a clue", the
-	// first time a tip over the field, the field, which holds no more than a clue's longest length,
-	// and "Send", and under them that it goes by itself as time runs out, kept in sight while the
+	// The player's clue, on their turn, as the production client's: the first time a tip over it,
+	// "Your turn! Give a clue" over the field, which holds no more than a clue's longest length, and
+	// "Send", and under them that it goes by itself as time runs out, kept in sight while the
 	// phone's keyboard is open. What they type goes out as a draft as they type, so that the last
 	// one counts if time runs out, and again as the room comes back, and one too long even for a
-	// draft says so under the field. Enter sends the clue too. A refused clue gives the field the
-	// focus back, its words selected to fix. While the field has the focus, Back leaves the field
-	// first, and only the next one the table. One per turn: the next turn starts with an empty
-	// field.
+	// draft says so under the field, in the look of the refusal it foretells. Enter sends the clue
+	// too. A refused clue gives the field the focus back, its words selected to fix. While the field
+	// has the focus, Back leaves the field first, and only the next one the table. One per turn: the
+	// next turn starts with an empty field.
 	import {
 		followKeyboard,
 		GameButton,
+		Icon,
+		ICONS,
 		leaveOnBack,
 		takeTip,
 		TextField,
@@ -104,7 +106,6 @@
 </script>
 
 <div class="composer" {@attach followKeyboard}>
-	<label class="prompt" for="{id}-clue">{play.t('clues.yourTurn')}</label>
 	<Tip
 		text={play.t('tip.clue')}
 		when
@@ -112,6 +113,7 @@
 		hold={8_000}
 		take={() => takeTip(play.memory, 'clue', play)}
 	/>
+	<label class="prompt" for="{id}-clue">{play.t('clues.yourTurn')}</label>
 	<div class="row">
 		<div class="entry" {@attach leaveOnBack(play.claimBack)}>
 			<TextField
@@ -134,7 +136,10 @@
 	</div>
 	<p class="auto">{play.t('clues.autoSend')}</p>
 	{#if tooLong && refused === undefined}
-		<p class="long" role="status">{sayOwnRefusal(play.t, 'refused.clueTooLong')}</p>
+		<p class="long" role="status">
+			<span class="mark"><Icon icon={ICONS.info} size={20} /></span>
+			<span>{sayOwnRefusal(play.t, 'refused.clueTooLong')}</span>
+		</p>
 	{/if}
 	<div class="said">{@render children?.()}</div>
 </div>
@@ -149,11 +154,13 @@
 		max-width: var(--kit-piece);
 		margin-inline: auto;
 		/* Scrolled into view with the room it needs above the keyboard. */
-		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
+		scroll-margin-bottom: calc(var(--keyboard, 0px) + var(--ui-space-2));
 	}
 
 	/* With the phone's keyboard open over the page's foot, it sits right above the keyboard, as wide
-	   as the screen, whatever the game shows behind it, the field and "Send" on one line. */
+	   as the screen, whatever the game shows behind it, the field and "Send" on one line, on a sheet
+	   cast upward. Its 6 px over and under the row keep the field where it was measured over the
+	   keyboard. */
 	.composer:global([data-keyboard]) {
 		position: fixed;
 		z-index: 1;
@@ -163,11 +170,12 @@
 		max-width: none;
 		flex-flow: row wrap;
 		align-items: center;
-		gap: 4px 12px;
-		padding: 6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
-		border-radius: 16px 16px 0 0;
-		background: var(--kit-bottom);
-		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+		gap: var(--ui-space-1) var(--ui-space-3);
+		padding: 6px calc(var(--ui-space-3) + env(safe-area-inset-right)) 6px
+			calc(var(--ui-space-3) + env(safe-area-inset-left));
+		border-radius: var(--ui-radius-card) var(--ui-radius-card) 0 0;
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-sheet);
 	}
 
 	.composer:global([data-keyboard]) .prompt,
@@ -193,15 +201,14 @@
 	}
 
 	.prompt {
-		font-size: 17px;
-		font-weight: 800;
+		font: var(--ui-text-subheading);
 	}
 
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		margin-top: 8px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
 	}
 
 	/* The field takes what "Send" leaves of the row. */
@@ -210,14 +217,29 @@
 		min-width: 0;
 	}
 
+	/* As the refusal it foretells says it: in the notice's look, a sheet, lifted, with its icon. */
 	.long {
-		margin: 8px 0 0;
-		color: var(--kit-yellow);
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+		margin: var(--ui-space-2) 0 0;
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-notice);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
+		color: var(--ui-text);
 	}
 
+	.mark {
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-muted);
+	}
+
+	/* Clear of the field's focus ring, which goes out of its edge. */
 	.auto {
-		margin: 4px 0 0;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		margin: var(--ui-space-2) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>

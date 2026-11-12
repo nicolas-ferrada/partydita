@@ -202,7 +202,7 @@
 								/>
 							{/if}
 							<div class="language">
-								<span class="muted" aria-hidden="true">{kit('kit.gameLanguage')}</span>
+								<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
 								<Segmented
 									label={kit('kit.gameLanguage')}
 									choices={CONTENT_LOCALES}
@@ -335,8 +335,8 @@
 	.cards {
 		display: flex;
 		flex-flow: row wrap;
-		gap: 16px;
-		padding-bottom: 16px;
+		gap: var(--ui-space-4);
+		padding-bottom: var(--ui-space-4);
 	}
 
 	.cards > :global(*) {
@@ -351,34 +351,32 @@
 	.tile {
 		display: flex;
 		align-items: flex-start;
-		gap: 8px;
-		padding: 2px 0 2px 2px;
+		gap: var(--ui-space-2);
 	}
 
 	.description {
 		flex: 1;
 		align-self: center;
-		color: var(--kit-muted);
-		font-size: 13px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.host {
 		display: flex;
 		flex-direction: column;
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		margin-top: 10px;
+		gap: var(--ui-space-3);
+		margin-top: var(--ui-space-3);
 	}
 
 	.label {
 		flex: none;
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.row .label {
@@ -386,45 +384,42 @@
 	}
 
 	.spaced {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.label + :global(.segmented) {
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.gap {
-		height: 8px;
+		height: var(--ui-space-2);
 	}
 
 	.language {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		margin-top: 8px;
-	}
-
-	.muted {
-		color: var(--kit-muted);
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
 	}
 
 	.category {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
 	.summary {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin-top: 4px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-1);
 	}
 
 	.reason {
-		margin-top: 6px;
-		color: var(--kit-muted);
+		margin-top: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
 	}
 </style>

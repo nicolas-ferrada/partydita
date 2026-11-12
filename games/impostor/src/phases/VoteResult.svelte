@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The vote's result, as the production client's beat of suspense: the face of who got the most
 	// votes and their name, dots one at a time, and at the moment the game set, the verdict pops, in
-	// yellow for the impostor; a tie, with whom the runoff is between, or no votes. Then every vote
-	// falls in, one after another, who voted for whom, the audience's seat with its crowd. No count of
-	// each one's votes. Under them, for everyone, whom the audience named and its share of the
+	// yellow for the impostor; a tie, with whom the runoff is between and their faces, or no votes.
+	// Then every vote falls in, one after another, each a row of one group, who voted for whom, the
+	// audience's seat with its crowd. No count of each one's votes. Under them, for everyone, whom the
+	// audience named and its share of the
 	// audience's votes, while the room's last vote is this ballot's.
 	import { AudienceLine, Enter, Face, Icon, lessMotion, namesList, Pop } from '@partydita/game-kit';
 	import { impostorBallotKey, type ImpostorPhaseViews } from '@partydita/protocol';
@@ -101,28 +102,41 @@
 			})}
 		</p>
 	{/if}
-	<ul class="ballots">
-		{#each votes as [voter, target], i (voter)}
-			<li>
-				<Enter offset={-0.8} delay={220 * i}>
-					<span
-						class="ballot"
-						role="img"
-						aria-label={play.t('result.votedFor', {
-							voter: play.nameOf(voter),
-							target: play.nameOf(target),
-						})}
-					>
-						<Face seat={play.seatOf(voter)} id={voter} size={22} />
-						<span class="name">{play.nameOf(voter)}</span>
-						<span class="arrow"><Icon icon={ICONS.arrow} size={14} /></span>
-						<Face seat={play.seatOf(target)} id={target} size={22} />
-						<span class="name">{play.nameOf(target)}</span>
-					</span>
-				</Enter>
-			</li>
-		{/each}
-	</ul>
+	{#if accused === null && reveal.tiedIds.length > 0}
+		<!-- The tied, face by face: the line over them names them. -->
+		<ul class="tied" aria-hidden="true">
+			{#each reveal.tiedIds as id (id)}
+				<li>
+					<Face seat={play.seatOf(id)} {id} size={64} />
+					<span class="tie">{play.nameOf(id)}</span>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if votes.length > 0}
+		<ul class="ballots">
+			{#each votes as [voter, target], i (voter)}
+				<li>
+					<Enter offset={-0.8} delay={220 * i}>
+						<span
+							class="ballot"
+							role="img"
+							aria-label={play.t('result.votedFor', {
+								voter: play.nameOf(voter),
+								target: play.nameOf(target),
+							})}
+						>
+							<Face seat={play.seatOf(voter)} id={voter} />
+							<span class="name">{play.nameOf(voter)}</span>
+							<span class="arrow"><Icon icon={ICONS.arrow} size={18} /></span>
+							<Face seat={play.seatOf(target)} id={target} />
+							<span class="name">{play.nameOf(target)}</span>
+						</span>
+					</Enter>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 	<AudienceLine
 		kit={play.kit}
 		game={IMPOSTOR}
@@ -136,7 +150,7 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding-top: 12px;
+		padding-top: var(--ui-space-3);
 		text-align: center;
 	}
 
@@ -145,55 +159,87 @@
 	}
 
 	.headline {
-		margin-top: 8px;
-		font-size: 24px;
-		font-weight: 900;
-		line-height: 1.33;
+		margin-top: var(--ui-space-2);
+		font: var(--ui-text-title);
 	}
 
 	.sub {
-		margin-top: 6px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
 	.verdict {
-		font-size: 20px;
-		font-weight: 800;
-		line-height: 1.4;
+		font: var(--ui-text-heading);
 	}
 
 	.caught {
 		color: var(--kit-yellow);
 	}
 
-	.ballots {
+	.tied {
 		display: flex;
-		flex-direction: column;
-		align-items: center;
-		width: 100%;
-		margin: 16px 0 0;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--ui-space-3) var(--ui-space-7);
+		margin: var(--ui-space-4) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	li {
+	.tied > li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: var(--ui-space-2);
+		max-width: 96px;
+	}
+
+	.tie {
 		max-width: 100%;
-		padding: 2px 0;
+		overflow: hidden;
+		font: var(--ui-text-subheading);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	/* One group of rows on a card, who voted for whom on each, each apart from the next by a line. */
+	.ballots {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: var(--kit-piece);
+		margin: var(--ui-space-4) 0 0;
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
+		list-style: none;
+	}
+
+	.ballots > li {
+		display: flex;
+		align-items: center;
+		min-height: var(--ui-size-touch);
+		padding: var(--ui-space-1) 0;
+	}
+
+	.ballots > li + li {
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
 	}
 
 	.ballot {
 		display: flex;
 		align-items: center;
 		min-width: 0;
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 	}
 
 	.name {
 		min-width: 0;
-		margin-left: 6px;
+		margin-left: var(--ui-space-2);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
@@ -201,7 +247,8 @@
 
 	.arrow {
 		display: inline-flex;
-		margin: 0 6px;
-		color: #fff;
+		flex: none;
+		margin: 0 var(--ui-space-3);
+		color: var(--ui-muted);
 	}
 </style>
