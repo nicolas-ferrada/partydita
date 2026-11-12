@@ -20,6 +20,7 @@ import {
 	CODE,
 	changeTo,
 	DAILY_QUESTION,
+	dailyFinished,
 	dailyPlayed,
 	PEOPLE,
 	stateOf,
@@ -44,6 +45,11 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 
 // The steps into the screens over the plaza.
 const SIT = press('table.sit');
+const OPEN_SETTINGS = press('settings.title');
+/** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
+const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Step => ({
+	press: `[role="dialog"] [id$="-${which}"]`,
+});
 const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
 const EDIT_ACCOUNT = press('profile.edit');
 
@@ -97,18 +103,42 @@ const DAILY_START: Answer = {
 	status: 200,
 	body: DAILY_QUESTION,
 };
+// The same question, read for longer than the check waits, so that it's still "Get ready…".
+const DAILY_READING: Answer = { ...DAILY_START, body: { ...DAILY_QUESTION, opensIn: 600_000 } };
+// The last question, whose answer finishes the play with what it gave.
+const DAILY_LAST: Answer = {
+	...DAILY_START,
+	body: { ...DAILY_QUESTION, index: DAILY_QUESTIONS - 1 },
+};
+const DAILY_FINISHED: Answer = {
+	method: 'POST',
+	path: '/api/daily/answer',
+	status: 200,
+	body: dailyFinished(),
+};
 const OPEN_DAILY = press('daily.play');
-// The screen's own "Play", and its "Close", rather than the card's, or the tap outside it.
+// The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
 const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
+const ANSWER_DAILY: Step = { press: '[role="dialog"] button.tile[data-place="1"]' };
 
 const DAILY: readonly State[] = [
 	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		steps: [OPEN_DAILY],
 	}),
+	stateOf('daily/reading', named('daily.getReady', 'text'), {
+		answers: [DAILY_READING],
+		steps: [OPEN_DAILY, PLAY_DAILY],
+	}),
 	stateOf('daily/question', '[role="dialog"] button.tile', {
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY],
+	}),
+	// Right after the play, with what it gave. The card that opened it then opens its result.
+	stateOf('daily/finished', named('daily.review'), {
+		answers: [DAILY_LAST, DAILY_FINISHED],
+		steps: [OPEN_DAILY, PLAY_DAILY, ANSWER_DAILY],
+		opener: named('daily.seeResult', 'button'),
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
@@ -159,8 +189,22 @@ const SHELL: readonly State[] = [
 			},
 		],
 	}),
-	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [press('settings.title')] }),
-	stateOf('streamer/sheet', named('streamer.title', 'dialog'), { steps: [press('streamer.off')] }),
+	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [OPEN_SETTINGS] }),
+	// Each setting's choices, in the settings' place: Escape goes back to its row.
+	stateOf('menu/settings/language', named('language.label', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('language')],
+	}),
+	stateOf('menu/settings/sound', named('sound.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('sound')],
+	}),
+	stateOf('menu/settings/graphics', named('graphics.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('graphics')],
+	}),
+	// Streamer mode's settings, off, from its row in the settings.
+	stateOf('streamer/sheet', named('streamer.title', 'dialog'), {
+		steps: [OPEN_SETTINGS, openSetting('streamer')],
+	}),
+	// On, from the chip that says so, in its own sheet.
 	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
 		storage: { 'partydita.streamerMode': 'on' },
 		steps: [press('streamer.on')],

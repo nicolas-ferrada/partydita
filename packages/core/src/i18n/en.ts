@@ -480,19 +480,27 @@ export const en = {
 	'roomAudience.afterGame': 'You can invite someone when this game ends.',
 	'roomAudience.gone': 'They’re no longer in the audience.',
 
-	// The settings, from the gear in the screen's bar, and closing them; and at their foot, the
-	// build's version and the commit it was made from, so that a tester can name what they ran.
+	// The settings, from the gear in the screen's bar, and closing them; back to them from a
+	// setting's choices; the line under the languages; and at their foot, the build's version and
+	// the commit it was made from, so that a tester can name what they ran.
 	'settings.title': 'Settings',
 	'settings.close': 'Close',
+	'settings.back': 'Back to Settings',
+	'settings.languageHint': 'This device remembers the language you choose.',
 	'settings.version': 'Version {version} ({commit})',
 
-	// The graphics setting, and its choices.
+	// The graphics setting, and its choices, each with a line that says what it does.
 	'graphics.title': 'Graphics',
 	'graphics.auto': 'Automatic',
 	'graphics.high': 'High',
 	'graphics.medium': 'Medium',
 	'graphics.low': 'Low',
 	'graphics.off': 'Off: the 2D plaza',
+	'graphics.autoLine': 'Adjusts itself to your device.',
+	'graphics.highLine': 'More detail, for more powerful devices.',
+	'graphics.mediumLine': 'Detail and smoothness in balance.',
+	'graphics.lowLine': 'Less detail, smoother on simpler devices.',
+	'graphics.offLine': 'No 3D. The games work the same.',
 
 	// The volume of every sound, and its levels: off is the mute.
 	'sound.title': 'Sound',
@@ -503,11 +511,11 @@ export const en = {
 	'sound.high': 'High',
 	'sound.close': 'Close',
 
-	// The camera in the screen's bar, as screen readers name it while streamer mode is on and off,
-	// and its sheet: the switch, its one line of help, while it's on the games whose secrets go into
+	// The chip in the screen's bar while streamer mode is on, and how screen readers name it; and
+	// its sheet: the switch, its one line of help, while it's on the games whose secrets go into
 	// the secret card, under their heading and its line, and closing it.
+	'streamer.chip': 'Streamer mode',
 	'streamer.on': 'Streamer mode: on',
-	'streamer.off': 'Streamer mode: off',
 	'streamer.title': 'Streamer mode',
 	'streamer.hint': 'Your secrets go into a card you can move anywhere: put your webcam over it.',
 	'streamer.secretCard': 'Secret card',
@@ -781,6 +789,8 @@ export const en = {
 	'daily.number': 'Daily Trivia #{day}',
 	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
 	'daily.intro': '{count} questions, the same for everyone, once a day.',
+	// The start's heading, the card's own question.
+	'daily.howMany': 'How many can you get?',
 	'daily.streak': '🔥 Streak: {count} days',
 	'daily.streakOne': '🔥 Streak: 1 day',
 	'daily.play': 'Play',
