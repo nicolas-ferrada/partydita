@@ -232,7 +232,7 @@
 		--side: var(--ui-space-6);
 		--sheet-from: calc(
 			max(
-					env(safe-area-inset-top) + var(--ui-size-inset) + var(--ui-size-float),
+					env(safe-area-inset-top) + var(--ui-size-inset-top) + var(--ui-size-float),
 					var(--sheet-top, 0px)
 				) +
 				var(--ui-space-4)
