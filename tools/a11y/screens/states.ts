@@ -285,6 +285,17 @@ const lobby = (id: string): State =>
 		steps: [SIT],
 	});
 
+/** A game's lobby with the room holding `options`, its advanced options unfolded. */
+const advanced = (id: string, options: object): State =>
+	stateOf(`${id}/lobby/advanced`, '.fold .body', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('kit.advanced')],
+	});
+
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
 interface Phase {
 	readonly view: object;
@@ -481,6 +492,29 @@ const TWENTY_ONE = Object.keys(twentyOne.VIEWS).flatMap((name) => [
 		audience: true,
 	}),
 ]);
+const TWENTY_ONE_MORE = [
+	// The hand's result once every hand turned, a second after the reveal: how Beto's hand ended,
+	// every row's, and everyone's points.
+	phase('twenty_one', 'result', {
+		view: twentyOne.VIEWS.result,
+		clock: twentyOne.VIEWS.result.revealAt + 1_000,
+		deadline: twentyOne.DEADLINE,
+		variant: 'turned',
+	}),
+	// Beto's hand in the secret card, in streamer mode.
+	phase(
+		'twenty_one',
+		'play',
+		{
+			view: twentyOne.VIEWS.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+];
 
 // A Zapping's round is Trivia's question, as Trivia's fixtures have it.
 const shuffleView = (name: string): object =>
@@ -511,6 +545,26 @@ const SHUFFLE = Object.keys(shuffle.VIEWS).flatMap((name) => {
 		phase('shuffle', name, { ...play, audience: true }),
 	];
 });
+// The spin as its host sees it, the skip in its banner, and the question the skip asks first.
+const SHUFFLE_SPIN: Phase = {
+	view: shuffle.VIEWS.spin,
+	roomPhase: shuffle.ROOM_PHASES.spin,
+	people: shuffle.SEATS,
+	deadline: shuffle.DEADLINE,
+	host: true,
+};
+const SHUFFLE_MORE = [
+	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
+	phase(
+		'shuffle',
+		'spin',
+		{ ...SHUFFLE_SPIN, variant: 'skip' },
+		{
+			steps: [{ press: '.banner .icon-button[aria-haspopup="dialog"]' }],
+			shows: '.scrim [role="dialog"]',
+		},
+	),
+];
 
 // Each phase just after its reveal, past the drumroll.
 const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
@@ -522,6 +576,25 @@ const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
 		audience: true,
 	}),
 ]);
+const AWARDS_MORE = [
+	// An award as its host sees it once it's revealed: its place and "End game" in the header, and
+	// "Next" at the foot.
+	phase('awards', 'award', {
+		view: awards.VIEWS.award,
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.revealAt + 1_000,
+		host: true,
+		variant: 'host',
+	}),
+	// Its drumroll, drawn out for as long as the check takes, "Next" waiting through it.
+	phase('awards', 'award', {
+		view: { ...awards.VIEWS.award, revealAt: awards.VIEWS.award.shownAt + 600_000 },
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.shownAt + 1_000,
+		host: true,
+		variant: 'drumroll',
+	}),
+];
 
 // The night's awards have no lobby: the host starts them from the table's choice.
 const LOBBIES = [
@@ -630,8 +703,13 @@ const GAMES: readonly State[] = [
 		},
 	),
 	...TWENTY_ONE,
+	...TWENTY_ONE_MORE,
+	advanced('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
 	...SHUFFLE,
+	...SHUFFLE_MORE,
+	advanced('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
+	...AWARDS_MORE,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];
