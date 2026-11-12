@@ -1,6 +1,6 @@
 // The game as a round of a match, drawn to HTML in English and Spanish, as the production client
-// draws it in the Zapping: the header shows neither the dilemma's number, its title, nor the
-// player's points, which the match's banner over it holds, and everything else as on its own, the
+// draws it in the Zapping: the header shows neither the dilemma's number nor the player's points,
+// which the match's banner over it holds, and everything else as on its own, the question, the
 // category and the host's end of the game included; no start line, since the round's snapshot says
 // it didn't start on its own. On its own, the header shows both, as it always did.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
@@ -58,13 +58,13 @@ describe('the header as a round of a match', () => {
 });
 
 describe('Game as a round of a match', () => {
-	it('shows neither a title nor the player’s points, in each language', () => {
+	it('shows neither the dilemma’s number nor the player’s points, in each language', () => {
 		for (const [language, t] of Object.entries(LANGUAGES)) {
 			for (const phase of PHASES) {
 				const html = draw(round(snapshotOf(phase)), t);
 				const said = `${language} ${phase}`;
 				expect(html, said).not.toContain(t('dilemmaOf', COUNT));
-				expect(html, said).not.toContain('<h2');
+				expect(html, said).toContain(`>${t('question')}</h2>`);
 				expect(html, said).not.toContain(CHIP);
 			}
 		}
@@ -97,7 +97,7 @@ describe('Game on its own', () => {
 				for (const room of [snapshotOf(phase), { ...snapshotOf(phase), asRound: false }]) {
 					const html = draw(room, t);
 					const said = `${language} ${phase}`;
-					expect(html, said).toContain(`>${t('dilemmaOf', COUNT)}</h2>`);
+					expect(html, said).toContain(`>${t('dilemmaOf', COUNT)}</span>`);
 					expect(html, said).toContain(CHIP);
 				}
 			}

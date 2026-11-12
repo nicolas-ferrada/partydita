@@ -88,18 +88,20 @@ const entryOf = (html: string): string => {
 const notesIn = (html: string): number => html.match(/role="alert"/g)?.length ?? 0;
 
 describe('Writing', () => {
-	it('draws the round’s line, the player’s number and what to write, over the field and Send, in each language', () => {
+	it('draws the round’s line with the player’s number at its end, the tip, and what to write over the field and Send, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
 			const html = draw(writing(), language);
 			const at = (text: string) => html.indexOf(text);
 			expect(at(VIEWS.writing.prompt), language).toBeGreaterThan(-1);
 			expect(at(t('writing.number')), language).toBeGreaterThan(at(VIEWS.writing.prompt));
-			expect(html, language).toContain(`<strong class="svelte-`);
-			expect(html, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
-			expect(at(t('writing.help')), language).toBeGreaterThan(at(t('writing.number')));
-			expect(html.search(TIP), language).toBeGreaterThan(at(t('writing.help')));
-			expect(at('<input'), language).toBeGreaterThan(html.search(TIP));
+			// The number in the card, beside the round's line.
+			expect(html, language).toMatch(
+				new RegExp(`<div class="card beside[^"]*">[\\s\\S]*?<strong[^>]*>${NUMBER}</strong>`),
+			);
+			expect(html.search(TIP), language).toBeGreaterThan(at(t('writing.number')));
+			expect(at(t('writing.help')), language).toBeGreaterThan(html.search(TIP));
+			expect(at('<input'), language).toBeGreaterThan(at(t('writing.help')));
 			expect(sendOf(html), language).toEqual({ words: t('writing.send'), dimmed: true });
 		}
 	});

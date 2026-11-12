@@ -1,12 +1,13 @@
 <script lang="ts">
-	// One award, as the production client shows it: its place among the ceremony's, then its card,
-	// as wide as a card keeps: its icon, in gold, or in pink for an award that teases, beating on each
-	// of the drumroll's beats; the game it's about; its title; and, through the drumroll, "And the
-	// award goes to…". At the reveal, on the server's clock as the drumroll is, the card is ringed in
-	// its color under confetti, its icon beats bigger, and its winners show, with their faces and
-	// names, then what an award that quotes says was written, and where, and the award's line. A
-	// screen reader hears who takes it as it's revealed.
-	import { Confetti, Face, Icon, Panel, Pop } from '@partydita/game-kit';
+	// One award, as the production client shows it, its card in the middle of the place, as wide as a
+	// card keeps: its own icon in a disc, gold, or pink for an award that teases, beating on each of
+	// the drumroll's beats; the game it's about; its title; and, through the drumroll, "And the award
+	// goes to…". At the reveal, on the server's clock as the drumroll is, the card is ringed in its
+	// color under confetti, its icon beats bigger, and its winners show, with their faces and names,
+	// then what an award that quotes says was written, and where, and the award's line. A screen
+	// reader hears who takes it as it's revealed. Its place among the ceremony's is the header's.
+	// Where the place is shorter than the card, it scrolls on its own.
+	import { Confetti, Face, Icon, Panel, Pop, reachWhileScrolling } from '@partydita/game-kit';
 	import type { AwardsPhaseViews } from '@partydita/protocol';
 	import type { Drumroll } from '../drumroll';
 	import { gameOf, lookOf } from '../look';
@@ -28,13 +29,12 @@
 	const game = $derived(gameOf(play.t, play.games, award.game));
 </script>
 
-<div class="award">
-	<p class="of">{play.t('awardOf', { n: view.index + 1, total: view.total })}</p>
+<div class="award" {@attach reachWhileScrolling}>
 	<div class="card">
 		<Panel highlight={roll.revealed} yellow={!look.teases}>
 			<div class={{ icon: true, teases: look.teases }}>
 				<Pop trigger={roll.revealed ? 'revealed' : roll.beats} to={roll.revealed ? 1.35 : 1.12}>
-					<Icon icon={look.icon} size={64} />
+					<span class="disc"><Icon icon={look.icon} size={40} /></span>
 				</Pop>
 			</div>
 			<p class="game">{game}</p>
@@ -68,11 +68,17 @@
 </div>
 
 <style>
-	/* The production client's sizes: "Award n of N" muted, 10 over the card, whose panel has 22 above
-	   and below and 16 at its sides; the icon, 64 px, then 10 to the game, 14/700 muted, 2 to the
-	   title, 28/900, and 18 to who takes it. Its winners wrap, 18 apart and 12 between rows, each
-	   with their face, 64 px, 6 over their name, 20/900; then 12 to the quote, 18, italic, 700, and
-	   4 to the line, 16, muted. */
+	/* The phase's whole height, the card in its middle, scrolling where it's taller. */
+	.award {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
 	p,
 	h3 {
 		margin: 0;
@@ -80,48 +86,57 @@
 		overflow-wrap: anywhere;
 	}
 
-	.of {
-		color: rgb(255 255 255 / 70%);
-	}
-
-	/* As wide as its column, up to the production client's card, and centered in a wider one: the
-	   confetti falls over it. */
+	/* As wide as its column, up to the production client's card, and centered in a wider one and in
+	   the height: the confetti falls over it. */
 	.card {
 		position: relative;
+		flex: none;
 		width: 100%;
 		max-width: var(--kit-piece);
-		margin: 10px auto 0;
+		margin: auto;
 	}
 
 	.card :global(.panel) {
-		padding: 22px 16px;
+		padding: var(--ui-space-6) var(--ui-space-4);
 	}
 
+	/* The award's own icon, in ink on a disc of its color: gold for one to be proud of, pink for one
+	   that teases. */
 	.icon {
 		display: flex;
 		justify-content: center;
-		color: var(--kit-yellow);
 	}
 
-	.icon.teases {
-		color: var(--kit-pink);
+	.disc {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 76px;
+		height: 76px;
+		border-radius: 50%;
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+	}
+
+	.teases .disc {
+		background: var(--kit-pink);
 	}
 
 	.game {
-		margin-top: 10px;
-		color: rgb(255 255 255 / 70%);
-		font-weight: 700;
+		margin-top: var(--ui-space-3);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
 	}
 
 	.title {
-		margin-top: 2px;
+		margin-top: var(--ui-space-1);
 		font-size: 28px;
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.2;
 	}
 
 	.who {
-		margin-top: 18px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.drumroll {
@@ -134,8 +149,8 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 12px 18px;
-		margin: 0 0 12px;
+		gap: var(--ui-space-3) var(--ui-space-4);
+		margin: 0 0 var(--ui-space-3);
 		padding: 0;
 		list-style: none;
 	}
@@ -149,16 +164,14 @@
 	}
 
 	.name {
-		margin-top: 6px;
-		font-size: 20px;
-		font-weight: 900;
-		line-height: 1.2;
+		margin-top: var(--ui-space-2);
+		font: var(--ui-text-heading);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
 
 	.quote {
-		margin-bottom: 4px;
+		margin-bottom: var(--ui-space-1);
 		font-size: 18px;
 		font-style: italic;
 		font-weight: 700;
@@ -166,7 +179,7 @@
 	}
 
 	.line {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 		font-size: 16px;
 		line-height: 1.3;
 	}

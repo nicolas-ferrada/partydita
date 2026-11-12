@@ -40,12 +40,14 @@ const escaped = (text: string): string =>
 
 /** Each number's button, in the order drawn, and whether it shows as picked. */
 const numbersOf = (html: string): { value: number; pressed: boolean }[] =>
-	[...html.matchAll(/<button[^>]*class="guess[^"]*"[^>]*>(\d+)<\/button>/g)].map(
-		([whole, value]) => ({
-			value: Number(value),
-			pressed: whole.includes('aria-pressed="true"'),
-		}),
-	);
+	[
+		...html.matchAll(
+			/<button[^>]*class="guess[^"]*"[^>]*>(\d+)(?:<span class="ring[^>]*><\/span>)?<\/button>/g,
+		),
+	].map(([whole, value]) => ({
+		value: Number(value),
+		pressed: whole.includes('aria-pressed="true"'),
+	}));
 
 describe('the rating', () => {
 	it('says which but of how many, over the card with the round’s line and the but, in each language', () => {

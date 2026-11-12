@@ -20,7 +20,7 @@
 // takes only those.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
-export { Avatar, inertWhile } from '@partydita/ui';
+export { Avatar, inertWhile, reachWhileScrolling } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
 export { answerKeys, placeOfKey, type KeyPress } from './answerKeys';
 export { default as AnswerTile } from './AnswerTile.svelte';
@@ -134,6 +134,7 @@ export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
+export { default as Ring } from './Ring.svelte';
 export type { RoundPlayer, RoundsContext, RoundsModule } from './rounds';
 export { default as RulesDialog } from './RulesDialog.svelte';
 export { default as ScoreChip } from './ScoreChip.svelte';
