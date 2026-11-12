@@ -1200,6 +1200,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Share" for a game that ended early:** the production client offers none there.
   - **"Share" under the podium,** as before: away from the screen's other action, and above who won.
 
+## 2026-11-12 · The settings in a sheet, with streamer mode in them and a chip while it's on
+
+- **Decision:** the settings are a sheet of rows, each saying what it's set to, whose choices open in the sheet's place, and streamer mode lives in them, with a chip in the screen's bar while it's on (`architecture.md` § 3.11, § 3.22), as "The plaza comes first: a bar on a phone, a dock on a computer" decided. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One group for the language, the sound, the graphics and streamer mode:** the boards set the language apart only around "Appearance", which one theme leaves out.
+  - **A setting's choices take the sheet's place,** headed by Back where Close was, as the boards draw them; Escape and B go back a step there too, and a tap outside closes the whole sheet. The settings open with the focus on themselves, as every sheet does, where today's menu opened on the graphics' choice.
+  - **The choices are a radio group drawn as rows** (`ui`'s `ChoiceRows`), the picked one in bold with a check in the primary's yellow, where the boards drew it in the links' peach.
+  - **The graphics' choices each say what they do,** in the boards' words.
+  - **Streamer mode's row turns it by its switch and opens its settings by its words,** as the boards draw it: two controls in one row.
+  - **Streamer mode stays a signed-in player's,** as the camera was: the room learns it only from one.
+  - **The chip goes at the bar's start, before the player's nickname,** until the redrawn bar sets it beside the room's chip, and opens streamer mode's own sheet, with Close, rather than the settings' step.
+  - **Its pictures are for the eyes alone,** the card's back and where it goes, their icons in the muted tone rather than the boards' peach; each game's switch has a dot of its tile's color.
+  - **The terms' links take a link's look wherever they show,** the consent and the account screen too, so that the one component keeps one look.
+- **Why:** a row that says its value lets the settings fit a phone with the sheet's box over them, and each choice gets room for a line that says what it does; the radio group keeps what the keyboard's arrows and screen readers expect of a choice (2026-11-12, "One of each control, in `ui`"). The chip says the mode is on where the camera used to, with the camera gone from the bar.
+- **Rejected alternatives:**
+  - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
+  - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
+  - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
 ## 2026-11-12 · The game table in the new look
 
 - **Decision:** the table's choice, a game's lobby around it, its sound, sharing a result and the notices at a table take the design system's look (`architecture.md` § 3.8, § 3.11, § 3.24). The tiles keep their scenes and their states, the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Within it, these are the main agent's calls, which the founder may still change:
@@ -1210,7 +1228,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
   - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
   - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call.
-  - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are rows, the picked one with its check, as the settings' groups.
+  - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are the settings' radio group of rows (`ui`'s `ChoiceRows`).
   - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
 - **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
 - **Rejected alternatives:**
