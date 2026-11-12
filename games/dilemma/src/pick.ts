@@ -81,15 +81,18 @@ export function shownPick(
 	});
 }
 
-/** How the half of `side` looks as it's picked, by the side `shown` as the player's. */
+/**
+ * How the half of `side` looks as it's picked, by the side `shown` as the player's: the other side
+ * stays open, since a press on it changes the pick, where a faded control's words would come short
+ * of 4.5:1.
+ */
 export function pickLook(
 	side: DilemmaSide,
 	shown: DilemmaSide | null,
 	watching: boolean,
 ): HalfLook {
-	if (watching) return 'other';
-	if (shown === null) return 'open';
-	return shown === side ? 'mine' : 'other';
+	if (watching) return 'off';
+	return shown === side ? 'mine' : 'open';
 }
 
 /**

@@ -294,16 +294,15 @@
 		padding: var(--pad-top) var(--pad-side) var(--ui-space-2);
 	}
 
-	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). What
-	   the focus brings into sight, by the keyboard or a controller, stops above that room too, clear
-	   of the card, rather than at the part's foot under it. */
+	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). A control
+	   the focus scrolls into sight stops clear of the card, rather than at the foot under it. */
 	.body {
 		flex: 1;
 		min-height: 0;
 		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
 		overflow-y: auto;
-		overscroll-behavior: contain;
 		scroll-padding-bottom: var(--under, 0px);
+		overscroll-behavior: contain;
 	}
 
 	.body.short {

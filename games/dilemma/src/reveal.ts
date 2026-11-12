@@ -51,7 +51,7 @@ export interface Revealed {
 	readonly sides: DilemmaPair<RevealedSide>;
 	/** The player's line, or null for one who watches, who has none. */
 	readonly line: RevealLine | null;
-	/** The player scored with this dilemma: their line is yellow, and beats. */
+	/** The player scored with this dilemma: their line is on a chip in success, and beats. */
 	readonly gained: boolean;
 	/** It's the game's last dilemma: its results come next, rather than another. */
 	readonly last: boolean;

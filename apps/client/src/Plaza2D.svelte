@@ -21,6 +21,7 @@
 	let {
 		i18n,
 		bar,
+		foot,
 		why,
 		members,
 		game,
@@ -28,8 +29,10 @@
 		onShow,
 	}: {
 		i18n: I18n;
-		/** How much of its top, in pixels, the screen's bar covers: it's left as sky. */
+		/** How much of its top, in pixels, the screen's chip, gear and notices cover: it's left as sky. */
 		bar: number;
+		/** How much of its foot, in pixels, the screen's bar covers, which it leaves clear too. */
+		foot: number;
 		why: Flat;
 		/** Who's in the room, in its order, and where each one is: none in no room. */
 		members: Roster;
@@ -52,7 +55,12 @@
 	const FLAGS = 48;
 </script>
 
-<section class="plaza" style:padding-top="{bar}px" aria-labelledby="{id}-tables">
+<section
+	class="plaza"
+	style:padding-top="{bar}px"
+	style:--foot="{foot}px"
+	aria-labelledby="{id}-tables"
+>
 	<div class="garland" aria-hidden="true">
 		{#each { length: FLAGS }, flag (flag)}
 			<span></span>
@@ -110,7 +118,7 @@
 		flex-direction: column;
 		min-height: 100%;
 		padding-right: calc(16px + env(safe-area-inset-right));
-		padding-bottom: calc(32px + env(safe-area-inset-bottom));
+		padding-bottom: calc(32px + max(var(--foot), env(safe-area-inset-bottom)));
 		padding-left: calc(16px + env(safe-area-inset-left));
 		background: linear-gradient(#2a1a5c, #7a4290 55%, #b5543f);
 		color: #fff;

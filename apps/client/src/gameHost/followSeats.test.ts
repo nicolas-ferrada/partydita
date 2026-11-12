@@ -90,7 +90,7 @@ function setUp() {
 	let view: View = { kind: 'plaza' };
 	const views = {
 		get state() {
-			return { view, near: null };
+			return { view };
 		},
 		seatAt(table: TableId, seat: number) {
 			seated.push(`${table} ${seat}`);

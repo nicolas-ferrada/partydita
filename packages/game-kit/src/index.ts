@@ -21,7 +21,7 @@
 // takes only those.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
-export { Avatar, inertWhile } from '@partydita/ui';
+export { Avatar, inertWhile, reachWhileScrolling } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
 export { answerKeys, placeOfKey, type KeyPress } from './answerKeys';
 export { default as AnswerTile } from './AnswerTile.svelte';

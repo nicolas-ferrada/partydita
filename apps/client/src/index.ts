@@ -1,7 +1,9 @@
 // The client's entry: picks the platform, starts the translations, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
-// the room's panel needs and what follows the stay as it goes, the game running there, the graphics
+// the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
+// the room's panel and opens by itself where they say something, Play and its first-time tip, the
+// game running there, the graphics
 // setting, the sounds and their volume, the device's streamer mode, which every room
 // connection says and the room is told as it changes, the views, the menus, the maintenance
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
@@ -37,6 +39,7 @@ import { openDailyFromLink } from './daily/dailyLink';
 import type { DailyShareWays } from './daily/dailySharing';
 import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
+import { openFriendsWhenNeeded } from './friendsOpens';
 import { showsEntry } from './entry';
 import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
@@ -56,9 +59,10 @@ import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
 import { followPageLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
-import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
 import { followPlatformFailure } from './platformFailure';
+import { createPlay } from './play';
+import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
@@ -84,6 +88,7 @@ import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener, siteOrigin } from './siteLinks';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
+import { TABLE } from './tables';
 import { testMemberNames } from './testMembers';
 import { fetchVersionFile } from './version/file';
 import { checkVersionOnMissingGame } from './version/onMissingGame';
@@ -166,11 +171,9 @@ const leaving = createMenu();
 const qr = createMenu();
 // The address of a link to a new tab that a controller pressed, where the browser wouldn't open it.
 const blockedLink = createBlockedLink();
-// Who's in the room, in its panel, which shows them until the player folds it away, and a member's
-// menu, from their row. It starts unfolded, but folded on a phone turned sideways, and starts again
-// as the screen turns.
-const unfolded = createMenu();
-foldForShape(window, unfolded);
+// Friends, from the bar and the room's chip: the ways into a room, or the room's panel in one. And a
+// member's menu, from their row there.
+const friends = createMenu();
 const members = createMenu();
 // The host's list of the room's audience, from the panel's count.
 const audience = createMenu();
@@ -184,8 +187,8 @@ const leaveFailed = (): void => {
 	if (platform.lifecycle.available) platform.lifecycle.failure.run(i18n.t);
 };
 // A session forgotten at a table brings the entry back over the plaza, with the player standing.
-// Forgotten on the account screen, "Your profile", the camera's sheet or the Daily Trivia, it closes
-// them: the account no longer exists.
+// Forgotten on the account screen, "Your profile", the camera's sheet, the Daily Trivia or Friends,
+// it closes them: the account no longer exists.
 session.subscribe((state) => {
 	if (showsEntry(platform.identity, state)) views.back();
 	if (state === null) {
@@ -193,6 +196,7 @@ session.subscribe((state) => {
 		myProfile.setOpen(false);
 		streamerSheet.setOpen(false);
 		daily.setOpen(false);
+		friends.setOpen(false);
 	}
 });
 // Where the platform signs the player in by itself, it does as the page starts, while the plaza
@@ -352,6 +356,17 @@ rooms.subscribe((state) => {
 });
 // Taken out of the room at a table, the player stands up, for the panel to say why.
 standUpWhenStayEnds(rooms, views);
+// Friends opens by itself where the room's panel or the ways in say what the player has to see: why
+// a way in failed or the last stay ended, a stay that stopped, and a live room's door. At a table,
+// where the game takes the screen, it closes.
+openFriendsWhenNeeded(rooms, friends);
+views.subscribe(({ view }) => {
+	if (view.kind === 'table') friends.setOpen(false);
+});
+// Play sits the player at the table from anywhere in the plaza, creating a room first out of one,
+// and its tip shows until the player first sits on the device.
+const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
+const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.
 const lastRoom = keepLastRoom(rooms);
 // Back in the foreground, the stay checks its socket, which the page may have slept through.
@@ -438,6 +453,7 @@ function plazaCovered(): boolean {
 		blockedLink.shown !== undefined ||
 		menu.open ||
 		soundMenu.open ||
+		friends.open ||
 		streamerSheet.open ||
 		myProfile.open ||
 		account.open ||
@@ -454,14 +470,13 @@ function plazaCovered(): boolean {
 	);
 }
 
-// For as long as the page lives. With no control focused, A and Enter sit at the table the player
-// stands next to, and B and Escape go back from a table to the plaza, and in a room's plaza, fold
-// who's in the room away. With the settings menu, the sound menu, the camera's sheet, "Your
-// profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the room,
-// the room's QR code, a member's menu, the host's audience list or the dialog that shares a game's
-// result open, B and Escape close it, the account screen first
-// where it's open over the profile, or cancel the confirmation the account screen or the audience's
-// list shows, and A and Enter only press what has the focus. At a game's
+// For as long as the page lives. With no control focused, A and Enter press Play, and B and Escape
+// go back from a table to the plaza. With the settings menu, the sound menu, the camera's sheet,
+// "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the
+// room, the room's QR code, a member's menu, the host's audience list, the dialog that shares a
+// game's result or Friends open, B and Escape close it, the account screen first where it's open
+// over the profile, and what Friends opened before Friends, or cancel the confirmation the account
+// screen or the audience's list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
 // before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
@@ -482,19 +497,19 @@ const back = (): void => {
 		qr.back() ||
 		members.back() ||
 		audience.back() ||
-		sharing.back()
+		sharing.back() ||
+		friends.back()
 	) {
 		return;
 	}
 	const { view } = views.state;
 	if (view.kind === 'table' && (host.back(view.table) || lobbyLayers.back())) return;
-	if (view.kind === 'plaza' && rooms.state.kind === 'room') unfolded.back();
-	else views.back();
+	views.back();
 };
 const action = (): void => {
 	if (platformFailure.state) leaveFailed();
 	else if (maintenance.state.shown) void maintenance.retry();
-	else if (!host.skipMoment()) views.action();
+	else if (!host.skipMoment()) play.press();
 };
 // A controller's A on a link to a new tab that the browser won't open from it shows its address.
 createGamepadNavigation({
@@ -571,7 +586,10 @@ mount(App, {
 		hostNote,
 		leaving,
 		blockedLink,
-		inRoom: { unfolded, members, audience, qr, invite, linkTo, profile, lastRoom },
+		friends,
+		play,
+		playTip,
+		inRoom: { members, audience, qr, invite, linkTo, profile, lastRoom },
 		afterGame,
 		games: GAMES,
 		launchLobby,

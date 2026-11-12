@@ -26,13 +26,17 @@ export const en = {
 	'maintenance.trying': 'Trying…',
 
 	// The entry, where a player with no session signs in: a nickname already written, which they may
-	// change, the terms, and the button that accepts them and creates a guest with that nickname.
-	// Opened from a room's link, it says which room they were invited to.
-	'entry.title': 'Who’s playing?',
+	// change or swap for another with the dice at the field's end, the terms, and the button that
+	// accepts them and creates a guest with that nickname. Opened from a room's link, its title says
+	// which room they were invited to. Under the field, that the nickname can change later, and once
+	// it's as long as it may be, how long that is.
+	'entry.title': 'What should we call you?',
 	'entry.invited': 'You’re invited to room {code}',
 	'entry.nickname': 'Your nickname',
+	'entry.anotherNickname': 'Another nickname',
+	'entry.changeAnytime': 'You can change it anytime.',
 	'entry.nicknameLimit': 'Up to {max} characters.',
-	'entry.accept': 'Accept and play',
+	'entry.play': 'Play',
 	'entry.entering': 'Getting in…',
 	// Why the server refused the nickname, under the field.
 	'entry.badNickname': 'Write a nickname to play.',
@@ -42,7 +46,7 @@ export const en = {
 	// Under the guest's button, the other way in: signing in with a provider, such as Discord, and a
 	// line under its button while the page goes there. Google's button only ever says one of the
 	// texts Google allows: "Continue with Google" or "Sign in with Google".
-	'entry.or': 'or',
+	'entry.or': 'or sign in with your account',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
 	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
@@ -71,6 +75,8 @@ export const en = {
 	// After "Not now" on "Before you play": playing needs the terms, a press away.
 	'signIn.termsNeeded': 'To play, accept the terms.',
 	'signIn.reviewTerms': 'Review the terms',
+	// The same, as the notice in the plaza, whose button is heard with its words.
+	'signIn.review': 'Review',
 	// Once the session is forgotten, and the button that signs in again.
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
@@ -98,9 +104,13 @@ export const en = {
 	'blockedLink.copyFailed': 'Couldn’t copy it: type it into a new tab.',
 	'blockedLink.close': 'Close',
 
-	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
+	// "Before you play", where a sign-in or a session waits for the player to accept the terms; or
+	// "We updated the terms", with a line on what changed, for a player who accepted earlier ones.
 	'beforeYouPlay.title': 'Before you play',
-	'beforeYouPlay.accept': 'Accept',
+	'beforeYouPlay.updatedTitle': 'We updated the terms',
+	'beforeYouPlay.changed':
+		'The Terms of use and the Privacy notice changed. To keep playing, accept them.',
+	'beforeYouPlay.accept': 'Accept and continue',
 	'beforeYouPlay.accepting': 'Accepting…',
 	'beforeYouPlay.notNow': 'Not now',
 	// The terms this version asks players to accept are no longer the current ones.
@@ -331,8 +341,6 @@ export const en = {
 	'room.qrClose': 'Close',
 	// Who's in the room, which the player folds away and brings back.
 	'room.members': 'In the room',
-	'room.showMembers': 'Show who’s in the room',
-	'room.hideMembers': 'Hide who’s in the room',
 	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
 	'room.hostNowYou': 'You are the host now',
 	'room.hostNow': '{name} is the host now',
@@ -521,6 +529,18 @@ export const en = {
 	'streamer.secretCard': 'Secret card',
 	'streamer.secretGames': 'Choose the games whose secrets go in the card.',
 	'streamer.close': 'Close',
+
+	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
+	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first
+	// time on the device, the tip over Play. Friends' sheet holds the ways into a room, or the room's
+	// panel in one.
+	'bar.room': 'Room {code}',
+	'bar.roomCount': 'Room {code} · {count}',
+	'bar.friends': 'Friends',
+	'bar.play': 'Play',
+	'bar.profile': 'Profile',
+	'bar.playTip': 'Press Play to sit at the table',
+	'friends.close': 'Close',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',
@@ -794,6 +814,8 @@ export const en = {
 	'daily.streak': '🔥 Streak: {count} days',
 	'daily.streakOne': '🔥 Streak: 1 day',
 	'daily.play': 'Play',
+	// The card's way to the start, beside the plaza's own Play, so that the two never share a name.
+	'daily.cardStart': 'Answer',
 	'daily.question': 'Question {index} of {total}',
 	'daily.getReady': 'Get ready…',
 	'daily.sent': 'Answer sent',
@@ -842,8 +864,10 @@ export const en = {
 	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
-	// Each language names itself, so a player finds theirs whatever the current one is.
+	// Each language names itself, so a player finds theirs whatever the current one is: in full, and
+	// shortly, as the entry's small switch shows it, where screen readers say it in full.
 	'language.name': 'English',
+	'language.short': 'EN',
 
 	'help.hardwareAcceleration.web':
 		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',

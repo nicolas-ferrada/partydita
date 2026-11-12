@@ -308,8 +308,8 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

@@ -1,8 +1,8 @@
 <script lang="ts">
-	// Everyone's points under a hand once every hand turned, as the production client's: "Points",
-	// then everyone at the table ranked, sliding from where they stood before the hand while their
-	// points count up to the server's totals, with what the hand gave those it scored for. Equal totals
-	// go by more hands won, as the game's end ranks them. Every number is the server's.
+	// Everyone's points under a hand once every hand turned, as the production client's, on a card:
+	// "Points", then everyone at the table ranked, sliding from where they stood before the hand while
+	// their points count up to the server's totals, with what the hand gave those it scored for. Equal
+	// totals go by more hands won, as the game's end ranks them. Every number is the server's.
 	import { pointsOf, RankedList, ScoreRow, totalsBefore } from '@partydita/game-kit';
 	import type { TwentyOnePhaseViews } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -33,13 +33,16 @@
 </div>
 
 <style>
-	/* The production client's: 12 px under the rows, its title 800, the list 4 px under it. */
+	/* On a card, as every ranked list: the points won read there, as they don't on the sky's foot. */
 	.points {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
 	}
 
 	.title {
-		margin: 0 0 4px;
-		font-weight: 800;
+		margin: 0 0 var(--ui-space-1);
+		font: var(--ui-text-subheading);
 	}
 </style>

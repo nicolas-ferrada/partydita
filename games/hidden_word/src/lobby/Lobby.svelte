@@ -250,8 +250,8 @@
 	.cards {
 		display: flex;
 		flex-flow: row wrap;
-		gap: 16px;
-		padding-bottom: 16px;
+		gap: var(--ui-space-4);
+		padding-bottom: var(--ui-space-4);
 	}
 
 	.cards > :global(*) {
@@ -266,7 +266,7 @@
 	.tile {
 		display: flex;
 		align-items: flex-start;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		padding: 2px 0 2px 2px;
 	}
 
@@ -274,33 +274,32 @@
 		flex: 1;
 		align-self: center;
 		color: var(--kit-muted);
-		font-size: 13px;
+		font: var(--ui-text-small);
 	}
 
 	.host {
 		display: flex;
 		flex-direction: column;
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.label {
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.spaced {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.label + :global(.segmented) {
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.language {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		margin-top: 8px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
 	}
 
 	.muted {
@@ -310,12 +309,12 @@
 	.summary {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin-top: 4px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-1);
 	}
 
 	.reason {
-		margin-top: 6px;
+		margin-top: var(--ui-space-2);
 		color: var(--kit-muted);
 		text-align: center;
 	}

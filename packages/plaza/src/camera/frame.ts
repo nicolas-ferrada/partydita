@@ -1,6 +1,6 @@
 // Where the plaza view's camera looks: from the overview's angle, framed for the screen's shape,
-// moved off the overview only as far as keeps the player in view, below whatever covers the top of
-// the screen, and kept over the plaza.
+// moved off the overview only as far as keeps the player in view, between whatever covers the top
+// of the screen and whatever covers its foot, and kept over the plaza.
 import { MathUtils } from 'three';
 import { BOUNDS } from '../nav/walkable';
 import { OVERVIEW, OVERVIEW_ASPECT } from '../overview';
@@ -34,15 +34,31 @@ export const SLACK = { across: 0.35, upDown: 0.5 } as const;
 export const KEEP = { across: 0.6, upDown: 0.8 } as const;
 
 /**
- * The most of the screen's height, from its top, that the plaza view leaves to what covers it:
- * however much is covered, it frames the player in the bottom 40%, where they still stand whole
- * within the slack at the back of the plaza, on a screen of any shape. A screen covered further
- * down, as for a moment while the plaza grows back from a table's strip, is too short to frame for.
+ * The most of the screen's height that the plaza view leaves to what covers it, at its top and its
+ * foot together: however much is covered, it frames the player in the 40% left, where they still
+ * stand whole within the slack at the back of the plaza, on a screen of any shape. A screen covered
+ * further, as for a moment while the plaza grows back from a table's strip, is too short to frame
+ * for.
  */
 export const MAX_COVER = 0.6;
 
-/** The share of the screen's height, from its top, that the plaza view keeps the player below. */
-export const coverOf = (share: number): number => (share > 0 ? Math.min(MAX_COVER, share) : 0);
+/** The shares of the screen's height, from its top and from its foot, that something covers. */
+export interface Covers {
+	readonly top: number;
+	readonly bottom: number;
+}
+
+/**
+ * The shares of the screen's height, from its top and from its foot, that the plaza view keeps the
+ * player between, for `top` and `bottom` covered: nothing for a share that isn't over 0, and
+ * together no more than MAX_COVER, each giving up as much of what goes past it as it takes of both.
+ */
+export function coversOf(top: number, bottom = 0): Covers {
+	const shares = [top, bottom].map((share) => (share > 0 ? Math.min(MAX_COVER, share) : 0));
+	const [high = 0, low = 0] = shares;
+	const scale = high + low > MAX_COVER ? MAX_COVER / (high + low) : 1;
+	return { top: high * scale, bottom: low * scale };
+}
 
 /** How far past the walkable ground the camera shows at most, beside it and before it, in metres. */
 export const MARGIN = 1.5;
@@ -132,22 +148,23 @@ export function halfWidth(shot: Shot, aspect: number, toward = 0): number {
 
 /**
  * Where the plaza view looks for the player at `player`, on a screen of `aspect` whose top `cover`
- * of its height, as a share, something covers. It rests on the overview, and moves only as far as
- * keeps the player within the slack around the middle of the part nothing covers. It's kept over
- * the plaza: the screen's bottom edge and its sides, at the depth it looks at, go no further than
- * MARGIN past the walkable ground, and a screen wider than that shows it whole. But the player
- * comes first: they always stand within KEEP of that middle.
+ * of its height, as a share, something covers, and whose foot `foot` of it. It rests on the
+ * overview, and moves only as far as keeps the player within the slack around the middle of the
+ * part nothing covers. It's kept over the plaza: the screen's bottom edge and its sides, at the
+ * depth it looks at, go no further than MARGIN past the walkable ground, and a screen wider than
+ * that shows it whole. But the player comes first: they always stand within KEEP of that middle,
+ * so that walking to the plaza's front they never go under what covers the foot.
  *
  * A cover moves only where it looks, never how it frames: the covered part shows the plaza further
- * back, behind what covers it.
+ * back, or further forward, behind what covers it.
  */
-export function followShot(player: Spot, aspect: number, cover = 0): Shot {
+export function followShot(player: Spot, aspect: number, cover = 0, foot = 0): Shot {
 	const framing = followFraming(aspect);
 	const p = toAxes(player);
 	// The part of the screen nothing covers, in screen units: its middle row, and its half height.
-	const covered = coverOf(cover);
-	const middle = -covered;
-	const halfHeight = 1 - covered;
+	const covered = coversOf(cover, foot);
+	const middle = covered.bottom - covered.top;
+	const halfHeight = 1 - covered.top - covered.bottom;
 	/** Where it may look, toward the camera, to keep the player within `share` of that middle. */
 	const upDown = (share: number) =>
 		[

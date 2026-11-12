@@ -44,18 +44,17 @@
 />
 
 <style>
-	/* The production client's form: each label 13/600, 4 px over what it names, and 10 px between
-	   one option and the next. */
+	/* The production client's form, in the theme's type and spacing: each label over what it names,
+	   and a step more between one option and the next. */
 	.label {
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.spaced {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.label + :global(.segmented) {
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 </style>
