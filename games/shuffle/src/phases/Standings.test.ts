@@ -61,7 +61,7 @@ function rowsOf(html: string): string[] {
 
 /** Where each row is drawn, from the top, in CSS pixels, in the order of the rows. */
 const offsetsOf = (html: string): number[] =>
-	[...html.matchAll(/style="height: 44px; transform: translateY\((\d+)px\);"/g)].map(([, y]) =>
+	[...html.matchAll(/style="height: 54px; transform: translateY\((\d+)px\);"/g)].map(([, y]) =>
 		Number(y),
 	);
 
@@ -129,7 +129,7 @@ describe('the standings', () => {
 				`${texts('place', { n: 3 })} Caro ${won(5)} ${texts('points', { count: 0 })}`,
 				`Dani ${texts('noPoints')} ${texts('points', { count: 0 })}`,
 			]);
-			expect(offsetsOf(html), language).toEqual([0, 44, 88, 132]);
+			expect(offsetsOf(html), language).toEqual([0, 54, 108, 162]);
 		}
 		expect(rowsOf(standings(view, 'es'))[0]).toBe(
 			`${es.place.replace('{n}', '2')} Ana ${won(7)} ${es.points.replace('{count}', '10')}`,
@@ -155,7 +155,7 @@ describe('the standings', () => {
 		const html = standings(view);
 		// Before it: Dani 12, Ana 10, Beto 7, Caro 0, each row moved to that place.
 		expect(rowsOf(html).map((row) => row.split(' ').at(-2))).toEqual(['10', '7', '0', '12']);
-		expect(offsetsOf(html)).toEqual([44, 88, 132, 0]);
+		expect(offsetsOf(html)).toEqual([54, 108, 162, 0]);
 	});
 
 	it('never say “+0”, and mark the round’s points with no place blank', () => {
