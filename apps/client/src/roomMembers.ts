@@ -75,3 +75,22 @@ export function tagsOf(member: Member): readonly Tag[] {
 	if (member.away) tags.push('member.away');
 	return tags;
 }
+
+/** Where a member is, as their row says it after their tags, in the 2D plaza's words. */
+export type Where = Extract<MessageKey, 'plaza.atTable' | 'plaza.about'>;
+
+/**
+ * Where `member` is, as the plaza has them: `seated` at its table or about it, or `undefined` where
+ * it doesn't know, as in the room's audience, which the room passes no walks. Nothing for one who's
+ * away or only watches the game running, whose tags say where they are.
+ */
+export function whereOf(member: Member, seated: boolean | undefined): Where | undefined {
+	if (seated === undefined || member.away || member.watching) return undefined;
+	return seated ? 'plaza.atTable' : 'plaza.about';
+}
+
+/** What a member's row says under their name: their tags, then where they are. */
+export function statusOf(member: Member, seated: boolean | undefined): readonly (Tag | Where)[] {
+	const where = whereOf(member, seated);
+	return where === undefined ? tagsOf(member) : [...tagsOf(member), where];
+}

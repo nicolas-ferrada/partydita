@@ -1,13 +1,14 @@
 <script lang="ts">
-	// The panel over the plaza for a player in no room: "Create a room", and "Join" with a room's code,
-	// typed in any case, which Enter in its field presses too. Where the app runs in an activity,
-	// a button goes to the activity's room. The button of a way in on its way says so, and the others
-	// wait for it. Why the last one failed shows under them, or why the last stay ended, when the
-	// player left it from another tab or device, the host took them out, or the room is gone or
-	// full, and a screen reader reads it as it shows. A code that isn't one, or finds no room, gives
-	// the focus back to its field.
+	// The ways into a room, in Friends for a player in no room, under its title, "Play with friends":
+	// "Create a room", the screen's main action, and under "or", "Join" beside the field for a room's
+	// code, typed in any case, which Enter in its field presses too. Where the app runs in an
+	// activity, a button goes to the activity's room. The button of a way in on its way says so, and
+	// the others wait for it. A code that isn't one, or finds no room, says so under its field, and
+	// gives the focus back to it; why any other way in failed shows under them all, or why the last
+	// stay ended, when the player left it from another tab or device, the host took them out, or the
+	// room is gone or full. A screen reader reads each as it shows.
 	import { ROOM_CODE_LENGTH } from '@partydita/protocol';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, Field, type I18n } from '@partydita/ui';
 	import type { RoomsState } from './rooms';
 
 	let {
@@ -29,23 +30,34 @@
 		onActivity: () => void;
 	} = $props();
 
-	const id = $props.id();
 	let typed = $state('');
-	let field = $state<HTMLInputElement>();
+	let field: HTMLInputElement | undefined;
 	const finding = $derived(standing.kind === 'finding' ? standing.way : undefined);
 	const failure = $derived(standing.kind === 'none' ? standing.failure : undefined);
 	const ended = $derived(standing.kind === 'none' ? standing.ended : undefined);
-	// The code's own failures, which the field is there to fix.
-	const badCode = $derived(failure === 'room.badCode' || failure === 'room.notFound');
+	// The code's own failures, which the field is there to fix, and say so under it.
+	const codeFailure = $derived(
+		failure === 'room.badCode'
+			? i18n.t('room.badCode', { length: ROOM_CODE_LENGTH })
+			: failure === 'room.notFound'
+				? i18n.t(failure)
+				: undefined,
+	);
+	// Why anything else ended or failed, under every way in.
+	const said = $derived.by(() => {
+		if (failure === 'room.badCode' || failure === 'room.notFound') return undefined;
+		if (failure) return i18n.t(failure);
+		return ended && i18n.t(ended);
+	});
 
 	const join = async (): Promise<void> => {
 		if (finding !== undefined) return;
 		await onJoin(typed);
-		// Joined, the panel is gone, and so is what it said.
+		// Joined, the ways in are gone, and so is what they said.
 		if (!field?.isConnected) return;
-		if (badCode) {
-			field?.focus();
-			field?.select();
+		if (codeFailure !== undefined) {
+			field.focus();
+			field.select();
 		}
 	};
 
@@ -56,154 +68,84 @@
 	};
 </script>
 
-<section class="panel" aria-labelledby="{id}-title" aria-busy={finding !== undefined}>
-	<h2 id="{id}-title">{i18n.t('room.title')}</h2>
-	<div class="ways">
-		<Button onclick={onCreate}>
-			{i18n.t(finding === 'create' ? 'room.creating' : 'room.create')}
-		</Button>
-		<span class="or">{i18n.t('room.or')}</span>
-		<div class="code">
-			<label for="{id}-code">{i18n.t('room.code')}</label>
-			<div class="join">
-				<input
-					bind:this={field}
-					bind:value={typed}
-					id="{id}-code"
-					type="text"
-					autocomplete="off"
-					autocapitalize="characters"
-					spellcheck="false"
-					maxlength={ROOM_CODE_LENGTH}
-					enterkeyhint="go"
-					aria-invalid={badCode}
-					aria-describedby="{id}-failure"
-					onkeydown={onKey}
-				/>
-				<Button onclick={() => void join()}>
-					{i18n.t(finding === 'code' ? 'room.joining' : 'room.join')}
-				</Button>
-			</div>
-		</div>
+{#snippet joinButton()}
+	<Button variant="secondary" onclick={() => void join()}>
+		{i18n.t(finding === 'code' ? 'room.joining' : 'room.join')}
+	</Button>
+{/snippet}
+
+<div class="ways" aria-busy={finding !== undefined}>
+	<Button wide icon="plus" onclick={onCreate}>
+		{i18n.t(finding === 'create' ? 'room.creating' : 'room.create')}
+	</Button>
+	<p class="or">{i18n.t('room.or')}</p>
+	<div class="code">
+		<Field
+			label={i18n.t('room.code')}
+			bind:value={typed}
+			error={codeFailure}
+			beside={joinButton}
+			autocomplete="off"
+			autocapitalize="characters"
+			spellcheck="false"
+			maxlength={ROOM_CODE_LENGTH}
+			enterkeyhint="go"
+			onkeydown={onKey}
+			{@attach (input: HTMLInputElement) => {
+				field = input;
+			}}
+		/>
 	</div>
 	{#if activity}
-		<div class="activity">
-			<Button quiet onclick={onActivity}>
-				{i18n.t(finding === 'activity' ? 'room.activityJoining' : 'room.activity')}
-			</Button>
-		</div>
+		<Button variant="secondary" wide onclick={onActivity}>
+			{i18n.t(finding === 'activity' ? 'room.activityJoining' : 'room.activity')}
+		</Button>
 	{/if}
 	<!-- There before what it says, so that a screen reader reads it as it shows. -->
-	<div id="{id}-failure" class="failure" role="alert">
-		{#if failure === 'room.badCode'}
-			<p>{i18n.t('room.badCode', { length: ROOM_CODE_LENGTH })}</p>
-		{:else if failure}
-			<p>{i18n.t(failure)}</p>
-		{:else if ended}
-			<p>{i18n.t(ended)}</p>
+	<div class="failure" role="alert">
+		{#if said}
+			<p>{said}</p>
 		{/if}
 	</div>
-</section>
+</div>
 
 <style>
-	/* In the plaza's ink, over it and under the screen's bar: as small as its ways in allow, which
-	   sit on one line where they fit. */
-	.panel {
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		max-width: 560px;
-		margin: 8px auto 0;
-		padding: 12px 16px;
-		border-radius: 16px;
-		background: rgb(29 20 64 / 88%);
-		color: #fff;
-		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
-	}
-
-	/* Each part apart from the one before by margins, so that an empty one, as the failure's place
-	   with nothing to say, takes no room. */
-	h2 {
-		margin: 0 0 8px;
-		font-size: 1rem;
-	}
-
-	.activity,
-	.failure p {
-		margin-top: 8px;
-	}
-
 	.ways {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-end;
-		gap: 8px 12px;
-	}
-
-	/* Level with the buttons beside it. */
-	.or {
-		align-self: center;
-		opacity: 0.8;
-	}
-
-	/* A phone's panel has the code's line under "Create a room", where an "or" would hang alone at the
-	   end of the line above. */
-	@media (max-width: 480px) {
-		.or {
-			display: none;
-		}
-	}
-
-	.code {
-		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--ui-space-4);
 	}
 
-	label {
-		font-size: 0.875rem;
-		opacity: 0.85;
-	}
-
-	.join {
+	/* "or" in the middle of a line across the sheet. */
+	.or {
 		display: flex;
-		gap: 8px;
+		align-items: center;
+		gap: var(--ui-space-3);
+		margin: 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
-	/* Wide enough for a code's letters, set apart and in capitals however they're typed, and as tall
-	   as a finger-sized button. */
-	input {
-		box-sizing: border-box;
-		width: 7.5em;
-		min-height: 44px;
-		padding: 0 8px;
-		border: 2px solid rgb(255 255 255 / 55%);
-		border-radius: 12px;
-		background: rgb(255 255 255 / 10%);
-		color: inherit;
-		font:
-			600 1.125rem ui-monospace,
-			'SFMono-Regular',
-			Menlo,
-			Consolas,
-			monospace;
+	.or::before,
+	.or::after {
+		content: '';
+		flex: 1;
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	/* A code's letters set apart and in capitals however they're typed, as the room shows its code. */
+	.code :global(input) {
 		letter-spacing: 0.3em;
-		text-align: center;
 		text-transform: uppercase;
 	}
 
-	input[aria-invalid='true'] {
-		border-color: #ffb27a;
-	}
-
-	input:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+	/* What it says brings its own gap, so that it takes no room while it says nothing. */
+	.failure {
+		margin-top: calc(-1 * var(--ui-space-4));
 	}
 
 	.failure p {
-		margin-bottom: 0;
-		font-size: 0.9375rem;
+		margin: var(--ui-space-4) 0 0;
+		font: var(--ui-text-body);
 	}
 </style>

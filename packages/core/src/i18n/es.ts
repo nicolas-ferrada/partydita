@@ -337,15 +337,19 @@ export const es: Messages = {
 	'member.close': 'Cerrar',
 	'member.cancel': 'Cancelar',
 	'member.makeHost': 'Hacer anfitrión',
-	'member.makeHostConfirm': '¿Hacer anfitrión a {name}? Dejarás de ser el anfitrión.',
+	'member.makeHostAsk': '¿Hacer anfitrión a {name}?',
+	'member.makeHostMeans': 'Dejarás de ser el anfitrión.',
 	'member.remove': 'Sacar',
-	'member.removeConfirm': '¿Sacar a {name} de la sala? Puede volver a entrar con su código.',
+	'member.removeAsk': '¿Sacar a {name} de la sala?',
+	'member.removeMeans': 'Puede volver a entrar con su código.',
 	'member.block': 'Bloquear',
+	'member.blockAsk': '¿Bloquear a {name}?',
+	'member.blockMeans': 'No podrá volver mientras la sala siga abierta.',
 	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
-	'member.removeConfirmInGame':
-		'¿Sacar a {name} de la sala? Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
-	'member.blockConfirmInGame':
-		'¿Bloquear a {name}? Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
+	'member.removeMeansInGame':
+		'Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
+	'member.blockMeansInGame':
+		'Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
 	'member.report': 'Reportar',
 	'member.reportWhy': '¿Por qué reportas a {name}?',
 	'member.reasonName': 'Su nombre',

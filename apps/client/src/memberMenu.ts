@@ -1,7 +1,8 @@
-// A member's menu, from their row in the room's panel: what the player may do to them, each asked
-// first, and while a game runs with them seated, saying their points still count, then sent to the
-// room as an action, and how it went. The room decides: a refusal says why
-// from its code, and an action with no answer may be sent again, which the room never does twice.
+// A member's menu, on their card, from their row in the room's panel: what the player may do to
+// them, each asked first, and while a game runs with them seated, saying their points still count,
+// then sent to the room as an action, and how it went, and back to the choices as a question closes.
+// The room decides: a refusal says why from its code, and an action with no answer may be sent
+// again, which the room never does twice.
 import type { ActionOutcome, MessageKey, RoomConnection } from '@partydita/core';
 import {
 	blockPlayer,
@@ -32,27 +33,30 @@ export function choicesFor(members: readonly Member[], member: Member): readonly
 	return host ? ['makeHost', 'remove', 'block', 'report'] : ['report'];
 }
 
-/** What the menu asks before one of the host's actions. */
-export type HostAsk = Extract<
-	MessageKey,
-	| 'member.makeHostConfirm'
-	| 'member.removeConfirm'
-	| 'member.blockConfirm'
-	| 'member.removeConfirmInGame'
-	| 'member.blockConfirmInGame'
->;
+/** What the menu asks before one of the host's actions: the question, and what it means. */
+export interface HostAsk {
+	readonly ask: Extract<MessageKey, 'member.makeHostAsk' | 'member.removeAsk' | 'member.blockAsk'>;
+	readonly means: Extract<
+		MessageKey,
+		| 'member.makeHostMeans'
+		| 'member.removeMeans'
+		| 'member.blockMeans'
+		| 'member.removeMeansInGame'
+		| 'member.blockMeansInGame'
+	>;
+}
 
 const ASKS: Readonly<Record<HostAction, HostAsk>> = {
-	makeHost: 'member.makeHostConfirm',
-	remove: 'member.removeConfirm',
-	block: 'member.blockConfirm',
+	makeHost: { ask: 'member.makeHostAsk', means: 'member.makeHostMeans' },
+	remove: { ask: 'member.removeAsk', means: 'member.removeMeans' },
+	block: { ask: 'member.blockAsk', means: 'member.blockMeans' },
 };
 
 /** While they play a game that runs, a removal or a block also says their points still count. */
 const IN_GAME_ASKS: Readonly<Record<HostAction, HostAsk>> = {
 	...ASKS,
-	remove: 'member.removeConfirmInGame',
-	block: 'member.blockConfirmInGame',
+	remove: { ask: 'member.removeAsk', means: 'member.removeMeansInGame' },
+	block: { ask: 'member.blockAsk', means: 'member.blockMeansInGame' },
 };
 
 /**
@@ -132,6 +136,11 @@ export interface MemberMenu {
 	report(reason: ReportReason): Promise<void>;
 	/** Sends again the action that got no answer. */
 	retry(): Promise<void>;
+	/**
+	 * Back to the choices, from a question or what an action came to, as its dialog closes: not while
+	 * an action is on its way, and nothing once the host's is done.
+	 */
+	back(): void;
 }
 
 export interface MemberMenuOptions {
@@ -220,6 +229,11 @@ export function createMemberMenu({ member, act, onDone }: MemberMenuOptions): Me
 			const send = again;
 			set({ kind: 'unanswered', sending: true });
 			settle(await send());
+		},
+		back() {
+			if (step.kind === 'choices' || step.kind === 'done' || busyIn(step)) return;
+			again = undefined;
+			set(CHOICES);
 		},
 	};
 }

@@ -1,21 +1,34 @@
 <script lang="ts">
-	// A member's menu, a dialog over the whole screen, from their row in the room's panel: who they
-	// are, as the room shows them, then their card, and at its foot, for the host, handing them the role,
-	// removing them and blocking them, and for anyone, reporting them. The card is asked for as it
-	// opens, and scrolls between the two, which stay in view. While it loads, its place says so, and
-	// a failure says why there, with "Try again"; the choices work all the while. A member with no
-	// card has none, and nothing says so. Each of the host's asks first, a removal or a block while
-	// a game runs with them seated saying their points still count, and a report asks why. Done,
-	// the host's closes it, and the panel shows what it did; a report says it was sent, a refusal says
-	// why, and no answer offers "Try again". A member who's no longer in the room says so. Each step
-	// opens with the focus on its safe choice, "Close" or "Cancel", so that a press meant for
-	// something else never acts, and the dialog gives the focus back to what had it. "Close",
-	// "Cancel", a tap outside, Escape and B close it, but not while an action is on its way. Kept
-	// behind the maintenance screen, no step takes the focus, and once the screen goes, the step
-	// showing then does.
+	// A member's card, a sheet from their row in the room's panel: who they are, as the room shows
+	// them, with their avatar and their rank's ring, the host's crown and what they are in words; for
+	// the host, under it, handing them the role, removing them, blocking them and reporting them, a
+	// row each; then their card; and for anyone else, at its foot, "Report". The card is asked for as
+	// it opens. While it loads, its place says so, and a failure says why there, with "Try again"; the
+	// choices work all the while. A member with no card has none, and nothing says so. Each of the
+	// host's asks first in a dialog over the card, who over the question and what it means, a
+	// removal or a block while a game runs with them seated saying their points still count, its
+	// action in danger's look where it can't be undone; and a report asks why. Done, the host's
+	// closes the card, and the panel shows what it did; a report says it was sent, a refusal says
+	// why, and no answer offers "Try again", each in the dialog. A member who's no longer in the room
+	// says so on the card. Each dialog opens with the focus on its safe choice, "Cancel" or "Close",
+	// so that a press meant for something else never acts, and closing it comes back to the card.
+	// "Close", a tap outside, Escape and B close the dialog first, then the card, but not while an
+	// action is on its way. Kept behind the maintenance screen, no dialog takes the focus, and once
+	// the screen goes, the one showing then does.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason, type RoomView } from '@partydita/protocol';
-	import { Button, Dialog, FailureNote, MemberFace, type I18n } from '@partydita/ui';
+	import {
+		Avatar,
+		Button,
+		Dialog,
+		FailureNote,
+		Icon,
+		Row,
+		Rows,
+		Sheet,
+		type I18n,
+		type IconName,
+	} from '@partydita/ui';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { GameRegistry } from './gameHost/registry';
@@ -58,6 +71,13 @@
 		report: 'member.report',
 	} as const satisfies Record<Choice, MessageKey>;
 
+	const ICONS = {
+		makeHost: 'crown',
+		remove: 'leave',
+		block: 'lock',
+		report: 'report',
+	} as const satisfies Record<Choice, IconName>;
+
 	const REASONS = {
 		name: 'member.reasonName',
 		avatar: 'member.reasonAvatar',
@@ -76,7 +96,7 @@
 		if (member) seen = member;
 		return seen;
 	});
-	// The room's view as last seen too, so that what a step asks keeps its words while the room
+	// The room's view as last seen too, so that what a question asks keeps its words while the room
 	// opens again.
 	let seenView: Pick<RoomView, 'game'> = { game: null };
 	const view = $derived.by((): Pick<RoomView, 'game'> => {
@@ -84,7 +104,7 @@
 		return seenView;
 	});
 	const choices = $derived(member ? choicesFor(members, member) : []);
-	// For as long as the dialog shows: one member's, on one stay.
+	// For as long as the card shows: one member's, on one stay.
 	const menu = untrack(() =>
 		createMemberMenu({
 			member: memberId,
@@ -94,7 +114,7 @@
 	);
 	const step = fromStore(menu);
 	const busy = $derived(busyIn(step.current));
-	// Their card, asked for once, for as long as the dialog shows.
+	// Their card, asked for once, for as long as the sheet shows.
 	const card = untrack(() => cardOf(memberId));
 	const place = fromStore(card);
 	onDestroy(() => card.stop());
@@ -106,17 +126,25 @@
 			? 'gone'
 			: step.current.kind,
 	);
+	// A question, or what an action came to, shows in a dialog over the card.
+	const asking = $derived(shown !== undefined && screen !== 'choices' && screen !== 'gone');
 
 	const close = (): void => {
 		if (!busy) onClose();
 	};
 
-	// Back closes it, while it shows. The dialog gives the focus back to what had it as it closes.
-	$effect(() => claimBack(close));
+	// Back closes the dialog over the card first, then the card. Each gives the focus back to what
+	// had it as it closes.
+	$effect(() =>
+		claimBack(() => {
+			if (asking) menu.back();
+			else close();
+		}),
+	);
 
-	// Each step starts with the focus on its safe choice, but not under the maintenance screen, which
-	// has it: a step that comes there, as when the room's stay ends with maintenance, would take it
-	// in the moment before the dialog turns inert, and at any time where the browser has no inert.
+	// Each dialog starts with the focus on its safe choice, but not under the maintenance screen,
+	// which has it: a dialog that comes there, as when the room's stay ends with maintenance, would
+	// take it in the moment before it turns inert, and at any time where the browser has no inert.
 	// Reading `covered` runs this again as the screen goes, while the dialog may still be inert for a
 	// moment: the focus then comes once it no longer is, unless the screen gave it back to what had
 	// it, which may have gone with the step it was on.
@@ -132,149 +160,204 @@
 	};
 </script>
 
-<Dialog
-	labelledby={shown ? `${id}-name` : `${id}-says`}
-	describedby={screen === 'choices' ? undefined : `${id}-says`}
+<!-- Their avatar with their rank's ring, faded while they're away, their name with the host's crown
+     after it, and what they are in words under it: on the card as its heading, and over a question. -->
+{#snippet who(them: Member, size: number, heading: boolean)}
+	{@const tags = tagsOf(them)}
+	<div class="who">
+		<span class={{ face: true, away: them.away }}>
+			<Avatar id={them.id} nickname={them.name} avatar={them.avatar} {size} />
+		</span>
+		<div class="words">
+			<svelte:element this={heading ? 'h2' : 'p'} class="name">
+				<span class="cut">{them.name}</span>
+				{#if them.host}
+					<span class="crown"><Icon name="crown" small /></span>
+				{/if}
+			</svelte:element>
+			{#if tags.length > 0}
+				<p class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</p>
+			{/if}
+		</div>
+	</div>
+{/snippet}
+
+{#snippet head()}
+	{#if shown}
+		{@render who(shown, 56, true)}
+	{/if}
+{/snippet}
+
+<Sheet
+	title={shown?.name ?? i18n.t('member.gone')}
+	head={shown ? head : undefined}
 	close={i18n.t('member.close')}
-	{busy}
+	covered={covered || asking}
 	onClose={close}
 >
-	{#if shown}
-		{@const tags = tagsOf(shown)}
-		<div class="who">
-			<MemberFace member={shown} size={48} label={i18n.t('avatar.label', { name: shown.name })} />
-			<div>
-				<h2 id="{id}-name">{shown.name}</h2>
-				{#if tags.length > 0}
-					<p class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</p>
-				{/if}
-			</div>
+	<!-- The host's choices under who they are, over the card, which runs long with every
+	     achievement: so that they're in view as it opens. -->
+	{#if shown && screen === 'gone'}
+		<p class="gone" role="status">{i18n.t('member.gone')}</p>
+	{:else if choices.length > 1}
+		<Rows>
+			{#each choices as choice (choice)}
+				<Row
+					title={i18n.t(CHOICES[choice])}
+					icon={ICONS[choice]}
+					danger={choice === 'block'}
+					opens
+					haspopup="dialog"
+					onclick={() => menu.choose(choice)}
+				/>
+			{/each}
+		</Rows>
+	{/if}
+	{#if shown && place.current.kind !== 'none'}
+		<div class="card" aria-busy={place.current.kind === 'loading'}>
+			{#if place.current.kind === 'shown'}
+				{@const View = place.current.view}
+				<View {i18n} {games} card={place.current.card} />
+			{:else if place.current.kind === 'failed'}
+				<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
+			{:else}
+				<p role="status">{i18n.t('profile.cardLoading')}</p>
+			{/if}
 		</div>
-		{#if place.current.kind !== 'none'}
-			<div
-				class={{ card: true, shown: place.current.kind === 'shown' }}
-				aria-busy={place.current.kind === 'loading'}
-			>
-				{#if place.current.kind === 'shown'}
-					{@const View = place.current.view}
-					<View {i18n} {games} card={place.current.card} />
-				{:else if place.current.kind === 'failed'}
-					<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
-				{:else}
-					<p role="status">{i18n.t('profile.cardLoading')}</p>
-				{/if}
-			</div>
-		{/if}
+	{/if}
+	<!-- Anyone else's one choice at the foot, as the boards draw it. -->
+	{#if screen !== 'gone' && choices.length === 1}
+		<Button variant="secondary" wide haspopup="dialog" onclick={() => menu.choose('report')}>
+			{i18n.t(CHOICES.report)}
+		</Button>
+	{/if}
+</Sheet>
+
+{#if shown && asking}
+	<Dialog
+		labelledby="{id}-ask"
+		describedby={step.current.kind === 'confirm' ? `${id}-means` : undefined}
+		close={i18n.t(screen === 'confirm' || screen === 'reasons' ? 'member.cancel' : 'member.close')}
+		asks={screen === 'confirm' || screen === 'reasons'}
+		{busy}
+		onClose={() => menu.back()}
+	>
 		{#key screen}
 			<div class="step" {@attach focusSafe}>
-				{#if screen === 'gone'}
-					<p id="{id}-says">{i18n.t('member.gone')}</p>
-				{:else if step.current.kind === 'confirm'}
-					<p id="{id}-says">
-						{i18n.t(askFor(step.current.action, view, shown), { name: shown.name })}
-					</p>
+				{#if step.current.kind === 'confirm'}
+					{@const asked = askFor(step.current.action, view, shown)}
+					{@render who(shown, 48, false)}
+					<h2 id="{id}-ask">{i18n.t(asked.ask, { name: shown.name })}</h2>
+					<p id="{id}-means" class="means">{i18n.t(asked.means)}</p>
 				{:else if step.current.kind === 'reasons'}
-					<p id="{id}-says">{i18n.t('member.reportWhy', { name: shown.name })}</p>
+					<h2 id="{id}-ask">{i18n.t('member.reportWhy', { name: shown.name })}</h2>
 				{:else if step.current.kind === 'reported'}
-					<p id="{id}-says">{i18n.t('member.reported')}</p>
+					<p id="{id}-ask" class="said">{i18n.t('member.reported')}</p>
 				{:else if step.current.kind === 'refused'}
-					<p id="{id}-says">{i18n.t(step.current.text)}</p>
+					<p id="{id}-ask" class="said">{i18n.t(step.current.text)}</p>
 				{:else if step.current.kind === 'unanswered'}
-					<p id="{id}-says">{i18n.t('member.noAnswer')}</p>
+					<p id="{id}-ask" class="said">{i18n.t('member.noAnswer')}</p>
 				{/if}
-				<div class="buttons">
-					{#if screen === 'choices'}
-						{#each choices as choice (choice)}
-							<Button
-								variant={choice === 'block' ? 'danger' : 'secondary'}
-								onclick={() => menu.choose(choice)}
-							>
-								{i18n.t(CHOICES[choice])}
+				{#if step.current.kind === 'confirm'}
+					{@const action = step.current.action}
+					<div class="buttons">
+						<span class="safe">
+							<Button variant="secondary" onclick={() => menu.back()}>
+								{i18n.t('member.cancel')}
 							</Button>
-						{/each}
-					{:else if screen === 'confirm' && step.current.kind === 'confirm'}
+						</span>
 						<Button
-							variant={step.current.action === 'block' ? 'danger' : 'primary'}
-							describedby="{id}-says"
+							variant={action === 'makeHost' ? 'primary' : 'danger'}
+							describedby="{id}-means"
 							onclick={() => void menu.confirm()}
 						>
-							{i18n.t(busy ? 'member.sending' : CHOICES[step.current.action])}
+							{i18n.t(busy ? 'member.sending' : CHOICES[action])}
 						</Button>
-					{:else if screen === 'reasons' && step.current.kind === 'reasons'}
-						{@const sending = step.current.sending}
+					</div>
+				{:else if step.current.kind === 'reasons'}
+					{@const sending = step.current.sending}
+					<div class="buttons reasons">
 						{#each REPORT_REASONS as reason (reason)}
 							<Button variant="secondary" onclick={() => void menu.report(reason)}>
 								{i18n.t(sending === reason ? 'member.sending' : REASONS[reason])}
 							</Button>
 						{/each}
-					{:else if screen === 'unanswered'}
-						<Button onclick={() => void menu.retry()}>
-							{i18n.t(busy ? 'member.sending' : 'failure.retry')}
-						</Button>
-					{/if}
-					<span class="safe">
-						<Button variant="secondary" onclick={close}>
-							{i18n.t(
-								screen === 'confirm' || screen === 'reasons' ? 'member.cancel' : 'member.close',
-							)}
-						</Button>
-					</span>
-				</div>
+						<span class="safe">
+							<Button variant="secondary" onclick={() => menu.back()}>
+								{i18n.t('member.cancel')}
+							</Button>
+						</span>
+					</div>
+				{:else}
+					<div class="buttons">
+						{#if step.current.kind === 'unanswered'}
+							<Button onclick={() => void menu.retry()}>
+								{i18n.t(busy ? 'member.sending' : 'failure.retry')}
+							</Button>
+						{/if}
+						<span class="safe">
+							<Button variant="secondary" onclick={() => menu.back()}>
+								{i18n.t('member.close')}
+							</Button>
+						</span>
+					</div>
+				{/if}
 			</div>
 		{/key}
-	{:else}
-		<!-- Gone before the room showed them: there's no one to name. -->
-		<p id="{id}-says">{i18n.t('member.gone')}</p>
-		<span class="safe" {@attach focusSafe}>
-			<Button variant="secondary" onclick={close}>{i18n.t('member.close')}</Button>
-		</span>
-	{/if}
-</Dialog>
+	</Dialog>
+{/if}
 
 <style>
 	p {
 		margin: 0;
 	}
 
-	/* Who they are on top and the choices at the foot, each as tall as it needs, and the card between
-	   them, which scrolls in what's left. Where so little is left that the card wouldn't show, as on a
-	   phone turned sideways, the whole dialog scrolls instead. */
 	.who {
 		display: flex;
-		flex: none;
 		align-items: center;
 		gap: var(--ui-space-3);
 		min-width: 0;
 	}
 
-	/* A tile the focus scrolls to, coming down, leaves some of what's under it in view: the next
-	   row, or the last group, whose tiles may have nothing to press. */
-	.card {
-		flex: 0 1 auto;
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scroll-padding-block: var(--ui-space-2) 25%;
+	.face {
+		display: flex;
+		flex: none;
 	}
 
-	.card.shown {
-		min-height: 120px;
+	/* Away: their avatar faded, while the words under the name say so. */
+	.face.away {
+		filter: grayscale(1);
+		opacity: 0.5;
 	}
 
-	.card > p {
-		color: var(--ui-muted);
-	}
-
-	.who > div {
+	.words {
 		min-width: 0;
 	}
 
-	h2 {
+	/* Their name, cut short where it ends, the crown always in view after it. */
+	.name {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		min-width: 0;
 		margin: 0;
-		overflow: hidden;
+		font: var(--ui-text-subheading);
+	}
+
+	h2.name {
 		font: var(--ui-text-heading);
+	}
+
+	.cut {
+		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	.crown {
+		display: flex;
+		flex: none;
+		color: var(--ui-primary);
 	}
 
 	.tags {
@@ -282,30 +365,58 @@
 		font: var(--ui-text-small);
 	}
 
+	.card > p,
+	.gone {
+		color: var(--ui-muted);
+	}
+
 	.step {
 		display: flex;
-		flex: none;
 		flex-direction: column;
 		gap: var(--ui-space-4);
 	}
 
-	.step > p {
+	.step h2 {
+		margin: 0;
+		font: var(--ui-text-heading);
+		overflow-wrap: anywhere;
+	}
+
+	.means {
+		color: var(--ui-muted);
+	}
+
+	.said {
 		font: var(--ui-text-subheading);
 	}
 
-	/* One under the other, as wide as the dialog, with the safe choice last. */
+	/* The question's two side by side, each as wide as they share, where they fit, and one under the
+	   other where they don't; a report's reasons one under the other, as wide as the dialog. */
 	.buttons {
 		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3);
+	}
+
+	.buttons > :global(*) {
+		flex: 1 1 auto;
+	}
+
+	.buttons.reasons {
 		flex-direction: column;
 		gap: var(--ui-space-2);
 	}
 
-	.safe {
-		display: flex;
-		flex-direction: column;
+	/* "Cancel" a step apart from the reasons, which look alike. */
+	.reasons .safe {
+		margin-top: var(--ui-space-3);
 	}
 
-	.buttons :global(button) {
-		width: 100%;
+	.safe {
+		display: flex;
+	}
+
+	.safe > :global(button) {
+		flex: 1 1 auto;
 	}
 </style>

@@ -110,6 +110,7 @@
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
 	import { hasEntry, invitedRoom, showsEntry } from './entry';
+	import Friends from './Friends.svelte';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
 	import GameScreen from './gameHost/GameScreen.svelte';
@@ -1254,10 +1255,13 @@
      Under what it opens, which keeps it out of reach while it shows, as a member's menu, "Leave" or
      the QR code, and kept behind the maintenance screen, so that what the player typed stays. -->
 {#if friendsOpen}
-	<Sheet
-		title={i18n.t('bar.friends')}
-		close={i18n.t('friends.close')}
+	<Friends
+		{i18n}
+		room={roomsNow.kind === 'room' ? roomsNow : undefined}
+		lastRoom={inRoom.lastRoom}
 		covered={layered}
+		onLeave={() => leaving.setOpen(true)}
+		onLeaveNow={() => rooms.leave()}
 		onClose={() => friends.setOpen(false)}
 	>
 		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
@@ -1274,6 +1278,7 @@
 					lastRoom={inRoom.lastRoom}
 					{community}
 					daily={daily.status}
+					roster={rosterState.current}
 					onDaily={() => daily.screen.setOpen(true)}
 					onMember={(id) => {
 						member = id;
@@ -1282,7 +1287,6 @@
 					onProfile={() => myProfile.setOpen(true)}
 					onAudience={() => inRoom.audience.setOpen(true)}
 					onQr={() => inRoom.qr.setOpen(true)}
-					onLeave={() => leaving.setOpen(true)}
 					onLeaveNow={() => rooms.leave()}
 					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 				/>
@@ -1304,7 +1308,7 @@
 				{/if}
 			{/if}
 		</div>
-	</Sheet>
+	</Friends>
 {/if}
 
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the

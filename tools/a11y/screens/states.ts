@@ -287,31 +287,36 @@ const ROOM: readonly State[] = [
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
-	stateOf('room/member-menu', '[role="dialog"] h2', {
+	// A member's card, from their row: who they are, their card, and "Report".
+	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
 		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
+	// Reporting them asks why, in a dialog over their card.
+	stateOf('room/member-menu/report', named('member.reportWhy', 'heading', { name: 'Caro' }), {
+		room: LOBBY_ROOM,
+		steps: [
+			OPEN_FRIENDS,
+			{ press: '.members button.member:has-text("Caro")' },
+			press('member.report'),
+		],
+	}),
 	// What the host may do to someone in the room: make them host, remove or block them.
-	stateOf('room/member-menu/host', '[role="dialog"] h2', {
+	stateOf('room/member-menu/host', '[role="dialog"] h2.name', {
 		room: HOSTED_ROOM,
 		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
-	// Removing someone while a game runs with them seated: their points still count.
-	stateOf(
-		'room/member-menu/remove-mid-game',
-		named('member.removeConfirmInGame', 'text', { name: 'Caro' }),
-		{
-			room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
-			steps: [
-				press('table.back'),
-				OPEN_FRIENDS,
-				{ press: '.members button.member:has-text("Caro")' },
-				press('member.remove'),
-			],
-			// The removal asks in the menu, in its choices' place: Escape closes the menu.
-			opener: '.members button.member:has-text("Caro")',
-		},
-	),
+	// Removing someone while a game runs with them seated, in a dialog over their card: their points
+	// still count. Escape closes the dialog, back on "Remove".
+	stateOf('room/member-menu/remove-mid-game', named('member.removeMeansInGame', 'text'), {
+		room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
+		steps: [
+			press('table.back'),
+			OPEN_FRIENDS,
+			{ press: '.members button.member:has-text("Caro")' },
+			press('member.remove'),
+		],
+	}),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: HOSTED_ROOM,
 		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 2 })],
