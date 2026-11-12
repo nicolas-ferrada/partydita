@@ -130,9 +130,4 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'packages/game-kit/src/Stepper.svelte',
 	'packages/game-kit/src/Switch.svelte',
 	'packages/game-kit/src/TextField.svelte',
-	'packages/ui/src/Button.svelte',
-	'packages/ui/src/LanguageSwitch.svelte',
-	'packages/ui/src/LevelChip.svelte',
-	'packages/ui/src/LiveChip.svelte',
-	'packages/ui/src/avatar/MemberFace.svelte',
 ];

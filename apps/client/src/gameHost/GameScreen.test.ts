@@ -10,8 +10,8 @@ import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import GameScreen from './GameScreen.svelte';
 
-/** The word the LIVE chip shows. */
-const LIVE = /<span class="word[^"]*" aria-hidden="true">/;
+/** The LIVE chip, by its live form. */
+const LIVE = /class="chip live[\s"]/;
 
 function screenIn(
 	locale: Locale,
