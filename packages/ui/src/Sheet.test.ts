@@ -57,6 +57,18 @@ describe('Sheet', () => {
 		expect(all[1]).not.toContain('tabindex');
 	});
 
+	it('heads a step within it with Back at its start, in Close’s place', () => {
+		const html = draw({ title: 'Language', back: 'Back to Settings', onBack() {} });
+		const all = buttons(html);
+		// The veil, which still closes it whole, and Back, before the title.
+		expect(all).toHaveLength(2);
+		expect(all[0]).toMatch(/class="veil[^"]*"/);
+		expect(all[1]).toContain('aria-label="Back to Settings"');
+		expect(html.indexOf('aria-label="Back to Settings"')).toBeLessThan(html.indexOf('<h2'));
+		// Without what it goes back with, Close stays.
+		expect(buttons(draw({ back: 'Back to Settings' }))[1]).toContain('aria-label="Close"');
+	});
+
 	it('keeps a tap outside from closing it where a stray tap would cost something', () => {
 		const html = draw({ outsideCloses: false });
 		const all = buttons(html);
