@@ -367,6 +367,28 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 		}
 	});
 
+	it.each(LOCALES)(
+		'shows the door alone, "Go back" before "Join", the primary, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = panelIn(
+				locale,
+				{ phase: 'door', streamers: ['Luna'] },
+				{
+					invite: async () => 'copied',
+				},
+			);
+			expect(html.indexOf(t('door.back'))).toBeLessThan(html.indexOf(t('door.join')));
+			expect(html).toMatch(
+				new RegExp(`<button type="button" class="button primary[^"]*"[^>]*>\\s*${t('door.join')}`),
+			);
+			// The player isn't in the room yet: nothing to invite to, nobody listed, no way out.
+			expect(html).not.toMatch(buttonSaying(t('room.invite')));
+			expect(html).not.toContain(t('room.members'));
+			expect(html).not.toContain(t('community.join'));
+		},
+	);
+
 	it('takes the focus on itself, never on "Join", named by its title', () => {
 		const html = panelIn('en', { phase: 'door', streamers: ['Luna'] });
 		const door = /<section class="door[^"]*" tabindex="-1" aria-labelledby="([^"]+)"/.exec(html);
