@@ -1069,6 +1069,7 @@
 {#if barShown && player}
 	<div
 		class={{ 'plaza-foot': true, under: covered }}
+		style:--top="{barHeight + noticeHeight}px"
 		{@attach borderHeight((height) => (footHeight = height))}
 	>
 		{#if dailyShown}
@@ -1213,39 +1214,43 @@
 		covered={layered}
 		onClose={() => friends.setOpen(false)}
 	>
-		{#if roomsNow.kind === 'room'}
-			<RoomPanel
-				{i18n}
-				room={roomsNow.room}
-				connection={roomsNow.connection}
-				{games}
-				invite={inRoom.invite}
-				profile={inRoom.profile}
-				lastRoom={inRoom.lastRoom}
-				{community}
-				daily={daily.status}
-				onDaily={() => daily.screen.setOpen(true)}
-				onMember={(id) => {
-					member = id;
-					inRoom.members.setOpen(true);
-				}}
-				onProfile={() => myProfile.setOpen(true)}
-				onAudience={() => inRoom.audience.setOpen(true)}
-				onQr={() => inRoom.qr.setOpen(true)}
-				onLeave={() => leaving.setOpen(true)}
-				onLeaveNow={() => rooms.leave()}
-				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
-			/>
-		{:else if roomsNow.kind !== 'waiting'}
-			<JoinRoom
-				{i18n}
-				standing={roomsNow}
-				activity={rooms.activity}
-				onCreate={() => void rooms.create()}
-				onJoin={rooms.join}
-				onActivity={() => void rooms.joinActivity()}
-			/>
-		{/if}
+		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
+		     otherwise shrink to what it holds. -->
+		<div>
+			{#if roomsNow.kind === 'room'}
+				<RoomPanel
+					{i18n}
+					room={roomsNow.room}
+					connection={roomsNow.connection}
+					{games}
+					invite={inRoom.invite}
+					profile={inRoom.profile}
+					lastRoom={inRoom.lastRoom}
+					{community}
+					daily={daily.status}
+					onDaily={() => daily.screen.setOpen(true)}
+					onMember={(id) => {
+						member = id;
+						inRoom.members.setOpen(true);
+					}}
+					onProfile={() => myProfile.setOpen(true)}
+					onAudience={() => inRoom.audience.setOpen(true)}
+					onQr={() => inRoom.qr.setOpen(true)}
+					onLeave={() => leaving.setOpen(true)}
+					onLeaveNow={() => rooms.leave()}
+					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
+				/>
+			{:else if roomsNow.kind !== 'waiting'}
+				<JoinRoom
+					{i18n}
+					standing={roomsNow}
+					activity={rooms.activity}
+					onCreate={() => void rooms.create()}
+					onJoin={rooms.join}
+					onActivity={() => void rooms.joinActivity()}
+				/>
+			{/if}
+		</div>
 	</Sheet>
 {/if}
 
@@ -1817,7 +1822,10 @@
 	}
 
 	/* At the plaza's foot, within the screen's safe area, the Daily Trivia's card over the bar. Only
-	   they take presses: between them and around them, the plaza does. */
+	   they take presses: between them and around them, the plaza does. On a screen too short for
+	   both, as a phone turned sideways or a page zoomed in, it ends 120 px under the row of the chip
+	   and the gear and its notices, and the card scrolls within what the bar leaves it: the plaza
+	   keeps room for the 2D plaza's biggest control, whole. */
 	.plaza-foot {
 		position: fixed;
 		z-index: 3;
@@ -1827,6 +1835,7 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
+		max-height: calc(100% - var(--top) - 120px);
 		padding: 0 calc(var(--ui-size-inset) + env(safe-area-inset-right))
 			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
 			calc(var(--ui-size-inset) + env(safe-area-inset-left));
@@ -1838,7 +1847,11 @@
 	}
 
 	.daily {
+		flex: 0 1 auto;
+		min-height: 0;
 		margin-bottom: var(--ui-space-2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		pointer-events: auto;
 	}
 

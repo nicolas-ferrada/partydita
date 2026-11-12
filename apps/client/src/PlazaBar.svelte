@@ -42,7 +42,9 @@
 
 <div class="dock">
 	{#if tip}
-		<TipBubble id="{id}-tip" text={i18n.t('bar.playTip')} />
+		<div class="tip">
+			<TipBubble id="{id}-tip" text={i18n.t('bar.playTip')} />
+		</div>
 	{/if}
 	<div class="bar">
 		<button
@@ -87,12 +89,21 @@
 	   Only the bar takes presses: around it, they go through to the plaza. */
 	.dock {
 		display: flex;
+		flex: none;
 		flex-direction: column;
 		align-items: center;
 		align-self: center;
 		width: 100%;
 		max-width: var(--ui-size-sheet-width);
 		pointer-events: none;
+	}
+
+	/* Not on a screen too short for it beside the plaza, as a phone turned sideways or a page zoomed
+	   in: it waits for a taller one, as it shows until the player first sits. */
+	@media (max-height: 500px) {
+		.tip {
+			display: none;
+		}
 	}
 
 	/* Three alike, Play in the middle. It keeps the room Play rises into over it, as the boards draw
