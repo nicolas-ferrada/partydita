@@ -4,8 +4,9 @@
 import type { Page } from 'playwright-core';
 import { TIMEOUT_MS } from './session.ts';
 
-/** The room's panel, in Friends. */
-const ROOM_PANEL = '[role="dialog"] section.panel';
+/** Friends in a room, and the room's panel in it, under the room's head, which holds "Leave". */
+const FRIENDS = '[role="dialog"]:has(.panel)';
+const ROOM_PANEL = `${FRIENDS} .panel`;
 /** A menu or a dialog over the screen, and one still loading what it shows. */
 const LAYERS = ':is([role="dialog"], [role="alertdialog"])';
 const BUSY = `${LAYERS}[aria-busy="true"]`;
@@ -133,7 +134,11 @@ export const MENUS: readonly Menu[] = [
 			inFriends(page, async () => {
 				await openLayer(
 					page,
-					() => page.locator(ROOM_PANEL).getByRole('button', { name: 'Leave' }).press('Enter'),
+					() =>
+						page
+							.locator(FRIENDS)
+							.getByRole('button', { name: 'Leave', exact: true })
+							.press('Enter'),
 					'the leaving dialog',
 				);
 				await closeLayer(page, 'the leaving dialog');
