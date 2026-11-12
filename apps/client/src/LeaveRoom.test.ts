@@ -27,9 +27,10 @@ describe('the dialog that asks to confirm leaving', () => {
 			const html = dialogIn(locale);
 			const ask = html.indexOf(t('room.leaveConfirm'));
 			const stay = html.indexOf(`>${t('room.stay')}</button>`);
-			const watch = /<button[^>]*aria-describedby="([^"]+)"[^>]*>\s*([^<]*?)\s*<\/button>/g;
+			// Its words after its icon, which screen readers skip.
+			const watch = /<button[^>]*aria-describedby="([^"]+)"[^>]*>([\s\S]*?)<\/button>/g;
 			const described = [...html.matchAll(watch)].find(
-				([, , text]) => text === t('toAudience.watch'),
+				([, , inside = '']) => inside.replace(/<[^>]+>/g, '').trim() === t('toAudience.watch'),
 			);
 			expect(ask).toBeGreaterThan(-1);
 			expect(described).toBeDefined();

@@ -25,15 +25,24 @@ const buttons = (html: string) =>
 	});
 
 describe('DailyLeave', () => {
-	it('asks in an alert, with "Leave" and "Stay", a tap outside staying', () => {
+	it('asks in an alert named by its question, with "Leave" and "Stay", a tap outside staying', () => {
 		const html = draw();
-		expect(html).toMatch(/role="alertdialog" aria-modal="true" aria-labelledby="([^"]+)-ask"/);
-		expect(html).toContain('You can continue later; that question counts as wrong.');
+		const named = /role="alertdialog" aria-modal="true" aria-labelledby="([^"]+)"/.exec(html)?.[1];
+		expect(html).toMatch(
+			new RegExp(`<h2 id="${named ?? '-'}"[^>]*>Leave the Daily Trivia\\?</h2>`),
+		);
+		const described = /aria-describedby="([^"]+)"/.exec(html)?.[1];
+		expect(html).toMatch(
+			new RegExp(
+				`id="${described ?? '-'}"[^>]*>You can continue later; that question counts as wrong.</p>`,
+			),
+		);
 		expect(buttons(html)).toEqual(['Stay', 'Leave', 'Stay']);
 	});
 
 	it('says it in Spanish', () => {
 		const html = draw('es');
+		expect(html).toContain(es('daily.leaveTitle'));
 		expect(html).toContain(es('daily.leaveAsk'));
 		expect(buttons(html)).toEqual([es('daily.stay'), es('daily.leave'), es('daily.stay')]);
 	});

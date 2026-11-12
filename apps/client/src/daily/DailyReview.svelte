@@ -99,7 +99,7 @@
 	}
 
 	/* The right answer and the player's wrong one, in the theme's success and danger as words, which
-	   read on a panel, as the accents' mint and pink don't. */
+	   read on the sheet the screen opens in, as the accents' mint and pink don't. */
 	.answer {
 		color: var(--ui-success);
 	}

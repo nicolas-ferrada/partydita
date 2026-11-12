@@ -98,6 +98,17 @@ export const MENUS: readonly Menu[] = [
 		},
 	},
 	{
+		name: "The room's QR code",
+		run: async (page) => {
+			await openLayer(
+				page,
+				() => page.locator(ROOM_PANEL).getByRole('button', { name: 'QR code' }).press('Enter'),
+				"the room's QR code",
+			);
+			await closeLayer(page, "the room's QR code");
+		},
+	},
+	{
 		name: 'Leaving the room',
 		run: async (page) => {
 			await openLayer(
