@@ -1131,6 +1131,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The social world first,** as the order of 2026-11-10 and 2026-11-11 had it, with the houses before the weekly night and the stalls after it: it builds the place before the games keep groups coming back, and an empty public space pushes players away.
   - **No plaza at all,** a room code and a list of games: it would throw away the table's reactions, the end of a round and the characters, which make a game night feel like a place.
 
+## 2026-11-12 · game-kit's controls in the new look
+
+- **Decision:** game-kit's buttons, answer options, fields, choices and layers take the design system's look (`architecture.md` § 3.2), so that every game takes it at once. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:
+  - **A button's look by name** (`look`): the primary, the secondary, a link or danger. The production client's pink fill, pink words and pink outline go: a lesser action is the secondary, and the header's "End game", which only asks, a small secondary, where the question's own "End game", which can't be undone, is danger's.
+  - **Both of a pair of equal weight are the secondary,** whatever look a game gives them, so that 21's Hit and Stand weigh the same with no change of 21's own.
+  - **An option's state is a ring out of its edge, over the screen,** with its mark, and the gradient of its place stays: the player's pick in selected, the right answer in success and the wrong one in danger. Each tile keeps the room its ring takes, so that the right answer's ring and the wrong one's never meet.
+  - **A press lightens an option's gradient** rather than shade it: 8% of ink over option D's violet takes its words to 4.14:1.
+  - **One look for what's picked among choices,** a ring (`Ring.svelte`): an answer, a vote, a player, a list's item. A control's own state, a picked segment or a chip turned on, is filled in the primary with ink words, as the design system draws a picked segment: a lobby's chips sit 6 px apart, where two rings 6 px out of their edges would meet.
+  - **A field's label sits over it,** as the design boards draw it, in the theme's words, and a player's own category is told by the person before its words rather than by its label in sky blue, which comes to 2.77:1 on the sky.
+  - **The host's crown** marks "Host" in a lobby's rows, drawn in the style of Material Icons, which has none.
+  - **The panel is a card,** and its highlight a ring inside its edge, tip pink or the primary's yellow, with no tint behind its words.
+- **Why:** the games share game-kit's pieces, so one look there reaches all nine, and every state reads by more than its color: the founder's gradients stay under the rings.
+- **Rejected alternatives:**
+  - **The boards' outlined secondary button:** a second look for the same thing, where the design system keeps one.
+  - **The right and wrong answers in their own fills, mint and coral, as today:** color alone would tell them, and the place's gradient would go.
+  - **A ring inside an option's edge:** success's mint vanishes on option C's mint, and danger on option A's pink; out of the edge, each ring is on the sky.
+  - **A ring on a chip turned on:** with 6 px between chips, two rings meet.
+  - **The label inside the field, rising as it takes the focus,** as Material draws it and today's field does: the boards draw it over the field, and a field 44 px tall on a computer has no room for both.
+
 ## Open
 
 - **The final license,** when the repo opens.
