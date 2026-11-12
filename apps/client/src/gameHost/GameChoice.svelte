@@ -2,16 +2,18 @@
 	// The games where they're launched from, as the plaza's table where every game is played: a grid
 	// of their tiles, the modes first as wide banners, two to a row on a phone held upright, four on
 	// a computer and as many as fit on a phone turned sideways. The host picks one through the room,
-	// which holds the pick for everyone, and everyone there then sees its lobby; until then, everyone
-	// else reads the tiles as the host's choice to wait for. A locked game says so and can't be
-	// picked. From the pick's lobby, the host may go back to the choice to change it.
+	// which holds the pick for everyone, and everyone there then sees its lobby; until then, the host
+	// reads "Pick a game" with a chip that says they host, and everyone else reads, on a card with the
+	// host's face, that the host picks, over the tiles to wait for. A locked game says so and can't
+	// be picked. From the pick's lobby, under its name, the host may go back to the choice to change
+	// it.
 	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
 	// and one the room keeps locked until the night has played enough counts the games it waits for,
 	// then tells the host how many the night played, and everyone else who opens it.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, Chip, MemberFace, Notice, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import {
@@ -112,24 +114,38 @@
 
 {#if shows.kind === 'lobby'}
 	{@const game = shows.game}
-	<div class="head">
-		<h3>{nameOf(game)}</h3>
-		{#if hosting}
-			<Button quiet disabled={!live} onclick={() => changing.start(game.id)}>
-				{i18n.t('table.change')}
-			</Button>
-		{/if}
+	<div class="stage">
+		<div class="head">
+			<h3>{nameOf(game)}</h3>
+			{#if hosting}
+				<Button variant="secondary" small disabled={!live} onclick={() => changing.start(game.id)}>
+					{i18n.t('table.change')}
+				</Button>
+			{/if}
+		</div>
+		<div class="column">
+			<!-- Another pick is another lobby. -->
+			{#key game.id}
+				<LobbyStage {i18n} {game} {connection} {launch} />
+			{/key}
+		</div>
 	</div>
-	<!-- Another pick is another lobby. -->
-	{#key game.id}
-		<LobbyStage {i18n} {game} {connection} {launch} />
-	{/key}
 {:else}
 	<div class="choice" aria-busy={asked.current.waiting.length > 0}>
 		{#if hosting}
-			<h3>{i18n.t('table.pick')}</h3>
+			<div class="head">
+				<h3>{i18n.t('table.pick')}</h3>
+				<Chip icon="crown" text={i18n.t('member.host')} />
+			</div>
 		{:else if host !== undefined}
-			<p>{i18n.t('table.waitPick', { name: host.name })}</p>
+			<div class="waiting">
+				<MemberFace
+					member={{ ...host, host: true, away: !room.online.includes(host.id) }}
+					size={40}
+					label={i18n.t('avatar.label', { name: host.name })}
+				/>
+				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
+			</div>
 		{/if}
 		<ul {@attach focusPick}>
 			{#each tileOrder(games) as game (game.id)}
@@ -150,52 +166,86 @@
 			{/each}
 		</ul>
 		{#if note}
-			<div class="note" role="alert">
-				<p>{i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
-				{#if note.kind === 'unanswered'}
-					<Button quiet onclick={requests.retry}>{i18n.t('failure.retry')}</Button>
-				{/if}
-			</div>
+			<!-- As a lobby says it, in the notice's look. -->
+			<Notice
+				role="alert"
+				icon="help"
+				title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
+				action={note.kind === 'unanswered'
+					? { label: i18n.t('failure.retry'), onPress: requests.retry }
+					: undefined}
+			/>
 		{/if}
 	</div>
 {/if}
 
 <style>
 	h3 {
+		min-width: 0;
 		margin: 0;
-		font-size: 1.25rem;
+		font: var(--ui-text-heading);
+		overflow-wrap: anywhere;
 	}
 
 	p {
 		margin: 0;
-		opacity: 0.8;
 	}
 
-	/* The pick's name, and the host's way back to the choice beside it. */
+	/* What's chosen, or that it's the host's to choose, at the start, and the host's chip or way back
+	   to the choice at the end. */
 	.head {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		justify-content: center;
-		gap: 8px 16px;
+		justify-content: space-between;
+		gap: var(--ui-space-2) var(--ui-space-3);
+		width: 100%;
+	}
+
+	/* The pick's name over its lobby, as wide as a game's column, which the page widens where it
+	   gives a game more room (game-kit's --kit-column), so that the name and the way back line up
+	   with the lobby under them. */
+	.stage {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-4);
+		box-sizing: border-box;
+		width: 100%;
+		max-width: var(--kit-column, 460px);
+	}
+
+	/* The lobby takes the whole column the name took: the page's column may be a share of the place
+	   it's read in, which the lobby, inside the stage, would take again of a narrower one. */
+	.column {
+		--kit-column: 100%;
 	}
 
 	.choice {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 16px;
+		gap: var(--ui-space-4);
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 820px;
 	}
 
+	/* That the host picks, on a card, by the host's face. */
+	.waiting {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		font: var(--ui-text-subheading);
+	}
+
 	/* The tiles: square, two to a row, and a mode's banner across the row, 2.5 times as wide as
-	   tall. */
+	   tall. Between them, room for the pick's ring and the focus ring out of their edges. */
 	ul {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 12px;
+		gap: var(--ui-space-3);
 		width: 100%;
 		margin: 0;
 		padding: 0;
@@ -216,7 +266,7 @@
 	@media (min-width: 600px) {
 		ul {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: 16px;
+			gap: var(--ui-space-4);
 		}
 
 		li.banner {
@@ -226,21 +276,16 @@
 	}
 
 	/* On a phone turned sideways, under the strip: as many to a row as fit at 120 px or more, six of
-	   them at 844 px, shorter than wide, under a tighter heading, so that every game fits with little
-	   scrolling; a mode's banner two tiles wide. */
+	   them at 844 px, shorter than wide, so that every game fits with little scrolling; a mode's
+	   banner two tiles wide. */
 	@media (max-height: 500px) {
 		.choice {
-			gap: 10px;
-		}
-
-		h3 {
-			font-size: 1.0625rem;
+			gap: var(--ui-space-3);
 		}
 
 		ul {
 			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 			grid-auto-rows: 104px;
-			gap: 10px;
 		}
 
 		li,
@@ -252,13 +297,5 @@
 		li.banner {
 			grid-column: span 2;
 		}
-	}
-
-	.note {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 4px 12px;
 	}
 </style>

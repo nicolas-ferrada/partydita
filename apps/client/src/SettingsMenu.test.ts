@@ -175,8 +175,11 @@ describe('the settings', () => {
 			volume.set(level);
 			const name = translator('en')(VOLUME_NAMES[level]);
 			expect(settingRows(settingsIn('en', { volume }))[1]?.value).toBe(name);
+			// Each level's radio and the name of the row drawn for it.
 			const picked = [
-				...soundMenuIn('en', volume).matchAll(/<input([^>]*)\/?>\s*<span[^>]*>([^<]*)<\/span>/g),
+				...soundMenuIn('en', volume).matchAll(
+					/<input([^>]*)\/?>[\s\S]*?<span class="name[^"]*"[^>]*>([^<]*)<\/span>/g,
+				),
 			]
 				.filter(([, input]) => /\schecked(\s|=|$)/.test(input ?? ''))
 				.map(([, , label]) => label);
