@@ -22,7 +22,9 @@
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
 	// the game's end, and whether the app offers sharing the game's result, as its "Share" there.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
-	// covers what they choose: the frame keeps no room for it.
+	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
+	// at its foot to scroll its last controls out from under it, and none otherwise.
+	// Its paddings are the theme's, a phone's or a computer's as the page is laid out.
 	import type { Snippet } from 'svelte';
 	import { inertWhile, reachWhileScrolling } from '@partydita/ui';
 	import Bubbles from './Bubbles.svelte';
@@ -34,6 +36,8 @@
 	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
 	import { tellSecretPlace } from './secretPlace';
+	import { roomUnder } from './secretRoom';
+	import type { CardBox } from './secretSpot';
 	import { tellShare, type ShareResult } from './share';
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
@@ -117,15 +121,46 @@
 	tellCrowd(() => crowd);
 	tellShare(() => share);
 
-	// The secret card's place.
+	// The secret card's place, and where the card sits over it, which it tells.
 	let place = $state<HTMLElement>();
-	tellSecretPlace({ place: () => place });
+	let card = $state.raw<CardBox | null>(null);
+	tellSecretPlace({
+		place: () => place,
+		cover: (box) => {
+			card = box;
+		},
+	});
 
 	// Back at the top as another phase comes in, before it's drawn, so that what the phase brings into
 	// sight as it comes, as a field it focuses, still shows.
 	let body = $state<HTMLElement>();
 	const toTop = phaseTop();
 	$effect.pre(() => toTop(enter, body));
+
+	// Where the part that scrolls is in the place, from its top left, read only while a card shows, as
+	// it changes size: the header, the foot or the place changing changes it too. Its padding, which
+	// the room below changes, is within its box, which stays.
+	let scrolls = $state.raw<CardBox | null>(null);
+	const carded = $derived(card !== null);
+	$effect(() => {
+		const node = body;
+		if (!carded || node === undefined) return;
+		const measure = (): void => {
+			scrolls = {
+				left: node.offsetLeft,
+				top: node.offsetTop,
+				width: node.offsetWidth,
+				height: node.offsetHeight,
+			};
+		};
+		measure();
+		const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+		sizes?.observe(node, { box: 'border-box' });
+		return () => sizes?.disconnect();
+	});
+
+	// The room the phase leaves at its foot while the card covers it.
+	const under = $derived(card !== null && scrolls !== null ? roomUnder(card, scrolls) : 0);
 
 	// The column's width, as wide as the page sets it, and the widest the phase grows where the game
 	// asks, within the room the page leaves the column (--kit-room), or the place. Each reads its
@@ -170,6 +205,7 @@
 				<div
 					class={{ body: true, short, fill }}
 					style:max-width={wider ? WIDEST : undefined}
+					style:--under={under > 0 ? `${under}px` : undefined}
 					bind:this={body}
 					{@attach reachWhileScrolling}
 				>
@@ -201,8 +237,12 @@
 
 <style>
 	/* As tall as the game's place, whose height it fills and never grows past: the phase scrolls in
-	   it, under the header. */
+	   it, under the header. Its paddings are a phone's, or a computer's where the page is laid out
+	   for one: over the header, at the sides, and under the phase. */
 	.frame {
+		--pad-top: var(--ui-space-4);
+		--pad-side: var(--ui-space-4);
+		--pad-foot: var(--ui-space-5);
 		position: relative;
 		box-sizing: border-box;
 		display: flex;
@@ -212,6 +252,12 @@
 		overflow: hidden;
 		background: var(--ui-sky);
 		white-space: normal;
+	}
+
+	:global(html[data-layout='computer']) .frame {
+		--pad-top: var(--ui-space-6);
+		--pad-side: var(--ui-space-7);
+		--pad-foot: var(--ui-space-6);
 	}
 
 	.screen {
@@ -224,10 +270,10 @@
 
 	.banner {
 		margin: 0;
-		padding: 6px 12px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-weight: 700;
+		padding: var(--ui-space-2) var(--ui-space-3);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
@@ -241,28 +287,30 @@
 		margin: 0 auto;
 	}
 
+	/* 12 px between the header and the phase, the header's 8 and the phase's 4. */
 	.head {
 		flex: none;
-		padding: 4px 16px 8px;
+		padding: var(--pad-top) var(--pad-side) var(--ui-space-2);
 	}
 
+	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). */
 	.body {
 		flex: 1;
 		min-height: 0;
-		padding: 4px 16px 24px;
+		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
 		overflow-y: auto;
 		overscroll-behavior: contain;
 	}
 
 	.body.short {
-		padding-bottom: 8px;
+		padding-bottom: max(var(--ui-space-2), var(--under, 0px));
 	}
 
 	/* Where it takes the focus itself, as a long phase in the audience, with no control to stop on:
 	   ringed inside, since the frame cuts what goes past its edges. */
 	.body:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
 	}
 
 	:global(html:not([data-gamepad])) .body:focus:not(:focus-visible) {
@@ -275,7 +323,7 @@
 	}
 
 	.cramped .body {
-		padding-bottom: 8px;
+		padding-bottom: max(var(--ui-space-2), var(--under, 0px));
 	}
 
 	/* Filling, the phase takes the body's whole height, with no room over it and less under it, less
@@ -284,7 +332,7 @@
 	.body.fill {
 		display: flex;
 		flex-direction: column;
-		padding: 0 16px 12px;
+		padding: 0 var(--pad-side) var(--ui-space-3);
 		overflow: hidden;
 	}
 
@@ -296,7 +344,7 @@
 
 	.body.fill.short,
 	.cramped .body.fill {
-		padding-bottom: 6px;
+		padding-bottom: var(--ui-space-2);
 	}
 
 	/* Wider, the column takes the place's width, and each of its parts its own, centered. */
