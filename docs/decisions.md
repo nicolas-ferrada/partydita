@@ -569,7 +569,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"). (On hold with the fair stalls, until the ball and the piñata keep players in the plaza, since 2026-11-12: "The plaza serves the table".)
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -591,7 +591,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
 
 - **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
-  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture. (On hold since 2026-11-12, and the weekly night comes first: "The plaza serves the table".)
   - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
   - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
   - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
@@ -1113,6 +1113,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Hit and Stand of different weights,** as the boards drew them: the screen would lean the choice.
   - **The boards' own cards and tiles:** today's cards are what players know, and the tiles' scenes say what each game is.
   - **The name as a gradient wordmark:** it isn't the brand's logo.
+
+## 2026-11-12 · The plaza serves the table [D]
+
+- **Decision:** Partydita is a pack of party games with a plaza around them, not a social world with games in it. The table is the product, and the plaza its frame: where the group gathers, waits, reacts and shows its characters. What comes after the switch follows from that, in `plan.md`'s order, and the designs of 2026-11-10 and 2026-11-11 stand ("After the switch, the plaza has things of its own to do"; "After the switch, the plaza is made to be shared, and light on the server").
+  - **Playing stays one press away,** as "The plaza comes first: a bar on a phone, a dock on a computer" set it, above all inside Discord: no walk to the table, and no wait on the 3D, since the games play without it (rule 9). The plaza fills the time that's already there: waiting for the group, between rounds, someone joining late, or watching a game one isn't in.
+  - **First, what brings a group back to the table:** the weekly night with the night's awards on the stage, the postcard of the night with everything shared carrying a way back in, the table dressed for each game, the plaza dressed for each season's festivities, and new games and content at a steady pace.
+  - **Kept small and cheap:** the two short checks in real Discord, gestures and quick phrases, and a ball and a piñata, the test of whether players stay in the plaza between games.
+  - **On hold until play shows they're wanted:** the houses and the fair stalls, until the ball and the piñata keep players in the plaza; public plazas open all day, until the weekly night fills, as 2026-11-11 set.
+  - **The characters and their accessories stay where the group sees them:** at the table, in the strip and in what's shared.
+- **Why:**
+  - Most matches are played inside Discord, where the group is already together on a call (2026-11-05, "One web client, one codebase"). The call is where they hang out, and the games are what they open Partydita for. Discord's own guidance for Activities asks for a fast join and an early first interaction.
+  - A group comes back for the games it plays together. Social spaces that last tend to grow on top of a game people already play, as a pre-game lobby where players walk, chat and change outfits while the host sets up.
+  - A world to spend time in needs people in it at every hour, a steady stream of things to do and moderation once strangers meet, while a room of friends feels alive with three people in it.
+  - Party games are played on game nights and holidays more than every day, so a night at a fixed hour, the Daily Trivia and a postcard that brings friends in are what bring a group back.
+- **Rejected alternatives:**
+  - **The social world first,** as the order of 2026-11-10 and 2026-11-11 had it, with the houses before the weekly night and the stalls after it: it builds the place before the games keep groups coming back, and an empty public space pushes players away.
+  - **No plaza at all,** a room code and a list of games: it would throw away the table's reactions, the end of a round and the characters, which make a game night feel like a place.
 
 ## Open
 
