@@ -1,25 +1,23 @@
 <script lang="ts">
-	// The guest's badge, as the production client draws it beside a guest's name: "Guest", in yellow.
-	import { PALETTE, rgbOf } from '@partydita/game-kit/palette';
+	// The guest's badge beside a guest's name: "Guest", on the tip's pink with ink words, within the
+	// name's line.
 	import type { I18n } from '@partydita/ui';
 
 	let { i18n }: { i18n: Pick<I18n, 't'> } = $props();
 </script>
 
-<span class="badge" style:--yellow={PALETTE.yellow} style:--yellow-rgb={rgbOf(PALETTE.yellow)}>
-	{i18n.t('profile.guest')}
-</span>
+<span class="badge">{i18n.t('profile.guest')}</span>
 
 <style>
+	/* A chip within a line of words, no taller than the line it sits in. */
 	.badge {
 		display: inline-block;
-		padding: 2px 8px;
-		border: 1px solid rgb(var(--yellow-rgb) / 60%);
-		border-radius: 8px;
-		background: rgb(var(--yellow-rgb) / 15%);
-		color: var(--yellow);
-		font-size: 0.75rem;
-		font-weight: 700;
+		padding: 1px var(--ui-space-2);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
+		font: var(--ui-text-chip);
+		line-height: 1.4;
 		white-space: nowrap;
 	}
 </style>

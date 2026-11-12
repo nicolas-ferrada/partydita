@@ -1,19 +1,25 @@
-// The panel over the plaza for a player in no room, drawn to HTML: why the last stay ended, in every
-// language the app ships, read out as it shows.
+// The ways into a room for a player in no room, drawn to HTML: "Create a room", the main action,
+// "or", and the code's field with "Join" beside it, a lesser action; why the last stay ended, in
+// every language the app ships, read out as it shows; and a code that isn't one, said under its
+// field.
 import { LOCALES, translator, type Locale } from '@partydita/core';
+import { ROOM_CODE_LENGTH } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import JoinRoom from './JoinRoom.svelte';
-import type { StayEnd } from './rooms';
+import type { RoomsState } from './rooms';
 
-/** The panel as HTML, after a stay that ended as `ended` says, and no comments. */
-function panelIn(locale: Locale, ended: StayEnd): string {
+/** The ways in as HTML, standing as `standing` says, and no comments. */
+function waysIn(
+	locale: Locale,
+	standing: Extract<RoomsState, { kind: 'none' | 'finding' }> = { kind: 'none' },
+): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(JoinRoom, {
 		props: {
 			i18n,
-			standing: { kind: 'none', ended },
+			standing,
 			activity: false,
 			onCreate() {},
 			onJoin: async () => {},
@@ -22,15 +28,60 @@ function panelIn(locale: Locale, ended: StayEnd): string {
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
-/** What the panel's alert says, as text. */
+/** What the ways' alert under them all says, as text. */
 const alertOf = (html: string): string =>
-	/<div [^>]*role="alert"[^>]*>(.*?)<\/div>/s
+	/<div class="failure[^"]*" role="alert">(.*?)<\/div>/s
 		.exec(html)?.[1]
 		?.replace(/<[^>]+>/g, '')
 		.trim() ?? '';
 
-describe('the panel in no room', () => {
-	it.each(LOCALES)('says the player left a room they left from elsewhere (%s)', (locale) => {
-		expect(alertOf(panelIn(locale, 'room.left'))).toBe(translator(locale)('room.left'));
+/** A button's opening tag, by the words it ends with. */
+const buttonSaying = (html: string, text: string) =>
+	new RegExp(`(<button[^>]*>)(?:<svg[^>]*>.*?</svg>)?\\s*${text}\\s*</button>`, 's').exec(
+		html,
+	)?.[1];
+
+describe('the ways into a room', () => {
+	it.each(LOCALES)(
+		'offers creating a room first, then "or" and the code with "Join", in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = waysIn(locale);
+			expect(buttonSaying(html, t('room.create'))).toMatch(/class="button primary wide/);
+			expect(buttonSaying(html, t('room.join'))).toMatch(/class="button secondary/);
+			const order = [t('room.create'), `>${t('room.or')}<`, t('room.code'), t('room.join')].map(
+				(text) => html.indexOf(text),
+			);
+			expect(order.every((at) => at >= 0)).toBe(true);
+			expect([...order].sort((a, b) => a - b)).toEqual(order);
+			expect(html).toMatch(new RegExp(`<input[^>]*maxlength="${ROOM_CODE_LENGTH}"`));
+		},
+	);
+
+	it.each(LOCALES)('says why the last stay ended, as it shows, in %s', (locale) => {
+		expect(alertOf(waysIn(locale, { kind: 'none', ended: 'room.left' }))).toBe(
+			translator(locale)('room.left'),
+		);
+	});
+
+	it.each(LOCALES)(
+		'says a code that isn’t one under its field, and nothing more, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = waysIn(locale, { kind: 'none', failure: 'room.badCode' });
+			const said = t('room.badCode', { length: ROOM_CODE_LENGTH });
+			const error = /<p id="([^"]+)" class="error[^"]*" role="alert">(.*?)<\/p>/.exec(html);
+			expect(error?.[2]).toBe(said);
+			expect(html).toMatch(new RegExp(`<input[^>]*aria-describedby="${error?.[1] ?? ''}"`));
+			expect(html).toMatch(/<input[^>]*aria-invalid="true"/);
+			expect(alertOf(html)).toBe('');
+		},
+	);
+
+	it('says why another way in failed under them all', () => {
+		const t = translator('en');
+		const html = waysIn('en', { kind: 'none', failure: 'room.serversFull' });
+		expect(alertOf(html)).toBe(t('room.serversFull'));
+		expect(html).not.toContain('aria-invalid="true"');
 	});
 });

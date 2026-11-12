@@ -1,12 +1,12 @@
 // A profile's numbers, as its pieces say them: how many games and wins, the favorite game and a
 // game's own line, each with its singular, in both languages and their number format; and a game's
-// name by the registry, or "Another game" for one this app doesn't have.
+// name by the registry, or "Another game" for one this app doesn't have; and its color, its tile's.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from '../gameHost/fakeCard';
 import type { GameRegistry } from '../gameHost/registry';
-import { favoriteLine, gameLine, gamesLine, gameTitle } from './numbers';
+import { favoriteLine, gameColor, gameLine, gamesLine, gameTitle } from './numbers';
 
 const i18nIn = (locale: Locale): Pick<I18n, 'locale' | 't'> => ({ locale, t: translator(locale) });
 const en = i18nIn('en');
@@ -102,5 +102,13 @@ describe('a game’s line', () => {
 
 	it('writes the best score in the language’s number format', () => {
 		expect(gameLine(es, { played: 3, won: 1, best: 12710 })).toContain('12.710');
+	});
+});
+
+describe('a game’s color', () => {
+	it('is its tile’s in the registry, and none for a game this app doesn’t have', () => {
+		expect(gameColor(GAMES, 'quiz')).toBe(fakeCard().color);
+		expect(gameColor(GAMES, 'impostor')).toBeUndefined();
+		expect(gameColor(GAMES, 'newer_game')).toBeUndefined();
 	});
 });

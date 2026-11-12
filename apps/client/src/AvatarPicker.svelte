@@ -1,11 +1,11 @@
 <script lang="ts">
-	// The avatar picker on the account screen: the account's own choices first, the automatic one,
-	// the initial, the 3D character's portrait once the player has a character, and each linked
-	// account's photo, each named under it, then the presets, as one
-	// group of radio buttons with the current choice marked. A pick is saved at once, so the arrow
-	// keys only move the focus among them, and Space, a click, a tap or a controller's A picks the
-	// focused one: browsing them never sends a change. Tab goes in and out of the group, and the
-	// d-pad moves among them as among any controls. A refusal says why under them.
+	// The avatar picker, in the account screen's step for the character: the account's own choices
+	// first, the automatic one, the initial, the 3D character's portrait once the player has a
+	// character, and each linked account's photo, each named under it, then the presets, as one group
+	// of radio buttons with the current choice ringed, as anything picked is. A pick is saved at once,
+	// so the arrow keys only move the focus among them, and Space, a click, a tap or a controller's A
+	// picks the focused one: browsing them never sends a change. Tab goes in and out of the group, and
+	// the d-pad moves among them as among any controls. A refusal says why under them.
 	import type { MessageKey, Session } from '@partydita/core';
 	import type { AvatarPreset, PublicUser } from '@partydita/protocol';
 	import { Avatar, FailureNote, type I18n } from '@partydita/ui';
@@ -177,7 +177,7 @@
 	fieldset {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--ui-space-3);
 		min-width: 0;
 		margin: 0;
 		padding: 0;
@@ -185,27 +185,27 @@
 	}
 
 	legend {
-		margin-bottom: 8px;
+		margin-bottom: var(--ui-space-2);
 		padding: 0;
-		font-weight: 600;
+		font: var(--ui-text-subheading);
 	}
 
 	/* The account's own choices, each named under it, wrapping where they don't fit. */
 	.own {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.own .choice {
 		width: 76px;
 	}
 
-	/* The presets, as many to a row as fit. */
+	/* The presets, as many to a line as fit, onto as many lines as they need. */
 	.presets {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
-		gap: 4px;
+		gap: var(--ui-space-1);
 	}
 
 	.choice {
@@ -213,14 +213,14 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 4px;
-		padding: 2px 0;
+		gap: var(--ui-space-1);
+		padding: var(--ui-space-2) 0;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	/* The radio itself is kept for the keyboard, screen readers and a gamepad's focus, over the
-	   whole choice, and the choice drawn as its avatar in a ring instead. */
+	   whole choice, and the choice drawn as its avatar instead. */
 	input {
 		position: absolute;
 		inset: 0;
@@ -231,30 +231,31 @@
 		cursor: pointer;
 	}
 
-	/* Finger-sized: the avatar and its ring. */
+	/* Finger-sized: the avatar, and the room around it for its ring. */
 	.picture {
 		display: grid;
 		place-items: center;
-		width: 52px;
-		height: 52px;
-		box-sizing: border-box;
-		border: 3px solid transparent;
+		width: var(--ui-size-touch);
+		height: var(--ui-size-touch);
 		border-radius: 50%;
 	}
 
+	/* The one look of what's picked: a ring out of its edge, as far out as the focus ring's. */
 	input:checked ~ .picture {
-		border-color: #fff;
+		box-shadow:
+			0 0 0 var(--ui-size-ring-offset) var(--ui-sheet),
+			0 0 0 calc(var(--ui-size-ring-offset) + var(--ui-size-ring)) var(--ui-selected);
 	}
 
 	@media (hover: hover) {
 		input:not(:checked):hover ~ .picture {
-			border-color: rgb(255 255 255 / 35%);
+			box-shadow: 0 0 0 var(--ui-size-ring-offset) rgb(var(--ui-text-rgb) / 35%);
 		}
 	}
 
 	input:focus ~ .picture {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. Safari
@@ -263,14 +264,16 @@
 		outline: none;
 	}
 
+	/* Each own choice's name under it, quieter, but the one picked's. */
 	.caption {
-		font-size: 0.75rem;
-		line-height: 1.2;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
 		overflow-wrap: anywhere;
 	}
 
 	input:checked ~ .caption {
+		color: var(--ui-text);
 		font-weight: 700;
 	}
 
@@ -286,7 +289,7 @@
 
 	.refused {
 		margin: 0;
-		color: #ffc2c2;
-		font-weight: 600;
+		color: var(--ui-danger-words);
+		font: var(--ui-text-label);
 	}
 </style>

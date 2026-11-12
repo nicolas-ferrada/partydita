@@ -1,7 +1,7 @@
 import type { RoomSnapshot } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { isMember, membersOf, tagsOf, type Member } from './roomMembers';
+import { isMember, membersOf, statusOf, tagsOf, whereOf, type Member } from './roomMembers';
 
 const LUNA = 'p-5b0f3c2e';
 const SOL = 'p-c71d2a90';
@@ -193,5 +193,44 @@ describe('a member’s tags', () => {
 			'member.away',
 		]);
 		expect(tagsOf({ ...base, bot: true })).toEqual(['member.bot']);
+	});
+});
+
+describe('where a member is', () => {
+	const base: Member = {
+		id: LUNA,
+		name: 'Luna',
+		avatar: null,
+		host: false,
+		away: false,
+		watching: false,
+		you: false,
+		bot: false,
+		level: 1,
+		live: false,
+	};
+
+	it('is at the table or about the plaza, as the plaza has them', () => {
+		expect(whereOf(base, true)).toBe('plaza.atTable');
+		expect(whereOf(base, false)).toBe('plaza.about');
+		expect(whereOf({ ...base, bot: true }, true)).toBe('plaza.atTable');
+	});
+
+	it('is left to the tags for one who’s away or only watches, and unsaid where the plaza doesn’t know', () => {
+		expect(whereOf({ ...base, away: true }, true)).toBeUndefined();
+		expect(whereOf({ ...base, watching: true }, false)).toBeUndefined();
+		expect(whereOf(base, undefined)).toBeUndefined();
+	});
+
+	it('follows the tags on the row, so that each says how they are once', () => {
+		expect(statusOf({ ...base, you: true, host: true }, false)).toEqual([
+			'member.you',
+			'member.host',
+			'plaza.about',
+		]);
+		expect(statusOf({ ...base, bot: true }, true)).toEqual(['member.bot', 'plaza.atTable']);
+		expect(statusOf({ ...base, away: true }, true)).toEqual(['member.away']);
+		expect(statusOf({ ...base, watching: true }, true)).toEqual(['member.watching']);
+		expect(statusOf({ ...base, host: true }, undefined)).toEqual(['member.host']);
 	});
 });

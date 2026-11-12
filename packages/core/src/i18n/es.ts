@@ -88,6 +88,7 @@ export const es: Messages = {
 
 	'account.title': 'Tu cuenta',
 	'account.close': 'Cerrar',
+	'account.backToProfile': 'Volver a tu perfil',
 	'account.loading': 'Cargando tu cuenta…',
 	'account.nickname': 'Apodo',
 	'account.nicknameLimit': 'Hasta {max} caracteres.',
@@ -108,6 +109,8 @@ export const es: Messages = {
 	'account.characterAccessory': 'Accesorio',
 	'account.characterAccent': 'Color del accesorio',
 	'account.characterPreview': 'Tu personaje, como lo muestra la plaza',
+	'account.characterHint': 'Así te ven en la plaza, y en tu avatar si lo eliges.',
+	'account.backToAccount': 'Volver a tu cuenta',
 	'account.accounts': 'Cuentas vinculadas',
 	'account.linked': 'Vinculada',
 	'account.link': 'Vincular {provider}',
@@ -334,15 +337,19 @@ export const es: Messages = {
 	'member.close': 'Cerrar',
 	'member.cancel': 'Cancelar',
 	'member.makeHost': 'Hacer anfitrión',
-	'member.makeHostConfirm': '¿Hacer anfitrión a {name}? Dejarás de ser el anfitrión.',
+	'member.makeHostAsk': '¿Hacer anfitrión a {name}?',
+	'member.makeHostMeans': 'Dejarás de ser el anfitrión.',
 	'member.remove': 'Sacar',
-	'member.removeConfirm': '¿Sacar a {name} de la sala? Puede volver a entrar con su código.',
+	'member.removeAsk': '¿Sacar a {name} de la sala?',
+	'member.removeMeans': 'Puede volver a entrar con su código.',
 	'member.block': 'Bloquear',
+	'member.blockAsk': '¿Bloquear a {name}?',
+	'member.blockMeans': 'No podrá volver mientras la sala siga abierta.',
 	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
-	'member.removeConfirmInGame':
-		'¿Sacar a {name} de la sala? Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
-	'member.blockConfirmInGame':
-		'¿Bloquear a {name}? Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
+	'member.removeMeansInGame':
+		'Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
+	'member.blockMeansInGame':
+		'Sus puntos siguen contando en el resultado, y no podrá volver a entrar a esta sala.',
 	'member.report': 'Reportar',
 	'member.reportWhy': '¿Por qué reportas a {name}?',
 	'member.reasonName': 'Su nombre',

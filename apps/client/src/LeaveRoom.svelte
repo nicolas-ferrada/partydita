@@ -1,13 +1,13 @@
 <script lang="ts">
 	// Asking to confirm leaving the room: a dialog over the whole screen, "Leave this room?", with
-	// "Leave" and "Stay", and under them, the member's way to the room's audience instead, "Watch
-	// from the audience", with what it does: their seat goes, and their points in a game running
-	// stay. It opens with the focus on "Stay", so that a press meant for something else never
-	// leaves, and gives the focus back to what had it. "Stay", a tap outside, Escape and B close it.
-	// Watching closes it once the room answers, and its next `welcome` puts the player in the
-	// audience; a refusal says why in the dialog, and no answer offers "Try again".
+	// "Stay" and "Leave", and under "or", the member's way to the room's audience instead, a row with
+	// the audience's eye, "Watch from the audience", and what it does: their seat goes, and their
+	// points in a game running stay. It opens with the focus on "Stay", so that a press meant for
+	// something else never leaves, and gives the focus back to what had it. "Stay", a tap outside,
+	// Escape and B close it. Watching closes it once the room answers, and its next `welcome` puts
+	// the player in the audience; a refusal says why in the dialog, and no answer offers "Try again".
 	import type { RoomConnection } from '@partydita/core';
-	import { Button, Dialog, type I18n } from '@partydita/ui';
+	import { Button, Dialog, Icon, Row, Rows, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { createMoveToAudience } from './audienceAsks';
@@ -27,8 +27,6 @@
 		onStay: () => void;
 	} = $props();
 
-	const id = $props.id();
-
 	const move = untrack(() =>
 		createMoveToAudience({ act: (action) => connection.act(action), onMoved: () => onStay() }),
 	);
@@ -41,6 +39,10 @@
 	};
 </script>
 
+{#snippet eye()}
+	<span class="disc"><Icon name="eye" /></span>
+{/snippet}
+
 <Dialog
 	title={i18n.t('room.leaveConfirm')}
 	close={i18n.t('room.stay')}
@@ -49,17 +51,20 @@
 	onClose={onStay}
 >
 	<div class="buttons">
-		<Button icon="leave" onclick={onLeave}>{i18n.t('room.leave')}</Button>
 		<span class="stay" {@attach focusStay}>
 			<Button variant="secondary" onclick={onStay}>{i18n.t('room.stay')}</Button>
 		</span>
+		<Button icon="leave" onclick={onLeave}>{i18n.t('room.leave')}</Button>
 	</div>
-	<div class="watch">
-		<Button variant="secondary" icon="eye" describedby="{id}-watch" onclick={move.move}>
-			{i18n.t('toAudience.watch')}
-		</Button>
-		<p class="body" id="{id}-watch">{i18n.t('toAudience.body')}</p>
-	</div>
+	<p class="or">{i18n.t('room.or')}</p>
+	<Rows>
+		<Row
+			title={i18n.t('toAudience.watch')}
+			detail={i18n.t('toAudience.body')}
+			mark={eye}
+			onclick={move.move}
+		/>
+	</Rows>
 	{#if note}
 		<div class="note" role="alert">
 			<p>{i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
@@ -95,19 +100,32 @@
 		flex: 1 1 auto;
 	}
 
-	/* The way to the audience, set apart from leaving by a line, with what it does under it. */
-	.watch {
+	/* "or" in the middle of a line across the dialog, between leaving and watching instead. */
+	.or {
 		display: flex;
-		flex-direction: column;
-		align-items: stretch;
-		gap: var(--ui-space-2);
-		padding-top: var(--ui-space-4);
+		align-items: center;
+		gap: var(--ui-space-3);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.or::before,
+	.or::after {
+		content: '';
+		flex: 1;
 		border-top: var(--ui-size-divider) solid var(--ui-raised);
 	}
 
-	.watch .body {
-		color: var(--ui-muted);
-		font: var(--ui-text-small);
+	/* The audience's eye in a disc of the raised tone. */
+	.disc {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		border-radius: 50%;
+		background: var(--ui-raised);
+		color: var(--ui-text);
 	}
 
 	.note {

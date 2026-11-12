@@ -417,6 +417,18 @@ const STRIPS = [
 	[1440, 400],
 ] as const;
 
+/** The least height of the plaza's box over a sheet, in CSS pixels, as the client keeps it. */
+const BOX_LEAST = 120;
+
+/**
+ * The plaza's box over a sheet on a phone held upright, in CSS pixels: as wide as the screen less
+ * its 12 px inset on each side, at 390 and 375 px, and from its least height, under the tallest
+ * sheet, to what a short sheet leaves it.
+ */
+const BOXES = [366, 351].flatMap((width) =>
+	Array.from({ length: 14 }, (_, i) => [width, BOX_LEAST + 40 * i] as const),
+);
+
 describe('the views of a party at the table', () => {
 	it.each(TABLES)('frames every seat of $id as its own views do', (table) => {
 		const all = party(table, table.seats.length);
@@ -500,6 +512,67 @@ describe('the views of a party at the table', () => {
 					});
 					for (const tag of tags)
 						expect(shows(placed.get(tag.key)?.width, tag.width, count), at).toBe(true);
+				}
+			}
+		},
+	);
+
+	it.each(TABLES)(
+		'frames every party at $id whole in the plaza’s box over a sheet, the names over them none covering another',
+		(table) => {
+			const across = acrossOf(table);
+			for (let count = 1; count <= table.seats.length; count++) {
+				const seats = party(table, count);
+				for (const [width, height] of BOXES) {
+					const aspect = width / height;
+					const shot = stripView(table, seats)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
+					for (const seat of seats) {
+						const face = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.3, z: seat.z });
+						const name = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						expect(face.y, at).toBeGreaterThan(-1);
+						expect(name.y, at).toBeLessThan(1);
+						for (const side of [-1, 1]) {
+							const reach = BODY_RADIUS + 0.15;
+							const edge = onScreen(shot, aspect, {
+								x: seat.x + across.x * side * reach,
+								y: seat.height + 0.6,
+								z: seat.z + across.z * side * reach,
+							});
+							expect(Math.abs(edge.x), at).toBeLessThan(1);
+						}
+					}
+					// Everyone seated is a member, named: the player, who stands in the plaza, isn't there.
+					const tags = table.seats.slice(0, count).map((seat, key) => {
+						const named = NAMES[key % NAMES.length] || (NAMES[0] ?? 0);
+						const { x, y } = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						return { key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named };
+					});
+					const placed = stackNames(tags, {
+						left: 0,
+						right: width,
+						top: 0,
+						height: nameTall(NAME_SIZE),
+					});
+					// As on the strip, whole up to WHOLE_UP_TO seated, and past that at least half; but in
+					// the box's least height, under the tallest sheet, eleven and twelve names stack only
+					// three rows high over them, and the longest are cut to about two fifths.
+					for (const tag of tags) {
+						const width = placed.get(tag.key)?.width;
+						const fits =
+							height > BOX_LEAST || count <= WHOLE_UP_TO
+								? shows(width, tag.width, count)
+								: width !== undefined && width >= tag.width / 3;
+						expect(fits, at).toBe(true);
+					}
 				}
 			}
 		},
@@ -719,6 +792,11 @@ describe('the views of a full table', () => {
 				const shot = stripView(table)(width / height);
 				for (const c of facesCovered(table, shot, width, height))
 					covered.push(`strip ${width}×${height}: ${c}`);
+			}
+			for (const [width, height] of BOXES) {
+				const shot = stripView(table)(width / height);
+				for (const c of facesCovered(table, shot, width, height))
+					covered.push(`box ${width}×${height}: ${c}`);
 			}
 			for (const [width, height] of BANDS) {
 				const shot = bandView(table)(width / height);
