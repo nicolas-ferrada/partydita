@@ -11,6 +11,7 @@ import {
 	RATE_PRESETS,
 	RATE_RESULT_SECONDS,
 	RATE_REVEAL_SECONDS,
+	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
 	type DailyStatus,
 	type GameState,
@@ -474,18 +475,50 @@ const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
 	writing: tuttiFrutti.PRIVATE.answers(),
 	closing: tuttiFrutti.PRIVATE.answers(),
 };
-const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.VIEWS, name),
-		own: TUTTI_FRUTTI_OWN[name] ?? null,
+const TUTTI_FRUTTI = [
+	...Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.VIEWS, name),
+			own: TUTTI_FRUTTI_OWN[name] ?? null,
+			clock: TUTTI_FRUTTI_CLOCK,
+		}),
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+			clock: TUTTI_FRUTTI_CLOCK,
+			audience: true,
+		}),
+	]),
+	// Beto's objection to Ana's answer, ringed as anything picked.
+	phase('tutti_frutti', 'review', {
+		view: tuttiFrutti.OBJECTED_REVIEW,
 		clock: TUTTI_FRUTTI_CLOCK,
+		variant: 'objecting',
 	}),
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
-		clock: TUTTI_FRUTTI_CLOCK,
-		audience: true,
+	// The lobby as Beto hosts it, its advanced options open on the categories he picks, two of them
+	// his own, and scrolled to their end by a press on the timers the room holds, which asks nothing:
+	// the lobby's start stays over what passes under it, which axe-core counts as covering it.
+	stateOf('tutti_frutti/lobby/advanced', '.picker .chips', {
+		room: {
+			...HOSTED_ROOM,
+			selected: {
+				id: 'tutti_frutti',
+				options: {
+					...TUTTI_FRUTTI_PRESETS.normal,
+					gamer: false,
+					categoryMode: 'chosen',
+					chosen: TUTTI_FRUTTI_CLASSIC.slice(0, 6),
+					custom: ['Things in a fridge', 'A Simpsons character'],
+				},
+			},
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [
+			SIT,
+			{ press: '.fold > button[aria-expanded="false"]' },
+			{ press: '.fold .body > .segmented:last-child .picked' },
+		],
 	}),
-]);
+];
 
 const RATE_OWN: Readonly<Record<string, unknown>> = {
 	writing: rate.PRIVATE.writing(),
@@ -769,7 +802,6 @@ const GAMES: readonly State[] = [
 		hideWord: 'auto',
 		gamer: false,
 	}),
-	advancedLobby('tutti_frutti', { ...TUTTI_FRUTTI_PRESETS.normal, gamer: false }),
 	advancedLobby('rate', {
 		...RATE_PRESETS.normal,
 		revealSec: RATE_REVEAL_SECONDS[0],

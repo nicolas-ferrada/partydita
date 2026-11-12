@@ -31,12 +31,4 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/profile/ProfileView.svelte',
 	'apps/client/src/profile/XpBar.svelte',
 	'apps/client/src/readout/Readout.svelte',
-	'games/tutti_frutti/src/lobby/Picker.svelte',
-	'games/tutti_frutti/src/parts/AudienceHelp.svelte',
-	'games/tutti_frutti/src/parts/BastaBar.svelte',
-	'games/tutti_frutti/src/parts/GroupCard.svelte',
-	'games/tutti_frutti/src/parts/YourRound.svelte',
-	'games/tutti_frutti/src/phases/CategoryDraw.svelte',
-	'games/tutti_frutti/src/phases/CategoryWrite.svelte',
-	'games/tutti_frutti/src/phases/Review.svelte',
 ];
