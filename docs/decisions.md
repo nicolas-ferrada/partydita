@@ -1183,6 +1183,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A ring on a chip turned on:** with 6 px between chips, two rings meet.
   - **The label inside the field, rising as it takes the focus,** as Material draws it and today's field does: the boards draw it over the field, and a field 44 px tall on a computer has no room for both.
 
+## 2026-11-12 · The settings in a sheet, with streamer mode in them and a chip while it's on
+
+- **Decision:** the settings are a sheet of rows, each saying what it's set to, whose choices open in the sheet's place, and streamer mode lives in them, with a chip in the screen's bar while it's on (`architecture.md` § 3.11, § 3.22), as "The plaza comes first: a bar on a phone, a dock on a computer" decided. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One group for the language, the sound, the graphics and streamer mode:** the boards set the language apart only around "Appearance", which one theme leaves out.
+  - **A setting's choices take the sheet's place,** headed by Back where Close was, as the boards draw them; Escape and B go back a step there too, and a tap outside closes the whole sheet. The settings open with the focus on themselves, as every sheet does, where today's menu opened on the graphics' choice.
+  - **The choices are a radio group drawn as rows** (`ui`'s `ChoiceRows`), the picked one in bold with a check in the primary's yellow, where the boards drew it in the links' peach.
+  - **The graphics' choices each say what they do,** in the boards' words.
+  - **Streamer mode's row turns it by its switch and opens its settings by its words,** as the boards draw it: two controls in one row.
+  - **Streamer mode stays a signed-in player's,** as the camera was: the room learns it only from one.
+  - **The chip goes at the bar's start, before the player's nickname,** until the redrawn bar sets it beside the room's chip, and opens streamer mode's own sheet, with Close, rather than the settings' step.
+  - **Its pictures are for the eyes alone,** the card's back and where it goes, their icons in the muted tone rather than the boards' peach; each game's switch has a dot of its tile's color.
+  - **The terms' links take a link's look wherever they show,** the consent and the account screen too, so that the one component keeps one look.
+- **Why:** a row that says its value lets the settings fit a phone with the sheet's box over them, and each choice gets room for a line that says what it does; the radio group keeps what the keyboard's arrows and screen readers expect of a choice (2026-11-12, "One of each control, in `ui`"). The chip says the mode is on where the camera used to, with the camera gone from the bar.
+- **Rejected alternatives:**
+  - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
+  - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
+  - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
 ## Open
 
 - **The final license,** when the repo opens.
