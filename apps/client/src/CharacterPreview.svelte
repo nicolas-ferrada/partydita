@@ -5,6 +5,7 @@
 	// to 2D, its code failing to load, or its canvas losing its context), the character is drawn
 	// flat, with the same choices.
 	import type { CharacterPreview } from '@partydita/plaza';
+	import { PORTRAIT_DUSK } from '@partydita/plaza/characters';
 	import type { Character } from '@partydita/protocol';
 	import CharacterFlat from './CharacterFlat.svelte';
 
@@ -64,7 +65,13 @@
 	});
 </script>
 
-<div class="preview" role="img" aria-label={label}>
+<div
+	class="preview"
+	role="img"
+	aria-label={label}
+	style:--dusk-top={PORTRAIT_DUSK[0]}
+	style:--dusk-bottom={PORTRAIT_DUSK[1]}
+>
 	{#if !drawn}
 		<CharacterFlat {character} />
 	{/if}
@@ -75,7 +82,7 @@
 
 <style>
 	/* Taller than wide, as an avatar stands, with its accessory's room above it, on the plaza's dusk
-	   and its paving, against which its ink line shows as it does in the plaza. */
+	   that its portrait stands on, against which its ink line shows as it does in the plaza. */
 	.preview {
 		position: relative;
 		box-sizing: border-box;
@@ -84,8 +91,8 @@
 		height: 144px;
 		padding: 8px 4px 6px;
 		overflow: hidden;
-		border-radius: 16px;
-		background: linear-gradient(#7a4290, #ffb27a 78%, #e8b79c 78%);
+		border-radius: var(--ui-radius-card);
+		background: linear-gradient(var(--dusk-top), var(--dusk-bottom));
 	}
 
 	/* Over the flat drawing, in the same frame. */

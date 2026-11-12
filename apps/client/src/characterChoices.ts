@@ -1,6 +1,6 @@
 // The 3D character a player picks on the account screen: the names each choice is read by, the
-// character the picker starts from, and the profile change that saves one, which never carries a
-// key off the lists.
+// character the picker starts from, what it is in words, and the profile change that saves one,
+// which never carries a key off the lists.
 import type { MessageKey } from '@partydita/core';
 import { characterFor } from '@partydita/plaza/characters';
 import {
@@ -13,6 +13,7 @@ import {
 	type ProfileChange,
 	type PublicUser,
 } from '@partydita/protocol';
+import type { I18n } from '@partydita/ui';
 
 /** Each body's and accent's color, by its name. */
 export const COLOR_NAMES = {
@@ -51,6 +52,18 @@ export const ACCESSORY_NAMES = {
  */
 export function startingCharacter(user: Pick<PublicUser, 'id' | 'character'>): Character {
 	return readCharacterKey(user.character) ?? characterFor(user.id);
+}
+
+/**
+ * What `character` is, in words: its body's color, then its accessory and the accessory's color
+ * where it wears one, "Orange · Beanie · Pink"; without `accent`, as the account's row says it,
+ * its accessory alone, "Orange · Beanie".
+ */
+export function characterLine(i18n: Pick<I18n, 't'>, character: Character, accent = true): string {
+	const body = i18n.t(COLOR_NAMES[character.body]);
+	if (character.accessory === 'none') return body;
+	const worn = [body, i18n.t(ACCESSORY_NAMES[character.accessory])];
+	return (accent ? [...worn, i18n.t(COLOR_NAMES[character.accent])] : worn).join(' · ');
 }
 
 /**

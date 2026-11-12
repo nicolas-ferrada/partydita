@@ -121,6 +121,8 @@ export const en = {
 	// the accounts they sign in with.
 	'account.title': 'Your account',
 	'account.close': 'Close',
+	// Its Back where it opened from "Your profile", which it goes back to.
+	'account.backToProfile': 'Back to your profile',
 	'account.loading': 'Loading your account…',
 	'account.nickname': 'Nickname',
 	'account.nicknameLimit': 'Up to {max} characters.',
@@ -146,6 +148,9 @@ export const en = {
 	'account.characterAccessory': 'Accessory',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
+	// Under the preview, what the character is for; and the step's Back, to the account.
+	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
+	'account.backToAccount': 'Back to your account',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',

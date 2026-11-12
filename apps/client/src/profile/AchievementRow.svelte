@@ -1,9 +1,9 @@
 <script lang="ts">
-	// One achievement as a row of the player's own profile, as the production client's: its icon,
-	// yellow once it's done; its name over what it takes; and while it isn't done, how far along it
-	// is, "3/10", where its goal is more than once. Until it's done, its icon is faint and its name
-	// muted. A screen reader hears its name with whether it's unlocked.
-	import { PALETTE } from '@partydita/game-kit/palette';
+	// One achievement as a row of the player's own profile, in a group of rows: its icon in a disc,
+	// the primary's yellow once it's done, and faded on the raised tone until then; its name over
+	// what it takes; and while it isn't done, how far along it is, "3/10", where its goal is more
+	// than once. Only the icon fades: its words read whole either way. A screen reader hears its name
+	// with whether it's unlocked.
 	import type { I18n } from '@partydita/ui';
 	import AchievementIcon from './AchievementIcon.svelte';
 	import { progressOf, type ShownAchievement } from './achievements';
@@ -22,12 +22,8 @@
 	const progress = $derived(progressOf(achievement));
 </script>
 
-<li
-	class={{ row: true, done: achievement.done }}
-	style:--row-yellow={PALETTE.yellow}
-	style:--row-muted={PALETTE.muted}
->
-	<span class="look"><AchievementIcon id={achievement.id} /></span>
+<li class={{ row: true, done: achievement.done }}>
+	<span class="look"><AchievementIcon id={achievement.id} size={18} /></span>
 	<span class="words">
 		<span class="name" aria-hidden="true">{name}</span>
 		<span class="hidden">
@@ -43,27 +39,45 @@
 </li>
 
 <style>
-	/* The production client's row: 5 px over and under it, the icon, 24 px, 10 px to the name, 700,
-	   over its hint, muted 13 px, and the progress, muted, at the end. Until it's done, the icon is at
-	   half its strength and the name muted, where the production client fades the whole row: its
-	   words would come short of 4.5:1. */
+	/* A row of the group: a row's height at least, its icon, its words and its progress at the end,
+	   a thin raised line under it but the last. */
 	.row {
 		position: relative;
+		box-sizing: border-box;
 		display: flex;
-		gap: 10px;
+		gap: var(--ui-space-3);
 		align-items: center;
-		padding: 5px 0;
+		min-height: var(--ui-size-row);
+		padding: var(--ui-space-2) var(--ui-space-4);
 	}
 
+	.row:not(:last-child) {
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	/* Its icon in a disc: faded on the raised tone until it's done, and in ink on the primary's yellow
+	   once it is. */
 	.look {
-		display: flex;
+		display: grid;
 		flex: none;
-		color: var(--row-muted);
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 50%;
+		background: var(--ui-raised);
+		color: var(--ui-muted);
+	}
+
+	.look :global(svg) {
 		opacity: 0.5;
 	}
 
 	.done .look {
-		color: var(--row-yellow);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+	}
+
+	.done .look :global(svg) {
 		opacity: 1;
 	}
 
@@ -75,23 +89,18 @@
 	}
 
 	.name {
-		font-size: 0.875rem;
-		font-weight: 700;
-	}
-
-	.row:not(.done) .name {
-		color: var(--row-muted);
+		font: var(--ui-text-subheading);
 	}
 
 	.hint {
-		color: var(--row-muted);
-		font-size: 0.8125rem;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.progress {
 		flex: none;
-		color: var(--row-muted);
-		font-size: 0.875rem;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		white-space: nowrap;
 	}
 

@@ -1415,6 +1415,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
   - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
+## 2026-11-12 · Your profile, your character and your account in the new look
+
+- **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save".
+  - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
+  - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
+  - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
+  - **A locked achievement fades its icon alone,** its words whole, where the production client faded the whole row.
+  - **The founder's badge on the tip's pink, as the guest's,** with ink words: the boards drew the guest's alone, and the production client draws the founder's in pink.
+  - **The guest's sign-in buttons stay the providers' own,** Discord's and Google's (2026-11-10, "The providers' buttons follow the providers' own rules"), where the boards drew the primary and an outlined button.
+  - **Who the player played with and their recent games are rows,** as the boards draw the other lists: each person's games together spelled out, "9 games", where today's wrap showed the number alone.
+  - **Every choice wraps, the avatar's presets too,** where the boards cut the presets, the colors and the accessories off at the side.
+  - **The preview stands on the dusk its portrait does,** the plaza's own, where today's had a sky and a paving of its own.
+- **Why:** one look for the profile's and the account's pieces, from the theme, with every piece of information and every action they had, and every pair of words at 4.5:1. A step keeps the account short enough for a phone's sheet beside the plaza's box, as the settings' steps do.
+- **Rejected alternatives:**
+  - **The character's choices on the account screen's face, as today:** taller than a phone's sheet beside the plaza's box, where the boards give them a screen of their own.
+  - **Back and Close both at the account screen's head:** two ways out that look alike and do differently.
+  - **The boards' peach for the level and the achievements:** peach is a link's alone.
+
 ## 2026-11-12 · The logo, the 2D plaza and the screens that stop everything in the new look
 
 - **Decision:** the brand's logo takes the gradient wordmark's place, as the founder decided ("The games: one game over, timers as numbers, gradients for the options", above), and the 2D plaza, the maintenance screen and the app that can't open take the boards' look (`architecture.md` § 3.1, § 3.25, § 5). No queue for a seat is drawn, as "The plaza comes first" set. These are the main agent's calls within the founder's design, which the founder may still change:

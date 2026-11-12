@@ -1,8 +1,7 @@
 // The XP bar and the level line, drawn to HTML: the bar as full as the server's numbers say, drawn
 // where it ends whether or not it fills from where it was, empty where the level needs nothing, and
-// its line under it, or the one its screen gives; the level line in yellow.
+// its line under it, or the one its screen gives; both in the theme's tones alone.
 import { translator, type Locale } from '@partydita/core';
-import { PALETTE } from '@partydita/game-kit/palette';
 import type { ComponentProps } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -33,7 +32,6 @@ describe('the XP bar', () => {
 		const html = draw();
 		expect(fillOf(html)).toBe(fillTransform(0.25));
 		expect(lineOf(html)).toBe('15/60 XP · 45 XP to level 8');
-		expect(html).toContain(PALETTE.yellow);
 	});
 
 	it('says its line in Spanish from its own texts', () => {
@@ -59,16 +57,14 @@ describe('the XP bar', () => {
 		);
 	});
 
-	it('is thinner where its screen asks', () => {
-		expect(draw({ slim: true })).toMatch(/<div class="bar slim/);
-		expect(draw()).not.toMatch(/<div class="bar slim/);
+	it('paints in the theme’s tones, with no color of its own', () => {
+		expect(draw()).not.toMatch(/#[\da-f]{3,8}\b|rgb\(/i);
 	});
 });
 
 describe('the level line', () => {
-	it('says the level and its rank, in yellow', () => {
+	it('says the level and its rank', () => {
 		const html = render(LevelLine, { props: { i18n: i18nIn('en'), level: 7 } }).body;
 		expect(html).toMatch(/<p class="level[^"]*"[^>]*>Level 7 · Silver<\/p>/);
-		expect(html).toContain(PALETTE.yellow);
 	});
 });

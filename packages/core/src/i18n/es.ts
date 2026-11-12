@@ -88,6 +88,7 @@ export const es: Messages = {
 
 	'account.title': 'Tu cuenta',
 	'account.close': 'Cerrar',
+	'account.backToProfile': 'Volver a tu perfil',
 	'account.loading': 'Cargando tu cuenta…',
 	'account.nickname': 'Apodo',
 	'account.nicknameLimit': 'Hasta {max} caracteres.',
@@ -108,6 +109,8 @@ export const es: Messages = {
 	'account.characterAccessory': 'Accesorio',
 	'account.characterAccent': 'Color del accesorio',
 	'account.characterPreview': 'Tu personaje, como lo muestra la plaza',
+	'account.characterHint': 'Así te ven en la plaza, y en tu avatar si lo eliges.',
+	'account.backToAccount': 'Volver a tu cuenta',
 	'account.accounts': 'Cuentas vinculadas',
 	'account.linked': 'Vinculada',
 	'account.link': 'Vincular {provider}',
