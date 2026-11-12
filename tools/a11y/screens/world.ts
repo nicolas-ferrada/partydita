@@ -56,9 +56,20 @@ export type Viewer = 'player' | 'audience';
 
 /**
  * How the device is signed in: as an account, as a guest, or as an account whose session lacks the
- * current terms.
+ * current terms, having accepted none, or earlier ones.
  */
-export type Account = 'account' | 'guest' | 'oldTerms';
+export type Account = 'account' | 'guest' | 'noTerms' | 'earlierTerms';
+
+// Terms accepted before this app's.
+const EARLIER_CONSENT = '2026-10-03';
+
+/** The terms version an account's session carries, if any. */
+const consentOf = (account: Account): string | undefined =>
+	account === 'noTerms'
+		? undefined
+		: account === 'earlierTerms'
+			? EARLIER_CONSENT
+			: CONSENT_VERSION;
 
 const userOf = (id: string, kind: Account): PublicUser => ({
 	id,
@@ -74,9 +85,10 @@ const DAY_S = 86_400;
 
 /**
  * A session token as the server signs it, read by the app without verifying it: its signature is
- * made up. Without the current terms, the app asks for them before anything else.
+ * made up, and it carries the terms version given, if any. Without the current terms, the app asks
+ * for them before anything else.
  */
-export function tokenOf(user: PublicUser, terms = true): string {
+export function tokenOf(user: PublicUser, consent: string | undefined): string {
 	const now = Math.floor(Date.now() / 1000);
 	const claims: SessionClaims = {
 		aud: 'session',
@@ -84,7 +96,7 @@ export function tokenOf(user: PublicUser, terms = true): string {
 		name: user.name,
 		kind: user.kind,
 		lvl: user.level,
-		...(terms ? { consent: CONSENT_VERSION } : {}),
+		...(consent === undefined ? {} : { consent }),
 		exp: now + DAY_S,
 		rexp: now + 30 * DAY_S,
 	};
@@ -218,8 +230,8 @@ export const DAILY_QUESTION: DailyQuestion = {
  */
 export function sessionAnswers(viewer: string, account: Account): Answer[] {
 	const user = userOf(viewer, account);
-	const renewed: AuthResult = { session: tokenOf(user, account !== 'oldTerms'), user };
-	const accepted: AuthResult = { session: tokenOf(user), user };
+	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
+	const accepted: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
 	return [
 		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
@@ -386,10 +398,9 @@ export interface Setup {
 export function stateOf(name: string, shows: State['shows'], setup: Setup = {}): State {
 	const account = setup.account === undefined ? 'account' : setup.account;
 	const viewer = setup.room?.viewer === 'audience' ? ZOE : BETO;
-	const user = account === null ? null : userOf(viewer, account);
 	return {
 		name,
-		session: user && tokenOf(user, account !== 'oldTerms'),
+		session: account === null ? null : tokenOf(userOf(viewer, account), consentOf(account)),
 		storage: { ...PLAZA_OFF, ...setup.storage },
 		answers: [
 			...(setup.answers ?? []),

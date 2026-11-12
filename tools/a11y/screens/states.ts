@@ -136,9 +136,13 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: {},
 	}),
-	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
+	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
+	// A session that accepted earlier terms: the same, saying they changed.
+	stateOf('before-you-play/updated', named('beforeYouPlay.updatedTitle'), {
+		account: 'earlierTerms',
+	}),
 	stateOf('notice/terms', named('signIn.review', 'button'), {
-		account: 'oldTerms',
+		account: 'noTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
 	stateOf('notice/version', named('newVersion.title', 'text'), {
