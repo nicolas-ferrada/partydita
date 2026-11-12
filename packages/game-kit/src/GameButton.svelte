@@ -226,30 +226,20 @@
 		min-width: 0;
 	}
 
-	/* A press's shade: ink over a bright fill, the theme's words over raised, and a thicker line
-	   under a link. */
+	/* Under a mouse, as ui's button: a fill brightens a little, which only raises its words'
+	   contrast, and a link's words turn to the theme's; a press presses it in. */
 	@media (hover: hover) {
-		.primary:hover:not(.dimmed),
-		.danger:hover:not(.dimmed) {
-			background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 8%), rgb(var(--ui-ink-rgb) / 8%));
-		}
-
-		.secondary:hover:not(.dimmed) {
-			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
+		.button:hover:not(.dimmed):not(.link) {
+			filter: brightness(1.08);
 		}
 
 		.link:hover:not(.dimmed) {
-			text-decoration-thickness: 2px;
+			color: var(--ui-text);
 		}
 	}
 
-	.primary:active:not(.dimmed),
-	.danger:active:not(.dimmed) {
-		background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 12%), rgb(var(--ui-ink-rgb) / 12%));
-	}
-
-	.secondary:active:not(.dimmed) {
-		background-image: linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%));
+	.button:active:not(.dimmed) {
+		transform: scale(0.97);
 	}
 
 	/* The one look of what can't be used. */

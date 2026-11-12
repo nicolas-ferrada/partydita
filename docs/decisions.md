@@ -1152,10 +1152,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A button's look by name** (`look`): the primary, the secondary, a link or danger. The production client's pink fill, pink words and pink outline go: a lesser action is the secondary, and the header's "End game", which only asks, a small secondary, where the question's own "End game", which can't be undone, is danger's.
   - **Both of a pair of equal weight are the secondary,** whatever look a game gives them, so that 21's Hit and Stand weigh the same with no change of 21's own.
   - **An option's state is a ring out of its edge, over the screen,** with its mark, and the gradient of its place stays: the player's pick in selected, the right answer in success and the wrong one in danger. Each tile keeps the room its ring takes, so that the right answer's ring and the wrong one's never meet.
-  - **A press lightens an option's gradient** rather than shade it: 8% of ink over option D's violet takes its words to 4.14:1.
+  - **Under a mouse, an option's gradient brightens,** as ui's fills do, rather than take a shade of ink: 8% of ink over option D's violet takes its words to 4.14:1.
   - **One look for what's picked among choices,** a ring (`Ring.svelte`): an answer, a vote, a player, a list's item. A control's own state, a picked segment or a chip turned on, is filled in the primary with ink words, as the design system draws a picked segment: a lobby's chips sit 6 px apart, where two rings 6 px out of their edges would meet.
   - **A field's label sits over it,** as the design boards draw it, in the theme's words, and a player's own category is told by the person before its words rather than by its label in sky blue, which comes to 2.77:1 on the sky.
-  - **The host's crown** marks "Host" in a lobby's rows, drawn in the style of Material Icons, which has none.
+  - **A lobby's marks are ui's chips,** "Host" with ui's crown, as the shell's rows draw them.
   - **The panel is a card,** and its highlight a ring inside its edge, tip pink or the primary's yellow, with no tint behind its words.
 - **Why:** the games share game-kit's pieces, so one look there reaches all nine, and every state reads by more than its color: the founder's gradients stay under the rings.
 - **Rejected alternatives:**

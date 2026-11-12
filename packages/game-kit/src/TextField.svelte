@@ -211,10 +211,10 @@
 		}
 	}
 
-	/* The focus's ring as its edge, inside its box rather than out of it, where it would cross the
-	   line under it. */
-	.whole .box:focus-within {
-		box-shadow: inset 0 0 0 var(--ui-size-ring) var(--ui-ring);
+	/* The focus's ring, whenever it takes typing, as browsers show a field's focus. */
+	.box:focus-within {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* What's wrong edges it in danger, besides the words under it that say so. */
@@ -266,8 +266,9 @@
 		color: var(--ui-success);
 	}
 
+	/* Under the focus's ring, clear of it. */
 	.said {
-		margin: var(--ui-space-1) 0 0;
+		margin: var(--ui-space-3) 0 0;
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 	}

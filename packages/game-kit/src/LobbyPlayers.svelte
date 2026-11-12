@@ -4,10 +4,10 @@
 	// level's chip after it, and as chips whether they host the room, with the host's crown, are a
 	// bot, watch or are away, the row faint while they're away. The host's row for a bot ends in a
 	// button that takes it out, and "Add a bot" shows as a link while one more fits, both where the
-	// room tells its bots. Where bots don't play the game, a line says
-	// they'd watch it, and where they'd play it with too few people, that it's practice. Each press is
-	// the lobby's to send: the room decides.
-	import { LevelChip, MemberFace } from '@partydita/ui';
+	// room tells its bots. Where bots don't play the game, a line says they'd watch it, and where
+	// they'd play it with too few people, that it's practice. Each press is the lobby's to send: the
+	// room decides.
+	import { Chip, LevelChip, MemberFace } from '@partydita/ui';
 	import Card from './Card.svelte';
 	import GameButton from './GameButton.svelte';
 	import Icon from './Icon.svelte';
@@ -60,17 +60,16 @@
 					</span>
 					<span class="tags">
 						{#if member.host}
-							<span class="tag host"><Icon icon={ICONS.crown} size={16} />{kit('member.host')}</span
-							>
+							<Chip text={kit('member.host')} icon="crown" />
 						{/if}
 						{#if member.bot}
-							<span class="tag bot">{kit('member.bot')}</span>
+							<Chip text={kit('member.bot')} />
 						{/if}
 						{#if member.watching}
-							<span class="tag watching">{kit('member.watching')}</span>
+							<Chip text={kit('member.watching')} />
 						{/if}
 						{#if member.away}
-							<span class="tag">{kit('member.away')}</span>
+							<Chip text={kit('member.away')} />
 						{/if}
 					</span>
 				</span>
@@ -153,21 +152,6 @@
 		flex-wrap: wrap;
 		gap: var(--ui-space-1);
 		margin-left: auto;
-	}
-
-	/* What each one is, as a chip. */
-	.tag {
-		box-sizing: border-box;
-		display: inline-flex;
-		align-items: center;
-		gap: var(--ui-space-1);
-		min-height: var(--ui-size-chip);
-		padding: 0 var(--ui-space-3);
-		border-radius: var(--ui-radius-chip);
-		background: var(--ui-raised);
-		color: var(--ui-text);
-		font: var(--ui-text-chip);
-		white-space: nowrap;
 	}
 
 	.drop {

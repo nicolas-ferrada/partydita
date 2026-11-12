@@ -178,18 +178,17 @@
 		margin-left: var(--ui-space-2);
 	}
 
-	/* A press lightens its gradient, while a press still picks it: a shade of ink would take its words
-	   under 4.5:1 at the violet end. */
+	/* Under a mouse, its gradient brightens a little, which only raises its words' contrast, where a
+	   shade of ink would take them under 4.5:1 at the violet end; a press presses it in. Only while a
+	   press still picks it. */
 	@media (hover: hover) {
 		.tile[aria-disabled='false']:hover .fill {
-			background-image:
-				linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%)), var(--fill);
+			filter: brightness(1.08);
 		}
 	}
 
 	.tile[aria-disabled='false']:active .fill {
-		background-image:
-			linear-gradient(rgb(var(--ui-text-rgb) / 20%), rgb(var(--ui-text-rgb) / 20%)), var(--fill);
+		transform: scale(0.97);
 	}
 
 	/* The keyboard's and a controller's ring, over the pick's while it has the focus: the pick still
