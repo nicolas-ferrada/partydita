@@ -23,7 +23,8 @@
 	// the game's end, and whether the app offers sharing the game's result, as its "Share" there.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
-	// at its foot to scroll its last controls out from under it, and none otherwise.
+	// at its foot to scroll its last controls out from under it, where the focus brings them too,
+	// and none otherwise.
 	// Its paddings are the theme's, a phone's or a computer's as the page is laid out.
 	import type { Snippet } from 'svelte';
 	import { inertWhile, reachWhileScrolling } from '@partydita/ui';
@@ -293,13 +294,16 @@
 		padding: var(--pad-top) var(--pad-side) var(--ui-space-2);
 	}
 
-	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). */
+	/* Under the phase, its padding, or the room the secret card over its foot asks (--under). What
+	   the focus brings into sight, by the keyboard or a controller, stops above that room too, clear
+	   of the card, rather than at the part's foot under it. */
 	.body {
 		flex: 1;
 		min-height: 0;
 		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		scroll-padding-bottom: var(--under, 0px);
 	}
 
 	.body.short {
