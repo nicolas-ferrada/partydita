@@ -50,7 +50,7 @@ const pressingNamed = (page: Page, name: string) => () =>
 	page.getByRole('button', { name, exact: true }).first().press('Enter');
 
 /** Opens Friends from the bar, runs `step` over it, and closes Friends. */
-async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
+export async function inFriends(page: Page, step: () => Promise<void>): Promise<void> {
 	await openLayer(page, pressingNamed(page, 'Friends'), 'Friends');
 	await step();
 	await closeLayer(page, 'Friends');
