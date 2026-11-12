@@ -40,7 +40,11 @@ export const PHONE: BrowserContextOptions = {
 	hasTouch: true,
 };
 
-const DESKTOP: BrowserContextOptions = { locale: LOCALE, viewport: { width: 1280, height: 720 } };
+/** A desktop, its window as a computer's at 1280×720, laid out as a computer, the plaza in a column. */
+export const DESKTOP: BrowserContextOptions = {
+	locale: LOCALE,
+	viewport: { width: 1280, height: 720 },
+};
 
 /**
  * The profiles the page loads on, cold: a low-end phone, with its processor 4 and 6 times slower

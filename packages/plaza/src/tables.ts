@@ -70,8 +70,8 @@ const SEAT_ROOM = 0.55;
 
 /**
  * How much further out the seats at the row's two ends stand, in metres. There the row has come
- * round toward the camera, and from nearer and higher, as beside a game or on a wide band, one sat
- * there would cover an eye of the one beside them.
+ * round toward the camera, and from nearer and higher, as in a computer's column or on a wide band,
+ * one sat there would cover an eye of the one beside them.
  */
 const END_ROOM = 0.2;
 

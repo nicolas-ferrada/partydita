@@ -1,11 +1,12 @@
-// A game's screen drawn to HTML: the room's LIVE mark beside the way back while anyone in the room
-// streams, in the band too, with its words for screen readers, in every language the app ships;
-// and none while nobody does. And how many are in the room's audience, before the sound's button,
-// while anyone is. And the way back and the plaza's switch round, each named by its words, the eye
-// crossed out to hide the plaza and open to show it. Where a phone makes them round is a media
-// query, which only a browser can tell: the headless checks measure it.
+// A game's screen drawn to HTML: the room's LIVE mark after the way back while anyone in the room
+// streams, wherever the plaza is beside it, with its words for screen readers, in every language the
+// app ships; and none while nobody does. And how many are in the room's audience, before the sound's
+// button, while anyone is. And the way back, the sound and the plaza's eye named by their words, the
+// eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
+// game says. Whether a computer shows the way back's words is the page's layout, which only a
+// browser can tell: the headless checks measure it.
 import { LOCALES, translator, type Locale } from '@partydita/core';
-import type { I18n } from '@partydita/ui';
+import { ICONS, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import GameScreen from './GameScreen.svelte';
@@ -13,9 +14,14 @@ import GameScreen from './GameScreen.svelte';
 /** The LIVE chip, by its live form. */
 const LIVE = /class="chip live[\s"]/;
 
+/** Where the plaza goes beside the game, as the page lays it out, or none. */
+type Strip = 'wide' | 'band' | 'column' | null;
+
+const STRIPS: readonly Strip[] = ['wide', 'band', 'column', null];
+
 function screenIn(
 	locale: Locale,
-	{ live = false, band = false, audience = 0, plazaHidden = false } = {},
+	{ live = false, strip = 'wide' as Strip, audience = 0, plazaHidden = false, muted = false } = {},
 ): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
 	return render(GameScreen, {
@@ -24,12 +30,12 @@ function screenIn(
 			host: { attach: () => () => {}, retry() {} },
 			state: { kind: 'playing', table: 'games' },
 			shown: true,
-			band,
+			strip,
 			canHide: true,
 			plazaHidden,
 			live,
 			audience,
-			muted: false,
+			muted,
 			soundOpen: false,
 			onBack() {},
 			onTogglePlaza() {},
@@ -38,94 +44,113 @@ function screenIn(
 	}).body.replace(/<!--.*?-->/g, '');
 }
 
-/** The way back and what's beside it, as HTML. */
-const leadOf = (html: string): string =>
-	/<div class="lead[^"]*">(.*?)<div class="end/s.exec(html)?.[1] ?? '';
+/** The way back, as HTML. */
+const backOf = (html: string): string =>
+	/<button type="button" class="back[^"]*">(.*?)<\/button>/s.exec(html)?.[1] ?? '';
+
+/** What goes between the way back and the sound's button, as HTML. */
+const chipsOf = (html: string): string =>
+	/<div class="chips[^"]*">(.*?)<div class="tools/s.exec(html)?.[1] ?? '';
+
+/** The buttons after the room's chips, the sound's first, as HTML. */
+const toolsOf = (html: string): string =>
+	/<div class="tools[^"]*">(.*?)<div class="stage/s.exec(html)?.[1] ?? '';
+
+/** The buttons in `html`, each its own HTML. */
+const buttonsOf = (html: string): string[] =>
+	[...html.matchAll(/<button\b[^>]*>.*?<\/button>/gs)].map(([button]) => button);
+
+/** Whether `html` draws the chrome's icon `name`. */
+const draws = (html: string, name: keyof typeof ICONS): boolean =>
+	ICONS[name].every((d) => html.includes(`d="${d}"`));
 
 describe('a game’s screen', () => {
-	it('marks the room as live beside the way back while anyone streams, the band too', () => {
-		for (const band of [false, true]) {
-			const lead = leadOf(screenIn('en', { live: true, band }));
-			expect(lead).toMatch(LIVE);
-			expect(lead.indexOf(translator('en')('table.back'))).toBeLessThan(lead.search(LIVE));
+	it('marks the room as live after the way back while anyone streams, wherever the plaza is', () => {
+		for (const strip of STRIPS) {
+			const html = screenIn('en', { live: true, strip });
+			expect(chipsOf(html), `${strip}`).toMatch(LIVE);
+			expect(html.indexOf('class="back')).toBeLessThan(html.search(LIVE));
 		}
 	});
 
 	it('has no mark while nobody streams', () => {
-		expect(screenIn('en')).not.toMatch(LIVE);
-		expect(screenIn('en', { band: true })).not.toMatch(LIVE);
+		for (const strip of STRIPS) expect(screenIn('en', { strip })).not.toMatch(LIVE);
 	});
 
 	it.each(LOCALES)('shows its word and says the room is live in words, in %s', (locale) => {
 		const t = translator(locale);
-		const lead = leadOf(screenIn(locale, { live: true }));
-		expect(lead).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
-		expect(lead).toContain(`>${t('live.roomLabel')}</span>`);
+		const chips = chipsOf(screenIn(locale, { live: true }));
+		expect(chips).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
+		expect(chips).toContain(`>${t('live.roomLabel')}</span>`);
+	});
+
+	it('names where the plaza is, for the page to place its buttons, or that there’s none', () => {
+		expect(screenIn('en', { strip: 'wide' })).toMatch(/class="screen wide over/);
+		expect(screenIn('en', { strip: 'column' })).toMatch(/class="screen column over/);
+		expect(screenIn('en', { strip: 'band' })).toMatch(/class="screen band svelte-/);
+		expect(screenIn('en', { strip: null })).toMatch(/class="screen full svelte-/);
 	});
 });
-
-/** What goes before the sound's button, as HTML. */
-const endOf = (html: string): string =>
-	/<div class="end[^"]*">(.*?)<button type="button" class="sound/s.exec(html)?.[1] ?? '';
 
 describe('a game’s screen with an audience', () => {
 	it.each(LOCALES)(
 		'shows how many are in it before the sound’s button, and says it in words, in %s',
 		(locale) => {
 			const t = translator(locale);
-			for (const band of [false, true]) {
-				const end = endOf(screenIn(locale, { audience: 7, band }));
-				expect(end).toContain('<svg');
-				expect(end).toContain('<span aria-hidden="true">7</span>');
-				expect(end).toContain(`>${t('roomAudience.count', { count: 7 })}</span>`);
+			for (const strip of STRIPS) {
+				const html = screenIn(locale, { audience: 7, strip });
+				const chips = chipsOf(html);
+				expect(draws(chips, 'eye'), `${strip}`).toBe(true);
+				expect(chips).toContain('<span aria-hidden="true">7</span>');
+				expect(chips).toContain(`>${t('roomAudience.count', { count: 7 })}</span>`);
+				expect(html.indexOf('class="crowd')).toBeLessThan(html.indexOf('class="tools'));
 			}
 		},
 	);
 
-	it('shows nothing of it while nobody is in it', () => {
-		expect(endOf(screenIn('en', { audience: 0 })).trim()).toBe('');
-		expect(endOf(screenIn('en', { audience: 0, band: true })).trim()).toBe('');
+	it('shows nothing of it, nor of the room’s mark, while nobody is in it', () => {
+		for (const strip of STRIPS) expect(screenIn('en', { strip })).not.toContain('class="chips');
 	});
 });
 
-/** The plaza's switch, as HTML. */
-const toggleOf = (html: string): string =>
-	/<div class="toggle[^"]*">(.*?)<\/button>/s.exec(html)?.[1] ?? '';
-
-/** The way back, as HTML. */
-const backOf = (html: string): string =>
-	/<div class="back[^"]*">(.*?)<\/button>/s.exec(html)?.[1] ?? '';
-
-/** A button's words, which a round one keeps for screen readers. */
-const labelOf = (html: string): string | undefined =>
-	/<span class="label[^"]*">([^<]*)<\/span>/.exec(html)?.[1];
-
-/** An eye's lines, crossed out by one more. */
-const CROSSED = /<path d="M4 4l16 16"/;
-
-describe('a game’s screen’s round buttons', () => {
-	it.each(LOCALES)('name the way back and the plaza’s switch by their words, in %s', (locale) => {
-		const t = translator(locale);
-		const html = screenIn(locale, { band: true });
-		expect(html).toMatch(/class="screen[^"]*\bround\b/);
-		expect(labelOf(backOf(html))).toBe(t('table.back'));
-		expect(backOf(html)).toContain('<svg');
-		expect(labelOf(toggleOf(html))).toBe(t('table.hidePlaza'));
-		expect(toggleOf(html)).toContain('<svg');
-	});
+describe('a game’s screen’s buttons', () => {
+	it.each(LOCALES)(
+		'name the way back, the sound and the plaza’s eye by their words, in %s',
+		(locale) => {
+			const t = translator(locale);
+			for (const strip of STRIPS) {
+				const html = screenIn(locale, { strip });
+				expect(backOf(html)).toContain(`<span class="words`);
+				expect(backOf(html)).toContain(`>${t('table.back')}</span>`);
+				expect(draws(backOf(html), 'back')).toBe(true);
+				const [sound, eye] = buttonsOf(toolsOf(html));
+				expect(sound).toContain(`aria-label="${t('sound.title')}"`);
+				expect(eye).toContain(`aria-label="${t('table.hidePlaza')}"`);
+			}
+		},
+	);
 
 	it('crosses the eye out to hide the plaza, and shows it open to show it again', () => {
-		expect(toggleOf(screenIn('en', { band: true }))).toMatch(CROSSED);
-		const hidden = toggleOf(screenIn('en', { band: true, plazaHidden: true }));
-		expect(labelOf(hidden)).toBe(translator('en')('table.showPlaza'));
-		expect(hidden).toContain('<circle');
-		expect(hidden).not.toMatch(CROSSED);
+		const [, shown] = buttonsOf(toolsOf(screenIn('en')));
+		expect(draws(shown ?? '', 'eyeOff')).toBe(true);
+		const [, hidden] = buttonsOf(toolsOf(screenIn('en', { strip: null, plazaHidden: true })));
+		expect(hidden).toContain(`aria-label="${translator('en')('table.showPlaza')}"`);
+		expect(draws(hidden ?? '', 'eye')).toBe(true);
 	});
 
-	it('keeps their words, and no icons, in the strip on a wider screen', () => {
-		const html = screenIn('en');
-		expect(html).not.toMatch(/class="screen[^"]*\bround\b/);
-		expect(backOf(html)).not.toContain('<svg');
-		expect(toggleOf(html)).not.toContain('<svg');
+	it('crosses the speaker out while the sound is off', () => {
+		const [on] = buttonsOf(toolsOf(screenIn('en')));
+		expect(draws(on ?? '', 'speaker')).toBe(true);
+		const [off] = buttonsOf(toolsOf(screenIn('en', { muted: true })));
+		expect(draws(off ?? '', 'speakerOff')).toBe(true);
+	});
+
+	it('lifts the sound and the eye over the plaza, and not beside its band or over the game', () => {
+		for (const strip of ['wide', 'column'] as const)
+			for (const button of buttonsOf(toolsOf(screenIn('en', { strip }))))
+				expect(button, strip).toMatch(/class="round floating/);
+		for (const strip of ['band', null] as const)
+			for (const button of buttonsOf(toolsOf(screenIn('en', { strip }))))
+				expect(button, `${strip}`).not.toMatch(/floating/);
 	});
 });

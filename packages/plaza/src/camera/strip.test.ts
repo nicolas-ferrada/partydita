@@ -12,10 +12,9 @@ import {
 	BAND_LOW,
 	BAND_ROWS,
 	bandView,
-	besideView,
+	columnView,
 	LONG_NAME,
 	seatsFromLeft,
-	spaceBeside,
 	STRIP_ASPECT,
 	stripView,
 	TALL_MARGIN,
@@ -35,36 +34,19 @@ const acrossOf = (table: Table) => {
 	return { x: Math.sin(az), z: -Math.cos(az) };
 };
 
-/** A game's column, as wide as game-kit's, centered over the screen. */
-const COLUMN = 560;
-
-// Screens a game goes centered on, in CSS pixels, with the game's width there, rim included, as the
-// client gives it: about 60% of the screen, leaving each side at least 300 px, and no wider than
-// 1200 px. The narrowest the client takes, 16:9 and 16:10 computers', a 21:9 one, a window resized
-// short and wide, and a big one; and the same screens with a game only as wide as its column.
-const CENTERED = [
-	[1160, 720, 560],
-	[1280, 720, 680],
-	[1280, 800, 680],
-	[1366, 768, 766],
-	[1440, 900, 840],
-	[1920, 1080, 1152],
-	[2560, 1080, 1200],
-	[1600, 500, 960],
-	[2560, 1440, 1200],
-] as const;
-const SCREENS = [
-	...CENTERED,
-	...CENTERED.map(([width, height]) => [width, height, COLUMN] as const),
-];
+/** How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it. */
+const COLUMN = 400;
 
 /**
- * The view beside a game `column` pixels wide on a screen `width` by `height`, and the share its
- * space takes.
+ * Columns at the left of a computer's screen, in CSS pixels: 400 px wide, as tall as the screen,
+ * from a window resized short to a tall screen's.
  */
-function beside(table: Table, width: number, height: number, column = COLUMN) {
-	const space = spaceBeside(width, column);
-	return { shot: besideView(table, () => space)(width / height), aspect: width / height, space };
+const COLUMNS = [600, 720, 768, 800, 900, 1080, 1440].map((height) => [COLUMN, height] as const);
+
+/** The column's view of `table` on a column `width` by `height`. */
+function column(table: Table, width: number, height: number) {
+	const aspect = width / height;
+	return { shot: columnView(table)(aspect), aspect };
 }
 
 describe('seatsFromLeft', () => {
@@ -81,20 +63,17 @@ describe('seatsFromLeft', () => {
 		expect(shown).toEqual([...shown].sort((a, b) => a - b));
 	});
 
-	it.each(TABLES)(
-		'lists the seats of $id in the order the view beside a game shows them',
-		(table) => {
-			for (const [width, height, column] of SCREENS) {
-				const { shot, aspect } = beside(table, width, height, column);
-				const shown = seatsFromLeft(table).map((place) => {
-					const seat = table.seats[place];
-					if (!seat) throw new Error(`no seat ${place}`);
-					return onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x;
-				});
-				expect(shown, `${width}×${height}, ${column}`).toEqual([...shown].sort((a, b) => a - b));
-			}
-		},
-	);
+	it.each(TABLES)('lists the seats of $id in the order the column shows them', (table) => {
+		for (const [width, height] of COLUMNS) {
+			const { shot, aspect } = column(table, width, height);
+			const shown = seatsFromLeft(table).map((place) => {
+				const seat = table.seats[place];
+				if (!seat) throw new Error(`no seat ${place}`);
+				return onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x;
+			});
+			expect(shown, `${width}×${height}`).toEqual([...shown].sort((a, b) => a - b));
+		}
+	});
 
 	it('puts the best framed seat, listed first, in the middle', () => {
 		for (const table of TABLES) {
@@ -105,27 +84,14 @@ describe('seatsFromLeft', () => {
 	});
 });
 
-describe('spaceBeside', () => {
-	it('takes what the column leaves to its left, as a share of the width', () => {
-		expect(spaceBeside(1280, COLUMN)).toBe(360 / 1280);
-		expect(spaceBeside(1920, COLUMN)).toBe(680 / 1920);
-	});
-
-	it('leaves the table some width where the column takes it all', () => {
-		expect(spaceBeside(560, COLUMN)).toBeGreaterThan(0);
-		expect(spaceBeside(300, COLUMN)).toBeGreaterThan(0);
-	});
-});
-
-describe('besideView', () => {
+describe('columnView', () => {
 	it.each(TABLES)(
-		'frames everyone seated at $id whole, their names included, in the space left of the column',
+		'frames everyone seated at $id whole, their names included, across the column',
 		(table) => {
 			const across = acrossOf(table);
-			for (const [width, height, column] of SCREENS) {
-				const { shot, aspect, space } = beside(table, width, height, column);
-				// The space, from -1 at the screen's left edge, to where the column starts.
-				const right = 2 * space - 1;
+			for (const [width, height] of COLUMNS) {
+				const { shot, aspect } = column(table, width, height);
+				const at = `${width}×${height}`;
 				for (const seat of table.seats) {
 					// Their feet, the foot of the name over them, which stands above it, and their sides.
 					const feet = onScreen(shot, aspect, { x: seat.x, y: seat.height, z: seat.z });
@@ -134,68 +100,47 @@ describe('besideView', () => {
 						y: seat.height + NAME_HEIGHT,
 						z: seat.z,
 					});
-					expect(feet.y, `${width}×${height}, ${column}`).toBeGreaterThan(-0.9);
-					expect(name.y, `${width}×${height}, ${column}`).toBeLessThan(0.85);
+					expect(feet.y, at).toBeGreaterThan(-0.9);
+					expect(name.y, at).toBeLessThan(0.85);
 					for (const side of [-1, 1]) {
 						const edge = onScreen(shot, aspect, {
 							x: seat.x + across.x * side * (BODY_RADIUS + 0.15),
 							y: seat.height + 0.5,
 							z: seat.z + across.z * side * (BODY_RADIUS + 0.15),
 						});
-						expect(edge.x, `${width}×${height}, ${column}`).toBeGreaterThan(-1);
-						expect(edge.x, `${width}×${height}, ${column}`).toBeLessThan(right);
+						expect(Math.abs(edge.x), at).toBeLessThan(1);
 					}
 				}
 			}
 		},
 	);
 
-	it.each(TABLES)('centers $id in the space left of the column', (table) => {
-		for (const [width, height, column] of SCREENS) {
-			const { shot, aspect, space } = beside(table, width, height, column);
+	it.each(TABLES)('centers $id across the column', (table) => {
+		for (const [width, height] of COLUMNS) {
+			const { shot, aspect } = column(table, width, height);
 			const xs = table.seats.map(
 				(seat) => onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.6, z: seat.z }).x,
 			);
-			// Where the outermost seats show, from 0 at the space's left edge to 1 at the column.
-			const inSpace = (x: number): number => (x + 1) / (2 * space);
-			const left = inSpace(Math.min(...xs));
-			const right = inSpace(Math.max(...xs));
-			expect(Math.abs(left - (1 - right)), `${width}×${height}, ${column}`).toBeLessThan(0.08);
-		}
-	});
-
-	it.each(TABLES)('shows $id in its space as a screen of that space alone would', (table) => {
-		for (const [width, height, column] of SCREENS) {
-			const { shot, aspect, space } = beside(table, width, height, column);
-			const alone = { ...shot, shift: [0, 0] as const };
-			for (const seat of table.seats) {
-				const point = { x: seat.x, y: seat.height + 0.6, z: seat.z };
-				const there = onScreen(shot, aspect, point);
-				const own = onScreen(alone, aspect * space, point);
-				// In pixels from the space's left edge and its top.
-				expect(((there.x + 1) / 2) * width).toBeCloseTo(((own.x + 1) / 2) * width * space, 6);
-				expect(there.y).toBeCloseTo(own.y, 6);
-			}
+			expect(Math.abs(Math.min(...xs) + Math.max(...xs)), `${width}×${height}`).toBeLessThan(0.16);
 		}
 	});
 
 	it.each(TABLES)('looks at $id from the side its strip does, a little higher', (table) => {
-		for (const [width, height, column] of SCREENS) {
-			const { shot } = beside(table, width, height, column);
+		for (const [width, height] of COLUMNS) {
+			const { shot } = column(table, width, height);
 			expect(shot.az).toBe(table.strip.az);
 			expect(shot.el).toBeGreaterThan(table.strip.el);
 			expect(shot.el).toBeLessThan(40);
 			expect(shot.fov).toBeLessThanOrEqual(30);
+			expect(shot.shift).toEqual([0, 0]);
 		}
 	});
 
-	it.each(TABLES)('frames $id the same on a screen of the same shape, at any size', (table) => {
-		const big = beside(table, 1920, 1080).shot;
-		const small = beside(table, 1280, 720).shot;
-		// The column takes a bigger share of the smaller screen, whose space is narrower.
-		expect(small.dist).toBeGreaterThan(big.dist);
-		const view = besideView(table, () => 0.3);
-		expect(view(1280 / 720)).toEqual(view(1920 / 1080));
+	it.each(TABLES)('frames $id from further back on a taller column', (table) => {
+		const short = column(table, COLUMN, 600).shot;
+		const tall = column(table, COLUMN, 1440).shot;
+		// The seats fill its width, which takes a smaller share of a taller column.
+		expect(tall.dist).toBeGreaterThan(short.dist);
 	});
 });
 
@@ -436,31 +381,26 @@ describe('the views of a party at the table', () => {
 		for (const aspect of [390 / 253, 844 / 117, STRIP_ASPECT, 2.7, 7.24, 1.6, 0.5]) {
 			expect(stripView(table, all)(aspect)).toEqual(stripView(table)(aspect));
 			expect(bandView(table, all)(aspect)).toEqual(bandView(table)(aspect));
-			expect(besideView(table, () => 0.3, all)(aspect)).toEqual(
-				besideView(table, () => 0.3)(aspect),
-			);
+			expect(columnView(table, all)(aspect)).toEqual(columnView(table)(aspect));
 		}
 	});
 
 	it.each(TABLES)('shows a party of four or six at $id as big as a table of six did', (table) => {
-		const space = spaceBeside(1440, 840);
 		for (const count of [4, 6]) {
 			const seats = party(table, count);
 			const px = (shot: Shot, width: number, height: number) =>
 				pxPerMetre(table, shot, width, height);
 			// The strip on a phone in portrait, and turned sideways; the band on a phone in portrait;
-			// and beside a game at 1440×900, in its 300 px: where a table of six showed them at 41,
-			// 44, 41 and 58 px a metre.
+			// and in a computer's column at 1440×900: where a table of six showed them at 41, 44 and
+			// 41 px a metre, and at 58 in the 300 px beside a game that the plaza had before its column.
 			expect(px(stripView(table, seats)(390 / 253), 390, 253), `${count}`).toBeGreaterThan(41);
 			expect(px(stripView(table, seats)(844 / 117), 844, 117), `${count}`).toBeGreaterThan(44);
 			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(41);
-			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across:
-			// 300 px show them at 55, where six round a table were 1 m narrower. With room only for
-			// their hands at rest, they'd show at 57: 58 would cut those hands off.
-			expect(
-				px(besideView(table, () => space, seats)(1440 / 900), 1440, 900),
-				`${count}`,
-			).toBeGreaterThan(count === 4 ? 58 : 54);
+			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across: the
+			// column's 400 px show them bigger than the 300 px beside a game did.
+			expect(px(columnView(table, seats)(COLUMN / 900), COLUMN, 900), `${count}`).toBeGreaterThan(
+				58,
+			);
 		}
 	});
 
@@ -654,17 +594,15 @@ describe('the views of a party at the table', () => {
 	);
 
 	it.each(TABLES)(
-		'frames every party at $id whole beside a game, centered in the space left of its column',
+		'frames every party at $id whole in the column, centered, the names over them none covering another',
 		(table) => {
 			const across = acrossOf(table);
-			for (let count = 1; count < table.seats.length; count++) {
+			for (let count = 1; count <= table.seats.length; count++) {
 				const seats = party(table, count);
-				for (const [width, height, column] of SCREENS) {
+				for (const [width, height] of COLUMNS) {
 					const aspect = width / height;
-					const space = spaceBeside(width, column);
-					const shot = besideView(table, () => space, seats)(aspect);
-					const at = `${count} seated, ${width}×${height}, ${column}`;
-					const right = 2 * space - 1;
+					const shot = columnView(table, seats)(aspect);
+					const at = `${count} seated, ${width}×${height}`;
 					const xs: number[] = [];
 					for (const seat of seats) {
 						const feet = onScreen(shot, aspect, { x: seat.x, y: seat.height, z: seat.z });
@@ -682,14 +620,29 @@ describe('the views of a party at the table', () => {
 								y: seat.height + 0.5,
 								z: seat.z + across.z * side * (BODY_RADIUS + 0.15),
 							});
-							expect(edge.x, at).toBeGreaterThan(-1);
-							expect(edge.x, at).toBeLessThan(right);
+							expect(Math.abs(edge.x), at).toBeLessThan(1);
 						}
 					}
-					const inSpace = (x: number): number => (x + 1) / (2 * space);
-					const left = inSpace(Math.min(...xs));
-					const rightmost = inSpace(Math.max(...xs));
-					expect(Math.abs(left - (1 - rightmost)), at).toBeLessThan(0.08);
+					expect(Math.abs(Math.min(...xs) + Math.max(...xs)), at).toBeLessThan(0.16);
+					// The names of those seated, the player's own left out, as the page sets them.
+					const tags = table.seats.slice(0, count).flatMap((seat, key) => {
+						const named = NAMES[key % NAMES.length] ?? 0;
+						if (named === 0) return [];
+						const { x, y } = onScreen(shot, aspect, {
+							x: seat.x,
+							y: seat.height + NAME_HEIGHT,
+							z: seat.z,
+						});
+						return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+					});
+					const placed = stackNames(tags, {
+						left: 0,
+						right: width,
+						top: 0,
+						height: nameTall(NAME_SIZE),
+					});
+					for (const tag of tags)
+						expect(placed.get(tag.key)?.width, `${at}, ${tag.key}`).toBe(tag.width);
 				}
 			}
 		},
@@ -803,10 +756,10 @@ describe('the views of a full table', () => {
 				for (const c of facesCovered(table, shot, width, height))
 					covered.push(`band ${width}×${height}: ${c}`);
 			}
-			for (const [width, height, column] of SCREENS) {
-				const { shot } = beside(table, width, height, column);
+			for (const [width, height] of COLUMNS) {
+				const { shot } = column(table, width, height);
 				for (const c of facesCovered(table, shot, width, height))
-					covered.push(`beside ${width}×${height}, ${column}: ${c}`);
+					covered.push(`column ${width}×${height}: ${c}`);
 			}
 			expect(covered).toEqual([]);
 		},

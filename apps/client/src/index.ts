@@ -31,7 +31,6 @@ import App from './App.svelte';
 import { audienceMemory } from './audienceMemory';
 import { createBlockedLink } from './blockedLink';
 import { carryPreviousOver } from './carryOver';
-import { followCentered } from './centered';
 import { createCommunityCards } from './communityCards';
 import { communityLinks } from './communityLinks';
 import { checkConsentAfterStart } from './consentCheck';
@@ -58,7 +57,7 @@ import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
-import { followPageLayout } from './pageLayout';
+import { followLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
 import { pickPlatform } from './platform';
 import { followPlatformFailure } from './platformFailure';
@@ -133,12 +132,13 @@ const session = createSession({
 session.start().catch(() => {});
 const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
-// At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
-// top of a narrow one, and moves between them as the page changes shape.
-const centering = followCentered(window);
+// What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
+// page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
+// strip along the top on a phone.
+const pageLayout = followLayout(window);
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
 // the values of the layout it's laid out for, which follow it as the page changes shape.
-followPageLayout(centering, (layout) => applyTheme(document.documentElement, layout));
+pageLayout.subscribe((layout) => applyTheme(document.documentElement, layout));
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
 // audio context for the page, which the player's first press starts. Nothing is fetched until a game
@@ -561,7 +561,7 @@ mount(App, {
 		// Known as the client builds, so a build without the readout leaves all of it out.
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
 		views,
-		centering,
+		pageLayout,
 		graphics,
 		menu,
 		volume,

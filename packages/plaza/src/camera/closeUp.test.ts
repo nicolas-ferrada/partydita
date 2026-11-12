@@ -12,7 +12,7 @@ import { createTableVisit } from '../tableVisit';
 import { closeUpView, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
-import { bandView, besideView, spaceBeside, stripView } from './strip';
+import { bandView, columnView, stripView } from './strip';
 
 const DT = 1 / 60;
 
@@ -156,8 +156,8 @@ describe('closeUpView', () => {
 		},
 	);
 
-	// The moment takes the whole screen, grown from the strip on top on a phone, and closing over
-	// the game centered on a computer, so it's framed for the screens themselves.
+	// The moment takes the whole screen, grown from the strip on top on a phone, and from the column
+	// at the left on a computer, so it's framed for the screens themselves.
 	it.each([
 		['a phone in portrait', 390, 844],
 		['a phone turned sideways', 844, 390],
@@ -291,18 +291,18 @@ describe.each(
 )(
 	'the close-up on seat %i handed to the director, with %s, the host growing and shrinking',
 	(place, party) => {
-		// With the game centered, it's as wide as the client gives it there, rim included.
 		it.each([
-			['a phone in portrait', 390, 844, 'wide', 0],
-			['a phone in portrait, with the band', 390, 844, 'band', 0],
-			['a small phone, with the band', 360, 640, 'band', 0],
-			['a PC', 1440, 900, 'wide', 0],
-			['a PC with the game centered', 1440, 900, 'beside', 840],
-			['a 16:9 PC with the game centered', 1280, 720, 'beside', 680],
-			['a big 16:9 PC with the game centered', 1920, 1080, 'beside', 1152],
+			['a phone in portrait', 390, 844, 'wide'],
+			['a phone in portrait, with the band', 390, 844, 'band'],
+			['a small phone, with the band', 360, 640, 'band'],
+			['a wide window with the strip on top', 1440, 900, 'wide'],
+			['a 16:10 computer, with the column', 1280, 800, 'column'],
+			['a 16:9 computer, with the column', 1366, 768, 'column'],
+			['a big 16:9 computer, with the column', 1920, 1080, 'column'],
+			['the narrowest computer, with the column', 1032, 600, 'column'],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
-			(_, width, height, shape, column) => {
+			(_, width, height, shape) => {
 				const seat = TABLE.seats[place];
 				if (!seat) throw new Error('no seat');
 				// With every seat taken, members in all but the best framed one left, the player's.
@@ -339,21 +339,23 @@ describe.each(
 					shift: [0, 0],
 				});
 				const director = createDirector(plazaView);
-				const visit = createTableVisit(crowd, director, [TABLE], plazaView, () => width);
-				visit.setShape(shape === 'beside' ? { kind: shape, column } : { kind: shape });
+				const visit = createTableVisit(crowd, director, [TABLE], plazaView);
+				visit.setShape({ kind: shape });
 				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
-				// for the screen's buttons on each, which grows to the whole screen as the strip does;
-				// or the whole screen beside the game, which fades out of its way instead.
+				// for the screen's buttons on each; or the column at the left, 400 px wide and the
+				// screen's height: each grows to the whole screen and back.
 				const strip: Size =
 					shape === 'wide'
 						? { w: width, h: height * 0.3 }
 						: shape === 'band'
 							? { w: width - 120, h: 100 }
-							: { w: width, h: height };
+							: { w: 400, h: height };
 				const full: Size = { w: width, h: height };
 				let aspect = strip.w / strip.h;
 				let time = 0;
 				const shots: Shot[] = [];
+				// The host's shape on each frame, width over height.
+				const aspects: number[] = [];
 				const run = (seconds: number, host: (t: number) => number = () => aspect): void => {
 					for (let t = 0; t < seconds; t += DT) {
 						aspect = host(t);
@@ -362,6 +364,7 @@ describe.each(
 						visit.step(DT);
 						director.step(DT);
 						shots.push(director.shot(aspect));
+						aspects.push(aspect);
 					}
 				};
 				/** The host's shape as the layout takes it from `from` to `to`. */
@@ -385,7 +388,6 @@ describe.each(
 				visit.closeUp(null, aspect);
 				run(3, resizing(full, strip));
 				expect(director.settled).toBe(true);
-				const space = spaceBeside(width, column);
 				// The seats framed: theirs, the player's, and the table's middle.
 				const seats = framedSeats(
 					TABLE,
@@ -396,7 +398,7 @@ describe.each(
 						? stripView(TABLE, seats)
 						: shape === 'band'
 							? bandView(TABLE, seats)
-							: besideView(TABLE, () => space, seats);
+							: columnView(TABLE, seats);
 				expect(shots.at(-1)).toEqual(back(aspect));
 
 				const where = (i: number): Point => {
@@ -424,7 +426,7 @@ describe.each(
 				// frame takes no more of the way the camera goes than of the way between the two.
 				for (const leg of legs) expect(leg.step).toBeLessThan(Math.max(way, leg.path) / 8);
 				// Nor does its pace change much from one frame to the next: by a share of that way, which
-				// is longer from as far back as the table's row of seats is framed beside a game, or by
+				// is longer from as far back as the table's row of seats is framed in a column, or by
 				// 25 cm on a short way.
 				for (const leg of legs)
 					expect(leg.lurch).toBeLessThan(Math.max(0.25, Math.max(way, leg.path) / 28));
@@ -442,6 +444,27 @@ describe.each(
 					expect(gap(where(i), seen), `frame ${i - start}`).toBeLessThanOrEqual(
 						near ? 1.04 * Math.max(from, to) : gap(where(i - 1), seen) + 1e-6,
 					);
+				// In the column, where whom it's about shows on it moves by a few hundredths of it a frame
+				// at most, the most at the move's start, as the column widens by up to a fifth of itself a
+				// frame: the held shot shows more to the sides as it widens, rather than refitting to it.
+				if (shape === 'column') {
+					const camera = new PerspectiveCamera();
+					const face = (i: number): { x: number; y: number } => {
+						const shot = shots[i];
+						const a = aspects[i];
+						if (!shot || a === undefined) throw new Error(`no frame ${i}`);
+						applyShot(camera, shot, a);
+						const { x, y } = new Vector3(seen.x, seen.y, seen.z).project(camera);
+						return { x: (x + 1) / 2, y: (1 - y) / 2 };
+					};
+					let moves = 0;
+					for (let i = start; i < shots.length; i++) {
+						const p = face(i - 1);
+						const q = face(i);
+						moves = Math.max(moves, Math.hypot(q.x - p.x, q.y - p.y));
+					}
+					expect(moves).toBeLessThan(0.04);
+				}
 			},
 		);
 	},
