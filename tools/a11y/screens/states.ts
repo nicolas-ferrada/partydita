@@ -535,21 +535,71 @@ const LOBBIES = [
 	'shuffle',
 ].map(lobby);
 
+/** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
+const IMPOSTOR_OPTIONS = {
+	category: 'mix',
+	region: '',
+	rounds: 0,
+	laps: 0,
+	turnSec: 0,
+	discussionSec: 60,
+	voteSec: 30,
+	timeScale: 1,
+	hideWord: 'auto',
+	gamer: false,
+};
+
+/** The Impostor's last chance, with Beto the caught impostor. */
+const IMPOSTOR_GUESSING = {
+	...impostor.VIEWS.impostor_guess,
+	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
+};
+
 const GAMES: readonly State[] = [
 	...LOBBIES,
+	// The Impostor's lobby as its host sees it with every option the room holds: where the words are
+	// from and the gamer categories too.
+	stateOf('impostor/lobby/options', LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: IMPOSTOR_OPTIONS },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
 	...IMPOSTOR,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
 		variant: 'impostor',
 	}),
-	// Beto's secret in the secret card, in streamer mode.
+	// Beto's secret in the secret card, in streamer mode; and on his turn to give a clue, the card
+	// over the foot of the phase, which scrolls its last control clear of it.
 	phase(
 		'impostor',
 		'role_reveal',
 		{ view: impostor.VIEWS.role_reveal, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
 	),
+	phase(
+		'impostor',
+		'clues',
+		{ view: impostor.VIEWS.clues, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// Beto, the caught impostor, guessing the word; and as the host at the discussion, "Vote now"
+	// under the players and "End game" in the header.
+	phase('impostor', 'impostor_guess', {
+		view: IMPOSTOR_GUESSING,
+		own: impostor.PRIVATE.impostor(),
+		variant: 'impostor',
+	}),
+	phase('impostor', 'discussion', {
+		view: impostor.VIEWS.discussion,
+		own: impostor.PRIVATE.civilian(),
+		host: true,
+		variant: 'host',
+	}),
 	// The game's sound menu, from its speaker.
 	phase(
 		'impostor',
