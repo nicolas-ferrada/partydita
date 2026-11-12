@@ -280,8 +280,8 @@
 	.description {
 		flex: 1;
 		align-self: center;
-		color: var(--kit-muted);
-		font-size: 13px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.host {

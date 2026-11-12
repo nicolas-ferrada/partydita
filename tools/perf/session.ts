@@ -125,7 +125,7 @@ export async function endGame({ page, room }: Session, game: string): Promise<vo
 	await page.locator(GAME).first().waitFor({ state: 'detached', timeout: TIMEOUT_MS });
 }
 
-/** From the table back to the plaza, once "Sit at the game table" offers it again. */
+/** From the table back to the plaza, once Play offers it again. */
 export async function standUp({ page }: Session): Promise<void> {
 	await page.locator(TABLE).getByRole('button', { name: 'Back to the plaza' }).press('Enter');
 	await page.locator(TABLE).waitFor({ state: 'detached', timeout: TIMEOUT_MS });
@@ -133,14 +133,15 @@ export async function standUp({ page }: Session): Promise<void> {
 	await page.waitForTimeout(MOVE_MS);
 }
 
-/** From beside the table to a seat at it. */
+/** From the plaza to a seat at the table, by Play. */
 export async function sitDown({ page }: Session): Promise<void> {
 	await sitButton(page).press('Enter');
 	await page.locator(TABLE).waitFor({ state: 'visible', timeout: TIMEOUT_MS });
 	await page.waitForTimeout(MOVE_MS);
 }
 
-const sitButton = (page: Page) => page.getByRole('button', { name: 'Sit at the game table' });
+/** Play, in the bar at the plaza's foot, by its mark. */
+const sitButton = (page: Page) => page.locator('button.play');
 
 /** Milliseconds since the page's navigation, on its own clock. */
 const pageNow = (page: Page): Promise<number> =>

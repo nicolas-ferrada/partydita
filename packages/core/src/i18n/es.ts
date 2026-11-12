@@ -25,17 +25,19 @@ export const es: Messages = {
 	'maintenance.body': 'Partydita vuelve pronto. Inténtalo de nuevo en un rato.',
 	'maintenance.trying': 'Intentando…',
 
-	'entry.title': '¿Quién juega?',
+	'entry.title': '¿Cómo te llamamos?',
 	'entry.invited': 'Te invitaron a la sala {code}',
 	'entry.nickname': 'Tu apodo',
+	'entry.anotherNickname': 'Otro apodo',
+	'entry.changeAnytime': 'Lo puedes cambiar cuando quieras.',
 	'entry.nicknameLimit': 'Hasta {max} caracteres.',
-	'entry.accept': 'Aceptar y jugar',
+	'entry.play': 'Jugar',
 	'entry.entering': 'Entrando…',
 	'entry.badNickname': 'Escribe un apodo para jugar.',
 	'entry.blockedWord': 'Ese apodo no está permitido. Prueba con otro.',
 	'entry.outdated':
 		'Esta versión de Partydita está desactualizada. Ábrela de nuevo para tener la nueva.',
-	'entry.or': 'o',
+	'entry.or': 'o entra con tu cuenta',
 	'entry.continueWith': 'Continuar con {provider}',
 	'entry.opening': 'Abriendo {provider}…',
 	'entry.toAccount':
@@ -56,6 +58,7 @@ export const es: Messages = {
 	'signIn.googleUnavailable': 'Iniciar sesión con Google no está disponible por ahora.',
 	'signIn.termsNeeded': 'Para jugar, acepta los términos.',
 	'signIn.reviewTerms': 'Revisar los términos',
+	'signIn.review': 'Revisar',
 	'signIn.signedOut': 'Tu sesión terminó.',
 	'signIn.again': 'Iniciar sesión',
 
@@ -76,7 +79,10 @@ export const es: Messages = {
 	'blockedLink.close': 'Cerrar',
 
 	'beforeYouPlay.title': 'Antes de jugar',
-	'beforeYouPlay.accept': 'Aceptar',
+	'beforeYouPlay.updatedTitle': 'Actualizamos los términos',
+	'beforeYouPlay.changed':
+		'Cambiaron los Términos de uso y la Política de privacidad. Para seguir jugando, acéptalos.',
+	'beforeYouPlay.accept': 'Aceptar y seguir',
 	'beforeYouPlay.accepting': 'Aceptando…',
 	'beforeYouPlay.notNow': 'Ahora no',
 	'beforeYouPlay.outdated':
@@ -257,8 +263,6 @@ export const es: Messages = {
 	'room.qrTitle': 'Escanéalo con la cámara del celular',
 	'room.qrClose': 'Cerrar',
 	'room.members': 'En la sala',
-	'room.showMembers': 'Mostrar quién está en la sala',
-	'room.hideMembers': 'Ocultar quién está en la sala',
 	'room.hostNowYou': 'Ahora eres el anfitrión',
 	'room.hostNow': 'Ahora {name} es el anfitrión',
 	'room.profileNotShown': 'Tu nuevo apodo, avatar o personaje no llegó a la sala.',
@@ -405,6 +409,14 @@ export const es: Messages = {
 	'streamer.secretCard': 'Carta secreta',
 	'streamer.secretGames': 'Elige los juegos cuyos secretos van en la carta.',
 	'streamer.close': 'Cerrar',
+
+	'bar.room': 'Sala {code}',
+	'bar.roomCount': 'Sala {code} · {count}',
+	'bar.friends': 'Amigos',
+	'bar.play': 'Jugar',
+	'bar.profile': 'Perfil',
+	'bar.playTip': 'Toca Jugar y te sientas a la mesa',
+	'friends.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',
 	'table.sit': 'Sentarse a la mesa de juegos',
@@ -628,6 +640,7 @@ export const es: Messages = {
 	'daily.streak': '🔥 Racha: {count} días',
 	'daily.streakOne': '🔥 Racha: 1 día',
 	'daily.play': 'Jugar',
+	'daily.cardStart': 'Responder',
 	'daily.question': 'Pregunta {index} de {total}',
 	'daily.getReady': 'Prepárate…',
 	'daily.sent': 'Respuesta enviada',
@@ -667,6 +680,7 @@ export const es: Messages = {
 
 	'language.label': 'Idioma',
 	'language.name': 'Español',
+	'language.short': 'ES',
 
 	'help.hardwareAcceleration.web':
 		'Activa la aceleración por hardware en la configuración de tu navegador (puede llamarse “Usar aceleración de gráficos cuando esté disponible”) y reinícialo.',

@@ -112,6 +112,8 @@ async function walkAll(
 	}
 	if (layer && opener && layer.settled.layers > 0) {
 		if (walks.zoom) {
+			// The zoom's own size goes first: kept, it would hold the page at 200% under the look's.
+			await devtools.send('Emulation.clearDeviceMetricsOverride');
 			if (device.viewport) await page.setViewportSize(device.viewport);
 			await ask(page, 'calm', 2);
 		}
