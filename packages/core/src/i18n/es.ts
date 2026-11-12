@@ -343,7 +343,6 @@ export const es: Messages = {
 	'member.block': 'Bloquear',
 	'member.blockAsk': '¿Bloquear a {name}?',
 	'member.blockMeans': 'No podrá volver mientras la sala siga abierta.',
-	'member.blockConfirm': '¿Bloquear a {name}? No podrá volver mientras la sala siga abierta.',
 	'member.removeMeansInGame':
 		'Sus puntos siguen contando en el resultado, y podrá volver a entrar con el código.',
 	'member.blockMeansInGame':
@@ -367,6 +366,7 @@ export const es: Messages = {
 	'member.levelLabel': 'Nivel {level}',
 
 	'roomAudience.count': 'Público ({count})',
+	'roomAudience.back': 'Volver a la sala',
 	'roomAudience.loading': 'Cargando el público…',
 	'roomAudience.first': 'Los que llegan van al público',
 	'roomAudience.firstHint': 'Todos los que entran esperan en el público, y tú eliges quién juega.',

@@ -4,7 +4,6 @@
 // file here that no longer writes one.
 export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/AudienceCard.svelte',
-	'apps/client/src/AudienceList.svelte',
 	'apps/client/src/AvatarPicker.svelte',
 	'apps/client/src/CharacterFlat.svelte',
 	'apps/client/src/CharacterPicker.svelte',

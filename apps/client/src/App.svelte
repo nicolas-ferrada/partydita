@@ -1341,7 +1341,7 @@
 {/if}
 
 <!-- Kept behind the maintenance screen, inert, as a member's menu is. Until its code is there, a
-     frame says it's on its way, or that it couldn't come. -->
+     sheet with the list's own head says it's on its way, or that it couldn't come. -->
 {#if audienceOpen && roomsNow.kind === 'room'}
 	<div {@attach inertWhile(halted)}>
 		{#if AudienceList}
@@ -1355,6 +1355,9 @@
 		{:else}
 			<Sheet
 				title={i18n.t('roomAudience.count', { count: audienceCount })}
+				icon="eye"
+				back={i18n.t('roomAudience.back')}
+				onBack={() => inRoom.audience.setOpen(false)}
 				close={i18n.t('member.close')}
 				busy={!audienceCodeFailed}
 				onClose={() => inRoom.audience.setOpen(false)}
