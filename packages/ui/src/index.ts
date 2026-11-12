@@ -1,8 +1,8 @@
 // What every screen shares: its look, the theme its root carries (`./theme` alone, for a module that
-// needs only its values), the controls it's drawn from and the chrome's icons, the state it reads,
-// the gamepad and keys driving it, a cover keeping what's behind it out of their reach, and a part
-// that scrolls within their reach. And what an avatar draws, for a picture drawn on a canvas to
-// draw it the same.
+// needs only its values), the controls it's drawn from and the chrome's icons, the sheets, dialogs
+// and notices over it, the state it reads, the gamepad and keys driving it, a cover keeping what's
+// behind it out of their reach, a part that scrolls within their reach, and how tall a part is.
+// And what an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
 export { PRESET_ICONS } from './avatar/icons';
@@ -10,9 +10,11 @@ export { provideLevels, type Levels } from './avatar/levels';
 export { avatarLook, type AvatarLook } from './avatar/look';
 export { default as MemberFace } from './avatar/MemberFace.svelte';
 export { providePortraits, type Portraits } from './avatar/portraits';
+export { borderHeight } from './borderHeight';
 export { default as Button } from './Button.svelte';
 export { default as Card } from './Card.svelte';
 export { default as Chip } from './Chip.svelte';
+export { default as Dialog } from './Dialog.svelte';
 export { default as FailureNote } from './FailureNote.svelte';
 export { default as Field } from './Field.svelte';
 export {
@@ -31,9 +33,11 @@ export { createKeyActions, type KeyActions, type KeyActionsOptions } from './key
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
 export { default as LevelChip } from './LevelChip.svelte';
 export { default as LiveChip } from './LiveChip.svelte';
+export { default as Notice } from './Notice.svelte';
 export { default as Row } from './Row.svelte';
 export { default as Rows } from './Rows.svelte';
 export { reachWhileScrolling } from './scrollReach';
 export { default as Segmented } from './Segmented.svelte';
+export { default as Sheet } from './Sheet.svelte';
 export { default as Switch } from './Switch.svelte';
 export { themeProperties, type Layout } from './theme';

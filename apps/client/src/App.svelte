@@ -74,6 +74,7 @@
 	import { INK, P } from '@partydita/plaza/palette';
 	import {
 		Avatar,
+		borderHeight,
 		Button,
 		FailureNote,
 		inertWhile,
@@ -90,7 +91,6 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
-	import { borderHeight } from './borderHeight';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
@@ -595,7 +595,7 @@
 	const covering = toStore(() => covered || asking);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under. This one and the
 	// heights below come from the browser's resize observer alone, as it lays the page out
-	// (`borderHeight.ts`): a `bind:clientHeight` also measures as the page mounts, which holds the
+	// (`ui`'s `borderHeight`): a `bind:clientHeight` also measures as the page mounts, which holds the
 	// first screen's task to lay the whole page out then.
 	let barHeight = $state(0);
 

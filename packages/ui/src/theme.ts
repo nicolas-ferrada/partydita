@@ -229,13 +229,20 @@ export const SIZE = {
 	/** Play: a phone's square, rising `playRise` over its bar, and a computer's height. */
 	play: { phone: 92, computer: 64 },
 	playRise: 36,
+	/**
+	 * How far what floats over the plaza keeps from the screen's edges, within its safe area: the
+	 * chip and the gear, the phone's bar, the computer's dock and Play, a notice and a computer's
+	 * panel.
+	 */
+	inset: { phone: 12, computer: 24 },
 	/** A computer's panel at the right. */
 	sheetWidth: 440,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */
 	dialogWidth: 480,
 	dialogSide: 20,
-	/** The widest a notice goes on a computer. */
+	/** The widest a notice goes on a computer, and the disc its icon sits in. */
 	noticeWidth: 600,
+	noticeMark: 40,
 	/** A key's hint. */
 	key: 22,
 	/** The level's progress, its track's height. */

@@ -1,0 +1,67 @@
+// The sheet drawn to HTML: as it opens, a modal dialog named by its title, which takes the focus
+// on itself (layer.test.ts), with its round "Close"; how it closes, by that button and a tap on the
+// veil, unless a stray tap would cost something; and what it holds, under its head.
+import { createRawSnippet } from 'svelte';
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+import Sheet from './Sheet.svelte';
+
+type Props = Partial<Omit<Parameters<typeof Sheet>[1], 'children'>>;
+
+const HELD = createRawSnippet(() => ({ render: () => '<p class="held">What it holds</p>' }));
+
+const draw = (props: Props = {}) =>
+	render(Sheet, {
+		props: { title: 'Your profile', close: 'Close', onClose() {}, children: HELD, ...props },
+	}).body.replace(/<!--.*?-->/g, '');
+
+/** Every button's opening tag. */
+const buttons = (html: string) => html.match(/<button[^>]*>/g) ?? [];
+
+/** The sheet's own opening tag. */
+const sheet = (html: string) => /<div[^>]*class="sheet[^"]*"[^>]*>/.exec(html)?.[0] ?? '';
+
+describe('Sheet', () => {
+	it('opens as a modal dialog named by its title, ready to take the focus', () => {
+		const html = draw();
+		const tag = sheet(html);
+		expect(tag).toContain('role="dialog"');
+		expect(tag).toContain('aria-modal="true"');
+		expect(tag).toContain('tabindex="-1"');
+		const named = /aria-labelledby="([^"]+)"/.exec(tag)?.[1];
+		expect(html).toContain(`<h2 id="${named ?? ''}"`);
+		expect(html).toMatch(/<h2[^>]*>Your profile<\/h2>/);
+		// Nothing in it takes the focus by itself as it's drawn: the sheet does, as it opens.
+		expect(html).not.toContain('autofocus');
+	});
+
+	it('says whether what it holds is on its way', () => {
+		expect(sheet(draw({ busy: true }))).toContain('aria-busy="true"');
+		expect(sheet(draw())).toContain('aria-busy="false"');
+	});
+
+	it('holds what it holds under its head', () => {
+		const html = draw();
+		expect(html.indexOf('class="held"')).toBeGreaterThan(html.indexOf('</h2>'));
+		expect(html).toMatch(/<div class="body[^"]*"[^>]*><p class="held">/);
+	});
+
+	it('closes by its round button, named for screen readers, and a tap on the veil', () => {
+		const all = buttons(draw());
+		// The veil first, under the sheet, and out of the Tab order: Escape and B close it there.
+		expect(all).toHaveLength(2);
+		expect(all[0]).toMatch(/class="veil[^"]*"/);
+		expect(all[0]).toContain('tabindex="-1"');
+		expect(all[0]).toContain('aria-label="Close"');
+		expect(all[1]).toContain('aria-label="Close"');
+		expect(all[1]).not.toContain('tabindex');
+	});
+
+	it('keeps a tap outside from closing it where a stray tap would cost something', () => {
+		const html = draw({ outsideCloses: false });
+		const all = buttons(html);
+		expect(all).toHaveLength(1);
+		expect(all[0]).not.toMatch(/class="veil/);
+		expect(html).toMatch(/<div class="veil[^"]*">/);
+	});
+});
