@@ -111,8 +111,7 @@
 		gap: var(--ui-space-3);
 		max-width: var(--ui-size-sheet-width);
 		max-height: calc(
-			100% - env(safe-area-inset-top) -
-				min(2 * var(--ui-size-inset) + var(--ui-size-float), 10%)
+			100% - env(safe-area-inset-top) - min(2 * var(--ui-size-inset) + var(--ui-size-float), 10%)
 		);
 		margin: 0 auto;
 		overflow-y: auto;
