@@ -1,4 +1,4 @@
-// The room's QR code drawn to HTML, in every language the app ships: a dialog titled "Scan it with
+// The room's QR code drawn to HTML, in every language the app ships: a sheet titled "Scan it with
 // your phone's camera", with "Close", the code's light square named by the room's link, and the
 // room's code under it. A page drawn to HTML never fetches the encoder, so no dark module shows.
 import { LOCALES, translator, type Locale } from '@partydita/core';
@@ -17,7 +17,7 @@ function dialogIn(locale: Locale): string {
 }
 
 describe('the room’s QR code', () => {
-	it.each(LOCALES)('is a dialog titled to scan it, with "Close", in %s', (locale) => {
+	it.each(LOCALES)('is a sheet titled to scan it, with "Close", in %s', (locale) => {
 		const t = translator(locale);
 		const html = dialogIn(locale);
 		const title = /<h2 id="([^"]+)"[^>]*>([^<]*)<\/h2>/.exec(html);
@@ -39,7 +39,8 @@ describe('the room’s QR code', () => {
 		const html = dialogIn('en');
 		const square = /<svg class="qr[^"]*"[^>]*>(.*?)<\/svg>/s.exec(html);
 		expect(square?.[0]).toContain(`role="img" aria-label="${LINK.replace('&', '&amp;')}"`);
-		expect(square?.[1]).toContain('fill="#fff"');
+		// The theme's light, under the dark modules to come: never light on dark.
+		expect(square?.[1]).toMatch(/<rect class="light[^"]*" width="100%" height="100%"/);
 		expect(square?.[1]).not.toContain('<path');
 		expect(html.indexOf('</svg>')).toBeLessThan(html.search(/<p class="code[^"]*">KMRT<\/p>/));
 		expect(html).toMatch(/aria-busy="true"/);

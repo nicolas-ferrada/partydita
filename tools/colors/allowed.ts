@@ -17,7 +17,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/PlatformFailed.svelte',
 	'apps/client/src/Plaza2D.svelte',
 	'apps/client/src/ProviderButton.svelte',
-	'apps/client/src/RoomQr.svelte',
 	'apps/client/src/gameHost/GameScreen.svelte',
 	'apps/client/src/gameHost/MomentLayer.svelte',
 	'apps/client/src/profile/AchievementGrid.svelte',
