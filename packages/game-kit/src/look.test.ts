@@ -75,6 +75,28 @@ describe('Header', () => {
 		expect(hasClass(header({ deadline: 4_000 }), 'urgent')).toBe(true);
 	});
 
+	it('draws the timer as its clock and the seconds left, and nothing else', () => {
+		const timer = /<span class="timer[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<\/div>/.exec(header())?.[1];
+		expect(timer).toBeDefined();
+		expect(timer).toContain('<svg');
+		expect(timer).toContain(`>${kit('kit.seconds', { seconds: 8 })}<`);
+		expect(timer).not.toMatch(/<progress|role="progressbar"|class="(?:bar|track)/);
+		expect(header()).toContain(`aria-label="${kit('kit.secondsLeft', { seconds: 8 })}"`);
+	});
+
+	it('draws the category on its own line under the title, with its icon, where the game has one', () => {
+		const html = header({
+			aside: 'Round 2/3',
+			category: { icon: ICONS.star, name: 'Fruits & vegetables' },
+		});
+		const line = /<p class="category[^"]*">([\s\S]*?)<\/p>/.exec(html);
+		expect(line?.[1]).toContain('<svg');
+		expect(line?.[1]).toMatch(/<span class="name[^"]*">Fruits &amp; vegetables<\/span>/);
+		expect(html.indexOf('class="category')).toBeGreaterThan(html.indexOf('Round 2/3'));
+		expect(html.indexOf('class="category')).toBeLessThan(html.indexOf('class="tools'));
+		expect(header()).not.toContain('class="category');
+	});
+
 	it('leaves no empty row where it has no points, timer or rules, as the night’s awards’', () => {
 		expect(hasClass(header({ deadline: null }), 'tools')).toBe(false);
 		const ended = header({ deadline: null, aside: snippet('<button>End game</button>') });

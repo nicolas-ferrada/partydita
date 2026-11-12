@@ -1,7 +1,8 @@
 <script lang="ts">
-	// A phase's seconds left, on the server's clock: a clock and the number, as the production client's
-	// header shows them. Its last seconds turn yellow and beat once each, from where the phase turns
-	// urgent. It only shows the time: the server closes the phase. Nothing without a deadline.
+	// A phase's seconds left, on the server's clock: a chip with a clock and the number, the number
+	// only, since the API says when a phase ends and not how long it lasts. From where the phase turns
+	// urgent, it's filled in the tip's pink with dark words, and its number beats once a second. It only
+	// shows the time: the server closes the phase. Nothing without a deadline.
 	import type { ServerClock } from '@partydita/core';
 	import { secondsLeft } from './countdown';
 	import Icon from './Icon.svelte';
@@ -46,30 +47,38 @@
 
 {#snippet face(seconds: number)}
 	<span class="face" aria-hidden="true">
-		<Icon icon={ICONS.timer} size={18} />
+		<Icon icon={ICONS.timer} size={16} />
 		<span class="number">{kit('kit.seconds', { seconds })}</span>
 	</span>
 {/snippet}
 
 <style>
+	/* A chip, its number a little bigger than a chip's words, as a clock's is. */
 	.timer {
 		display: inline-flex;
+		flex: none;
 		align-items: center;
-		color: rgb(255 255 255 / 85%);
+		box-sizing: border-box;
+		height: var(--ui-size-chip);
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-button-small);
 	}
 
 	.urgent {
-		color: var(--kit-yellow);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
 	}
 
 	.face {
 		display: inline-flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--ui-space-1);
 	}
 
 	.number {
-		font-weight: 800;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}

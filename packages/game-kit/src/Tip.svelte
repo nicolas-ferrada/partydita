@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A first-time tip, as the production client's: a yellow bubble right over the control it's
+	// A first-time tip, as the production client's: the tip's pink bubble right over the control it's
 	// about, pointing at it, the first time the player can use it on this device, with what the game
 	// puts under its words, as an example. It takes its own room in the column, so it never covers a
 	// control. It goes as the player acts, after its time where it has one, or with a tap on it, and
@@ -80,7 +80,7 @@
 		align-items: center;
 		width: 100%;
 		max-width: 440px;
-		margin: 8px 0 4px;
+		margin: var(--ui-space-2) 0 var(--ui-space-1);
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity 220ms cubic-bezier(0.215, 0.61, 0.355, 1);
@@ -89,7 +89,7 @@
 
 	.below .bubble {
 		flex-direction: column-reverse;
-		margin: 4px 0 8px;
+		margin: var(--ui-space-1) 0 var(--ui-space-2);
 	}
 
 	.visible {
@@ -116,15 +116,13 @@
 		flex-direction: column;
 		width: 100%;
 		margin: 0;
-		padding: 9px 12px 10px;
+		padding: var(--ui-space-3) var(--ui-space-4);
 		border: 0;
-		border-radius: 14px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font: inherit;
-		font-size: 14px;
-		font-weight: 800;
-		line-height: 1.25;
+		border-radius: var(--ui-radius-tip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
+		font: var(--ui-text-label);
+		line-height: 1.35;
 		text-align: start;
 		cursor: pointer;
 	}
@@ -132,7 +130,7 @@
 	.line {
 		display: flex;
 		align-items: flex-start;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.bulb {
@@ -147,7 +145,7 @@
 	/* Under the words, as wide as the bubble, in its ink and the plain weight. */
 	.extra {
 		display: block;
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 		font-weight: 400;
 	}
 
@@ -155,13 +153,13 @@
 	.arrow {
 		width: 0;
 		height: 0;
-		border-top: 9px solid var(--kit-yellow);
-		border-right: 9px solid transparent;
-		border-left: 9px solid transparent;
+		border-top: var(--ui-size-tip-arrow) solid var(--ui-tip);
+		border-right: var(--ui-size-tip-arrow) solid transparent;
+		border-left: var(--ui-size-tip-arrow) solid transparent;
 	}
 
 	.below .arrow {
 		border-top: 0;
-		border-bottom: 9px solid var(--kit-yellow);
+		border-bottom: var(--ui-size-tip-arrow) solid var(--ui-tip);
 	}
 </style>

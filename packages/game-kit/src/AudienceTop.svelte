@@ -40,14 +40,13 @@
 	.title {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		margin: 0;
-		font-size: 16px;
-		font-weight: 800;
+		font: var(--ui-text-subheading);
 	}
 
 	.leaders {
-		margin: 6px 0 0;
+		margin: var(--ui-space-2) 0 0;
 		padding: 0;
 		list-style: none;
 	}
@@ -61,7 +60,7 @@
 	.place {
 		flex: none;
 		width: 22px;
-		font-weight: 800;
+		font-weight: 700;
 	}
 
 	.name {
@@ -74,7 +73,7 @@
 
 	.points {
 		flex: none;
-		margin-left: 8px;
-		font-weight: 800;
+		margin-left: var(--ui-space-2);
+		font-weight: 700;
 	}
 </style>
