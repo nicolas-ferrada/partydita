@@ -1935,7 +1935,7 @@
 		transition: visibility 0s;
 	}
 
-	/* The table's panel, in the plaza's ink, under the plaza: it rises from below as the strip
+	/* The table's panel, in the sky's top, under the plaza: it rises from below as the strip
 	   shrinks over it. It fills the screen behind the strip, its content below it, so that no frame
 	   of a move ever shows a gap between the two. With no strip, the content moves up to the top.
 	   From over the plaza, as the page narrows across the rule, it goes back under it and takes its
@@ -1950,7 +1950,7 @@
 			env(safe-area-inset-left);
 		overflow: hidden;
 		visibility: hidden;
-		background-color: rgb(29 20 64);
+		background-color: var(--ui-sky-top);
 		color: #fff;
 		transform: translateY(100%);
 		transition:
