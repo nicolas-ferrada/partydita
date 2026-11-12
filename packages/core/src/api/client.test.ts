@@ -1,5 +1,6 @@
 import {
 	checkHealth,
+	CONSENT_VERSION,
 	getMe,
 	logOutEverywhere,
 	ProtocolError,
@@ -64,7 +65,7 @@ describe('createApiClient', () => {
 				request: {
 					method: 'POST',
 					headers: { 'Content-Type': 'application/json' },
-					body: JSON.stringify({ nickname: NICKNAME, consent: '2026-10-03' }),
+					body: JSON.stringify({ nickname: NICKNAME, consent: CONSENT_VERSION }),
 				},
 			},
 		]);

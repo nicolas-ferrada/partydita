@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	ACCESSORY_NAMES,
 	characterChange,
+	characterLine,
 	COLOR_NAMES,
 	startingCharacter,
 } from './characterChoices';
@@ -27,6 +28,29 @@ describe('the names', () => {
 			const accessories = CHARACTER_ACCESSORIES.map((name) => t(ACCESSORY_NAMES[name]));
 			expect(new Set(accessories).size).toBe(CHARACTER_ACCESSORIES.length);
 		}
+	});
+});
+
+describe('characterLine', () => {
+	it('says the body, then the accessory and its color, in the language on screen', () => {
+		for (const locale of ['en', 'es'] as const) {
+			const t = translator(locale);
+			const beanie: Character = { body: 'orange', accessory: 'beanie', accent: 'pink' };
+			const [body, accessory, accent] = [
+				t(COLOR_NAMES.orange),
+				t(ACCESSORY_NAMES.beanie),
+				t(COLOR_NAMES.pink),
+			];
+			expect(characterLine({ t }, beanie)).toBe(`${body} · ${accessory} · ${accent}`);
+			expect(characterLine({ t }, beanie, false)).toBe(`${body} · ${accessory}`);
+		}
+	});
+
+	it('says the body alone where there’s no accessory, whose color then shows nowhere', () => {
+		const t = translator('en');
+		const bare: Character = { body: 'lime', accessory: 'none', accent: 'dark' };
+		expect(characterLine({ t }, bare)).toBe(t(COLOR_NAMES.lime));
+		expect(characterLine({ t }, bare, false)).toBe(t(COLOR_NAMES.lime));
 	});
 });
 

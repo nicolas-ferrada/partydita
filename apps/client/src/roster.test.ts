@@ -24,7 +24,11 @@ const ROOM: RoomSnapshot = {
 		seq: 4,
 		step: 0,
 		hostId: 'ana',
-		players: [player('ana', 'Ana'), player('beto', 'Beto'), player('cata', 'Cata')],
+		players: [
+			player('ana', 'Ana'),
+			{ ...player('beto', 'Beto'), avatar: 'p:paw' },
+			player('cata', 'Cata'),
+		],
 		contentLocale: 'en',
 		selectedGame: null,
 		game: null,
@@ -52,16 +56,43 @@ const sitting = (table: TableId): Walk => ({
 });
 
 describe('rosterOf', () => {
-	it('lists the room’s members in its order, who is away, the player, and where each sits', () => {
+	it('lists the room’s members in its order, their avatars, who hosts and is away, the player, and where each sits', () => {
 		const walks: Record<string, Walk> = {
 			ana: sitting('games'),
 			beto: sitting('games'),
 			cata: { kind: 'standing', at: { x: 1, z: 1 } },
 		};
 		expect(rosterOf(ROOM, (id) => walks[id])).toEqual([
-			{ id: 'ana', name: 'Ana', away: false, watching: false, you: false, table: 'games' },
-			{ id: 'beto', name: 'Beto', away: false, watching: false, you: true, table: 'games' },
-			{ id: 'cata', name: 'Cata', away: true, watching: false, you: false, table: null },
+			{
+				id: 'ana',
+				name: 'Ana',
+				avatar: null,
+				host: true,
+				away: false,
+				watching: false,
+				you: false,
+				table: 'games',
+			},
+			{
+				id: 'beto',
+				name: 'Beto',
+				avatar: 'p:paw',
+				host: false,
+				away: false,
+				watching: false,
+				you: true,
+				table: 'games',
+			},
+			{
+				id: 'cata',
+				name: 'Cata',
+				avatar: null,
+				host: false,
+				away: true,
+				watching: false,
+				you: false,
+				table: null,
+			},
 		]);
 	});
 
@@ -100,9 +131,11 @@ describe('sameRoster', () => {
 		expect(sameRoster(roster, rosterOf(ROOM, noWalks))).toBe(true);
 	});
 
-	it('tells a member who sat down, went away, watches, was renamed or left, and a new order', () => {
+	it('tells a member who sat down, went away, watches, was renamed, changed their avatar, hosts or left, and a new order', () => {
 		const changes: Roster[] = [
 			[{ ...ana, table: 'games' }, beto, cata],
+			[ana, { ...beto, avatar: 'p:bee' }, cata],
+			[ana, { ...beto, host: true }, cata],
 			[ana, { ...beto, away: true }, cata],
 			[ana, beto, { ...cata, watching: true }],
 			[ana, beto, { ...cata, name: 'Caro' }],

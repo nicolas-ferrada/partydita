@@ -485,6 +485,11 @@
 					: undefined,
 	);
 	const terms = $derived(asker !== undefined);
+	// "We updated the terms" only for a session that accepted earlier ones; a sign-in waiting for
+	// them gets "Before you play", as a session that accepted none does.
+	const termsChanged = $derived(
+		asker === consent && consentState.current.kind === 'terms' && consentState.current.changed,
+	);
 	// Not while a provider's sign-in that came back is still on its way in.
 	const entry = $derived(
 		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
@@ -1226,6 +1231,7 @@
 			{i18n}
 			{openPage}
 			top={barHeight + noticeHeight}
+			changed={termsChanged}
 			onAccept={asker.accept}
 			onNotNow={asker.notNow}
 			onMaintenance={(step) => maintenance.report(step)}
@@ -1504,6 +1510,7 @@
 			{session}
 			entry={hasEntry(platform.identity)}
 			threeD={plaza.kind !== '2d'}
+			fromProfile={profileOpen}
 			{signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
 				? back
@@ -1538,7 +1545,12 @@
 {/if}
 
 {#if failed && platform.lifecycle.available}
-	<PlatformFailed {i18n} failure={platform.lifecycle.failure} onLeave={onLeaveFailed} />
+	<PlatformFailed
+		{i18n}
+		platform={where}
+		failure={platform.lifecycle.failure}
+		onLeave={onLeaveFailed}
+	/>
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}

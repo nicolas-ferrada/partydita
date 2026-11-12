@@ -1,23 +1,23 @@
 <script lang="ts">
-	// The round's letter, as the production client's header shows it before the phase's title: big
-	// and dark on a yellow square.
-	let { letter }: { letter: string } = $props();
+	// The round's letter, as the header shows it at the start of its row of points: big and dark on
+	// the game's yellow, as tall as the row's round buttons. Screen readers hear it as what it is.
+	let { letter, label }: { letter: string; label: string } = $props();
 </script>
 
-<span class="box">{letter}</span>
+<span class="box" role="img" aria-label={label}>{letter}</span>
 
 <style>
 	.box {
 		display: flex;
+		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: 56px;
-		height: 56px;
-		border-radius: 14px;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		border-radius: var(--ui-radius-field);
 		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-size: 32px;
-		font-weight: 900;
+		color: var(--ui-ink);
+		font: var(--ui-text-title);
 		line-height: 1;
 	}
 </style>

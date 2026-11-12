@@ -1,8 +1,7 @@
 <script lang="ts">
-	// The player's own achievements as rows, as the production client's profile lists them:
-	// "Achievements · 5 of 24", counted from the list given, then each group under its heading, in
-	// the groups' order. Each group takes the focus, which brings it into view.
-	import { PALETTE } from '@partydita/game-kit/palette';
+	// The player's own achievements as rows: "Achievements · 5 of 24", counted from the list given,
+	// then each group under its heading, in the groups' order, its rows in a group of rows. Each group
+	// takes the focus, which brings it into view.
 	import type { I18n } from '@partydita/ui';
 	import { listedGames, type GameRegistry } from '../gameHost/registry';
 	import AchievementRow from './AchievementRow.svelte';
@@ -30,7 +29,7 @@
 	);
 </script>
 
-<section class="achievements" aria-labelledby="{id}-title" style:--list-muted={PALETTE.muted}>
+<section class="achievements" aria-labelledby="{id}-title">
 	<h3 id="{id}-title">{i18n.t('achievements.title', achievementCount(achievements))}</h3>
 	{#each groups as { group, achievements: rows }, index (group ?? '')}
 		<!-- Focusable, so that Tab and a controller's d-pad, which move only between what takes the
@@ -49,34 +48,43 @@
 </section>
 
 <style>
-	/* The production client's: the heading, 17 px, 700, then each group's, muted, 800, 12 px under
-	   the rows before it. */
+	/* The heading, then each group's, quieter, over its rows. */
+	.achievements {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+	}
+
 	h3 {
 		margin: 0;
-		font-size: 1.0625rem;
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 	}
 
 	.group {
-		margin-top: 12px;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
+		border-radius: var(--ui-radius-group);
 	}
 
 	h4 {
 		margin: 0;
-		color: var(--list-muted);
-		font-size: 0.875rem;
-		font-weight: 800;
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
 	}
 
+	/* Its rows, as a group of rows. */
 	ul {
 		margin: 0;
 		padding: 0;
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 		list-style: none;
 	}
 
 	.group:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */

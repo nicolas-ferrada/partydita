@@ -220,6 +220,28 @@ async function play(
 	if ('drop' in step) return void (await server.drop());
 	if ('later' in step) return void (await page.clock.fastForward(step.later));
 	if ('pad' in step) return void (await padPress(page, look, devtools, step.pad));
+	if ('scrollEnd' in step) {
+		const within = find(page, look, step.scrollEnd);
+		await within.waitFor({ state: 'visible', timeout: STEP_TIMEOUT_MS });
+		return void (await within.evaluate((element) => {
+			// The page's own, as much of it as this reads: the tools build without the DOM's types.
+			interface Box {
+				readonly parentElement: Box | null;
+				scrollTop: number;
+				readonly scrollHeight: number;
+			}
+			const page = globalThis as unknown as {
+				getComputedStyle(box: Box): { readonly overflowY: string };
+				readonly document: { readonly scrollingElement: Box | null };
+			};
+			let scroller = (element as unknown as Box).parentElement;
+			while (scroller && !/auto|scroll/.test(page.getComputedStyle(scroller).overflowY)) {
+				scroller = scroller.parentElement;
+			}
+			const end = scroller ?? page.document.scrollingElement;
+			if (end) end.scrollTop = end.scrollHeight;
+		}));
+	}
 	const target = find(page, look, step.press);
 	const pressed = await target.elementHandle({ timeout: STEP_TIMEOUT_MS });
 	if (look.device.hasTouch) await target.tap({ timeout: STEP_TIMEOUT_MS });
