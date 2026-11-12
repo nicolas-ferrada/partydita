@@ -122,7 +122,7 @@ function orderAllows(
 
 /** What sticks around a control, and the part that scrolls the rest under it. */
 interface Stuck {
-	/** The control, or the parent of it, that sticks (`position: sticky`). */
+	/** The control, or the nearest element around it, that sticks (`position: sticky`). */
 	readonly sticks: Element;
 	/** The part it sticks to the edge of, or undefined where that's the page itself. */
 	readonly under: Element | undefined;
