@@ -1,6 +1,7 @@
 <script lang="ts">
-	// One of the round's highlights, as the production client's: a panel popping in, its icon in
-	// yellow beside what it is, muted, the but in quotes with its author, and a line on what it was.
+	// One of the round's highlights, as the production client's: a card popping in, its icon in the
+	// primary's yellow beside what it is, quieter, the but in quotes with its author, and a line on
+	// what it was.
 	import { Icon, Panel, Pop, type IconShape } from '@partydita/game-kit';
 
 	let {
@@ -41,11 +42,12 @@
 	.highlight {
 		display: flex;
 		align-items: flex-start;
-		gap: 10px;
+		gap: var(--ui-space-3);
 	}
 
 	.icon {
-		color: var(--kit-yellow);
+		display: inline-flex;
+		color: var(--ui-primary);
 	}
 
 	.words {
@@ -60,8 +62,8 @@
 
 	.title,
 	.detail {
-		color: rgb(255 255 255 / 70%);
-		font-size: 13px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.title {
@@ -69,7 +71,6 @@
 	}
 
 	.line {
-		font-size: 16px;
-		font-weight: 800;
+		font: var(--ui-text-subheading);
 	}
 </style>

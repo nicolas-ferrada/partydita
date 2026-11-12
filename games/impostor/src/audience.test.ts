@@ -155,7 +155,9 @@ describe('the Impostor in the audience', () => {
 			expect(html, language).not.toContain(t('guess.theirs', { name: 'Dani' }));
 			expect(html, language).not.toContain(t('guess.oneTry'));
 			expect(pressable(html), language).toEqual([WORD, 'plum', 'kiwi']);
-			expect(html, language).toMatch(/<button[^>]*disabled[^>]*>\s*pear\s*<\/button>/);
+			expect(html, language).toMatch(
+				/<button[^>]*\sdisabled[^>]*>(?:\s|<[^>]+>)*pear(?:\s|<[^>]+>)*<\/button>/,
+			);
 		}
 	});
 

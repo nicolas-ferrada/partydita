@@ -1,7 +1,8 @@
-// One award drawn to HTML, as the production client's, in English and Spanish: its place, its icon
-// in its color, its game, its title and the drumroll's line until the view's reveal on the
-// server's clock; then the card ringed in its color under confetti, its winners with their faces
-// and names, the quote of an award that quotes, and its line, which a screen reader hears.
+// One award drawn to HTML, as the production client's, in English and Spanish: its place in the
+// header's chip, its icon in its color, its game, its title and the drumroll's line until the view's
+// reveal on the server's clock; then the card ringed in its color under confetti, its winners with
+// their faces and names, the quote of an award that quotes, and its line, which a screen reader
+// hears.
 import type { GameSnapshot, OtherGames } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -102,18 +103,24 @@ const textOf = (html: string, name: string): string | undefined => {
 
 const confetti = (html: string): boolean => html.includes('class="confetti');
 
+/** The award's place among the ceremony's, as the header's chip reads, for whoever isn't hosting. */
+const placeOf = (html: string): string | undefined =>
+	/<header[^>]*>[\s\S]*?<span class="round[^"]*">([^<]*)<\/span>[\s\S]*?<\/header>/
+		.exec(html)?.[1]
+		?.trim();
+
 describe('an award', () => {
 	it('opens on its place among the ceremony’s, its icon in gold, its game and its title', () => {
 		for (const language of ['en', 'es'] as const) {
 			const t = LANGUAGES[language];
 			const html = draw(awardOf(), SHOWN, language);
-			expect(textOf(html, 'of'), language).toBe(t('awardOf', { n: 4, total: 8 }));
+			expect(placeOf(html), language).toBe(t('awardOf', { n: 4, total: 8 }));
 			expect(iconOf(html), language).toEqual({ teases: false, d: AWARD_ICONS.telepath.d });
 			expect(textOf(html, 'game'), language).toBe(gamesIn(language).name('rate'));
 			expect(textOf(html, 'title'), language).toBe(t('award.telepath'));
 		}
 		const html = draw(awardOf(), SHOWN);
-		expect(textOf(html, 'of')).toBe('Award 4 of 8');
+		expect(placeOf(html)).toBe('Award 4 of 8');
 		expect(textOf(html, 'game')).toBe('Rate');
 		expect(textOf(html, 'title')).toBe('Mind Reader');
 	});
@@ -258,7 +265,7 @@ describe('an award', () => {
 
 	it('every number on it is the view’s', () => {
 		const html = draw(awardOf({ value: 9 }, { index: 0, total: 3 }), REVEAL);
-		expect(textOf(html, 'of')).toBe('Award 1 of 3');
+		expect(placeOf(html)).toBe('Award 1 of 3');
 		expect(textOf(html, 'line')).toBe('Guessed the exact number 9 times');
 	});
 });

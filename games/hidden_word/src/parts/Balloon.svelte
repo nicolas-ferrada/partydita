@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The balloon, as the production client paints it: an oval with its shine, its knot and its
-	// string, inflating and turning from sky blue to red with each mistake, overshooting a little as
-	// it grows, and shaking as one lands; popped, ten rays where it was, in red, and its string limp.
+	// string, inflating and turning from sky blue to coral with each mistake, overshooting a little as
+	// it grows, and shaking as one lands; popped, ten rays where it was, in coral, and its string limp.
 	// It shows as it is, with no movement, as it first shows and with less motion. Screen readers
 	// skip it: the words beside it say how many mistakes it holds.
 	import { lessMotion, Shake } from '@partydita/game-kit';
@@ -90,12 +90,12 @@
 	}
 
 	.shine {
-		fill: rgb(255 255 255 / 35%);
+		fill: rgb(var(--ui-text-rgb) / 35%);
 	}
 
 	.string {
 		fill: none;
-		stroke: rgb(255 255 255 / 60%);
+		stroke: var(--ui-border);
 		stroke-width: 1.5;
 	}
 

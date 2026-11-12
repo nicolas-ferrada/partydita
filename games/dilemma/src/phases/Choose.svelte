@@ -1,9 +1,9 @@
 <script lang="ts">
-	// The pick, as the production client lays it out in the place it fills: the question, unless the
-	// place is tight; to one who plays, how a match scores, then, once they picked, that they can
-	// change; to one who watches, first, that they play from the next dilemma, on a panel, or in a
-	// muted line where the place is tight; the two halves under them, taking the rest of the height;
-	// and who has picked, with their faces, never what.
+	// The pick, as the production client lays it out in the place it fills, under the header that asks
+	// the question: to one who plays, how a match scores, then, once they picked, that they can
+	// change, unless the place is tight; to one who watches, first, that they play from the next
+	// dilemma, on a card, or in a quieter line where the place is tight; the two halves under them,
+	// taking the rest of the height; and who has picked, with their faces, never what.
 	// A press on a half picks it, as do the page's keys by its place (pick.ts) and a controller's A,
 	// and the side already the player's sends nothing. The pick shows at once, until the room says
 	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
@@ -18,7 +18,6 @@
 	import type { DuelLayout } from '../layout';
 	import Duel from '../parts/Duel.svelte';
 	import Option from '../parts/Option.svelte';
-	import Question from '../parts/Question.svelte';
 	import { pickKeys, pickLook, pickOf, shownPick } from '../pick';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
@@ -81,9 +80,6 @@
 </script>
 
 <div class="phase" {@attach pickKeys(pick, () => !screen.watching)} {@attach focus.restore}>
-	{#if !layout.tight}
-		<Question text={play.t('question')} {layout} />
-	{/if}
 	{#if screen.watching}
 		{#if layout.tight}
 			<p class="watching muted">{play.t('watching')}</p>
@@ -137,32 +133,26 @@
 		margin: 0;
 	}
 
+	/* High on the sky, where the quieter words read whatever the bubbles behind them. */
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
-	.hint {
-		flex: none;
-		margin-bottom: 10px;
-		text-align: center;
-	}
-
+	/* Over the halves, as far from them as the ring's room makes 10 px. */
+	.hint,
 	.watching {
 		flex: none;
-		margin-bottom: 10px;
+		margin-bottom: var(--ui-space-1);
 		text-align: center;
 	}
 
 	.said {
-		font-weight: 700;
-	}
-
-	p.watching {
-		margin-bottom: 4px;
+		font: var(--ui-text-subheading);
 	}
 
 	.picked {
 		flex: none;
-		margin-top: 10px;
+		margin-top: var(--ui-space-1);
 	}
 </style>

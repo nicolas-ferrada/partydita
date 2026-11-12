@@ -97,16 +97,16 @@ describe('the pick as the screen shows it', () => {
 });
 
 describe('how a half looks as it’s picked', () => {
-	it('is open before the player picks, theirs once they do, and the other side faded', () => {
+	it('is open before the player picks, theirs once they do, and the other side still open', () => {
 		expect(pickLook(0, null, false)).toBe('open');
 		expect(pickLook(1, null, false)).toBe('open');
 		expect(pickLook(0, 0, false)).toBe('mine');
-		expect(pickLook(1, 0, false)).toBe('other');
+		expect(pickLook(1, 0, false)).toBe('open');
 	});
 
-	it('is faded for one who watches', () => {
-		expect(pickLook(0, null, true)).toBe('other');
-		expect(pickLook(1, 1, true)).toBe('other');
+	it('is off for one who watches', () => {
+		expect(pickLook(0, null, true)).toBe('off');
+		expect(pickLook(1, 1, true)).toBe('off');
 	});
 });
 

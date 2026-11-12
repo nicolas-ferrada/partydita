@@ -71,8 +71,11 @@ const headlineOf = (html: string): string | undefined =>
 const detailOf = (html: string): string | undefined =>
 	/<p class="detail[^"]*">([^<]*)<\/p>/.exec(html)?.[1];
 
-const playedOf = (html: string): string | undefined =>
-	/<p class="played[^"]*">([^<]*)<\/p>/.exec(html)?.[1];
+/** The rounds played, each by its game, as their chips read, in their order. */
+const playedOf = (html: string): string[] => {
+	const list = /<ul class="played[^"]*">([\s\S]*?)<\/ul>/.exec(html)?.[1] ?? '';
+	return [...list.matchAll(/<li class="round[^"]*">([^<]*)<\/li>/g)].map(([, game]) => game ?? '');
+};
 
 /** "12 pts", in the language of `texts`. */
 const pts = (count: number, texts: GameTranslate<typeof en> = t): string =>
@@ -240,12 +243,14 @@ describe('the match’s podium', () => {
 		for (const language of ['en', 'es'] as const) {
 			const texts = LANGUAGES[language];
 			const games = gamesOf(language);
-			expect(playedOf(over({}, language)), language).toBe(
-				VIEWS.game_over.history.map(({ game }) => games.name(game)).join(' · '),
+			expect(playedOf(over({}, language)), language).toEqual(
+				VIEWS.game_over.history.map(({ game }) => games.name(game)),
 			);
-			expect(playedOf(over({ history }, language)), language).toBe(
-				[games.name('rate'), games.name('quiz'), texts('unknownGame')].join(' · '),
-			);
+			expect(playedOf(over({ history }, language)), language).toEqual([
+				games.name('rate'),
+				games.name('quiz'),
+				texts('unknownGame'),
+			]);
 		}
 		// A match that ended before any round finished has none to list.
 		expect(over({ history: [], endReason: 'not_enough_players' })).not.toContain('class="played');

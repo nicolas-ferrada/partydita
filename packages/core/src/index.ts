@@ -25,6 +25,7 @@ export { saveLocale, savedLocale } from './i18n/preference';
 export {
 	fillText,
 	localeName,
+	localeShortName,
 	translator,
 	type TextArgs,
 	type TextParams,
