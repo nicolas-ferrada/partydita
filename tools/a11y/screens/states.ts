@@ -2,7 +2,13 @@
 // then its part. Each says what it sets up (world.ts) and what shows once it's reached. The games'
 // views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
 // audience. Adding a screen, or a game's phase, is a line here.
-import { DAILY_QUESTIONS, type DailyStatus, type GameState } from '@partydita/protocol';
+import {
+	DAILY_QUESTIONS,
+	TUTTI_FRUTTI_CLASSIC,
+	TUTTI_FRUTTI_PRESETS,
+	type DailyStatus,
+	type GameState,
+} from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
@@ -367,18 +373,50 @@ const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
 	writing: tuttiFrutti.PRIVATE.answers(),
 	closing: tuttiFrutti.PRIVATE.answers(),
 };
-const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.VIEWS, name),
-		own: TUTTI_FRUTTI_OWN[name] ?? null,
+const TUTTI_FRUTTI = [
+	...Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.VIEWS, name),
+			own: TUTTI_FRUTTI_OWN[name] ?? null,
+			clock: TUTTI_FRUTTI_CLOCK,
+		}),
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+			clock: TUTTI_FRUTTI_CLOCK,
+			audience: true,
+		}),
+	]),
+	// Beto's objection to Ana's answer, ringed as anything picked.
+	phase('tutti_frutti', 'review', {
+		view: tuttiFrutti.OBJECTED_REVIEW,
 		clock: TUTTI_FRUTTI_CLOCK,
+		variant: 'objecting',
 	}),
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
-		clock: TUTTI_FRUTTI_CLOCK,
-		audience: true,
+	// The lobby as Beto hosts it, its advanced options open on the categories he picks, two of them
+	// his own, and scrolled to their end by a press on the timers the room holds, which asks nothing:
+	// the lobby's start stays over what passes under it, which axe-core counts as covering it.
+	stateOf('tutti_frutti/lobby/advanced', '.picker .chips', {
+		room: {
+			...HOSTED_ROOM,
+			selected: {
+				id: 'tutti_frutti',
+				options: {
+					...TUTTI_FRUTTI_PRESETS.normal,
+					gamer: false,
+					categoryMode: 'chosen',
+					chosen: TUTTI_FRUTTI_CLASSIC.slice(0, 6),
+					custom: ['Things in a fridge', 'A Simpsons character'],
+				},
+			},
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [
+			SIT,
+			{ press: '.fold > button[aria-expanded="false"]' },
+			{ press: '.fold .body > .segmented:last-child .picked' },
+		],
 	}),
-]);
+];
 
 const RATE_OWN: Readonly<Record<string, unknown>> = {
 	writing: rate.PRIVATE.writing(),
