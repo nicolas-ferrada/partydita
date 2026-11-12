@@ -84,22 +84,25 @@
 		};
 	};
 
-	// What shows of the page, which a phone's keyboard shrinks: measured first in the frame it first
-	// shows in, which lays the page out anyway, and again as it changes.
+	// What shows of the page where a phone's keyboard covers part of it: measured first in the frame
+	// it first shows in, which lays the page out anyway, and again as the visible part or the page's
+	// own viewport changes.
 	let visible = $state.raw<VisiblePart>();
 	const followVisible = () => {
 		const viewport = window.visualViewport;
 		if (!viewport) return;
 		const fit = () => {
-			visible = visiblePart(viewport);
+			visible = visiblePart(viewport, document.documentElement.clientHeight);
 		};
 		const first = requestAnimationFrame(fit);
 		viewport.addEventListener('resize', fit);
 		viewport.addEventListener('scroll', fit);
+		window.addEventListener('resize', fit);
 		return () => {
 			cancelAnimationFrame(first);
 			viewport.removeEventListener('resize', fit);
 			viewport.removeEventListener('scroll', fit);
+			window.removeEventListener('resize', fit);
 		};
 	};
 </script>
@@ -192,7 +195,9 @@
 		background: var(--ui-sheet);
 		color: var(--ui-text);
 		box-shadow: var(--ui-lift-sheet);
-		animation: rise 0.25s ease-out;
+		--sheet-enter: translateY(100%);
+		--sheet-enter-opacity: 1;
+		animation: enter 0.25s ease-out;
 	}
 
 	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it. */
@@ -230,7 +235,8 @@
 		padding: var(--ui-space-5) var(--side) var(--ui-space-6);
 		border-radius: var(--ui-radius-sheet);
 		box-shadow: var(--ui-lift-3);
-		animation-name: slide;
+		--sheet-enter: translateX(var(--ui-space-4));
+		--sheet-enter-opacity: 0;
 	}
 
 	:global([data-layout='computer']) .sheet::before {
@@ -249,16 +255,13 @@
 		}
 	}
 
-	@keyframes rise {
+	/* As it opens: up from the foot on a phone, in from the right on a computer. One animation for
+	   both, from what each layout says, so that a page turning from one to the other, as zoomed in,
+	   never plays it again over what the player is reading. */
+	@keyframes enter {
 		from {
-			transform: translateY(100%);
-		}
-	}
-
-	@keyframes slide {
-		from {
-			opacity: 0;
-			transform: translateX(var(--ui-space-4));
+			opacity: var(--sheet-enter-opacity);
+			transform: var(--sheet-enter);
 		}
 	}
 
