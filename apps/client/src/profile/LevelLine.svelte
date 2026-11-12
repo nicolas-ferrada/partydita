@@ -1,7 +1,6 @@
 <script lang="ts">
-	// The level line, as the production client's profile and card show it under a player's name:
-	// "Level 7 · Silver", in yellow.
-	import { PALETTE } from '@partydita/game-kit/palette';
+	// The level line under a player's name, on "Your profile" and a player's card: "Level 7 ·
+	// Silver", in the primary's yellow, as the XP bar's fill.
 	import type { I18n } from '@partydita/ui';
 	import { levelLine } from './level';
 
@@ -15,12 +14,12 @@
 	} = $props();
 </script>
 
-<p class="level" style:--yellow={PALETTE.yellow}>{levelLine(i18n, level)}</p>
+<p class="level">{levelLine(i18n, level)}</p>
 
 <style>
 	.level {
 		margin: 0;
-		color: var(--yellow);
-		font-weight: 700;
+		color: var(--ui-primary);
+		font: var(--ui-text-subheading);
 	}
 </style>
