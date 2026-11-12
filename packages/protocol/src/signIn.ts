@@ -1,6 +1,6 @@
 // Signing in by a call of the app's own: as a guest, with Discord in the Activity or a native app,
-// and with Google in a native app. A provider account that hasn't accepted the terms answers
-// `consent_required` with a pending token (`acceptPendingSignIn`).
+// and with Google in a native app. A provider account that hasn't accepted terms the server takes
+// answers `consent_required` with a pending token (`acceptPendingSignIn`).
 import { CONSENT_VERSION } from './consent';
 import { object, parser, string, type Parse } from './parse';
 import type { ApiRequest } from './request';
@@ -15,7 +15,8 @@ export interface GuestRequest {
 /**
  * - `bad_nickname`: empty once cleaned. Checked before the consent, so nothing is stored.
  * - `blocked_word`: a word on the moderation list.
- * - `consent_required`: the consent was missing or not the current version. Nothing was created.
+ * - `consent_required`: the consent was missing or a version the server doesn't take. Nothing
+ *   was created.
  * - `too_many_logins`: too many new guests from this network for now.
  */
 export const GUEST_ERROR_CODES = [
@@ -76,7 +77,7 @@ export const parseDiscordActivityLogin: Parse<DiscordActivityLogin> = parser((va
 
 /**
  * - `missing_code` and `bad_code`: no code, or not a Discord one.
- * - `consent_required`: the account hasn't accepted the current terms. The body has `pending`.
+ * - `consent_required`: the account hasn't accepted terms the server takes. The body has `pending`.
  * - `profile_failed`: the profile couldn't be created. Retry.
  * - `discord_exchange_failed`: Discord refused the code, expired or used. Authorize again.
  * - `discord_rate_limited`: Discord is limiting the server. Try again in a minute.
@@ -157,7 +158,7 @@ export interface GoogleNativeLogin {
  * - `bad_nonce`: the nonce has the wrong shape.
  * - `unauthorized`: the session sent no longer works. Retry without it, with the same token.
  * - `bad_google_token`: the ID token is invalid, expired, for another app or another nonce.
- * - `consent_required`: the account hasn't accepted the current terms. The body has `pending`.
+ * - `consent_required`: the account hasn't accepted terms the server takes. The body has `pending`.
  * - `too_many_logins`: too many sign-ins from this network for now.
  * - `google_failed`: Google couldn't be reached. Retry.
  * - `google_not_configured`: this environment has no Google sign-in.
