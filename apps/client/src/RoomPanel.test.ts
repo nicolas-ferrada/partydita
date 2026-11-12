@@ -1,17 +1,17 @@
 // The room's panel drawn to HTML, in a lobby: the player's own row and another person's
-// open a dialog, and a bot's doesn't; each member's level right after their name, in short and in
-// words for screen readers, in every language the app ships, and none for a bot or for one whose
-// level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
-// room's mark in its first line, each with its words for screen readers; and to a player in the
-// room's audience, who's in it with nothing to open; and on a screen too short for it, its first
-// line apart from what's under it, which scrolls. And the community: Discord's mark in its first
-// line, the link that adds Partydita to a server under the last game, and the community's cards,
-// one at a time, by the room's moment, never closed ones nor in another room than the first, and
-// none in the audience or while a game runs. And the room's QR code, a button beside "Invite"
-// wherever it shows, which opens a dialog. And the Daily Trivia's card while the room waits for
-// players, in the community's place until today's play is finished, and once it is, only where the
-// community's doesn't show; never in the audience, while a game runs, or where the server has none.
-/// <reference types="node" />
+// open a dialog, and a bot's doesn't; on each row, the member's avatar with their rank's ring, their
+// name, the host's crown, and under it in words what they are and how they are, as the plaza has
+// them, and at its end their level, in short and in words for screen readers, in every language the
+// app ships, none for a bot or for one whose level the room doesn't know; while anyone streams, the
+// live chip on the streamer's row, with its words for screen readers; and to a player in the room's
+// audience, who's in it with nothing to open. And the community: its link, and the link that adds
+// Partydita to a server after a game, at the panel's foot, and the community's cards, one at a
+// time, by the room's moment, never closed ones nor in another room than the first, and none in the
+// audience or while a game runs. And "Invite", with the room's QR code's round button after it,
+// wherever the platform invites, which opens a dialog. And the Daily Trivia's card while the room
+// waits for players, in the community's place until today's play is finished, and once it is, only
+// where the community's doesn't show; never in the audience, while a game runs, or where the server
+// has none.
 import {
 	LOCALES,
 	translator,
@@ -23,16 +23,16 @@ import {
 	type RoomSnapshot,
 } from '@partydita/core';
 import type { RoomAudience, RoomPlayer, RoomView } from '@partydita/protocol';
-import type { I18n } from '@partydita/ui';
-import { readFileSync } from 'node:fs';
+import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCommunityCards, type CommunityCards } from './communityCards';
 import { COMMUNITY_INVITE, installLink } from './communityLinks';
 import { statusAfter, type DailyCard } from './daily/dailyStatus';
 import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
 import RoomPanel from './RoomPanel.svelte';
+import type { Roster } from './roster';
 
 const LUNA = 'p-luna';
 const SOL = 'p-sol';
@@ -44,9 +44,9 @@ const NOW = Date.UTC(2026, 10, 10, 20);
 /** Discord's link that adds the app to a server, for a build with its Discord app. */
 const INSTALL = installLink('1290000000000000001');
 
-/** The level chip, its scoped class beside its own. */
-const CHIP = /class="chip[\s"]/;
-/** The LIVE chip, by its live form. */
+/** The level's chip, plain, its scoped class after its own. */
+const LEVEL = /class="chip svelte-[^"]*"/;
+/** The live chip, by its live form. */
 const LIVE = /class="chip live[\s"]/;
 
 const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer => ({
@@ -115,6 +115,7 @@ function panelIn(
 		installs = true,
 		invite,
 		daily = { kind: 'unknown' },
+		roster = [],
 	}: {
 		readonly onWatch?: (() => void) | undefined;
 		readonly cards?: CommunityCards;
@@ -123,6 +124,8 @@ function panelIn(
 		readonly invite?: (code: string) => Promise<InviteOutcome>;
 		/** Today's Daily Trivia, as the server last said it. */
 		readonly daily?: DailyCard;
+		/** Who the plaza has, and at which table. */
+		readonly roster?: Roster;
 	} = {},
 ): string {
 	const clock = { now: () => NOW };
@@ -145,11 +148,11 @@ function panelIn(
 					open: undefined,
 				},
 			},
+			roster,
 			onMember() {},
 			onProfile() {},
 			onAudience() {},
 			onQr() {},
-			onLeave() {},
 			onLeaveNow() {},
 			daily: { ...holding(daily), state: daily },
 			onDaily() {},
@@ -159,16 +162,15 @@ function panelIn(
 }
 
 /** The panel in the room, as HTML, with those in `live` streaming. */
-const inRoomIn = (locale: Locale, live: readonly string[] = []): string =>
-	panelIn(locale, { phase: 'in', room: room(live) });
+const inRoomIn = (locale: Locale, live: readonly string[] = [], roster: Roster = []): string =>
+	panelIn(locale, { phase: 'in', room: room(live) }, { roster });
 
 /** Each member's row, as HTML, in the room's order. */
-const rowsIn = (locale: Locale, live: readonly string[] = []): string[] =>
-	[...inRoomIn(locale, live).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+const rowsOf = (html: string): string[] =>
+	[...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 
-/** The panel's first line, as HTML: its code and the buttons. */
-const firstLineIn = (locale: Locale, live: readonly string[] = []): string =>
-	/<div class="top[^"]*">(.*?)<p class="status/s.exec(inRoomIn(locale, live))?.[1] ?? '';
+const rowsIn = (locale: Locale, live: readonly string[] = [], roster: Roster = []): string[] =>
+	rowsOf(inRoomIn(locale, live, roster));
 
 /** What screen readers hear of some HTML: its text, without what's hidden from them. */
 const heard = (html: string): string =>
@@ -178,8 +180,15 @@ const heard = (html: string): string =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
+/** A button whose words, after any icon, are `text`. */
+const buttonSaying = (text: string) =>
+	new RegExp(
+		`<button[^>]*>(?:<svg[^>]*>.*?</svg>)?\\s*${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*</button>`,
+		's',
+	);
+
 describe('the room’s panel', () => {
-	it('makes the player’s own row a button that opens a dialog, their profile, as another person’s opens their menu', () => {
+	it('makes the player’s own row a button that opens a dialog, their profile, as another person’s opens their card', () => {
 		const [luna = '', sol = '', bot = ''] = rowsIn('en');
 		const opensDialog = /^\s*<button type="button" class="member[^"]*" aria-haspopup="dialog"/;
 		expect(luna).toMatch(opensDialog);
@@ -187,16 +196,16 @@ describe('the room’s panel', () => {
 		expect(bot).not.toContain('aria-haspopup');
 	});
 
-	it('shows a member’s level right after their name, and none for a bot or one without', () => {
+	it('ends a member’s row in their level, and has none for a bot or one without', () => {
 		const t = translator('en');
 		const [luna = '', sol = '', bot = ''] = rowsIn('en');
-		expect(luna).toMatch(CHIP);
-		expect(luna.indexOf('Luna')).toBeLessThan(luna.search(CHIP));
-		expect(luna.search(CHIP)).toBeLessThan(luna.indexOf(t('member.you')));
+		expect(luna).toMatch(LEVEL);
+		expect(luna.indexOf('Luna')).toBeLessThan(luna.search(LEVEL));
+		expect(luna.indexOf(t('member.you'))).toBeLessThan(luna.search(LEVEL));
 		expect(sol).toContain('Sol');
-		expect(sol).not.toMatch(CHIP);
+		expect(sol).not.toMatch(LEVEL);
 		expect(bot).toContain(t('member.bot'));
-		expect(bot).not.toMatch(CHIP);
+		expect(bot).not.toMatch(LEVEL);
 	});
 
 	it.each(LOCALES)('shows the level in short and says it in words, in %s', (locale) => {
@@ -204,6 +213,56 @@ describe('the room’s panel', () => {
 		const [luna = ''] = rowsIn(locale);
 		expect(luna).toContain(`<span aria-hidden="true">${t('member.level', { level: 7 })}</span>`);
 		expect(luna).toContain(`>${t('member.levelLabel', { level: 7 })}</span>`);
+	});
+
+	it('crowns the host after their name, and says so in words', () => {
+		const t = translator('en');
+		const [luna = '', sol = ''] = rowsIn('en');
+		expect(luna).toMatch(/<span class="name[^"]*">Luna<\/span>\s*<span class="crown/);
+		expect(heard(luna)).toContain(`${t('member.you')} · ${t('member.host')}`);
+		expect(sol).not.toContain('class="crown');
+		expect(heard(sol)).not.toContain(t('member.host'));
+	});
+
+	it.each(LOCALES)('says how each one is, as the plaza has them, in %s', (locale) => {
+		const t = translator(locale);
+		const roster: Roster = [
+			{ id: LUNA, name: 'Luna', away: false, watching: false, you: true, table: null },
+			{ id: SOL, name: 'Sol', away: false, watching: false, you: false, table: 'games' },
+			{ id: BOT, name: 'Pixel', away: false, watching: false, you: false, table: 'games' },
+		];
+		const [luna = '', sol = '', bot = ''] = rowsIn(locale, [], roster);
+		const says = (row: string) => /<span class="says[^"]*">(.*?)<\/span>/s.exec(row)?.[1];
+		expect(says(luna)).toBe([t('member.you'), t('member.host'), t('plaza.about')].join(' · '));
+		expect(says(sol)).toBe(t('plaza.atTable'));
+		expect(says(bot)).toBe([t('member.bot'), t('plaza.atTable')].join(' · '));
+		// Where the plaza has nobody, as in the audience, it says only what they are.
+		const [, alone = ''] = rowsIn(locale);
+		expect(says(alone)).toBeUndefined();
+	});
+
+	it('says who’s away or only watching in that place, whatever the plaza has', () => {
+		const t = translator('en');
+		const lobby = room();
+		const quiz = { id: 'quiz', phase: 'question', deadline: null, view: {} };
+		// Sol only watches the game running, and dropped meanwhile.
+		const players = [
+			player(LUNA, 'Luna', { level: 7 }),
+			player(SOL, 'Sol', { level: null, role: 'spectator' }),
+		];
+		const html = panelIn(
+			'en',
+			{
+				phase: 'in',
+				room: { ...lobby, online: [LUNA], view: { ...lobby.view, game: quiz, players } },
+			},
+			{
+				roster: [{ id: SOL, name: 'Sol', away: true, watching: true, you: false, table: 'games' }],
+			},
+		);
+		const [, sol = ''] = rowsOf(html);
+		expect(heard(sol)).toContain(`${t('member.watching')} · ${t('member.away')}`);
+		expect(heard(sol)).not.toContain(t('plaza.atTable'));
 	});
 
 	it('marks the streamer’s row after their name, as live in words for screen readers', () => {
@@ -215,31 +274,39 @@ describe('the room’s panel', () => {
 		expect(luna).not.toMatch(LIVE);
 		expect(bot).not.toMatch(LIVE);
 
-		// Luna, at level 7, streams too: her mark comes after her level's.
+		// Luna, at level 7, streams too: her mark comes after her name, her level at the row's end.
 		const [both = ''] = rowsIn('en', [LUNA]);
-		expect(both.search(CHIP)).toBeLessThan(both.search(LIVE));
 		expect(both.search(LIVE)).toBeLessThan(both.indexOf(t('member.you')));
+		expect(both.indexOf(t('member.you'))).toBeLessThan(both.search(LEVEL));
 	});
 
-	it('marks the room as live in its first line, after its code, while anyone streams', () => {
-		expect(firstLineIn('en')).not.toMatch(LIVE);
-		expect(firstLineIn('en', [LUNA])).toMatch(LIVE);
-		const line = firstLineIn('en', [SOL]);
-		expect(line).toMatch(LIVE);
-		expect(line.indexOf('QX7P')).toBeLessThan(line.search(LIVE));
-		expect(line.search(LIVE)).toBeLessThan(line.indexOf('class="actions'));
-		// Once nobody streams, no row is marked either.
-		expect(rowsIn('en').join('')).not.toMatch(LIVE);
-	});
-
-	it.each(LOCALES)('shows its word and says what is live in words, in %s', (locale) => {
+	it.each(LOCALES)('shows its word and says who is live in words, in %s', (locale) => {
 		const t = translator(locale);
-		const line = firstLineIn(locale, [SOL]);
-		expect(line).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
-		expect(heard(line)).toContain(t('live.roomLabel'));
 		const [, sol = ''] = rowsIn(locale, [SOL]);
 		expect(sol).toContain(`aria-hidden="true">${t('live.chip')}</span>`);
 		expect(heard(sol)).toContain(t('live.memberLabel', { name: 'Sol' }));
+	});
+});
+
+describe('the room’s panel’s rows and ranks', () => {
+	// Luna at level 7, silver, the first rank with a ring; Sol at 2, bronze, the first, with none.
+	beforeAll(() =>
+		provideLevels(
+			holding(
+				new Map([
+					[LUNA, 7],
+					[SOL, 2],
+				]),
+			),
+		),
+	);
+	afterAll(() => provideLevels(undefined));
+
+	it('rings each member’s avatar in their rank’s colors, where their rank has a ring', () => {
+		const [luna = '', sol = '', bot = ''] = rowsIn('en');
+		expect(luna).toMatch(/class="avatar[^"]*"[^>]*--ring-colors: conic-gradient/);
+		expect(sol).not.toContain('--ring-colors: conic');
+		expect(bot).not.toContain('--ring-colors: conic');
 	});
 });
 
@@ -263,7 +330,7 @@ describe('the room’s panel in the audience while a game runs', () => {
 		const html = watching(locale, () => {});
 		const name = GAMES.quiz?.name[locale] ?? '';
 		expect(html).toContain(`>${t('room.gameOn', { game: name })}</span>`);
-		expect(html).toMatch(new RegExp(`<button[^>]*>${t('audienceGame.watch')}</button>`));
+		expect(html).toMatch(buttonSaying(t('audienceGame.watch')));
 		expect(html.indexOf(t('room.gameOn', { game: name }))).toBeLessThan(
 			html.indexOf(t('audienceGame.watch')),
 		);
@@ -284,9 +351,6 @@ describe('the room’s panel in the audience while a game runs', () => {
 });
 
 describe('the room’s panel at the door of a room where someone streams', () => {
-	/** A button that says `text`, as the panel draws it. */
-	const button = (text: string) => new RegExp(`<button[^>]*>${text}</button>`);
-
 	it.each(LOCALES)('says who streams, one or several, and asks first, in %s', (locale) => {
 		const t = translator(locale);
 		const one = panelIn(locale, { phase: 'door', streamers: ['Luna'] });
@@ -297,8 +361,8 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 		);
 		for (const html of [one, several]) {
 			expect(html).toContain(`>${t('door.body')}</p>`);
-			expect(html).toMatch(button(t('door.join')));
-			expect(html).toMatch(button(t('door.back')));
+			expect(html).toMatch(buttonSaying(t('door.join')));
+			expect(html).toMatch(buttonSaying(t('door.back')));
 			expect(html).not.toContain(t('room.connecting'));
 		}
 	});
@@ -325,7 +389,7 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 			exit: { why: 'closed', reason: 'live_timeout', code: 4011 },
 		});
 		expect(html).toContain(`>${t('door.timedOut')}</p>`);
-		expect(html).toMatch(button(t('failure.retry')));
+		expect(html).toMatch(buttonSaying(t('failure.retry')));
 		expect(html).not.toContain(t('door.body'));
 	});
 });
@@ -354,11 +418,11 @@ describe('the room’s panel in its audience', () => {
 	it('shows who’s in the room with nothing to open, and no "Invite"', () => {
 		const t = translator('en');
 		const html = audienceIn('en', inAudience());
-		const rows = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
+		const rows = rowsOf(html);
 		expect(rows).toHaveLength(3);
 		expect(rows.join('')).toContain('Luna');
 		for (const row of rows) expect(row).not.toContain('<button');
-		expect(html).not.toContain(`>${t('room.invite')}</button>`);
+		expect(html).not.toMatch(buttonSaying(t('room.invite')));
 	});
 
 	it('no longer says the room is full, and leaves the card’s place to its own code', () => {
@@ -382,127 +446,74 @@ describe('the room’s panel with an audience', () => {
 		};
 	}
 
-	/** The audience's part of the panel: its count, as a button or as words alone. */
-	const crowdOf = (html: string) => /<div class="crowd[^"]*"( hidden="")?>(.*?)<\/div>/s.exec(html);
+	/** What follows "In the room" on its line: the audience's count, as a button or a chip. */
+	const crowdOf = (html: string) =>
+		/<div class="heading[^"]*">\s*<h3[^>]*>[^<]*<\/h3>(.*?)<\/div>\s*<ul/s.exec(html)?.[1]?.trim();
 
 	it.each(LOCALES)('shows everyone how many are in it while anyone is, in %s', (locale) => {
 		const t = translator(locale);
-		const html = panelIn(locale, { phase: 'in', room: withAudience(3, SOL) });
-		const crowd = crowdOf(html);
-		expect(crowd?.[1]).toBeUndefined();
-		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 3 })}</span>`);
-		expect(crowd?.[2]).not.toContain('<button');
+		const crowd = crowdOf(panelIn(locale, { phase: 'in', room: withAudience(3, SOL) })) ?? '';
+		expect(crowd).toMatch(/^<span class="chip[^"]*">/);
+		expect(crowd).toContain(`>${t('roomAudience.count', { count: 3 })}</span>`);
+		expect(crowd).not.toContain('<button');
 	});
 
 	it('shows nothing of it to a member while nobody is in it', () => {
-		const html = panelIn('en', { phase: 'in', room: withAudience(0, SOL) });
-		const crowd = crowdOf(html);
-		expect(crowd?.[1]).toBe(' hidden=""');
-		expect(crowd?.[2]).toBe('');
+		expect(crowdOf(panelIn('en', { phase: 'in', room: withAudience(0, SOL) }))).toBe('');
 	});
 
 	it.each([0, 4])(
 		'always shows the host the count, %i, as the button that opens its list',
 		(count) => {
 			const t = translator('en');
-			const html = panelIn('en', { phase: 'in', room: withAudience(count) });
-			const crowd = crowdOf(html);
-			expect(crowd?.[1]).toBeUndefined();
-			const button = crowd?.[2]?.trim() ?? '';
-			expect(button).toMatch(/^<button type="button" class="member[^"]*" aria-haspopup="dialog">/);
-			expect(button).toContain(`>${t('roomAudience.count', { count })}</span></button>`);
+			const crowd = crowdOf(panelIn('en', { phase: 'in', room: withAudience(count) })) ?? '';
+			expect(crowd).toMatch(/^<button type="button" class="button secondary small[^"]*"[^>]*>/);
+			expect(crowd).toMatch(/^<button[^>]*aria-haspopup="dialog"/);
+			expect(crowd).toMatch(buttonSaying(t('roomAudience.count', { count })));
 		},
 	);
 
 	it('shows it in the audience too', () => {
 		const t = translator('en');
 		const inAudience: RoomSnapshot = { ...withAudience(5, 'a-mar'), audience: { points: 0 } };
-		const crowd = crowdOf(panelIn('en', { phase: 'in', room: inAudience }));
-		expect(crowd?.[1]).toBeUndefined();
-		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 5 })}</span>`);
-		expect(crowd?.[2]).not.toContain('<button');
+		const crowd = crowdOf(panelIn('en', { phase: 'in', room: inAudience })) ?? '';
+		expect(crowd).toContain(`>${t('roomAudience.count', { count: 5 })}</span>`);
+		expect(crowd).not.toContain('<button');
 	});
 });
 
-describe('the room’s panel on a screen too short for it', () => {
-	// Where the panel ends and what scrolls is a browser's layout, which a page drawn to HTML
-	// doesn't have, so the panel's own styles are read for it.
-	const style =
-		readFileSync(new URL('./RoomPanel.svelte', import.meta.url), 'utf8').split('<style>')[1] ?? '';
-	/** The declarations of the panel's first rule for `selector`. */
-	const rule = (selector: string): string =>
-		new RegExp(`\\n\\t${selector.replaceAll('.', '\\.')} \\{([^}]*)\\}`).exec(style)?.[1] ?? '';
+describe('the room’s panel’s "Invite" and QR code', () => {
+	/** The panel in the lobby, as HTML, where the platform invites or not. */
+	const lobbyIn = (locale: Locale, invites: boolean): string =>
+		panelIn(locale, { phase: 'in', room: room() }, invites ? { invite: async () => 'copied' } : {});
 
-	it('keeps its first line, and scrolls everything under it', () => {
-		const t = translator('en');
-		const luna = room();
-		const html = panelIn('en', {
-			phase: 'in',
-			room: { ...luna, view: { ...luna.view, audience: { ...luna.view.audience, count: 3 } } },
-		});
-		const panel =
-			/^<section class="panel[^"]*"[^>]*>(.*)<\/section>$/s.exec(html.trim())?.[1] ?? '';
-		const at = panel.indexOf('<div class="body');
-		expect(at).toBeGreaterThan(0);
-		const [top, body] = [panel.slice(0, at), panel.slice(at)];
-		expect(top).toContain('QX7P');
-		expect(top).toContain(`>${t('room.leave')}</button>`);
-		expect(top).not.toContain('class="members');
-		expect(body).toContain('class="members');
-		expect(body).toContain(`>${t('roomAudience.count', { count: 3 })}</span>`);
-		// The panel shrinks to what the screen leaves it, and the part under its first line scrolls
-		// what doesn't fit.
-		expect(rule('.panel')).toMatch(/\bflex-direction: column;/);
-		expect(rule('.panel')).toMatch(/\bmin-height: 0;/);
-		expect(rule('.body')).toMatch(/\bmin-height: 0;/);
-		expect(rule('.body')).toMatch(/\boverflow-y: auto;/);
-	});
-});
-
-describe('the room’s panel’s QR code', () => {
-	/** The panel's first line in the lobby, as HTML, where the platform invites or not. */
-	const lineIn = (locale: Locale, invites: boolean): string =>
-		/<div class="top[^"]*">(.*?)<div class="body/s.exec(
-			panelIn(
-				locale,
-				{ phase: 'in', room: room() },
-				invites ? { invite: async () => 'copied' } : {},
-			),
-		)?.[1] ?? '';
-
-	/** The QR code's button, as HTML: named for screen readers, and opening a dialog. */
+	/** The QR code's round button, as HTML: named for screen readers, and opening a dialog. */
 	const buttonOf = (locale: Locale) =>
 		new RegExp(
-			`<button type="button" class="qr[^"]*" aria-label="${translator(locale)('room.qr')}" aria-haspopup="dialog">\\s*<svg[^>]*aria-hidden="true"`,
+			`<button type="button" class="round[^"]*" aria-label="${translator(locale)('room.qr')}" aria-haspopup="dialog">\\s*<svg[^>]*aria-hidden="true"`,
 		);
 
-	it.each(LOCALES)('puts it right before "Invite", named for screen readers, in %s', (locale) => {
+	it.each(LOCALES)('puts "Invite" first, the QR code right after it, in %s', (locale) => {
 		const t = translator(locale);
-		const line = lineIn(locale, true);
-		const qr = line.search(buttonOf(locale));
-		expect(qr).toBeGreaterThan(line.indexOf('class="community'));
-		expect(qr).toBeLessThan(line.indexOf(`>${t('room.invite')}</button>`));
-		// Nothing else sits between them.
-		expect(line.slice(qr).replace(/<svg.*?<\/svg>/s, '')).toMatch(
-			new RegExp(`^<button[^>]*>\\s*</button>\\s*<button[^>]*>${t('room.invite')}</button>`),
-		);
+		const html = lobbyIn(locale, true);
+		const line = /<div class="invite[^"]*">(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+		expect(line).toMatch(buttonSaying(t('room.invite')));
+		expect(line.search(buttonSaying(t('room.invite')))).toBeLessThan(line.search(buttonOf(locale)));
+		// Over who's in the room.
+		expect(html.indexOf('class="invite')).toBeLessThan(html.indexOf('class="members'));
 	});
 
-	it('shows only where "Invite" does: not where the platform can’t invite', () => {
-		expect(lineIn('en', false)).not.toMatch(buttonOf('en'));
-	});
-
-	it('shows none to the room’s audience, which has no "Invite"', () => {
-		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
-		const html = panelIn(
-			'en',
-			{ phase: 'in', room: audience },
-			{
-				invite: async () => 'copied',
-			},
-		);
+	it('shows neither where the platform can’t invite', () => {
+		const html = lobbyIn('en', false);
 		expect(html).not.toMatch(buttonOf('en'));
-		expect(html).not.toContain(`>${translator('en')('room.invite')}</button>`);
+		expect(html).not.toContain('class="invite');
+	});
+
+	it('shows neither to the room’s audience', () => {
+		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
+		const html = panelIn('en', { phase: 'in', room: audience }, { invite: async () => 'copied' });
+		expect(html).not.toMatch(buttonOf('en'));
+		expect(html).not.toMatch(buttonSaying(translator('en')('room.invite')));
 	});
 });
 
@@ -538,27 +549,26 @@ describe('the room’s panel and the community', () => {
 			's',
 		).exec(html);
 
-	it.each(LOCALES)('puts Discord’s mark in the first line, beside "Invite", in %s', (locale) => {
+	it.each(LOCALES)('links to the community at its foot, as a link, in %s', (locale) => {
 		const t = translator(locale);
 		const html = inLobby(locale, lobby(), { invite: async () => 'copied' });
-		const line = /<div class="top[^"]*">(.*?)<div class="body/s.exec(html)?.[1] ?? '';
-		const mark = new RegExp(
-			`<a class="community[^"]*" href="${COMMUNITY_INVITE}" target="_blank" rel="noopener" aria-label="${t('community.join')}"><img[^>]* alt=""[^>]*></a>`,
-		);
-		expect(line).toMatch(mark);
-		expect(line.search(mark)).toBeLessThan(line.indexOf(`>${t('room.invite')}</button>`));
-		expect(line.indexOf(`>${t('room.invite')}</button>`)).toBeLessThan(
-			line.indexOf(`>${t('room.leave')}</button>`),
-		);
+		const link = linkTo(html, t('community.join'));
+		expect(link?.slice(1, 3)).toEqual([expect.stringMatching(/^link\b/), COMMUNITY_INVITE]);
+		expect(link?.[0]).toContain('target="_blank"');
+		// Its words say where it leads: its icon says nothing more to a screen reader.
+		expect(link?.[0]).toMatch(/<svg[^>]*aria-hidden="true"/);
+		expect(html.indexOf('class="members')).toBeLessThan(link?.index ?? -1);
 	});
 
-	it.each(LOCALES)('offers to add Partydita to a server under the last game, in %s', (locale) => {
+	it.each(LOCALES)('offers to add Partydita to a server after a game, in %s', (locale) => {
 		const t = translator(locale);
 		const name = GAMES.quiz?.name[locale] ?? '';
 		const html = inLobby(locale, lobby({ last: 'quiz' }));
 		const link = linkTo(html, t('community.addToServer'));
 		expect(link?.[2]).toBe(INSTALL?.replace(/&/g, '&amp;'));
 		expect(html.indexOf(t('room.lastGame', { game: name }))).toBeLessThan(link?.index ?? -1);
+		// At the foot, after the community's own.
+		expect(linkTo(html, t('community.join'))?.index ?? Infinity).toBeLessThan(link?.index ?? -1);
 		// Before any game, and for a build that doesn't know its Discord app, there's none.
 		expect(inLobby(locale, lobby())).not.toContain(t('community.addToServer'));
 		const unknown = inLobby(locale, lobby({ last: 'quiz' }), { installs: false });
@@ -591,11 +601,13 @@ describe('the room’s panel and the community', () => {
 			expect(card).toContain(`>${t('community.nightTitle')}</h3>`);
 			expect(card).toContain(`>${t('community.nightBody')}</p>`);
 			expect(linkTo(card, t('community.join'))?.[2]).toBe(COMMUNITY_INVITE);
-			// Under the last game and the link to add Partydita, over who's in the room.
-			expect(html.indexOf(t('community.addToServer'))).toBeLessThan(
+			// Under the last game, over who's in the room, and the links at the foot.
+			const name = GAMES.awards?.name[locale] ?? '';
+			expect(html.indexOf(t('room.lastGame', { game: name }))).toBeLessThan(
 				html.indexOf(t('community.nightTitle')),
 			);
 			expect(html.indexOf(t('community.nightTitle'))).toBeLessThan(html.indexOf('class="members'));
+			expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('community.addToServer')));
 		},
 	);
 
@@ -636,8 +648,8 @@ describe('the room’s panel and the community', () => {
 		const html = inLobby('en', { ...alone, you: BETO, audience: { points: 0 } });
 		expect(cardOf(html)).toBeUndefined();
 		expect(html).not.toContain(t('community.addToServer'));
-		// Discord's mark stays in the first line.
-		expect(html).toContain(`aria-label="${t('community.join')}"`);
+		// The community's link stays.
+		expect(linkTo(html, t('community.join'))?.[2]).toBe(COMMUNITY_INVITE);
 	});
 
 	it('shows none while a game runs', () => {

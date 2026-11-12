@@ -1,64 +1,51 @@
 <script lang="ts">
-	// The room the player is in, in Friends' sheet: its code, big enough to read out loud, Discord's
-	// mark, the way to the community, where the platform can invite, the room's QR code and
-	// "Invite", and "Leave", which asks first. Under them, who's in the room: each member in the
-	// room's order, with their
-	// avatar, their name, their level where the room knows it, and whether they host it, are away,
-	// only watch the game running or are the player, as the room's view and who's online say on every
-	// change. Another person's row opens their menu, and the player's own opens their profile. A
-	// bot's row says it's a bot, and in the lobby,
-	// the host's ends in a button that takes it out, which says why when the room doesn't. While a game runs, it says which, and tells
-	// a player who only watches it that the game lets them in; back in the lobby, which game was last
-	// and who won, as its podium named them, with the link that adds Partydita to the player's own
-	// Discord server. To a member, one card at a time: an invitation to the community, after the
-	// night's awards, under the last game, or while the room waits for players, under who's in it,
-	// each in one room per page until the device closes it; or, while it waits, in that place, the
-	// Daily Trivia's card, whose button opens its screen. Until the room lets the player in, it
-	// says they're getting in, and at the door of a room where someone streams, it asks first, with
-	// "Join" and "Go back", which leaves at once. A room that put them in its audience shows who's in
-	// it with nothing to open, the list taking the focus itself where it scrolls, and under them, the audience's card, with "Leave" alone, which leaves
-	// at once too. While anyone in the room streams, its
-	// mark over the code says the room is live, and the streamer's row says they are, after their
-	// name. Under who's in the room, how many are in its audience, while anyone is, and always for
-	// the host, whose count opens the audience's list. To someone in the
-	// audience, while a game runs, it says which, with "Watch the game".
-	// A stay that's over, and won't open the room again by itself, says why, with "Play here" where
-	// another tab or device took over, or "Try again", and the room as it last was. An invite says
-	// when it copied the room's link, and shows the code to tell when it couldn't. A nickname or
-	// avatar the room didn't take says so, with "Try again" where that can work. A screen reader
-	// reads each of them as it changes. On a screen too short for all of it, what's under the first
-	// line scrolls.
+	// The room the player is in, in Friends' sheet, under its head, which says the room's code and
+	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
+	// action, and the room's QR code beside it. While a game runs, which one, telling a player who
+	// only watches it that the game lets them in; back in the lobby, which game was last and who won,
+	// as its podium named them. "In the room": each member in the room's order, on a row with their
+	// avatar and their rank's ring, their name, the host's crown, whether they stream, and under it,
+	// in words, whether they're the player, host the room or are a bot, and how they are: away, only
+	// watching the game running, or at the game table or about the plaza, as the plaza has them;
+	// their level at the row's end. As the room's view and who's online say, on every change.
+	// Another person's row opens their card, and the player's own their profile. In the lobby, the
+	// host's row for a bot ends in a round button that takes it out, which says why when the room
+	// doesn't. Beside "In the room", how many are in its audience, while anyone is, and always for
+	// the host, whose count opens the audience's list. To a member, one card at a time: an invitation
+	// to the community, after the night's awards, under the last game, or while the room waits for
+	// players, under who's in it, each in one room per page until the device closes it; or, while it
+	// waits, in that place, the Daily Trivia's card, whose button opens its screen. At its foot, the
+	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
+	// own Discord server. Until the room lets the player in, it says they're getting in, and at the
+	// door of a room where someone streams, it asks first, with "Join" and "Go back", which leaves at
+	// once. A room that put them in its audience shows who's in it with nothing to open, and under
+	// them, the audience's card; while a game runs, "Watch the game". A stay that's over, and won't
+	// open the room again by itself, says why, with "Play here" where another tab or device took
+	// over, or "Try again", and the room as it last was. An invite says when it copied the room's
+	// link, and shows the code to tell when it couldn't. A nickname or avatar the room didn't take
+	// says so, with "Try again" where that can work. A screen reader reads each of them as it changes.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import {
-		Button,
-		LevelChip,
-		LiveChip,
-		MemberFace,
-		reachWhileScrolling,
-		type I18n,
-	} from '@partydita/ui';
+	import { Avatar, Button, Chip, Icon, IconButton, LiveChip, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import AudienceIcon from './AudienceIcon.svelte';
 	import AudiencePlace from './AudiencePlace.svelte';
 	import CommunityCard from './CommunityCard.svelte';
 	import type { CommunityCards } from './communityCards';
 	import CommunityLink from './CommunityLink.svelte';
-	import { followLink, type CommunityLinks } from './communityLinks';
+	import type { CommunityLinks } from './communityLinks';
 	import DailyCard from './daily/DailyCard.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
-	import { isLive } from './liveRoom';
 	import LiveDoor from './LiveDoor.svelte';
-	import { DISCORD_SYMBOL } from './marks/marks';
-	import { isMember, membersOf, tagsOf } from './roomMembers';
+	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
 	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
+	import type { Roster } from './roster';
 	import { stayEnd } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
 
@@ -72,11 +59,11 @@
 		lastRoom,
 		community,
 		daily,
+		roster,
 		onMember,
 		onProfile,
 		onAudience,
 		onQr,
-		onLeave,
 		onLeaveNow,
 		onDaily,
 		onWatch,
@@ -100,7 +87,12 @@
 		community: { readonly cards: CommunityCards; readonly links: CommunityLinks };
 		/** Today's Daily Trivia, as the server last said it, which its card shows. */
 		daily: Pick<DailyStatusStore, 'subscribe' | 'state'>;
-		/** Opens the menu of the member with that id. */
+		/**
+		 * Who's in the room and at which table each sits, as the plaza has them: empty where it has
+		 * nobody, as in the room's audience, which the room passes no walks.
+		 */
+		roster: Roster;
+		/** Opens the card of the member with that id. */
 		onMember: (id: string) => void;
 		/** Opens the player's own profile, from their own row. */
 		onProfile: () => void;
@@ -108,12 +100,7 @@
 		onAudience: () => void;
 		/** Opens the room's link as a QR code, beside "Invite". */
 		onQr: () => void;
-		/** Asks whether to leave the room. */
-		onLeave: () => void;
-		/**
-		 * Leaves the room at once: from its audience, or from its door, the player has no place there
-		 * to give up.
-		 */
+		/** Leaves the room at once: from its door, the player has no place there to give up. */
 		onLeaveNow: () => void;
 		/** Opens the Daily Trivia's screen, from its card. */
 		onDaily: () => void;
@@ -147,10 +134,10 @@
 			: undefined,
 	);
 	const members = $derived(snapshot ? membersOf(snapshot) : []);
+	// Whether each member the plaza has sits at a table: one it doesn't have, it says nothing of.
+	const seated = $derived(new Map(roster.map((entry) => [entry.id, entry.table !== null])));
 	const game = $derived(runningGame(snapshot, games));
 	const last = $derived(audience ? undefined : lastResultOf(snapshot, games));
-	// Live while anyone in it streams, for the audience too.
-	const live = $derived(isLive(snapshot));
 	const lastText = $derived(last ? sayOutcome(i18n, last.outcome) : '');
 	const host = $derived(members.find((member) => member.host));
 	// The host takes bots out in the lobby, where the room tells its bots, while the stay is on.
@@ -211,191 +198,182 @@
 	};
 </script>
 
-<section bind:this={panel} class="panel" aria-labelledby="{id}-name" tabindex="-1">
-	<div class="top">
-		<h2 id="{id}-name">
-			<span class={{ label: true, hidden: live }}>{i18n.t('room.label')}</span>
-			<span class="code">{room.code}</span>
-			{#if live}
-				<span class="mark">
-					<LiveChip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} />
-				</span>
-			{/if}
-		</h2>
-		<div class="actions">
-			<a
-				class="community"
-				href={community.links.invite}
-				target="_blank"
-				rel="noopener"
-				aria-label={i18n.t('community.join')}
-				onclick={(event) => followLink(event, community.links.invite, community.links.open)}
-			>
-				<img src={DISCORD_SYMBOL} alt="" />
-			</a>
-			{#if invite && !audience}
-				<button
-					type="button"
-					class="qr"
-					aria-label={i18n.t('room.qr')}
-					aria-haspopup="dialog"
-					onclick={onQr}
-				>
-					<svg viewBox="0 0 24 24" aria-hidden="true">
-						<rect class="finder" x="3" y="3" width="5" height="5" rx="1" />
-						<rect class="finder" x="16" y="3" width="5" height="5" rx="1" />
-						<rect class="finder" x="3" y="16" width="5" height="5" rx="1" />
-						<path
-							d="M13 13h3v3h-3zM18.5 13h2.5v3h-2.5zM15.5 15.75h3v2.75h-3zM13 18.5h3v2.5h-3zM18.5 18.5h2.5v2.5h-2.5z"
-						/>
-					</svg>
-				</button>
-				<Button onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
-			{/if}
-			<Button quiet onclick={audience ? onLeaveNow : onLeave}>{i18n.t('room.leave')}</Button>
+<div bind:this={panel} class="panel" tabindex="-1">
+	<!-- Each status there before what it says, so that a screen reader reads it as it shows. -->
+	<p class={{ status: true, said: connecting }} role="status">
+		{connecting ? i18n.t('room.connecting') : ''}
+	</p>
+	{#if door}
+		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
+	{/if}
+	{#if invite && !audience}
+		<div class="invite">
+			<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
+			<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
 		</div>
-	</div>
-	<div class="body">
-		<!-- Each there before what it says, so that a screen reader reads it as it shows. -->
-		<p class={{ status: true, said: connecting }} role="status">
-			{connecting ? i18n.t('room.connecting') : ''}
-		</p>
-		{#if door}
-			<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
+	{/if}
+	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
+	<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
+		{#if game || last}
+			<div class="game">
+				<span class="disc"><Icon name={game ? 'play' : 'trophy'} /></span>
+				<p>
+					{#if game}
+						<span class="what">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
+						{#if game.watching}
+							<span class="how">{i18n.t('room.youWatch')}</span>
+						{/if}
+					{:else if last}
+						<span class="what">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
+						{#if lastText}
+							<span class="how">{lastText}</span>
+						{/if}
+					{/if}
+				</p>
+			</div>
 		{/if}
-		<p class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
-			{#if game}
-				<span class="game">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
-				{#if game.watching}
-					<span class="watch">{i18n.t('room.youWatch')}</span>
-				{/if}
-			{:else if last}
-				<span class="game">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
-				{#if lastText}
-					<span class="last">{lastText}</span>
+	</div>
+	{#if card === 'night'}
+		{@render invitation(card)}
+	{/if}
+	{#if onWatch}
+		<Button wide icon="eye" onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
+	{/if}
+	{#if stopped}
+		<div class="note" role="alert">
+			<p>{i18n.t(stopped.text)}</p>
+			<Button variant="secondary" small onclick={() => connection.retry()}>
+				{i18n.t(stopped.again)}
+			</Button>
+		</div>
+	{/if}
+	<section class="people" aria-labelledby="{id}-people">
+		<div class="heading">
+			<h3 id="{id}-people">{i18n.t('room.members')}</h3>
+			{#if crowd && crowdShown}
+				{@const count = i18n.t('roomAudience.count', { count: crowd.count })}
+				{#if hosting}
+					<Button variant="secondary" small icon="eye" haspopup="dialog" onclick={onAudience}>
+						{count}
+					</Button>
+				{:else}
+					<Chip icon="eye" text={count} />
 				{/if}
 			{/if}
-		</p>
+		</div>
+		<ul class="members" aria-labelledby="{id}-people">
+			{#each members as member (member.id)}
+				<li>
+					{#if !audience && (member.you || choicesFor(members, member).length > 0)}
+						<button
+							type="button"
+							class="member"
+							aria-haspopup="dialog"
+							onclick={() => (member.you ? onProfile() : onMember(member.id))}
+						>
+							{@render who(member)}
+							<span class="chevron"><Icon name="chevron" small /></span>
+						</button>
+					{:else}
+						<div class={{ member: true, removable: member.bot && dropsBots }}>
+							{@render who(member)}
+							{#if member.bot && dropsBots}
+								<IconButton
+									icon="close"
+									label={i18n.t('member.removeBot', { name: member.name })}
+									onclick={() => botRequests.send('bots', () => removeBot(member.id))}
+								/>
+							{/if}
+						</div>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	</section>
+	{#if card === 'waiting'}
+		{@render invitation(card)}
+	{/if}
+	{#if showing === 'daily'}
+		<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
+	{/if}
+	{#if inAudience}
+		<AudiencePlace {i18n} {connection} room={inAudience} />
+	{/if}
+	{#if botNote}
+		<div class="note" role="alert">
+			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
+			{#if botNote.kind === 'unanswered'}
+				<Button variant="secondary" small onclick={botRequests.retry}>
+					{i18n.t('failure.retry')}
+				</Button>
+			{/if}
+		</div>
+	{/if}
+	{#if note.current}
+		<div class="note" role="alert">
+			<p>{i18n.t(note.current.text)}</p>
+			{#if 'retry' in note.current}
+				<Button variant="secondary" small onclick={note.current.retry}>
+					{i18n.t('failure.retry')}
+				</Button>
+			{/if}
+		</div>
+	{/if}
+	<div class="links">
+		<CommunityLink
+			href={community.links.invite}
+			open={community.links.open}
+			label={i18n.t('community.join')}
+		>
+			{#snippet mark()}
+				<Icon name="message" small />
+			{/snippet}
+		</CommunityLink>
 		{#if last && community.links.install}
 			<CommunityLink
 				href={community.links.install}
 				open={community.links.open}
 				label={i18n.t('community.addToServer')}
-			/>
-		{/if}
-		{#if card === 'night'}
-			{@render invitation(card)}
-		{/if}
-		{#if onWatch}
-			<div class="way">
-				<Button onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
-			</div>
-		{/if}
-		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
-		{#if stopped}
-			<div class="note" role="alert">
-				<p>{i18n.t(stopped.text)}</p>
-				<Button onclick={() => connection.retry()}>{i18n.t(stopped.again)}</Button>
-			</div>
-		{/if}
-		<ul class="members" aria-label={i18n.t('room.members')} {@attach reachWhileScrolling}>
-			{#each members as member (member.id)}
-				{@const tags = tagsOf(member)}
-				<li>
-					{#snippet who()}
-						<MemberFace {member} size={32} label={i18n.t('avatar.label', { name: member.name })} />
-						<span class="who">
-							<span class="line">
-								<span class="name">{member.name}</span>
-								{#if member.level !== null}
-									<LevelChip
-										text={i18n.t('member.level', { level: member.level })}
-										label={i18n.t('member.levelLabel', { level: member.level })}
-									/>
-								{/if}
-								{#if member.live}
-									<LiveChip
-										text={i18n.t('live.chip')}
-										label={i18n.t('live.memberLabel', { name: member.name })}
-									/>
-								{/if}
-							</span>
-							{#if tags.length > 0}
-								<span class="tags">{tags.map((tag) => i18n.t(tag)).join(' · ')}</span>
-							{/if}
-						</span>
-					{/snippet}
-					{#if !audience && (member.you || choicesFor(members, member).length > 0)}
-						<button
-							type="button"
-							class={{ member: true, away: member.away, live: member.live }}
-							aria-haspopup="dialog"
-							onclick={() => (member.you ? onProfile() : onMember(member.id))}
-						>
-							{@render who()}
-						</button>
-					{:else}
-						<span class={{ member: true, away: member.away, removable: member.bot && dropsBots }}>
-							{@render who()}
-							{#if member.bot && dropsBots}
-								<button
-									type="button"
-									class="drop"
-									aria-label={i18n.t('member.removeBot', { name: member.name })}
-									onclick={() => botRequests.send('bots', () => removeBot(member.id))}
-								>
-									<svg viewBox="0 0 24 24" aria-hidden="true">
-										<path d="M6 6l12 12M18 6L6 18" />
-									</svg>
-								</button>
-							{/if}
-						</span>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-		<div class="crowd" hidden={!crowdShown}>
-			{#if crowd && crowdShown}
-				{#snippet count()}
-					<span class="face"><AudienceIcon size={20} /></span>
-					<span class="name">{i18n.t('roomAudience.count', { count: crowd.count })}</span>
+			>
+				{#snippet mark()}
+					<Icon name="plus" small />
 				{/snippet}
-				{#if hosting}
-					<button type="button" class="member" aria-haspopup="dialog" onclick={onAudience}>
-						{@render count()}
-					</button>
-				{:else}
-					<span class="member">{@render count()}</span>
-				{/if}
-			{/if}
-		</div>
-		{#if card === 'waiting'}
-			{@render invitation(card)}
-		{/if}
-		{#if showing === 'daily'}
-			<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
-		{/if}
-		{#if inAudience}
-			<AudiencePlace {i18n} {connection} room={inAudience} />
-		{/if}
-		{#if botNote}
-			<div class="note" role="alert">
-				<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
-				{#if botNote.kind === 'unanswered'}
-					<Button quiet onclick={botRequests.retry}>{i18n.t('failure.retry')}</Button>
-				{/if}
-			</div>
-		{/if}
-		{#if note.current}
-			<div class="note" role="alert">
-				<p>{i18n.t(note.current.text)}</p>
-				{#if 'retry' in note.current}
-					<Button quiet onclick={note.current.retry}>{i18n.t('failure.retry')}</Button>
-				{/if}
-			</div>
+			</CommunityLink>
 		{/if}
 	</div>
-</section>
+</div>
+
+<!-- A member's avatar, with their rank's ring, their name, the host's crown and whether they stream,
+     what they are and how they are in words under it, and their level at the end. -->
+{#snippet who(member: Member)}
+	{@const says = statusOf(member, seated.get(member.id))}
+	<span class={{ face: true, away: member.away }}>
+		<Avatar id={member.id} nickname={member.name} avatar={member.avatar} size={40} />
+	</span>
+	<span class="words">
+		<span class="line">
+			<span class="name">{member.name}</span>
+			{#if member.host}
+				<span class="crown"><Icon name="crown" small /></span>
+			{/if}
+			{#if member.live}
+				<LiveChip
+					text={i18n.t('live.chip')}
+					label={i18n.t('live.memberLabel', { name: member.name })}
+				/>
+			{/if}
+		</span>
+		{#if says.length > 0}
+			<span class="says">{says.map((key) => i18n.t(key)).join(' · ')}</span>
+		{/if}
+	</span>
+	{#if member.level !== null}
+		<Chip
+			text={i18n.t('member.level', { level: member.level })}
+			label={i18n.t('member.levelLabel', { level: member.level })}
+		/>
+	{/if}
+{/snippet}
 
 <!-- After the night, under the last game; while the room waits, under who's in it. -->
 {#snippet invitation(shown: NonNullable<typeof card>)}
@@ -409,21 +387,11 @@
 {/snippet}
 
 <style>
-	/* In the plaza's ink, in Friends' sheet: the code and the buttons on one line, and who's in the
-	   room on one line under them, which scrolls sideways where they don't fit. No taller than what
-	   holds it leaves it, where its first line stays and what's under it scrolls. */
+	/* One part under the other, a step apart. */
 	.panel {
-		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		min-height: 0;
-		max-width: 560px;
-		margin: 8px auto 0;
-		padding: 6px 8px 6px 14px;
-		border-radius: 16px;
-		background: rgb(29 20 64 / 88%);
-		color: #fff;
-		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
+		gap: var(--ui-space-4);
 	}
 
 	/* It takes the focus only as a card goes from under the focus, so that Tab goes on from it. */
@@ -431,138 +399,9 @@
 		outline: none;
 	}
 
-	/* On one line where it fits: from 440px wide for a member, and on every phone in the audience,
-	   which has neither the QR code nor "Invite". */
-	.top {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 6px;
-	}
-
-	/* The code, big and set apart letter by letter, to read out loud. */
-	h2 {
-		display: flex;
-		flex-direction: column;
-		margin: 0;
-		line-height: 1.1;
-	}
-
-	.label {
-		font-size: 0.6875rem;
-		font-weight: 600;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		opacity: 0.8;
-	}
-
-	/* While the room is live, its mark over the code, in the label's place, which screen readers
-	   still hear: narrower than the code in English and Spanish, so that the line keeps its width,
-	   and no taller than the buttons beside it. */
-	.mark {
-		display: flex;
-		order: -1;
-	}
-
-	.code {
-		font:
-			700 1.375rem ui-monospace,
-			'SFMono-Regular',
-			Menlo,
-			Consolas,
-			monospace;
-		letter-spacing: 0.15em;
-	}
-
-	/* Where the line can't hold them, as a member's on a phone, the buttons go together to a second
-	   line, at its end. */
-	.actions {
-		display: flex;
-		gap: 6px;
-		margin-left: auto;
-	}
-
-	/* Narrower than the screens' other buttons, to keep the line. */
-	.actions :global(button) {
-		padding: 0 14px;
-	}
-
-	/* The way to the community: Discord's white symbol, 22 px wide at its own 1.32:1, on a round,
-	   finger-sized, faint button. And beside "Invite", the room's QR code, its glyph as wide, on
-	   the same button. */
-	.community,
-	.qr {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		border-radius: 50%;
-		background: rgb(255 255 255 / 10%);
-		/* No double-tap zoom, so a tap opens it at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.community img {
-		width: 22px;
-		height: 16.7px;
-	}
-
-	/* None of the line's other buttons' padding, which would push the glyph off its middle. */
-	.actions .qr {
-		padding: 0;
-		border: 0;
-		color: inherit;
-		cursor: pointer;
-	}
-
-	.qr svg {
-		width: 22px;
-		height: 22px;
-		fill: currentColor;
-	}
-
-	.qr .finder {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-	}
-
-	@media (hover: hover) {
-		.community:hover,
-		.qr:hover {
-			background: rgb(255 255 255 / 22%);
-		}
-	}
-
-	.community:focus,
-	.qr:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
-	}
-
-	:global(html:not([data-gamepad])) .community:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .qr:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	/* Everything under the first line, out to the panel's edges, so that it scrolls over the whole
-	   width, with room for each focus ring, and only where it doesn't fit. A control the focus
-	   scrolls to, coming down, leaves some of what's under it in view, as the line that says more
-	   about it. */
-	.body {
-		min-height: 0;
-		margin: 0 -8px -6px -14px;
-		padding: 0 8px 6px 14px;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		scroll-padding-block: 8px 25%;
-		scrollbar-width: thin;
-	}
-
-	/* For screen readers only. */
-	.hidden {
+	/* A status with nothing to say stays for screen readers, out of the way, so that it takes no room
+	   and no gap. */
+	.status:not(.said) {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -571,96 +410,126 @@
 		white-space: nowrap;
 	}
 
-	/* Each part apart from the one before by margins, so that an empty one, as a status with nothing
-	   to say, takes no room. */
-	.status,
-	.note p {
+	p {
 		margin: 0;
-		font-size: 0.875rem;
 	}
 
-	.status.said {
-		margin-top: 4px;
+	.status {
+		font: var(--ui-text-body);
 	}
 
-	/* The game running, and under it, to a player who only watches, when they'll join; or the last
-	   game, and under it, who won. */
-	.status .game,
-	.status .watch,
-	.status .last {
+	/* "Invite" taking the line, and the QR code's round button at its end. */
+	.invite {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+	}
+
+	/* The game running or the last one, in a disc, beside what it is and how it went. */
+	.game {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+	}
+
+	.disc {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		border-radius: 50%;
+		background: var(--ui-raised);
+		color: var(--ui-text);
+	}
+
+	.what,
+	.how {
 		display: block;
 	}
 
-	.status .game {
-		font-weight: 600;
+	.what {
+		font: var(--ui-text-subheading);
 	}
 
-	/* The way to the game for the audience, under its name. */
-	.way {
-		margin-top: 6px;
+	.how {
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
+	.note {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-2) var(--ui-space-3);
+		font: var(--ui-text-body);
+	}
+
+	.people {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+	}
+
+	/* "In the room", and the audience's count at its end. */
+	.heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ui-space-2);
+		min-height: var(--ui-size-control-small);
+	}
+
+	h3 {
+		margin: 0;
+		font: var(--ui-text-subheading);
+	}
+
+	/* Who's in the room, a group of rows: each person on a row with a thin line under it. */
 	.members {
-		display: flex;
-		gap: 6px;
-		margin: 6px -8px 0 -14px;
-		padding: 2px 8px 4px 14px;
-		overflow-x: auto;
-		/* A member the focus goes to comes whole into view: the browser leaves one that only peeks
-		   into the padding where it is, as a third member on a phone 320px wide. */
-		scroll-padding-inline: 14px 8px;
+		margin: 0;
+		padding: 0;
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 		list-style: none;
-		scrollbar-width: thin;
-		/* A vertical swipe on it scrolls the panel, where the panel doesn't fit. */
-		touch-action: pan-x pan-y;
-		overscroll-behavior-x: contain;
 	}
 
-	/* A wide and tall screen has room for every member: they go on as many lines as they need. */
-	@media (min-width: 600px) and (min-height: 600px) {
-		.members {
-			flex-wrap: wrap;
-			max-height: 156px;
-			overflow-y: auto;
-			touch-action: auto;
-		}
+	.members li:not(:last-child) {
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
 	}
 
-	/* Where it takes the focus itself, as in the audience, whose members are no buttons. */
-	.members:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
-	}
-
-	:global(html:not([data-gamepad])) .members:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	.members li {
-		display: flex;
-		flex: none;
-	}
-
-	/* A member: their face, and their name over what they are, on a finger-sized pill. */
 	.member {
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		box-sizing: border-box;
-		min-height: 44px;
-		max-width: 12em;
-		padding: 4px 12px 4px 6px;
+		gap: var(--ui-space-3);
+		width: 100%;
+		min-height: var(--ui-size-row);
+		margin: 0;
+		padding: var(--ui-space-2) var(--ui-space-4);
 		border: 0;
-		border-radius: 999px;
-		background: rgb(255 255 255 / 10%);
-		color: inherit;
-		font: inherit;
+		border-radius: 0;
+		background: transparent;
+		color: var(--ui-text);
+		font: var(--ui-text-option);
 		text-align: start;
 	}
 
-	/* A streamer's pill grows by their LIVE chip, so that it doesn't cut their name shorter. */
-	.member.live {
-		max-width: 16em;
+	/* The group's corners, so that a ring or a mouse's shade on its first or last row follows them. */
+	.members li:first-child .member {
+		border-top-left-radius: var(--ui-radius-group);
+		border-top-right-radius: var(--ui-radius-group);
+	}
+
+	.members li:last-child .member {
+		border-bottom-left-radius: var(--ui-radius-group);
+		border-bottom-right-radius: var(--ui-radius-group);
+	}
+
+	/* A bot the host may take out: the round button that does at the row's end. */
+	.member.removable {
+		padding-right: var(--ui-space-2);
 	}
 
 	button.member {
@@ -671,127 +540,78 @@
 
 	@media (hover: hover) {
 		button.member:hover {
-			background: rgb(255 255 255 / 22%);
+			background: rgb(var(--ui-sheet-rgb) / 50%);
 		}
 	}
 
 	button.member:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
+	/* A click or a tap shows no ring, and the keyboard and a gamepad do (Button.svelte says how). */
 	:global(html:not([data-gamepad])) button.member:focus:not(:focus-visible) {
 		outline: none;
 	}
 
-	.who {
+	.face {
 		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		line-height: 1.2;
+		flex: none;
 	}
 
-	/* The name, cut short where the pill ends, and the level always in view after it, on a line no
-	   taller than the name's, so that the row doesn't grow. */
+	/* Away: their avatar faded, while the words under the name say so. */
+	.face.away {
+		filter: grayscale(1);
+		opacity: 0.5;
+	}
+
+	/* Their name, cut short where the row ends, the crown and the live chip always in view after it,
+	   and what they are and how they are under it. */
+	.words {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
 	.line {
 		display: flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
 	.name,
-	.tags {
+	.says {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.name {
-		font-weight: 600;
+		font: var(--ui-text-subheading);
 	}
 
-	.member.away .name {
-		opacity: 0.7;
-	}
-
-	/* A bot the host may take out: its pill ends in the round button that does. */
-	.member.removable {
-		padding-right: 0;
-	}
-
-	.drop {
-		display: grid;
-		flex: none;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		margin: -4px 0;
-		padding: 0;
-		border: 0;
-		border-radius: 50%;
-		background: transparent;
-		color: inherit;
-		cursor: pointer;
-		/* No double-tap zoom, so a tap acts at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	@media (hover: hover) {
-		.drop:hover {
-			background: rgb(255 255 255 / 22%);
-		}
-	}
-
-	.drop:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
-	}
-
-	:global(html:not([data-gamepad])) .drop:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	.drop svg {
-		width: 16px;
-		height: 16px;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.5;
-		stroke-linecap: round;
-	}
-
-	.tags {
-		font-size: 0.75rem;
-		opacity: 0.8;
-	}
-
-	/* How many are in the room's audience, on a pill as a member's, its face the audience's icon. */
-	.crowd {
+	.crown {
 		display: flex;
-		margin-top: 6px;
-	}
-
-	.crowd[hidden] {
-		display: none;
-	}
-
-	.crowd .face {
-		display: grid;
 		flex: none;
-		place-items: center;
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		background: rgb(255 255 255 / 14%);
+		color: var(--ui-primary);
 	}
 
-	.note {
+	.says {
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.chevron {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 12px;
-		margin-top: 4px;
+		flex: none;
+		color: var(--ui-muted);
+	}
+
+	/* The ways to the community, one under the other, at the foot. */
+	.links {
+		display: flex;
+		flex-direction: column;
 	}
 </style>
