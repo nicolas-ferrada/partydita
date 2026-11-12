@@ -143,11 +143,12 @@ const DAILY: readonly State[] = [
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY],
 	}),
-	// Right after the play, with what it gave. The card that opened it then opens its result.
+	// Right after the play, with what it gave. The card that opened it, which hides with the bar under
+	// the screen, then opens its result: found by its place, since a search by role skips the hidden.
 	stateOf('daily/finished', named('daily.review'), {
 		answers: [DAILY_LAST, DAILY_FINISHED],
 		steps: [OPEN_DAILY, PLAY_DAILY, ANSWER_DAILY],
-		opener: named('daily.seeResult', 'button'),
+		opener: '.daily button',
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
