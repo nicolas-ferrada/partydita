@@ -265,6 +265,16 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [SIT],
 	}),
+	// The host back at the choice from the pick's lobby, to change it: the pick ringed, with the focus.
+	stateOf('table/choice-change', named('table.pick'), {
+		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT, press('table.change')],
+	}),
+	// The pick's lobby as everyone but the host reads it, under its name.
+	stateOf('table/lobby-waiting', LOBBY, {
+		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
