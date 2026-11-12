@@ -15,10 +15,11 @@
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
 	// acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
-	// signs a player in on an entry and there's no session, the entry covers the plaza under the bar,
-	// which holds still behind it, and the bar shows the signed-in player. Where the platform signs
-	// the player in by itself, the bar says how it goes until they're in, and "Before you play"
-	// covers the plaza as the entry does while the sign-in waits for the terms. Where a provider's
+	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
+	// they're in, sits over the plaza under the bar, which holds still behind it, and the bar shows
+	// the signed-in player. Where the platform signs the player in by itself, the bar says how it
+	// goes until they're in, and "Before you play" sits over the plaza as the entry does while the
+	// sign-in waits for the terms. Where a provider's
 	// sign-in takes the whole page there and back, the page that comes back says the same while it
 	// picks up the session, or waits for the terms, and the entry shows why it failed; where the page
 	// goes on to the account screen once the player is in, the entry says so over the providers'

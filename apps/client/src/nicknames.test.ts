@@ -1,7 +1,12 @@
 import { LOCALES, translator, type MessageKey } from '@partydita/core';
 import { NICKNAME_MAX_LENGTH } from '@partydita/protocol';
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { NICKNAME_SUGGESTIONS, suggestNickname, type NicknameSuggestion } from './nicknames';
+import {
+	anotherNickname,
+	NICKNAME_SUGGESTIONS,
+	suggestNickname,
+	type NicknameSuggestion,
+} from './nicknames';
 
 describe('the nickname suggestions', () => {
 	it.each(LOCALES)('fit the nickname field in %s', (locale) => {
@@ -40,5 +45,31 @@ describe('suggestNickname', () => {
 	it('stays within the list for a number at or past its ends', () => {
 		expect(suggestNickname(() => 1)).toBe(NICKNAME_SUGGESTIONS.at(-1));
 		expect(suggestNickname(() => -0.5)).toBe(NICKNAME_SUGGESTIONS[0]);
+	});
+});
+
+describe('anotherNickname', () => {
+	it('never writes the one already in the field', () => {
+		for (const current of NICKNAME_SUGGESTIONS) {
+			for (const random of [0, 0.5, 0.999_999, 1, -1]) {
+				expect(anotherNickname(current, () => random)).not.toBe(current);
+			}
+		}
+	});
+
+	it('picks among all the rest, from the first to the last', () => {
+		const [first, second] = NICKNAME_SUGGESTIONS;
+		expect(anotherNickname(first, () => 0)).toBe(second);
+		expect(anotherNickname(NICKNAME_SUGGESTIONS.at(-1) ?? first, () => 0.999_999)).toBe(
+			NICKNAME_SUGGESTIONS.at(-2),
+		);
+		const rest = NICKNAME_SUGGESTIONS.length - 1;
+		const picked = new Set(
+			Array.from({ length: rest }, (_, index) =>
+				anotherNickname(first, () => (index + 0.5) / rest),
+			),
+		);
+		expect(picked.size).toBe(rest);
+		expect(picked.has(first)).toBe(false);
 	});
 });

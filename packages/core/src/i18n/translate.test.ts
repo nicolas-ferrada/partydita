@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { es } from './es';
-import { fillText, localeName, translator } from './translate';
+import { LOCALES } from './locale';
+import { fillText, localeName, localeShortName, translator } from './translate';
 
 // The Spanish expectations are read from the Spanish dictionary, so Spanish text stays in it alone.
 describe('translator', () => {
@@ -56,5 +57,17 @@ describe('localeName', () => {
 	it('names each locale in its own language', () => {
 		expect(localeName('es')).toBe(es['language.name']);
 		expect(localeName('en')).toBe('English');
+	});
+});
+
+describe('localeShortName', () => {
+	it('names each locale shortly in its own language, at the start of its own name', () => {
+		expect(localeShortName('es')).toBe(es['language.short']);
+		expect(localeShortName('en')).toBe('EN');
+		// A voice saying what shows presses it, its full name said for it.
+		for (const locale of LOCALES) {
+			const short = localeShortName(locale).toLowerCase();
+			expect(localeName(locale).toLowerCase().startsWith(short), locale).toBe(true);
+		}
 	});
 });

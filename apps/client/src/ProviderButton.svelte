@@ -155,9 +155,10 @@
 		opacity: 0.38;
 	}
 
+	/* The app's own ring, as on every control: the providers' rules leave the focus to the app. */
 	button:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */

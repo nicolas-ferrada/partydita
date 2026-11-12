@@ -163,8 +163,13 @@ const DAILY: readonly State[] = [
 
 const SHELL: readonly State[] = [
 	stateOf('entry', named('entry.title'), { account: null }),
+	// Opened from a room's link: its title says which room, and nothing of who's in it.
+	stateOf('entry/invited', named('entry.invited', 'heading', { code: CODE }), {
+		account: null,
+		room: {},
+	}),
 	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
-	stateOf('notice/terms', named('signIn.reviewTerms', 'button'), {
+	stateOf('notice/terms', named('signIn.review', 'button'), {
 		account: 'oldTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
