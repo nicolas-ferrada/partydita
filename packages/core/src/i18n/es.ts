@@ -209,7 +209,6 @@ export const es: Messages = {
 
 	'plaza.loading': 'Cargando la plaza…',
 	'plaza.unavailable': 'La plaza en 3D no está disponible en este dispositivo.',
-	'plaza.play': 'Jugar',
 	'plaza.off': 'La plaza en 3D está apagada.',
 	'plaza.tooSlow': 'La plaza en 3D iba muy lenta en este dispositivo, así que se ocultó.',
 	'plaza.show': 'Mostrar la plaza en 3D',
@@ -220,6 +219,8 @@ export const es: Messages = {
 	'plaza.away': 'Ausente',
 	'plaza.gameOn': 'Ahora se juega: {game}',
 	'plaza.watching': 'Mirando',
+	'plaza.and': 'y',
+	'plaza.nobody': 'Todavía no hay nadie en la mesa.',
 
 	'room.title': 'Juega con amigos',
 	'room.create': 'Crear una sala',
