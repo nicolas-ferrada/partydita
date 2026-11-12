@@ -134,14 +134,14 @@
 		border: 0;
 		border-radius: 50%;
 		background: transparent;
-		color: var(--kit-on-surface-variant);
+		color: var(--ui-muted);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
 	.flag[aria-disabled='true'] {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		color: rgb(var(--ui-text-rgb) / 38%);
 		cursor: default;
 	}
 
@@ -163,14 +163,14 @@
 		margin: 4px 0 0 auto;
 		padding: 8px 0;
 		border-radius: 4px;
-		background: var(--kit-menu);
+		background: var(--ui-sheet);
 		box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
 	}
 
 	.title {
 		margin: 0;
 		padding: 12px;
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		color: rgb(var(--ui-text-rgb) / 38%);
 		font-weight: 800;
 	}
 
@@ -190,7 +190,7 @@
 		padding: 8px 12px;
 		border: 0;
 		background: transparent;
-		color: var(--kit-on-surface);
+		color: var(--ui-text);
 		font: inherit;
 		text-align: start;
 		cursor: pointer;
