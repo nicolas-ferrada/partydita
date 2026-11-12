@@ -1321,6 +1321,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
   - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
+## 2026-11-12 · The logo, the 2D plaza and the screens that stop everything in the new look
+
+- **Decision:** the brand's logo takes the gradient wordmark's place, as the founder decided ("The games: one game over, timers as numbers, gradients for the options", above), and the 2D plaza, the maintenance screen and the app that can't open take the boards' look (`architecture.md` § 3.1, § 3.25, § 5). No queue for a seat is drawn, as "The plaza comes first" set. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One copy of the logo, at three times its 30 px,** lossy WebP at 3.7 KB: sharp on a phone of three pixels to the CSS pixel, and on one of two, which shrinks it. Over the invited entry's title, as the boards draw it, and at the top of the 2D plaza, the maintenance screen and the app that can't open, where the boards draw none, as the ticket asks.
+  - **The table's card holds "Sit at the game table",** secondary, under who sits there, rather than the whole card pressing: a button the card's size names none of the words it shows, and on a page zoomed to 200% it never fits whole between the row at the top and the bar. Play stays the screen's one main action.
+  - **The table in the 3D plaza's wood and cream,** outlined in its ink, where the boards drew it in peach, which is a link's alone. Only the seats taken are drawn, evenly round it, the player at its foot, ringed in yellow, as the boards mark them.
+  - **The drawing shrinks so that the table's card fits between the top and the foot,** the note under it too where it can, down to 120 px, rather than going under the Daily Trivia's card, as the review found on a computer.
+  - **The game running is on the table's card,** where it was over the list of who's in the room; the list keeps everyone, where they are, who watches and who's away, now in rows, each with their face.
+  - **Maintenance is a dialog over a veil,** as the boards draw it, where it was a screen of the plaza's ink; the app that can't open stays on the sky, with what couldn't connect on a chip's pill, as the boards draw it. Each icon is in a disc of the surface's tone, in the words' color, where the boards drew it in peach, and each button is as wide as its words.
+  - **The papel picado over the 2D plaza goes,** with the wordmark: the boards draw the sky alone, as behind every other screen.
+- **Why:** the brand has a logo, and the boards draw it; a logo that shows soft on most phones would be the first thing to look off. A card the player sits from with a button says what the press does, as Play does, and every control has to reach the screen whole for the keyboard and the zoom. The table is the 3D plaza's, so it wears its colors. What the boards drew across a computer's whole width held a drawing a fifth as wide.
+- **Rejected alternatives:**
+  - **The logo at twice its size,** soft on a phone of three pixels to the CSS pixel, or **a copy for each,** which the size check counts both of, where the browser fetches one.
+  - **The whole card as one button:** it fails WCAG's label in name, and doesn't fit whole at 200%.
+  - **The boards' peach table and icons:** peach is a link's alone.
+  - **The boards' cards across a computer's screen:** a column 560 px wide, as a game's, holds the same.
+
 ## Open
 
 - **The final license,** when the repo opens.
