@@ -1,8 +1,9 @@
 <script lang="ts">
-	// A chip to pick, as the production client's lobbies draw Material 3's filter chip: outlined
-	// while off and filled while on, a check before its name once on, or its own icon there on and
-	// off, as wide as its name, which takes a second line rather than lose its end. While it can't
-	// change, it's dimmed and can't be pressed. One of the player's own, as Material's input chip,
+	// A chip to pick, as the production client's lobbies use Material 3's filter chip, in the design
+	// system's chip: raised while off and filled in the theme's primary with ink words while on, as a
+	// picked segment, a check before its name once on, or its own icon there on and off, as wide as
+	// its name, which takes a second line rather than lose its end. While it can't change, it's faded
+	// as anything that can't be used and can't be pressed. One of the player's own, as Material's input chip,
 	// shows as on and is taken out by the ✕ at its end, the only part of it a tap or a click
 	// presses, there only while it can go.
 	import Icon from './Icon.svelte';
@@ -77,44 +78,40 @@
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-1);
 		min-width: 0;
 		max-width: 100%;
-		min-height: 32px;
+		min-height: var(--ui-size-chip);
 		margin: 0;
-		padding: 5px 12px;
-		border: 1px solid var(--kit-outline-variant);
-		border-radius: 8px;
-		background: transparent;
-		color: var(--kit-on-surface-variant);
-		font: inherit;
-		font-size: 14px;
-		font-weight: 500;
-		line-height: 20px;
-		letter-spacing: 0.1px;
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border: 0;
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
+		line-height: 1.3;
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* Material's chip leaves less room before a check or an icon than before a name. */
+	/* Less room before a check or an icon than before a name. */
 	.chip.on,
 	.chip.lead {
-		padding-left: 8px;
+		padding-left: var(--ui-space-2);
 	}
 
 	.chip.on {
-		border-color: transparent;
-		background: var(--kit-picked);
-		color: var(--kit-on-picked);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
-	/* An icon of its own is in the theme's pink while off, as Material draws a chip's icon. */
+	/* An icon of its own is muted while off. */
 	.lead-icon {
 		display: inline-flex;
 		flex: none;
-		color: var(--kit-pink);
+		color: var(--ui-muted);
 	}
 
 	.chip.on .lead-icon {
@@ -136,13 +133,13 @@
 
 	.remove {
 		position: absolute;
-		inset: -1px;
+		inset: 0;
 		display: flex;
 		justify-content: flex-end;
 		margin: 0;
 		padding: 0;
 		border: 0;
-		border-radius: 8px;
+		border-radius: var(--ui-radius-chip);
 		background: transparent;
 		color: inherit;
 		pointer-events: none;
@@ -164,33 +161,27 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* The one look of what can't be used. */
 	.chip:disabled,
 	.chip.off {
-		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		opacity: var(--ui-disabled);
 		cursor: default;
-	}
-
-	.chip.on:disabled,
-	.chip.on.off {
-		background: rgb(var(--kit-on-surface-rgb) / 12%);
-	}
-
-	.chip:disabled .lead-icon,
-	.chip.off .lead-icon {
-		color: inherit;
 	}
 
 	@media (hover: hover) {
 		.chip:hover:not(:disabled):not(.off) {
-			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
+		}
+
+		.chip.on:hover:not(:disabled):not(.off) {
+			background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 8%), rgb(var(--ui-ink-rgb) / 8%));
 		}
 	}
 
 	.chip:focus,
 	.remove:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .chip:focus:not(:focus-visible),

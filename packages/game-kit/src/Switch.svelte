@@ -1,6 +1,7 @@
 <script lang="ts">
 	// An option that's on or off, as the production client's switch row: its title and a line under
-	// it, with the switch at the end, which a press anywhere on the row asks to turn; the room decides.
+	// it, with the design system's switch at the end, a raised track edged in the theme's border with
+	// a muted knob, and the primary's track with a sheet's knob while on, which a press anywhere on the row asks to turn; the room decides.
 	// The keyboard and a gamepad reach the switch itself, at the row's end, so that a d-pad going up
 	// or down a lobby lands on what's under it rather than skip it for a row as wide as the screen.
 	let {
@@ -45,9 +46,9 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 16px;
-		min-height: 56px;
-		padding: 8px 0;
+		gap: var(--ui-space-4);
+		min-height: var(--ui-size-row);
+		padding: var(--ui-space-1) 0;
 	}
 
 	.words {
@@ -61,26 +62,27 @@
 	}
 
 	.title {
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.subtitle {
-		font-size: 12px;
-		line-height: 1.33;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.track {
+		--knob: calc(var(--ui-size-switch-height) - 2 * var(--ui-space-1));
 		box-sizing: border-box;
 		position: relative;
 		flex: none;
-		width: 52px;
-		height: 32px;
+		width: var(--ui-size-switch-width);
+		height: var(--ui-size-switch-height);
 		margin: 0;
 		padding: 0;
-		border: 2px solid var(--kit-outline);
-		border-radius: 16px;
-		background: var(--kit-track);
+		border: 0;
+		border-radius: var(--ui-size-switch-height);
+		background: var(--ui-raised);
+		box-shadow: inset 0 0 0 var(--ui-size-edge-thin) var(--ui-border);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
@@ -88,8 +90,8 @@
 	}
 
 	.track:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .track:focus:not(:focus-visible) {
@@ -98,29 +100,25 @@
 
 	.thumb {
 		position: absolute;
-		top: 50%;
-		left: 6px;
-		width: 16px;
-		height: 16px;
+		top: var(--ui-space-1);
+		left: var(--ui-space-1);
+		width: var(--knob);
+		height: var(--knob);
 		border-radius: 50%;
-		background: var(--kit-outline);
-		transform: translateY(-50%);
+		background: var(--ui-muted);
 		transition:
 			left 150ms,
-			width 150ms,
-			height 150ms;
+			background 150ms;
 	}
 
 	.on {
-		border-color: var(--kit-pink);
-		background: var(--kit-pink);
+		background: var(--ui-primary);
+		box-shadow: none;
 	}
 
 	.on .thumb {
-		left: 22px;
-		width: 24px;
-		height: 24px;
-		background: var(--kit-on-pink);
+		left: calc(100% - var(--knob) - var(--ui-space-1));
+		background: var(--ui-sheet);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

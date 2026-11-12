@@ -86,18 +86,25 @@ const questionWith = (
 		},
 	}).body.replace(/<!--.*?-->/g, '');
 
-/** Each option's tile, in its place's order: whether it's a button a press reaches, and its look. */
-const tilesOf = (html: string): { button: boolean; look: string; fill: string; label: string }[] =>
-	[
-		...html.matchAll(
-			/<(button|div) ([^>]*\bclass="tile\b[^"]*"[^>]*)>\s*<span class="fill([^"]*)"[^>]*?background-color: var\(--kit-(\w+)\)/g,
-		),
-	].map(([, tag, attributes = '', fill = '', color = '']) => ({
-		button: tag === 'button' && /aria-disabled="false"/.test(attributes),
-		look: /\bmine\b/.test(fill) ? 'mine' : /\bfaded\b/.test(fill) ? 'faded' : 'open',
-		fill: color,
-		label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
-	}));
+/**
+ * Each option's tile, in its place's order: whether it's a button a press reaches, its look, the
+ * ring out of its edge by its tone, or '' where it has none, and what a screen reader hears.
+ */
+const tilesOf = (html: string): { button: boolean; look: string; ring: string; label: string }[] =>
+	html
+		.split(/(?=<(?:button|div) [^>]*\bclass="tile\b)/)
+		.slice(1)
+		.map((tile) => {
+			const [, tag = '', attributes = '', fill = ''] =
+				/^<(button|div) ([^>]*)>\s*<span class="fill([^"]*)"/.exec(tile) ?? [];
+			const ring = /<span class="ring (\w+)/.exec(tile)?.[1] ?? '';
+			return {
+				button: tag === 'button' && /aria-disabled="false"/.test(attributes),
+				look: ring === 'selected' ? 'mine' : /\bfaded\b/.test(fill) ? 'faded' : 'open',
+				ring,
+				label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
+			};
+		});
 
 /** The audience's line under the reveal, as it reads, or undefined where it doesn't show. */
 const lineOf = (html: string): string | undefined =>
@@ -191,13 +198,13 @@ describe('Trivia in the audience', () => {
 			const wrong = revealWith(0, t);
 			const tiles = tilesOf(wrong);
 			const place = optionOrder(AUDIENCE_SEAT, 3, 4);
-			expect(tiles[place.indexOf(0)]?.fill).toBe('coral');
-			expect(tiles[place.indexOf(1)]?.fill).toBe('mint');
-			expect(tiles.filter(({ fill }) => fill === 'coral')).toHaveLength(1);
+			expect(tiles[place.indexOf(0)]?.ring).toBe('danger');
+			expect(tiles[place.indexOf(1)]?.ring).toBe('success');
+			expect(tiles.filter(({ ring }) => ring === 'danger')).toHaveLength(1);
 			expect(saidOf(wrong)).toBe(t('reveal.wrong'));
 			// Right, as the seat: "Correct!", and no gain floats, since the seat's 910 aren't theirs.
 			const right = revealWith(1, t);
-			expect(tilesOf(right).filter(({ fill }) => fill === 'coral')).toEqual([]);
+			expect(tilesOf(right).filter(({ ring }) => ring === 'danger')).toEqual([]);
 			expect(saidOf(right)).toBe(t('reveal.rightVote'));
 			expect(right).not.toContain(t('reveal.right', { points: 910 }));
 			expect(saidOf(revealWith(null, t))).toBe(t('reveal.none'));

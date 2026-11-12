@@ -98,7 +98,8 @@
 		font-weight: 700;
 	}
 
-	/* The theme's right answer and danger as words, which read on the sheet the screen opens in. */
+	/* The right answer and the player's wrong one, in the theme's success and danger as words, which
+	   read on the sheet the screen opens in, as the accents' mint and pink don't. */
 	.answer {
 		color: var(--ui-success);
 	}

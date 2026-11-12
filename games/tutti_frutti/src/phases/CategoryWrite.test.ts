@@ -40,7 +40,7 @@ const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
 /** The text of the button at the field. */
 const buttonOf = (html: string): string =>
-	/<button type="button" class="button filled[^"]*"[^>]*>([^<]*)<\/button>/
+	/<button type="button" class="button primary[^"]*"[^>]*>([^<]*)<\/button>/
 		.exec(html)?.[1]
 		?.trim() ?? '';
 
@@ -98,10 +98,10 @@ describe('CategoryWrite', () => {
 
 	it('holds "Done" back while the room opens again', () => {
 		expect(draw(writing({ live: false }))).toMatch(
-			/<button type="button" class="button filled[^"]*"[^>]*disabled/,
+			/<button type="button" class="button primary[^"]*"[^>]*disabled/,
 		);
 		expect(draw(writing())).not.toMatch(
-			/<button type="button" class="button filled[^"]*"[^>]*disabled/,
+			/<button type="button" class="button primary[^"]*"[^>]*disabled/,
 		);
 	});
 

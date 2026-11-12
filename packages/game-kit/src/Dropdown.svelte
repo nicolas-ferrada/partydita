@@ -1,11 +1,13 @@
 <script lang="ts" generics="Value">
-	// A lobby's choice among many, as the production client's drop-down: the value the room holds,
-	// underlined with a ▾, which opens the list under it. Each choice is a button, which a finger, the
+	// A lobby's choice among many, as the production client's drop-down: the value the room holds in a
+	// field's box with a ▾, which opens the list under it, in a sheet's fill, the one the room holds
+	// ringed as anything picked, with a check. Each choice is a button, which a finger, the
 	// keyboard and a gamepad's d-pad reach alike, and a press asks for it and closes the list; the
 	// room decides. The list opens in place rather than over the screen, so that it needs no Back.
 	import { tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
+	import Ring from './Ring.svelte';
 
 	let {
 		label,
@@ -87,6 +89,10 @@
 						onclick={() => pick(choice)}
 					>
 						{@render shown(choice)}
+						{#if choice === current}
+							<span class="check"><Icon icon={ICONS.check} size={20} /></span>
+							<Ring radius="var(--ui-radius-button-small)" />
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -103,19 +109,20 @@
 	}
 
 	.field {
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--ui-space-1);
 		width: 100%;
-		min-height: 48px;
+		min-height: var(--ui-size-control);
 		margin: 0;
-		padding: 0;
+		padding: 0 var(--ui-space-2) 0 var(--ui-space-4);
 		border: 0;
-		border-bottom: 1px solid #bdbdbd;
-		background: transparent;
-		color: #fff;
-		font: inherit;
-		font-size: 16px;
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-sunken);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
+		color: var(--ui-text);
+		font: var(--ui-text-field);
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
@@ -135,50 +142,60 @@
 		white-space: nowrap;
 	}
 
+	/* Its room around each choice takes a choice's ring, inside what scrolls. */
 	.list {
 		max-height: 336px;
-		margin: 4px 0 0;
-		padding: 8px 0;
+		margin: var(--ui-space-2) 0 0;
+		padding: var(--ui-space-2);
 		overflow-y: auto;
-		border-radius: 4px;
-		background: var(--kit-menu);
-		box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
 		list-style: none;
 	}
 
 	.option {
+		position: relative;
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
+		gap: var(--ui-space-2);
 		width: 100%;
-		min-height: 48px;
+		min-height: var(--ui-size-touch);
 		margin: 0;
-		padding: 0 16px;
+		padding: 0 var(--ui-space-3);
 		border: 0;
+		border-radius: var(--ui-radius-button-small);
 		background: transparent;
-		color: var(--kit-on-surface);
-		font: inherit;
-		font-size: 16px;
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.option[aria-current='true'] {
-		background: rgb(255 255 255 / 8%);
+	li + li {
+		margin-top: var(--ui-space-2);
+	}
+
+	.check {
+		display: inline-flex;
+		flex: none;
+		margin-left: auto;
 	}
 
 	@media (hover: hover) {
 		.option:hover,
 		.field:hover {
-			background: rgb(255 255 255 / 8%);
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
 		}
 	}
 
 	.field:focus,
 	.option:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: -3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .field:focus:not(:focus-visible),

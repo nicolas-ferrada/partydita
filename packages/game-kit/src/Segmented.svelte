@@ -1,6 +1,7 @@
 <script lang="ts" generics="Value">
-	// A lobby's choice among a few, as the production client's segmented buttons: one row, the one
-	// the room holds filled, none when it holds another. Each is a button, which a finger, the
+	// A lobby's choice among a few, in the design system's segmented choice: one row in a card's
+	// fill, edged in raised, the one the room holds filled in the theme's primary with ink words, none
+	// when it holds another. Each is a button, which a finger, the
 	// keyboard and a gamepad's d-pad reach alike, and a press asks for it; the room decides.
 	import type { Snippet } from 'svelte';
 
@@ -51,8 +52,14 @@
 
 <style>
 	.segmented {
+		box-sizing: border-box;
 		display: flex;
+		gap: var(--ui-space-1);
 		width: 100%;
+		padding: var(--ui-space-1);
+		border-radius: var(--ui-radius-segmented);
+		background: var(--ui-surface);
+		box-shadow: inset 0 0 0 var(--ui-size-edge-thin) var(--ui-raised);
 	}
 
 	.segment {
@@ -62,58 +69,53 @@
 		align-items: center;
 		justify-content: center;
 		min-width: 0;
-		min-height: 40px;
-		margin: 0 0 0 -1px;
-		padding: 4px 12px;
-		border: 1px solid var(--kit-outline);
+		min-height: var(--ui-size-control-small);
+		margin: 0;
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border: 0;
+		border-radius: var(--ui-radius-segment);
 		background: transparent;
-		color: var(--kit-on-surface);
-		font: inherit;
-		font-weight: 500;
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
+		font-weight: 400;
 		line-height: 1.25;
-		letter-spacing: 0.1px;
 		text-align: center;
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	/* Never smaller than a finger, where the pointer is one. */
+	@media (pointer: coarse) {
+		.segment {
+			min-height: max(var(--ui-size-control-small), var(--ui-size-touch));
+		}
+	}
+
 	.tight .segment {
-		padding: 4px;
-	}
-
-	.segment:first-child {
-		margin-left: 0;
-		border-radius: 20px 0 0 20px;
-	}
-
-	.segment:last-child {
-		border-radius: 0 20px 20px 0;
-	}
-
-	.segment:only-child {
-		border-radius: 20px;
+		padding: var(--ui-space-1);
 	}
 
 	.picked {
-		background: var(--kit-picked);
-		color: var(--kit-on-picked);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font-weight: 700;
 	}
 
 	@media (hover: hover) {
 		.segment:hover:not(.picked) {
-			background: rgb(255 255 255 / 8%);
+			background: rgb(var(--ui-text-rgb) / 8%);
 		}
 	}
 
 	.segment:active {
-		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
+		background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 10%), rgb(var(--ui-ink-rgb) / 10%));
 	}
 
 	.segment:focus {
 		position: relative;
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .segment:focus:not(:focus-visible) {

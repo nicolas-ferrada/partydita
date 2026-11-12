@@ -51,25 +51,24 @@
 	.stepper {
 		display: flex;
 		align-items: center;
-		gap: 4px;
-		color: #fff;
+		gap: var(--ui-space-1);
+		min-height: var(--ui-size-row);
+		color: var(--ui-text);
 	}
 
 	.stepper :global(.icon-button:not(:disabled)) {
-		color: #fff;
+		color: var(--ui-text);
 	}
 
 	.label {
 		flex: 1;
 		min-width: 0;
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.value {
 		min-width: 3ch;
-		font-size: 18px;
-		font-weight: 800;
+		font: var(--ui-text-heading);
 		text-align: center;
 	}
 </style>

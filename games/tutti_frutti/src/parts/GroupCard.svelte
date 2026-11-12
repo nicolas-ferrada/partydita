@@ -170,9 +170,9 @@
 		align-items: center;
 		height: 28px;
 		padding: 0 8px;
-		border: 1px solid var(--kit-outline-variant);
+		border: 1px solid var(--ui-raised);
 		border-radius: 8px;
-		color: var(--kit-on-surface);
+		color: var(--ui-text);
 		font-weight: 500;
 		white-space: nowrap;
 	}

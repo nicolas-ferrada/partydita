@@ -44,7 +44,7 @@
 		<div class="row">
 			<span class="count">{play.t('writing.filled', { filled, total })}</span>
 			<div class="go">
-				<GameButton yellow disabled={disabled || say.kind !== 'ready'} onclick={onbasta}>
+				<GameButton disabled={disabled || say.kind !== 'ready'} onclick={onbasta}>
 					{label}
 				</GameButton>
 			</div>

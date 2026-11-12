@@ -1,6 +1,6 @@
 <script lang="ts">
-	// A sheet that rises from the foot of the game's place over it, as the production client's: its
-	// handle, then what it holds. The focus goes into it as it opens, and what it covers gives it back
+	// A sheet that rises from the foot of the game's place over it, over the veil, in the design
+	// system's sheet: its handle, then what it holds. The focus goes into it as it opens, and what it covers gives it back
 	// as it closes (`returnFocus`). Back (Escape, a controller's B) and a tap above it close it, as
 	// the game's own layer.
 	import type { Snippet } from 'svelte';
@@ -44,11 +44,12 @@
 		{@attach open}
 	>
 		<span class="handle" aria-hidden="true"></span>
-		<div class="content">{@render children()}</div>
+		{@render children()}
 	</div>
 </div>
 
 <style>
+	/* The veil, over the whole of the game's place. */
 	.scrim {
 		position: absolute;
 		z-index: 30;
@@ -57,7 +58,7 @@
 		flex-direction: column;
 		justify-content: flex-end;
 		align-items: center;
-		background: rgb(0 0 0 / 54%);
+		background: var(--ui-veil);
 	}
 
 	.beside {
@@ -77,9 +78,12 @@
 		max-width: 640px;
 		max-height: calc(100% - 56px);
 		overflow-y: auto;
-		border-radius: 28px 28px 0 0;
-		background: var(--kit-sheet);
-		color: #fff;
+		padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-6);
+		border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-sheet);
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 		text-align: start;
 		outline: none;
 		animation: rise 250ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
@@ -97,18 +101,12 @@
 		}
 	}
 
-	/* The handle sits in a strip of its own, as Material draws it. */
 	.handle {
 		display: block;
-		width: 32px;
-		height: 4px;
-		margin: 22px auto;
-		border-radius: 2px;
-		background: var(--kit-on-surface-variant);
-		opacity: 0.4;
-	}
-
-	.content {
-		padding: 0 20px 16px;
+		width: var(--ui-size-handle-width);
+		height: var(--ui-size-handle-height);
+		margin: 0 auto var(--ui-space-4);
+		border-radius: var(--ui-size-handle-height);
+		background: var(--ui-raised);
 	}
 </style>

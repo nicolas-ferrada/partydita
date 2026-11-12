@@ -40,11 +40,12 @@
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		gap: 4px;
+		gap: var(--ui-space-1);
 	}
 
+	/* Quieter words, which read on the sky's foot under the bokeh, as white at 70% doesn't. */
 	.words {
-		margin-inline-end: 8px;
-		color: rgb(255 255 255 / 70%);
+		margin-inline-end: var(--ui-space-2);
+		color: var(--ui-muted);
 	}
 </style>

@@ -134,10 +134,10 @@
 		min-height: 32px;
 		margin: 0;
 		padding: 4px 16px;
-		border: 1px solid var(--kit-outline-variant);
+		border: 1px solid var(--ui-raised);
 		border-radius: 8px;
 		background: transparent;
-		color: var(--kit-on-surface);
+		color: var(--ui-text);
 		font: inherit;
 		font-size: 16px;
 		font-weight: 500;
@@ -153,8 +153,8 @@
 		gap: 8px;
 		padding-left: 8px;
 		border-color: transparent;
-		background: var(--kit-picked);
-		color: var(--kit-on-picked);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
 	@media (hover: hover) {
@@ -168,14 +168,14 @@
 	}
 
 	.chip:disabled {
-		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		border-color: rgb(var(--ui-text-rgb) / 12%);
+		color: rgb(var(--ui-text-rgb) / 38%);
 		cursor: default;
 	}
 
 	.chip.on:disabled {
 		border-color: transparent;
-		background: rgb(var(--kit-on-surface-rgb) / 12%);
+		background: rgb(var(--ui-text-rgb) / 12%);
 	}
 
 	.chip:focus {

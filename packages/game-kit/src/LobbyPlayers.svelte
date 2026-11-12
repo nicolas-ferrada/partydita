@@ -1,12 +1,13 @@
 <script lang="ts">
 	// Who's in the room, as a game's lobby lists them, bots included, on the production client's
-	// players card: each one's face and name, "(you)" for the player, their level after it, and in
-	// words whether they host the room, are a bot, watch or are away, the row faint while they're
-	// away. The host's row for a bot ends in a button that takes it out, and "Add a bot" shows while
-	// one more fits, both where the room tells its bots. Where bots don't play the game, a line says
-	// they'd watch it, and where they'd play it with too few people, that it's practice. Each press is
-	// the lobby's to send: the room decides.
-	import { LevelChip, MemberFace } from '@partydita/ui';
+	// players card, as rows apart by a line: each one's face and name, "(you)" for the player, their
+	// level's chip after it, and as chips whether they host the room, with the host's crown, are a
+	// bot, watch or are away, the row faint while they're away. The host's row for a bot ends in a
+	// button that takes it out, and "Add a bot" shows as a link while one more fits, both where the
+	// room tells its bots. Where bots don't play the game, a line says they'd watch it, and where
+	// they'd play it with too few people, that it's practice. Each press is the lobby's to send: the
+	// room decides.
+	import { Chip, LevelChip, MemberFace } from '@partydita/ui';
 	import Card from './Card.svelte';
 	import GameButton from './GameButton.svelte';
 	import Icon from './Icon.svelte';
@@ -59,16 +60,16 @@
 					</span>
 					<span class="tags">
 						{#if member.host}
-							<span class="tag host"><Icon icon={ICONS.star} size={18} />{kit('member.host')}</span>
+							<Chip text={kit('member.host')} icon="crown" />
 						{/if}
 						{#if member.bot}
-							<span class="tag bot">{kit('member.bot')}</span>
+							<Chip text={kit('member.bot')} />
 						{/if}
 						{#if member.watching}
-							<span class="tag watching">{kit('member.watching')}</span>
+							<Chip text={kit('member.watching')} />
 						{/if}
 						{#if member.away}
-							<span class="tag">{kit('member.away')}</span>
+							<Chip text={kit('member.away')} />
 						{/if}
 					</span>
 				</span>
@@ -91,7 +92,9 @@
 		<p class="practice"><Icon icon={ICONS.smartToy} size={16} />{kit('lobby.botsPractice')}</p>
 	{/if}
 	{#if hosting && bots?.more}
-		<GameButton text onclick={onAddBot}>{kit('lobby.addBot')}</GameButton>
+		<div class="add">
+			<GameButton look="link" icon={ICONS.add} onclick={onAddBot}>{kit('lobby.addBot')}</GameButton>
+		</div>
 	{/if}
 </Card>
 
@@ -107,8 +110,13 @@
 	.member {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		min-height: 48px;
+		gap: var(--ui-space-3);
+		min-height: var(--ui-size-row);
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	.member:last-child {
+		border-bottom: 0;
 	}
 
 	.member.away {
@@ -120,23 +128,21 @@
 		flex: 1;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 2px 10px;
+		gap: var(--ui-space-1) var(--ui-space-2);
 		min-width: 0;
 	}
 
-	/* The name, cut short where it doesn't fit, and the level always in view after it, 8px apart as
-	   the production client's. */
+	/* The name, cut short where it doesn't fit, and the level always in view after it. */
 	.line {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
 	.name {
 		overflow: hidden;
-		font-size: 16px;
-		font-weight: 600;
+		font: var(--ui-text-body);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -144,24 +150,8 @@
 	.tags {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 2px 10px;
-	}
-
-	.tag {
-		display: inline-flex;
-		align-items: center;
-		gap: 2px;
-		color: var(--kit-muted);
-		font-size: 13px;
-	}
-
-	.host {
-		color: var(--kit-yellow);
-	}
-
-	.bot,
-	.watching {
-		color: var(--kit-sky);
+		gap: var(--ui-space-1);
+		margin-left: auto;
 	}
 
 	.drop {
@@ -170,18 +160,22 @@
 	}
 
 	.aside {
-		margin: 8px 0 0;
-		color: var(--kit-muted);
-		font-size: 14px;
+		margin: var(--ui-space-2) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
-	/* The production client's: a bot's icon, then the words, muted. */
+	/* A bot's icon, then the words, muted. */
 	.practice {
 		display: flex;
 		align-items: center;
-		gap: 6px;
-		margin: 6px 0 0;
-		color: var(--kit-muted);
-		font-size: 13px;
+		gap: var(--ui-space-2);
+		margin: var(--ui-space-2) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.add {
+		margin-top: var(--ui-space-2);
 	}
 </style>

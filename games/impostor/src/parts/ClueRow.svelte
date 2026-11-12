@@ -73,10 +73,10 @@
 		line-height: 1.33;
 	}
 
-	/* Quieter than a clue, but no fainter than 4.5:1 on the screen's panels: at 50%, as the production
-	   client draws it, it comes short of it. */
+	/* Quieter than a clue, in the theme's muted, which reads on a panel: white at 50%, as the
+	   production client draws it, or at 60%, comes short of 4.5:1 there. */
 	.missed {
-		color: rgb(255 255 255 / 60%);
+		color: var(--ui-muted);
 		font-style: italic;
 	}
 
@@ -88,9 +88,9 @@
 		gap: 4px;
 		height: 28px;
 		padding: 0 8px 0 6px;
-		border: 1px solid var(--kit-outline-variant);
+		border: 1px solid var(--ui-raised);
 		border-radius: 8px;
-		color: var(--kit-on-surface);
+		color: var(--ui-text);
 		font-weight: 500;
 		white-space: nowrap;
 	}

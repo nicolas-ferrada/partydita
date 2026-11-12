@@ -1,6 +1,6 @@
 // A question drawn to HTML, as the production client draws it, in English and Spanish: its text
 // alone while it's read, "Get ready…" under it, then its four options in the player's own order,
-// each with the letter and the color of its place, the player's pick ringed and the rest dimmed,
+// each with the letter and the gradient of its place, the player's pick ringed and the rest dimmed,
 // "Answer sent", and who answered; "Double points!" over a question that counts double; and for
 // one who watches, that they play from the next question, over options they can't press.
 import {
@@ -57,29 +57,32 @@ interface Tile {
 	readonly spent: boolean;
 	readonly ringed: boolean;
 	readonly faded: boolean;
-	readonly color: string;
+	/** Its gradient, the theme's option of that number. */
+	readonly option: string;
 	readonly letter: string;
 	readonly text: string;
 }
 
 /** The options' tiles, in their places on screen. */
 function tilesOf(html: string): Tile[] {
-	const tiles = html.matchAll(
-		/<(button|div) ([^>]*\bclass="tile\b[^"]*"[^>]*)>\s*<span class="fill([^"]*)"[^>]*?background-color: var\(--kit-(\w+)\)[^>]*>\s*<span class="letter[^"]*">([^<]*)<\/span>\s*<span class="text[^"]*">([^<]*)<\/span>/g,
-	);
-	return [...tiles].map(
-		([, tag, attributes = '', fill = '', color = '', letter = '', text = '']) => ({
+	const tiles = html.split(/(?=<(?:button|div) [^>]*\bclass="tile\b)/).slice(1);
+	return tiles.map((tile) => {
+		const [, tag = '', attributes = '', fill = '', option = '', letter = '', text = ''] =
+			/^<(button|div) ([^>]*)>\s*<span class="fill([^"]*)"[^>]*?--fill: var\(--ui-option-(\d)\)[^>]*>\s*<span class="letter[^"]*">([^<]*)<\/span>\s*<span class="text[^"]*">([^<]*)<\/span>/.exec(
+				tile,
+			) ?? [];
+		return {
 			button: tag === 'button',
 			label: /aria-label="([^"]*)"/.exec(attributes)?.[1] ?? '',
 			pressed: /aria-pressed="true"/.test(attributes),
 			spent: /aria-disabled="true"/.test(attributes),
-			ringed: /\bmine\b/.test(fill),
+			ringed: /<span class="ring selected\b/.test(tile),
 			faded: /\bfaded\b/.test(fill),
-			color,
+			option,
 			letter,
 			text,
-		}),
-	);
+		};
+	});
 }
 
 /** The options' words, in their places on screen. */
@@ -112,12 +115,12 @@ describe('a question', () => {
 		expect(back).toContain(t('question.ready'));
 	});
 
-	it('shows the options in the player’s own order, the production client’s, each with its place’s letter and color', () => {
+	it('shows the options in the player’s own order, the production client’s, each with its place’s letter and gradient', () => {
 		const tiles = tilesOf(draw(snapshotOf('question')));
 		const order = optionOrder(BETO, 3, 4);
 		expect(tiles.map(({ text }) => text)).toEqual(order.map((i) => OPTIONS[i]));
 		expect(tiles.map(({ letter }) => letter)).toEqual(['A', 'B', 'C', 'D']);
-		expect(tiles.map(({ color }) => color)).toEqual(['pink', 'sky', 'yellow', 'lilac']);
+		expect(tiles.map(({ option }) => option)).toEqual(['1', '2', '3', '4']);
 		expect(tiles[0]?.label).toBe(`kit.option A ${OPTIONS[order[0] ?? 0]}`);
 	});
 
