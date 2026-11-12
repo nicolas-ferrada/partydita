@@ -44,6 +44,11 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 
 // The steps into the screens over the plaza.
 const SIT = press('table.sit');
+const OPEN_SETTINGS = press('settings.title');
+/** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
+const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Step => ({
+	press: `[role="dialog"] [id$="-${which}"]`,
+});
 const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
 const EDIT_ACCOUNT = press('profile.edit');
 
@@ -159,8 +164,22 @@ const SHELL: readonly State[] = [
 			},
 		],
 	}),
-	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [press('settings.title')] }),
-	stateOf('streamer/sheet', named('streamer.title', 'dialog'), { steps: [press('streamer.off')] }),
+	stateOf('menu/settings', named('settings.title', 'dialog'), { steps: [OPEN_SETTINGS] }),
+	// Each setting's choices, in the settings' place: Escape goes back to its row.
+	stateOf('menu/settings/language', named('language.label', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('language')],
+	}),
+	stateOf('menu/settings/sound', named('sound.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('sound')],
+	}),
+	stateOf('menu/settings/graphics', named('graphics.title', 'radiogroup'), {
+		steps: [OPEN_SETTINGS, openSetting('graphics')],
+	}),
+	// Streamer mode's settings, off, from its row in the settings.
+	stateOf('streamer/sheet', named('streamer.title', 'dialog'), {
+		steps: [OPEN_SETTINGS, openSetting('streamer')],
+	}),
+	// On, from the chip that says so, in its own sheet.
 	stateOf('streamer/sheet-on', named('streamer.secretCard'), {
 		storage: { 'partydita.streamerMode': 'on' },
 		steps: [press('streamer.on')],

@@ -19,6 +19,15 @@ export const GRAPHICS_NAMES = {
 	off: 'graphics.off',
 } as const satisfies Record<Graphics, MessageKey>;
 
+/** What each choice does, in a line under its name. */
+export const GRAPHICS_LINES = {
+	auto: 'graphics.autoLine',
+	high: 'graphics.highLine',
+	medium: 'graphics.mediumLine',
+	low: 'graphics.lowLine',
+	off: 'graphics.offLine',
+} as const satisfies Record<Graphics, MessageKey>;
+
 /** Where the player hasn't picked: the plaza adjusts to the device. */
 export const DEFAULT_GRAPHICS: Graphics = 'auto';
 
