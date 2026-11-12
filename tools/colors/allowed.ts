@@ -18,8 +18,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/ProviderButton.svelte',
 	'apps/client/src/RoomPanel.svelte',
 	'apps/client/src/RoomQr.svelte',
-	'apps/client/src/gameHost/GameScreen.svelte',
-	'apps/client/src/gameHost/MomentLayer.svelte',
 	'apps/client/src/profile/AchievementGrid.svelte',
 	'apps/client/src/profile/AchievementList.svelte',
 	'apps/client/src/profile/AchievementTile.svelte',

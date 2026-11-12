@@ -21,9 +21,10 @@
 	// it first opens. The 3D plaza's camera keeps the player between the controls at the top, with
 	// their notices and a computer's card, and the bar or the dock at the foot, with a phone's card,
 	// as they change. At a table, the plaza shrinks to a strip along the top, and the table's panel
-	// takes the rest, and further to a slim band while the game there needs the screen's height; or
-	// on a wide screen, the table's panel goes centered over the plaza, at a game's column's width,
-	// with the table framed to its left; or the plaza hides, and the table's panel takes the screen.
+	// takes the rest under it, its top corners rounded, and the strip further to a slim band while
+	// the game there needs the screen's height or the player types in it; or on a computer, the plaza
+	// shrinks to a column at the left, and the table's panel takes the rest beside it; or the plaza
+	// hides, and the table's panel takes the screen.
 	// Where the 3D plaza can't draw, is turned off or hid itself for being too slow, the 2D one fills
 	// the screen instead, with the same controls over it, and a table's panel all of it. The settings
 	// and streamer mode's sheet cover everything. Where the 3D plaza draws without the graphics card,
@@ -62,10 +63,10 @@
 	// names a game this app doesn't have, running or picked, a notice in the plaza, and on the table's
 	// panel, says so with the platform's way to a version that has it, its button taking the focus
 	// as the notice first comes within reach. The end-of-round moment a game asks for grows the plaza
-	// over its screen and back, or, where the screen is centered over the plaza, fades the screen out
-	// of its way and back, or shows as a card. While the server is in maintenance, its screen covers
-	// everything. Where the platform couldn't get ready, as a Discord Activity whose handshake never
-	// came, its error covers everything, the maintenance screen too, with the platform's way out.
+	// to the whole screen and back, pushing the game's panel out of its way, or shows as a card.
+	// While the server is in maintenance, its screen covers everything. Where the platform couldn't
+	// get ready, as a Discord Activity whose handshake never came, its error covers everything, the
+	// maintenance screen too, with the platform's way out.
 	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
 	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
 	// seconds what it gave the player and who else went up a level, over everything but the menus,
@@ -80,7 +81,6 @@
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import { INK, P } from '@partydita/plaza/palette';
 	import {
 		Avatar,
 		borderHeight,
@@ -101,7 +101,6 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
-	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
 	import Entry from './Entry.svelte';
@@ -143,7 +142,7 @@
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
 	import PlatformFailed from './PlatformFailed.svelte';
-	import { layoutOf } from './pageLayout';
+	import type { PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
@@ -198,7 +197,7 @@
 		plazaLoader,
 		readout,
 		views,
-		centering,
+		pageLayout,
 		graphics,
 		menu,
 		volume,
@@ -254,10 +253,10 @@
 		/** What the player looks at, the plaza or a table, and the moves between them. */
 		views: Views;
 		/**
-		 * Whether a table's panel goes centered over the plaza, the table framed to its left, or under
-		 * the strip along the top of the screen.
+		 * What the page is laid out for: a computer, whose plaza goes in a column beside a table's
+		 * panel, or a phone, whose plaza goes in a strip along the top.
 		 */
-		centering: Centered;
+		pageLayout: PageLayout;
 		/** The player's graphics setting: how the 3D plaza draws, or off for the 2D one. */
 		graphics: GraphicsSetting;
 		/** Whether the settings menu is open. */
@@ -369,16 +368,8 @@
 	// which the end-of-round moment counts on too.
 	document.body.style.setProperty('--move-length', `${MOVE_MS}ms`);
 	document.body.style.setProperty('--move-ease', MOVE_EASE);
-	// The plaza's ink and its tables' wood, which the table's rim is drawn in.
-	document.body.style.setProperty('--plaza-ink', INK);
-	document.body.style.setProperty('--plaza-wood', P.wood);
-	// The widest a game's column reads well, which it grows to on the table.
+	// The widest a game's column reads well, which it grows to in a computer's panel.
 	document.body.style.setProperty('--wide-column', `${WIDE_COLUMN_WIDTH}px`);
-	// How wide the game goes centered over the plaza, rim included, which the table reads, as the
-	// page resizes. Before the page draws, so that the table is never without it.
-	$effect.pre(() =>
-		centering.subscribe(({ width }) => document.body.style.setProperty('--column', `${width}px`)),
-	);
 
 	const where = $derived(i18n.t(platform.name));
 	// The same promise on every read. The screen shows how it's going and never waits for it.
@@ -641,11 +632,10 @@
 	const viewState = $derived(fromStore(views));
 	const view = $derived(viewState.current.view);
 	const atTable = $derived(view.kind === 'table');
-	const centeringState = $derived(fromStore(centering));
-	const centered = $derived(centeringState.current.centered);
+	const layoutState = $derived(fromStore(pageLayout));
 	// A phone's bar at the plaza's foot, or a computer's dock and Play, with the Daily Trivia's card
-	// at the top left.
-	const layout = $derived(layoutOf(centeringState.current));
+	// at the top left; and at a table, the plaza in a strip along the top, or a column at the left.
+	const layout = $derived(layoutState.current);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	// The player watches the game from the room's audience, with no seat at its table: the game takes
 	// the screen as with the plaza hidden, which draws nothing meanwhile, and has no strip.
@@ -769,18 +759,24 @@
 				: null,
 		);
 	});
-	// While the game needs the screen's height, its strip along the top shrinks to a slim band; beside
-	// the game centered on a wide screen, nothing changes.
+	// Whether the player types in the game, in a field the device's keyboard writes in.
+	let typing = $state(false);
+	// While the game needs the screen's height, or the player types in it, its strip along the top
+	// shrinks to a slim band; a computer's column has the screen's height already, and nothing changes.
 	const heightState = $derived(fromStore(host.height));
-	const shape = $derived(stripShape(centeringState.current, gameStrip && heightState.current));
+	const shape = $derived(stripShape(layout, gameStrip && (heightState.current || typing)));
 	const band = $derived(shape.kind === 'band');
+	// Whether the 3D plaza shows beside the table, as a strip or a column: the table's panel then goes
+	// over it, and lets the rest of the screen show it.
+	const beside = $derived(shown && !plazaHidden && !watching);
+	const column = $derived(beside && layout === 'computer');
 	// While the player types in the game where the visible part of the page is cramped, as on a phone
 	// turned sideways with its keyboard open, how far down the page that part starts, or null. There,
 	// the strip steps aside at once, and the game shows from that part's top, so that what the player
-	// types in, what it answers and what sends it fit in what the keyboard leaves. Centered, nothing
-	// moves.
-	let typing = $state<number | null>(null);
-	const typingAside = $derived(typing !== null && gameShown && atTable && !centered);
+	// types in, what it answers and what sends it fit in what the keyboard leaves. Beside a computer's
+	// column, nothing moves.
+	let cramped = $state<number | null>(null);
+	const typingAside = $derived(cramped !== null && gameShown && atTable && layout === 'phone');
 	// The plaza that drew frames the tables for it, as the page resizes, which can move the game, and
 	// as the game needs the height or lets it go.
 	$effect(() => {
@@ -906,8 +902,8 @@
 	};
 </script>
 
-<!-- At a table, the sky's top under everything, which shows where the plaza moves away from the
-     table centered over it. -->
+<!-- At a table, the sky under everything, which shows where the plaza moves away from the table's
+     panel over it, and around a computer's panel. -->
 <div class={{ backdrop: true, open: atTable }}></div>
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
@@ -915,7 +911,7 @@
 	class={{
 		plaza: true,
 		strip: atTable,
-		centered,
+		column: layout === 'computer',
 		band,
 		moment: grown,
 		stowed: plazaHidden || watching || tooSlow || typingAside,
@@ -1120,21 +1116,21 @@
 	</div>
 {/if}
 
-<!-- Under the strip, or beside its band, or centered over the plaza beside the table, or the whole
-     screen when there's no strip to show. Out of reach while the end-of-round moment covers it, so
-     that A and Enter skip the moment rather than press a control under it. -->
+<!-- Under the strip, or beside its band, or beside a computer's column, over the plaza, or the whole
+     screen when there's no plaza to show. Out of reach while the end-of-round moment plays over it,
+     so that A and Enter skip the moment rather than press a control under it. -->
 <div
 	class={{
 		table: true,
 		open: atTable,
-		centered,
-		over: centered && shown,
+		over: atTable && beside,
+		column,
 		band,
-		full: !shown || plazaHidden || watching,
+		full: !beside,
 		moment: grown,
 		typing: typingAside,
 	}}
-	style:--visible-top={typingAside ? `${typing}px` : undefined}
+	style:--visible-top={typingAside ? `${cramped}px` : undefined}
 	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
@@ -1144,7 +1140,7 @@
 			{host}
 			state={hosted}
 			shown={gameShown}
-			{band}
+			strip={gameStrip ? shape.kind : null}
 			canHide={shown && !watching}
 			{plazaHidden}
 			tooSlow={tooSlowAtTable}
@@ -1153,6 +1149,7 @@
 			muted={volume.current === 'off'}
 			{soundOpen}
 			bind:typing
+			bind:cramped
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
@@ -1574,13 +1571,6 @@
 		   side of it. */
 		--band: 100px;
 		--band-side: 60px;
-		/* Where a table's panel goes centered over the plaza (centered.ts), it's a table: --column
-		   wide, rim included, as the script sets it for the page's width; clear of the screen's top
-		   and foot by --table-edge, its rim of wood --table-rim wide and its corners rounded by
-		   --table-round, a little bigger on a bigger screen. */
-		--table-edge: clamp(8px, 1.2vmin, 16px);
-		--table-rim: clamp(16px, 2vmin, 28px);
-		--table-round: calc(2 * var(--table-rim));
 	}
 
 	@supports (height: 1dvh) {
@@ -1599,12 +1589,12 @@
 	}
 
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
-	   to the strip, over the table's panel, and further to the band while a game needs the height,
-	   or on a wide screen keeps the whole screen, under the table centered over it, and hidden it
-	   moves out of sight past the screen's top, its canvas kept. Nothing cuts or masks it: a mask
-	   over its canvas is composited differently by each graphics card and driver. While its WebGL
-	   context is lost, the canvas is clear, and the sky's top shows through it rather than a blank
-	   page. */
+	   to the strip, under the table's panel, and further to the band while a game needs the height,
+	   or on a computer to a column at the left, beside the panel, and hidden it moves out of sight
+	   past the screen's top, its canvas kept. Nothing cuts or masks it: a mask over its canvas is
+	   composited differently by each graphics card and driver, and what goes over it is drawn on top,
+	   as the panel's rounded corners over a phone's strip. While its WebGL context is lost, the canvas
+	   is clear, and the sky's top shows through it rather than a blank page. */
 	.plaza {
 		position: fixed;
 		z-index: 1;
@@ -1637,14 +1627,16 @@
 		height: calc(var(--band) + env(safe-area-inset-top));
 	}
 
-	/* On a wide screen, the plaza keeps the whole screen, under the table centered over it, with the
-	   plaza on both sides of it. */
-	.plaza.strip.centered {
+	/* On a computer, a column at the left, the screen's height, as wide as one constant says, beside
+	   the table's panel: it shrinks from the plaza's whole screen with its left edge in place. */
+	.plaza.strip.column {
+		right: calc(100% - var(--ui-size-plaza-column));
+		width: var(--ui-size-plaza-column);
 		height: 100%;
 	}
 
-	/* The end-of-round moment: the strip, or its band, grows to the whole screen over the game, and
-	   back. On a wide screen, the plaza has it already, and the table fades out of its way (below). */
+	/* The end-of-round moment: the strip, its band or the column grows to the whole screen, and back,
+	   the table's panel moving out of its way (below). */
 	.plaza.strip.moment {
 		right: 0;
 		width: 100%;
@@ -1944,9 +1936,9 @@
 		}
 	}
 
-	/* At a table, the sky's top, under everything: where the table goes centered over the plaza,
-	   it shows around the table wherever the plaza moves away, as it hides or shrinks to the strip.
-	   It goes once the move back to the plaza is over. */
+	/* At a table, the sky's top, under everything: it shows wherever the plaza moves away from the
+	   table's panel over it, as it hides or shrinks to the strip; and on a computer, the sky around
+	   the panel, beside the column. It goes once the move back to the plaza is over. */
 	.backdrop {
 		position: fixed;
 		inset: 0;
@@ -1955,17 +1947,24 @@
 		transition: visibility 0s var(--move-time);
 	}
 
+	:global([data-layout='computer']) .backdrop {
+		background: var(--ui-sky);
+	}
+
 	.backdrop.open {
 		visibility: visible;
 		transition: visibility 0s;
 	}
 
-	/* The table's panel, in the sky's top, under the plaza: it rises from below as the strip
-	   shrinks over it. It fills the screen behind the strip, its content below it, so that no frame
-	   of a move ever shows a gap between the two. With no strip, the content moves up to the top.
-	   From over the plaza, as the page narrows across the rule, it goes back under it and takes its
-	   ink only once the views' move is over, when its content is clear of the strip. Its content
-	   keeps within the screen's safe area, and its ink goes under the rest. */
+	/* The table's panel, which rises from below as the plaza shrinks to the strip or the column. Over
+	   the 3D plaza, after it in the page, it's clear but for the panel, so that the plaza shows
+	   around it and takes the taps there: under a phone's strip, the panel's top corners rounded over
+	   the strip's foot; and beside a computer's column, the gap's width from it and from the screen's
+	   edges. With no plaza to show, it takes the whole screen in the sky's top, over the 2D plaza. As
+	   the plaza hides, or the player leaves, it goes back under the plaza and takes its sky only once
+	   the views' move is over, so that the plaza slides away under nothing but the panel. Its content
+	   keeps within the screen's safe area. Each of its changes takes the views' move, but those the
+	   custom properties below make at once: --padding-move, --shown-after and --over-after. */
 	.table {
 		position: fixed;
 		z-index: 0;
@@ -1980,112 +1979,120 @@
 		transform: translateY(100%);
 		transition:
 			transform var(--move),
-			padding var(--move),
-			visibility 0s var(--move-time),
-			z-index 0s var(--move-time),
-			background-color 0s var(--move-time);
+			padding var(--padding-move, var(--move)),
+			visibility 0s var(--shown-after, var(--move-time)),
+			z-index 0s var(--over-after, var(--move-time)),
+			background-color 0s var(--over-after, var(--move-time));
 	}
 
 	.table.open {
+		--shown-after: 0s;
 		visibility: visible;
 		transform: none;
-		transition:
-			transform var(--move),
-			padding var(--move),
-			visibility 0s,
-			z-index 0s var(--move-time),
-			background-color 0s var(--move-time);
 	}
 
-	.table.open.full {
-		padding-top: env(safe-area-inset-top);
+	.table.over {
+		--over-after: 0s;
+		z-index: 1;
+		background-color: transparent;
+		pointer-events: none;
 	}
 
-	/* Beside the band, the game's screen's buttons take its sides, from the safe area's top. */
+	/* Under a phone's strip, its top a panel's radius over the strip's foot. */
+	.table.open.over {
+		padding-top: calc(var(--strip) - var(--ui-radius-panel));
+	}
+
+	/* With no plaza to show, and beside the band, whose sides the game's screen's buttons take, from
+	   the safe area's top. */
+	.table.open.full,
 	.table.open.band {
 		padding-top: env(safe-area-inset-top);
+	}
+
+	/* Beside a computer's column, the gap's width from it and from the screen's edges, within the
+	   screen's safe area. */
+	.table.column {
+		padding: calc(var(--ui-size-inset) + env(safe-area-inset-top))
+			calc(var(--ui-size-inset) + env(safe-area-inset-right))
+			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
+			calc(var(--ui-size-plaza-column) + var(--ui-size-inset));
 	}
 
 	/* While the player types where the visible part is cramped, from that part's top, at once, and
 	   back on the views' move as the keyboard closes. */
 	.table.open.typing {
+		--padding-move: 0s;
 		padding-top: var(--visible-top);
+	}
+
+	/* The end-of-round moment: the plaza grows to the whole screen under the panel, which moves out of
+	   its way as it grows, down under a phone's strip and to the right beside a computer's column,
+	   its edge along the plaza's. It waits out of sight once it's gone, so that the page turning
+	   meanwhile shows nothing of it, and comes back as the plaza shrinks back. The game's screen's
+	   buttons over the plaza step aside meanwhile (--over-actions). */
+	.table.open.moment {
+		--shown-after: var(--move-time);
+		--over-actions: 0;
+		visibility: hidden;
+	}
+
+	/* The panel, on the sky, which scrolls where its content is longer, its scrollbar clear of the
+	   plaza; or with no plaza to show, the whole screen, where the game centers its column on its
+	   background as it does on any screen. It moves by its margin, never a transform, which would
+	   hold what the game's screen places over the plaza within it. */
+	.region {
+		box-sizing: border-box;
+		width: 100%;
+		height: 100%;
+		overflow: auto;
+		background: var(--ui-sky);
 		transition:
-			transform var(--move),
-			visibility 0s,
-			z-index 0s var(--move-time),
-			background-color 0s var(--move-time);
+			margin var(--move),
+			border-radius var(--move),
+			box-shadow var(--move);
 	}
 
-	/* On a wide screen, over the plaza, after it in the page: as the page widens across the rule, at
-	   once, while its content is still clear of the strip. */
-	.table.centered {
-		z-index: 1;
-		padding-top: env(safe-area-inset-top);
-		transition:
-			transform var(--move),
-			padding var(--move),
-			visibility 0s var(--move-time);
-	}
-
-	.table.centered.open {
-		transition:
-			transform var(--move),
-			padding var(--move),
-			opacity var(--move),
-			visibility 0s;
-	}
-
-	/* Over the 3D plaza, which draws whole under it, only the table shows, and the rest lets taps
-	   through to the plaza. Over the 2D plaza, or none, its ink stays. */
-	.table.over {
-		background-color: transparent;
-		pointer-events: none;
-	}
-
+	/* Under a phone's strip, its top corners rounded, which show the strip behind them. */
 	.table.over .region {
+		border-radius: var(--ui-radius-panel) var(--ui-radius-panel) 0 0;
 		pointer-events: auto;
 	}
 
-	/* The end-of-round moment: the strip grows over the panel, which waits out of sight once it's
-	   covered, and shows again as the strip shrinks back, so that the page turning across the rule
-	   meanwhile shows nothing of it. Over the plaza, it fades out of the plaza's way, and back in. */
-	.table.open.moment {
-		visibility: hidden;
-		transition:
-			transform var(--move),
-			padding var(--move),
-			visibility 0s var(--move-time),
-			z-index 0s var(--move-time),
-			background-color 0s var(--move-time);
+	/* Beside the band, clear, the band showing between the buttons at its sides. */
+	.table.band .region {
+		border-radius: 0;
+		background: none;
 	}
 
-	.table.open.over.moment {
-		opacity: 0;
-		transition:
-			transform var(--move),
-			padding var(--move),
-			opacity var(--move),
-			visibility 0s var(--move-time);
+	/* Beside a computer's column, rounded and lifted. */
+	.table.column .region {
+		border-radius: var(--ui-radius-panel);
+		box-shadow: var(--ui-lift-3);
 	}
 
-	/* What the strip leaves, in the plaza's ink, which scrolls where its content is longer, its
-	   scrollbar clear of the strip, or with no plaza to show, the whole screen, where the game
-	   centers its column on its background as it does on any screen. */
-	.region {
-		box-sizing: border-box;
-		max-width: 100%;
-		height: 100%;
-		margin: 0 auto;
-		overflow: auto;
-		background-color: var(--plaza-ink);
-		transition:
-			max-width var(--move),
-			height var(--move),
-			margin var(--move),
-			border-radius var(--move),
-			box-shadow var(--move),
-			background-color var(--move);
+	/* On a computer, the game's column (game-kit's --kit-column) fills the panel up to the widest it
+	   reads well, with half a gap of room on each side at least, which a game's phase that asks to be
+	   wider grows within (--kit-room). */
+	:global([data-layout='computer']) .region {
+		--kit-room: calc(100% - var(--ui-size-inset));
+		--kit-column: min(var(--kit-room), var(--wide-column));
+	}
+
+	/* Out of the plaza's way for the moment, as far as the plaza grows: its top a panel's radius over
+	   the strip's foot all the way, or going on from the band's, out of sight at the screen's foot;
+	   or its left the gap's width from the column's right edge, past the screen's. */
+	.table.moment .region {
+		margin-top: calc(100vh - var(--strip) + var(--ui-radius-panel));
+	}
+
+	.table.band.moment .region {
+		margin-top: 100vh;
+	}
+
+	.table.column.moment .region {
+		margin-top: 0;
+		margin-left: calc(100% + 2 * var(--ui-size-inset));
 	}
 
 	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as
@@ -2103,35 +2110,6 @@
 		right: 12px;
 		bottom: 0;
 		left: 12px;
-	}
-
-	/* Beside the band, clear: as the page widens across the rule, the band shows through it as the
-	   table goes over the plaza, and its ink comes in on the views' move. */
-	.table.band .region {
-		background-color: transparent;
-	}
-
-	/* On a wide screen, the table, over the plaza, or with no plaza to show, still centered over the
-	   plain ink: its top in the ink, which the game's own background takes, and around it, its rim,
-	   in the plaza's look, drawn as rings that follow its rounded corners: an outline in the ink, the
-	   wood's top with the light along its outer edge, and its inner lip in shade, down to the top.
-	   The game's column (game-kit's --kit-column) fills it, with room on both sides that grows with
-	   the screen (--kit-room, what's left for the column, which a game's phase that asks to be wider
-	   grows within), up to the widest it reads well. */
-	.table.centered .region {
-		--kit-room: calc(100% - 2 * clamp(0px, 2.5vw - 16px, 32px));
-		--kit-column: min(var(--kit-room), var(--wide-column));
-		max-width: calc(var(--column) - 2 * var(--table-rim));
-		height: calc(100% - 2 * (var(--table-edge) + var(--table-rim)));
-		margin: calc(var(--table-edge) + var(--table-rim)) auto;
-		border-radius: calc(var(--table-round) - var(--table-rim));
-		box-shadow:
-			0 0 0 2px var(--plaza-ink),
-			0 0 0 calc(2px + (var(--table-rim) - 5px) * 0.3) var(--ui-shadow),
-			0 0 0 calc(var(--table-rim) - 5px) var(--plaza-wood),
-			0 0 0 calc(var(--table-rim) - 3px) rgb(var(--ui-text-rgb) / 25%),
-			0 0 0 calc(var(--table-rim) - 3px) var(--plaza-wood),
-			0 0 0 var(--table-rim) var(--plaza-ink);
 	}
 
 	/* Over the bar at the foot, where it shows. */

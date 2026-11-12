@@ -2,10 +2,10 @@
 // share of the room it has across and down the screen, the same for every game, so that a resize,
 // or a phone turning, keeps it in the same part of the screen. It's always whole where it can go:
 // anywhere on the screen where the game's place leaves a margin beside it, as on a computer, whose
-// plaza around the table it may cover; or else within the place, as on a phone, under the strip,
-// which would cover it, and where the strip covers its spot, just under it. Until the player moves
-// it, it sits at the bottom: at the left over a computer's plaza, at the right over a phone's game.
-// Its size follows the screen's.
+// plaza's column beside the game it may cover; or else within the place, as on a phone, under the
+// strip, which would cover it, and where the strip covers its spot, just under it. Until the player
+// moves it, it sits at the bottom: at the left over a computer's plaza, at the right over a phone's
+// game. Its size follows the screen's.
 import type { GameMemory } from './memory';
 
 /** Where the device keeps the spot, in game-kit's memory, the same for every game. */
@@ -108,8 +108,8 @@ export interface CardArea {
 /**
  * Where the card goes on a `screen`, beside the game's `place` on it: anywhere on the screen where
  * the place leaves a margin on either side that the card fits in with its gap on both sides, as the
- * table centered over the plaza on a computer; or else only within the place, as under the strip
- * on a phone, which would cover the card. With no place known yet, anywhere.
+ * plaza's column beside the game's panel on a computer; or else only within the place, as under
+ * the strip on a phone, which would cover the card. With no place known yet, anywhere.
  */
 export function cardArea(screen: CardSize, place: CardBox | null): CardArea {
 	const card = cardSize(screen);

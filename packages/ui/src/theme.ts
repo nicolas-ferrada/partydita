@@ -243,6 +243,8 @@ export const SIZE = {
 	insetTop: { phone: 12, computer: 20 },
 	/** A computer's panel at the right. */
 	sheetWidth: 440,
+	/** A computer's plaza at a table: a column the screen's height at its left, beside the game. */
+	plazaColumn: 400,
 	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
 	cardWidth: 380,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */
