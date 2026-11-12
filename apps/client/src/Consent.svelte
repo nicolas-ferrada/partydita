@@ -27,11 +27,13 @@
 </div>
 
 <style>
+	/* In quieter words than the screen's own, its links in theirs. */
 	.consent {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		font-size: 0.9375rem;
+		gap: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	p {

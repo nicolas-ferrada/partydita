@@ -9,6 +9,7 @@
 		choices,
 		current,
 		name,
+		spoken,
 		detail,
 		lang,
 		label,
@@ -21,6 +22,11 @@
 		current: Value | undefined;
 		/** A choice's name. */
 		name: (choice: Value) => string;
+		/**
+		 * A choice's name in full, for screen readers, where the one that shows is short, as a
+		 * language's: it starts with the short one, so that a voice saying what shows picks it.
+		 */
+		spoken?: ((choice: Value) => string | undefined) | undefined;
 		/** A line under a choice's name, in smaller words, as about how long a pace plays. */
 		detail?: ((choice: Value) => string | undefined) | undefined;
 		/** The language a choice's name is in, where it isn't the screen's, as a language's own name. */
@@ -51,6 +57,7 @@
 				type="radio"
 				name={id}
 				checked={choice === current}
+				aria-label={spoken?.(choice)}
 				{disabled}
 				onchange={() => onchange(choice)}
 			/>
@@ -117,8 +124,10 @@
 		line-height: 1.2;
 	}
 
+	/* A finger's target, however short its name. */
 	@media (pointer: coarse) {
 		.face {
+			min-width: var(--ui-size-touch);
 			min-height: var(--ui-size-touch);
 		}
 	}
