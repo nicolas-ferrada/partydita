@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A player's points in a list, as the production client's: their place where the list has them,
 	// their avatar, the audience's seat's crowd included, their name with what they did this round
-	// under it, what they gained in yellow and their total.
+	// under it, quieter, what they gained, in the one look of points won, and their total.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 
@@ -56,12 +56,12 @@
 	.place {
 		flex: none;
 		width: 30px;
-		color: rgb(255 255 255 / 75%);
-		font-weight: 800;
+		color: var(--ui-muted);
+		font-weight: 700;
 	}
 
 	.place.top {
-		color: #fff;
+		color: var(--ui-text);
 	}
 
 	.who {
@@ -81,7 +81,7 @@
 	}
 
 	.detail {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 		font-size: 12px;
 		line-height: 1.33;
 	}
@@ -89,8 +89,8 @@
 	.gained {
 		flex: none;
 		margin-right: 10px;
-		color: var(--kit-yellow);
-		font-weight: 800;
+		color: var(--ui-success);
+		font-weight: 700;
 	}
 
 	.points {

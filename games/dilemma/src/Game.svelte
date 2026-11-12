@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Dilemma's screen, as the production client's: in its frame, under a header with the dilemma's
-	// number and its category's chip at the end of the title's row, or the game's end, the player's
+	// number and its category on its own line under it, or the game's end, the player's
 	// points, the timer and the rules, the phase the room is in, drawn from its public view, coming in
 	// as the phase or the dilemma changes. The host ends the game from the header, asked first. While
 	// the room opens again, a banner says so and nothing goes out. A game that started while the player
@@ -254,7 +254,9 @@
 				<Header
 					{kit}
 					{title}
-					{...heading?.category ? { aside: category } : {}}
+					category={heading?.category
+						? { icon: categoryIconOf(heading.category.cat), name: heading.category.catName }
+						: undefined}
 					deadline={heading?.deadline ?? null}
 					urgentUnder={heading?.urgentUnder ?? TICK_UNDER_SECONDS}
 					clock={play.clock}

@@ -3,8 +3,9 @@
 // or a phone turning, keeps it in the same part of the screen. It's always whole where it can go:
 // anywhere on the screen where the game's place leaves a margin beside it, as on a computer, whose
 // plaza around the table it may cover; or else within the place, as on a phone, under the strip,
-// which would cover it, and where the strip covers its spot, just under it. Its size follows the
-// screen's.
+// which would cover it, and where the strip covers its spot, just under it. Until the player moves
+// it, it sits at the bottom: at the left over a computer's plaza, at the right over a phone's game.
+// Its size follows the screen's.
 import type { GameMemory } from './memory';
 
 /** Where the device keeps the spot, in game-kit's memory, the same for every game. */
@@ -58,25 +59,21 @@ export interface CardSpot {
 /** A way an arrow or the d-pad moves the card. */
 export type Nudge = 'up' | 'down' | 'left' | 'right';
 
-/**
- * Where the card sits until the player moves it: the bottom right, where a streamer's webcam most
- * often goes, which on a computer is over the plaza beside the table, and on a phone over the
- * game's foot, where the games leave room under what they show.
- */
-export const FIRST_SPOT: CardSpot = { x: 1, y: 1 };
-
 /** A share as the device keeps it, from 0 to 1, or undefined for anything else. */
 const shareIn = (text: string): number | undefined => {
 	const value = text.trim() === '' ? NaN : Number(text);
 	return value >= 0 && value <= 1 ? value : undefined;
 };
 
-/** The spot the device keeps, or the first one where it keeps none it can read. */
-export function spotIn(memory: GameMemory): CardSpot {
+/**
+ * The spot the device keeps, or null where it keeps none it can read, as before the player first
+ * moves the card, which then sits at its first spot (`firstSpot`).
+ */
+export function spotIn(memory: GameMemory): CardSpot | null {
 	const kept = memory.get(SPOT_KEY)?.split(',');
-	if (kept?.length !== 2) return FIRST_SPOT;
+	if (kept?.length !== 2) return null;
 	const [x, y] = kept.map(shareIn);
-	return x === undefined || y === undefined ? FIRST_SPOT : { x, y };
+	return x === undefined || y === undefined ? null : { x, y };
 }
 
 /** Keeps `spot` on the device, where it can, to a ten-thousandth, a pixel's tenth on any screen. */
@@ -134,6 +131,16 @@ export function cardArea(screen: CardSize, place: CardBox | null): CardArea {
 		height: place.height,
 	};
 	return { screen, card, within, whole: false };
+}
+
+/**
+ * Where the card sits in `area` until the player moves it: at the bottom, where a streamer's webcam
+ * most often goes; at the left where it can go anywhere on the screen, as on a computer, over the
+ * plaza beside the game; and at the right within the game's place, as on a phone, over the game's
+ * foot, which the game leaves room under to scroll clear of it (`secretRoom.ts`).
+ */
+export function firstSpot(area: CardArea): CardSpot {
+	return { x: area.whole ? 0 : 1, y: 1 };
 }
 
 /** The room the card has to move across and down on the screen, never less than none. */

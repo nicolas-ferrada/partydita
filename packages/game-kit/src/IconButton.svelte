@@ -1,6 +1,6 @@
 <script lang="ts">
-	// A button that's only an icon, as the rules' "?", named in words for screen readers, ringed when
-	// the keyboard or a gamepad reaches it.
+	// A round button that's only an icon, as the rules' "?", in the theme's round button's look,
+	// named in words for screen readers, ringed when the keyboard or a gamepad reaches it.
 	import Icon from './Icon.svelte';
 	import type { IconShape } from './icons';
 
@@ -43,14 +43,14 @@
 		display: inline-grid;
 		flex: none;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
 		margin: 0;
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background: transparent;
-		color: var(--kit-on-surface-variant);
+		background: var(--ui-surface);
+		color: var(--ui-muted);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
@@ -58,22 +58,23 @@
 
 	@media (hover: hover) {
 		.icon-button:hover:not(:disabled) {
-			background: rgb(255 255 255 / 8%);
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
 		}
 	}
 
 	.icon-button:active:not(:disabled) {
-		background: rgb(255 255 255 / 10%);
+		background-image: linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%));
 	}
 
+	/* The one look of what can't be used. */
 	.icon-button:disabled {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+		opacity: var(--ui-disabled);
 		cursor: default;
 	}
 
 	.icon-button:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 1px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .icon-button:focus:not(:focus-visible) {
