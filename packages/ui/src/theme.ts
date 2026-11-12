@@ -253,6 +253,11 @@ export const SIZE = {
 	divider: 1,
 	/** How far under a link's words its underline goes. */
 	underline: 3,
+	/** A chrome icon, and a small one, as in a chip or at a row's end. */
+	icon: 22,
+	iconSmall: 18,
+	/** The dot before a chip's words that says someone is online. */
+	dot: 9,
 } as const satisfies Record<string, number | ByLayout<number>>;
 
 /** How faded a control is while it can't be used. */

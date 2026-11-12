@@ -49,15 +49,15 @@
 		opacity: 0.5;
 	}
 
-	/* On the avatar's top right, in gold with the plaza's ink around it. */
+	/* On the avatar's top right, in yellow with the ink of words on a bright fill around it. */
 	.crown {
 		position: absolute;
 		top: calc(var(--size) * -0.22);
 		right: calc(var(--size) * -0.22);
 		width: calc(var(--size) * 0.55);
 		height: calc(var(--size) * 0.55);
-		fill: #ffc94a;
-		stroke: rgb(29 20 64);
+		fill: var(--ui-accent-yellow);
+		stroke: var(--ui-ink);
 		stroke-width: 2;
 		stroke-linejoin: round;
 		paint-order: stroke;

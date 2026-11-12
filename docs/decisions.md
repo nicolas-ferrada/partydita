@@ -1131,6 +1131,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The social world first,** as the order of 2026-11-10 and 2026-11-11 had it, with the houses before the weekly night and the stalls after it: it builds the place before the games keep groups coming back, and an empty public space pushes players away.
   - **No plaza at all,** a room code and a list of games: it would throw away the table's reactions, the end of a round and the characters, which make a game night feel like a place.
 
+## 2026-11-12 · One of each control, in `ui`
+
+- **Decision:** the shell draws from one button, round button, chip, card, group of rows, field, switch and segmented choice, in `ui`, with one disabled look, one focus ring and one picked look (`architecture.md` § 3.25). These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One secondary button, the raised fill:** the boards' outlined and surface-filled lesser buttons, and their peach fills, go. Peach is a link's words only, and a link never sits on a chip or a secondary button, where it comes short of 4.5:1.
+  - **A switch that's on, and a picked segment, in the primary's yellow,** where the boards drew the switch in peach.
+  - **Today's plain button is the primary** until each screen moves to the looks' names, as it was the filled one: a screen with several shows several yellow buttons until its own ticket.
+  - **The level and live chips stay within the name's line,** no taller than it, so that today's rows don't grow by them; a row of the new look, 54 px tall, can take the full 30 px chip.
+  - **The live chip's word as it's written,** as the boards draw it, rather than in capitals.
+  - **The chrome's icons are Lucide's, in `ui`,** in the boards' round strokes; the content icons, as categories, achievements and awards, stay game-kit's.
+  - **A text field shows its focus ring whenever it takes typing,** a tap included, as browsers show a field's focus, where every other control shows it for the keyboard and a controller only.
+- **Why:** the design review found the same thing drawn several ways across the boards; one control of each, with every value from the theme, keeps the screens alike as each moves to it, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **Each screen styling its own buttons and rows:** what the review found, several looks for one thing.
+  - **The settings' radio groups as buttons that say they're pressed:** a radio group is what the keyboard's arrows and screen readers expect of a choice among a few.
+
 ## 2026-11-12 · game-kit's controls in the new look
 
 - **Decision:** game-kit's buttons, answer options, fields, choices and layers take the design system's look (`architecture.md` § 3.2), so that every game takes it at once. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:

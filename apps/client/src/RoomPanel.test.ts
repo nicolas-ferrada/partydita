@@ -46,8 +46,8 @@ const INSTALL = installLink('1290000000000000001');
 
 /** The level chip, its scoped class beside its own. */
 const CHIP = /class="chip[\s"]/;
-/** The word the LIVE chip shows. */
-const LIVE = /<span class="word[^"]*" aria-hidden="true">/;
+/** The LIVE chip, by its live form. */
+const LIVE = /class="chip live[\s"]/;
 
 const player = (id: string, name: string, extra: Partial<RoomPlayer> = {}): RoomPlayer => ({
 	id,
