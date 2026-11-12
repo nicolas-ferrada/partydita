@@ -1,20 +1,20 @@
 <script lang="ts">
-	// A turn's phase, under the header and the turn order, as the production client's: the word's
-	// category, its board, with the letters the player types into it while risking it, the balloon
-	// beside how many mistakes of how many pop it, what just happened, coming in with each turn, in
-	// yellow for a letter that's there, under the one the audience's seat asked for, how much of the
-	// audience voted it, and the words already risked. Under them, to the player whose turn it is,
-	// how each move scores, in one line on a short place, or while they risk the word, how many
-	// letters it still needs; on the seat's turn, to someone in the audience, that their letter is a
-	// vote, or which one they voted for; to one who watches, that they play from the next word. The
-	// keys are the frame's foot (`Keys.svelte`).
+	// A turn's phase, under the header, whose own line holds the word's category, and the turn order,
+	// as the production client's: the word's board, with the letters the player types into it while
+	// risking it; then in a row, the balloon, how many mistakes of how many pop it, what just
+	// happened under it, coming in with each turn, in the mint of what's found for a letter that's
+	// there, and a dot for each mistake the balloon takes, those made filled; under the one the
+	// audience's seat asked for, how much of the audience voted it, and the words already risked.
+	// Under them, to the player whose turn it is, how each move scores, in one line on a short place,
+	// or while they risk the word, how many letters it still needs; on the seat's turn, to someone in
+	// the audience, that their letter is a vote, or which one they voted for; to one who watches, that
+	// they play from the next word. The keys are the frame's foot (`Keys.svelte`).
 	import { AudienceLine, Enter, Panel } from '@partydita/game-kit';
 	import { HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
 	import { lastLineOf } from '../lastMove';
 	import { HIDDEN_WORD } from '../lobby/options';
 	import Balloon from '../parts/Balloon.svelte';
 	import Board from '../parts/Board.svelte';
-	import Category from '../parts/Category.svelte';
 	import type { Play } from '../play';
 	import type { Risking } from '../risking.svelte';
 
@@ -73,21 +73,28 @@
 </script>
 
 <div class={{ turn: true, short }}>
-	<Category category={view.category} />
-	<div class="board">
-		<Board board={view.board} round={view.round} typed={risking.typed ?? []} />
+	<Board board={view.board} round={view.round} typed={risking.typed ?? []} />
+	<div class="state">
+		<div class="balloon">
+			<Balloon misses={view.misses} max={view.maxMisses} scale={short ? 0.45 : 0.6} />
+		</div>
+		<div class="words">
+			<p class="count">{t('balloon', { misses: view.misses, max: view.maxMisses })}</p>
+			{#if last}
+				{#key view.turn}
+					<Enter>
+						<p class={{ last: true, missed: last.missed }}>{last.text}</p>
+					</Enter>
+				{/key}
+			{/if}
+		</div>
+		<!-- The words beside them say it: screen readers skip it. -->
+		<span class="dots" aria-hidden="true">
+			{#each { length: view.maxMisses }, i (i)}
+				<span class={{ dot: true, made: i < view.misses }}></span>
+			{/each}
+		</span>
 	</div>
-	<div class="balloon">
-		<Balloon misses={view.misses} max={view.maxMisses} scale={short ? 0.6 : 1} />
-		<span class="muted">{t('balloon', { misses: view.misses, max: view.maxMisses })}</span>
-	</div>
-	{#if last}
-		{#key view.turn}
-			<Enter>
-				<p class={{ last: true, missed: last.missed }}>{last.text}</p>
-			</Enter>
-		{/key}
-	{/if}
 	{#if voteKey !== null}
 		<AudienceLine
 			kit={play.kit}
@@ -97,7 +104,7 @@
 		/>
 	{/if}
 	{#if tried !== ''}
-		<p class="tried muted">{t('tried', { words: tried })}</p>
+		<p class="tried">{t('tried', { words: tried })}</p>
 	{/if}
 	<div class="then">
 		{#if watching}
@@ -107,7 +114,7 @@
 				{voted === null ? t('audience.turn') : t('audience.voted', { letter: voted.toUpperCase() })}
 			</p>
 		{:else if left !== null}
-			<p class="small muted">
+			<p class="help">
 				{#if left === 0}
 					{t('guess.ready')}
 				{:else if left === 1}
@@ -117,7 +124,7 @@
 				{/if}
 			</p>
 		{:else if mine}
-			<p class="small muted">
+			<p class="help">
 				{short
 					? t('turn.helpShort')
 					: t('turn.help', { letter: HIDDEN_WORD_POINTS.letter, guess: HIDDEN_WORD_POINTS.guess })}
@@ -132,63 +139,97 @@
 		text-align: center;
 	}
 
-	.muted {
-		color: rgb(255 255 255 / 70%);
+	/* The balloon, its words and its dots in a row under the board, as wide as the column. */
+	.state {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
+		margin-top: var(--ui-space-4);
 	}
 
-	.board {
-		margin-top: 12px;
-	}
-
-	.short .board {
-		margin-top: 8px;
+	.short .state {
+		margin-top: var(--ui-space-2);
 	}
 
 	.balloon {
 		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 12px;
-		margin-top: 14px;
+		flex: none;
 	}
 
-	.short .balloon {
-		margin-top: 6px;
+	.words {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
 	}
 
+	.words p {
+		text-align: start;
+	}
+
+	.count {
+		font: var(--ui-text-subheading);
+	}
+
+	/* What just happened: a letter that's there in the mint of what's found, heavy, and any mistake
+	   in the theme's quieter words. */
 	.last {
-		margin-top: 8px;
-		color: var(--kit-yellow);
-		font-weight: 800;
+		color: var(--ui-success);
+		font: var(--ui-text-small);
+		font-weight: 700;
 	}
 
 	.last.missed {
-		color: rgb(255 255 255 / 75%);
+		color: var(--ui-muted);
+		font-weight: 400;
+	}
+
+	/* A dot for each mistake the balloon takes, those made filled in danger, wrapping before the words
+	   get too narrow. */
+	.dots {
+		display: flex;
+		flex: 0 1 auto;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--ui-space-1);
+		max-width: 40%;
+	}
+
+	.dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--ui-raised);
+	}
+
+	.dot.made {
+		background: var(--ui-danger);
 	}
 
 	.tried {
-		margin-top: 4px;
-		font-size: 13px;
+		margin-top: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.then {
-		margin-top: 14px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.short .then {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
-	.small {
-		font-size: 13px;
+	/* Low on the sky, where its foot under a bubble takes the quieter words under 4.5:1: in the
+	   theme's words. */
+	.help {
+		font: var(--ui-text-small);
 	}
 
 	/* As the production client says it: in white, heavy. */
-	.vote {
-		font-weight: 700;
-	}
-
+	.vote,
 	.watching {
-		font-weight: 700;
+		font: var(--ui-text-label);
 	}
 </style>
