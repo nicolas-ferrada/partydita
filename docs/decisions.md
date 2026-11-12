@@ -1192,7 +1192,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The limit, said where it's reached:** "You can change it anytime." under the field, until the nickname is as long as it may be, and then the limit, which screen readers hear as it comes; the field keeps it as before.
   - **The dice writes another suggestion over whatever the field holds,** never the one already there, and screen readers hear it.
   - **The language switch's short names, "ES" and "EN",** each in its own language, heard in full, "Español" and "English", which start with them; each a finger's 44 px wide.
-  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them.
+  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them. (The short line since 2026-11-12: "The consent's one line: where it sits, and who reads that the terms changed".)
   - **"Before you play" with the terms' icon in a disc of the raised tone,** as a notice's, rather than the boards' tip pink; "Accept and continue" the primary and "Not now" the secondary, each as wide as the sheet.
   - **The terms' notice says "Review",** heard with its words; the bar's own status keeps "Review the terms", which stands alone.
   - **The providers' buttons keep their own looks and words,** side by side where both fit and one under the other where they don't, which on a phone and in a computer's 440 px panel is one under the other; their focus ring is the app's.
@@ -1239,6 +1239,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
+## 2026-11-12 · The consent's one line: where it sits, and who reads that the terms changed
+
+- **Decision:** the consent is the one line the founder decided on ("The entry is one friendly field, and the consent one short line", above), under the API's contract's new version, wherever a player accepts the terms (`architecture.md` § 3.1). These are the main agent's calls within the founder's, which the founder may still change:
+  - **The line names the button it goes with, in that button's own words:** "Play" on the entry, and "Accept and continue" on "Before you play" and "We updated the terms". It reads the same everywhere but for them.
+  - **On the entry, centered under "Play",** as the boards draw it. **On "Before you play" and "We updated the terms", over both buttons,** where the boards put the links, aligned as the words over it, so that "Accept and continue" and "Not now" stay together.
+  - **The terms of use and the privacy notice are links within the line,** in its size, in the link's peach, bold and underlined, each whole on one of its lines. Within a sentence, WCAG asks no finger-sized target of them. The account screen's and the settings' feet keep their finger-sized links.
+  - **That a link opens a new tab is its description for screen readers,** wherever the links show, rather than part of its name, so that the line, which describes the button that accepts, reads as its words alone.
+  - **"We updated the terms" is for a session that carries an earlier version,** as one that renewed and still does, or a provider's or the Activity's sign-in that the server let in with one. A sign-in waiting for the terms gets "Before you play", since nothing says what its account accepted before.
+  - **A version later than this app's counts as accepted:** a newer client asked for it, and nothing asks again.
+- **Why:** a line that names its button says which press accepts, on any screen it shows on, and keeping the two answers together keeps "Not now" as easy to find as "Accept and continue". Within the line, the links name what's accepted where it's said. A link's name that ended in "(opens in a new tab)" would say so twice in the button's description.
+- **Rejected alternatives:**
+  - **The line between "Accept and continue" and "Not now",** under the button it names, as on the entry: it would part the sheet's two answers.
+  - **The links on a line of their own, as the boards draw them on "We updated the terms":** two places would name the same pages.
+  - **"We updated the terms" for a sign-in waiting for them:** the API's contract doesn't say whether its account accepted earlier terms.
 
 ## Open
 
