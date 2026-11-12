@@ -1,9 +1,8 @@
 // The strip: a table's seats, all of them or those a party sits in, framed for the strip's shape.
 // Along the top of the screen, it's low, long and narrow. Shrunk to a slim band there, while a game
 // needs the screen's height, it frames the faces of those seated, as big as the band lets them show.
-// Beside a game's column centered over the screen, it frames the seats across the space to the
-// column's left, which is tall, from a little higher, so that the seats further back show over
-// those in front, and the rest of the screen shows the plaza around the table.
+// As a column at the left of a computer's screen, beside the game, it's tall, and frames the seats
+// across its width from a little higher, so that the seats further back show over those in front.
 import { MathUtils } from 'three';
 import { NAME_HEIGHT } from '../avatars/body';
 import type { Seat } from '../avatars/crowd';
@@ -15,13 +14,11 @@ import type { View } from './director';
 
 /**
  * The strip the client lays out at a table: wide along the top of the screen, a slim band there
- * while a game needs the screen's height, or the whole screen beside a game's column `column` CSS
- * pixels wide, centered over it, the table in the space to the column's left.
+ * while a game needs the screen's height, or a column the screen's height at its left, beside the
+ * game.
  */
 export type StripShape =
-	| { readonly kind: 'wide' }
-	| { readonly kind: 'band' }
-	| { readonly kind: 'beside'; readonly column: number };
+	{ readonly kind: 'wide' } | { readonly kind: 'band' } | { readonly kind: 'column' };
 
 /**
  * The tables' strip shots are framed for a strip this shape, 1440 by 400 pixels: tall enough for
@@ -33,31 +30,32 @@ export const STRIP_ASPECT = 1440 / 400;
 /** The widest a strip's shot opens on a narrower strip, in degrees, before it steps back. */
 const MAX_FOV = 30;
 
-/** The tall shot's field of view, in degrees: no wider than the strip's, so nothing bends. */
+/** The column's field of view, in degrees: no wider than the strip's, so nothing bends. */
 const TALL_FOV = MAX_FOV;
 
 /**
- * How far above and below where it aims the tall shot shows at least, in metres: those seated in
- * front with the ground under them, and those further back with their names over them. On a space
- * too wide for its seats to fill its width, as a window resized short and wide, this keeps them in.
+ * How far above and below where it aims the column shows at least, in metres: those seated in front
+ * with the ground under them, and those further back with their names over them. On a column too
+ * wide for its seats to fill its width, as it grows to the whole screen for the round's moment, this
+ * keeps them in.
  */
 const TALL_HALF_HEIGHT = 1.5;
 
 /**
- * How much higher the tall shot looks from than the table's strip, in degrees: a tall space has
+ * How much higher the column looks from than the table's strip, in degrees: a tall column has
  * height to spare, and from higher, the seats further back show over those in front, and over
  * what stands on the table.
  */
 const TALL_LIFT = 8;
 
 /**
- * How far past the outermost seats the band and the tall shot show, to each side, in metres: half
- * an avatar with an arm out to point. The names over them are kept within the picture as they're
+ * How far past the outermost seats the band and the column show, to each side, in metres: half an
+ * avatar with an arm out to point. The names over them are kept within the picture as they're
  * placed (nameStack.ts).
  */
 export const TALL_MARGIN = 0.6;
 
-/** How high the tall shot aims, in metres: about the middle of a seated avatar and its name. */
+/** How high the column aims, in metres: about the middle of a seated avatar and its name. */
 const TALL_AIM = 0.9;
 
 /**
@@ -259,46 +257,12 @@ export function bandView(table: Table, seats: readonly Seat[] = table.seats): Vi
 }
 
 /**
- * The least share of the canvas's width that the space beside the column takes: a column as wide as
- * the canvas, as for a moment while a window shrinks before the client lays the strip along the
- * top, would leave the table no width to be framed in.
+ * The column's view of `table`, framing `seats` of it, all of them when left out: from the side its
+ * strip looks from, a little higher, aimed at the middle of their row, and as far back as keeps them
+ * all across the column's width, with room for an arm out to point, and those seated there whole in
+ * its height.
  */
-const LEAST_SPACE = 0.05;
-
-/**
- * The share of a canvas `width` CSS pixels wide, from its left, that the space to the left of a
- * column `column` pixels wide, centered over it, takes.
- */
-export function spaceBeside(width: number, column: number): number {
-	return Math.min(1, Math.max(LEAST_SPACE, (width - column) / 2 / width));
-}
-
-/**
- * The view of `table` beside a game's column centered over the canvas, the space to the column's
- * left taking `space()` of the canvas's width, framing `seats` of it, all of them when left out:
- * those framed in that space as on a canvas of its own, the camera standing where it would, and
- * moved across so that the middle of that space shows the middle of their seats. The rest of the
- * canvas shows the plaza to the table's right.
- */
-export function besideView(
-	table: Table,
-	space: () => number,
-	seats: readonly Seat[] = table.seats,
-): View {
-	const tall = tallView(table, seats);
-	return (aspect) => {
-		const share = space();
-		// The middle of the space, from -1 at the canvas's left edge to 1 at its right.
-		return { ...tall(aspect * share), shift: [share - 1, 0] };
-	};
-}
-
-/**
- * The view of `seats` of `table` in a tall space, from the side its strip looks from, a little
- * higher: aimed at the middle of their row, and as far back as keeps them all across the space's
- * width, and those seated there whole in its height.
- */
-function tallView(table: Table, seats: readonly Seat[]): View {
+export function columnView(table: Table, seats: readonly Seat[] = table.seats): View {
 	const el = table.strip.el + TALL_LIFT;
 	const tanHalf = Math.tan(MathUtils.degToRad(TALL_FOV) / 2);
 	const row = rowOf(seats, table.strip.az, el);

@@ -4,7 +4,7 @@ import { createCrowd, type Member } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import { createDirector, type View } from './camera/director';
 import { framedRun, framedSeats } from './camera/framing';
-import { bandView, besideView, spaceBeside, stripView } from './camera/strip';
+import { bandView, columnView, stripView } from './camera/strip';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { tableNear } from './reach';
@@ -14,11 +14,10 @@ import { createTableVisit } from './tableVisit';
 const DT = 1 / 30;
 const GAIT = { speed: 2.6, cadence: 13 };
 
-// The strip along the top, the slim band there, and the whole canvas beside a game's column
-// centered over it.
+// The strip along the top, the slim band there, and the column at the left of a computer's screen.
 const WIDE = { kind: 'wide' } as const;
 const BAND = { kind: 'band' } as const;
-const BESIDE = { kind: 'beside', column: 560 } as const;
+const COLUMN = { kind: 'column' } as const;
 
 const plazaView: View = () => ({
 	az: 90,
@@ -42,13 +41,8 @@ function visitOf(members: readonly Member[], givesUp: readonly number[] = [], le
 		wander: false,
 	});
 	const director = createDirector(plazaView, () => lessMotion);
-	const visit = createTableVisit(
-		crowd,
-		director,
-		TABLES,
-		plazaView,
-		() => 1440,
-		(avatar) => givesUp.includes(avatar),
+	const visit = createTableVisit(crowd, director, TABLES, plazaView, (avatar) =>
+		givesUp.includes(avatar),
 	);
 	let time = 0;
 	// As the plaza steps them on each frame: the crowd, who sits where; then the framing; then the
@@ -280,62 +274,18 @@ describe('createTableVisit', () => {
 
 	it('frames the table for the strip’s shape, from the sit on', () => {
 		const wide = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		const beside = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		beside.visit.setShape(BESIDE);
+		const column = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		column.visit.setShape(COLUMN);
 		wide.visit.sitAt('games');
-		beside.visit.sitAt('games');
-		expect(beside.director.view).not.toBe(wide.director.view);
+		column.visit.sitAt('games');
+		expect(column.director.view).not.toBe(wide.director.view);
 		wide.run(10);
-		beside.run(10);
-		expect(beside.director.settled).toBe(true);
-		// The view beside a game frames the seats from higher, in the space left of its column: on a
-		// canvas 1440 pixels wide, its left 440, whose middle is 500 pixels left of the canvas's.
-		const [w, b] = [wide.director.shot(1.6), beside.director.shot(1.6)];
-		expect(b.el).toBeGreaterThan(w.el);
-		expect(b.shift[0]).toBeCloseTo(-1000 / 1440, 6);
-	});
-
-	it('frames the table beside the column on the canvas as it is now', () => {
-		let width = 1440;
-		const crowd = createCrowd({
-			members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
-			grid: createPlazaGrid(),
-			ground: groundHeight,
-			random: createRandom(1),
-			wander: false,
-		});
-		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		visit.setShape(BESIDE);
-		visit.sitAt('games');
-		for (let t = 0; t < 10; t += DT) director.step(DT);
-		expect(director.shot(1.6).shift[0]).toBeCloseTo(440 / 1440 - 1, 6);
-		width = 1280;
-		expect(director.shot(1280 / 800).shift[0]).toBeCloseTo(360 / 1280 - 1, 6);
-	});
-
-	it('frames the table in the space a game leaves as its width changes, with no move', () => {
-		let width = 1440;
-		const crowd = createCrowd({
-			members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
-			grid: createPlazaGrid(),
-			ground: groundHeight,
-			random: createRandom(1),
-			wander: false,
-		});
-		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		visit.setShape({ kind: 'beside', column: 840 });
-		visit.sitAt('games');
-		for (let t = 0; t < 10; t += DT) director.step(DT);
-		const view = director.view;
-		expect(director.shot(1440 / 900).shift[0]).toBeCloseTo(300 / 1440 - 1, 6);
-		// The window resized wider, the game with it.
-		width = 1920;
-		visit.setShape({ kind: 'beside', column: 1152 });
-		expect(director.view).toBe(view);
-		expect(director.settled).toBe(true);
-		expect(director.shot(1920 / 1080).shift[0]).toBeCloseTo(384 / 1920 - 1, 6);
+		column.run(10);
+		expect(column.director.settled).toBe(true);
+		// The column frames the seats from higher, over its whole canvas.
+		const [w, c] = [wide.director.shot(0.5), column.director.shot(0.5)];
+		expect(c.el).toBeGreaterThan(w.el);
+		expect(c.shift).toEqual([0, 0]);
 	});
 
 	it('moves the camera from one strip to the other as the strip changes shape, and back', () => {
@@ -343,20 +293,20 @@ describe('createTableVisit', () => {
 		visit.sitAt('games');
 		run(10);
 		const wide = director.view;
-		visit.setShape(BESIDE);
-		const beside = director.view;
-		expect(beside).not.toBe(wide);
+		visit.setShape(COLUMN);
+		const column = director.view;
+		expect(column).not.toBe(wide);
 		expect(director.settled).toBe(false);
 		run(3);
 		expect(director.settled).toBe(true);
 		// The same shape again moves nothing.
-		visit.setShape(BESIDE);
+		visit.setShape(COLUMN);
 		expect(director.settled).toBe(true);
 		visit.setShape(WIDE);
 		expect(director.view).toBe(wide);
 		run(3);
-		visit.setShape(BESIDE);
-		expect(director.view).toBe(beside);
+		visit.setShape(COLUMN);
+		expect(director.view).toBe(column);
 	});
 
 	it('moves the camera from the strip to the band and back, as a game needs the height', () => {
@@ -396,7 +346,7 @@ describe('createTableVisit', () => {
 		const wide = director.view;
 		const close: View = () => ({ ...plazaView(1), dist: 4 });
 		visit.closeUp(close, 5);
-		visit.setShape(BESIDE);
+		visit.setShape(COLUMN);
 		expect(director.view).toBe(close);
 		run(3);
 		visit.closeUp(null, 1);
@@ -428,7 +378,7 @@ describe('createTableVisit', () => {
 
 	it('moves no camera as the strip changes shape away from a table', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
-		visit.setShape(BESIDE);
+		visit.setShape(COLUMN);
 		expect(director.view).toBe(plazaView);
 		expect(director.settled).toBe(true);
 	});
@@ -467,7 +417,7 @@ describe('createTableVisit', () => {
 	it.each([
 		['the strip', WIDE, 390 / 253],
 		['the band', BAND, 270 / 100],
-		['beside a game', BESIDE, 1440 / 900],
+		['the column', COLUMN, 400 / 900],
 	] as const)(
 		'eases %s to frame whoever sits down, and back as they get up',
 		(_, shape, aspect) => {
@@ -486,7 +436,7 @@ describe('createTableVisit', () => {
 				);
 				if (shape.kind === 'wide') return stripView(table, seats);
 				if (shape.kind === 'band') return bandView(table, seats);
-				return besideView(table, () => spaceBeside(1440, BESIDE.column), seats);
+				return columnView(table, seats);
 			};
 			const alone = director.shot(aspect);
 			expect(alone).toEqual(framing([0])(aspect));
