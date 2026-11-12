@@ -7,13 +7,14 @@
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
 // game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
-// readout, and mounts the first screen. Error reports start before it all, and the previous
-// client's data is carried over before anything reads the device's storage.
+// readout, the theme on the page's root, and mounts the first screen. Error reports start before it
+// all, and the previous client's data is carried over before anything reads the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 import {
+	applyTheme,
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
@@ -53,6 +54,7 @@ import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { followPageLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
 import { foldForShape } from './panelFold';
 import { pickPlatform } from './platform';
@@ -128,6 +130,9 @@ const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 // At a table, the game goes centered over the plaza on a wide screen, and under the strip along the
 // top of a narrow one, and moves between them as the page changes shape.
 const centering = followCentered(window);
+// The theme on the page's root, before the first screen mounts, so that the page lays out once, with
+// the values of the layout it's laid out for, which follow it as the page changes shape.
+followPageLayout(centering, (layout) => applyTheme(document.documentElement, layout));
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
 // audio context for the page, which the player's first press starts. Nothing is fetched until a game
