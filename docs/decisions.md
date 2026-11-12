@@ -1321,6 +1321,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
   - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
+## 2026-11-12 · Friends and the room in the new look
+
+- **Decision:** Friends, the room's panel, a member's card and leaving are drawn as the founder's boards draw them (`architecture.md` § 3.6), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:
+  - **The room heads Friends:** "Room" over its code, big and set apart, with "Leave", small and secondary, and "Close" at the head's end, as the boards draw them; out of a room, "Play with friends". One sheet in or out of a room, so that it stays open while a way in gets the player into one. `ui`'s sheet lets its holder draw its head where it's more than words, the title still naming it.
+  - **Each member's row says how they are,** under their name: what they are ("You", "Host", "Bot") and then "Watching", "Away", or where the plaza has them, "At the game table" or "In the plaza", in the 2D plaza's words, which the boards had left out (the review). Where the plaza has nobody, as in the audience, which gets no walks, it says only what they are.
+  - **The host's crown after the name,** as the boards draw it, rather than on the avatar, whose corner the rank's ring now takes; the level on a full chip at the row's end, with the chevron where the row opens something.
+  - **The community's ways in are links, at the panel's foot,** with a conversation's icon and a plus, as the boards draw them: Discord's round mark beside "Invite" goes, and "Add Partydita to your server" moves under "Join the community", once a game was played. "Your profile" keeps Discord's symbol before its link until its own ticket draws it.
+  - **A member's card is a sheet,** and each question it asks is a dialog over it, the question as its title over what it means, as the boards draw removing someone mid-game: today's sentences, split at the question, in both languages. Removing and blocking take the danger's look, which can't be undone, and handing on the host's role the primary. Closing a question comes back to the card, where it used to close everything.
+  - **The host's choices go over the card,** right under who they are, a row each: the card runs long with every achievement, and at its foot, where the boards draw them over a shorter card, they'd be out of view as it opens, where the old dialog kept them in view. Anyone else's "Report" stays at the foot, as the boards draw it.
+  - **Leaving keeps its dialog,** in the boards' order, "Stay" then "Leave", the primary, and watching from the audience as a row with the audience's eye, after "or".
+- **Why:** the design review found the boards had lost how each person in the room is and the rank's ring, drew peach buttons where peach is a link's, and a gendered "Host" in Spanish; the room's own screens now carry all of it in the new look. A question stops everything behind it, so it's a dialog, as for leaving.
+- **Rejected alternatives:**
+  - **The boards' sheets for removing someone and for leaving:** a question is a dialog over the veil, on a phone and a computer alike (2026-11-12, "One sheet, one dialog and one notice, in `ui`").
+  - **The host's choices at the card's foot:** under 24 achievements on a phone, the host would scroll past them all to remove someone.
+  - **Discord's round mark kept beside "Invite":** the boards give that line to "Invite" and the QR code alone, and a link at the foot says in words where it leads.
+
 ## Open
 
 - **The final license,** when the repo opens.
