@@ -259,9 +259,11 @@
 		flex: 1 1 0;
 	}
 
+	/* In the theme's words rather than its quieter ones: at the sky's foot, under a bubble, muted
+	   words this small came to 4.3:1. */
 	.lobby {
 		margin-top: var(--ui-space-3);
-		color: var(--ui-muted);
+		color: var(--ui-text);
 		font: var(--ui-text-small);
 		text-align: center;
 	}
