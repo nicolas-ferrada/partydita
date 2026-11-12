@@ -1262,6 +1262,104 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
 
+## 2026-11-12 · Tutti Frutti in the new look
+
+- **Decision:** Tutti Frutti's screens draw from the theme's roles and game-kit's pieces alone (`architecture.md` § 3.13), as the design boards draw them, with everything today's screens show. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:
+  - **The round's letter stands at the start of the row of points,** as the boards draw it, in the game's yellow: the boards' peach is the design system's for links alone. Screen readers hear it as "The letter is M".
+  - **A player's or the host's own category is told by a person before its name,** over its field, in the review and in the player's round, rather than in sky blue, which comes to 2.77:1 on the sky. **A category's hint sits after its name,** quieter, as the boards draw it, so that no line under a field reads as the next one's.
+  - **The draw lists the categories one under another,** on the surface, as the boards draw it, its highlight the one ring of what's picked, with the check where it lands; what's played comes on a card that scrolls into sight under a long list.
+  - **Ready stands at the frame's foot** in the review and the round's result, as the boards draw it, so that it stays in reach however many answers there are, where the game's place is 480 px tall or more. Where it's shorter, as at 200% zoom, it goes under the phase, as today: at the foot, the header and Ready leave too little room for an answer's card to scroll whole into sight.
+  - **An answer a player may object to says what a tap does,** "Tap to object", and once objected to, that they did, with a check and the ring of what's picked, words screen readers heard alone until now. The boards draw the first.
+  - **The answers nobody else gave sit on the tip's pink,** in ink, as the boards draw them, and the ranking on a card, where the points won read in success, in the boards' 48 px rows rather than the production client's 34.
+  - **Who's done writing their category shows their faces,** game-kit's who's-done row, as the boards draw it, counted as every game counts who's ready, so that one who left is no longer waited for.
+  - **No progress bar under the header:** the boards draw one, but a timer is its number alone.
+  - **The game over's "who wrote each category" and the audience's line at the foot of its sheet are in the theme's words,** not its quieter ones: on the sky's foot, where two bubbles overlap, `muted` touches 4.48:1 and 4.28:1.
+  - **game-kit's own chip's ✕ takes the pointer,** acting only on the ✕ or a press with none, as the keyboard's and a controller's: under a button that let the pointer through, a hit at its middle found the chip's name, so that its focus read as covered.
+- **Why:** the boards are the look, and the theme's roles are what reads at 4.5:1 on the new sky; where a board's color or place comes short of that, or of a check at 200% zoom, the theme's role or today's place wins.
+- **Rejected alternatives:**
+  - **The boards' peach letter:** peach is for links only.
+  - **The draw's categories as a wrap of pills,** as today: the boards draw rows, and a long list is followed by what's played coming into sight.
+  - **Ready always at the foot:** at 200% zoom, an answer's card can't scroll whole into sight over it.
+  - **Ready always under the phase,** as today: with many answers, it scrolls out of reach, and the boards stand it at the foot.
+
+## 2026-11-12 · How the Impostor takes the new look
+
+- **Decision:** the Impostor's phases take the new look on game-kit's pieces and the theme's tokens (`architecture.md` § 3.9), keeping every piece of information and every action of today's screens. Where the design boards and the design system part, these are the main agent's calls, which the founder may still change:
+  - **The secret word stays in the palette's yellow,** on the role's card and at the round's result, and **the impostor's masks sit in a disc of its pink,** where the boards drew both in peach: peach is a link's alone ("One theme: Mango").
+  - **The clues list every player as a row of one group,** their clues at its end, as the boards draw it, whose turn it is ringed inside in the tip's pink, as game-kit's highlight, where the boards ringed it in peach. The discussion's players keep a card each, game-kit's player row, with their clues under the name and their suspicions as a chip.
+  - **The discussion keeps its countdown in numbers,** game-kit's big countdown, where the boards drew a bar ("The games: one game over, timers as numbers, gradients for the options"), under the player's card, as today.
+  - **The caught impostor's options are a tile each, two to a row,** a tried one struck out, ringed as a wrong answer and dimmed, and the audience's pick ringed as anything picked, with its check. Everyone who can't guess still sees them dimmed, as today, where the boards drew them whole, so that nothing invites a press that does nothing.
+  - **The round's ranking sits on a card,** each row apart from the next by a line, as the boards draw it, and its "+N" stays the one look of points won, words in success, where the boards drew a mint chip.
+  - **A tie shows the tied players' faces** over the votes, as the boards draw it, and the votes are rows of one card.
+  - **A draft too long for a clue says so in the notice's look,** as the refusal it foretells does, rather than in yellow words.
+  - **The lobby keeps its cards and every option,** game-kit's pieces in the new look, its own labels in the type scale: the stage around it is the table's.
+  - **game-kit's frame brings a focused control into sight above the room it leaves under the secret card,** and exports its ring for a game's own choices: with the card over the clues' foot, the focus put "Send" under the card, where a finger could scroll it clear.
+- **Why:** the founder's one role for each color holds through every game, game-kit's pieces keep the games alike, and what today's screens say and do stays, as the founder asked of the new look.
+- **Rejected alternatives:**
+  - **The boards' peach word, masks and turn:** peach would read as a link.
+  - **The boards' bar for the discussion's countdown:** the founder's call keeps timers as numbers, and the review found the number lost.
+  - **A card for each player in the clues, as today:** the boards' group is shorter, which a phone needs under the strip.
+  - **The guess's options whole for everyone:** onlookers would press options that can't be picked.
+
+## 2026-11-12 · Rate Them and Tough Call in the new look
+
+- **Decision:** both games take the design system's look on game-kit's pieces (`architecture.md` § 3.14, § 3.16), within the founder's calls ("One theme: Mango"; "The games: one game over, timers as numbers, gradients for the options"). Their play, texts, timers and sounds stay as ported. Where the boards leave room or draw against the design system, these are the main agent's calls, which the founder may still change:
+  - **Rate's number sits at the end of the round's card,** as the boards draw it, and the first-time tip comes before what to write, which sits right over the field it names.
+  - **"Another idea" is a small secondary button** beside "Out of ideas? Tap one:", where the boards drew a link: it does something rather than go somewhere, and peach words come short of 4.5:1 low on the sky.
+  - **A guess picked is filled in the primary's yellow, as today and as the boards draw it, and ringed** as anything picked among choices is, so that it shows by more than its color.
+  - **The reveal's guesses are cards of the theme's surface,** one that hit the number ringed in success, as the boards draw it, and the player's own edged in the border's tone rather than lighter: on the raised tone, points won in success come to 3.97:1. The number stays in the primary's yellow and the author's points sit on a chip in success, where the boards drew peach, which is a link's alone.
+  - **The round's ranking is on a card,** in the boards' 48 px rows with a line between them, so that points won in success read whatever the sky behind.
+  - **Tough Call's header asks the question,** "Which one?", with the dilemma's number on a chip at the end of its row, as the boards draw it, and the line that asked it over the options goes, which gives the options its height. A round of a match keeps the question and loses the number, which the match's banner says. Where the place is tight, the one row keeps the number in the question's place, as before.
+  - **Each option shows its letter in a white disc while it's picked,** as an answer's does, and none at the reveal, where its share leads.
+  - **The side the player didn't pick stays as it is,** where it faded: it's still a button that changes the pick, and a faded control's words come short of 4.5:1. The pick shows by its ring out of its edge and its badge, "Your pick" with a check.
+  - **At the reveal, the side more picked keeps its gradient and pops, and the other is washed out to the theme's surface,** where the boards draw both on dark cards: A and B stay told apart by their colors, and the bigger side stands out by more than its color.
+  - **The player's line where they scored is on a chip in success,** where it was yellow words: at the low and tight places' 18 and 16 px, words in the primary or in success come short of 4.5:1 at the sky's foot under a bubble.
+  - **The disc between the options is the options' sky with an ink word,** ringed in the sheet's tone, as the boards draw it.
+  - **Words low on the sky are the theme's, not its quieter ones,** as the lines under the field and under the numbers, and "Next dilemma": where two bubbles cross at the sky's foot, the quieter words come to 4.0:1.
+  - **The lobbies keep the layout every game's lobby shares,** in the theme's type and spacing, with every option, the advanced ones included, which the boards left out.
+- **Why:** the boards are the founder's design; where they draw peach as a fill or as words, faded controls, or color alone for a state, the design system's rules win (2026-11-12, "One of each control, in `ui`", "game-kit's controls in the new look"), and every text reads at 4.5:1 at its worst pixel.
+- **Rejected alternatives:**
+  - **The boards' dark cards at Tough Call's reveal:** which side is which would rest on its place alone.
+  - **The boards' progress bar under the header:** timers are their number only (2026-11-12, the founder's call).
+  - **The player's own guess on the raised tone,** as today's lighter tile: points won in success come short of 4.5:1 there.
+
+## 2026-11-12 · 21, the Zapping and the night's awards in the new look
+
+- **Decision:** the three games take the new look on game-kit's pieces (`architecture.md` § 3.17–3.19), within the founder's calls ("The games: one game over, timers as numbers, gradients for the options", above): 21's cards as today, Hit and Stand of equal weight, and an award's card centered. These are the main agent's calls, which the founder may still change:
+  - **21 keeps its header and its table's top,** "Hand 3/10" and "Table" with whom the player plays against and the deck, where the boards drew "Your hand" as the title and dropped the deck: every card flies from the deck, and the table's top says the hand's reveal and its verdict, which the boards didn't draw. Its rows go on cards, the rivals' and the other tables', and the hand's points on another, where the points won read.
+  - **The card's peach is the theme's,** a card's back (`cardBack`) beside its face, so that 21's cards keep their look with no color of their own.
+  - **A hand's outcome in success or in danger as words,** bold, where the boards drew a win in mint and a loss in the danger tone, which comes short of 4.5:1 on a card; the hand's card keeps its pink ring while it waits on the player, and none at the result.
+  - **An award's place among them in the header's chip,** as a game's round, and the host's "End game" under the title, where a game's header keeps it, so that the title never wraps beside both.
+  - **An award's own icon in a disc of its color,** gold or pink, in ink, where the boards drew one star for every award; the title card's trophy in the awards' lilac, as their card.
+  - **The host's "Next" is the primary,** at the foot, the host's one action through the ceremony, where it was a lesser button under the card.
+  - **The Zapping keeps its banner,** one row over the spin, the standings and each round, as the production client's: in a round, the round's game draws its own header under it, which the boards merged with the banner. Between rounds, its round is the screen's title.
+  - **The Zapping's skip is danger,** as ending the game is: a skipped round doesn't come back.
+  - **The rounds played, as chips,** under the match's ranking, where the boards drew each in its game's color, which the theme doesn't hold.
+- **Why:** each keeps what today's screens have, a piece of information or a way to act, while every color comes from the theme and every text reads at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' 21 header, "Your hand" over the hand's number:** the hand's own card says it, and the table's top, with the deck the cards fly from, would go.
+  - **One star for every award,** as the boards drew it: each award's icon tells it apart.
+  - **The Zapping's banner and a round's header as one,** as the boards drew them: a round's game draws its own frame, which the match never reaches into.
+
+## 2026-11-12 · The game table in the new look
+
+- **Decision:** the table's choice, a game's lobby around it, its sound, sharing a result and the notices at a table take the design system's look (`architecture.md` § 3.8, § 3.11, § 3.24). The tiles keep their scenes and their states, the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Within it, these are the main agent's calls, which the founder may still change:
+  - **The table's panel is drawn on the sky,** as a game's screen is, which stays put while the panel scrolls over it, so that a lobby's foot sits on the sky's foot as it does under a game.
+  - **Each step heads the panel,** as the boards draw it: "Pick a game", or the pick's name. The table's name, "Game table", names the panel for screen readers alone, as the boards show none.
+  - **The host reads "Pick a game" with the chip that says they host,** and everyone else, on a card with the host's face, that the host picks, as the boards draw it.
+  - **The room's pick wears the one picked look:** a ring in `selected` out of its edge and "Picked" with its check, where today's pink border was. The focus is every control's ring, and a tile no longer grows with it.
+  - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
+  - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
+  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call.
+  - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are the settings' radio group of rows (`ui`'s `ChoiceRows`).
+  - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
+- **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' flat tiles with a glyph:** the founder kept the scenes.
+  - **The table's panel on the plaza's ink, as today:** a lobby's foot is drawn on the sky's foot, and would show as a band across it.
+  - **"Game table" over every step:** a heading the boards don't draw, over the one that says what to do.
+  - **A ring inside a tile's edge for the pick:** a scene's own colors would hide it, where out of the edge it's on the sky.
+
 ## 2026-11-12 · Hidden Word and Trivia in the new look
 
 - **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
@@ -1294,6 +1392,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The line between "Accept and continue" and "Not now",** under the button it names, as on the entry: it would part the sheet's two answers.
   - **The links on a line of their own, as the boards draw them on "We updated the terms":** two places would name the same pages.
   - **"We updated the terms" for a sign-in waiting for them:** the API's contract doesn't say whether its account accepted earlier terms.
+
+## 2026-11-12 · The phone's plaza: the room's chip, the gear, and the bar with Friends, Play and Profile
+
+- **Decision:** the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and streamer mode's at the top left, the gear alone at the top right, and the bar at the foot with Friends, Play and Profile (`architecture.md` § 3.6, § 3.8). These are the main agent's calls within it, which the founder may still change:
+  - **Friends holds today's ways into a room and the room's panel as they are,** in a sheet, until the room's own screens are drawn in the new look; the panel no longer folds, since nothing of it sits over the plaza.
+  - **Friends opens by itself** where what it holds says what the player has to see: why a way in failed, Play's own included, why the last stay ended without the player leaving, a stay that stopped, and a live room's door, which asks first. Over the plaza, they showed as they came.
+  - **A room naming a game this app doesn't have, how the platform gets ready and how its own sign-in goes are notices,** under the chip and the gear, where they showed in the room's panel and the old bar.
+  - **Enter and a controller's A press Play from anywhere in the plaza,** as Play does, with no table nearby, so the plaza no longer follows which table the player stands next to.
+  - **Out of a room, Play's room on its way makes it busy,** and further presses wait for it; a room that fails opens Friends, which says why.
+  - **The bar is for a player who's in,** and Friends and Play wait, faded, until they may play. Under a sheet or a dialog, it hides but stays, so that the focus goes back to what opened them, and the plaza's camera holds still under them.
+  - **The Daily Trivia's card floats over the bar for a player in no room,** where it showed under the ways in; in a room, it stays on the room's panel, in Friends, while the room waits for players. On a screen under 500 px tall, as a phone turned sideways, it waits in Friends under the ways in, as before, and the first-time tip waits for a taller screen: with the bar, they would leave the plaza no room.
+  - **The card's button says "Answer" / "Responder" before today's play,** the boards' word, where it said "Play": floating over the bar beside Play, the two would share a name, which a voice or a screen reader can't tell apart. The screen's own start keeps "Play", and the card's other words stay.
+  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit.
+  - **Play rises 26 px over the bar,** centered on it with 36 px taken off its top, as the boards' styles draw it.
+  - **Friends' and Profile's icons are muted at rest,** as every icon of the chrome, where the boards drew Friends' in peach, which is for links.
+  - **The room's chip counts who's in the room as its panel does,** bots included, and shows the online dot while the room has the player.
+  - **What covers the top and the foot together counts as 60% at most,** each giving up as much as it takes of both, as the top alone did.
+- **Why:** the room's panel is redrawn on its own, so moving it whole into a sheet keeps everything it shows while the plaza comes first; what it said over the plaza that the player has to act on, as a door that times out or a host who took them out, can't wait behind a press. A tip that moves the card would move it again as the tip goes, and the bar that stays under a sheet keeps the focus where the player left it.
+- **Rejected alternatives:**
+  - **Notices for every stay that ends or fails:** two places that say the same, and a door asks with two answers, where a notice holds one.
+  - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
+  - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
 ## Open
 

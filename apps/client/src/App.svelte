@@ -1,68 +1,72 @@
 <script lang="ts">
 	// The first screen: the app's name, that it connects to the platform while it gets ready there,
 	// or couldn't, and the settings' gear. The plaza loads behind it, and once it draws, it fills the
-	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
-	// the top, and the table's panel takes the rest, and further to a slim band while the game there
-	// needs the screen's height; or on a wide screen, the table's panel goes
-	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
-	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
-	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the settings menu, with the language, the sound, the
+	// screen with its controls over it, each on a surface of its own, with nothing else over it but
+	// the notices and the Daily Trivia's card. At the top, in a room, the room's chip, with its code
+	// and how many are in it, which opens Friends, and while streamer mode is on, its chip beside it,
+	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
+	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
-	// version and commit, so that a tester names what they ran. While streamer mode is on, a chip at
-	// the bar's start says so and opens its sheet, the mode's switch and the games' for the secret
-	// card, which covers everything as the settings menu does. Where the
-	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
-	// acceleration on, once. Once a
+	// version and commit, so that a tester names what they ran. At the foot, within the screen's
+	// safe area, the bar: Friends, Play and Profile, which hides at a table and under anything over
+	// the plaza. Friends opens the ways into a room, or in one, the room's panel, in a sheet, and
+	// opens by itself where they say what the player has to see. Play sits the player at the table
+	// from anywhere in the plaza, as a tap on it does, creating a room the player hosts first out of
+	// one, with a tip over it until the player first sits on the device. Profile opens "Your
+	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
+	// Trivia's card floats over the bar, its screen covering everything as "Your profile" does, its
+	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
+	// the top, with their notices, and the bar with the card at the foot, as they change. At a
+	// table, the plaza shrinks to a strip along the top, and the table's panel takes the rest, and
+	// further to a slim band while the game there needs the screen's height; or on a wide screen,
+	// the table's panel goes centered over the plaza, at a game's column's width, with the table
+	// framed to its left; or the plaza hides, and the table's panel takes the screen. Where the 3D
+	// plaza can't draw, is turned off or hid itself for being too slow, the 2D one fills the screen
+	// instead, with the same controls over it, and a table's panel all of it. The settings and
+	// streamer mode's sheet cover everything. Where the 3D plaza draws without the graphics card, a
+	// notice under the chip and the gear says how to turn hardware acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
-	// they're in, sits over the plaza under the bar, which holds still behind it, and the bar shows
-	// the signed-in player. Where the platform signs the player in by itself, the bar says how it
-	// goes until they're in, and "Before you play" sits over the plaza as the entry does while the
-	// sign-in waits for the terms. Where a provider's
-	// sign-in takes the whole page there and back, the page that comes back says the same while it
-	// picks up the session, or waits for the terms, and the entry shows why it failed; where the page
-	// goes on to the account screen once the player is in, the entry says so over the providers'
-	// buttons, and after the player deleted their account, it says it's done. The bar's
-	// player opens "Your profile", as the player's own row in the room's panel does, which covers
-	// everything under the maintenance screen, as the settings menu does, its code coming as it first
-	// opens; its "Edit your account" opens the account screen over it, which covers everything under
-	// the maintenance screen the same way, and shows why a sign-in that came back to it failed, and
-	// closing that comes back to the profile. A signed-in session
-	// that doesn't carry the current terms gets "Before you play" once the start is over, and after
-	// "Not now" a note under the bar shows them again. Once the player may play, a panel under the
-	// bar and its notices, over the plaza, 3D or 2D, offers the ways into a room, with the Daily
-	// Trivia's card under them, whose screen covers everything as "Your profile" does, its code coming
-	// as it first opens, or, in one, shows it and who's in it, with the Daily Trivia's card while the
-	// room waits for players, its screen covering the room, which goes on under it, and "Leave",
-	// which asks first in a dialog that covers everything as the settings menu does, and offers
-	// watching from the audience instead; a member's menu, from their row, with their card; and the
-	// host's list of the room's
-	// audience, from its count, its code coming once the player hosts a room; which cover everything
-	// the same way.
+	// they're in, sits over the plaza under the gear, which holds still behind it. Where the platform
+	// signs the player in by itself, a notice says how it goes until they're in, and "Before you
+	// play" sits over the plaza as the entry does while the sign-in waits for the terms. Where a provider's sign-in takes the whole page there and
+	// back, the page that comes back says the same while it picks up the session, or waits for the
+	// terms, and the entry shows why it failed; where the page goes on to the account screen once
+	// the player is in, the entry says so over the providers' buttons, and after the player deleted
+	// their account, it says it's done. "Your profile" covers everything under the maintenance
+	// screen, as the settings menu does, its code coming as it first opens; its "Edit your account"
+	// opens the account screen over it, which covers everything under the maintenance screen the
+	// same way, and shows why a sign-in that came back to it failed, and closing that comes back to
+	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
+	// once the start is over, and after "Not now" a note under the gear shows them again. Once the
+	// player may play, Friends offers the ways into a room, or, in one, shows it and who's in it,
+	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
+	// which goes on under it, and "Leave", which asks first in a dialog that covers everything as the
+	// settings menu does, and offers watching from the audience instead; a member's menu, from their
+	// row, with their card; and the host's list of the room's audience, from its count, its code
+	// coming once the player hosts a room; which cover everything the same way, Friends included.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
-	// At a table it waits for the player to stand up. The 3D plaza's camera keeps the player below
-	// the bar, its notices and the panel, as they change. In a room, the 3D plaza draws its members and sends
-	// the player's walks, and the 2D one lists who's there, at which table, and the game running.
-	// While the room takes more than a moment to reconnect, a quiet note under the bar says so, in
-	// the plaza. As the room's host changes, a notice says who hosts it now for a few seconds, under
-	// the bar in the plaza, and over the game's screen or the table's panel at a table, which screen
-	// readers hear once, wherever it shows. As the room goes live with the player in it, a notice there says who streams, until
-	// "Got it", and waits for the plaza at a table, where the game's screen marks the room as live.
-	// While the player streams there, "Your profile" leaves out who they played with. While a game
-	// this app has runs, its screen takes the place of its table's panel, and its speaker opens the
-	// sound menu, which covers everything as the settings menu does. Where the room names a game this
-	// app doesn't have, running or picked, a card under the room's panel, and on the table's panel,
-	// says so with the platform's way to a version that has it, its button taking the focus as the
-	// card first comes within reach. The end-of-round moment a game
-	// asks for grows the plaza over its screen and back, or, where the screen is centered over the
-	// plaza, fades the screen out of its way and back, or shows as a card. While the server is in
-	// maintenance, its screen covers everything. Where the platform couldn't get ready, as a Discord
-	// Activity whose handshake never came, its error covers everything, the maintenance screen too,
-	// with the platform's way out. Once the plaza shows, 3D or 2D, the characters'
-	// portraits render, in 3D where the 3D plaza drew on the graphics card, and flat elsewhere. After a
-	// game, a card at the top says for a few seconds what it gave the player and who else went up a
-	// level, over everything but the menus, the dialogs and the maintenance screen.
+	// In a room, the 3D plaza draws its members and sends the player's walks, and the 2D one lists
+	// who's there, at which table, and the game running. While the room takes more than a moment to
+	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
+	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
+	// over the game's screen or the table's panel at a table, which screen readers hear once,
+	// wherever it shows. As the room goes live with the player in it, a notice there says who
+	// streams, until "Got it", and waits for the plaza at a table, where the game's screen marks the
+	// room as live. While the player streams there, "Your profile" leaves out who they played with.
+	// While a game this app has runs, its screen takes the place of its table's panel, and its
+	// speaker opens the sound menu, which covers everything as the settings menu does. Where the room
+	// names a game this app doesn't have, running or picked, a notice in the plaza, and on the table's
+	// panel, says so with the platform's way to a version that has it, its button taking the focus
+	// as the notice first comes within reach. The end-of-round moment a game asks for grows the plaza
+	// over its screen and back, or, where the screen is centered over the plaza, fades the screen out
+	// of its way and back, or shows as a card. While the server is in maintenance, its screen covers
+	// everything. Where the platform couldn't get ready, as a Discord Activity whose handshake never
+	// came, its error covers everything, the maintenance screen too, with the platform's way out.
+	// Once the plaza shows, 3D or 2D, the characters' portraits render, in 3D where the 3D plaza drew
+	// on the graphics card, and flat elsewhere. After a game, a card at the top says for a few
+	// seconds what it gave the player and who else went up a level, over everything but the menus,
+	// the dialogs and the maintenance screen.
 	// From the room's audience, the game takes the screen as with the plaza hidden, with no strip and
 	// the plaza drawing nothing, and in the plaza, "Watch the game" in the room's panel goes back to it.
 	// A game's "Share" opens the dialog that shares its result as an image, over the game, which covers
@@ -77,9 +81,10 @@
 	import {
 		Avatar,
 		borderHeight,
-		Button,
 		FailureNote,
+		IconButton,
 		inertWhile,
+		Notice,
 		Sheet,
 		type I18n,
 	} from '@partydita/ui';
@@ -137,7 +142,10 @@
 	import PlatformFailed from './PlatformFailed.svelte';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
+	import PlazaBar from './PlazaBar.svelte';
 	import type { PlazaRoom } from './plazaRoom';
+	import type { Play } from './play';
+	import type { PlayTip } from './playTip';
 	import { dressPlayer } from './playerLook';
 	import type { PagePortraits } from './portraits';
 	import type { AfterGame } from './profile/afterGame';
@@ -148,6 +156,8 @@
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
+	import RoomChip from './RoomChip.svelte';
+	import { membersOf } from './roomMembers';
 	import RoomPanel from './RoomPanel.svelte';
 	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
@@ -213,6 +223,9 @@
 		hostNote,
 		leaving,
 		blockedLink,
+		friends,
+		play,
+		playTip,
 		inRoom,
 		afterGame,
 		games,
@@ -307,10 +320,14 @@
 		 * it, while its dialog shows it.
 		 */
 		blockedLink: BlockedLink;
+		/** Whether Friends is open: the ways into a room, or the room's panel in one. */
+		friends: Menu;
+		/** Play: it sits the player at the table, creating a room first out of one. */
+		play: Play;
+		/** Whether the first-time tip over Play shows. */
+		playTip: PlayTip;
 		/** What the room's panel needs besides the stay. */
 		inRoom: {
-			/** Whether it shows who's in the room. */
-			readonly unfolded: Menu;
 			/** Whether a member's menu is open. */
 			readonly members: Menu;
 			/** Whether the host's list of the room's audience is open. */
@@ -408,7 +425,7 @@
 	const back = $derived(webSignInState?.current);
 	const toAccountState = $derived(toAccount ? fromStore(toAccount) : undefined);
 	const deletedState = $derived(fromStore(deletedNotice));
-	// Picking up the session a provider's sign-in left: the bar says so in the player's place.
+	// Picking up the session a provider's sign-in left: the screen says so in the player's place.
 	const pickingUp = $derived(back?.kind === 'signingIn');
 	// Where the platform signs the player in by itself, a session kept on the device counts only
 	// once the server says it's alive.
@@ -469,7 +486,7 @@
 	const entry = $derived(
 		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
 	);
-	// What the bar says in the player's place until they're in, but under "Before you play".
+	// What the screen says in the player's place until they're in, but under "Before you play".
 	const signingStatus = $derived(
 		signing && signing.kind !== 'in' && signing.kind !== 'terms'
 			? signing
@@ -516,6 +533,11 @@
 	const audienceState = $derived(fromStore(inRoom.audience));
 	// Only from a room, as well.
 	const audienceOpen = $derived(audienceState.current && roomsNow.kind === 'room');
+	const friendsState = $derived(fromStore(friends));
+	// For a player who's in, once they may play.
+	const friendsOpen = $derived(
+		friendsState.current && player !== undefined && roomsNow.kind !== 'waiting',
+	);
 	// How many are in the room's audience, which the game's screen shows.
 	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
 	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
@@ -579,9 +601,9 @@
 	// Whether the settings menu, the sound menu, streamer mode's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the dialog that shares a game's result, the dialog with a
-	// link's address, the maintenance screen or the platform's error covers the screen: what's under it
-	// is inert, and the player stands still.
-	const covered = $derived(
+	// link's address, the maintenance screen or the platform's error covers the screen, Friends left
+	// out: over Friends, which opens most of them, they keep it out of reach.
+	const layered = $derived(
 		blockedAddress !== undefined ||
 			menuOpen ||
 			soundOpen ||
@@ -596,19 +618,24 @@
 			shared !== null ||
 			halted,
 	);
-	// Whether the entry or "Before you play" covers the plaza, but not the bar.
+	// Whether any of them, or Friends, covers the screen: what's under it is inert, and the player
+	// stands still.
+	const covered = $derived(layered || friendsOpen);
+	// Whether the entry or "Before you play" covers the plaza, but not the chip and the gear.
 	const asking = $derived(entry || terms);
 	// The player stands still behind them too.
 	const covering = toStore(() => covered || asking);
-	// The bar's height, which the 2D plaza leaves as sky and the notice shows under. This one and the
-	// heights below come from the browser's resize observer alone, as it lays the page out
-	// (`ui`'s `borderHeight`): a `bind:clientHeight` also measures as the page mounts, which holds the
-	// first screen's task to lay the whole page out then.
+	// The height of the row of the chip and the gear, which the 2D plaza leaves clear and the notices
+	// show under. This one and the heights below come from the browser's resize observer alone, as it
+	// lays the page out (`ui`'s `borderHeight`): a `bind:clientHeight` also measures as the page
+	// mounts, which holds the first screen's task to lay the whole page out then.
 	let barHeight = $state(0);
+	// The plaza's controls over it, 3D or 2D, once it shows or the entry does: the chip and the gear
+	// at the top, and the notices under them.
+	const over = $derived(drawn || flat || asking);
 
 	const viewState = $derived(fromStore(views));
 	const view = $derived(viewState.current.view);
-	const near = $derived(viewState.current.near);
 	const atTable = $derived(view.kind === 'table');
 	const centeringState = $derived(fromStore(centering));
 	const centered = $derived(centeringState.current.centered);
@@ -632,12 +659,12 @@
 	const versionState = $derived(fromStore(version));
 	// Not at a table, where a game will be played.
 	const versionNotice = $derived(versionState.current && !atTable);
-	// After "Not now", for the player in the bar, but not at a table, as the version's.
+	// After "Not now", for a player who's in, but not at a table, as the version's.
 	const termsNotice = $derived(
 		consentState.current.kind === 'notNow' && player !== undefined && !atTable,
 	);
 	const reconnectingState = $derived(fromStore(reconnecting));
-	// Not at a table either, where the bar it shows under is out of the way.
+	// Not at a table either, where the chip and the gear it shows under are out of the way.
 	const reconnectingNotice = $derived(reconnectingState.current && !atTable);
 	const liveNoteState = $derived(fromStore(liveNote));
 	// Not at a table, where the game's screen marks the room as live: it waits for the plaza.
@@ -650,16 +677,35 @@
 		if (now === null) return '';
 		return now.you ? i18n.t('room.hostNowYou') : i18n.t('room.hostNow', { name: now.name });
 	});
-	// The notices' height, which the 2D plaza leaves clear under the bar while they show.
+	// The notices' height, which the 2D plaza leaves clear under the chip and the gear while they show.
 	let noticeHeight = $state(0);
-	// The room's panel, once the player may play, but not at a table, where it would cover the strip
-	// or the table's panel, nor under the entry or "Before you play".
-	const roomPanel = $derived(roomsNow.kind !== 'waiting' && !atTable && !asking);
-	// Its height, which the 2D plaza leaves clear under the notices.
-	let roomsHeight = $state(0);
-	// How much of the top of the 3D plaza the bar, its notices and the room's panel cover, which its
-	// camera keeps the player below. Nothing at a table, where the bar rises out of the strip's way.
-	const coveredTop = $derived(atTable ? 0 : barHeight + noticeHeight + roomsHeight);
+	// How much of the top of the 3D plaza the chip, the gear and the notices cover, which its camera
+	// keeps the player below. Nothing at a table, where they rise out of the strip's way.
+	const coveredTop = $derived(atTable ? 0 : barHeight + noticeHeight);
+	// The bar at the foot, for a player who's in, in the plaza: not at a table, nor under the entry or
+	// "Before you play". Under a sheet or a dialog, it hides, but stays, so that what in it opened
+	// them takes the focus back as they close, and the plaza's camera holds still under them.
+	const barShown = $derived(over && player !== undefined && !atTable && !asking);
+	const dailyState = $derived(fromStore(daily.status));
+	// The Daily Trivia's card over the bar, for a player in no room, where it showed under the ways
+	// into a room, while the server has one for today.
+	const dailyShown = $derived(
+		barShown && roomsNow.kind === 'none' && dailyState.current.kind === 'today',
+	);
+	// The height of the bar and the card over it, which the plaza's camera keeps the player above,
+	// and the 2D plaza leaves clear.
+	let footHeight = $state(0);
+	// The bar's own, with the tip over it, which the foot never cuts short.
+	let dockHeight = $state(0);
+	const coveredFoot = $derived(barShown ? footHeight : 0);
+	// A room Play, or "Create a room", asked for, on its way.
+	const playing = $derived(roomsNow.kind === 'finding' && roomsNow.way === 'create');
+	const tipState = $derived(fromStore(playTip));
+	// The room's chip: its code, and how many are in it once the stay has the room, with the online
+	// dot while the room has the player.
+	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
+	const chipCount = $derived(stayRoom ? membersOf(stayRoom).length : undefined);
+	const online = $derived(stayState?.current.phase === 'in');
 	const dismissSoftware = () => {
 		softwareDismissed = true;
 		dismissNotice(platform.storage);
@@ -817,6 +863,10 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(coveredTop);
 	});
 
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(coveredFoot);
+	});
+
 	// Not before the plaza shows, which comes after the first screen. A plaza that draws on the CPU
 	// would stall compiling the renderer's programs too, and the flat portrait costs it nothing.
 	$effect(() => {
@@ -860,80 +910,91 @@
 	{@attach attachPlaza}
 ></div>
 
+<!-- Over the plaza, the row of the room's chip and the gear, which the page's heading names, unseen;
+     or before the plaza shows, the first screen. -->
 <main
-	class={{
-		over: drawn || flat || asking,
-		away: atTable,
-		signed: player !== undefined || signingStatus !== undefined,
-	}}
+	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
 	{@attach borderHeight((height) => (barHeight = height))}
 	{@attach giveUpFocus(atTable)}
 >
 	<h1>{i18n.t('app.name')}</h1>
-	{#if player}
-		<div class="player">
-			{#if streaming}
+	{#if over}
+		<div class="chips">
+			{#if chipRoom}
+				<RoomChip
+					{i18n}
+					code={chipRoom.code}
+					count={chipCount}
+					{online}
+					open={friendsOpen}
+					onclick={() => friends.setOpen(true)}
+				/>
+			{/if}
+			{#if player && streaming}
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
 			{/if}
-			<!-- Named first by the nickname it shows, so that a voice saying it presses it. -->
-			<button
-				type="button"
-				aria-label={i18n.t('profile.open', { name: player.name })}
-				aria-haspopup="dialog"
-				aria-expanded={profileOpen}
-				onclick={() => myProfile.setOpen(true)}
-			>
-				<Avatar
-					id={player.id}
-					nickname={player.name}
-					avatar={player.avatar}
-					size={32}
-					label={i18n.t('avatar.label', { name: player.name })}
-				/>
-				<span class="name">{player.name}</span>
-			</button>
 		</div>
-	{:else if signingStatus}
-		<div class="signing">
-			<SignInStatus {i18n} state={signingStatus} onRetry={() => void signIn?.retry()} />
+	{:else}
+		{#if player}
+			<div class="player">
+				{#if streaming}
+					<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
+				{/if}
+				<!-- Named first by the nickname it shows, so that a voice saying it presses it. -->
+				<button
+					type="button"
+					aria-label={i18n.t('profile.open', { name: player.name })}
+					aria-haspopup="dialog"
+					aria-expanded={profileOpen}
+					onclick={() => myProfile.setOpen(true)}
+				>
+					<Avatar
+						id={player.id}
+						nickname={player.name}
+						avatar={player.avatar}
+						size={32}
+						label={i18n.t('avatar.label', { name: player.name })}
+					/>
+					<span class="name">{player.name}</span>
+				</button>
+			</div>
+		{:else if signingStatus}
+			<div class="signing">
+				<SignInStatus {i18n} state={signingStatus} onRetry={() => void signIn?.retry()} />
+			</div>
+		{/if}
+		<div class="about">
+			<!-- Empty once the platform is ready: the screen never says where the app runs. -->
+			{#if ready}
+				<p role="status">
+					{#await ready}
+						{i18n.t('status.loading', { platform: where })}
+					{:catch}
+						{i18n.t('status.error', { platform: where })}
+					{/await}
+				</p>
+			{/if}
+			{#if plaza.kind === 'loading'}
+				<p role="status">{i18n.t('plaza.loading')}</p>
+			{/if}
 		</div>
 	{/if}
-	<div class="about">
-		<!-- Empty once the platform is ready: the bar never says where the app runs. -->
-		{#if ready}
-			<p role="status">
-				{#await ready}
-					{i18n.t('status.loading', { platform: where })}
-				{:catch}
-					{i18n.t('status.error', { platform: where })}
-				{/await}
-			</p>
-		{/if}
-		{#if plaza.kind === 'loading'}
-			<p role="status">{i18n.t('plaza.loading')}</p>
-		{/if}
-	</div>
 	<div class="settings">
-		<button
-			type="button"
-			class="gear"
-			aria-label={i18n.t('settings.title')}
-			aria-haspopup="dialog"
-			aria-expanded={menuOpen}
+		<IconButton
+			icon="gear"
+			floating
+			label={i18n.t('settings.title')}
+			haspopup="dialog"
+			expanded={menuOpen}
 			onclick={() => menu.setOpen(true)}
-		>
-			<svg viewBox="0 0 24 24" aria-hidden="true">
-				{#each [0, 45, 90, 135, 180, 225, 270, 315] as angle (angle)}
-					<rect x="10" y="1.5" width="4" height="5" rx="1" transform="rotate({angle} 12 12)" />
-				{/each}
-				<circle cx="12" cy="12" r="6" />
-			</svg>
-		</button>
+		/>
 	</div>
 </main>
 
-<!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put. -->
+<!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put.
+     Over the plaza, that the platform is getting ready, and how the player's sign-in goes, as the
+     first screen says them, come first. -->
 <div
 	class="notices"
 	role="status"
@@ -941,6 +1002,18 @@
 	{@attach inertWhile(covered)}
 	{@attach borderHeight((height) => (noticeHeight = height))}
 >
+	{#if over}
+		{#if ready}
+			{#await ready}
+				<Notice icon="reload" title={i18n.t('status.loading', { platform: where })} />
+			{:catch}
+				<Notice icon="help" title={i18n.t('status.error', { platform: where })} />
+			{/await}
+		{/if}
+		{#if !player && signingStatus}
+			<SignInStatus {i18n} state={signingStatus} own={false} onRetry={() => void signIn?.retry()} />
+		{/if}
+	{/if}
 	{#if versionNotice}
 		<VersionNotice {i18n} relaunch={platform.relaunch} />
 	{/if}
@@ -959,77 +1032,32 @@
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
+	{#if missingGame && !atTable && !asking}
+		<MissingGame {i18n} relaunch={platform.relaunch} reached={!covered} />
+	{/if}
 </div>
 
 <!-- The new host, for screen readers, here alone, so that they hear it once wherever it shows, and
      as the player sits or stands up meanwhile. There before it, and never inert. -->
 <p class="spoken" role="status">{newHost}</p>
 
-<!-- Under the bar and its notices, and as tall as what it holds, within the screen: none at all when
-     empty. Taps on its sides go through to the plaza. -->
-<div
-	class={{ rooms: true, held: roomPanel }}
-	style:--rooms-top="{barHeight + noticeHeight}px"
-	{@attach inertWhile(covered)}
-	{@attach borderHeight((height) => (roomsHeight = height))}
->
-	{#if roomPanel}
-		{#if roomsNow.kind === 'room'}
-			<RoomPanel
-				{i18n}
-				room={roomsNow.room}
-				connection={roomsNow.connection}
-				{games}
-				unfolded={inRoom.unfolded}
-				invite={inRoom.invite}
-				profile={inRoom.profile}
-				lastRoom={inRoom.lastRoom}
-				{community}
-				daily={daily.status}
-				onDaily={() => daily.screen.setOpen(true)}
-				onMember={(id) => {
-					member = id;
-					inRoom.members.setOpen(true);
-				}}
-				onProfile={() => myProfile.setOpen(true)}
-				onAudience={() => inRoom.audience.setOpen(true)}
-				onQr={() => inRoom.qr.setOpen(true)}
-				onLeave={() => leaving.setOpen(true)}
-				onLeaveNow={() => rooms.leave()}
-				onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
-			/>
-			{#if missingGame}
-				<MissingGame {i18n} relaunch={platform.relaunch} reached={!covered} />
-			{/if}
-		{:else if roomsNow.kind !== 'waiting'}
-			<JoinRoom
-				{i18n}
-				standing={roomsNow}
-				activity={rooms.activity}
-				onCreate={() => void rooms.create()}
-				onJoin={rooms.join}
-				onActivity={() => void rooms.joinActivity()}
-			/>
-			{#if roomsNow.kind === 'none' && player}
-				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
-			{/if}
-		{/if}
-	{/if}
-</div>
-
 {#if flat}
-	<!-- What the bar, its notices and the room's panel cover is left out of where the focus, or a
-	     scroll into view, brings a control of the plaza, so that it never lands under them. -->
+	<!-- What the chip, the gear, their notices and the bar at the foot cover is left out of where the
+	     focus, or a scroll into view, brings a control of the plaza, so that it never lands under
+	     them. -->
 	<div
 		class="flat"
-		style:scroll-padding-top="{barHeight + noticeHeight + roomsHeight}px"
+		style:scroll-padding-top="{barHeight + noticeHeight}px"
+		style:scroll-padding-bottom="{coveredFoot}px"
 		{@attach inertWhile(atTable || covered || asking)}
 		{@attach giveUpFocus(atTable)}
 	>
-		<!-- Clear of the bar, and of the notice under it while it shows. -->
+		<!-- Clear of the chip and the gear, and of the notices under them while they show, and of the
+		     bar at the foot. -->
 		<Plaza2D
 			{i18n}
-			bar={barHeight + noticeHeight + roomsHeight}
+			bar={barHeight + noticeHeight}
+			foot={coveredFoot}
 			{why}
 			members={rosterState.current}
 			game={game && sayGame(i18n, game.name)}
@@ -1043,11 +1071,34 @@
 	</div>
 {/if}
 
-{#if shown && !atTable && near && !asking}
-	<div class="sit" {@attach inertWhile(covered)}>
-		<Button onclick={() => views.sit(near)}>
-			{i18n.t('table.sit')}
-		</Button>
+<!-- At the plaza's foot, over the plaza, 3D or 2D: the Daily Trivia's card, for a player in no room,
+     and the bar. Only they take presses: around them, the plaza does. -->
+{#if barShown && player}
+	<div
+		class={{ 'plaza-foot': true, under: covered }}
+		style:--top="{barHeight + noticeHeight}px"
+		style:--dock="{dockHeight}px"
+		{@attach borderHeight((height) => (footHeight = height))}
+	>
+		{#if dailyShown}
+			<div class="daily">
+				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
+			</div>
+		{/if}
+		<div class="dock" {@attach borderHeight((height) => (dockHeight = height))}>
+			<PlazaBar
+				{i18n}
+				{player}
+				canPlay={roomsNow.kind !== 'waiting'}
+				busy={playing}
+				tip={tipState.current}
+				{friendsOpen}
+				{profileOpen}
+				onFriends={() => friends.setOpen(true)}
+				onPlay={play.press}
+				onProfile={() => myProfile.setOpen(true)}
+			/>
+		</div>
 	</div>
 {/if}
 
@@ -1122,7 +1173,7 @@
 <!-- After the table's panel, so that where it goes over the plaza, they still cover it as it goes. -->
 {#if entry}
 	<div {@attach inertWhile(covered)}>
-		<!-- Clear of the bar, and of the notice under it while it shows. -->
+		<!-- Clear of the gear, and of the notices under it while they show. -->
 		<Entry
 			{i18n}
 			{session}
@@ -1140,7 +1191,7 @@
 	</div>
 {:else if asker}
 	<div {@attach inertWhile(covered)}>
-		<!-- Clear of the bar, and of the notice under it while it shows. -->
+		<!-- Clear of the gear, and of the notices under it while they show. -->
 		<BeforeYouPlay
 			{i18n}
 			{openPage}
@@ -1155,7 +1206,7 @@
 
 <MomentLayer {i18n} {moment} onSkip={() => host.skipMoment()} />
 
-<!-- After "Sit at", so that it goes over it, and before the menus and dialogs, which go over it. A
+<!-- After the bar, so that it goes over it, and before the menus and dialogs, which go over it. A
      guest keeps what they play by signing in where the platform can sign them in here. -->
 <AfterGameLayer
 	{i18n}
@@ -1163,6 +1214,63 @@
 	guest={player?.kind === 'guest' && signInWith !== undefined}
 	{covered}
 />
+
+<!-- Friends: the ways into a room, or the room's panel in one, which no longer sits over the plaza.
+     Under what it opens, which keeps it out of reach while it shows, as a member's menu, "Leave" or
+     the QR code, and kept behind the maintenance screen, so that what the player typed stays. -->
+{#if friendsOpen}
+	<Sheet
+		title={i18n.t('bar.friends')}
+		close={i18n.t('friends.close')}
+		covered={layered}
+		onClose={() => friends.setOpen(false)}
+	>
+		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
+		     otherwise shrink to what it holds. -->
+		<div>
+			{#if roomsNow.kind === 'room'}
+				<RoomPanel
+					{i18n}
+					room={roomsNow.room}
+					connection={roomsNow.connection}
+					{games}
+					invite={inRoom.invite}
+					profile={inRoom.profile}
+					lastRoom={inRoom.lastRoom}
+					{community}
+					daily={daily.status}
+					onDaily={() => daily.screen.setOpen(true)}
+					onMember={(id) => {
+						member = id;
+						inRoom.members.setOpen(true);
+					}}
+					onProfile={() => myProfile.setOpen(true)}
+					onAudience={() => inRoom.audience.setOpen(true)}
+					onQr={() => inRoom.qr.setOpen(true)}
+					onLeave={() => leaving.setOpen(true)}
+					onLeaveNow={() => rooms.leave()}
+					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
+				/>
+			{:else if roomsNow.kind !== 'waiting'}
+				<JoinRoom
+					{i18n}
+					standing={roomsNow}
+					activity={rooms.activity}
+					onCreate={() => void rooms.create()}
+					onJoin={rooms.join}
+					onActivity={() => void rooms.joinActivity()}
+				/>
+				<!-- On a screen too short for it over the bar, the Daily Trivia's card waits here, under
+				     the ways into a room, where it showed before the bar. -->
+				{#if roomsNow.kind === 'none'}
+					<div class="short-daily">
+						<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
+					</div>
+				{/if}
+			{/if}
+		</div>
+	</Sheet>
+{/if}
 
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
@@ -1405,7 +1513,7 @@
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
-	<div class="readout" {@attach readout(plaza.plaza)}></div>
+	<div class="readout" style:--foot="{coveredFoot}px" {@attach readout(plaza.plaza)}></div>
 {/if}
 
 <style>
@@ -1595,16 +1703,15 @@
 	.player button {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
-		min-height: 44px;
-		padding: 0 14px 0 6px;
+		min-height: var(--ui-size-touch);
+		padding: 0 var(--ui-space-4) 0 var(--ui-space-2);
 		border: 0;
-		border-radius: 999px;
-		background: rgb(255 255 255 / 12%);
-		color: inherit;
-		font: inherit;
-		font-weight: 600;
+		border-radius: var(--ui-radius-float);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-label);
 		cursor: pointer;
 		/* No double-tap zoom, so a tap opens it at once. */
 		touch-action: manipulation;
@@ -1613,13 +1720,13 @@
 
 	@media (hover: hover) {
 		.player button:hover {
-			background: rgb(255 255 255 / 24%);
+			background: var(--ui-raised);
 		}
 	}
 
 	.player button:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
@@ -1633,25 +1740,31 @@
 		white-space: nowrap;
 	}
 
-	/* Over the plaza: a bar along the top, over the sky, in the plaza's ink whatever the theme. At a
-	   table, it rises out of the strip's way. */
+	/* Over the plaza: a row along the top, the room's chip and streamer mode's at its start, and the
+	   gear at its end, each on its own surface over the plaza, which shows around them and takes the
+	   presses there. Where the chips don't fit beside each other, the second goes under the first.
+	   At a table, it rises out of the strip's way. */
 	main.over {
 		position: fixed;
 		z-index: 2;
 		inset: 0 0 auto;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 0 12px;
+		flex-direction: row;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--ui-space-2);
 		min-height: 0;
-		padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 8px
-			calc(12px + env(safe-area-inset-left));
-		background: rgb(29 20 64 / 75%);
-		color: #fff;
+		padding: calc(var(--ui-size-inset) + env(safe-area-inset-top))
+			calc(var(--ui-size-inset) + env(safe-area-inset-right)) 0
+			calc(var(--ui-size-inset) + env(safe-area-inset-left));
 		text-align: start;
+		pointer-events: none;
 		transition:
 			transform var(--move),
 			visibility 0s;
+	}
+
+	main.over > * {
+		pointer-events: auto;
 	}
 
 	main.over.away {
@@ -1672,100 +1785,32 @@
 		white-space: nowrap;
 	}
 
-	main.over .player,
-	main.over .signing {
-		grid-column: 1;
-		margin-bottom: 4px;
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-2);
+		min-width: 0;
 	}
 
-	main.over .about {
-		grid-column: 1;
-		gap: 0;
-		font-size: 0.875rem;
+	/* Taps between the chips go through to the plaza too. */
+	main.over .chips {
+		pointer-events: none;
 	}
 
-	/* A phone's bar has room for its controls and little else: the texts beside them go in small
-	   print, on two lines where one won't do, so the bar stays about as tall as its controls. */
-	@media (max-width: 480px) {
-		main.over .about {
-			font-size: 0.75rem;
-			line-height: 1.25;
-		}
+	.chips > :global(*) {
+		pointer-events: auto;
 	}
 
-	main.over .settings {
-		grid-column: 2;
-		grid-row: 1 / span 3;
-	}
-
-	/* Beside a phone's gear, a nickname after streamer mode's chip, or how the sign-in goes, would be
-	   cut short: it gets the bar's first row instead, and the gear goes beside the texts under it. */
-	@media (max-width: 480px) {
-		main.over.signed .player,
-		main.over.signed .signing {
-			grid-column: 1 / -1;
-		}
-
-		main.over.signed .settings {
-			grid-row: 2 / span 2;
-		}
-	}
-
-	/* The settings menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
-	   has little room. */
-	.gear {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 2px solid currentColor;
-		border-radius: 50%;
-		background: transparent;
-		color: inherit;
-		cursor: pointer;
-		/* No double-tap zoom, so a tap opens it at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.gear svg {
-		width: 24px;
-		height: 24px;
-		fill: currentColor;
-	}
-
-	.gear circle {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 3.5;
-	}
-
-	@media (hover: hover) {
-		.gear:hover {
-			background: rgb(127 127 127 / 20%);
-		}
-	}
-
-	.gear:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
-	}
-
-	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	/* The 2D plaza fills the screen under the bar, as the 3D one does, and scrolls where it doesn't
-	   fit. A table's panel covers it. */
+	/* The 2D plaza fills the screen under the chip, the gear and the bar, as the 3D one does, and
+	   scrolls where it doesn't fit. A table's panel covers it. */
 	.flat {
 		position: fixed;
 		inset: 0;
 		overflow-y: auto;
 	}
 
-	/* Under the bar, over the plaza, 3D or 2D, and as tall as what it holds: none at all when empty.
+	/* Under the chip and the gear, over the plaza, 3D or 2D, and as tall as what it holds: none at all
+	   when empty.
 	   Fixed, it holds its notice's margin, so its height is all that it covers. Taps on its sides
 	   go through to the plaza. Each notice is as wide as it leaves on a phone, and on a computer in
 	   its middle, as wide as its words. */
@@ -1794,60 +1839,60 @@
 		white-space: nowrap;
 	}
 
-	/* The same, for the room's panel under them, and no further down than 120 px above the screen's
-	   foot, so that what doesn't fit scrolls in the panel, and the plaza under it keeps room for its
-	   biggest control, whole, as on a short screen or a page zoomed in: it never ends under the panel.
-	   A column, so that the panel shrinks to it, each part as wide as a block would be, and never
-	   less than its first line and a line of who's in the room under it. What can't shrink, as the
-	   way into a room with the Daily Trivia's card under it, scrolls here instead, over its foot's
-	   8 px, which the panel's shadow falls on. */
-	.rooms {
+	/* At the plaza's foot, within the screen's safe area, the Daily Trivia's card over the bar. Only
+	   they take presses: between them and around them, the plaza does. Where the card makes it too
+	   tall, it ends 120 px under the row of the chip and the gear and its notices, and the card
+	   scrolls within what the bar leaves it, so that the plaza keeps room for the 2D plaza's biggest
+	   control, whole; but it never cuts the bar short. */
+	.plaza-foot {
 		position: fixed;
 		z-index: 3;
-		top: var(--rooms-top);
 		right: 0;
+		bottom: 0;
 		left: 0;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		max-height: max(128px, calc(100% - var(--rooms-top) - 120px - env(safe-area-inset-bottom)));
-		overflow-y: auto;
-		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+		max-height: max(
+			calc(var(--dock) + var(--ui-size-inset) + env(safe-area-inset-bottom)),
+			calc(100% - var(--top) - 120px)
+		);
+		padding: 0 calc(var(--ui-size-inset) + env(safe-area-inset-right))
+			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
+			calc(var(--ui-size-inset) + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 
-	.rooms.held {
-		padding-bottom: 8px;
+	.plaza-foot.under {
+		visibility: hidden;
 	}
 
-	.rooms > :global(*) {
-		width: 100%;
+	.daily {
+		flex: 0 1 auto;
+		min-height: 0;
+		margin-bottom: var(--ui-space-2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		pointer-events: auto;
 	}
 
-	/* Near a table, the way to sit at it for a finger, a mouse or a focus. Over the test build's
-	   readout, which a phone's narrow screen puts under it. */
-	.sit {
-		position: fixed;
-		z-index: 4;
-		bottom: calc(24px + env(safe-area-inset-bottom));
-		left: 50%;
-		transform: translateX(-50%);
-		filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
-		white-space: nowrap;
-		animation: rise 0.25s ease-out;
+	.dock {
+		flex: none;
 	}
 
-	@keyframes rise {
-		from {
-			opacity: 0;
-			transform: translate(-50%, 8px);
+	/* On a screen too short for it over the bar beside the plaza, as a phone turned sideways or a
+	   page zoomed in, the card waits in Friends instead, under the ways into a room. */
+	.short-daily {
+		display: none;
+	}
+
+	@media (max-height: 500px) {
+		.daily {
+			display: none;
 		}
-	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.sit {
-			animation: none;
+		.short-daily {
+			display: block;
 		}
 	}
 
@@ -1883,7 +1928,7 @@
 		overflow: hidden;
 		visibility: hidden;
 		background-color: var(--ui-sky-top);
-		color: #fff;
+		color: var(--ui-text);
 		transform: translateY(100%);
 		transition:
 			transform var(--move),
@@ -2034,17 +2079,18 @@
 		border-radius: calc(var(--table-round) - var(--table-rim));
 		box-shadow:
 			0 0 0 2px var(--plaza-ink),
-			0 0 0 calc(2px + (var(--table-rim) - 5px) * 0.3) rgb(0 0 0 / 30%),
+			0 0 0 calc(2px + (var(--table-rim) - 5px) * 0.3) var(--ui-shadow),
 			0 0 0 calc(var(--table-rim) - 5px) var(--plaza-wood),
-			0 0 0 calc(var(--table-rim) - 3px) rgb(255 255 255 / 25%),
+			0 0 0 calc(var(--table-rim) - 3px) rgb(var(--ui-text-rgb) / 25%),
 			0 0 0 calc(var(--table-rim) - 3px) var(--plaza-wood),
 			0 0 0 var(--table-rim) var(--plaza-ink);
 	}
 
+	/* Over the bar at the foot, where it shows. */
 	.readout {
 		position: fixed;
 		z-index: 3;
-		bottom: calc(8px + env(safe-area-inset-bottom));
+		bottom: calc(max(var(--foot), env(safe-area-inset-bottom)) + var(--ui-space-2));
 		left: calc(8px + env(safe-area-inset-left));
 	}
 </style>

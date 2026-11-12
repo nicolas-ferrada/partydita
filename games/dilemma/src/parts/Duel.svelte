@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The dilemma's two halves, as the production client's duel, taking the rest of the phase's
 	// height: one over the other, or side by side, the first on the left, as the layout says, and the
-	// "or" disc on the seam over both, which takes no tap. It measures its own height, and its halves
-	// are compact where each would be lower than the production client's short half, the disc then
-	// smaller. Each half is its phase's, drawn knowing whether it's compact.
+	// "or" disc on the seam over both, which takes no tap. Around them, the room a ring takes out of a
+	// half's edge, the pick's or the focus's, which the frame would otherwise cut. It measures its own
+	// height, and its halves are compact where each would be lower than the production client's short
+	// half, the disc then smaller. Each half is its phase's, drawn knowing whether it's compact.
 	import type { DilemmaSide } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import { compactOf, discSize, DUEL_GAP } from '../duel';
@@ -25,13 +26,25 @@
 	const disc = $derived(discSize(sideBySide, compact));
 </script>
 
-<div class={{ duel: true, side: sideBySide }} style:gap="{DUEL_GAP}px" bind:clientHeight={height}>
-	<div class="cell">{@render half(0, compact)}</div>
-	<div class="cell">{@render half(1, compact)}</div>
-	<span class={{ or: true, compact }} style:--disc="{disc}px" aria-hidden="true">{or}</span>
+<div class="place">
+	<div class={{ duel: true, side: sideBySide }} style:gap="{DUEL_GAP}px" bind:clientHeight={height}>
+		<div class="cell">{@render half(0, compact)}</div>
+		<div class="cell">{@render half(1, compact)}</div>
+		<span class={{ or: true, compact }} style:--disc="{disc}px" aria-hidden="true">{or}</span>
+	</div>
 </div>
 
 <style>
+	/* A ring's room above and under the halves, as wide as the ring and as far out of the edge as it
+	   goes; at the sides, the frame's own padding holds it. */
+	.place {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-height: 0;
+		padding: calc(var(--ui-size-ring) + var(--ui-size-ring-offset)) 0;
+	}
+
 	.duel {
 		position: relative;
 		display: flex;
@@ -53,7 +66,8 @@
 		min-height: 0;
 	}
 
-	/* The production client's disc: ink, ringed in white, its word in white at a share of its size. */
+	/* The disc, in the options' sky with an ink word, cut out of the halves by a ring in the sheet's
+	   tone. */
 	.or {
 		position: absolute;
 		top: 50%;
@@ -63,12 +77,12 @@
 		place-items: center;
 		width: var(--disc);
 		height: var(--disc);
-		border: 5px solid #fff;
+		border: 5px solid var(--ui-sheet);
 		border-radius: 50%;
-		background: var(--kit-ink);
-		color: #fff;
+		background: var(--ui-accent-sky);
+		color: var(--ui-ink);
 		font-size: calc(var(--disc) * 0.42);
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1;
 		pointer-events: none;
 		transform: translate(-50%, -50%);

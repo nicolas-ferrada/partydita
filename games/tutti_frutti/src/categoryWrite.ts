@@ -1,18 +1,7 @@
-// While the players write a category each, as the production client reads it: how many are done
-// out of those who are in, whether the player is, and what their field holds again after the room
-// opened again.
+// While the players write a category each, as the production client reads it: whether the player
+// is done, and what their field holds again after the room opened again. How many are done is
+// game-kit's who's-done row's count.
 import type { TuttiFruttiView } from '@partydita/protocol';
-
-/** "Done: x of y": who is done, out of the seated players who are in, and any done who stepped away. */
-export function progressOf(
-	view: Pick<TuttiFruttiView, 'players' | 'ready'>,
-	away: (id: string) => boolean,
-): { readonly done: number; readonly total: number } {
-	return {
-		done: view.ready.length,
-		total: view.players.filter((id) => !away(id) || view.ready.includes(id)).length,
-	};
-}
 
 /**
  * The player's category is in: the room counts them done, and their private view holds what they

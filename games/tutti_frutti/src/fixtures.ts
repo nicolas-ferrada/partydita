@@ -192,6 +192,21 @@ export const VIEWS: { readonly [Phase in TuttiFruttiPhase]: object } = {
 	},
 };
 
+/** The review of "Color" as the view holds Beto's objection to Ana's "the Maroon". */
+export const OBJECTED_REVIEW: object = {
+	...VIEWS.review,
+	review: [
+		reviewing[0],
+		{
+			...reviewing[1],
+			groups: [
+				reviewing[1]?.groups[0],
+				{ ...reviewing[1]?.groups[1], objectors: [BETO], against: 1 },
+			],
+		},
+	],
+};
+
 /**
  * Round 2 where the audience's seat plays it: what most of the audience wrote, Mouse with Caro and
  * Mauve alone, scored as a player's answers; and before round 1, where it plays none.

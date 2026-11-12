@@ -68,6 +68,7 @@
 <style>
 	p {
 		margin: 0;
-		opacity: 0.8;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 </style>

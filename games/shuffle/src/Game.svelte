@@ -359,7 +359,7 @@
 		height: 100%;
 		min-height: 0;
 		overflow: hidden;
-		background: linear-gradient(var(--kit-top), var(--kit-bottom));
+		background: var(--ui-sky);
 		white-space: normal;
 	}
 
@@ -370,12 +370,17 @@
 		min-height: 0;
 	}
 
+	/* At a frame's sides, a phone's or a computer's, over the round's own header. */
 	.head {
 		box-sizing: border-box;
 		flex: none;
 		width: 100%;
 		margin: 0 auto;
-		padding: 4px 16px;
+		padding: var(--ui-space-2) var(--ui-space-4) 0;
+	}
+
+	:global(html[data-layout='computer']) .head {
+		padding: var(--ui-space-4) var(--ui-space-7) 0;
 	}
 
 	/* The round's place: the rest of the screen, whole, with no room around it, since the round's game
@@ -393,8 +398,8 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

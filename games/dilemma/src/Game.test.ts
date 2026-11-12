@@ -1,6 +1,7 @@
 // The game's screen drawn to HTML, in every phase, in English and Spanish, as one who plays, the
-// host and one who watches, as the production client frames it: the dilemma's number and its
-// category's line, or the game's end, the points as the game words them, the timer and the rules.
+// host and one who watches, as the production client frames it: the question, with the dilemma's
+// number at its end and its category's line, or the game's end, the points as the game words them,
+// the timer and the rules.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { DILEMMA_PHASES, type DilemmaPhase } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -53,9 +54,12 @@ function timerOf(html: string): { seconds: string; urgent: boolean } | null {
 
 /** Each phase's title as the header says it. */
 const TITLES = {
-	en: { choose: 'Dilemma 4/10', reveal: 'Dilemma 4/10', game_over: 'Game over' },
-	es: { choose: 'Dilema 4/10', reveal: 'Dilema 4/10', game_over: 'Fin de la partida' },
+	en: { choose: en.question, reveal: en.question, game_over: en['phase.game_over'] },
+	es: { choose: es.question, reveal: es.question, game_over: es['phase.game_over'] },
 } as const satisfies Record<keyof typeof LANGUAGES, Record<DilemmaPhase, string>>;
+
+/** The dilemma's number in the fixtures' views: the fourth of 10. */
+const COUNT = { n: 4, total: 10 };
 
 describe('Game', () => {
 	it('frames every phase under its title, the points and the rules, in each language', () => {
@@ -67,6 +71,10 @@ describe('Game', () => {
 				const html = draw(snapshotOf(phase), texts);
 				const at = `${language} ${phase}`;
 				expect(titleOf(html), at).toBe(TITLES[language][phase]);
+				// The dilemma's number on a chip at the title's end, while it's picked and revealed.
+				const chip = `>${texts('dilemmaOf', COUNT)}</span>`;
+				if (phase === 'game_over') expect(html, at).not.toContain(chip);
+				else expect(html, at).toContain(chip);
 				expect(html, at).toContain(texts('points', { count: VIEWS[phase].scores[BETO] }));
 				expect(html, at).toContain(`aria-label="${kit('kit.rules')}"`);
 			}
@@ -118,8 +126,8 @@ describe('Game', () => {
 
 	it('asks the production client’s question over the options, as they’re picked and revealed', () => {
 		for (const phase of ['choose', 'reveal'] as const) {
-			expect(draw(snapshotOf(phase)), phase).toContain(`>${en.question}</p>`);
-			expect(draw(snapshotOf(phase), LANGUAGES.es), phase).toContain(`>${es.question}</p>`);
+			expect(draw(snapshotOf(phase)), phase).toContain(`>${en.question}</h2>`);
+			expect(draw(snapshotOf(phase), LANGUAGES.es), phase).toContain(`>${es.question}</h2>`);
 			for (const option of VIEWS[phase].dilemma.options) {
 				expect(draw(snapshotOf(phase)), phase).toContain(`>${option}</span>`);
 			}

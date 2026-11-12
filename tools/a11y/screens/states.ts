@@ -4,9 +4,15 @@
 // audience. Adding a screen, or a game's phase, is a line here.
 import {
 	DAILY_QUESTIONS,
+	DILEMMA_PRESETS,
 	HIDDEN_WORD_AUTO_MAX_SECONDS,
 	HIDDEN_WORD_PRESETS,
 	QUIZ_PRESETS,
+	RATE_PRESETS,
+	RATE_RESULT_SECONDS,
+	RATE_REVEAL_SECONDS,
+	TUTTI_FRUTTI_CLASSIC,
+	TUTTI_FRUTTI_PRESETS,
 	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
@@ -50,14 +56,16 @@ const press = (name: Named['name'], values?: Named['values']): Step => ({
 	press: { name, ...(values ? { values } : {}) },
 });
 
-// The steps into the screens over the plaza.
-const SIT = press('table.sit');
+// The steps into the screens over the plaza: Play, from the bar at its foot, which sits the player at
+// the table; Friends and Profile, beside it; and the gear.
+const SIT: Step = { press: 'button.play' };
+const OPEN_FRIENDS = press('bar.friends');
 const OPEN_SETTINGS = press('settings.title');
 /** A setting's row in the settings, by the end of its id: its name says what it's set to too. */
 const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Step => ({
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
-const OPEN_PROFILE = press('profile.open', { name: 'Beto' });
+const OPEN_PROFILE = press('bar.profile');
 const EDIT_ACCOUNT = press('profile.edit');
 
 // --- The shell -----------------------------------------------------------------------------------
@@ -123,7 +131,7 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
-const OPEN_DAILY = press('daily.play');
+const OPEN_DAILY = press('daily.cardStart');
 // The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
 const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
@@ -141,11 +149,12 @@ const DAILY: readonly State[] = [
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY],
 	}),
-	// Right after the play, with what it gave. The card that opened it then opens its result.
+	// Right after the play, with what it gave. The card that opened it, which hides with the bar under
+	// the screen, then opens its result: found by its place, since a search by role skips the hidden.
 	stateOf('daily/finished', named('daily.review'), {
 		answers: [DAILY_LAST, DAILY_FINISHED],
 		steps: [OPEN_DAILY, PLAY_DAILY, ANSWER_DAILY],
-		opener: named('daily.seeResult', 'button'),
+		opener: '.daily button',
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
@@ -244,29 +253,42 @@ const SHELL: readonly State[] = [
 	stateOf('account/unlink', named('account.unlinkTitle', 'alertdialog', { provider: 'Google' }), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
-	stateOf('plaza', named('room.title')),
+	// The plaza with its bar, the first time on the device, with the tip over Play, and the Daily
+	// Trivia's card over the bar.
+	stateOf('plaza', named('bar.playTip', 'text')),
+	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	...DAILY,
 ];
 
 // --- The room ------------------------------------------------------------------------------------
 
 const ROOM: readonly State[] = [
+	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), { room: HOSTED_ROOM }),
+	stateOf('room/friends', '[role="dialog"] .members', {
+		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
+	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
+		room: HOSTED_ROOM,
+		steps: [OPEN_FRIENDS],
+	}),
 	stateOf('room/audience', named('inAudience.title'), {
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
+		steps: [OPEN_FRIENDS],
 	}),
+	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
 	}),
 	stateOf('room/member-menu', '[role="dialog"] h2', {
 		room: LOBBY_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// What the host may do to someone in the room: make them host, remove or block them.
 	stateOf('room/member-menu/host', '[role="dialog"] h2', {
 		room: HOSTED_ROOM,
-		steps: [{ press: '.members button.member:has-text("Caro")' }],
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Removing someone while a game runs with them seated: their points still count.
 	stateOf(
@@ -276,6 +298,7 @@ const ROOM: readonly State[] = [
 			room: { ...HOSTED_ROOM, ...ROLE_REVEAL },
 			steps: [
 				press('table.back'),
+				OPEN_FRIENDS,
 				{ press: '.members button.member:has-text("Caro")' },
 				press('member.remove'),
 			],
@@ -285,22 +308,22 @@ const ROOM: readonly State[] = [
 	),
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
 		room: HOSTED_ROOM,
-		steps: [press('roomAudience.count', { count: 2 })],
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 2 })],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.leave')],
+		steps: [OPEN_FRIENDS, press('room.leave')],
 	}),
 	// The room's link as a QR code, from the panel's first line.
 	stateOf('room/qr', named('room.qrTitle', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [press('room.qr')],
+		steps: [OPEN_FRIENDS, press('room.qr')],
 	}),
 	// A controller's A on a link to a new tab, which the browser won't open from it: its address,
 	// to open in the browser.
 	stateOf('room/blocked-link', named('blockedLink.title', 'dialog'), {
 		room: LOBBY_ROOM,
-		steps: [{ pad: named('community.addToServer', 'link') }],
+		steps: [OPEN_FRIENDS, { pad: named('community.addToServer', 'link') }],
 	}),
 	// The community's cards: while the room waits for players, once today's Daily Trivia is
 	// finished, since an unplayed one shows in its place, and after the night's awards, with the
@@ -308,27 +331,45 @@ const ROOM: readonly State[] = [
 	stateOf('room/community-waiting', named('community.waitingTitle'), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
+		steps: [OPEN_FRIENDS],
 	}),
 	// The Daily Trivia's card on the room's panel while the room waits, and its screen over the room.
 	stateOf('room/daily-waiting', named('daily.number', 'heading', { day: 42 }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
+		steps: [OPEN_FRIENDS],
 	}),
 	stateOf('room/daily-screen', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
 		room: { host: BETO, people: PEOPLE.filter(({ id }) => id === BETO) },
-		steps: [OPEN_DAILY],
+		steps: [OPEN_FRIENDS, OPEN_DAILY],
 	}),
 	stateOf('room/community-night', named('community.nightTitle'), {
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
+		steps: [OPEN_FRIENDS],
 	}),
 	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
 		steps: [SIT],
 	}),
+	// The host back at the choice from the pick's lobby, to change it: the pick ringed, with the focus.
+	stateOf('table/choice-change', named('table.pick'), {
+		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT, press('table.change')],
+	}),
+	// The pick's lobby as everyone but the host reads it, under its name.
+	stateOf('table/lobby-waiting', LOBBY, {
+		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },
+		steps: [SIT],
+	}),
 	// The room's new host, for a few seconds, over the game's screen.
 	stateOf('table/host-notice', named('room.hostNow', 'text', { name: 'Caro' }), {
 		room: ROLE_REVEAL,
 		steps: [{ send: changeTo({ ...ROLE_REVEAL, host: CARO }) }],
+	}),
+	// A game the room picked that this version doesn't have: its notice, over the choice.
+	stateOf('table/missing-game', named('newVersion.missingGame', 'text'), {
+		room: { ...HOSTED_ROOM, selected: { id: 'a_newer_game', options: {} } },
+		steps: [SIT],
 	}),
 ];
 
@@ -438,18 +479,50 @@ const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
 	writing: tuttiFrutti.PRIVATE.answers(),
 	closing: tuttiFrutti.PRIVATE.answers(),
 };
-const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.VIEWS, name),
-		own: TUTTI_FRUTTI_OWN[name] ?? null,
+const TUTTI_FRUTTI = [
+	...Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.VIEWS, name),
+			own: TUTTI_FRUTTI_OWN[name] ?? null,
+			clock: TUTTI_FRUTTI_CLOCK,
+		}),
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+			clock: TUTTI_FRUTTI_CLOCK,
+			audience: true,
+		}),
+	]),
+	// Beto's objection to Ana's answer, ringed as anything picked.
+	phase('tutti_frutti', 'review', {
+		view: tuttiFrutti.OBJECTED_REVIEW,
 		clock: TUTTI_FRUTTI_CLOCK,
+		variant: 'objecting',
 	}),
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
-		clock: TUTTI_FRUTTI_CLOCK,
-		audience: true,
+	// The lobby as Beto hosts it, its advanced options open on the categories he picks, two of them
+	// his own, and scrolled to their end by a press on the timers the room holds, which asks nothing:
+	// the lobby's start stays over what passes under it, which axe-core counts as covering it.
+	stateOf('tutti_frutti/lobby/advanced', '.picker .chips', {
+		room: {
+			...HOSTED_ROOM,
+			selected: {
+				id: 'tutti_frutti',
+				options: {
+					...TUTTI_FRUTTI_PRESETS.normal,
+					gamer: false,
+					categoryMode: 'chosen',
+					chosen: TUTTI_FRUTTI_CLASSIC.slice(0, 6),
+					custom: ['Things in a fridge', 'A Simpsons character'],
+				},
+			},
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [
+			SIT,
+			{ press: '.fold > button[aria-expanded="false"]' },
+			{ press: '.fold .body > .segmented:last-child .picked' },
+		],
 	}),
-]);
+];
 
 const RATE_OWN: Readonly<Record<string, unknown>> = {
 	writing: rate.PRIVATE.writing(),
@@ -566,6 +639,29 @@ const TWENTY_ONE = Object.keys(twentyOne.VIEWS).flatMap((name) => [
 		audience: true,
 	}),
 ]);
+const TWENTY_ONE_MORE = [
+	// The hand's result once every hand turned, a second after the reveal: how Beto's hand ended,
+	// every row's, and everyone's points.
+	phase('twenty_one', 'result', {
+		view: twentyOne.VIEWS.result,
+		clock: twentyOne.VIEWS.result.revealAt + 1_000,
+		deadline: twentyOne.DEADLINE,
+		variant: 'turned',
+	}),
+	// Beto's hand in the secret card, in streamer mode.
+	phase(
+		'twenty_one',
+		'play',
+		{
+			view: twentyOne.VIEWS.play,
+			own: twentyOne.OWN,
+			clock: TWENTY_ONE_CLOCK,
+			deadline: twentyOne.DEADLINE,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+];
 
 // A Zapping's round is Trivia's question, as Trivia's fixtures have it.
 const shuffleView = (name: string): object =>
@@ -596,6 +692,26 @@ const SHUFFLE = Object.keys(shuffle.VIEWS).flatMap((name) => {
 		phase('shuffle', name, { ...play, audience: true }),
 	];
 });
+// The spin as its host sees it, the skip in its banner, and the question the skip asks first.
+const SHUFFLE_SPIN: Phase = {
+	view: shuffle.VIEWS.spin,
+	roomPhase: shuffle.ROOM_PHASES.spin,
+	people: shuffle.SEATS,
+	deadline: shuffle.DEADLINE,
+	host: true,
+};
+const SHUFFLE_MORE = [
+	phase('shuffle', 'spin', { ...SHUFFLE_SPIN, variant: 'host' }),
+	phase(
+		'shuffle',
+		'spin',
+		{ ...SHUFFLE_SPIN, variant: 'skip' },
+		{
+			steps: [{ press: '.banner .icon-button[aria-haspopup="dialog"]' }],
+			shows: '.scrim [role="dialog"]',
+		},
+	),
+];
 
 // Each phase just after its reveal, past the drumroll.
 const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
@@ -607,6 +723,25 @@ const AWARDS = Object.entries(awards.VIEWS).flatMap(([name, view]) => [
 		audience: true,
 	}),
 ]);
+const AWARDS_MORE = [
+	// An award as its host sees it once it's revealed: its place and "End game" in the header, and
+	// "Next" at the foot.
+	phase('awards', 'award', {
+		view: awards.VIEWS.award,
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.revealAt + 1_000,
+		host: true,
+		variant: 'host',
+	}),
+	// Its drumroll, drawn out for as long as the check takes, "Next" waiting through it.
+	phase('awards', 'award', {
+		view: { ...awards.VIEWS.award, revealAt: awards.VIEWS.award.shownAt + 600_000 },
+		people: awards.SEATS,
+		clock: awards.VIEWS.award.shownAt + 1_000,
+		host: true,
+		variant: 'drumroll',
+	}),
+];
 
 // The night's awards have no lobby: the host starts them from the table's choice.
 const LOBBIES = [
@@ -620,26 +755,96 @@ const LOBBIES = [
 	'shuffle',
 ].map(lobby);
 
+/** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
+const IMPOSTOR_OPTIONS = {
+	category: 'mix',
+	region: '',
+	rounds: 0,
+	laps: 0,
+	turnSec: 0,
+	discussionSec: 60,
+	voteSec: 30,
+	timeScale: 1,
+	hideWord: 'auto',
+	gamer: false,
+};
+
+/** The Impostor's last chance, with Beto the caught impostor. */
+const IMPOSTOR_GUESSING = {
+	...impostor.VIEWS.impostor_guess,
+	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
+};
+
 const GAMES: readonly State[] = [
 	...LOBBIES,
+	// The Impostor's lobby as its host sees it with every option the room holds: where the words are
+	// from and the gamer categories too.
+	stateOf('impostor/lobby/options', LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: IMPOSTOR_OPTIONS },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
 	advancedLobby('hidden_word', {
 		...HIDDEN_WORD_PRESETS.normal,
 		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
 	}),
 	advancedLobby('quiz', QUIZ_PRESETS.normal),
+	// Lobbies taller than the screen, as a computer's: a controller's d-pad reaches what follows
+	// them from their Start bar, wherever they're scrolled to.
+	advancedLobby('impostor', {
+		category: 'mix',
+		region: '',
+		rounds: 0,
+		laps: 0,
+		turnSec: 0,
+		discussionSec: 60,
+		voteSec: 30,
+		timeScale: 1,
+		hideWord: 'auto',
+		gamer: false,
+	}),
+	advancedLobby('rate', {
+		...RATE_PRESETS.normal,
+		revealSec: RATE_REVEAL_SECONDS[0],
+		resultSec: RATE_RESULT_SECONDS[0],
+	}),
+	advancedLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),
 		variant: 'impostor',
 	}),
-	// Beto's secret in the secret card, in streamer mode.
+	// Beto's secret in the secret card, in streamer mode; and on his turn to give a clue, the card
+	// over the foot of the phase, which scrolls its last control clear of it.
 	phase(
 		'impostor',
 		'role_reveal',
 		{ view: impostor.VIEWS.role_reveal, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
 	),
+	phase(
+		'impostor',
+		'clues',
+		{ view: impostor.VIEWS.clues, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// Beto, the caught impostor, guessing the word; and as the host at the discussion, "Vote now"
+	// under the players and "End game" in the header.
+	phase('impostor', 'impostor_guess', {
+		view: IMPOSTOR_GUESSING,
+		own: impostor.PRIVATE.impostor(),
+		variant: 'impostor',
+	}),
+	phase('impostor', 'discussion', {
+		view: impostor.VIEWS.discussion,
+		own: impostor.PRIVATE.civilian(),
+		host: true,
+		variant: 'host',
+	}),
 	// The game's sound menu, from its speaker.
 	phase(
 		'impostor',
@@ -683,7 +888,31 @@ const GAMES: readonly State[] = [
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
+	// Beto's number in the secret card, in streamer mode, while he writes.
+	phase(
+		'rate',
+		'writing',
+		{
+			view: rate.VIEWS.writing,
+			own: rate.PRIVATE.writing(),
+			clock: rate.NOW,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
 	...DILEMMA,
+	// Beto's pick, ringed, the other side still a button that changes it.
+	phase(
+		'dilemma',
+		'choose',
+		{
+			view: dilemma.VIEWS.choose,
+			own: { index: 3, role: 'player', choice: 1 },
+			deadline: dilemma.CLOSES_AT,
+			variant: 'picked',
+		},
+		{ shows: '.half[aria-pressed="true"]' },
+	),
 	...HIDDEN_WORD,
 	...QUIZ,
 	// A game's layers over its place, and an option picked, on Trivia's question: the rules from the
@@ -729,8 +958,13 @@ const GAMES: readonly State[] = [
 		variant: 'double',
 	}),
 	...TWENTY_ONE,
+	...TWENTY_ONE_MORE,
+	advancedLobby('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
 	...SHUFFLE,
+	...SHUFFLE_MORE,
+	advancedLobby('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
+	...AWARDS_MORE,
 ];
 
 export const STATES: readonly State[] = [...SHELL, ...ROOM, ...GAMES];

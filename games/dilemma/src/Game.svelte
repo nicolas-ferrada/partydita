@@ -1,18 +1,18 @@
 <script lang="ts">
-	// Dilemma's screen, as the production client's: in its frame, under a header with the dilemma's
-	// number and its category on its own line under it, or the game's end, the player's
-	// points, the timer and the rules, the phase the room is in, drawn from its public view, coming in
-	// as the phase or the dilemma changes. The host ends the game from the header, asked first. While
-	// the room opens again, a banner says so and nothing goes out. A game that started while the player
-	// was in the room shows its line over its first phase. Someone in the audience picks as the
-	// audience's seat, each pick a vote they may change, which the screen keeps as theirs, since no
-	// view says it, and the device until the reveal.
+	// Dilemma's screen, as the production client's: in its frame, under a header that asks the
+	// question, with the dilemma's number at its end and its category on its own line under it, or
+	// the game's end, the player's points, the timer and the rules, the phase the room is in, drawn
+	// from its public view, coming in as the phase or the dilemma changes. The host ends the game
+	// from the header, asked first. While the room opens again, a banner says so and nothing goes
+	// out. A game that started while the player was in the room shows its line over its first phase.
+	// Someone in the audience picks as the audience's seat, each pick a vote they may change, which
+	// the screen keeps as theirs, since no view says it, and the device until the reveal.
 	// It lays out by its own place, which it measures: while a dilemma is picked and revealed, its two
 	// options fill the height, side by side where the place is wide enough, wider then than the
-	// column, up to the production client's widest; a low place asks less of the question, and a tight
-	// one puts the header in one row. Meanwhile, the game asks for the screen's height, and lets go on
-	// the game's end. The strip over it reacts at each reveal and at the game's end, and its sounds
-	// play as the room's news comes.
+	// column, up to the production client's widest; a low place asks less of the player's line, and a
+	// tight one puts the header in one row, the dilemma's number in the question's place. Meanwhile,
+	// the game asks for the screen's height, and lets go on the game's end. The strip over it reacts
+	// at each reveal and at the game's end, and its sounds play as the room's news comes.
 	import {
 		ActionNote,
 		chipTotalOf,
@@ -167,12 +167,16 @@
 
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
 
-	// None in a round, whose banner says which: empty while the view can't be read.
-	const title = $derived.by((): string | null => {
-		if (heading === null) return '';
-		if (heading.count) return t('dilemmaOf', heading.count);
-		return game?.phase === 'game_over' ? t('phase.game_over') : null;
+	// The question while a dilemma is picked and revealed, and the game's end's own: empty while the
+	// view can't be read.
+	const title = $derived.by((): string => {
+		if (game === null) return '';
+		return game.phase === 'game_over' ? t('phase.game_over') : t('question');
 	});
+	// Which dilemma of how many, none in a round, whose banner says which.
+	const count = $derived(heading?.count ? t('dilemmaOf', heading.count) : '');
+	// In one row, the dilemma's number where the question was, or the game's end's own title.
+	const short = $derived(game?.phase === 'game_over' ? title : count);
 
 	// The game fades out as it ends, unless the player asks for less motion.
 	const exit = (): number =>
@@ -237,8 +241,8 @@
 				<!-- The production client's tight header: everything in one row, the category taking what's
 				     left, cut short where it doesn't fit; what doesn't fit at all wraps under it. -->
 				<div class="row">
-					{#if title !== null}
-						<h2 class="title">{title}</h2>
+					{#if short !== ''}
+						<h2 class="title">{short}</h2>
 					{/if}
 					<div class="category">{@render category()}</div>
 					{@render score()}
@@ -254,6 +258,7 @@
 				<Header
 					{kit}
 					{title}
+					aside={count}
 					category={heading?.category
 						? { icon: categoryIconOf(heading.category.cat), name: heading.category.catName }
 						: undefined}
@@ -328,22 +333,20 @@
 		height: 100%;
 	}
 
-	/* One row, as the production client's tight header: 8px between its parts, and the controls'
-	   own room at its end. */
+	/* One row, as the production client's tight header, of the header's own pieces: the dilemma's
+	   number, its category, the points, the timer and the rules, as tall as a round button. */
 	.row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0 8px;
-		min-height: 40px;
+		gap: 0 var(--ui-space-2);
+		min-height: var(--ui-size-round);
 	}
 
 	.title {
 		flex: none;
 		margin: 0;
-		font-size: 18px;
-		font-weight: 800;
-		line-height: 1.43;
+		font: var(--ui-text-subheading);
 	}
 
 	/* The category takes the row's room left, from its start, and gives it up first. */
@@ -355,8 +358,8 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>
