@@ -38,9 +38,11 @@ const escaped = (text: string): string =>
 
 /** Each number to guess drawn, and whether it can be pressed. */
 const numbersOf = (html: string): { value: number; enabled: boolean }[] =>
-	[...html.matchAll(/<button([^>]*class="guess[^"]*"[^>]*)>(\d+)<\/button>/g)].map(
-		([, tag, value]) => ({ value: Number(value), enabled: !/\sdisabled/.test(tag ?? '') }),
-	);
+	[
+		...html.matchAll(
+			/<button([^>]*class="guess[^"]*"[^>]*)>(\d+)(?:<span class="ring[^>]*><\/span>)?<\/button>/g,
+		),
+	].map(([, tag, value]) => ({ value: Number(value), enabled: !/\sdisabled/.test(tag ?? '') }));
 
 /** The player's own, from their private view: their number, their but and their idea. */
 const ownWords = (t: GameTranslate<typeof en>): string[] => [

@@ -1,11 +1,11 @@
 <script lang="ts">
 	// A but's reveal, as the production client's: which of the round's buts it is, the card with it,
 	// its number popping in yellow, what the table said on average, or that nobody guessed, who wrote
-	// it with what it gave them, and everyone's guess, each a tile with their face, their name, the
-	// guess and what it scored, the closest first: the player's own as "you", and for someone in the
-	// audience, whose seat is all of it, the seat's as "The audience (you)", whole, on two lines, with
-	// its crowd. Every number is the view's.
-	import { Face, Pop } from '@partydita/game-kit';
+	// it with what it gave them, and everyone's guess, each a card with their face, their name, the
+	// guess and what it scored, the closest first, one that hit the number ringed in success: the
+	// player's own as "you", edged, and for someone in the audience, whose seat is all of it, the
+	// seat's as "The audience (you)", whole, on two lines, with its crowd. Every number is the view's.
+	import { Face, Pop, Ring } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, type RatePhaseViews } from '@partydita/protocol';
 	import ButCard from '../parts/ButCard.svelte';
 	import type { Play } from '../play';
@@ -25,7 +25,7 @@
 
 {#if but !== null}
 	<div class="reveal">
-		<p class="muted">{play.t('butOf', { n: view.index + 1, total: view.total })}</p>
+		<p class="muted of">{play.t('butOf', { n: view.index + 1, total: view.total })}</p>
 		<div class="card">
 			<ButCard prompt={view.prompt} but={but.text} />
 		</div>
@@ -55,6 +55,9 @@
 						</span>
 						<span class="guess">{guess}</span>
 						<span class="gain">{points > 0 ? play.kit('kit.gained', { points }) : ''}</span>
+						{#if guess === but.target}
+							<Ring tone="success" radius="var(--ui-radius-tile)" />
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -73,35 +76,42 @@
 		margin: 0;
 	}
 
+	/* What frames the number, quieter, high on the sky, where the quieter words read whatever the
+	   bubbles behind them. */
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.of {
+		font: var(--ui-text-label);
 	}
 
 	.card {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.was {
-		margin-top: 14px;
+		margin-top: var(--ui-space-3);
 	}
 
+	/* The number, big, in the primary's yellow: large words, which read at 3:1 on any of the sky. */
 	.target {
-		color: var(--kit-yellow);
-		font-size: 64px;
-		font-weight: 900;
-		line-height: 1.1;
+		color: var(--ui-primary);
+		font-size: 72px;
+		font-weight: 700;
+		line-height: 1;
 	}
 
-	/* The author's face, their name on up to two lines, and their points. */
+	/* The author's face, their name on up to two lines, and what it gave them on a chip in success,
+	   which reads wherever the line falls on the sky. */
 	.author {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
-		margin-top: 10px;
-		font-size: 18px;
-		font-weight: 800;
-		line-height: 1.25;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-3);
+		font: var(--ui-text-subheading);
 	}
 
 	.by {
@@ -115,43 +125,52 @@
 	}
 
 	.author .gain {
+		display: inline-flex;
 		flex: none;
-		color: var(--kit-yellow);
-		font-weight: 900;
+		align-items: center;
+		box-sizing: border-box;
+		height: var(--ui-size-chip);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-success);
+		color: var(--ui-ink);
+		font: var(--ui-text-chip);
 	}
 
-	/* Everyone's guess, in tiles of the production client's width, as many to a line as fit. */
+	/* Everyone's guess, each on a card at least as wide as the production client's tile, as many to
+	   a line as fit, with room between them for a ring out of each one's edge. */
 	.guesses {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 10px;
-		margin: 14px 0 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+		gap: var(--ui-space-3);
+		margin: var(--ui-space-4) 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.tile {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
 		box-sizing: border-box;
-		width: 96px;
-		padding: 8px 6px;
-		border-radius: 14px;
-		background: rgb(255 255 255 / 8%);
+		min-width: 0;
+		padding: var(--ui-space-3) var(--ui-space-2);
+		border-radius: var(--ui-radius-tile);
+		background: var(--ui-surface);
 	}
 
+	/* The player's own, edged inside, besides its name, "you". */
 	.tile.mine {
-		background: rgb(255 255 255 / 18%);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
 	}
 
 	.name {
 		max-width: 100%;
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 		overflow: hidden;
-		font-size: 13px;
-		line-height: 1.3;
+		color: var(--ui-muted);
+		font: var(--ui-text-chip);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
@@ -170,16 +189,15 @@
 	/* At the tile's foot with its points, so that a line's guesses stay level beside a taller tile. */
 	.guess {
 		margin-top: auto;
-		font-size: 26px;
-		font-weight: 900;
-		line-height: 1.2;
+		font: var(--ui-text-title);
 	}
 
-	/* Empty where the guess scored nothing, keeping its line, so that the tiles line up. */
+	/* What it scored, in success, the one look of points won, on the card; empty where it scored
+	   nothing, keeping its line, so that the tiles line up. */
 	.tile .gain {
-		min-height: 1.3em;
-		color: var(--kit-yellow);
-		font-weight: 800;
-		line-height: 1.3;
+		min-height: 1.4em;
+		color: var(--ui-success);
+		font: var(--ui-text-label);
+		line-height: 1.4;
 	}
 </style>

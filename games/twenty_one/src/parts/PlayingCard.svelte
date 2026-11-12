@@ -43,8 +43,8 @@
 	}
 
 	.face {
-		background: #fff;
-		box-shadow: 0 2px 4px rgb(0 0 0 / 20%);
+		background: var(--ui-card-face);
+		box-shadow: 0 2px 4px var(--ui-shadow);
 	}
 
 	.red {
@@ -77,11 +77,11 @@
 	}
 
 	/* The gradient runs along the diagonal from the top left corner to the bottom right, as the
-	   production client's, over the border too, which hides it there. Its peach is the production
-	   client's tertiary tone, which only the back paints. */
+	   production client's, over the border too, which hides it there. Its peach is the theme's for a
+	   card's back, which only the back paints. */
 	.back {
-		border: calc(var(--w) * 0.05) solid #fff;
-		background: linear-gradient(144.46deg, var(--kit-pink), #efbc95) border-box;
+		border: calc(var(--w) * 0.05) solid var(--ui-card-face);
+		background: linear-gradient(144.46deg, var(--kit-pink), var(--ui-card-back)) border-box;
 	}
 
 	.frame {
@@ -91,7 +91,7 @@
 		width: calc(var(--w) * 0.5);
 		height: calc(var(--h) * 0.55);
 		margin: auto;
-		border: 1.5px solid rgb(255 255 255 / 60%);
+		border: 1.5px solid rgb(var(--ui-card-face-rgb) / 60%);
 		border-radius: calc(var(--w) * 0.08);
 	}
 </style>

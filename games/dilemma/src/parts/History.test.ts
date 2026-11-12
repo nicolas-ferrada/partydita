@@ -54,9 +54,13 @@ describe('the dilemmas played', () => {
 		]);
 	});
 
-	it('writes each option’s letter in its color, the first sky blue and the second pink', () => {
+	it('writes each option’s letter on its option’s gradient, as its card had it', () => {
 		const html = draw(PLAYED.slice(0, 1));
-		expect(html).toMatch(/<span class="letter[^"]*">A<\/span>/);
-		expect(html).toMatch(/<span class="letter second[^"]*">B<\/span>/);
+		expect(html).toMatch(
+			/<span class="letter[^"]*" style="--fill: var\(--ui-option-1\);">A<\/span>/,
+		);
+		expect(html).toMatch(
+			/<span class="letter[^"]*" style="--fill: var\(--ui-option-2\);">B<\/span>/,
+		);
 	});
 });

@@ -288,9 +288,9 @@
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 
 	/* In the secret card, as the writing's yellow box says it, big in the card's middle, each size a
@@ -300,17 +300,17 @@
 		flex-direction: column;
 		align-items: center;
 		padding: calc(var(--card) * 0.02) calc(var(--card) * 0.12);
-		border-radius: 14px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-size: max(11px, calc(var(--card) * 0.075));
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font-size: max(12px, calc(var(--card) * 0.075));
 		font-weight: 700;
 		line-height: 1.2;
 	}
 
 	.number strong {
 		font-size: calc(var(--card) * 0.23);
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.05;
 	}
 </style>

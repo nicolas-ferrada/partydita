@@ -1,12 +1,13 @@
 <script lang="ts">
-	// The night's awards' screen, as the production client's: in its frame, under the ceremony's title
-	// alone, with no timer, no points and no rules, and the host's "End game", asked first, through
-	// the whole ceremony; the phase the room is in, drawn from its public view, coming in again as the
-	// phase or the award on screen changes, or, for a phase this version can't read, that it doesn't
-	// show here and goes on anyway; and under it, to the host who's seated, "Next", the same button
-	// from the title card through the last award, so that the focus stays on it, waiting through each
-	// award's drumroll. While the room opens again, a banner says so and nothing goes out. A refusal
-	// says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
+	// The night's awards' screen, as the production client's: in its frame, under the ceremony's title,
+	// with no timer, no points and no rules, an award's place among them in a chip at the title's end,
+	// and under it, the host's "End game", asked first, through the whole ceremony; the phase the room
+	// is in, drawn from its public view, coming in again as the phase or the award on screen changes,
+	// the title card and each award in the middle of the place's height, or, for a phase this version
+	// can't read, that it doesn't show here and goes on anyway; and at its foot, to the host who's
+	// seated, "Next", the same button from the title card through the last award, so that the focus
+	// stays on it, waiting through each award's drumroll. While the room opens again, a banner says
+	// so and nothing goes out. A refusal says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
 	// What this screen sees happen plays its sounds, and the strip over it reacts at each reveal and
@@ -56,6 +57,12 @@
 
 	const screen = $derived(screenOf(room.current));
 	const game = $derived(screen.game);
+	// The award on screen's place among the ceremony's, from the view.
+	const place = $derived(
+		game?.phase === 'award'
+			? t('awardOf', { n: game.view.index + 1, total: game.view.total })
+			: null,
+	);
 
 	const send = (kind: AskKind, action: Action<string>): void => {
 		if (!screen.live) return;
@@ -153,12 +160,7 @@
 
 {#snippet nextButton()}
 	<div class="next">
-		<GameButton
-			look="secondary"
-			narrow
-			waiting={next === 'waiting' || !screen.live || waiting('next')}
-			onclick={pressNext}
-		>
+		<GameButton waiting={next === 'waiting' || !screen.live || waiting('next')} onclick={pressNext}>
 			{t('next')}
 		</GameButton>
 	</div>
@@ -171,17 +173,20 @@
 		crowd={screen.crowd}
 		share={given.share}
 		enter={enterOf(game)}
+		fill={game?.phase === 'intro' || game?.phase === 'award'}
 		covered={layer !== null}
 		after={next === 'none' ? undefined : nextButton}
 	>
 		{#snippet header()}
-			<!-- The production client's bar: the title, and the host's "End game" at its end. -->
+			<!-- The title, with the award's place among them in a chip at its end; under it, the host's
+			     "End game" at the row's end, where a game's header keeps it. -->
 			<Header
 				{kit}
 				title={t('title')}
 				deadline={null}
 				clock={given.clock}
-				{...screen.hosting ? { aside: end } : {}}
+				{...place === null ? {} : { aside: place }}
+				{...screen.hosting ? { help: end } : {}}
 			/>
 		{/snippet}
 
@@ -231,13 +236,13 @@
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 	}
 
-	/* Under the phase and what it says of a refusal, centered, as the production client's. */
+	/* The host's main action, under the phase and what it says of a refusal: at the place's foot,
+	   where the title card and an award fill it. */
 	.next {
-		display: flex;
-		justify-content: center;
-		padding-top: 16px;
+		flex: none;
+		padding-top: var(--ui-space-4);
 	}
 </style>

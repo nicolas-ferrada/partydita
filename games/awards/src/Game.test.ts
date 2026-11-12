@@ -54,8 +54,9 @@ describe('Game', () => {
 					expect(titleOf(html), at).toBe(t('title'));
 					expect(html, at).not.toContain('role="timer"');
 					expect(html, at).not.toContain(kit('kit.rules'));
-					// The row for the points, the timer and the rules.
-					expect(html, at).not.toContain('class="tools');
+					// The row for the points, the timer and the rules, which holds the host's "End game"
+					// alone.
+					expect(html.includes('class="tools'), at).toBe(you === ANA);
 				}
 			}
 		}

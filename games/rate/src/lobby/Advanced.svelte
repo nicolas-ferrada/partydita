@@ -49,15 +49,14 @@
 
 <style>
 	.label {
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.spaced {
-		margin-top: 10px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.label + :global(.segmented) {
-		margin-top: 4px;
+		margin-top: var(--ui-space-2);
 	}
 </style>
