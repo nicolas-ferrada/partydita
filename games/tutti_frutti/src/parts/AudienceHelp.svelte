@@ -26,7 +26,7 @@
 <style>
 	/* Lifted by as much as the phone's keyboard covers the page's foot, which the game marks. */
 	.foot {
-		padding: 8px 16px 12px;
+		padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-3);
 		margin-bottom: var(--keyboard, 0px);
 	}
 
@@ -38,7 +38,7 @@
 
 	.help {
 		margin: 0;
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 		text-align: center;
 	}
 </style>
