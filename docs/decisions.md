@@ -1506,6 +1506,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' peach table and icons:** peach is a link's alone.
   - **The boards' cards across a computer's screen:** a column 560 px wide, as a game's, holds the same.
 
+## 2026-11-12 · The plaza's column beside a computer's game, and the game screen's buttons
+
+- **Decision:** at a table on a computer, the plaza is a column at the left and the game's panel takes the rest, as the founder decided ("On a computer, the plaza is a column beside the game", above), and the game screen's buttons go over the plaza (`architecture.md` § 3.2, § 3.4). These are the main agent's calls within it, which the founder may still change:
+  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game.
+  - **The table goes over the plaza** wherever the 3D plaza shows beside it, clear but for its panel, which is drawn on top of the canvas: on a phone, the panel's top a radius over the strip's foot, so that its rounded corners show the strip behind them, and the buttons over the strip, in the panel's layer, take their presses over the plaza.
+  - **The round's moment pushes the panel out of the plaza's way** as the plaza grows to the whole screen, down under a phone's strip and to the right beside a computer's column, its edge along the plaza's, rather than the plaza growing over it: the panel's rounded top would jump by its radius as the plaza went over it and back under it. It moves by its margin, never a transform, and the buttons over the plaza fade out of its way meanwhile.
+  - **With the plaza hidden, without the 3D plaza or from the audience, the panel takes the whole screen,** flush to its edges on a computer too, rather than keeping its gaps on the sky: the game gets all of it, and the secret card goes within it at the bottom right, as on a phone.
+  - **The buttons over a computer's column:** "Back to the plaza" in words, the sound and the eye at the column's other edge, and the room's LIVE mark and the audience's counter under them, since the column's 360 px don't hold all five in a row in Spanish. On a phone, the buttons are round at any width, over the strip, beside the band and over the game, where from 600 px wide they took their words.
+  - **The audience's counter is the one counter,** the chip with the eye and the number, as in the room's panel, beside the eye that hides the plaza; and the sound's button crosses the speaker out while the sound is off.
+  - **The strip shrinks to the band whenever the player types in the game on a phone,** from the moment a field the keyboard writes in takes the focus, before the keyboard opens, in portrait and turned sideways alike; where the keyboard leaves under 360 px, it still steps aside.
+  - **The moment's words go on a card,** in a sheet's fill, with "Skip" on a chip under them, rather than over a shade on the 3D picture, where no word sits; as a card in the screen's middle, the same card over the veil.
+- **Why:** a canvas nothing may cut or mask can only look rounded where something is drawn over it, and the buttons over the strip, which the boards draw, need a layer over the plaza that the panel then shares. A layout that moves as a whole keeps every edge where the player's eye left it. The column takes less width than the space the centered game left the table, so a computer's layout fits narrower windows than before.
+- **Rejected alternatives:**
+  - **The panel under the plaza, with its rounded top drawn as a piece over the strip's foot:** the buttons over the strip would have no layer over the plaza to sit in.
+  - **The plaza raised over the panel for the moment:** the panel's rounded top would show and hide its radius in one frame, at the moment's start and end.
+  - **The panel keeping its gaps with no plaza beside it:** room taken from the game for a frame around nothing.
+  - **The computer's way back as a round arrow,** as the boards drew it: the review found its words lost.
+  - **The computer's layout from 1160 px,** the centered game's rule: it left windows from 1032 to 1159 px wide with a phone's strip, though the column and the game fit.
+
 ## Open
 
 - **The final license,** when the repo opens.
