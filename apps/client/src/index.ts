@@ -20,6 +20,7 @@ import {
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
+	markKeyboard,
 	provideLevels,
 	providePortraits,
 } from '@partydita/ui';
@@ -519,6 +520,9 @@ createGamepadNavigation({
 	onBlockedLink: (address) => blockedLink.show(address),
 });
 createKeyActions({ window, onAction: action, onBack: back });
+// The page's root says while the keyboard is the input in use, as the gamepad's navigation says it
+// of a gamepad: a computer's Play shows Enter's hint, or A's, only then.
+markKeyboard(window);
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
 // the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat

@@ -416,6 +416,8 @@ export const es: Messages = {
 	'bar.play': 'Jugar',
 	'bar.profile': 'Perfil',
 	'bar.playTip': 'Toca Jugar y te sientas a la mesa',
+	'bar.keyEnter': 'Enter',
+	'bar.keyPad': 'A',
 	'friends.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',
