@@ -198,8 +198,8 @@ describe('the round’s result', () => {
 			`Dani ${kit('kit.gained', { points: 1 })} ${t('points', { count: 0 })}`,
 		]);
 		expect(html).not.toContain(kit('kit.gained', { points: 0 }));
-		const rows = [...html.matchAll(/style="height: 34px; transform: translateY\((\d+)px\);"/g)];
-		expect(rows.map(([, y]) => Number(y))).toEqual([34, 0, 68, 102]);
+		const rows = [...html.matchAll(/style="height: 48px; transform: translateY\((\d+)px\);"/g)];
+		expect(rows.map(([, y]) => Number(y))).toEqual([48, 0, 96, 144]);
 	});
 
 	it('ranks the players at the table and the audience’s seat once seated, never one who left', () => {
@@ -287,7 +287,7 @@ describe('while the round’s moment plays', () => {
 	it('keeps the ranking’s place empty, so that nothing under it moves as it comes', () => {
 		const held = drawHeld(false);
 		expect(rowsOf(held, 'ranked')).toEqual([]);
-		expect(held).toContain('style="min-height: 136px;"');
+		expect(held).toContain('style="min-height: 192px;');
 		expect(highlightsIn(held)).toHaveLength(3);
 		expect(readyButton(held)).toBeDefined();
 		expect(rowsOf(drawHeld(true), 'ranked')).toHaveLength(4);

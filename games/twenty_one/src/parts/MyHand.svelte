@@ -165,15 +165,16 @@
 	.title {
 		flex: 1;
 		min-width: 0;
-		font-weight: 800;
+		font: var(--ui-text-subheading);
 	}
 
-	/* A line tall even with no total yet, so that nothing moves as the player's own view comes. */
+	/* A line tall even with no total yet, so that nothing moves as the player's own view comes. The
+	   number that counts, big, as the design draws it. */
 	.total {
-		min-height: 1.2em;
-		font-size: 26px;
-		font-weight: 900;
-		line-height: 1.2;
+		min-height: 1.15em;
+		font-size: 34px;
+		font-weight: 700;
+		line-height: 1.15;
 	}
 
 	.cheer {
@@ -183,8 +184,8 @@
 
 	.natural,
 	.twenty-one {
-		color: var(--kit-yellow);
-		font-weight: 900;
+		color: var(--ui-primary);
+		font-weight: 700;
 		line-height: 1.2;
 	}
 
@@ -203,9 +204,9 @@
 	}
 
 	.hint {
-		margin-top: 4px;
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		margin-top: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
 	}
 

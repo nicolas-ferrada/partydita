@@ -161,7 +161,7 @@ describe('Dilemma in the audience', () => {
 		it('rings their vote, keeps the other side pressable to change it, and says they can', () => {
 			const html = choose(1, t);
 			expect(halvesOf(html)).toEqual([
-				{ button: true, look: 'other' },
+				{ button: true, look: 'open' },
 				{ button: true, look: 'mine' },
 			]);
 			expect(html).toContain(words['choose.yourPick']);
