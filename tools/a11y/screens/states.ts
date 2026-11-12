@@ -356,9 +356,6 @@ const lobby = (id: string): State =>
 		steps: [SIT],
 	});
 
-/** A game's lobby with the room holding `options`, its advanced options unfolded. */
-const advanced = (id: string, options: object): State =>
-	stateOf(`${id}/lobby/advanced`, '.fold .body', {
 /** A game's lobby with the options the room holds, as its host sees it, its advanced ones open. */
 const advancedLobby = (id: string, options: object): State =>
 	stateOf(`${id}/lobby/advanced`, '.lobby .fold .body', {
@@ -367,7 +364,6 @@ const advancedLobby = (id: string, options: object): State =>
 			selected: { id, options },
 			bots: { max: 4, seats: 0, humansOnly: [] },
 		},
-		steps: [SIT, press('kit.advanced')],
 		steps: [SIT, { press: '.lobby .fold > button' }],
 	});
 
@@ -807,10 +803,10 @@ const GAMES: readonly State[] = [
 	}),
 	...TWENTY_ONE,
 	...TWENTY_ONE_MORE,
-	advanced('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
+	advancedLobby('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),
 	...SHUFFLE,
 	...SHUFFLE_MORE,
-	advanced('shuffle', { stages: 5, games: [], doubleLast: true }),
+	advancedLobby('shuffle', { stages: 5, games: [], doubleLast: true }),
 	...AWARDS,
 	...AWARDS_MORE,
 ];
