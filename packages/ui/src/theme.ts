@@ -229,6 +229,8 @@ export const SIZE = {
 	/** Play: a phone's square, rising `playRise` over its bar, and a computer's height. */
 	play: { phone: 92, computer: 64 },
 	playRise: 36,
+	/** The phone's bar at the plaza's foot, as tall as its tabs. */
+	bar: 76,
 	/**
 	 * How far what floats over the plaza keeps from the screen's edges, within its safe area: the
 	 * chip and the gear, the phone's bar, the computer's dock and Play, a notice and a computer's
@@ -260,9 +262,10 @@ export const SIZE = {
 	divider: 1,
 	/** How far under a link's words its underline goes. */
 	underline: 3,
-	/** A chrome icon, and a small one, as in a chip or at a row's end. */
+	/** A chrome icon, a small one, as in a chip or at a row's end, and a large one, as Play's. */
 	icon: 22,
 	iconSmall: 18,
+	iconLarge: 28,
 	/** The dot before a chip's words that says someone is online. */
 	dot: 9,
 } as const satisfies Record<string, number | ByLayout<number>>;
