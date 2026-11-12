@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Hidden Word's screen, as the production client's: in its frame, under a header with whose turn
-	// it is, their portrait beside it, or "Your turn!" popping in yellow on the player's own, or the
-	// phase's title, the word's number, the player's points, the timer and the rules, and during the
-	// turns, who plays when, the phase the room is in, drawn from its public view alone, coming in as
+	// it is, their portrait beside it, or "Your turn!" popping in pink on the player's own, or the
+	// phase's title, the word's number, the word's category, its only clue, the player's points, the
+	// timer and the rules, and during the turns, who plays when, the phase the room is in, drawn from
+	// its public view alone, coming in as
 	// the phase or the word changes. The host ends the game from the header, asked first. While the
 	// room opens again, a banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
@@ -15,6 +16,7 @@
 	// own, each letter they press a vote, which shows as theirs until the turn moves on.
 	import {
 		ActionNote,
+		categoryIcon,
 		chipTotalOf,
 		createAsks,
 		EndGameButton,
@@ -205,6 +207,14 @@
 
 	const points = (count: number): string => t('points', { count });
 
+	// The word's category on the header's own line, through its turns and its result, as the view
+	// names it in the room's language.
+	const category = $derived(
+		game === null || game.phase === 'game_over'
+			? undefined
+			: { icon: categoryIcon(game.view.category.id), name: game.view.category.name },
+	);
+
 	const sheet = $derived(game === null ? [] : sheetOf(standingsIn(game.view), play));
 
 	// The game fades out as it ends, unless the player asks for less motion.
@@ -269,6 +279,7 @@
 				aside={game && game.view.round > 0 && !asRound
 					? t('wordOf', { round: game.view.round, total: game.view.totalRounds })
 					: ''}
+				{category}
 				deadline={screen.deadline}
 				clock={play.clock}
 			>
@@ -376,7 +387,7 @@
 	.whose {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
@@ -387,19 +398,19 @@
 		white-space: nowrap;
 	}
 
+	/* In the pink game-kit marks whose turn it is with, filled, with ink words. */
 	.chip {
 		display: inline-block;
-		padding: 3px 12px;
-		border-radius: 999px;
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-weight: 900;
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-tip);
+		color: var(--ui-ink);
 	}
 
 	.unknown {
 		margin: 0;
-		padding: 24px 0;
+		padding: var(--ui-space-6) 0;
+		color: var(--ui-muted);
 		text-align: center;
-		opacity: 0.85;
 	}
 </style>

@@ -789,6 +789,8 @@ export const en = {
 	'daily.number': 'Daily Trivia #{day}',
 	'daily.cardBody': '{count} questions, the same for everyone. How many can you get?',
 	'daily.intro': '{count} questions, the same for everyone, once a day.',
+	// The start's heading, the card's own question.
+	'daily.howMany': 'How many can you get?',
 	'daily.streak': '🔥 Streak: {count} days',
 	'daily.streakOne': '🔥 Streak: 1 day',
 	'daily.play': 'Play',
