@@ -1321,6 +1321,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
   - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
+## 2026-11-12 · The plaza's box over a phone's sheet
+
+- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The 2D plaza takes the same box** as the 3D one, where there's no WebGL2, the plaza is off or it was too slow, so that a sheet lays the screen out one way whatever draws the plaza; the box was first to be the 3D plaza's alone.
+  - **The box frames the seats taken as the strip does,** the table's wide shot of whoever sits there and its middle, refit to the box: with nobody seated, the table's middle with the plaza behind it, and with the room seated, the whole table and everyone's name.
+  - **It keeps 120 px at least** (`--ui-size-box`), and a sheet scrolls within what's left: in that least height, the names of eleven or twelve seated stack three rows high, and the longest are cut to about two fifths.
+  - **While a phone's keyboard covers part of the page, the box steps out of sight,** whenever it does, rather than only where the box and the sheet no longer fit: a phone's keyboard leaves about half the screen, too little for the box and a sheet with a field in it, and the sheet gets all of it, as it did before the box.
+  - **Around the box, the sky's top in one color,** the backdrop a table already shows, rather than the boards' sky gradient: the box's rounded corners are pieces drawn over the canvas's corners, and one color under them matches them to the pixel.
+  - **The sheet's veil stays, clear,** so that a tap on the box, or anywhere outside the sheet, still closes it, as a tap on the veil did.
+  - **Its shadow is the bar's elevation,** the nearest of the theme's to the boards' shadow under the box.
+- **Why:** the founder's decision draws a box with rounded corners over a canvas that nothing may cut or mask (`architecture.md` § 3.2, "the layers"), so the host takes the box's size and draws at it, and its corners are drawn over it. One layout for the 3D and the 2D plaza keeps a sheet where it is whatever the device draws. The strip's framing is the one every table view shares, tested for every party, so the box frames the table with no camera of its own.
+- **Rejected alternatives:**
+  - **Rounded corners cut into the canvas or its host,** with `overflow` and `border-radius`, or a mask: composited differently by each graphics card and driver, as a hole cut in the host once flickered.
+  - **No box with the 2D plaza,** the sheet coming over its veil there: two layouts for one screen, by what the device draws.
+  - **A higher view of the table in a tall box,** as beside a game on a computer: with few seated, it comes in close on them, which the review asked the box not to do.
+  - **The box measured from the sheet in the next frame only,** as the resize observer tells it: with less motion, the plaza would draw one frame at the whole screen's size squeezed into the box.
+
 ## Open
 
 - **The final license,** when the repo opens.
