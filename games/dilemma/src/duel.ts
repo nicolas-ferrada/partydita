@@ -13,11 +13,11 @@ const COMPACT_UNDER = 170;
 
 /**
  * How a half looks:
- * - `open`: as it is;
- * - `mine`: the player's pick, ringed in white, with its badge or its check;
- * - `other`: faded, as the side the player didn't pick, or both to one who watches.
+ * - `open`: as it is, the side the player didn't pick included, which a press still picks;
+ * - `mine`: the player's pick, ringed, with its badge or its check;
+ * - `off`: at the one look of what can't be used, as both to one who watches.
  */
-export type HalfLook = 'open' | 'mine' | 'other';
+export type HalfLook = 'open' | 'mine' | 'off';
 
 /**
  * Whether the halves are compact in a duel `height` tall, side by side or one over the other: full

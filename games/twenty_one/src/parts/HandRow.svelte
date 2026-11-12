@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Someone else's hand in a row, as the production client draws one: their face, faint while
 	// they're away, their name on one line with what their hand reads under it, their cards,
-	// overlapping, and what those face up are worth, faint while any lies face down, and once the hand
-	// settled and every card shows, the one total it settled with. Its cards fly in from the deck with
-	// the deal where this screen saw the hand dealt. Once every hand turned, what it reads is how the
-	// hand ended, in mint where it scored and in coral where it didn't.
+	// overlapping, and what those face up are worth, quieter while any lies face down, and once the
+	// hand settled and every card shows, the one total it settled with. Its cards fly in from the deck
+	// with the deal where this screen saw the hand dealt. Once every hand turned, what it reads is how
+	// the hand ended, bold, in the theme's success where it scored and its danger where it didn't.
 	import { Face } from '@partydita/game-kit';
 	import type { TwentyOneCard } from '@partydita/protocol';
 	import type { DealPlace } from '../deal';
@@ -69,7 +69,7 @@
 	.row {
 		display: flex;
 		align-items: center;
-		padding: 4px 0;
+		padding: var(--ui-space-1) 0;
 	}
 
 	/* Its name and status take what the face, the cards and the total leave, 10 px after the face. */
@@ -89,27 +89,32 @@
 	}
 
 	.status {
-		color: rgb(255 255 255 / 70%);
-		font-size: 12px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.scored,
+	.missed {
+		font-weight: 700;
 	}
 
 	.scored {
-		color: var(--kit-mint);
+		color: var(--ui-success);
 	}
 
 	.missed {
-		color: var(--kit-coral);
+		color: var(--ui-danger-words);
 	}
 
 	/* What the cards face up are worth, at the row's end in the production client's 52 px. */
 	.total {
 		flex: none;
 		width: 52px;
-		font-weight: 800;
+		font-weight: 700;
 		text-align: right;
 	}
 
 	.faded {
-		color: rgb(255 255 255 / 60%);
+		color: var(--ui-muted);
 	}
 </style>

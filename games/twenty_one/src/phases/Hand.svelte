@@ -3,14 +3,14 @@
 	// changing with the phase. On the hand that counts double, its banner over the table, beating as
 	// the hand comes. The table's top: whom the player plays against while the hand is played, or the
 	// game's goal, and the deck every card flies from. Then the player's own hand, or that they watch
-	// this one, then their rivals', then every other table's, one after another, each one's first card
-	// and backs, and whether they stood. Cards fly in from the deck only for a hand this screen saw
-	// dealt. As the hand settles, "Let's see the cards!" and every hand still face down but its own,
-	// until every hand turns, at once (`turned`): then the verdict at the player's table, every card,
-	// how each hand ended and everyone's points, sliding from where they stood before the hand. In
-	// streamer mode, until every hand turned, the player's own hand shows as the table shows anyone's,
-	// the rest of it in the secret card alone, and Hit and Stand stay while the table sees it played,
-	// so that neither a 21 nor a bust shows by their going. In the
+	// this one, then their rivals' on a card, then every other table's on another, one after another,
+	// each one's first card and backs, and whether they stood. Cards fly in from the deck only for a
+	// hand this screen saw dealt. As the hand settles, "Let's see the cards!" and every hand still face
+	// down but its own, until every hand turns, at once (`turned`): then the verdict at the player's
+	// table, every card, how each hand ended and everyone's points on a card, sliding from where they
+	// stood before the hand. In streamer mode, until every hand turned, the player's own hand shows as
+	// the table shows anyone's, the rest of it in the secret card alone, and Hit and Stand stay while
+	// the table sees it played, so that neither a 21 nor a bust shows by their going. In the
 	// audience, the player's hand is the audience's seat's, whose decisions they vote on, their vote
 	// kept until the decision is another; and once every hand turned, under the player's hand, for
 	// everyone, the audience's last decision of the hand, once the room shows it.
@@ -210,17 +210,23 @@
 	</div>
 {/if}
 <div class="rows">
-	{#each rows.rivals as id (id)}
-		{@render row(id)}
-	{/each}
+	{#if rows.rivals.length > 0}
+		<div class="group">
+			{#each rows.rivals as id (id)}
+				{@render row(id)}
+			{/each}
+		</div>
+	{/if}
 	{#if others.length > 0}
 		<p class="others">{play.t('table.others')}</p>
-		{#each others as other (other.id)}
-			{#if other.divided}
-				<hr class="divider" />
-			{/if}
-			{@render row(other.id)}
-		{/each}
+		<div class="group">
+			{#each others as other (other.id)}
+				{#if other.divided}
+					<hr class="divider" />
+				{/if}
+				{@render row(other.id)}
+			{/each}
+		</div>
 	{/if}
 </div>
 {#if ended}
@@ -268,7 +274,7 @@
 	}
 
 	.mine {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.watching {
@@ -281,20 +287,31 @@
 	}
 
 	.rows {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
+	}
+
+	/* The rows of a table, or of the other tables, on a group's card. */
+	.group {
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 	}
 
 	.others {
-		margin-top: 10px;
-		color: rgb(255 255 255 / 70%);
-		font-weight: 800;
+		margin: var(--ui-space-4) 0 var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
 	}
 
-	/* A line between two tables, in the middle of 10 px. */
+	.others:first-child {
+		margin-top: 0;
+	}
+
+	/* A line between two tables, across the whole card, as a group's rows are divided. */
 	.divider {
 		height: 0;
-		margin: 4.5px 0;
+		margin: var(--ui-space-1) calc(-1 * var(--ui-space-3));
 		border: 0;
-		border-top: 1px solid rgb(255 255 255 / 12%);
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
 	}
 </style>

@@ -98,7 +98,7 @@
 		padding: 0 0.45em;
 		border-radius: 999px;
 		background: var(--kit-yellow);
-		box-shadow: 0 2px 4px rgb(0 0 0 / 30%);
+		box-shadow: 0 2px 4px var(--ui-shadow);
 		color: var(--kit-ink);
 		font-size: calc(var(--card) * 0.1);
 		font-weight: 900;

@@ -1262,6 +1262,46 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
 
+## 2026-11-12 · Rate Them and Tough Call in the new look
+
+- **Decision:** both games take the design system's look on game-kit's pieces (`architecture.md` § 3.14, § 3.16), within the founder's calls ("One theme: Mango"; "The games: one game over, timers as numbers, gradients for the options"). Their play, texts, timers and sounds stay as ported. Where the boards leave room or draw against the design system, these are the main agent's calls, which the founder may still change:
+  - **Rate's number sits at the end of the round's card,** as the boards draw it, and the first-time tip comes before what to write, which sits right over the field it names.
+  - **"Another idea" is a small secondary button** beside "Out of ideas? Tap one:", where the boards drew a link: it does something rather than go somewhere, and peach words come short of 4.5:1 low on the sky.
+  - **A guess picked is filled in the primary's yellow, as today and as the boards draw it, and ringed** as anything picked among choices is, so that it shows by more than its color.
+  - **The reveal's guesses are cards of the theme's surface,** one that hit the number ringed in success, as the boards draw it, and the player's own edged in the border's tone rather than lighter: on the raised tone, points won in success come to 3.97:1. The number stays in the primary's yellow and the author's points sit on a chip in success, where the boards drew peach, which is a link's alone.
+  - **The round's ranking is on a card,** in the boards' 48 px rows with a line between them, so that points won in success read whatever the sky behind.
+  - **Tough Call's header asks the question,** "Which one?", with the dilemma's number on a chip at the end of its row, as the boards draw it, and the line that asked it over the options goes, which gives the options its height. A round of a match keeps the question and loses the number, which the match's banner says. Where the place is tight, the one row keeps the number in the question's place, as before.
+  - **Each option shows its letter in a white disc while it's picked,** as an answer's does, and none at the reveal, where its share leads.
+  - **The side the player didn't pick stays as it is,** where it faded: it's still a button that changes the pick, and a faded control's words come short of 4.5:1. The pick shows by its ring out of its edge and its badge, "Your pick" with a check.
+  - **At the reveal, the side more picked keeps its gradient and pops, and the other is washed out to the theme's surface,** where the boards draw both on dark cards: A and B stay told apart by their colors, and the bigger side stands out by more than its color.
+  - **The player's line where they scored is on a chip in success,** where it was yellow words: at the low and tight places' 18 and 16 px, words in the primary or in success come short of 4.5:1 at the sky's foot under a bubble.
+  - **The disc between the options is the options' sky with an ink word,** ringed in the sheet's tone, as the boards draw it.
+  - **Words low on the sky are the theme's, not its quieter ones,** as the lines under the field and under the numbers, and "Next dilemma": where two bubbles cross at the sky's foot, the quieter words come to 4.0:1.
+  - **The lobbies keep the layout every game's lobby shares,** in the theme's type and spacing, with every option, the advanced ones included, which the boards left out.
+- **Why:** the boards are the founder's design; where they draw peach as a fill or as words, faded controls, or color alone for a state, the design system's rules win (2026-11-12, "One of each control, in `ui`", "game-kit's controls in the new look"), and every text reads at 4.5:1 at its worst pixel.
+- **Rejected alternatives:**
+  - **The boards' dark cards at Tough Call's reveal:** which side is which would rest on its place alone.
+  - **The boards' progress bar under the header:** timers are their number only (2026-11-12, the founder's call).
+  - **The player's own guess on the raised tone,** as today's lighter tile: points won in success come short of 4.5:1 there.
+
+## 2026-11-12 · 21, the Zapping and the night's awards in the new look
+
+- **Decision:** the three games take the new look on game-kit's pieces (`architecture.md` § 3.17–3.19), within the founder's calls ("The games: one game over, timers as numbers, gradients for the options", above): 21's cards as today, Hit and Stand of equal weight, and an award's card centered. These are the main agent's calls, which the founder may still change:
+  - **21 keeps its header and its table's top,** "Hand 3/10" and "Table" with whom the player plays against and the deck, where the boards drew "Your hand" as the title and dropped the deck: every card flies from the deck, and the table's top says the hand's reveal and its verdict, which the boards didn't draw. Its rows go on cards, the rivals' and the other tables', and the hand's points on another, where the points won read.
+  - **The card's peach is the theme's,** a card's back (`cardBack`) beside its face, so that 21's cards keep their look with no color of their own.
+  - **A hand's outcome in success or in danger as words,** bold, where the boards drew a win in mint and a loss in the danger tone, which comes short of 4.5:1 on a card; the hand's card keeps its pink ring while it waits on the player, and none at the result.
+  - **An award's place among them in the header's chip,** as a game's round, and the host's "End game" under the title, where a game's header keeps it, so that the title never wraps beside both.
+  - **An award's own icon in a disc of its color,** gold or pink, in ink, where the boards drew one star for every award; the title card's trophy in the awards' lilac, as their card.
+  - **The host's "Next" is the primary,** at the foot, the host's one action through the ceremony, where it was a lesser button under the card.
+  - **The Zapping keeps its banner,** one row over the spin, the standings and each round, as the production client's: in a round, the round's game draws its own header under it, which the boards merged with the banner. Between rounds, its round is the screen's title.
+  - **The Zapping's skip is danger,** as ending the game is: a skipped round doesn't come back.
+  - **The rounds played, as chips,** under the match's ranking, where the boards drew each in its game's color, which the theme doesn't hold.
+- **Why:** each keeps what today's screens have, a piece of information or a way to act, while every color comes from the theme and every text reads at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' 21 header, "Your hand" over the hand's number:** the hand's own card says it, and the table's top, with the deck the cards fly from, would go.
+  - **One star for every award,** as the boards drew it: each award's icon tells it apart.
+  - **The Zapping's banner and a round's header as one,** as the boards drew them: a round's game draws its own frame, which the match never reaches into.
+
 ## 2026-11-12 · The game table in the new look
 
 - **Decision:** the table's choice, a game's lobby around it, its sound, sharing a result and the notices at a table take the design system's look (`architecture.md` § 3.8, § 3.11, § 3.24). The tiles keep their scenes and their states, the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Within it, these are the main agent's calls, which the founder may still change:

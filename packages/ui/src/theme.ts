@@ -57,6 +57,8 @@ export const COLOR = {
 	qrLight: '#FFF7FB',
 	/** A playing card's face, the other light surface. */
 	cardFace: '#FFFFFF',
+	/** The peach a playing card's back runs to from the accents' pink, as 21's cards always have. */
+	cardBack: '#EFBC95',
 } as const;
 
 export type ColorName = keyof typeof COLOR;
