@@ -19,15 +19,23 @@ function base64url(text: string): string {
 
 let issued = 0;
 
-/** A new session token, unlike any other, carrying the terms' acceptance or not. */
-function sessionToken(consent: boolean): string {
+// Terms the player accepted before this app's, and later ones, which a newer client asked for.
+const EARLIER = '2026-10-03';
+const LATER = '2027-01-15';
+
+/**
+ * A new session token, unlike any other, carrying the acceptance of this app's terms (true), of
+ * none (false), or of the version given.
+ */
+function sessionToken(consent: boolean | string): string {
 	issued += 1;
+	const version = consent === true ? CONSENT_VERSION : consent;
 	const claims = {
 		aud: 'session',
 		sub: USER.id,
 		name: USER.name,
 		kind: USER.kind,
-		...(consent ? { consent: CONSENT_VERSION } : {}),
+		...(version === false ? {} : { consent: version }),
 		exp: 1_784_000_000,
 	};
 	return `${base64url('{"alg":"HS256"}')}.${base64url(JSON.stringify(claims))}.c2ln${issued}`;
@@ -110,12 +118,41 @@ describe('createSessionConsent', () => {
 		expect(states).toEqual(['idle', 'terms', 'notNow']);
 	});
 
-	it('asks nothing of a session that carries the terms, or of no session', () => {
-		for (const saved of [sessionToken(true), undefined]) {
+	it('asks nothing of a session that carries the terms, or later ones, or of no session', () => {
+		for (const saved of [sessionToken(true), sessionToken(LATER), undefined]) {
 			const { consent, states } = setup(saved);
 			consent.check('ask');
 			expect(states).toEqual(['idle']);
 		}
+	});
+
+	it('says the terms changed only for a session that accepted earlier ones', () => {
+		const first = setup(sessionToken(false));
+		first.consent.check('ask');
+		expect(first.consent.state).toEqual({ kind: 'terms', changed: false });
+
+		const changed = setup(sessionToken(EARLIER));
+		changed.consent.check('ask');
+		expect(changed.consent.state).toEqual({ kind: 'terms', changed: true });
+		// And still, shown again after "Not now".
+		changed.consent.notNow();
+		changed.consent.review();
+		expect(changed.consent.state).toEqual({ kind: 'terms', changed: true });
+	});
+
+	it('records the acceptance of the changed terms, with this app’s version', async () => {
+		const old = sessionToken(EARLIER);
+		const next = sessionToken(true);
+		const { session, consent, calls, states, kept, answer } = setup(old);
+		answer({ status: 200, body: { session: next, user: USER } });
+		consent.check('ask');
+		await expect(consent.accept()).resolves.toEqual({ kind: 'in' });
+		expect(calls).toEqual([
+			{ path: '/api/account/consent', body: { version: CONSENT_VERSION }, session: old },
+		]);
+		expect(kept()).toBe(next);
+		expect(session.state?.consent).toBe(true);
+		expect(states).toEqual(['idle', 'terms', 'idle']);
 	});
 
 	it('only shows the note where the player came for their account', () => {
@@ -146,7 +183,7 @@ describe('createSessionConsent', () => {
 		answer(failed(409, 'consent_outdated'));
 		consent.check('ask');
 		await expect(consent.accept()).resolves.toEqual({ kind: 'outdated' });
-		expect(consent.state).toEqual({ kind: 'terms' });
+		expect(consent.state).toEqual({ kind: 'terms', changed: false });
 	});
 
 	it('forgets a session whose account no longer exists, and signs in again where the platform does', async () => {
@@ -175,7 +212,7 @@ describe('createSessionConsent', () => {
 			answer(failure);
 			consent.check('ask');
 			await expect(consent.accept()).resolves.toEqual(shown);
-			expect(consent.state).toEqual({ kind: 'terms' });
+			expect(consent.state).toEqual({ kind: 'terms', changed: false });
 		}
 	});
 

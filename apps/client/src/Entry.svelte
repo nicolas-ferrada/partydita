@@ -230,7 +230,7 @@
 			<Button wide icon="play" {busy} describedby="{id}-accepting" onclick={() => void enter()}>
 				{i18n.t(busy ? 'entry.entering' : 'entry.play')}
 			</Button>
-			<Consent {i18n} id="{id}-accepting" {openPage} />
+			<Consent {i18n} id="{id}-accepting" action={i18n.t('entry.play')} {openPage} centered />
 			{#if failure?.kind === 'note'}
 				<FailureNote {i18n} note={failure} onRetry={() => void enter()} />
 			{:else if failure?.kind === 'outdated'}

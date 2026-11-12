@@ -28,7 +28,7 @@ const NAMES = [
 const CODE = 'PERF';
 const ROOM_ID = 'c0'.repeat(32);
 /** The consent the session carries, the API's current one, so that nothing asks for it again. */
-const CONSENT = '2026-10-03';
+const CONSENT = '2026-11-12';
 
 /** The page's address for the room: opening it joins it. */
 export const ROOM_PATH = `/?room=${CODE}`;
