@@ -110,8 +110,9 @@ export const es: Messages = {
 	'account.unlink': 'Desvincular {provider}',
 	'account.unlinking': 'Desvinculando…',
 	'account.cancel': 'Cancelar',
+	'account.unlinkTitle': '¿Desvincular {provider}?',
 	'account.unlinkConfirm':
-		'¿Desvincular {provider}? Iniciar sesión con esa cuenta ya no abrirá esta, y su foto se va con ella.',
+		'Iniciar sesión con esa cuenta ya no abrirá esta, y su foto se va con ella.',
 	'account.unlinkDiscord': 'Después, abrir Partydita dentro de Discord creará una cuenta nueva.',
 	'account.unlinked': 'Se desvinculó {provider}.',
 	'account.notLinked': 'Esa cuenta ya no estaba vinculada.',
@@ -122,12 +123,13 @@ export const es: Messages = {
 	'account.switchAccount': 'Cambiar de cuenta',
 	'account.logOut': 'Cerrar sesión',
 	'account.logOutEverywhere': 'Cerrar sesión en todas partes',
-	'account.logOutEverywhereConfirm':
-		'¿Cerrar sesión en todos tus dispositivos? Este se cierra ahora y los demás, en cuanto venza su sesión.',
+	'account.logOutEverywhereTitle': '¿Cerrar sesión en todos tus dispositivos?',
+	'account.logOutEverywhereConfirm': 'Este se cierra ahora y los demás, en cuanto venza su sesión.',
 	'account.loggingOut': 'Cerrando sesión…',
 	'account.delete': 'Eliminar mi cuenta',
+	'account.deleteTitle': '¿Eliminar tu cuenta?',
 	'account.deleteConfirm':
-		'¿Eliminar tu cuenta? Se eliminan tu perfil, su historial de partidas y sus totales, y sus vínculos con otras cuentas. No se puede deshacer.',
+		'Se eliminan tu perfil, su historial de partidas y sus totales, y sus vínculos con otras cuentas. No se puede deshacer.',
 	'account.deleteForGood': 'Eliminar para siempre',
 	'account.deleting': 'Eliminando…',
 	'account.inActivity':
@@ -650,6 +652,7 @@ export const es: Messages = {
 	'daily.copied': 'Copiado: pégalo donde quieras',
 	'daily.copyFailed': 'No se pudo copiar',
 	'daily.alreadyPlayed': 'Ya jugaste la Trivia del día de hoy.',
+	'daily.leaveTitle': '¿Salir de la Trivia del día?',
 	'daily.leaveAsk': 'Puedes seguir después; esa pregunta cuenta como errada.',
 	'daily.stay': 'Quedarme',
 	'daily.leave': 'Salir',

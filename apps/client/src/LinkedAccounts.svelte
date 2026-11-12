@@ -2,16 +2,17 @@
 	// The accounts a player signs in with, on the account screen. A guest has none, and signs in
 	// with a provider, which keeps everything. An account lists each linked one, beside its
 	// provider's own mark, links a provider it doesn't have, and unlinks one while another stays,
-	// once the player confirms what that means: for Discord, that its Activity would create a new
-	// account. "Cancel", Escape and B cancel that confirmation, and only it, but not while the
-	// unlinking is on its way. Linking and signing in, each the provider's own button, send the
-	// whole page to the provider, and come back to this screen. Where the page can't leave,
-	// the linked accounts are only listed. Why a press couldn't, or why the sign-in that came back
-	// failed, shows under them, with "Try again" where picking up its session may still work.
+	// once the player confirms what that means, in a dialog the screen shows over itself: for
+	// Discord, that its Activity would create a new account. "Cancel", a tap outside, Escape and B
+	// cancel that confirmation, and only it, but not while the unlinking is on its way. Linking and
+	// signing in, each the provider's own button, send the whole page to the provider, and come back
+	// to this screen. Where the page can't leave, the linked accounts are only listed. Why a press
+	// couldn't, or why the sign-in that came back failed, shows under them, with "Try again" where
+	// picking up its session may still work.
 	import type { Failure, Session } from '@partydita/core';
 	import type { Me, OAuthStart, Provider, WebSignInProvider } from '@partydita/protocol';
-	import { Button, FailureNote, type I18n } from '@partydita/ui';
-	import { tick } from 'svelte';
+	import { Button, Dialog, FailureNote, type I18n } from '@partydita/ui';
+	import { tick, type Snippet } from 'svelte';
 	import { unlink, type Unlinked } from './account';
 	import { accountsOffer, LINK_START, SIGN_IN_START } from './linkedAccounts';
 	import type { Step } from './maintenance';
@@ -29,6 +30,7 @@
 		signInFailure,
 		pickUpAgain,
 		claimBack,
+		showQuestion,
 		onAccountsChanged,
 		onMaintenance,
 	}: {
@@ -45,6 +47,11 @@
 		pickUpAgain: (() => Promise<void>) | undefined;
 		/** Takes Back (Escape, B) while it asks to confirm, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
+		/**
+		 * Shows a question over the screen, outside it, which keeps the screen out of reach while it
+		 * asks: none once it's answered.
+		 */
+		showQuestion: (question: Snippet | undefined) => void;
 		/** The linked accounts changed, or may have: one was unlinked, or the list was out of date. */
 		onAccountsChanged: () => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -87,19 +94,21 @@
 		signIn.forget();
 	};
 
+	// The linked account unlinked last, whose button goes at once, before the list shows it gone.
+	let gone = $state<Provider>();
+
 	const ask = (provider: Provider) => {
 		if (signIn.leaving || unlinking) return;
 		quiet();
 		confirming = provider;
+		showQuestion(confirmation);
 	};
 
-	const cancel = (provider: Provider) => {
+	// The question goes, and the dialog gives the focus back to the button that asked.
+	const cancel = () => {
 		if (unlinking) return;
 		confirming = undefined;
-		// Back to the button that asked, which shows again.
-		void tick().then(() =>
-			section?.querySelector<HTMLElement>(`[data-unlink="${provider}"] button`)?.focus(),
-		);
+		showQuestion(undefined);
 	};
 
 	const confirm = async (provider: Provider): Promise<void> => {
@@ -111,15 +120,18 @@
 		const retry = () => void confirm(provider);
 		if (answer.kind === 'unlinked') {
 			confirming = undefined;
+			gone = provider;
+			showQuestion(undefined);
 			said = { kind: 'unlinked', provider };
-			// The confirmation is gone: the focus stays in the list rather than leave the screen.
-			section?.focus();
+			// The button that asked is gone with the question: the focus stays in the list rather than
+			// leave the screen, once the screen is within reach again.
+			void tick().then(() => section?.focus());
 			onAccountsChanged();
 		} else if (answer.kind === 'maintenance') onMaintenance(retry);
 		else if (answer.kind === 'refused' || answer.kind === 'note') {
 			confirming = undefined;
+			showQuestion(undefined);
 			said = { kind: 'notUnlinked', retry, unlinked: answer };
-			section?.focus();
 			// The list may be out of date: the account had changed elsewhere.
 			if (answer.kind === 'refused') onAccountsChanged();
 		}
@@ -128,11 +140,41 @@
 
 	// Asking to confirm: the focus goes to "Cancel", so that a press meant for something else never
 	// unlinks, and Back cancels the confirmation rather than close the screen, until it's gone.
-	const asking = (provider: Provider) => (confirmation: HTMLElement) => {
-		confirmation.querySelector<HTMLElement>('.cancel button')?.focus();
-		return claimBack(() => cancel(provider));
+	const asking = (safe: HTMLElement) => {
+		safe.querySelector<HTMLElement>('button')?.focus();
+		return claimBack(cancel);
 	};
 </script>
+
+{#snippet confirmation()}
+	{#if confirming}
+		{@const provider = confirming}
+		{@const name = providerName(provider)}
+		<Dialog
+			title={i18n.t('account.unlinkTitle', { provider: name })}
+			describedby="{id}-confirm"
+			close={i18n.t('account.cancel')}
+			asks
+			busy={unlinking}
+			onClose={cancel}
+		>
+			<p id="{id}-confirm">
+				{i18n.t('account.unlinkConfirm')}
+				{#if provider === 'discord'}
+					{i18n.t('account.unlinkDiscord')}
+				{/if}
+			</p>
+			{#snippet actions()}
+				<Button describedby="{id}-confirm" busy={unlinking} onclick={() => void confirm(provider)}>
+					{unlinking ? i18n.t('account.unlinking') : i18n.t('account.unlink', { provider: name })}
+				</Button>
+				<span {@attach asking}>
+					<Button variant="secondary" onclick={cancel}>{i18n.t('account.cancel')}</Button>
+				</span>
+			{/snippet}
+		</Dialog>
+	{/if}
+{/snippet}
 
 <section
 	class="accounts"
@@ -176,40 +218,12 @@
 								<span class="linked">{i18n.t('account.linked')}</span>
 							</span>
 						</span>
-						{#if row.unlink && confirming !== row.provider}
-							<span data-unlink={row.provider}>
-								<Button quiet onclick={() => ask(row.provider)}>
-									{i18n.t('account.unlink', { provider: providerName(row.provider) })}
-								</Button>
-							</span>
+						{#if row.unlink && gone !== row.provider}
+							<Button quiet haspopup="dialog" onclick={() => ask(row.provider)}>
+								{i18n.t('account.unlink', { provider: providerName(row.provider) })}
+							</Button>
 						{/if}
 					</div>
-					{#if row.unlink && confirming === row.provider}
-						{@const provider = row.provider}
-						<div
-							class="confirm"
-							role="group"
-							aria-labelledby="{id}-confirm"
-							{@attach asking(provider)}
-						>
-							<p id="{id}-confirm">
-								{i18n.t('account.unlinkConfirm', { provider: providerName(provider) })}
-								{#if provider === 'discord'}
-									{i18n.t('account.unlinkDiscord')}
-								{/if}
-							</p>
-							<div class="buttons">
-								<Button describedby="{id}-confirm" onclick={() => void confirm(provider)}>
-									{unlinking
-										? i18n.t('account.unlinking')
-										: i18n.t('account.unlink', { provider: providerName(provider) })}
-								</Button>
-								<span class="cancel">
-									<Button quiet onclick={() => cancel(provider)}>{i18n.t('account.cancel')}</Button>
-								</span>
-							</div>
-						</div>
-					{/if}
 				</li>
 			{/each}
 			{#each offer.link as provider (provider)}
@@ -341,21 +355,9 @@
 		opacity: 0.8;
 	}
 
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-	}
-
 	/* The providers' buttons one under the other, each as wide as the screen. */
 	.providers {
 		display: grid;
-		gap: 8px;
-	}
-
-	.confirm {
-		display: flex;
-		flex-direction: column;
 		gap: 8px;
 	}
 

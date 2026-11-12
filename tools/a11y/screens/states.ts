@@ -100,7 +100,7 @@ const DAILY_START: Answer = {
 const OPEN_DAILY = press('daily.play');
 // The screen's own "Play", and its "Close", rather than the card's, or the tap outside it.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
-const CLOSE_DAILY: Step = { press: '[role="dialog"] .top button' };
+const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };
 
 const DAILY: readonly State[] = [
 	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
@@ -110,7 +110,7 @@ const DAILY: readonly State[] = [
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY],
 	}),
-	stateOf('daily/leave', named('daily.leaveAsk', 'alertdialog'), {
+	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
 		steps: [OPEN_DAILY, PLAY_DAILY, CLOSE_DAILY],
 	}),
@@ -131,7 +131,7 @@ const SHELL: readonly State[] = [
 		account: 'oldTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
-	stateOf('notice/version', named('newVersion.title'), {
+	stateOf('notice/version', named('newVersion.title', 'text'), {
 		answers: [NEWER_BUILD],
 		steps: [A_MINUTE_LATER],
 	}),
@@ -175,13 +175,13 @@ const SHELL: readonly State[] = [
 		account: 'guest',
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
 	}),
-	stateOf('account/log-out-everywhere', named('account.logOutEverywhereConfirm', 'alertdialog'), {
+	stateOf('account/log-out-everywhere', named('account.logOutEverywhereTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.logOutEverywhere')],
 	}),
-	stateOf('account/delete', named('account.deleteConfirm', 'alertdialog'), {
+	stateOf('account/delete', named('account.deleteTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.delete')],
 	}),
-	stateOf('account/unlink', named('account.unlinkConfirm', 'group', { provider: 'Google' }), {
+	stateOf('account/unlink', named('account.unlinkTitle', 'alertdialog', { provider: 'Google' }), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	stateOf('plaza', named('room.title')),

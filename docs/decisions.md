@@ -1146,6 +1146,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each screen styling its own buttons and rows:** what the review found, several looks for one thing.
   - **The settings' radio groups as buttons that say they're pressed:** a radio group is what the keyboard's arrows and screen readers expect of a choice among a few.
 
+## 2026-11-12 · One sheet, one dialog and one notice, in `ui`
+
+- **Decision:** whatever opens over a screen is one of three pieces in `ui`: a sheet for a screen, a dialog for a question, and a notice for what the player should know (`architecture.md` § 3.25). The shell's frame for its screens, its confirmations and its notices are each moved onto them. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **A sheet on a computer keeps a step from the gear's row and Play's,** each the screen's inset from its edges, a new size of the theme (12 px on a phone, 24 on a computer), which the chip, the gear, the bar, the dock and Play take too as they come. A veil covers the rest of the screen there too, as the boards draw it, since the sheet holds the focus until it closes.
+  - **A sheet on a phone stops under the row of the chip and the gear,** or a tenth of a short screen's height from its top, until the plaza's box takes the place over it; all of it scrolls, its head too, so that what it holds has the room it had.
+  - **A question's focus starts on its safe choice,** "Stay" or "Cancel", where today's did, so that a press meant for something else never confirms; one with none takes the focus on itself.
+  - **Each question has a title, the question, over what it means,** as the boards draw it: logging out everywhere, deleting the account and unlinking split their words in two, and leaving the Daily Trivia gains "Leave the Daily Trivia?" (new wording). Leaving the room is its question alone.
+  - **Leaving the room or the Daily Trivia is the primary,** since it can be undone; deleting the account and blocking someone are danger.
+  - **A member's menu is a dialog,** its removal and block asking in it, until the room's own screens are drawn in the new look.
+  - **One notice:** its icon in a disc of the raised tone, rather than the boards' peach or pink, which are for links and tips; its action a small secondary button; and today's words.
+  - **A notice is heard from the status it shows in,** there before it, as the shell's notices' place is, since a status that comes with its words is read unreliably; one shown elsewhere says what it is itself.
+  - **What reads on the old frame's ink and no longer on a sheet** takes the theme's word tones: the founder's progress in "Your profile" in the tip's pink, and the Daily Trivia's answers in success and danger as words.
+- **Why:** the design review found dialogs on a phone without a veil over the whole screen, computer panels the screen's height that covered the gear, and the same notice drawn several ways. One piece of each, with every value from the theme, keeps every layer alike, as every screen and game that opens one later does.
+- **Rejected alternatives:**
+  - **The boards' sheet for leaving the room on a phone:** a question stops everything behind it, and a dialog says so on a phone and a computer alike.
+  - **The focus on the dialog itself for every question:** today's questions start on their safe choice, where a press meant for something else only stays or cancels, and that holds; the dialog takes the focus on itself where it has none.
+  - **A sheet's head held while what it holds scrolls:** on a short screen, or zoomed in, the room left under it was too small for a group of tiles to show whole.
+
 ## 2026-11-12 · game-kit's controls in the new look
 
 - **Decision:** game-kit's buttons, answer options, fields, choices and layers take the design system's look (`architecture.md` § 3.2), so that every game takes it at once. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:

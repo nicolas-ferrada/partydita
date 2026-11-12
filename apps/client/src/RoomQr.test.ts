@@ -25,10 +25,13 @@ describe('the room’s QR code', () => {
 		expect(html).toMatch(
 			new RegExp(`role="dialog" aria-modal="true" aria-labelledby="${title?.[1] ?? '?'}"`),
 		);
-		expect(html).toContain(`>${t('room.qrClose')}</button>`);
+		// Its round "Close", named for screen readers.
+		expect(html).toMatch(
+			new RegExp(`<button type="button" class="round[^"]*" aria-label="${t('room.qrClose')}"`),
+		);
 		// A tap outside closes it too, under the same name.
 		expect(html).toMatch(
-			new RegExp(`class="outside[^"]*" tabindex="-1" aria-label="${t('room.qrClose')}"`),
+			new RegExp(`class="veil[^"]*" tabindex="-1" aria-label="${t('room.qrClose')}"`),
 		);
 	});
 

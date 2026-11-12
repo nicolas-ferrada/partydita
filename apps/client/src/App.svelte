@@ -74,10 +74,12 @@
 	import { INK, P } from '@partydita/plaza/palette';
 	import {
 		Avatar,
+		borderHeight,
 		Button,
 		FailureNote,
 		inertWhile,
 		LanguageSwitch,
+		Sheet,
 		type I18n,
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -90,7 +92,6 @@
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
 	import type { BlockedLink } from './blockedLink';
-	import { borderHeight } from './borderHeight';
 	import type { Centered } from './centered';
 	import { stillWhileCovered } from './coveredWalking';
 	import type { DeletedNotice } from './deletedNotice';
@@ -151,7 +152,6 @@
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
-	import ScreenPanel from './ScreenPanel.svelte';
 	import type { SecretGames } from './secretGames';
 	import type { SessionConsent } from './sessionConsent';
 	import SettingsMenu from './SettingsMenu.svelte';
@@ -595,7 +595,7 @@
 	const covering = toStore(() => covered || asking);
 	// The bar's height, which the 2D plaza leaves as sky and the notice shows under. This one and the
 	// heights below come from the browser's resize observer alone, as it lays the page out
-	// (`borderHeight.ts`): a `bind:clientHeight` also measures as the page mounts, which holds the
+	// (`ui`'s `borderHeight`): a `bind:clientHeight` also measures as the page mounts, which holds the
 	// first screen's task to lay the whole page out then.
 	let barHeight = $state(0);
 
@@ -1245,7 +1245,7 @@
 				onClose={() => inRoom.audience.setOpen(false)}
 			/>
 		{:else}
-			<ScreenPanel
+			<Sheet
 				title={i18n.t('roomAudience.count', { count: audienceCount })}
 				close={i18n.t('member.close')}
 				busy={!audienceCodeFailed}
@@ -1260,7 +1260,7 @@
 				{:else}
 					<p class="waiting" role="status">{i18n.t('roomAudience.loading')}</p>
 				{/if}
-			</ScreenPanel>
+			</Sheet>
 		{/if}
 	</div>
 {/if}
@@ -1269,7 +1269,7 @@
      maintenance screen, inert. -->
 {#if profileOpen && player}
 	<div {@attach inertWhile(halted || accountOpen || blockedAddress !== undefined)}>
-		<ScreenPanel
+		<Sheet
 			title={i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
@@ -1298,7 +1298,7 @@
 			{:else}
 				<p class="waiting" role="status">{i18n.t('profile.loading')}</p>
 			{/if}
-		</ScreenPanel>
+		</Sheet>
 	</div>
 {/if}
 
@@ -1326,7 +1326,7 @@
      result shared is drawn anew. -->
 {#if shared !== null}
 	<div {@attach inertWhile(halted)}>
-		<ScreenPanel
+		<Sheet
 			title={i18n.t('share.share')}
 			close={i18n.t('shareImage.close')}
 			busy={ShareImage === undefined && !shareCodeFailed}
@@ -1352,7 +1352,7 @@
 			{:else}
 				<p class="waiting" role="status">{i18n.t('shareImage.drawing')}</p>
 			{/if}
-		</ScreenPanel>
+		</Sheet>
 	</div>
 {/if}
 
@@ -1837,13 +1837,15 @@
 
 	/* Under the bar, over the plaza, 3D or 2D, and as tall as what it holds: none at all when empty.
 	   Fixed, it holds its notice's margin, so its height is all that it covers. Taps on its sides
-	   go through to the plaza. */
+	   go through to the plaza. Each notice is as wide as it leaves on a phone, and on a computer in
+	   its middle, as wide as its words. */
 	.notices {
 		position: fixed;
 		z-index: 3;
 		right: 0;
 		left: 0;
-		padding: 0 calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left));
+		padding: 0 calc(var(--ui-size-inset) + env(safe-area-inset-right)) 0
+			calc(var(--ui-size-inset) + env(safe-area-inset-left));
 		pointer-events: none;
 	}
 

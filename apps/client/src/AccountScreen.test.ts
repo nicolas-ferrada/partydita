@@ -41,7 +41,10 @@ describe.each(LOCALES)('the account screen in %s', (locale) => {
 
 	it('ends with the terms of use and the privacy notice, in the language on screen', () => {
 		const html = drawn(locale);
-		const panel = /<div class="panel[^"]*"[^>]*role="dialog"[^>]*>([\s\S]*)<\/div>/.exec(html)?.[1];
+		// What the sheet holds, which ends its body.
+		const panel = /<div class="sheet[^"]*"[^>]*role="dialog"[^>]*>([\s\S]*)<\/div>\s*<\/div>/.exec(
+			html,
+		)?.[1];
 		const foot = /<ul class="links[^"]*">([\s\S]*?)<\/ul>\s*$/.exec(panel ?? '')?.[1] ?? '';
 		const links = [
 			...foot.matchAll(

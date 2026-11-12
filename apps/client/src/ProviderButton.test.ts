@@ -154,6 +154,7 @@ describe.each(LOCALES)('the providers’ buttons on every screen, in %s', (local
 			signInFailure: undefined,
 			pickUpAgain: undefined,
 			claimBack: () => () => {},
+			showQuestion() {},
 			onAccountsChanged() {},
 			onMaintenance() {},
 		});
