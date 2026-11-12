@@ -56,8 +56,8 @@
 		margin: 0;
 		padding: 6px 10px;
 		border-radius: 8px;
-		background: rgb(29 20 64 / 75%);
-		color: #fff;
+		background: rgb(var(--ui-prop-ink-rgb) / 75%);
+		color: var(--ui-text);
 		font:
 			0.75rem/1.4 ui-monospace,
 			'SF Mono',

@@ -9,5 +9,4 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/LinkedAccounts.svelte',
 	'apps/client/src/ProviderButton.svelte',
 	'apps/client/src/RoomQr.svelte',
-	'apps/client/src/readout/Readout.svelte',
 ];
