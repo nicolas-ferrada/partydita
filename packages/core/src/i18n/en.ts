@@ -81,12 +81,12 @@ export const en = {
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
 
-	// What accepting the terms means, wherever a player accepts them, in the words players accepted
-	// under the consent's version: changing them may take a new version. The age is the protocol's.
-	'consent.body':
-		'Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It’s all in the terms and the privacy notice.',
-	'consent.accepting':
-		'By accepting, you confirm you’re {age} or older and that you accept the Terms of use and the Privacy notice.',
+	// What accepting the terms means, in one line next to the button that accepts them, wherever a
+	// player accepts them, in the words players accept under the consent's version: changing them may
+	// take a new version. {action} is that button's own label, {age} the protocol's, and {terms} and
+	// {privacy} the links to each page, by their names below.
+	'consent.line':
+		'By pressing “{action}”, you confirm you’re {age} or older and accept the {terms} and the {privacy}.',
 	// The links to the terms and the privacy notice, in the consent and at the account screen's foot.
 	'legal.terms': 'Terms of use',
 	'legal.privacy': 'Privacy notice',
