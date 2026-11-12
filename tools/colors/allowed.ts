@@ -111,7 +111,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'games/twenty_one/src/parts/PlayingCard.svelte',
 	'games/twenty_one/src/parts/SecretHand.svelte',
 	'games/twenty_one/src/phases/Hand.svelte',
-	'packages/game-kit/src/AnswerTile.svelte',
 	'packages/game-kit/src/AudienceWait.svelte',
 	'packages/game-kit/src/BigCountdown.svelte',
 	'packages/game-kit/src/Card.svelte',

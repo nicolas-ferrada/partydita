@@ -1,9 +1,7 @@
-// An answer tile's parts, as the production client draws Trivia's options: the letter and the color
-// of its place on screen, whatever option lands there, the colors and the marks of the right answer
-// and of the player's own, what a screen reader says of it, and how many faces of who picked it
-// show before how many more.
+// An answer option's parts: the letter and the gradient of its place on screen, whatever option
+// lands there, the ring and the mark of how it stands, what a screen reader says of it, and how many
+// faces of who picked it show before how many more.
 import { ICONS, type IconShape } from './icons';
-import type { PaletteColor } from './palette';
 import type { KitTranslate } from './texts';
 
 /**
@@ -22,9 +20,6 @@ export type TileLook = (typeof TILE_LOOKS)[number];
 /** The places on screen by their letter, A first, which a keyboard's keys can pick by. */
 export const TILE_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
-/** Each place's color, in the places' order. */
-const PLACE_COLORS = ['pink', 'sky', 'yellow', 'lilac'] as const satisfies readonly PaletteColor[];
-
 /** The faces a tile shows of who picked it, before how many more. */
 const FACES = 4;
 
@@ -33,11 +28,35 @@ export function tileLetter(place: number): string {
 	return TILE_LETTERS[place % TILE_LETTERS.length] ?? TILE_LETTERS[0];
 }
 
-/** A tile's fill: its place's color, or mint as the right answer and coral as the player's wrong one. */
-export function tileColor(place: number, look: TileLook): PaletteColor {
-	if (look === 'right') return 'mint';
-	if (look === 'wrong') return 'coral';
-	return PLACE_COLORS[place % PLACE_COLORS.length] ?? PLACE_COLORS[0];
+/**
+ * The fill of the place `place` on screen, from 0: the theme's option of its letter, A to D, the
+ * same whatever option lands there and however it stands, so that its state is told by its ring and
+ * its mark, never by its color alone. Past the fourth, it goes round again, as its letter does.
+ */
+export function optionFill(place: number): string {
+	return `var(--ui-option-${(place % TILE_LETTERS.length) + 1})`;
+}
+
+/**
+ * The ring around a tile, out of its edge: the player's pick in the theme's `selected`, the right
+ * answer in `success` and the player's wrong one in `danger`; none on any other.
+ */
+export function tileRing(look: TileLook): 'selected' | 'success' | 'danger' | null {
+	switch (look) {
+		case 'mine':
+			return 'selected';
+		case 'right':
+			return 'success';
+		case 'wrong':
+			return 'danger';
+		default:
+			return null;
+	}
+}
+
+/** Whether a tile is spent or beside the point: drawn as anything that can't be used. */
+export function tileFaded(look: TileLook): boolean {
+	return look === 'dimmed' || look === 'neutral';
 }
 
 /** The mark at a tile's end: the right answer's check, the player's wrong one's cross, their pick's dot. */

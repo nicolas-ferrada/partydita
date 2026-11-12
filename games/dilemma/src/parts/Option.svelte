@@ -1,15 +1,15 @@
 <script lang="ts">
-	// One of the dilemma's two options, as the production client's half: rounded, filled in its
-	// side's color, sky blue for the first and pink for the second, its words big and heavy in its
-	// middle, laid out at the half's width and drawn smaller as a whole where they'd be taller than
-	// it, never cut; room is left on the side that faces the disc on the seam. The player's pick is
-	// ringed in white inside its edge, with "Your pick" on a white badge at its outer end, or a check
-	// before its words where the half is compact; the other side fades, and at the reveal, the side
-	// fewer picked is washed out, the player's pick too. While the player may pick it, it's a button,
-	// with a ring inside its edge while it has the focus, since the frame clips what's outside it;
-	// otherwise, what a screen reader reads of it. What leads its words and what follows them, as the
-	// reveal's share and faces, are its phase's.
-	import { Icon, ICONS } from '@partydita/game-kit';
+	// One of the dilemma's two options, as the production client's half: rounded, filled in the
+	// gradient of its side's answer option, A for the first and B for the second, its words big and
+	// heavy in its middle, laid out at the half's width and drawn smaller as a whole where they'd be
+	// taller than it, never cut; room is left on the side that faces the disc on the seam. The
+	// player's pick is ringed in white inside its edge, with "Your pick" on a white badge at its outer
+	// end, or a check before its words where the half is compact; the other side fades, and at the
+	// reveal, the side fewer picked is washed out, the player's pick too. While the player may pick
+	// it, it's a button, with a ring inside its edge while it has the focus, since the frame clips
+	// what's outside it; otherwise, what a screen reader reads of it. What leads its words and what
+	// follows them, as the reveal's share and faces, are its phase's.
+	import { Icon, ICONS, optionFill } from '@partydita/game-kit';
 	import type { DilemmaSide } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
 	import { wordsSize, type HalfLook } from '../duel';
@@ -105,6 +105,7 @@
 {#if onpick === undefined}
 	<div
 		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact }]}
+		style:--fill={optionFill(side)}
 		role="img"
 		aria-label={label}
 	>
@@ -114,6 +115,7 @@
 	<button
 		type="button"
 		class={['half', look, { washed, second: side === 1, wide: sideBySide, compact, waiting }]}
+		style:--fill={optionFill(side)}
 		data-half={side}
 		aria-label={label}
 		aria-pressed={mine}
@@ -147,7 +149,7 @@
 		overflow: hidden;
 		border: 0;
 		border-radius: 22px;
-		background: var(--kit-sky);
+		background: var(--fill);
 		color: var(--kit-ink);
 		font: inherit;
 		font-weight: 800;
@@ -158,7 +160,6 @@
 
 	.second {
 		padding: var(--toward) var(--side) var(--end);
-		background: var(--kit-pink);
 	}
 
 	.wide {
@@ -188,13 +189,14 @@
 		opacity: 0.55;
 	}
 
-	/* The side fewer picked, at the reveal: its color washed out, the production client's own. */
+	/* The side fewer picked, at the reveal: its color washed out, the production client's own, the
+	   first's pink and the second's sky. */
 	.washed {
-		background: #7fa9ba;
+		background: #c98aa6;
 	}
 
 	.washed.second {
-		background: #c98aa6;
+		background: #7fa9ba;
 	}
 
 	/* What's left inside the padding, where the content is drawn in the middle, smaller where it's
@@ -289,7 +291,8 @@
 		margin: 20px 0;
 	}
 
-	/* Material's state layers, in the half's ink, while a press picks it. */
+	/* A press lightens its gradient, while a press picks it: a shade of ink would take its words under
+	   4.5:1 at the blue end. */
 	button.half {
 		cursor: pointer;
 		touch-action: manipulation;
@@ -297,12 +300,14 @@
 
 	@media (hover: hover) {
 		button.half:not(.waiting):hover {
-			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+			background-image:
+				linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%)), var(--fill);
 		}
 	}
 
 	button.half:not(.waiting):active {
-		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 12%), rgb(var(--kit-ink-rgb) / 12%));
+		background-image:
+			linear-gradient(rgb(var(--ui-text-rgb) / 20%), rgb(var(--ui-text-rgb) / 20%)), var(--fill);
 	}
 
 	.waiting {

@@ -1,19 +1,30 @@
 <script lang="ts">
-	// One of a question's options, as the production client draws Trivia's: a tile in the color of
-	// its place on screen, with its letter in a disc and the option's words, ringed as the player's
-	// pick, mint as the right answer and coral as the player's wrong one, faded where it's spent or
-	// beside the point, and the mark of how it stands at its end. At the reveal, the faces of up to
-	// four who picked it, the audience's seat as its crowd, each ringed so that one in the tile's
-	// color still shows, then how many more. A screen reader hears its letter, its words and how it
-	// stands. While the player may pick it, it's a button, and it stays one once spent, a press doing
-	// nothing, so that the d-pad keeps its place; at the reveal, it's none. Marked by its place, for
-	// the focus to come back to it as the next question's options open (`placeFocus('data-place')`).
-	// How it comes in, pops or shakes is the game's.
+	// One of a question's options: a tile in the gradient of its place on screen, whatever option
+	// lands there, with its letter in a white disc and the option's words in ink. How it stands never
+	// shows by its color alone: the player's pick is ringed in the theme's selected, the right answer
+	// in success and the player's wrong one in danger, each ring out of its edge, each with its mark
+	// at its end, and one spent or beside the point is faded as anything that can't be used. At the
+	// reveal, the faces of up to four who picked it, the audience's seat as its crowd, each ringed so
+	// that one in the tile's colors still shows, then how many more. A screen reader hears its letter,
+	// its words and how it stands. While the player may pick it, it's a button, and it stays one once
+	// spent, a press doing nothing, so that the d-pad keeps its place; at the reveal, it's none.
+	// Marked by its place, for the focus to come back to it as the next question's options open
+	// (`placeFocus('data-place')`). How it comes in, pops or shakes is the game's.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
+	import Ring from './Ring.svelte';
 	import type { KitTranslate } from './texts';
-	import { facesOf, tileColor, tileLabel, tileLetter, tileMark, type TileLook } from './tile';
+	import {
+		facesOf,
+		optionFill,
+		tileFaded,
+		tileLabel,
+		tileLetter,
+		tileMark,
+		tileRing,
+		type TileLook,
+	} from './tile';
 
 	let {
 		kit,
@@ -24,7 +35,7 @@
 		onpick,
 	}: {
 		kit: KitTranslate;
-		/** Its place on screen, from 0, which gives it its letter and its color. */
+		/** Its place on screen, from 0, which gives it its letter and its gradient. */
 		place: number;
 		/** The option's words. */
 		text: string;
@@ -42,17 +53,15 @@
 	const label = $derived(tileLabel(kit, place, text, look));
 	const faces = $derived(facesOf(pickers));
 	const mark = $derived(tileMark(look));
+	const ring = $derived(tileRing(look));
 </script>
 
 {#snippet fill()}
-	<span
-		class={['fill', { mine: look === 'mine', faded: look === 'dimmed' || look === 'neutral' }]}
-		style:background-color="var(--kit-{tileColor(place, look)})"
-	>
+	<span class={['fill', { faded: tileFaded(look) }]} style:--fill={optionFill(place)}>
 		<span class="letter">{tileLetter(place)}</span>
 		<span class="text">{text}</span>
 		{#each faces.shown as { id, seat }, i (i)}
-			<span class="ring"><Face {seat} {id} size={22} /></span>
+			<span class="picker"><Face {seat} {id} size={22} /></span>
 		{/each}
 		{#if faces.more > 0}
 			<span class="more">{kit('kit.andMore', { count: faces.more })}</span>
@@ -61,6 +70,9 @@
 			<span class="mark"><Icon icon={mark} /></span>
 		{/if}
 	</span>
+	{#if ring !== null}
+		<Ring tone={ring} radius="var(--ui-radius-option)" />
+	{/if}
 {/snippet}
 
 {#if onpick === undefined}
@@ -84,19 +96,21 @@
 {/if}
 
 <style>
-	/* What the focus rings and a press reaches, the tile drawn inside it, so that a spent one's ring
-	   doesn't fade with it. */
+	/* What the rings and a press reach, the tile drawn inside it, so that a spent one's focus ring
+	   doesn't fade with it. It keeps the room its ring takes out of its edge above and below, so that
+	   the rings of two tiles side by side never meet, as the right answer's and the wrong one's. */
 	.tile {
+		position: relative;
 		display: block;
 		box-sizing: border-box;
 		width: 100%;
-		margin: 0;
+		margin: var(--ui-size-ring-offset) 0;
 		padding: 0;
 		border: 0;
-		border-radius: 16px;
+		border-radius: var(--ui-radius-option);
 		background: none;
-		color: var(--kit-ink);
-		font: inherit;
+		color: var(--ui-ink);
+		font: var(--ui-text-option);
 		text-align: start;
 		-webkit-tap-highlight-color: transparent;
 	}
@@ -114,20 +128,17 @@
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		min-height: 58px;
-		padding: 10px 12px;
-		border-radius: 16px;
-	}
-
-	/* The player's pick, ringed in white inside its edge. */
-	.mine {
-		border: 3px solid #fff;
+		min-height: var(--ui-size-option);
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-option);
+		background-image: var(--fill);
 	}
 
 	.faded {
-		opacity: 0.45;
+		opacity: var(--ui-disabled);
 	}
 
+	/* The letter in its white disc, in ink. */
 	.letter {
 		display: grid;
 		flex: none;
@@ -135,55 +146,57 @@
 		width: 30px;
 		height: 30px;
 		border-radius: 50%;
-		background: rgb(255 255 255 / 45%);
-		font-size: 16px;
-		font-weight: 900;
+		background: var(--ui-letter);
+		font: var(--ui-text-chip);
 		line-height: 1;
 	}
 
 	.text {
 		flex: 1;
 		min-width: 0;
-		margin-left: 12px;
-		font-size: 18px;
-		font-weight: 800;
+		margin-left: var(--ui-space-3);
 		overflow-wrap: anywhere;
 	}
 
-	.ring {
+	.picker {
 		display: inline-flex;
 		flex: none;
 		margin-left: 2px;
-		border: 1.5px solid #fff;
+		border: 1.5px solid var(--ui-text);
 		border-radius: 50%;
 	}
 
 	.more {
 		flex: none;
-		margin-left: 4px;
-		font-weight: 800;
+		margin-left: var(--ui-space-1);
+		font: var(--ui-text-chip);
 	}
 
 	.mark {
 		display: inline-flex;
 		flex: none;
-		margin-left: 6px;
+		margin-left: var(--ui-space-2);
 	}
 
-	/* Material's state layers, in the tile's ink, while a press still picks it. */
+	/* A press lightens its gradient, while a press still picks it: a shade of ink would take its words
+	   under 4.5:1 at the violet end. */
 	@media (hover: hover) {
 		.tile[aria-disabled='false']:hover .fill {
-			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+			background-image:
+				linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%)), var(--fill);
 		}
 	}
 
 	.tile[aria-disabled='false']:active .fill {
-		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 12%), rgb(var(--kit-ink-rgb) / 12%));
+		background-image:
+			linear-gradient(rgb(var(--ui-text-rgb) / 20%), rgb(var(--ui-text-rgb) / 20%)), var(--fill);
 	}
 
+	/* The keyboard's and a controller's ring, over the pick's while it has the focus: the pick still
+	   shows by its mark. */
 	.tile:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .tile:focus:not(:focus-visible) {
