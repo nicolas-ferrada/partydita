@@ -45,8 +45,8 @@
 	}
 
 	.label {
-		margin-bottom: 6px;
-		color: var(--kit-muted);
+		margin-bottom: var(--ui-space-2);
+		font: var(--ui-text-label);
 	}
 
 	.name {
@@ -54,13 +54,13 @@
 	}
 
 	.length {
-		font-size: 11px;
+		font: var(--ui-text-small);
 	}
 
 	.custom {
-		margin-top: 4px;
-		color: var(--kit-muted);
-		font-size: 12px;
+		margin-top: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 		text-align: center;
 	}
 </style>

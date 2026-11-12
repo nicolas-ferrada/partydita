@@ -38,14 +38,13 @@
 		display: flex;
 		align-items: center;
 		width: 100%;
-		min-height: 56px;
+		min-height: var(--ui-size-row);
 		margin: 0;
 		padding: 0;
 		border: 0;
 		background: transparent;
-		color: #fff;
-		font: inherit;
-		font-size: 16px;
+		color: var(--ui-text);
+		font: var(--ui-text-subheading);
 		text-align: start;
 		cursor: pointer;
 		touch-action: manipulation;
@@ -53,8 +52,8 @@
 	}
 
 	.head:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .head:focus:not(:focus-visible) {
@@ -63,12 +62,11 @@
 
 	.title {
 		flex: 1;
-		font-weight: 600;
 	}
 
 	.turn {
 		display: inline-flex;
-		color: var(--kit-on-surface-variant);
+		color: var(--ui-muted);
 		transition: transform 200ms;
 	}
 
@@ -85,6 +83,6 @@
 	.body {
 		display: flex;
 		flex-direction: column;
-		padding-bottom: 8px;
+		padding-bottom: var(--ui-space-2);
 	}
 </style>

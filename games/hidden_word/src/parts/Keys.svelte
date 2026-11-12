@@ -123,7 +123,9 @@
 >
 	{#if risked}
 		<div class="row">
-			<GameButton text narrow onclick={() => risking.cancel()}>{play.t('guess.cancel')}</GameButton>
+			<GameButton look="secondary" narrow onclick={() => risking.cancel()}
+				>{play.t('guess.cancel')}</GameButton
+			>
 			<div class="send">
 				<GameButton disabled={!live || sending || !full} onclick={send}>
 					{play.t('guess.send')}
@@ -132,7 +134,7 @@
 		</div>
 	{:else if mine && !audience}
 		<div class="row open">
-			<GameButton outlined narrow icon={KIT_ICONS.lightbulb} onclick={() => risking.open()}>
+			<GameButton look="secondary" narrow icon={KIT_ICONS.lightbulb} onclick={() => risking.open()}>
 				{play.t('guess.open')}
 			</GameButton>
 		</div>

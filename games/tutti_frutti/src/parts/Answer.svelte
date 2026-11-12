@@ -1,6 +1,6 @@
 <script lang="ts">
 	// One category's field on the player's sheet, as the production client draws it: the category's
-	// name as its label, in sky with a person before it for a player's or the host's own, the letter as
+	// name as its label, with a person before its words for a player's or the host's own, the letter as
 	// its hint, a check once the answer counts, and under it the category's hint, or that only the
 	// article starts with the letter, or that the answer doesn't. It holds no more than an answer's
 	// longest length, the device's keyboard corrects nothing in it, since it changes names and first
@@ -56,7 +56,6 @@
 	{...helper === undefined ? {} : { helper }}
 	{...own ? { lead: ICONS.person } : {}}
 	{...mark.filled ? { mark: KIT_ICONS.checkCircle } : {}}
-	sky={own}
 	disabled={locked}
 	autocorrect={false}
 	spellcheck={false}

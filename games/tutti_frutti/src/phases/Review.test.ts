@@ -72,7 +72,7 @@ const textOf = (html: string, name: string): string[] =>
 
 /** The "Ready" button, as drawn. */
 const readyOf = (html: string): string =>
-	/<button type="button" class="button filled[^"]*"[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
+	/<button type="button" class="button primary[^"]*"[^>]*>[^<]*<\/button>/.exec(html)?.[0] ?? '';
 
 describe('Review', () => {
 	it('names the category under review and its place among those voted, in each language', () => {

@@ -127,7 +127,7 @@
 				<GameButton paired place="hit" {waiting} onclick={() => ondecide('hit')}>
 					{play.t('hand.hit')}
 				</GameButton>
-				<GameButton paired outlined place="stand" {waiting} onclick={() => ondecide('stand')}>
+				<GameButton paired place="stand" {waiting} onclick={() => ondecide('stand')}>
 					{play.t('hand.stand')}
 				</GameButton>
 			</div>

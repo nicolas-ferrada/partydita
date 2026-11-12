@@ -1,7 +1,7 @@
 <script lang="ts">
-	// A rounded, translucent block, as wide as its column: the production client's panel, ringed in
-	// pink where it's highlighted, as whose turn it is or whom the player points at, or in yellow, as
-	// the call that stops a round.
+	// A block in the design system's card, as wide as its column: the production client's panel,
+	// ringed inside its edge where it's highlighted, in the theme's tip pink, as whose turn it is, or
+	// in its primary yellow, as the call that stops a round.
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -27,23 +27,21 @@
 	.panel {
 		box-sizing: border-box;
 		width: 100%;
-		padding: 14px;
-		border-radius: 16px;
-		background: rgb(255 255 255 / 8%);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
 	}
 
 	.tight {
-		padding: 10px 12px;
+		padding: var(--ui-space-2) var(--ui-space-3);
 	}
 
 	/* The ring is drawn inside the block, so that nothing moves as one is highlighted. */
 	.highlight {
-		background: rgb(var(--kit-pink-rgb) / 22%);
-		box-shadow: inset 0 0 0 2px var(--kit-pink);
+		box-shadow: inset 0 0 0 2px var(--ui-tip);
 	}
 
 	.highlight.yellow {
-		background: rgb(var(--kit-yellow-rgb) / 22%);
-		box-shadow: inset 0 0 0 2px var(--kit-yellow);
+		box-shadow: inset 0 0 0 2px var(--ui-primary);
 	}
 </style>

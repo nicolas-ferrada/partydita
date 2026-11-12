@@ -1,7 +1,8 @@
 <script lang="ts">
-	// A question or a note over the game's place, as the production client's dialogs: its title, what
-	// it says, and its actions at its foot. It covers what holds it, the game's frame or its lobby,
-	// rather than the whole page, since the plaza's strip stays over the game's place. The focus goes
+	// A question or a note over the game's place, in the design system's dialog: a sheet's box,
+	// centered over the veil, with its title, what it says, and its actions sharing its foot. It and
+	// its veil cover what holds it, the game's frame or its lobby, rather than the whole page, since
+	// the plaza's strip stays over the game's place. The focus goes
 	// to its first action as it opens, and what it covers gives it back as it closes (`returnFocus`).
 	// Back (Escape, a controller's B) and a tap beside it close it, as the game's own layer, rather
 	// than take the player away from the table.
@@ -75,14 +76,15 @@
 </div>
 
 <style>
+	/* The veil, over the whole of the game's place. */
 	.scrim {
 		position: absolute;
 		z-index: 30;
 		inset: 0;
 		display: grid;
 		place-items: center;
-		padding: 24px;
-		background: rgb(0 0 0 / 54%);
+		padding: var(--ui-size-dialog-side);
+		background: var(--ui-veil);
 	}
 
 	.scrim.at {
@@ -107,13 +109,15 @@
 		position: relative;
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 560px;
-		max-height: calc(100% - 48px);
+		max-width: var(--ui-size-dialog-width);
+		max-height: calc(100% - 2 * var(--ui-size-dialog-side));
 		overflow-y: auto;
-		padding: 24px;
-		border-radius: 28px;
-		background: var(--kit-dialog);
-		color: #fff;
+		padding: var(--ui-space-6);
+		border-radius: var(--ui-radius-dialog);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-3);
+		color: var(--ui-text);
+		font: var(--ui-text-body);
 		text-align: start;
 		animation: open 150ms cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
 	}
@@ -132,22 +136,23 @@
 	}
 
 	.title {
-		margin: 0 0 16px;
-		font-size: 24px;
-		font-weight: 400;
-		line-height: 1.33;
-		letter-spacing: 0;
+		margin: 0 0 var(--ui-space-3);
+		font: var(--ui-text-heading);
 	}
 
 	.body {
-		color: var(--kit-on-surface-variant);
+		color: var(--ui-muted);
 	}
 
+	/* Its actions share its foot in equal parts, the first at the start, and stack when their least
+	   widths don't fit side by side, as on a phone zoomed to 200%. */
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: flex-end;
-		gap: 8px;
-		margin-top: 24px;
+		gap: var(--ui-space-3);
+		margin-top: var(--ui-space-6);
+	}
+	.actions > :global(*) {
+		flex: 1 1 0;
 	}
 </style>

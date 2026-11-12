@@ -10,6 +10,17 @@ const kit = translator('en');
 
 const clean = (html: string): string => html.replace(/<!--.*?-->/g, '');
 
+/** Whether the first button, as it opens, has `name` among its classes. */
+const firstHas = (html: string, name: string): boolean =>
+	new RegExp(`<button[^>]*class="([^"]*\\s)?${name}[\\s"]`).test(html);
+
+/** The classes of each button that isn't the veil's, in order. */
+const classesOf = (html: string): string[][] =>
+	[...html.matchAll(/<button([^>]*)>/g)]
+		.map(([, attributes]) => attributes ?? '')
+		.filter((attributes) => !attributes.includes('aria-hidden="true"'))
+		.map((attributes) => (/class="([^"]*)"/.exec(attributes)?.[1] ?? '').split(/\s+/));
+
 /** The buttons' words, and whether each is off, in order. */
 const buttonsOf = (html: string): string[] =>
 	[...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)]
@@ -26,6 +37,13 @@ describe('EndGameButton', () => {
 		const off = clean(render(EndGameButton, { props: { kit, disabled: true, onclick() {} } }).body);
 		expect(buttonsOf(off)).toEqual([`${kit('kit.endGame')} (off)`]);
 	});
+
+	it('is a small secondary button, since it only asks first', () => {
+		const html = clean(render(EndGameButton, { props: { kit, onclick() {} } }).body);
+		expect(firstHas(html, 'secondary')).toBe(true);
+		expect(firstHas(html, 'small')).toBe(true);
+		expect(firstHas(html, 'danger')).toBe(false);
+	});
 });
 
 describe('EndGameDialog', () => {
@@ -36,6 +54,12 @@ describe('EndGameDialog', () => {
 		const html = draw(false);
 		expect(html).toContain(kit('kit.endAsk'));
 		expect(buttonsOf(html)).toEqual([kit('kit.cancel'), kit('kit.endGame')]);
+	});
+
+	it('draws “Cancel” as the secondary and “End game”, which can’t be undone, as danger', () => {
+		const [cancel = [], end = []] = classesOf(draw(false));
+		expect(cancel).toContain('secondary');
+		expect(end).toContain('danger');
 	});
 
 	it('ends nothing while the room opens again', () => {

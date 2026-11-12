@@ -55,7 +55,7 @@
 		display: flex;
 		flex: none;
 		margin: 2px 8px 0 0;
-		color: var(--kit-on-surface);
+		color: var(--ui-text);
 	}
 
 	.number {

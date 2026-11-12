@@ -96,7 +96,7 @@
 	}
 
 	.points {
-		color: rgb(255 255 255 / 75%);
+		color: var(--ui-muted);
 		font-size: 12px;
 	}
 
@@ -106,7 +106,7 @@
 		margin: 4px 4px 0;
 		padding-top: 6px;
 		border-radius: 12px 12px 0 0;
-		background: rgb(255 255 255 / 12%);
+		background: rgb(var(--ui-text-rgb) / 12%);
 		font-size: 22px;
 		font-weight: 900;
 		line-height: 1.2;
