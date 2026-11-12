@@ -89,6 +89,21 @@ describe('Sheet', () => {
 		expect(head.indexOf('class="switch"')).toBeLessThan(head.indexOf('aria-label="Close"'));
 		expect(draw()).not.toContain('class="mark');
 	});
+
+	it('draws what its holder puts in its title’s place, named by its title for screen readers', () => {
+		const HEAD = createRawSnippet(() => ({
+			render: () => '<h2 class="code"><span>Room</span> <span>KMRT</span></h2>',
+		}));
+		const html = draw({ title: 'Room KMRT', head: HEAD });
+		const tag = sheet(html);
+		expect(tag).toContain('aria-label="Room KMRT"');
+		expect(tag).not.toContain('aria-labelledby');
+		expect(html).toContain('<h2 class="code">');
+		expect(html.match(/<h2/g)).toHaveLength(1);
+		// Before its round "Close", the last button, after the veil's.
+		expect(html.indexOf('class="code"')).toBeLessThan(html.lastIndexOf('aria-label="Close"'));
+		expect(sheet(draw())).not.toContain('aria-label=');
+	});
 });
 
 describe('a sheet with nothing that closes it', () => {

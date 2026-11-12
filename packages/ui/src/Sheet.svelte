@@ -4,8 +4,9 @@
 	// screen leaves under the row of the chip and the gear, and stands on a phone's keyboard while one
 	// covers the page; on a computer, it's a panel at the right, under the row of the gear and over the
 	// row of Play, as tall as what it holds. Its title heads it, after an icon where it has one, with
-	// what its holder puts at its end, as a small switch, and a round "Close"; all of it scrolls where
-	// what it holds doesn't fit. A veil covers the rest of the screen, and a tap on it closes the
+	// what its holder puts at its end, as a small switch, and a round "Close"; where its head shows
+	// more than words, as the room's code under its label, what its holder draws there instead, the
+	// title still naming it for screen readers. All of it scrolls where what it holds doesn't fit. A veil covers the rest of the screen, and a tap on it closes the
 	// sheet, unless its holder says a stray tap would cost the player something. It takes the focus as
 	// it opens, on itself unless what it holds took it first, and gives it back to what had it as it
 	// closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
@@ -29,6 +30,7 @@
 	let {
 		title,
 		icon,
+		head,
 		close,
 		back,
 		onBack,
@@ -53,6 +55,12 @@
 		title: string;
 		/** A chrome icon before its title, in a disc, as the terms' sheet's. */
 		icon?: IconName | undefined;
+		/**
+		 * What shows in its title's place, where that's more than words, as the room's code under its
+		 * label or a member's face beside their name: it holds its own heading, and the title still
+		 * names the sheet for screen readers.
+		 */
+		head?: Snippet | undefined;
 		/**
 		 * Back, in the language on screen, where it shows a step within itself: its round button's
 		 * name, at its head's start, in Close's place. With `onBack`.
@@ -130,7 +138,8 @@
 	class={{ sheet: true, stays }}
 	role={stays ? 'region' : 'dialog'}
 	aria-modal={stays ? undefined : 'true'}
-	aria-labelledby="{id}-title"
+	aria-labelledby={head ? undefined : `${id}-title`}
+	aria-label={head ? title : undefined}
 	aria-busy={busy}
 	tabindex="-1"
 	style:--sheet-top={top === undefined ? undefined : `${top}px`}
@@ -148,7 +157,11 @@
 		{#if icon}
 			<span class="mark"><Icon name={icon} /></span>
 		{/if}
-		<h2 id="{id}-title">{title}</h2>
+		{#if head}
+			<div class="title">{@render head()}</div>
+		{:else}
+			<h2 id="{id}-title">{title}</h2>
+		{/if}
 		{#if end}
 			<div class="end">{@render end()}</div>
 		{/if}
@@ -317,6 +330,11 @@
 		margin: 0;
 		font: var(--ui-text-heading);
 		overflow-wrap: anywhere;
+	}
+
+	.title {
+		flex: 1;
+		min-width: 0;
 	}
 
 	.end {

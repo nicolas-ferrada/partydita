@@ -117,8 +117,10 @@ export const ICONS = {
 	],
 	/** Lucide's plus. */
 	plus: ['M5 12h14', 'M12 5v14'],
-	/** Lucide's lock. */
+	/** Lucide's lock: also blocking someone. */
 	lock: [rect(3, 11, 18, 11, 2), 'M7 11V7a5 5 0 0 1 10 0v4'],
+	/** Lucide's circle-alert: reporting someone. */
+	report: [circle(12, 12, 10), 'M12 8v4', 'M12 16h.01'],
 	/** Lucide's move. */
 	move: ['M12 2v20', 'm15 19-3 3-3-3', 'm19 9 3 3-3 3', 'M2 12h20', 'm5 9-3 3 3 3', 'm9 5 3-3 3 3'],
 	/** Lucide's rotate-cw: a newer version, and the room coming back. */
