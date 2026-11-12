@@ -3,7 +3,7 @@
 // plaza's frames, the long tasks and the memory. The controls are found by their English names and
 // the app's marks, and pressed with Enter, which no overlay can take, as a tap could.
 import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright-core';
-import { GAMES } from './games.ts';
+import { GAME_OVERS, GAMES } from './games.ts';
 import {
 	hideGamepads,
 	leakOnPurpose,
@@ -27,6 +27,10 @@ const TIER = '[data-plaza] canvas[data-tier]';
 const TABLE = '.table.open';
 /** What a game mounts at the table. */
 const GAME = '.table.open .stage > *';
+/** A game's end's podium, as game-kit's end stands it. */
+const PODIUM = '.table.open .stage .podium';
+/** How long a game's end shows: its podium has risen by then. */
+const END_MS = 1_000;
 
 /** The longest a step may take, generous for a slow machine drawing on the CPU. */
 export const TIMEOUT_MS = 60_000;
@@ -107,8 +111,16 @@ export async function startGame({ page, room }: Session, game: string): Promise<
 	await page.locator(GAME).first().waitFor({ state: 'visible', timeout: TIMEOUT_MS });
 }
 
-/** Ends the game, and waits until its screen is gone. The player stays at the table. */
-export async function endGame({ page, room }: Session): Promise<void> {
+/**
+ * Ends `game` through its end, as the room does: its podium, until it has risen, then back to the
+ * lobby, its confetti cut short, until its screen is gone. The player stays at the table.
+ */
+export async function endGame({ page, room }: Session, game: string): Promise<void> {
+	const build = GAME_OVERS[game];
+	if (!build) throw new Error(`No game ${game}`);
+	room.start(build);
+	await page.locator(PODIUM).first().waitFor({ state: 'visible', timeout: TIMEOUT_MS });
+	await page.waitForTimeout(END_MS);
 	room.end();
 	await page.locator(GAME).first().waitFor({ state: 'detached', timeout: TIMEOUT_MS });
 }

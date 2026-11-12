@@ -1,8 +1,7 @@
 // A game's ranking, read from its view as the production client's games read it: who's ranked, the
 // players at the table in the room's order and the audience's seat as the view has it, never one
-// who left, whose points the view keeps; their standings; where each stood before a round; and
-// whether the game's end stands the best on a podium. The server counts every point and names the
-// winners; this only orders what it sent.
+// who left, whose points the view keeps; their standings; and where each stood before a round. The
+// server counts every point and names the winners; this only orders what it sent.
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { standingsOf, type Standing } from './standings';
 
@@ -70,16 +69,4 @@ export function totalsBefore(
 	return Object.fromEntries(
 		ids.map((id) => [id, (own(view.scores, id) ?? 0) - (own(round.points, id) ?? 0)]),
 	);
-}
-
-/**
- * Whether the game's end stands the top three on the podium, rather than a trophy alone: only where
- * the game played to its end, more than one is ranked, and the server names winners, so that no
- * podium of zeros shows where it names none as nobody scored.
- */
-export function podiumShows(
-	view: Pick<PointsView, 'winners'> & { readonly endReason: string | null },
-	standings: readonly Standing[],
-): boolean {
-	return view.endReason !== 'not_enough_players' && standings.length > 1 && view.winners.length > 0;
 }

@@ -1,5 +1,5 @@
-// The game's end drawn to HTML, as the production client's, in English and Spanish: the podium or a
-// trophy, who won as the server names them, that nobody scored or that too few were left, everyone
+// The game's end drawn to HTML, on game-kit's, in English and Spanish: the podium of the best three
+// who scored, who won as the server names them, that nobody scored or that too few were left, everyone
 // with their place and points, when the room goes back to the lobby, and the host's way back now.
 // Every number on it is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
@@ -118,7 +118,7 @@ describe('the game’s end', () => {
 		);
 	});
 
-	it('stands a trophy alone where nobody scored, and says so, in each language', () => {
+	it('stands no podium where nobody scored, and says so, in each language', () => {
 		const view = {
 			...VIEWS.game_over,
 			scores: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0 },
@@ -127,27 +127,26 @@ describe('the game’s end', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(at(view), texts);
 			expect(html, language).not.toContain('class="podium');
-			expect(html, language).toContain('class="trophy');
 			expect(headlineOf(html), language).toBe(texts('over.nobody'));
 		}
 	});
 
-	it('says a game ended for too few players in game-kit’s words, with no number, and stands no podium', () => {
+	it('says a game ended for too few players in game-kit’s words, with no number, over the podium of whoever scored', () => {
 		for (const winners of [[], [BETO]]) {
 			const view = { ...VIEWS.game_over, endReason: 'not_enough_players', winners };
 			for (const [language, texts] of Object.entries(LANGUAGES)) {
 				const html = draw(at(view), texts);
 				expect(headlineOf(html), language).toBe(kit('kit.notEnough'));
-				expect(html, language).not.toContain('class="podium');
+				expect(stepsOf(html), language).toHaveLength(3);
 				expect(rowsOf(html, 'rows'), language).toHaveLength(4);
 			}
 		}
 	});
 
-	it('stands no podium for one alone', () => {
+	it('stands one step for one alone', () => {
 		const view = { ...VIEWS.game_over, players: [BETO], scores: { [BETO]: 5 } };
 		const html = draw(at(view));
-		expect(html).not.toContain('class="podium');
+		expect(stepsOf(html)).toEqual([`Beto ${t('points', { count: 5 })} 1`]);
 		expect(headlineOf(html)).toBe(t('over.wins', { names: 'Beto' }));
 	});
 

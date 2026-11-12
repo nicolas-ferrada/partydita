@@ -1,10 +1,8 @@
 <script lang="ts">
-	// The game's end, as the production client's: confetti, the top three on the podium, rising one
-	// after another, or a trophy alone where nobody scored or the game ended early, who won as the
-	// server names them, everyone with their place and points, the dilemmas played, folded until
-	// opened, and when the room goes back to the lobby, by the phase's deadline. The host who
-	// plays may go back now.
-	import { Fold, GameEnd, namesList, podiumShows, standingsIn } from '@partydita/game-kit';
+	// The game's end, on game-kit's (one game over for every game): its standings, who won as the
+	// server names them, or that nobody scored, whether it ended for too few players, the dilemmas
+	// played, folded until opened, and the host's way back to the lobby.
+	import { Fold, GameEnd, namesList, standingsIn } from '@partydita/game-kit';
 	import { dilemmaFinish, type DilemmaPhaseViews } from '@partydita/protocol';
 	import History from '../parts/History.svelte';
 	import type { Play } from '../play';
@@ -26,7 +24,6 @@
 	const standings = $derived(standingsIn(view));
 	const points = (count: number): string => play.t('points', { count });
 	const headline = $derived.by(() => {
-		if (view.endReason === 'not_enough_players') return play.kit('kit.notEnough');
 		if (view.winners.length === 0) return play.t('over.nobody');
 		const names = namesList(
 			view.winners.map((id) => play.nameOf(id)),
@@ -41,7 +38,7 @@
 	clock={play.clock}
 	deadline={screen.deadline}
 	{standings}
-	podium={podiumShows(view, standings)}
+	early={view.endReason === 'not_enough_players'}
 	{headline}
 	seatOf={play.seatOf}
 	nameOf={play.nameOf}
@@ -63,6 +60,6 @@
 
 <style>
 	.played {
-		margin-top: 8px;
+		margin-top: var(--ui-space-4);
 	}
 </style>
