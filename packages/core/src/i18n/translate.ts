@@ -60,3 +60,8 @@ export function translator(locale: Locale): Translate {
 export function localeName(locale: Locale): string {
 	return MESSAGES[locale]['language.name'];
 }
+
+/** A locale's short name in its own language, as a small language switch shows it. */
+export function localeShortName(locale: Locale): string {
+	return MESSAGES[locale]['language.short'];
+}

@@ -4,22 +4,25 @@
 </script>
 
 <script lang="ts">
-	// The Daily Trivia's screen, in the production client's look, inside the frame it opens in: its
-	// start, "5 questions, the same for everyone, once a day.", the streak and "Play"; a play left
-	// halfway, its grid with the questions still to play in grey, how far it got, the streak,
-	// "Continue", that the question left counts as wrong, and the player's stats; each question; the
-	// whole result, right after the play or as the screen opens on it again; that today's play is
-	// already finished, where the server says so before today's status does; a day with none; and why
-	// a call failed, with "Try again". The focus goes back to the option at the place it had as each
-	// question's options open, "Play" and "Continue" counting as the first's, so that A answers five
-	// in a row. It tells the frame whether leaving now would cost a question. No sounds, and nothing
-	// special in streamer mode. A chunk of its own, which the entry never carries.
+	// The Daily Trivia's screen, in the design system's look, inside the frame it opens in: its
+	// start, the day's calendar, "How many can you get?", "5 questions, the same for everyone, once a
+	// day.", the questions still to play, the streak, and "Play" at the foot; a play left halfway,
+	// its grid with the questions still to play, how far it got, the streak, the player's stats, and
+	// at the foot that the question left counts as wrong over "Continue"; each question; the whole
+	// result, right after the play or as the screen opens on it again; that today's play is already
+	// finished, where the server says so before today's status does; a day with none; and why a call
+	// failed, with "Try again". On a phone, the main action keeps to the screen's foot, where a thumb
+	// is; on a computer, everything sits together in the screen's middle. The focus goes back to the
+	// option at the place it had as each question's options open, "Play" and "Continue" counting as
+	// the first's, so that A answers five in a row. It tells the frame whether leaving now would cost
+	// a question. No sounds, and nothing special in streamer mode. A chunk of its own, which the
+	// entry never carries.
 	import GameButton from '@partydita/game-kit/GameButton';
 	import { placeFocus } from '@partydita/game-kit/placeFocus';
 	import Theme from '@partydita/game-kit/Theme';
 	import type { Session } from '@partydita/core';
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
-	import { FailureNote, type I18n } from '@partydita/ui';
+	import { Chip, FailureNote, Icon, type I18n } from '@partydita/ui';
 	import { onDestroy, onMount } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
@@ -61,6 +64,7 @@
 		onHeld: (held: boolean) => void;
 	} = $props();
 
+	const id = $props.id();
 	// The device's clock, which the questions' times count on: one that never goes back.
 	const clock = { now: () => performance.now() };
 	const play = createDailyPlay({
@@ -102,34 +106,50 @@
 			{@const { status: day, starting } = shown.current}
 			{#if day.played === null}
 				{@const streak = streakLine(i18n, day.streak)}
-				<div class="start">
-					<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
-					{#if streak}
-						<p class="streak">{streak}</p>
-					{/if}
-					<div class="play">
-						<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
-							{i18n.t('daily.play')}
-						</GameButton>
+				<div class="view">
+					<div class="push"></div>
+					<div class="lead">
+						<span class="today"><Icon name="calendar" /></span>
+						<h3 class="big">{i18n.t('daily.howMany')}</h3>
+						<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
+						<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+						{#if streak}
+							<Chip text={streak} />
+						{/if}
 					</div>
+					<div class="push"></div>
+					<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
+						{i18n.t('daily.play')}
+					</GameButton>
 				</div>
 			{:else}
 				{@const streak = streakLine(i18n, day.played.streak)}
-				<div class="start">
-					<DailyGrid {i18n} mask={day.played.mask} count={DAILY_QUESTIONS} step={day.played.step} />
-					<p class="unfinished">{unfinishedLine(i18n, day.played.hits)}</p>
-					{#if streak}
-						<p class="streak">{streak}</p>
-					{/if}
-					<div class="play">
-						<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
-							{i18n.t('daily.resume')}
-						</GameButton>
+				<div class="view">
+					<div class="lead">
+						<DailyGrid
+							{i18n}
+							mask={day.played.mask}
+							count={DAILY_QUESTIONS}
+							step={day.played.step}
+							size={52}
+						/>
+						<p class="big">{unfinishedLine(i18n, day.played.hits)}</p>
+						{#if streak}
+							<Chip text={streak} />
+						{/if}
 					</div>
-					<p class="hint">{i18n.t('daily.resumeHint')}</p>
-					<div class="stats">
-						<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
-					</div>
+					<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
+					<div class="push"></div>
+					<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
+					<GameButton
+						icon={PLAY}
+						place="0"
+						waiting={starting}
+						describedby="{id}-hint"
+						onclick={() => play.play()}
+					>
+						{i18n.t('daily.resume')}
+					</GameButton>
 				</div>
 			{/if}
 		{:else if shown.current.kind === 'question'}
@@ -159,7 +179,9 @@
 		{:else if shown.current.kind === 'off'}
 			<p class="note" role="status">{i18n.t('daily.off')}</p>
 		{:else if shown.current.kind === 'failed'}
-			<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
+			<div class="middle">
+				<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
+			</div>
 		{:else}
 			<p class="note" role="status">{i18n.t('daily.loading')}</p>
 		{/if}
@@ -167,49 +189,91 @@
 </Theme>
 
 <style>
-	p {
+	p,
+	h3 {
 		margin: 0;
 	}
 
-	.start {
+	/* What the frame leaves under its head. */
+	.daily {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+	}
+
+	/* On a phone, the whole height, its pushes taking what's left, so that the main action keeps to
+	   the foot; on a computer, as tall as it is, in the middle. */
+	.view {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+		gap: var(--ui-space-4);
+	}
+
+	.push {
+		flex: 1 0 0;
+	}
+
+	:global([data-layout='computer']) .view {
+		flex: none;
+		margin: auto 0;
+	}
+
+	:global([data-layout='computer']) .push {
+		display: none;
+	}
+
+	.lead {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 12px;
+		gap: var(--ui-space-3);
 		text-align: center;
 	}
 
-	.intro,
-	.hint {
-		color: var(--kit-muted);
+	/* The day's calendar, in the Daily Trivia's own accent, on a disc of the surface tone, twice a
+	   round button's size. */
+	.today {
+		display: grid;
+		place-items: center;
+		width: calc(2 * var(--ui-size-round));
+		height: calc(2 * var(--ui-size-round));
+		margin-bottom: var(--ui-space-1);
+		border-radius: 50%;
+		background: var(--ui-surface);
+		color: var(--ui-tip);
 	}
 
+	.today :global(svg) {
+		width: calc(2 * var(--ui-size-icon));
+		height: calc(2 * var(--ui-size-icon));
+	}
+
+	.big {
+		font: var(--ui-text-title);
+	}
+
+	/* Its lines about as long as each other, where the browser can. */
 	.intro {
-		font-size: 16px;
+		max-width: 20em;
+		color: var(--ui-muted);
+		text-wrap: balance;
 	}
 
-	.unfinished {
-		font-size: 22px;
-		font-weight: 900;
+	.hint {
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+		text-align: center;
 	}
 
-	.streak {
-		font-size: 17px;
-		font-weight: 700;
-	}
-
-	.play,
-	.stats {
-		align-self: stretch;
-		margin-top: 8px;
-	}
-
-	.stats {
-		text-align: start;
+	/* What it says alone, in the middle. */
+	.note,
+	.middle {
+		margin: auto 0;
 	}
 
 	.note {
-		opacity: 0.85;
+		color: var(--ui-muted);
 		text-align: center;
 	}
 </style>

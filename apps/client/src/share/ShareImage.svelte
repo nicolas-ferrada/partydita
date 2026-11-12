@@ -1,11 +1,12 @@
 <script lang="ts">
-	// What the dialog that shares a game's result holds, a chunk of its own, fetched as it first
-	// opens: the image, drawn on the device as the dialog opens, as it will be saved, scaled to fit
-	// the screen, with "Getting the image ready…" while it's drawn; then the platform's button,
-	// "Share" where the share sheet takes images and "Download image" where it doesn't, and after a
-	// download, that it's done; or, where the platform can't share an image, as inside Discord, the
-	// line that asks for a screenshot. Where sharing fails, or the image can't be drawn, it asks for a
-	// screenshot too. Nothing in it moves. The image goes with its own line as its text.
+	// What the sheet that shares a game's result holds, a chunk of its own, fetched as it first
+	// opens: the image, drawn on the device as the sheet opens, as it will be saved, scaled to fit
+	// the screen, with "Getting the image ready…" in its place while it's drawn; then the platform's
+	// button, the screen's main action, "Share" where the share sheet takes images and "Download
+	// image" where it doesn't, and after a download, that it's done; or, where the platform can't
+	// share an image, as inside Discord, the line that asks for a screenshot. Where sharing fails, or
+	// the image can't be drawn, it asks for a screenshot too. Nothing in it moves. The image goes with
+	// its own line as its text.
 	import type { Capability, ImageShare } from '@partydita/core';
 	import { Button, type I18n, type Portraits } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -32,7 +33,7 @@
 		imageShare: Capability<ImageShare>;
 		/** The 3D characters' portraits, which the image draws as avatars where the page rendered them. */
 		portraits: Portraits | undefined;
-		/** It was shared: the dialog closes. */
+		/** It was shared: the sheet closes. */
 		onShared: () => void;
 	} = $props();
 
@@ -60,7 +61,8 @@
 	const offerState = fromStore(offer);
 	const now = $derived(offerState.current);
 	const failed = $derived(now.kind === 'failed' || (now.kind === 'shown' && now.note === 'failed'));
-	// The one line under the image, which screen readers hear as it changes.
+	// The one line that says what changes, which screen readers hear as it changes: in the image's
+	// place while it's drawn, and under the image after.
 	const said = $derived.by(() => {
 		if (now.kind === 'drawing') return i18n.t('shareImage.drawing');
 		if (failed) return i18n.t('shareImage.failed');
@@ -76,31 +78,40 @@
 		{/if}
 	</div>
 	{#if imageShare.available && now.kind === 'shown' && !failed}
-		<div class="send">
-			<Button onclick={offer.press}>{i18n.t(imageShare.label)}</Button>
-		</div>
+		<Button wide onclick={offer.press}>{i18n.t(imageShare.label)}</Button>
 	{/if}
-	<p class="said" role="status">{said}</p>
+	<p class={{ said: true, drawing: now.kind === 'drawing' }} role="status">{said}</p>
 </div>
 
 <style>
+	/* The image's place, then the platform's button under it, then the line that says what changed.
+	   While it's drawn, that line sits in the image's place, over it. */
 	.share {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 12px;
+		display: grid;
+		justify-items: center;
+		gap: var(--ui-space-4);
 	}
 
-	/* The image's place, a phone's story, as large as the screen leaves it under the panel's title
-	   and over its button, never larger than it reads well. There while it's drawn, so that nothing
-	   moves as it comes. */
+	/* The image's place, a phone's story, as large as the sheet leaves it under its handle, its title
+	   and its paddings, and over the button and the line under it (--chrome), so that the button
+	   shows with it; on a computer, the panel also keeps clear of the rows of the gear and Play. Never
+	   larger than it reads well, nor so small, on a screen as short as a phone's turned sideways, that
+	   it doesn't: the sheet scrolls there. There while it's drawn, on a card, so that nothing moves
+	   as it comes. */
 	.image {
-		width: min(100%, 360px, calc((100vh - 220px) * 9 / 16));
-		width: min(100%, 360px, calc((100dvh - 220px) * 9 / 16));
+		--chrome: calc(280px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+		grid-area: 1 / 1;
+		/* Safari before 15.4 has no dvh, and keeps the first. */
+		width: min(100%, 360px, max(160px, (100vh - var(--chrome)) * 9 / 16));
+		width: min(100%, 360px, max(160px, (100dvh - var(--chrome)) * 9 / 16));
 		aspect-ratio: 9 / 16;
 		overflow: hidden;
-		border-radius: 12px;
-		background: rgb(255 255 255 / 6%);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+	}
+
+	:global(html[data-layout='computer']) .image {
+		--chrome: calc(390px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
 	}
 
 	img {
@@ -109,15 +120,17 @@
 		height: 100%;
 	}
 
-	.send {
-		display: flex;
-		justify-content: center;
-	}
-
 	/* There while it says nothing too, so that screen readers hear what it comes to say. */
 	.said {
 		margin: 0;
-		opacity: 0.85;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		text-align: center;
+	}
+
+	.drawing {
+		grid-area: 1 / 1;
+		align-self: center;
+		padding: 0 var(--ui-space-4);
 	}
 </style>
