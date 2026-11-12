@@ -134,6 +134,7 @@ export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
+export { default as Ring } from './Ring.svelte';
 export type { RoundPlayer, RoundsContext, RoundsModule } from './rounds';
 export { default as RulesDialog } from './RulesDialog.svelte';
 export { default as ScoreChip } from './ScoreChip.svelte';
