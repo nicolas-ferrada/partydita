@@ -91,6 +91,13 @@ function cardIn(locale: Locale, room: RoomSnapshot): string {
 const button = (text: string) =>
 	new RegExp(`<button[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`, 's');
 
+/** A button in one of `ui`'s looks whose text ends with `text`, after any icon. */
+const lookOf = (look: 'primary' | 'secondary', text: string) =>
+	new RegExp(
+		`<button type="button" class="button ${look}[^"]*"[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`,
+		's',
+	);
+
 /** Whether the button whose text ends with `text` can't be pressed. */
 const dimmed = (html: string, text: string): boolean =>
 	new RegExp(`<button[^>]*disabled[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`, 's').test(
@@ -103,9 +110,35 @@ describe('the audience’s card', () => {
 		const card = cardIn(locale, inAudience({}, { points: 1250 }));
 		expect(card).toContain(`>${t('inAudience.title')}</h3>`);
 		expect(card).toContain(`>${t('inAudience.vote')}</p>`);
-		expect(card).toContain(`>${t('inAudience.points', { points: 1250 })}</p>`);
+		// On a chip, after its trophy.
+		expect(card).toMatch(
+			new RegExp(
+				`<span class="chip[^"]*"><svg.*?</svg><span>${t('inAudience.points', { points: 1250 })}</span>`,
+				's',
+			),
+		);
 		expect(card).toMatch(button(t('inAudience.play')));
 		expect(dimmed(card, t('inAudience.play'))).toBe(false);
+	});
+
+	it('makes "Move to the players" the card’s primary, and "Cancel" a secondary', () => {
+		const t = translator('en');
+		expect(cardIn('en', inAudience())).toMatch(lookOf('primary', t('inAudience.play')));
+		const hands = [{ id: BETO, name: 'Beto', avatar: null }];
+		expect(cardIn('en', inAudience({ hostPicks: true, hands }))).toMatch(
+			lookOf('secondary', t('inAudience.cancel')),
+		);
+	});
+
+	it('gives the primary to "Play" while the host’s invitation lasts, after "No, thanks"', () => {
+		const t = translator('en');
+		const card = cardIn('en', inAudience({ invite: { id: BETO, name: 'Beto', at: NOW - 1_000 } }));
+		expect(card).toMatch(lookOf('secondary', t('inAudience.decline')));
+		expect(card).toMatch(lookOf('primary', t('inAudience.accept')));
+		expect(card.indexOf(t('inAudience.decline'))).toBeLessThan(
+			card.indexOf(t('inAudience.accept')),
+		);
+		expect(card).toMatch(lookOf('secondary', t('inAudience.play')));
 	});
 
 	it('says that a full room seats nobody where the audience takes the seats, under a button that can’t be pressed', () => {

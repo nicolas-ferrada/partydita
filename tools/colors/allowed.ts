@@ -3,12 +3,8 @@
 // the list, and nothing joins it: the raw-color test fails on a color written outside it, and on a
 // file here that no longer writes one.
 export const RAW_COLOR_FILES: readonly string[] = [
-	'apps/client/src/AudienceCard.svelte',
-	'apps/client/src/AudienceList.svelte',
-	'apps/client/src/CommunityCard.svelte',
 	'apps/client/src/LinkedAccounts.svelte',
 	'apps/client/src/ProviderButton.svelte',
-	'apps/client/src/RoomQr.svelte',
 	'apps/client/src/gameHost/GameScreen.svelte',
 	'apps/client/src/gameHost/MomentLayer.svelte',
 	'apps/client/src/readout/Readout.svelte',

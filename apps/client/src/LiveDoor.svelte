@@ -1,11 +1,10 @@
 <script lang="ts">
-	// The door of a room where someone streams, in the room's panel, to a newcomer: a camera, who
-	// streams, what of the player may show on their stream, "Join" and "Go back". It takes the focus
-	// on itself as it shows, not on "Join", so that a press meant for something else never joins,
-	// and a screen reader reads its title as it does: a finger, a mouse, Tab or a controller's d-pad
-	// reaches each button.
-	import { PALETTE } from '@partydita/game-kit/palette';
-	import { Button, type I18n } from '@partydita/ui';
+	// The door of a room where someone streams, in the room's panel, to a newcomer: a video camera in
+	// a disc, in the live chip's tone, beside who streams; what of the player may show on their
+	// stream; then "Go back" and "Join", the primary, side by side. It takes the focus on itself as it
+	// shows, not on "Join", so that a press meant for something else never joins, and a screen reader
+	// reads its title as it does: a finger, a mouse, Tab or a controller's d-pad reaches each button.
+	import { Button, Icon, type I18n } from '@partydita/ui';
 	import { sayStreamers } from './liveDoor';
 
 	let {
@@ -24,12 +23,6 @@
 	} = $props();
 
 	const id = $props.id();
-
-	// videocam, from Material Icons' round set (https://fonts.google.com/icons), as the production
-	// client draws it: the @material-design-icons/svg package, version 0.14.15, under its license in
-	// profile/material-icons-license.txt. A 24-unit square, filled.
-	const CAMERA =
-		'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l2.29 2.29c.63.63 1.71.18 1.71-.71V8.91c0-.89-1.08-1.34-1.71-.71L17 10.5z';
 
 	const focus = (door: HTMLElement) => door.focus({ preventScroll: true });
 
@@ -56,30 +49,22 @@
 	{@attach focusOnShow}
 >
 	<div class="head">
-		<svg class="camera" viewBox="0 0 24 24" aria-hidden="true">
-			<path d={CAMERA} fill={PALETTE.pink} />
-		</svg>
+		<span class="camera"><Icon name="camera" /></span>
 		<h3 id="{id}-title">{sayStreamers(i18n, streamers)}</h3>
 	</div>
 	<p id="{id}-body">{i18n.t('door.body')}</p>
+	<!-- "Go back" first, as a question's safe choice comes before its action. -->
 	<div class="choices">
+		<Button variant="secondary" onclick={onBack}>{i18n.t('door.back')}</Button>
 		<Button describedby="{id}-body" onclick={onJoin}>{i18n.t('door.join')}</Button>
-		<Button quiet onclick={onBack}>{i18n.t('door.back')}</Button>
 	</div>
 </section>
 
 <style>
-	/* Under the panel's first line, in its ink, centered as the production client's door is. The
-	   camera goes beside who streams rather than over it, so that the panel stays short enough to
-	   keep its buttons on a phone turned sideways. */
 	.door {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 6px;
-		margin-top: 8px;
-		padding: 0 6px 4px 0;
-		text-align: center;
+		gap: var(--ui-space-4);
 	}
 
 	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
@@ -87,40 +72,45 @@
 		outline: none;
 	}
 
-	/* The camera and who streams flow as one line of text, so that a title that wraps keeps the
-	   camera at its start rather than apart at the panel's edge. */
+	/* The camera beside who streams, rather than over it, so that the panel stays short enough to
+	   keep its buttons in view on a phone turned sideways. */
 	.head {
-		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-3);
 	}
 
+	/* In a disc of the surface's tone, in the live chip's. */
 	.camera {
-		width: 32px;
-		height: 32px;
-		margin-right: 8px;
-		vertical-align: middle;
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		border-radius: 50%;
+		background: var(--ui-surface);
+		color: var(--ui-danger);
 	}
 
 	h3 {
-		display: inline;
 		margin: 0;
-		font-size: 1.25rem;
-		font-weight: 800;
-		line-height: 1.2;
+		font: var(--ui-text-heading);
 		overflow-wrap: anywhere;
 	}
 
 	p {
-		max-width: 26em;
 		margin: 0;
-		font-size: 0.9375rem;
-		opacity: 0.85;
+		font: var(--ui-text-body);
 	}
 
+	/* Side by side, each half the line, and one under the other where they don't fit. */
 	.choices {
 		display: flex;
 		flex-wrap: wrap;
-		justify-content: center;
-		gap: 8px;
-		margin-top: 4px;
+		gap: var(--ui-space-3);
+	}
+
+	.choices > :global(button) {
+		flex: 1 1 8em;
 	}
 </style>

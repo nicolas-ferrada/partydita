@@ -168,6 +168,6 @@ describe('the audience’s card over the stay', () => {
 		receive(welcome(4, 0));
 		const html = cardOver(connection, 'en');
 		expect(html).toContain(`>${t('inAudience.title')}</h3>`);
-		expect(html).toContain(`>${t('inAudience.points', { points: 0 })}</p>`);
+		expect(html).toContain(`>${t('inAudience.points', { points: 0 })}</span>`);
 	});
 });
