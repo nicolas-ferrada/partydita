@@ -1200,6 +1200,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Share" for a game that ended early:** the production client offers none there.
   - **"Share" under the podium,** as before: away from the screen's other action, and above who won.
 
+## 2026-11-12 · 21, the Zapping and the night's awards in the new look
+
+- **Decision:** the three games take the new look on game-kit's pieces (`architecture.md` § 3.17–3.19), within the founder's calls ("The games: one game over, timers as numbers, gradients for the options", above): 21's cards as today, Hit and Stand of equal weight, and an award's card centered. These are the main agent's calls, which the founder may still change:
+  - **21 keeps its header and its table's top,** "Hand 3/10" and "Table" with whom the player plays against and the deck, where the boards drew "Your hand" as the title and dropped the deck: every card flies from the deck, and the table's top says the hand's reveal and its verdict, which the boards didn't draw. Its rows go on cards, the rivals' and the other tables', and the hand's points on another, where the points won read.
+  - **The card's peach is the theme's,** a card's back (`cardBack`) beside its face, so that 21's cards keep their look with no color of their own.
+  - **A hand's outcome in success or in danger as words,** bold, where the boards drew a win in mint and a loss in the danger tone, which comes short of 4.5:1 on a card; the hand's card keeps its pink ring while it waits on the player, and none at the result.
+  - **An award's place among them in the header's chip,** as a game's round, and the host's "End game" under the title, where a game's header keeps it, so that the title never wraps beside both.
+  - **An award's own icon in a disc of its color,** gold or pink, in ink, where the boards drew one star for every award; the title card's trophy in the awards' lilac, as their card.
+  - **The host's "Next" is the primary,** at the foot, the host's one action through the ceremony, where it was a lesser button under the card.
+  - **The Zapping keeps its banner,** one row over the spin, the standings and each round, as the production client's: in a round, the round's game draws its own header under it, which the boards merged with the banner. Between rounds, its round is the screen's title.
+  - **The Zapping's skip is danger,** as ending the game is: a skipped round doesn't come back.
+  - **The rounds played, as chips,** under the match's ranking, where the boards drew each in its game's color, which the theme doesn't hold.
+- **Why:** each keeps what today's screens have, a piece of information or a way to act, while every color comes from the theme and every text reads at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' 21 header, "Your hand" over the hand's number:** the hand's own card says it, and the table's top, with the deck the cards fly from, would go.
+  - **One star for every award,** as the boards drew it: each award's icon tells it apart.
+  - **The Zapping's banner and a round's header as one,** as the boards drew them: a round's game draws its own frame, which the match never reaches into.
+
 ## Open
 
 - **The final license,** when the repo opens.
