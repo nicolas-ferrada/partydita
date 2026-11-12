@@ -1,11 +1,12 @@
 <script lang="ts">
 	// A question, as the production client's: "Double points!" over one that counts double, beating
-	// as it shows; its text in a panel, big; while it's read alone, "Get ready…" under it, and its
-	// options aren't drawn; once they open, the options in the player's own order, each coming in
-	// from the side after the one before, with the letter and the color of its place on screen. The
-	// player answers once, with a tap, a click, the d-pad and A, or 1 to 4 and A to D on a keyboard:
-	// the pick shows at once, ringed and the rest dimmed, then as the room holds it, and "Answer sent"
-	// once the room has it. The options stay reachable once spent, so that the d-pad keeps its place.
+	// as it shows, ringed in yellow; its text, big, on the sky; while it's read alone, "Get ready…"
+	// under it, and its options aren't drawn; once they open, the options in the player's own order,
+	// each coming in from the side after the one before, with the letter and the gradient of its place
+	// on screen. The player answers once, with a tap, a click, the d-pad and A, or 1 to 4 and A to D on
+	// a keyboard: the pick shows at once, ringed and the rest faded, then as the room holds it, and
+	// "Answer sent", by a check in the mint of what's done, once the room has it. The options stay
+	// reachable once spent, so that the d-pad keeps its place.
 	// Who answered shows under them, never what. Someone in the audience answers as its seat, each
 	// answer a vote: theirs shows at once, as the screen keeps it, the rest stay open, and another
 	// press changes it until answering closes, which the line under "Answer sent" says. One who
@@ -113,9 +114,7 @@
 			</Pop>
 		</div>
 	{/if}
-	<Panel>
-		<p class="text">{view.question.text}</p>
-	</Panel>
+	<p class="text">{view.question.text}</p>
 	{#if reading}
 		<p class="ready">{play.t('question.ready')}</p>
 	{:else}
@@ -141,7 +140,7 @@
 		</ul>
 		{#if sent}
 			<p class="sent" role="status">
-				<Icon icon={ICONS.checkCircle} size={18} />
+				<span class="check"><Icon icon={ICONS.checkCircle} size={18} /></span>
 				<span>{play.t('question.sent')}</span>
 			</p>
 		{/if}
@@ -170,67 +169,73 @@
 	}
 
 	.double {
-		margin-bottom: 10px;
+		margin-bottom: var(--ui-space-3);
 	}
 
-	/* The production client's banner keeps 8 px over and under its words, less than a panel's 14. */
+	/* The production client's banner keeps 8 px over and under its words, less than a panel's 16. */
 	.banner {
-		margin: -6px 0;
-		font-size: 20px;
-		font-weight: 900;
+		margin: -8px 0;
+		font: var(--ui-text-heading);
 		text-align: center;
 	}
 
 	.text {
-		font-size: 24px;
-		font-weight: 800;
-		line-height: 1.25;
+		font: var(--ui-text-title);
 		text-align: center;
+		overflow-wrap: anywhere;
 	}
 
 	.ready {
-		margin-top: 14px;
-		color: rgb(255 255 255 / 70%);
+		margin-top: var(--ui-space-4);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 		text-align: center;
 	}
 
 	.watching {
-		margin-top: 14px;
-		font-weight: 700;
+		margin-top: var(--ui-space-4);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
-	/* 8 px under each option, and 8 more under the last. */
+	/* 8 px between options, besides the room each keeps for its ring, and 16 under the last. */
 	.options {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin: 14px 0 16px;
+		gap: var(--ui-space-2);
+		margin: var(--ui-space-4) 0;
 		padding: 0;
 		list-style: none;
 	}
 
 	.watching + .options {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.sent {
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 6px;
-		margin-bottom: 8px;
-		font-weight: 700;
+		gap: var(--ui-space-2);
+		margin-bottom: var(--ui-space-2);
+		font: var(--ui-text-label);
 	}
 
+	.check {
+		display: inline-flex;
+		color: var(--ui-success);
+	}
+
+	/* Low on the sky, where its foot under a bubble takes the quieter words under 4.5:1: in the
+	   theme's words. */
 	.change {
-		margin-bottom: 8px;
-		color: rgb(255 255 255 / 70%);
+		margin-bottom: var(--ui-space-2);
+		font: var(--ui-text-small);
 		text-align: center;
 	}
 
 	.answered {
-		margin-top: 8px;
+		margin-top: var(--ui-space-2);
 	}
 
 	.sent + .answered,
