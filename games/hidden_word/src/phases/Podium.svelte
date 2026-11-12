@@ -65,9 +65,10 @@
 </GameEnd>
 
 <style>
+	/* In the theme's words: under the ranking, at the sky's foot, under a bubble, the quieter ones
+	   come short of 4.5:1. */
 	.played {
 		margin: var(--ui-space-4) 0 0;
-		color: var(--ui-muted);
 		font: var(--ui-text-label);
 	}
 

@@ -87,26 +87,25 @@
 />
 
 <style>
-	/* The production client's form: each label 13/600, 4 px over what it names, and 10 px between
-	   one option and the next. */
+	/* The form as the theme draws one: each label in its label's type, 4 px over what it names, and
+	   12 px between one option and the next. */
 	.label {
-		font-size: 13px;
-		font-weight: 600;
+		font: var(--ui-text-label);
 	}
 
 	.spaced {
-		margin-top: 10px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.label + :global(.segmented),
 	.label + .chips {
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
-	/* The categories wrap as the production client's chips, 6 px apart each way. */
+	/* The categories wrap as the production client's chips, 8 px apart each way. */
 	.chips {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 6px;
+		gap: var(--ui-space-2);
 	}
 </style>

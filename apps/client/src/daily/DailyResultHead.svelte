@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The head of a finished Daily Trivia's result, as the production client's: the grid of the day's
-	// questions, right and wrong; "4/5 · 3,870 pts"; the streak; and, right after the play, what it
-	// gave. Every number is the server's, as it came.
-	import type { I18n } from '@partydita/ui';
+	// questions, right and wrong; "4/5 · 3,870 pts"; the streak, on a chip; and, right after the
+	// play, what it gave. Every number is the server's, as it came.
+	import { Chip, type I18n } from '@partydita/ui';
 	import type { DailyFinished } from './dailyFinished';
 	import DailyGains from './DailyGains.svelte';
 	import DailyGrid from './DailyGrid.svelte';
@@ -14,10 +14,10 @@
 </script>
 
 <div class="head">
-	<DailyGrid {i18n} mask={finished.mask} count={finished.review.length} />
+	<DailyGrid {i18n} mask={finished.mask} count={finished.review.length} size={52} />
 	<p class="score">{scoreLine(i18n, finished.hits, finished.score)}</p>
 	{#if streak}
-		<p class="streak">{streak}</p>
+		<Chip text={streak} />
 	{/if}
 	{#if finished.progress}
 		<div class="gains">
@@ -31,29 +31,19 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-3);
 		text-align: center;
 	}
 
-	p {
-		margin: 0;
-	}
-
 	.score {
-		margin-top: 4px;
-		font-size: 26px;
-		font-weight: 900;
-	}
-
-	.streak {
-		font-size: 17px;
-		font-weight: 700;
+		margin: 0;
+		font: var(--ui-text-title);
 	}
 
 	/* The card under it keeps the column's width, its words to the start. */
 	.gains {
 		align-self: stretch;
-		margin-top: 8px;
+		margin-top: var(--ui-space-1);
 		text-align: start;
 	}
 </style>

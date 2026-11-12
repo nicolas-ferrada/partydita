@@ -2,7 +2,8 @@
 	// Who plays when, under the header during the turns, as the production client's turn order: the
 	// word's seats in turn order, each an avatar and a name, the player's own named "you", or for
 	// someone in the audience, whose seat is all of it, "The audience (you)", whoever's turn it is
-	// bigger, ringed in yellow and beating as the turn reaches them, and a mark under who comes next,
+	// bigger, ringed in the pink that marks whose turn it is and beating as the turn reaches them,
+	// their name brighter than the rest, and a mark under who comes next,
 	// as the view says. Where they don't all fit, the seats narrow with no arrows between them, and
 	// where even that doesn't fit, the row scrolls sideways to keep the turn's seat in its middle. It
 	// takes no press.
@@ -113,7 +114,7 @@
 
 	.arrow {
 		display: flex;
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-border);
 	}
 
 	.seat {
@@ -123,7 +124,7 @@
 		min-width: 0;
 	}
 
-	/* Every avatar in a ring: the turn's in yellow, the rest's unseen, so that they line up. */
+	/* Every avatar in a ring: the turn's in pink, the rest's unseen, so that they line up. */
 	.ring {
 		display: flex;
 		padding: 2px;
@@ -132,25 +133,24 @@
 	}
 
 	.ring.current {
-		border-color: var(--kit-yellow);
+		border-color: var(--ui-tip);
 	}
 
+	/* The names in the theme's quieter words, the turn's in its words, which both read on the sky. */
 	.name {
 		box-sizing: border-box;
 		max-width: 100%;
 		margin-top: 2px;
 		overflow: hidden;
-		color: rgb(255 255 255 / 70%);
-		font-size: 11px;
-		font-weight: 600;
+		color: var(--ui-muted);
+		font: var(--ui-text-chip);
 		line-height: 1.2;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.name.current {
-		color: var(--kit-yellow);
-		font-weight: 900;
+		color: var(--ui-text);
 	}
 
 	.next {
@@ -159,6 +159,6 @@
 	}
 
 	.next.shown {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 	}
 </style>

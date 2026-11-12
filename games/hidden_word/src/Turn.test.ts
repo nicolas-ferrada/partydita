@@ -52,7 +52,20 @@ describe('a turn', () => {
 		expect(draw(snapshotOf('turn'))).toContain('class="balloon');
 	});
 
-	it('says the last move, a mistake in white and a letter that’s there in yellow', () => {
+	it('draws a dot for each mistake the balloon takes, those made filled, for the eye alone', () => {
+		const dots = (html: string) =>
+			/<span class="dots[^"]*" aria-hidden="true">([\s\S]*?)<\/span>\s*<\/div>/.exec(html)?.[1] ??
+			'';
+		const html = draw(snapshotOf('turn'));
+		expect(dots(html).match(/class="dot[\s"]/g)).toHaveLength(9);
+		expect(dots(html).match(/class="dot made[\s"]/g)).toHaveLength(1);
+		const view = { ...VIEWS.turn, misses: 4, maxMisses: 6 };
+		const more = draw(snapshotOf('turn', { view }));
+		expect(dots(more).match(/class="dot[\s"]/g)).toHaveLength(6);
+		expect(dots(more).match(/class="dot made[\s"]/g)).toHaveLength(4);
+	});
+
+	it('says the last move, a mistake in quieter words and a letter that’s there in the found mint', () => {
 		const missed = draw(snapshotOf('turn'));
 		expect(missed).toMatch(/class="last missed[^"]*">Caro asked for X: not there<\/p>/);
 		const hit = { ...VIEWS.turn, last: { kind: 'letter', by: CARO, letter: 'o', hits: 2 } };
@@ -128,6 +141,14 @@ describe('the keys', () => {
 	it('wait while the room opens again', () => {
 		const keys = keysOf(draw(snapshotOf('turn', { you: DANI, live: false })));
 		expect([...keys.values()].every((key) => !key.on)).toBe(true);
+	});
+
+	it('fade as what can’t be used on anyone else’s turn and while the room opens again', () => {
+		const faded = (room: GameSnapshot) => /<div class="grid off[\s"]/.test(draw(room));
+		expect(faded(snapshotOf('turn', { you: DANI }))).toBe(false);
+		expect(faded(snapshotOf('turn'))).toBe(true);
+		expect(faded(snapshotOf('turn', { you: ZOE }))).toBe(true);
+		expect(faded(snapshotOf('turn', { you: DANI, live: false }))).toBe(true);
 	});
 
 	it('stay off the page outside the turns', () => {

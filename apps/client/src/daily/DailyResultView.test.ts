@@ -69,9 +69,9 @@ const numbers = (html: string) =>
 const bars = (html: string) =>
 	[
 		...html.matchAll(
-			/<span class="of[^"]*">(.*?)<\/span>.*?<span class="bar([^"]*)" style="width: ([^;"]+);?"><\/span>.*?<span class="plays[^"]*">(\d+)<\/span>/g,
+			/<li class="([^"]*)"><span class="of[^"]*">(.*?)<\/span>.*?<span class="bar[^"]*" style="width: ([^;"]+);?"><\/span>.*?<span class="plays[^"]*">(\d+)<\/span>/g,
 		),
-	].map(([, label, classes, width, plays]) => ({
+	].map(([, classes, label, width, plays]) => ({
 		label,
 		plays: Number(plays),
 		width,

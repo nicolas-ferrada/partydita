@@ -54,7 +54,7 @@
 	}
 
 	li {
-		padding: 6px 0;
+		padding: var(--ui-space-2) 0;
 	}
 
 	.question {
@@ -65,7 +65,8 @@
 	.category {
 		display: inline-flex;
 		flex: none;
-		margin: 2px 8px 0 0;
+		margin: 2px var(--ui-space-2) 0 0;
+		color: var(--ui-muted);
 	}
 
 	.about {
@@ -81,21 +82,23 @@
 	.answer {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: var(--ui-space-1);
 	}
 
 	.check {
 		display: inline-flex;
 		flex: none;
-		color: var(--kit-mint);
+		color: var(--ui-success);
 	}
 
 	.right {
 		min-width: 0;
-		font-weight: 800;
+		font-weight: 700;
 	}
 
+	/* At the sky's foot, where under a bubble the quieter words come short of 4.5:1: in the theme's
+	   words. */
 	.thanks {
-		color: rgb(255 255 255 / 70%);
+		font: var(--ui-text-small);
 	}
 </style>

@@ -1,10 +1,9 @@
 <script lang="ts">
-	// A day's questions as the production client's grid: one square each, in their order, mint with
-	// a check where the player got it right and pink with a cross where they didn't, so that the mark
-	// says it as well as the color, and plain grey, with no mark, for those of a play left halfway
-	// still to play. Screen readers hear each one's number and how it went. In the production
-	// client's palette on the card as on the screen.
-	import { PALETTE } from '@partydita/game-kit/palette';
+	// A day's questions as the production client's grid: one square each, in their order, in the
+	// theme's success with a check where the player got it right and in its danger with a cross where
+	// they didn't, so that the mark says it as well as the color, and in its raised tone, with no
+	// mark, for those still to play. Screen readers hear each one's number and how it went. The same
+	// on the card as on the screen.
 	import type { I18n } from '@partydita/ui';
 	import { rightAt } from './dailyStatus';
 	import { CHECK_ICON, CLOSE_ICON } from './dailyIcons';
@@ -38,13 +37,7 @@
 	const mark = $derived(Math.round(size * 0.55));
 </script>
 
-<ol
-	class="grid"
-	style:--size="{size}px"
-	style:--right={PALETTE.mint}
-	style:--wrong={PALETTE.pink}
-	style:--ink={PALETTE.ink}
->
+<ol class="grid" style:--size="{size}px">
 	{#each squares as { index, look } (index)}
 		<li class={['square', look]}>
 			<span role="img" aria-label={i18n.t(LABELS[look], { index: index + 1 })}>
@@ -68,28 +61,31 @@
 		list-style: none;
 	}
 
-	/* Pink, the production client's wrong, and mint where it was right, the ink on both. */
+	/* Danger where it was wrong and success where it was right, both fills, with the ink's marks.
+	   Square, its side the size asked for, or less where the column is narrower than the grid, as
+	   on a small phone zoomed in. */
 	.square {
-		flex: none;
+		display: flex;
+		flex: 0 1 auto;
 		width: var(--size);
-		height: var(--size);
-		border-radius: calc(var(--size) / 4.5);
-		background: var(--wrong);
-		fill: var(--ink);
+		min-width: 0;
+		aspect-ratio: 1;
+		border-radius: calc(var(--size) / 4);
+		background: var(--ui-danger);
+		fill: var(--ui-ink);
 	}
 
 	.square span {
 		display: grid;
+		flex: 1;
 		place-items: center;
-		width: 100%;
-		height: 100%;
 	}
 
 	.right {
-		background: var(--right);
+		background: var(--ui-success);
 	}
 
 	.toPlay {
-		background: rgb(255 255 255 / 22%);
+		background: var(--ui-raised);
 	}
 </style>

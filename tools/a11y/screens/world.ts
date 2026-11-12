@@ -8,6 +8,7 @@ import {
 	DAILY_QUESTIONS,
 	type AuthResult,
 	type DailyQuestion,
+	type DailyResult,
 	type DailyStatus,
 	type GameState,
 	type LastResult,
@@ -171,12 +172,13 @@ const dailyOf = (): DailyStatus => ({
 	},
 });
 
+// Each question's category, text and answer, and a wrong option.
 const DAILY_QUESTION_TEXTS = [
-	['Geography', 'Which is the longest river in South America?', 'Amazon'],
-	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide'],
-	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo'],
-	['Sports', 'How many players does a football team have on the field?', '11'],
-	['Music', 'Which instrument has 88 keys?', 'Piano'],
+	['Geography', 'Which is the longest river in South America?', 'Amazon', 'Paraná'],
+	['Science', 'What gas do plants take in to make their food?', 'Carbon dioxide', 'Oxygen'],
+	['Art', 'Who painted The Two Fridas?', 'Frida Kahlo', 'Diego Rivera'],
+	['Sports', 'How many players does a football team have on the field?', '11', '10'],
+	['Music', 'Which instrument has 88 keys?', 'Piano', 'Organ'],
 ] as const;
 
 /**
@@ -205,6 +207,48 @@ export function dailyPlayed(step: number): DailyStatus {
 						})),
 		},
 		streak: 4,
+	};
+}
+
+/**
+ * Today's Daily Trivia as its last answer finishes it, every other question right, the wrong ones
+ * Beto's own picks, and what it gave: a level up into a new rank, becoming a founder, and an
+ * achievement.
+ */
+export function dailyFinished(): DailyResult {
+	const { day, endsAt, stats, played } = dailyPlayed(DAILY_QUESTIONS);
+	return {
+		done: true,
+		day,
+		endsAt,
+		mask: played?.mask ?? 0,
+		hits: played?.hits ?? 0,
+		score: played?.score ?? 0,
+		streak: played?.streak ?? 0,
+		results: DAILY_QUESTION_TEXTS.map(([catName, text, answer, wrong], index) => {
+			const right = index % 2 === 0;
+			return {
+				cat: 'x',
+				catName,
+				text,
+				options: [answer, wrong],
+				pick: right ? 0 : 1,
+				correct: 0,
+				right,
+				points: right ? 870 : 0,
+			};
+		}),
+		progress: {
+			game: 'daily',
+			xp: 64,
+			levelFrom: 4,
+			level: 5,
+			into: 12,
+			needed: 90,
+			unlocked: ['full_week'],
+			founder: true,
+		},
+		stats: { ...stats, played: stats.played + 1 },
 	};
 }
 
