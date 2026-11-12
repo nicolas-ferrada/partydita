@@ -26,16 +26,11 @@
 	style:--kit-orange={PALETTE.orange}
 	style:--kit-ink={PALETTE.ink}
 	style:--kit-muted={PALETTE.muted}
-	style:--kit-note={PALETTE.note}
-	style:--kit-on-surface={PALETTE.onSurface}
-	style:--kit-on-surface-variant={PALETTE.onSurfaceVariant}
-	style:--kit-outline-variant={PALETTE.outlineVariant}
 	style:--kit-top-rgb={rgbOf(PALETTE.top)}
 	style:--kit-bottom-rgb={rgbOf(PALETTE.bottom)}
 	style:--kit-pink-rgb={rgbOf(PALETTE.pink)}
 	style:--kit-yellow-rgb={rgbOf(PALETTE.yellow)}
 	style:--kit-ink-rgb={rgbOf(PALETTE.ink)}
-	style:--kit-on-surface-rgb={rgbOf(PALETTE.onSurface)}
 	style:--kit-piece="{COLUMN_WIDTH}px"
 >
 	{@render children()}
