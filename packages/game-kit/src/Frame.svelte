@@ -210,7 +210,7 @@
 		height: 100%;
 		min-height: 0;
 		overflow: hidden;
-		background: linear-gradient(var(--kit-top), var(--kit-bottom));
+		background: var(--ui-sky);
 		white-space: normal;
 	}
 

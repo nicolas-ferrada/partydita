@@ -2,7 +2,10 @@
 	"name": "@partydita/ui",
 	"private": true,
 	"type": "module",
-	"exports": "./src/index.ts",
+	"exports": {
+		".": "./src/index.ts",
+		"./theme": "./src/theme.ts"
+	},
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},

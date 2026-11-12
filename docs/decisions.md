@@ -999,6 +999,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A release branch cut from `dev` for each release:** one more branch to merge back, for releases that take `dev` as it is.
   - **Deploying the previous release again to undo a bad one:** the pages already open keep the bad build, since nothing tells them a lower build number is newer.
 
+## 2026-11-12 · How the Mango theme lives in code
+
+- **Decision:** every value of the design system lives in `ui`'s theme alone, which the page reads as custom properties on its root and game-kit re-exports under its own names (`architecture.md` § 3.25). These are the main agent's calls within the founder's one theme, which the founder may still change:
+  - **The bokeh at 8%,** not the design boards' 24%: where words pass over a circle on the sky's foot, 24% takes the muted ones to 3.44:1, and 8% keeps them at 4.53:1.
+  - **A tone for danger as words,** `danger-words` (#FFC7C0): the boards' danger comes to 4.45:1 on a card and 3.98:1 on the sky's foot, so it stays a fill, with ink words.
+  - **One ink for every bright fill** (#3A0F24), the boards' darker violet on mint folded into it, at 11.17:1 there.
+  - **Spacing on a 4 px scale,** 4, 8, 12, 16, 20, 24 and 32: the boards' in-between values round to the nearest step, up on a tie.
+  - **The layout from today's rule:** a computer's where a game goes centered over the plaza, a phone's anywhere else, until the computer's own layout sets its rule.
+  - **Until game-kit's controls take the theme's look, the production client's tones are each the nearest role,** so that every game draws on the sky and the new surfaces at once, and a lesser button's pink words are the theme's `text`: no pink reaches 4.5:1 on the sky's foot.
+  - **A card's scene keeps the plaza's ink** for its outline and its letters, as the 3D plaza outlines everything, where words on a bright fill take the theme's ink.
+- **Why:** one source for each value keeps the shell, game-kit and the games alike as their screens move to the new look one ticket at a time, and the contrast test keeps every pair of words at 4.5:1 as they do.
+- **Rejected alternatives:**
+  - **A stylesheet for each layout, switched by the layout's attribute:** Discord's policy takes no `<style>` element, and the stylesheet would name every value a second time.
+  - **game-kit keeping its own palette, mapped onto the theme's:** two places for each color.
+  - **The boards' 24% bokeh, with no words over a circle:** a game's words go anywhere on its sky.
+
 ## 2026-11-12 · One theme: Mango [D]
 
 - **Decision:** the founder closed a redesign of the whole app on 2026-11-12, after rounds of design boards for every screen on a phone and a computer, and a review of every board against today's app, whose fixes the founder took whole. The app has one theme, Mango, a festive dusk, with no light and dark modes and no setting to choose between them:
