@@ -46,6 +46,7 @@ function fakePlaza() {
 		onTooSlow: () => () => {},
 		setWalking: () => {},
 		setTopInset: () => {},
+		setBottomInset: () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {
