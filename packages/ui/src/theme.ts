@@ -236,10 +236,11 @@ export const SIZE = {
 	bar: 76,
 	/**
 	 * How far what floats over the plaza keeps from the screen's edges, within its safe area: the
-	 * chip and the gear, the phone's bar, the computer's dock and Play, a notice and a computer's
-	 * panel.
+	 * phone's bar, the computer's dock and Play, a notice and a computer's panel.
 	 */
 	inset: { phone: 12, computer: 24 },
+	/** How far the row of the room's chip and the gear keeps from the screen's top and sides. */
+	insetTop: { phone: 12, computer: 20 },
 	/**
 	 * The least height the plaza's box over a phone's sheet keeps: a sheet is never taller than the
 	 * screen leaves under it, and scrolls within itself.
@@ -247,6 +248,8 @@ export const SIZE = {
 	box: 120,
 	/** A computer's panel at the right. */
 	sheetWidth: 440,
+	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
+	cardWidth: 380,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */
 	dialogWidth: 480,
 	dialogSide: 20,

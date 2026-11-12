@@ -1415,6 +1415,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
   - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
 
+## 2026-11-12 · The computer's plaza: the dock, Play at the corner, and panels that fit what they hold
+
+- **Decision:** on a computer, the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and the gear at the top, the dock at the bottom left with Friends and Profile, and Play at the bottom right, and what opens over the plaza is a panel at the right as tall as what it holds, or a dialog for a question (`architecture.md` § 3.6, § 3.25). These are the main agent's calls within it, which the founder may still change:
+  - **No letter key opens Friends or Profile,** where the boards drew "A" and "P" on them: A walks the plaza, and a single key's shortcut troubles speech input (WCAG 2.1.4) unless it can be turned off. Enter and a controller's A press Play with nothing focused, as on a phone; Tab and the d-pad reach the rest.
+  - **Play's hint says the key of the input in use:** "Enter" while the keyboard is, and the controller's "A" while one is, the controller's first where both were used; none after a tap or a click, as with the focus ring.
+  - **Play keeps one width whichever hint shows,** what shows centered in what it takes with Enter's: a pointer going down takes the hint away, and Play shrinking from its left under the press would lose the click.
+  - **The dock, Play and the card stay in view under a panel or a question,** under its veil and out of reach, where a phone's bar hides: the review found the boards' panels hiding them, and a panel at the right leaves room for them.
+  - **The tab whose panel is open shows raised,** as the boards' raised Friends, and so does a tab under a mouse. Their icons are muted, as every icon of the chrome, where the boards drew Friends' in peach.
+  - **The Daily Trivia's card sits under the row and its notices,** in line with the chip, a step of spacing under them as a panel is, and the top's cover counts it, so that the 3D plaza's camera keeps the player below it and the 2D plaza starts under it. At the boards' fixed place, a notice, up to 600 px wide in the middle, would run into it on a 1280 px screen.
+  - **The first-time tip sits over Play, its right edge on Play's,** its arrow pointing at Play: anchored to what it's about, and within the screen's inset, where centered on Play it came 10 px from the edge. The foot's cover is the row of the dock and Play alone, the tip left out: it's narrow, in a corner, and gone once the player first sits.
+  - **The chip and the gear 20 px from the screen's edges, and the dock, Play and the panels 24,** as the ticket and the boards' styles have them, with a token of its own for the top's row (`--ui-size-inset-top`).
+  - **Up and down, the d-pad goes to what lies between before what's in line,** where it's nearer, edge to edge, as Android TV's focus does: the chip over the dock and the gear over Play are in line, and going only by what's in line, a notice's button under the gear, and the 2D plaza's in the middle, were out of the d-pad's reach. Along a row, what's in line still wins. In Tutti Frutti's wrap of categories, from a row's end over a shorter row, the d-pad now goes to that row, where the production client's went on to the next one in line.
+  - **The phone's three buttons are the computer's too,** moved rather than drawn again as the page turns from one layout to the other, as zoomed in, so that the focus goes back to the one that opened a panel.
+- **Why:** the boards adapted the phone's screens to a computer, and the review found what that broke: panels over the gear, the dock and Play, and the screen's height with little in it. A computer is driven by a mouse, the keyboard or a controller, and the hint that says which key plays is only worth its room while that input is the one in use.
+- **Rejected alternatives:**
+  - **Letter shortcuts for Friends and Profile,** as the boards drew them.
+  - **Play growing and shrinking with its hint:** a click on its icon right after the keyboard would miss it.
+  - **The dock and Play hidden under a panel,** as a phone's bar is: the panel would seem to cover them, as the boards' did.
+  - **The card under the chip at a fixed place,** whatever notice shows.
+  - **Notices in the top's row between the chip and the gear,** as the boards drew one, which would put a notice's button in line with them: a second notice, and a narrow screen with streamer mode's chip, have no room there, and the 2D plaza's buttons would stay out of reach.
+  - **The d-pad going wherever lies nearest, in line or not,** for every direction: a header's back button would go to what's under it rather than along the header.
+
 ## 2026-11-12 · Friends and the room in the new look
 
 - **Decision:** Friends, the room's panel, a member's card and leaving are drawn as the founder's boards draw them (`architecture.md` § 3.6), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:

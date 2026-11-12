@@ -46,6 +46,23 @@ describe('nearestInDirection', () => {
 		expect(nearestInDirection(back, [content, settings], 'right')).toBe(1);
 	});
 
+	// A computer's plaza at 1280x720: the gear over Play, both at the right, and between them, a
+	// notice's button in the middle, or the Daily Trivia's card's at the left.
+	const gear = box(1216, 20, 44, 44);
+	const play = box(1075, 632, 181, 64);
+
+	it('goes up or down to a control off to the side before one in line, where it’s nearer', () => {
+		const notice = box(852, 85, 69, 38);
+		expect(nearestInDirection(gear, [play, notice], 'down')).toBe(1);
+		expect(nearestInDirection(play, [gear, notice], 'up')).toBe(1);
+	});
+
+	it('goes up or down past a control off to the side to one in line, where that one’s nearer', () => {
+		const card = box(293, 144, 91, 44);
+		expect(nearestInDirection(gear, [card, play], 'down')).toBe(1);
+		expect(nearestInDirection(play, [card, gear], 'up')).toBe(1);
+	});
+
 	it('falls back to a control off to the side when none is in line', () => {
 		const current = box(0, 0);
 		const farBelow = box(105, 300);
@@ -165,6 +182,14 @@ describe('nearestInDirection in a wrap of chips of uneven widths', () => {
 			expect(right).toEqual(indexes.slice(1));
 			expect(left).toEqual(indexes.slice(0, -1));
 		}
+	});
+
+	it('goes from a row’s end down to a shorter row under it, none of whose chips is in line', () => {
+		const rows = wrap([100, 100, 140, 205, 160, 190]);
+		expect(rows.map((row) => row.length)).toEqual([3, 1, 2]);
+		const chips = rows.flat();
+		expect(press(chips, 2, 'down')).toBe(3);
+		expect(press(chips, 5, 'up')).toBe(3);
 	});
 
 	it('reaches every chip from the first one and from the last', () => {

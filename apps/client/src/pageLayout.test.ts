@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { followCentered } from './centered';
-import { followPageLayout } from './pageLayout';
+import { followPageLayout, layoutOf } from './pageLayout';
 
 /** A page `width` by `height`, its layout followed, and a way to resize it. */
 function setUp(width: number, height: number) {
@@ -16,6 +16,13 @@ function setUp(width: number, height: number) {
 		},
 	};
 }
+
+describe('layoutOf', () => {
+	it('is a computer’s where the game goes centered, and a phone’s elsewhere', () => {
+		expect(layoutOf({ centered: true })).toBe('computer');
+		expect(layoutOf({ centered: false })).toBe('phone');
+	});
+});
 
 describe('followPageLayout', () => {
 	it('tells a computer’s layout at once where the game goes centered, and a phone’s elsewhere', () => {

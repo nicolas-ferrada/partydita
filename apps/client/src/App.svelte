@@ -9,26 +9,30 @@
 	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
 	// version and commit, so that a tester names what they ran. At the foot, within the screen's
 	// safe area, the bar: Friends, Play and Profile, which hides at a table and under anything over
-	// the plaza. Friends opens the ways into a room, or in one, the room's panel, in a sheet, and
-	// opens by itself where they say what the player has to see. Play sits the player at the table
-	// from anywhere in the plaza, as a tap on it does, creating a room the player hosts first out of
-	// one, with a tip over it until the player first sits on the device. Profile opens "Your
-	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
-	// Trivia's card floats over the bar, its screen covering everything as "Your profile" does, its
+	// the plaza; on a computer, the dock at the bottom left with Friends and Profile, and Play at
+	// the bottom right with a key's hint while the keyboard or a controller is in use, which stay
+	// in view under a panel or a question, out of reach. Friends opens the ways into a room, or in
+	// one, the room's panel, in a sheet, and opens by itself where they say what the player has to
+	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
+	// creating a room the player hosts first out of one, with a tip over it until the player first
+	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
+	// does. For a player in no room, the Daily Trivia's card floats over the bar, or on a computer
+	// at the top left under the chip, its screen covering everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
-	// the top, with their notices, and the bar with the card at the foot, as they change. On a phone
-	// held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the 3D
-	// one's camera on the table and who sits there, and it grows back as the sheet closes; the box
-	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
-	// shrinks to a strip along the top, and the table's panel takes the rest, and further to a slim
-	// band while the game there needs the screen's height; or on a wide screen, the table's panel
-	// goes centered over the plaza, at a game's column's width, with the table framed to its left;
-	// or the plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
-	// turned off or hid itself for being too slow, the 2D one fills the screen instead, with the same
-	// controls over it, and a table's panel all of it. The settings and streamer mode's sheet cover
-	// everything but that box. Where the 3D plaza draws without the graphics card, a
-	// notice under the chip and the gear says how to turn hardware acceleration on, once. Once a
-	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
+	// the top, with their notices and a computer's card, and the bar or the dock at the foot, with
+	// a phone's card, as they change. On a phone held upright, a sheet over the plaza pushes it, 3D
+	// or 2D, into a framed box above it, the 3D one's camera on the table and who sits there, and
+	// it grows back as the sheet closes; the box steps out of sight while the phone's keyboard
+	// covers part of the page. At a table, the plaza shrinks to a strip along the top, and the
+	// table's panel takes the rest, and further to a slim band while the game there needs the
+	// screen's height; or on a wide screen, the table's panel goes centered over the plaza, at a
+	// game's column's width, with the table framed to its left; or the plaza hides, and the table's
+	// panel takes the screen. Where the 3D plaza can't draw, is turned off or hid itself for being
+	// too slow, the 2D one fills the screen instead, with the same controls over it, and a table's
+	// panel all of it. The settings and streamer mode's sheet cover everything but that box. Where
+	// the 3D plaza draws without the graphics card, a notice under the chip and the gear says how
+	// to turn hardware acceleration on, once. Once a newer version is out, a notice there says so in
+	// the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
 	// they're in, sits over the plaza under the gear, which holds still behind it. Where the platform
 	// signs the player in by itself, a notice says how it goes until they're in, and "Before you
@@ -148,6 +152,7 @@
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
 	import PlatformFailed from './PlatformFailed.svelte';
+	import { layoutOf } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
@@ -648,6 +653,9 @@
 	const atTable = $derived(view.kind === 'table');
 	const centeringState = $derived(fromStore(centering));
 	const centered = $derived(centeringState.current.centered);
+	// A phone's bar at the plaza's foot, or a computer's dock and Play, with the Daily Trivia's card
+	// at the top left.
+	const layout = $derived(layoutOf(centeringState.current));
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	// The player watches the game from the room's audience, with no seat at its table: the game takes
 	// the screen as with the plaza hidden, which draws nothing meanwhile, and has no strip.
@@ -688,23 +696,31 @@
 	});
 	// The notices' height, which the 2D plaza leaves clear under the chip and the gear while they show.
 	let noticeHeight = $state(0);
-	// How much of the top of the 3D plaza the chip, the gear and the notices cover, which its camera
-	// keeps the player below. Nothing at a table, where they rise out of the strip's way.
-	const coveredTop = $derived(atTable ? 0 : barHeight + noticeHeight);
 	// The bar at the foot, for a player who's in, in the plaza: not at a table, nor under the entry or
-	// "Before you play". Under a sheet or a dialog, it hides, but stays, so that what in it opened
-	// them takes the focus back as they close, and the plaza's camera holds still under them.
+	// "Before you play". Under a sheet or a dialog, it hides on a phone, and shows on a computer, out
+	// of reach, but stays, so that what in it opened them takes the focus back as they close, and the
+	// plaza's camera holds still under them.
 	const barShown = $derived(over && player !== undefined && !atTable && !asking);
 	const dailyState = $derived(fromStore(daily.status));
-	// The Daily Trivia's card over the bar, for a player in no room, where it showed under the ways
-	// into a room, while the server has one for today.
+	// The Daily Trivia's card over the bar, or a computer's at the top left, for a player in no room,
+	// where it showed under the ways into a room, while the server has one for today.
 	const dailyShown = $derived(
 		barShown && roomsNow.kind === 'none' && dailyState.current.kind === 'today',
 	);
-	// The height of the bar and the card over it, which the plaza's camera keeps the player above,
-	// and the 2D plaza leaves clear.
+	// On a computer, the card's height with the room over it, under the notices: the top's cover
+	// counts it, as a phone's foot counts the card over its bar.
+	let dailyHeight = $state(0);
+	// How much of the plaza's top the chip, the gear, the notices and a computer's card cover, which
+	// the 2D plaza leaves clear, and the 3D plaza's camera keeps the player below. The camera's is
+	// nothing at a table, where they rise out of the strip's way.
+	const topCover = $derived(
+		barHeight + noticeHeight + (layout === 'computer' && dailyShown ? dailyHeight : 0),
+	);
+	const coveredTop = $derived(atTable ? 0 : topCover);
+	// The height of the bar and the card over it, or of a computer's dock and Play, which the plaza's
+	// camera keeps the player above, and the 2D plaza leaves clear.
 	let footHeight = $state(0);
-	// The bar's own, with the tip over it, which the foot never cuts short.
+	// The bar's own, with a phone's tip over it, which the foot never cuts short.
 	let dockHeight = $state(0);
 	const coveredFoot = $derived(barShown ? footHeight : 0);
 	// A room Play, or "Create a room", asked for, on its way.
@@ -1077,22 +1093,22 @@
 <p class="spoken" role="status">{newHost}</p>
 
 {#if flat}
-	<!-- What the chip, the gear, their notices and the bar at the foot cover is left out of where the
-	     focus, or a scroll into view, brings a control of the plaza, so that it never lands under
-	     them. -->
+	<!-- What the chip, the gear, their notices, a computer's card and the bar at the foot cover is left
+	     out of where the focus, or a scroll into view, brings a control of the plaza, so that it never
+	     lands under them. -->
 	<div
 		class={{ flat: true, boxed, aside: box === 'away' }}
 		style:--sheet-stand="{sheetStand?.height ?? 0}px"
-		style:scroll-padding-top="{barHeight + noticeHeight}px"
+		style:scroll-padding-top="{topCover}px"
 		style:scroll-padding-bottom="{coveredFoot}px"
 		{@attach inertWhile(atTable || covered || asking)}
 		{@attach giveUpFocus(atTable)}
 	>
-		<!-- Clear of the chip and the gear, and of the notices under them while they show, and of the
-		     bar at the foot, which hides under the sheet that boxes it. -->
+		<!-- Clear of the chip and the gear, and of the notices under them while they show, of a
+		     computer's card, and of the bar at the foot, which hides under the sheet that boxes it. -->
 		<Plaza2D
 			{i18n}
-			bar={barHeight + noticeHeight}
+			bar={topCover}
 			foot={boxed ? 0 : coveredFoot}
 			{why}
 			members={rosterState.current}
@@ -1108,22 +1124,25 @@
 {/if}
 
 <!-- At the plaza's foot, over the plaza, 3D or 2D: the Daily Trivia's card, for a player in no room,
-     and the bar. Only they take presses: around them, the plaza does. -->
+     and the bar; or on a computer, the card at the top left, under the chip, and the dock and Play.
+     Only they take presses: around them, the plaza does. -->
 {#if barShown && player}
 	<div
 		class={{ 'plaza-foot': true, under: covered }}
 		style:--top="{barHeight + noticeHeight}px"
 		style:--dock="{dockHeight}px"
+		{@attach inertWhile(covered)}
 		{@attach borderHeight((height) => (footHeight = height))}
 	>
 		{#if dailyShown}
-			<div class="daily">
+			<div class="daily" {@attach borderHeight((height) => (dailyHeight = height))}>
 				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
 			</div>
 		{/if}
 		<div class="dock" {@attach borderHeight((height) => (dockHeight = height))}>
 			<PlazaBar
 				{i18n}
+				{layout}
 				{player}
 				canPlay={roomsNow.kind !== 'waiting'}
 				busy={playing}
@@ -1874,9 +1893,9 @@
 		justify-content: space-between;
 		gap: var(--ui-space-2);
 		min-height: 0;
-		padding: calc(var(--ui-size-inset) + env(safe-area-inset-top))
-			calc(var(--ui-size-inset) + env(safe-area-inset-right)) 0
-			calc(var(--ui-size-inset) + env(safe-area-inset-left));
+		padding: calc(var(--ui-size-inset-top) + env(safe-area-inset-top))
+			calc(var(--ui-size-inset-top) + env(safe-area-inset-right)) 0
+			calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
 		text-align: start;
 		pointer-events: none;
 		transition:
@@ -2006,12 +2025,37 @@
 		visibility: hidden;
 	}
 
+	/* On a computer, the dock and Play stay in view beside a panel at the right, and under a question
+	   over everything, out of reach until it closes: neither covers them. */
+	:global([data-layout='computer']) .plaza-foot.under {
+		visibility: visible;
+	}
+
 	.daily {
 		flex: 0 1 auto;
 		min-height: 0;
 		margin-bottom: var(--ui-space-2);
 		overflow-y: auto;
 		overscroll-behavior: contain;
+		pointer-events: auto;
+	}
+
+	/* On a computer, the card at the top left, under the row of the chip and the gear and their
+	   notices, in line with the chip, as wide as the boards draw it: what it measures from the
+	   notices' foot to its own counts in what covers the plaza's top. Taps around the card go
+	   through to the plaza. */
+	:global([data-layout='computer']) .daily {
+		position: fixed;
+		top: var(--top);
+		left: calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
+		width: var(--ui-size-card-width);
+		margin: 0;
+		padding-top: var(--ui-space-2);
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	:global([data-layout='computer']) .daily > :global(*) {
 		pointer-events: auto;
 	}
 

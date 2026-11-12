@@ -1,14 +1,21 @@
 <script lang="ts">
-	// The bar at the foot of the plaza: Friends, which opens the ways into a room, or the room's
-	// own panel in one; Play, a big square in its middle rising over it, which sits the player at
-	// the table; and Profile, the player's avatar with their rank's ring, which opens "Your
-	// profile". Friends and Play wait while the player may not play yet. The first time on the
-	// device, a tip over Play says what it does, which screen readers hear with it. The plaza shows
-	// through around it.
-	import { Avatar, Icon, TipBubble, type I18n } from '@partydita/ui';
+	// The plaza's own controls at its foot: Friends, which opens the ways into a room, or the room's
+	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
+	// with their rank's ring, which opens "Your profile". Friends and Play wait while the player may
+	// not play yet. The first time on the device, a tip over Play says what it does, which screen
+	// readers hear with it. The plaza shows through around them.
+	// - On a phone, a bar along the foot, Play a big square in its middle rising over it.
+	// - On a computer, a dock at the bottom left with Friends and Profile, each its icon and word in
+	//   a row, and Play at the bottom right, its icon and word, with a key's hint while the keyboard
+	//   or a controller is in use: Enter, or a controller's A.
+	// The same three buttons in either, which the page lists as they show from the left, so that a
+	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
+	// one as a panel it opened closes.
+	import { Avatar, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
 
 	let {
 		i18n,
+		layout,
 		player,
 		canPlay,
 		busy,
@@ -20,6 +27,8 @@
 		onProfile,
 	}: {
 		i18n: I18n;
+		/** What the page is laid out for: a phone's bar, or a computer's dock and Play. */
+		layout: Layout;
 		/** The signed-in player, whose avatar Profile shows. */
 		player: { readonly id: string; readonly name: string; readonly avatar: string | null };
 		/** Whether the player may play now, which Friends and Play wait for. */
@@ -38,56 +47,103 @@
 	} = $props();
 
 	const id = $props.id();
+	const computer = $derived(layout === 'computer');
+	// Play between the two on a phone, and after them on a computer, at the screen's other end.
+	const order = $derived(
+		computer
+			? (['friends', 'profile', 'play'] as const)
+			: (['friends', 'play', 'profile'] as const),
+	);
 </script>
 
-<div class="dock">
+{#snippet friendsTab()}
+	<button
+		type="button"
+		class="tab"
+		aria-haspopup="dialog"
+		aria-expanded={friendsOpen}
+		disabled={!canPlay}
+		onclick={onFriends}
+	>
+		<span class="face"><Icon name="friends" /></span>
+		{i18n.t('bar.friends')}
+	</button>
+{/snippet}
+
+{#snippet profileTab()}
+	<button
+		type="button"
+		class="tab"
+		aria-haspopup="dialog"
+		aria-expanded={profileOpen}
+		onclick={onProfile}
+	>
+		<span class="face">
+			<Avatar
+				id={player.id}
+				nickname={player.name}
+				avatar={player.avatar}
+				size={computer ? 26 : 30}
+			/>
+		</span>
+		{i18n.t('bar.profile')}
+	</button>
+{/snippet}
+
+{#snippet playButton()}
+	<button
+		type="button"
+		class="play"
+		aria-describedby={tip ? `${id}-tip` : undefined}
+		aria-busy={busy}
+		disabled={!canPlay}
+		onclick={onPlay}
+	>
+		{#if computer}
+			<!-- As wide as with its widest hint, whichever shows: a pointer going down takes the hint away,
+			     and a button that shrank under it would lose the click. Seen by nobody. -->
+			<span class="fit" aria-hidden="true">
+				<span class="icon"></span>{i18n.t('bar.play')}<kbd>{i18n.t('bar.keyEnter')}</kbd>
+			</span>
+			<span class="shows">
+				<Icon name="play" filled />
+				{i18n.t('bar.play')}
+				<!-- For the eyes: a press on Play, or Enter or A with nothing focused, press it alike. -->
+				<span class="keys" aria-hidden="true">
+					<kbd class="enter">{i18n.t('bar.keyEnter')}</kbd>
+					<kbd class="pad">{i18n.t('bar.keyPad')}</kbd>
+				</span>
+			</span>
+		{:else}
+			<Icon name="play" filled />
+			{i18n.t('bar.play')}
+		{/if}
+	</button>
+{/snippet}
+
+<div class={{ controls: true, computer }}>
 	{#if tip}
 		<div class="tip">
 			<TipBubble id="{id}-tip" text={i18n.t('bar.playTip')} />
 		</div>
 	{/if}
 	<div class="bar">
-		<button
-			type="button"
-			class="tab"
-			aria-haspopup="dialog"
-			aria-expanded={friendsOpen}
-			disabled={!canPlay}
-			onclick={onFriends}
-		>
-			<span class="face"><Icon name="friends" /></span>
-			{i18n.t('bar.friends')}
-		</button>
-		<button
-			type="button"
-			class="play"
-			aria-describedby={tip ? `${id}-tip` : undefined}
-			aria-busy={busy}
-			disabled={!canPlay}
-			onclick={onPlay}
-		>
-			<Icon name="play" filled />
-			{i18n.t('bar.play')}
-		</button>
-		<button
-			type="button"
-			class="tab"
-			aria-haspopup="dialog"
-			aria-expanded={profileOpen}
-			onclick={onProfile}
-		>
-			<span class="face">
-				<Avatar id={player.id} nickname={player.name} avatar={player.avatar} size={30} />
-			</span>
-			{i18n.t('bar.profile')}
-		</button>
+		{#each order as control (control)}
+			{#if control === 'friends'}
+				{@render friendsTab()}
+			{:else if control === 'play'}
+				{@render playButton()}
+			{:else}
+				{@render profileTab()}
+			{/if}
+		{/each}
 	</div>
 </div>
 
 <style>
-	/* The tip, over Play, and the bar, along the foot, no wider than a phone's on a wider screen.
-	   Only the bar takes presses: around it, they go through to the plaza. */
-	.dock {
+	/* A phone's: the tip, over Play, and the bar, along the foot, no wider than a phone's on a wider
+	   screen. Only the bar takes presses: around it, they go through to the plaza. */
+	.controls {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
@@ -121,7 +177,7 @@
 		pointer-events: auto;
 	}
 
-	/* Friends and Profile: a picture over a word, quieter than words until a mouse comes over. */
+	/* Friends and Profile: a picture and a word. */
 	.tab {
 		box-sizing: border-box;
 		display: flex;
@@ -181,18 +237,161 @@
 		height: var(--ui-size-icon-large);
 	}
 
-	/* A computer's Play is shorter than a phone's square: its icon goes beside its word, as wide as
-	   they take. */
-	:global([data-layout='computer']) .play {
+	/* A computer's: the dock at the left and Play at the right, on one line along the foot, the tip
+	   over Play, its right edge on Play's, so that it keeps the screen's inset, its arrow pointing at
+	   Play, and out of the line's height, since the plaza's camera keeps the player clear of the line
+	   alone. Only the dock and Play take presses: between them, the plaza does. */
+	.computer {
+		position: relative;
+		display: block;
+		max-width: none;
+	}
+
+	.computer .tip {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + var(--ui-space-2));
+		width: max-content;
+	}
+
+	.computer .bar {
+		grid-template-columns: auto auto 1fr;
+		align-items: end;
+		column-gap: var(--ui-space-2);
+		height: auto;
+		margin-top: 0;
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		pointer-events: none;
+	}
+
+	/* The dock: the surface tone, lifted, behind Friends and Profile, a step of spacing around them. */
+	.computer .bar::before {
+		content: '';
+		grid-row: 1;
+		grid-column: 1 / 3;
+		align-self: end;
+		height: calc(var(--ui-size-control) + 2 * var(--ui-space-2));
+		border-radius: var(--ui-radius-dock);
+		background: var(--ui-surface);
+		box-shadow: var(--ui-lift-2);
+		pointer-events: auto;
+	}
+
+	/* Friends and Profile in the dock: the picture before the word, a control's height, in the words'
+	   tone with the icon quieter. The one whose panel is open shows raised, as it does under a
+	   mouse. */
+	.computer .tab {
+		grid-row: 1;
 		flex-direction: row;
 		gap: var(--ui-space-2);
+		height: var(--ui-size-control);
+		margin-bottom: var(--ui-space-2);
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-dock-tab);
+		color: var(--ui-text);
+		font: var(--ui-text-button);
+		pointer-events: auto;
+	}
+
+	/* Each in its place over the dock, which takes the same cells. */
+	.computer .tab:first-child {
+		grid-column: 1;
+		margin-left: var(--ui-space-2);
+	}
+
+	.computer .tab:nth-child(2) {
+		grid-column: 2;
+		margin-right: var(--ui-space-2);
+	}
+
+	.computer .tab[aria-expanded='true'] {
+		background: var(--ui-raised);
+	}
+
+	.computer .face {
+		height: auto;
+		color: var(--ui-muted);
+	}
+
+	/* Play at the line's end: its icon beside its word, and a key's hint after them while one shows,
+	   what shows centered over what it takes with Enter's hint, which never shows. */
+	.computer .play {
+		display: grid;
+		grid-row: 1;
+		grid-column: 3;
+		justify-self: end;
 		width: auto;
-		padding: 0 var(--ui-space-5);
+		margin: 0;
+		padding: 0 var(--ui-space-6);
+		pointer-events: auto;
+	}
+
+	.computer .play :global(svg) {
+		width: var(--ui-size-icon);
+		height: var(--ui-size-icon);
+	}
+
+	.fit,
+	.shows {
+		display: flex;
+		grid-area: 1 / 1;
+		align-items: center;
+		justify-content: center;
+		gap: var(--ui-space-3);
+	}
+
+	.fit {
+		visibility: hidden;
+	}
+
+	.fit .icon {
+		width: var(--ui-size-icon);
+	}
+
+	/* A key's hint, Enter's while the keyboard is in use and a controller's A while one is, the
+	   controller's first: nothing while neither is, as after a tap or a click. */
+	.keys,
+	.pad {
+		display: none;
+	}
+
+	:global(html[data-keys]) .keys,
+	:global(html[data-gamepad]) .keys {
+		display: flex;
+	}
+
+	:global(html[data-gamepad]) .pad {
+		display: inline-flex;
+	}
+
+	:global(html[data-gamepad]) .enter {
+		display: none;
+	}
+
+	kbd {
+		box-sizing: border-box;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--ui-size-key);
+		height: var(--ui-size-key);
+		padding: 0 var(--ui-space-2);
+		border-radius: var(--ui-radius-key);
+		background: var(--ui-key-on-primary);
+		box-shadow: inset 0 calc(-1 * var(--ui-size-edge)) 0 var(--ui-key-on-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-key);
 	}
 
 	@media (hover: hover) {
 		.tab:hover:not(:disabled) {
 			color: var(--ui-text);
+		}
+
+		.computer .tab:hover:not(:disabled) {
+			background: var(--ui-raised);
 		}
 
 		.play:hover:not(:disabled) {
@@ -218,9 +417,13 @@
 		outline-offset: var(--ui-size-ring-offset);
 	}
 
-	/* Inside the bar, so that the ring shows whole on its tone. */
+	/* Inside a phone's bar, so that the ring shows whole on its tone. */
 	.tab:focus {
 		outline-offset: calc(-1 * var(--ui-size-ring));
+	}
+
+	.computer .tab:focus {
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do (ui's Button.svelte says
