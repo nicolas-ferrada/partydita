@@ -1,9 +1,9 @@
 <script lang="ts">
-	// A game's text field, as the production client draws its fields (Material 3's filled field): a
-	// translucent box with its label inside, which rises as the field takes the focus or holds words,
-	// its hint while it's empty, an icon before it and a mark after it where the game shows one, and
-	// a line under it that helps, or says what's wrong. Ringed while it has the focus, which the
-	// production client doesn't draw, so the keyboard and a gamepad show where they are.
+	// A game's text field, in the design system's field: its label over it, a sunken box edged in the
+	// theme's border, its hint while it's empty, an icon before its words and a mark after them where
+	// the game shows one, and a line under it that helps, or says what's wrong. Ringed while it has
+	// the focus, so the keyboard and a gamepad show where they are, and faded as anything that can't
+	// be used while it can't be typed in.
 	//
 	// It holds no more than the longest length the game gives it, counted as the server counts it.
 	// Accents and ñ come from the device's keyboard, often as a word or a letter being composed:
@@ -23,7 +23,6 @@
 		error,
 		lead,
 		mark,
-		sky = false,
 		disabled = false,
 		id: given,
 		autocorrect,
@@ -38,9 +37,9 @@
 		value?: string;
 		/** The longest it holds, in UTF-16 code units, from the protocol. */
 		max: number;
-		/** Its name, inside it, rising as it takes the focus or holds words. */
+		/** Its name, over it. */
 		label?: string;
-		/** What it shows while empty: with a label, only while it has the focus. */
+		/** What it shows while empty. */
 		hint?: string;
 		/** A line under it that helps. */
 		helper?: string;
@@ -48,10 +47,8 @@
 		error?: string | undefined;
 		/** An icon before it. */
 		lead?: IconShape;
-		/** A mark after it, as one that says it's fine. */
+		/** A mark after it, as one that says it's fine, in the theme's success. */
 		mark?: IconShape;
-		/** Its label and its icon in sky, as a player's own category. */
-		sky?: boolean;
 		/** Can't be typed in now: dimmed, and out of the keyboard's and a gamepad's reach. */
 		disabled?: boolean;
 		/** Its input's id, for a label of the game's own. */
@@ -136,24 +133,19 @@
 	};
 </script>
 
-<div class={{ field: true, sky, disabled, wrong: error !== undefined }}>
-	<label class={{ box: true, risen: value !== '' }}>
-		{#if lead}
-			<span class="side"><Icon icon={lead} size={20} /></span>
+<div class={{ field: true, disabled, wrong: error !== undefined }}>
+	<!-- The whole of it takes a tap, its label and its icons included, for the input. -->
+	<label class="whole">
+		{#if label !== undefined}
+			<span class="label">{label}</span>
 		{/if}
-		<span
-			class={{
-				words: true,
-				labelled: label !== undefined,
-				leading: lead !== undefined,
-				marked: mark !== undefined,
-			}}
-		>
-			{#if label !== undefined}
-				<span class="label">{label}</span>
+		<span class="box">
+			{#if lead}
+				<span class="side"><Icon icon={lead} size={20} /></span>
 			{/if}
 			<input
 				{id}
+				class={{ leading: lead !== undefined, marked: mark !== undefined }}
 				type="text"
 				maxlength={max}
 				placeholder={hint}
@@ -171,10 +163,10 @@
 				oncompositionend={composed}
 				bind:this={input}
 			/>
+			{#if mark}
+				<span class="side mark"><Icon icon={mark} /></span>
+			{/if}
 		</span>
-		{#if mark}
-			<span class="side mark"><Icon icon={mark} /></span>
-		{/if}
 	</label>
 	{#if said !== undefined}
 		<p id="{id}-said" class="said">{said}</p>
@@ -189,115 +181,75 @@
 		min-width: 0;
 	}
 
-	.box {
+	.whole {
 		display: flex;
-		align-items: center;
-		height: 56px;
-		border-radius: 16px;
-		background: rgb(255 255 255 / 10%);
+		flex-direction: column;
+		gap: var(--ui-space-2);
 		cursor: text;
 	}
 
-	@media (hover: hover) {
-		.box:hover:not(:focus-within) {
-			background: rgb(255 255 255 / 14%);
-		}
-
-		.disabled .box:hover {
-			background: rgb(255 255 255 / 10%);
-		}
+	.label {
+		overflow: hidden;
+		font: var(--ui-text-label);
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	.box:focus-within {
-		outline: 2px solid var(--kit-pink);
-		outline-offset: -2px;
-	}
-
-	.disabled .box {
-		cursor: default;
-	}
-
-	/* Where the words go, between the icons: 16px in from the box's ends, and 4px from an icon's
-	   48px, as Material 3 sets them. */
-	.words {
-		--start: 16px;
-		--end: 16px;
-		position: relative;
+	.box {
+		box-sizing: border-box;
 		display: flex;
-		flex: 1;
-		min-width: 0;
-		height: 100%;
+		align-items: center;
+		height: var(--ui-size-control);
+		border-radius: var(--ui-radius-field);
+		background: var(--ui-sunken);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
 	}
 
-	.words.leading {
-		--start: 4px;
+	@media (hover: hover) {
+		.field:not(.disabled) .box:hover:not(:focus-within) {
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 4%), rgb(var(--ui-text-rgb) / 4%));
+		}
 	}
 
-	.words.marked {
-		--end: 4px;
+	/* The focus's ring as its edge, inside its box rather than out of it, where it would cross the
+	   line under it. */
+	.whole .box:focus-within {
+		box-shadow: inset 0 0 0 var(--ui-size-ring) var(--ui-ring);
 	}
 
+	/* What's wrong edges it in danger, besides the words under it that say so. */
+	.wrong .box {
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-danger);
+	}
+
+	/* Its words, 16px in from the box's ends, and 4px from an icon. */
 	input {
 		box-sizing: border-box;
 		flex: 1;
 		min-width: 0;
 		height: 100%;
 		margin: 0;
-		padding: 0 var(--end) 0 var(--start);
+		padding: 0 var(--ui-space-4);
 		border: 0;
-		border-radius: 16px;
+		border-radius: var(--ui-radius-field);
 		outline: none;
 		background: transparent;
-		color: #fff;
+		color: var(--ui-text);
 		/* 16px or more, so that iOS doesn't zoom the page in as the field takes the focus. */
-		font: inherit;
-		font-size: 16px;
-		line-height: 24px;
-		letter-spacing: 0.5px;
+		font: var(--ui-text-field);
 	}
 
-	.labelled input {
-		padding-top: 24px;
-		padding-bottom: 8px;
+	input.leading {
+		padding-left: var(--ui-space-1);
+	}
+
+	input.marked {
+		padding-right: var(--ui-space-1);
 	}
 
 	input::placeholder {
-		color: var(--kit-on-surface-variant);
+		color: var(--ui-muted);
 		opacity: 1;
-	}
-
-	/* With a label, the hint shows only while the label has risen for the player to type. */
-	.labelled input:not(:focus)::placeholder {
-		color: transparent;
-	}
-
-	.disabled input {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
-	}
-
-	/* Resting where the words go, and risen to the box's top at three quarters of its size, as the
-	   field takes the focus or holds words, as wide there as the words' room. */
-	.label {
-		position: absolute;
-		top: 16px;
-		left: var(--start);
-		width: calc(100% - var(--start) - var(--end));
-		overflow: hidden;
-		color: var(--kit-muted);
-		font-size: 16px;
-		line-height: 24px;
-		letter-spacing: 0.5px;
-		white-space: nowrap;
-		text-overflow: ellipsis;
-		transform-origin: left top;
-		transition: transform 167ms cubic-bezier(0.4, 0, 0.2, 1);
-		pointer-events: none;
-	}
-
-	.box:focus-within .label,
-	.risen .label {
-		width: calc((100% - var(--start) - var(--end)) / 0.75);
-		transform: translateY(-8px) scale(0.75);
 	}
 
 	.side {
@@ -305,41 +257,31 @@
 		flex: none;
 		align-items: center;
 		justify-content: center;
-		width: 48px;
+		width: var(--ui-size-touch);
 		height: 100%;
-		color: var(--kit-on-surface-variant);
+		color: var(--ui-muted);
 	}
 
-	.sky .label,
-	.sky .side:not(.mark) {
-		color: var(--kit-sky);
-	}
-
-	.disabled .mark,
-	.disabled:not(.sky) .side {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+	.mark {
+		color: var(--ui-success);
 	}
 
 	.said {
-		margin: 4px 0 0;
-		padding: 0 16px;
-		color: var(--kit-on-surface-variant);
-		font-size: 12px;
-		line-height: 16px;
-		letter-spacing: 0.4px;
+		margin: var(--ui-space-1) 0 0;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.wrong .said {
-		color: var(--kit-error);
+		color: var(--ui-danger-words);
 	}
 
-	.disabled:not(.wrong) .said {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+	/* The one look of what can't be used. */
+	.disabled {
+		opacity: var(--ui-disabled);
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.label {
-			transition: none;
-		}
+	.disabled .whole {
+		cursor: default;
 	}
 </style>
