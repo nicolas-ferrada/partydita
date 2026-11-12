@@ -1,8 +1,8 @@
 <script lang="ts">
 	// How the player's own hand ended, once every hand turned, as the production client says it: "You
 	// won the hand!", "Push", "You lost the hand" or "You went over", with the points it scored where it
-	// did, beating in mint as it shows, or shaking in coral where it scored nothing. The outcome and
-	// the points are the server's.
+	// did, beating in the theme's success as it shows, or shaking in its danger where it scored
+	// nothing. The outcome and the points are the server's.
 	import { Pop, Shake } from '@partydita/game-kit';
 	import type { TwentyOneSeatResult } from '@partydita/protocol';
 	import type { Play } from '../play';
@@ -45,16 +45,16 @@
 		column-gap: 0.5em;
 		margin: 0;
 		font-size: 22px;
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1.27;
 		text-align: center;
 	}
 
 	.scored {
-		color: var(--kit-mint);
+		color: var(--ui-success);
 	}
 
 	.missed {
-		color: var(--kit-coral);
+		color: var(--ui-danger-words);
 	}
 </style>

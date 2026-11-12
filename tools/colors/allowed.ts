@@ -86,9 +86,4 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'games/tutti_frutti/src/phases/CategoryDraw.svelte',
 	'games/tutti_frutti/src/phases/CategoryWrite.svelte',
 	'games/tutti_frutti/src/phases/Review.svelte',
-	'games/twenty_one/src/parts/HandRow.svelte',
-	'games/twenty_one/src/parts/MyHand.svelte',
-	'games/twenty_one/src/parts/PlayingCard.svelte',
-	'games/twenty_one/src/parts/SecretHand.svelte',
-	'games/twenty_one/src/phases/Hand.svelte',
 ];
