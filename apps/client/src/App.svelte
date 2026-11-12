@@ -690,6 +690,8 @@
 	// The height of the bar and the card over it, which the plaza's camera keeps the player above,
 	// and the 2D plaza leaves clear.
 	let footHeight = $state(0);
+	// The bar's own, with the tip over it, which the foot never cuts short.
+	let dockHeight = $state(0);
 	const coveredFoot = $derived(barShown ? footHeight : 0);
 	// A room Play, or "Create a room", asked for, on its way.
 	const playing = $derived(roomsNow.kind === 'finding' && roomsNow.way === 'create');
@@ -1070,6 +1072,7 @@
 	<div
 		class={{ 'plaza-foot': true, under: covered }}
 		style:--top="{barHeight + noticeHeight}px"
+		style:--dock="{dockHeight}px"
 		{@attach borderHeight((height) => (footHeight = height))}
 	>
 		{#if dailyShown}
@@ -1077,18 +1080,20 @@
 				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
 			</div>
 		{/if}
-		<PlazaBar
-			{i18n}
-			{player}
-			canPlay={roomsNow.kind !== 'waiting'}
-			busy={playing}
-			tip={tipState.current}
-			{friendsOpen}
-			{profileOpen}
-			onFriends={() => friends.setOpen(true)}
-			onPlay={play.press}
-			onProfile={() => myProfile.setOpen(true)}
-		/>
+		<div class="dock" {@attach borderHeight((height) => (dockHeight = height))}>
+			<PlazaBar
+				{i18n}
+				{player}
+				canPlay={roomsNow.kind !== 'waiting'}
+				busy={playing}
+				tip={tipState.current}
+				{friendsOpen}
+				{profileOpen}
+				onFriends={() => friends.setOpen(true)}
+				onPlay={play.press}
+				onProfile={() => myProfile.setOpen(true)}
+			/>
+		</div>
 	</div>
 {/if}
 
@@ -1249,6 +1254,13 @@
 					onJoin={rooms.join}
 					onActivity={() => void rooms.joinActivity()}
 				/>
+				<!-- On a screen too short for it over the bar, the Daily Trivia's card waits here, under
+				     the ways into a room, where it showed before the bar. -->
+				{#if roomsNow.kind === 'none'}
+					<div class="short-daily">
+						<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
+					</div>
+				{/if}
 			{/if}
 		</div>
 	</Sheet>
@@ -1822,10 +1834,10 @@
 	}
 
 	/* At the plaza's foot, within the screen's safe area, the Daily Trivia's card over the bar. Only
-	   they take presses: between them and around them, the plaza does. On a screen too short for
-	   both, as a phone turned sideways or a page zoomed in, it ends 120 px under the row of the chip
-	   and the gear and its notices, and the card scrolls within what the bar leaves it: the plaza
-	   keeps room for the 2D plaza's biggest control, whole. */
+	   they take presses: between them and around them, the plaza does. Where the card makes it too
+	   tall, it ends 120 px under the row of the chip and the gear and its notices, and the card
+	   scrolls within what the bar leaves it, so that the plaza keeps room for the 2D plaza's biggest
+	   control, whole; but it never cuts the bar short. */
 	.plaza-foot {
 		position: fixed;
 		z-index: 3;
@@ -1835,7 +1847,10 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		max-height: calc(100% - var(--top) - 120px);
+		max-height: max(
+			calc(var(--dock) + var(--ui-size-inset) + env(safe-area-inset-bottom)),
+			calc(100% - var(--top) - 120px)
+		);
 		padding: 0 calc(var(--ui-size-inset) + env(safe-area-inset-right))
 			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
 			calc(var(--ui-size-inset) + env(safe-area-inset-left));
@@ -1853,6 +1868,26 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		pointer-events: auto;
+	}
+
+	.dock {
+		flex: none;
+	}
+
+	/* On a screen too short for it over the bar beside the plaza, as a phone turned sideways or a
+	   page zoomed in, the card waits in Friends instead, under the ways into a room. */
+	.short-daily {
+		display: none;
+	}
+
+	@media (max-height: 500px) {
+		.daily {
+			display: none;
+		}
+
+		.short-daily {
+			display: block;
+		}
 	}
 
 	/* At a table, the sky's top, under everything: where the table goes centered over the plaza,

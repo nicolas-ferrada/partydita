@@ -89,10 +89,9 @@
 	   Only the bar takes presses: around it, they go through to the plaza. */
 	.dock {
 		display: flex;
-		flex: none;
 		flex-direction: column;
 		align-items: center;
-		align-self: center;
+		margin: 0 auto;
 		width: 100%;
 		max-width: var(--ui-size-sheet-width);
 		pointer-events: none;
