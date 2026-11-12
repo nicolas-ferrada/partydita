@@ -66,6 +66,8 @@ const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Ste
 });
 const OPEN_PROFILE = press('bar.profile');
 const EDIT_ACCOUNT = press('profile.edit');
+/** The account's row for the character, by the end of its id: its name says what it is too. */
+const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
 
 // --- The shell -----------------------------------------------------------------------------------
 
@@ -238,6 +240,10 @@ const SHELL: readonly State[] = [
 	stateOf('account/guest', named('account.guest', 'text'), {
 		account: 'guest',
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
+	}),
+	// The character's step, from its row, in the account's place.
+	stateOf('account/character', named('account.characterHint', 'text'), {
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT, OPEN_CHARACTER],
 	}),
 	stateOf('account/log-out-everywhere', named('account.logOutEverywhereTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.logOutEverywhere')],
