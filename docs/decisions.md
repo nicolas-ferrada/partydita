@@ -1377,6 +1377,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The host's choices at the card's foot:** under 24 achievements on a phone, the host would scroll past them all to remove someone.
   - **Discord's round mark kept beside "Invite":** the boards give that line to "Invite" and the QR code alone, and a link at the foot says in words where it leads.
 
+## 2026-11-12 · The room's QR code, its audience and the community in the new look
+
+- **Decision:** the room's QR code, the host's list of its audience, the audience's card, the door of a room where someone streams, the community's cards and the dialog with a link's address are drawn as the founder's boards draw them (`architecture.md` § 3.1, § 3.6, § 3.21), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:
+  - **The QR code dark on its light square,** the theme's `qr-dark` on `qr-light`, with its quiet zone, where the boards drew it light on the sheet's dark (the review): many cameras read a code only dark on light.
+  - **The audience's list is a sheet with a round Back,** as the boards draw it, and blocking someone from it asks in a dialog over it, the question over what it means, as a member's card does; the list's one-sentence question goes. "Block" is a small secondary and "Invite", what the list is for, the small primary.
+  - **The audience's card goes over who's in the room,** as the boards draw it, and "Move to the players" gives the primary's look to the invitation's "Play" while it lasts, so that the card has one primary.
+  - **An icon sits in a disc of the raised tone,** as a notice's does, where the boards drew peach discs: peach is a link's. The door's camera keeps the boards' disc of the surface's tone, in the live chip's color.
+  - **"Join the community" on a card is a link in a secondary button's look:** it leads out of the app, so it stays a link, which a controller's A on a link reaches as every other (`architecture.md` § 3.1); and it's neither a peach fill (the review) nor Discord's Blurple, a brand's color the theme doesn't hold. A conversation's icon replaces Discord's symbol, as on the panel's own link to the community. On a short screen, the card stays one row, as the Daily Trivia's does.
+  - **At the door, the panel holds the door alone,** as the boards draw it: the player isn't in the room yet, so it offers no "Invite", lists nobody and has no link to the community.
+  - **"Go back" before "Join", and "Close" before "Copy",** as every question's safe choice comes before its action, the primary last; the focus stays where it was, on the door itself and on "Copy".
+- **Why:** the design review found the boards' QR code inverted, a filled peach button on the community's card, and the dialog for a link's address without a veil over the whole screen on a phone, which `ui`'s dialog now has. The audience's and the community's pieces now share the shell's one look of each control.
+- **Rejected alternatives:**
+  - **The boards' QR code, light on dark:** it reads well on a screen, and badly through many phones' cameras.
+  - **A "Close" for the audience's list, as a member's card has:** the boards give the list a Back, and closing it goes back to the room's panel under it.
+  - **The community card's link in Discord's Blurple:** a brand's color outside the theme, for a link whose card already says it leads to Discord.
+
 ## Open
 
 - **The final license,** when the repo opens.
