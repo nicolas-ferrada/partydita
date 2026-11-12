@@ -54,6 +54,12 @@ function rowsOf(html: string, list: string): string[] {
 	});
 }
 
+/** A guess's option of `word`, a button that can or can't be pressed, whatever it holds besides. */
+const option = (word: string, disabled: boolean): RegExp =>
+	new RegExp(
+		`<button${disabled ? '[^>]*\\sdisabled' : '(?![^>]*\\sdisabled)'}[^>]*>(?:\\s|<[^>]+>)*${word}(?:\\s|<[^>]+>)*</button>`,
+	);
+
 /** The view of `phase` with the word card hidden until tapped, as the options may say. */
 const hidden = (phase: ImpostorPhase): object => ({
 	...VIEWS[phase],
@@ -171,17 +177,17 @@ describe('Game', () => {
 		}
 	});
 
-	it('lists every player in the room’s order with their clues inline, whose turn it is in pink', () => {
+	it('lists every player in the room’s order, their clues at each row’s end, whose turn it is ringed', () => {
 		const html = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
 		expect(rowsOf(html, 'rows')).toEqual(['Ana', kit('kit.you', { name: 'Beto' }), 'Caro', 'Dani']);
 		// Each row says its clues once, as a whole, and shows them inline.
 		expect(html).toContain('aria-label="Ana, no clue"');
 		expect(html).toContain('aria-label="Caro, red"');
-		expect(html).toMatch(/class="clue missed[^"]*"[^>]*>s*no clue/);
+		expect(html).toMatch(/class="clue missed[^"]*"[^>]*>\s*no clue/);
 		expect(html).toContain(t('clues.lap', { lap: 1, laps: 2 }));
-		expect(html).toMatch(
-			new RegExp(`class="panel[^"]*highlight[^"]*"[\\s\\S]*?${kit('kit.you', { name: 'Beto' })}`),
-		);
+		// Beto's turn, and his row alone.
+		const turns = [...html.matchAll(/class="row turn[^"]*"[^>]*aria-label="([^",]*)/g)];
+		expect(turns.map(([, name]) => name)).toEqual([kit('kit.you', { name: 'Beto' })]);
 	});
 
 	it('shows the clue’s field only on the player’s own turn, with the words a clue takes', () => {
@@ -239,10 +245,10 @@ describe('Game', () => {
 		const caught = draw(snapshotOf('impostor_guess', { you: DANI, view, own: PRIVATE.impostor() }));
 		expect(caught).toContain(t('guess.yours'));
 		expect(caught).toContain(t('guess.oneTry'));
-		expect(caught).toMatch(/<button[^>]*class="chip[^"]*"[^>]*>\s*plum\s*<\/button>/);
-		expect(caught).toMatch(/<button[^>]*disabled[^>]*>\s*pear\s*<\/button>/);
+		expect(caught).toMatch(option('plum', false));
+		expect(caught).toMatch(option('pear', true));
 		const other = draw(snapshotOf('impostor_guess', { view, own: PRIVATE.civilian() }));
-		expect(other).toMatch(/<button[^>]*disabled[^>]*>\s*plum\s*<\/button>/);
+		expect(other).toMatch(option('plum', true));
 		expect(other).not.toContain(t('guess.oneTry'));
 	});
 

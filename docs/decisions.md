@@ -1262,6 +1262,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
 
+## 2026-11-12 · How the Impostor takes the new look
+
+- **Decision:** the Impostor's phases take the new look on game-kit's pieces and the theme's tokens (`architecture.md` § 3.9), keeping every piece of information and every action of today's screens. Where the design boards and the design system part, these are the main agent's calls, which the founder may still change:
+  - **The secret word stays in the palette's yellow,** on the role's card and at the round's result, and **the impostor's masks sit in a disc of its pink,** where the boards drew both in peach: peach is a link's alone ("One theme: Mango").
+  - **The clues list every player as a row of one group,** their clues at its end, as the boards draw it, whose turn it is ringed inside in the tip's pink, as game-kit's highlight, where the boards ringed it in peach. The discussion's players keep a card each, game-kit's player row, with their clues under the name and their suspicions as a chip.
+  - **The discussion keeps its countdown in numbers,** game-kit's big countdown, where the boards drew a bar ("The games: one game over, timers as numbers, gradients for the options"), under the player's card, as today.
+  - **The caught impostor's options are a tile each, two to a row,** a tried one struck out, ringed as a wrong answer and dimmed, and the audience's pick ringed as anything picked, with its check. Everyone who can't guess still sees them dimmed, as today, where the boards drew them whole, so that nothing invites a press that does nothing.
+  - **The round's ranking sits on a card,** each row apart from the next by a line, as the boards draw it, and its "+N" stays the one look of points won, words in success, where the boards drew a mint chip.
+  - **A tie shows the tied players' faces** over the votes, as the boards draw it, and the votes are rows of one card.
+  - **A draft too long for a clue says so in the notice's look,** as the refusal it foretells does, rather than in yellow words.
+  - **The lobby keeps its cards and every option,** game-kit's pieces in the new look, its own labels in the type scale: the stage around it is the table's.
+  - **game-kit's frame brings a focused control into sight above the room it leaves under the secret card,** and exports its ring for a game's own choices: with the card over the clues' foot, the focus put "Send" under the card, where a finger could scroll it clear.
+- **Why:** the founder's one role for each color holds through every game, game-kit's pieces keep the games alike, and what today's screens say and do stays, as the founder asked of the new look.
+- **Rejected alternatives:**
+  - **The boards' peach word, masks and turn:** peach would read as a link.
+  - **The boards' bar for the discussion's countdown:** the founder's call keeps timers as numbers, and the review found the number lost.
+  - **A card for each player in the clues, as today:** the boards' group is shorter, which a phone needs under the strip.
+  - **The guess's options whole for everyone:** onlookers would press options that can't be picked.
+
 ## 2026-11-12 · Rate Them and Tough Call in the new look
 
 - **Decision:** both games take the design system's look on game-kit's pieces (`architecture.md` § 3.14, § 3.16), within the founder's calls ("One theme: Mango"; "The games: one game over, timers as numbers, gradients for the options"). Their play, texts, timers and sounds stay as ported. Where the boards leave room or draw against the design system, these are the main agent's calls, which the founder may still change:
