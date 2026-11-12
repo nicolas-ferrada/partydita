@@ -19,7 +19,7 @@ import {
 	type GameId,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { GAMES } from './games.ts';
+import { GAME_OVERS, GAMES } from './games.ts';
 
 const PLAYERS = ['p-me', ...Array.from({ length: 11 }, (_, i) => `@bot:${i + 1}`)];
 const NOW = 1_762_520_000_000;
@@ -69,4 +69,29 @@ describe('the games the check runs', () => {
 		const view = GAMES['shuffle']?.(PLAYERS, NOW).view as { pool: unknown };
 		expect(view.pool).toEqual([...SHUFFLE_WHEEL]);
 	});
+});
+
+describe('the games’ ends the check runs', () => {
+	it('end every game the API has', () => {
+		expect(Object.keys(GAME_OVERS).sort()).toEqual([...GAME_IDS].sort());
+	});
+
+	it.each(GAME_IDS)(
+		'ends %s with views the app reads, everyone scored and the player first',
+		(id) => {
+			const run = GAME_OVERS[id]?.(PLAYERS, NOW);
+			expect(run?.id).toBe(id);
+			if (!run) return;
+			const { game, own } = READERS[id];
+			expect(game({ phase: run.phase, view: run.view })).not.toBeNull();
+			if (own) expect(own(run.own)).not.toBeNull();
+			const view = run.view as { scores?: Record<string, number>; table?: { points: number }[] };
+			const totals = view.scores
+				? Object.values(view.scores)
+				: (view.table ?? []).map((row) => row.points);
+			expect(totals).toHaveLength(PLAYERS.length);
+			expect(totals.every((total) => total > 0)).toBe(true);
+			expect(Math.max(...totals)).toBe(totals[0]);
+		},
+	);
 });

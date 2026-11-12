@@ -1,8 +1,9 @@
-// The night's table drawn to HTML, in English and Spanish, as the production client's: its title,
-// no podium and no trophy; everyone in the view's order, numbered by position, with the view's games,
-// wins and points; three award icons, each in its look's color, then "+N", one button that unfolds
-// every award a row took, by its title and its game; the audience's seat, with its crowd, and one
-// who left by name; when the room goes back to the lobby; and the seated host's way back now.
+// The night's table drawn to HTML, in English and Spanish, on game-kit's end: its best three on the
+// podium, by position, then its title; everyone in the view's order, numbered by position, with the
+// view's games, wins and points; three award icons, each in its look's color, then "+N", one button
+// that unfolds every award a row took, by its title and its game; the audience's seat, with its
+// crowd, and one who left by name; when the room goes back to the lobby; and the seated host's way
+// back now.
 import { ICONS, type OtherGames } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, type Award, type AwardsPhaseViews } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -140,16 +141,27 @@ const points = (count: number, language: Language = 'en'): string =>
 	LANGUAGES[language]('points', { count });
 
 describe('the night’s table', () => {
-	it('opens on its title alone, with no podium and no trophy, in each language', () => {
+	it('stands the night’s best three on the podium, by position, then its title, in each language', () => {
 		for (const language of ['en', 'es'] as const) {
 			const html = draw({ language });
+			const steps = [...html.matchAll(/<div class="stand[^"]*">([\s\S]*?)<\/span>\s*<\/div>/g)].map(
+				([, step]) =>
+					(step ?? '')
+						.replace(/<[^>]+>/g, ' ')
+						.replace(/\s+/g, ' ')
+						.trim(),
+			);
+			expect(steps, language).toEqual([
+				`${kit('scoreboard.audience')} ${points(30, language)} 2`,
+				`Ana ${points(52, language)} 1`,
+				`Beto ${points(30, language)} 3`,
+			]);
 			expect(html).toMatch(
 				new RegExp(
-					`<p class="headline top[^"]*" role="status">${LANGUAGES[language]('tableTitle')}</p>`,
+					`<p class="headline[^"]*" role="status">${LANGUAGES[language]('tableTitle')}</p>`,
 				),
 			);
-			expect(html).not.toContain('class="podium');
-			expect(html).not.toContain('class="trophy');
+			expect(html.indexOf('class="podium')).toBeLessThan(html.indexOf('class="headline'));
 			expect(html).toContain('class="confetti');
 		}
 	});

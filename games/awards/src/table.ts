@@ -11,9 +11,6 @@ import type { en } from './texts/en';
 /** The icons a row shows of the awards it took, as the production client's: the rest is "+N". */
 export const ICONS_SHOWN = 3;
 
-/** How long each row waits after the one before it to come in, as the production client's. */
-export const ROW_DELAY_MS = 60;
-
 /** An award a row took, as the table shows it: its icon and title, and the game it's about. */
 export interface AwardMark extends Pick<AwardLook, 'icon' | 'teases' | 'title'> {
 	readonly id: string;

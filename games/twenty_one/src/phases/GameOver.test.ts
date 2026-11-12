@@ -1,5 +1,5 @@
-// The game's end drawn to HTML, as the production client's, in English and Spanish: the podium or a
-// trophy, who won and how a tie at the top was settled, everyone with their place, points and hands
+// The game's end drawn to HTML, on game-kit's, in English and Spanish: the podium of the best three
+// who scored, who won and how a tie at the top was settled, everyone with their place, points and hands
 // won, equal totals by more hands won, when the room goes back to the lobby, and the host's way back
 // now. Every place, point and winner on it is the view's.
 import { pointsOf, type GameSnapshot, type GameTranslate } from '@partydita/game-kit';
@@ -173,14 +173,17 @@ describe('the game’s end', () => {
 		);
 	});
 
-	it('says a game ended for too few players, without a number, with a trophy and no tiebreak', () => {
+	it('says a game ended for too few players, without a number or tiebreak, over the podium of whoever scored', () => {
 		const view = { ...tied([BETO], 'hands_won'), endReason: 'not_enough_players', result: null };
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = over(view, texts);
 			expect(headlineOf(html), language).toBe(kit('kit.notEnough'));
 			expect(detailOf(html), language).toBeUndefined();
-			expect(html, language).not.toContain('class="podium');
-			expect(html, language).toContain('class="trophy');
+			expect(stepsOf(html), language).toEqual([
+				`Ana ${pts(6)} 2`,
+				`Beto ${pts(6)} 1`,
+				`Caro ${pts(3)} 3`,
+			]);
 			// Everyone still with their place, points and hands won, as the view counts them.
 			expect(rowsOf(html)[0], language).toBe(`1. ${you('Beto')} ${won(6, texts)} ${pts(6)}`);
 		}

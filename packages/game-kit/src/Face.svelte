@@ -22,7 +22,7 @@
 		/** Who they are, by id, where they have no seat, so that the audience's seat draws its crowd. */
 		id?: string | undefined;
 		/** Who they are where they have no seat, as a view that keeps one who left names them. */
-		left?: { readonly id: string; readonly name: string };
+		left?: { readonly id: string; readonly name: string } | undefined;
 		/** In CSS pixels. */
 		size?: number;
 	} = $props();

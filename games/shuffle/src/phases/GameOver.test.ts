@@ -1,7 +1,8 @@
-// The match's podium drawn to HTML, as the production client's, in English and Spanish: the podium or
-// a trophy, who won and how a tie at the top was settled, everyone with their place, match points and
-// rounds won, equal totals by more rounds won, the rounds played, when the room goes back to the
-// lobby, and the host's way back now. Every place, point, round won and winner on it is the view's.
+// The match's podium drawn to HTML, on game-kit's end, in English and Spanish: the podium of the best
+// three who scored, who won and how a tie at the top was settled, everyone with their place, match
+// points and rounds won, equal totals by more rounds won, the rounds played, when the room goes back
+// to the lobby, and the host's way back now. Every place, point, round won and winner on it is the
+// view's.
 import type { GameSnapshot, GameTranslate, OtherGames } from '@partydita/game-kit';
 import { AUDIENCE_SEAT } from '@partydita/protocol';
 import { render } from 'svelte/server';
@@ -182,15 +183,18 @@ describe('the match’s podium', () => {
 		);
 	});
 
-	it('says a match ended for too few players, without a number, with a trophy and no tiebreak', () => {
+	it('says a match ended for too few players, without a number or tiebreak, over the podium of whoever scored', () => {
 		const view = { ...tied([BETO], 'stage_wins'), endReason: 'not_enough_players' };
 		for (const language of ['en', 'es'] as const) {
 			const texts = LANGUAGES[language];
 			const html = over(view, language);
 			expect(headlineOf(html), language).toBe(kit('kit.notEnough'));
 			expect(detailOf(html), language).toBeUndefined();
-			expect(html, language).not.toContain('class="podium');
-			expect(html, language).toContain('class="trophy');
+			expect(stepsOf(html), language).toEqual([
+				`Ana ${pts(41, texts)} 2`,
+				`Beto ${pts(41, texts)} 1`,
+				`Caro ${pts(21, texts)} 3`,
+			]);
 			// Everyone still with their place, points and rounds won, as the view counts them.
 			expect(rowsOf(html)[0], language).toBe(
 				`1. ${you('Beto')} ${won(3, texts)} ${pts(41, texts)}`,
@@ -198,8 +202,8 @@ describe('the match’s podium', () => {
 		}
 	});
 
-	it('says nobody won where the server names no one, rather than “ wins!”', () => {
-		const html = over({ winners: [] });
+	it('says nobody won where the server names no one, rather than “ wins!”, with no podium of zeros', () => {
+		const html = over({ scores: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0 }, winners: [] });
 		expect(headlineOf(html)).toBeUndefined();
 		expect(html).not.toContain(t('over.wonOne', { names: '' }));
 		expect(html).not.toContain('class="podium');
