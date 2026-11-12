@@ -8,7 +8,12 @@
 // room on both sides, down to its column, and grows no wider than its column reads well with room
 // around it.
 import { COLUMN_WIDTH, WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
-import type { Viewport } from './panelFold';
+
+/** The page's window, which says its size and when it changes. */
+export type Viewport = EventTarget & {
+	readonly innerWidth: number;
+	readonly innerHeight: number;
+};
 
 /**
  * The narrowest space to the left of the game's column, in CSS pixels, that frames a table of six.

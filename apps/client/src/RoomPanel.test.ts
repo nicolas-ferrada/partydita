@@ -1,4 +1,4 @@
-// The room's panel drawn to HTML, unfolded in a lobby: the player's own row and another person's
+// The room's panel drawn to HTML, in a lobby: the player's own row and another person's
 // open a dialog, and a bot's doesn't; each member's level right after their name, in short and in
 // words for screen readers, in every language the app ships, and none for a bot or for one whose
 // level the room doesn't know; while anyone streams, the LIVE chip on the streamer's row and the
@@ -109,7 +109,6 @@ const holding = <Value>(value: Value) => ({
 function panelIn(
 	locale: Locale,
 	state: RoomConnectionState,
-	unfolded = true,
 	{
 		onWatch,
 		cards = createCommunityCards(UNAVAILABLE),
@@ -135,7 +134,6 @@ function panelIn(
 			room: { roomId: 'room-8c1f2e', code: 'QX7P' },
 			connection,
 			games: GAMES,
-			unfolded: { ...holding(unfolded), setOpen() {} },
 			invite,
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
@@ -168,7 +166,7 @@ const inRoomIn = (locale: Locale, live: readonly string[] = []): string =>
 const rowsIn = (locale: Locale, live: readonly string[] = []): string[] =>
 	[...inRoomIn(locale, live).matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 
-/** The panel's first line, as HTML: its code, the fold and the buttons. */
+/** The panel's first line, as HTML: its code and the buttons. */
 const firstLineIn = (locale: Locale, live: readonly string[] = []): string =>
 	/<div class="top[^"]*">(.*?)<p class="status/s.exec(inRoomIn(locale, live))?.[1] ?? '';
 
@@ -229,7 +227,7 @@ describe('the room’s panel', () => {
 		const line = firstLineIn('en', [SOL]);
 		expect(line).toMatch(LIVE);
 		expect(line.indexOf('QX7P')).toBeLessThan(line.search(LIVE));
-		expect(line.search(LIVE)).toBeLessThan(line.indexOf('aria-controls'));
+		expect(line.search(LIVE)).toBeLessThan(line.indexOf('class="actions'));
 		// Once nobody streams, no row is marked either.
 		expect(rowsIn('en').join('')).not.toMatch(LIVE);
 	});
@@ -247,7 +245,7 @@ describe('the room’s panel', () => {
 
 describe('the room’s panel in the audience while a game runs', () => {
 	/** Luna's room running Trivia, the player in its audience. */
-	function watching(locale: Locale, onWatch?: () => void, unfolded = true): string {
+	function watching(locale: Locale, onWatch?: () => void): string {
 		const lobby = room();
 		const game = { id: 'quiz', phase: 'question', deadline: null, view: {} };
 		return panelIn(
@@ -256,7 +254,6 @@ describe('the room’s panel in the audience while a game runs', () => {
 				phase: 'in',
 				room: { ...lobby, you: 'p-zoe', view: { ...lobby.view, game }, audience: { points: 40 } },
 			},
-			unfolded,
 			{ onWatch },
 		);
 	}
@@ -276,11 +273,10 @@ describe('the room’s panel in the audience while a game runs', () => {
 		expect(watching('en')).not.toContain(translator('en')('audienceGame.watch'));
 	});
 
-	it('keeps the game and the way to it in view with who’s in the room folded away', () => {
+	it('keeps the game and the way to it over who’s in the room', () => {
 		const t = translator('en');
-		const html = watching('en', () => {}, false);
+		const html = watching('en', () => {});
 		const name = GAMES.quiz?.name.en ?? '';
-		expect(html).toMatch(/<ul[^>]*class="members[^"]*"[^>]*hidden/);
 		const way = html.indexOf(t('audienceGame.watch'));
 		expect(way).toBeGreaterThan(html.indexOf(t('room.gameOn', { game: name })));
 		expect(way).toBeLessThan(html.indexOf('class="members'));
@@ -362,7 +358,6 @@ describe('the room’s panel in its audience', () => {
 		expect(rows).toHaveLength(3);
 		expect(rows.join('')).toContain('Luna');
 		for (const row of rows) expect(row).not.toContain('<button');
-		expect(html).toContain('aria-controls');
 		expect(html).not.toContain(`>${t('room.invite')}</button>`);
 	});
 
@@ -388,8 +383,7 @@ describe('the room’s panel with an audience', () => {
 	}
 
 	/** The audience's part of the panel: its count, as a button or as words alone. */
-	const crowdOf = (html: string) =>
-		/<div id="[^"]+-audience" class="crowd[^"]*"( hidden="")?>(.*?)<\/div>/s.exec(html);
+	const crowdOf = (html: string) => /<div class="crowd[^"]*"( hidden="")?>(.*?)<\/div>/s.exec(html);
 
 	it.each(LOCALES)('shows everyone how many are in it while anyone is, in %s', (locale) => {
 		const t = translator(locale);
@@ -420,27 +414,13 @@ describe('the room’s panel with an audience', () => {
 		},
 	);
 
-	it('folds it away with who’s in the room', () => {
-		const html = panelIn('en', { phase: 'in', room: withAudience(3) }, false);
-		expect(crowdOf(html)?.[1]).toBe(' hidden=""');
-	});
-
-	it('shows it in the audience too, folded away with who’s in the room there as well', () => {
+	it('shows it in the audience too', () => {
 		const t = translator('en');
 		const inAudience: RoomSnapshot = { ...withAudience(5, 'a-mar'), audience: { points: 0 } };
-		const folded = panelIn('en', { phase: 'in', room: inAudience }, false);
-		expect(crowdOf(folded)?.[1]).toBe(' hidden=""');
 		const crowd = crowdOf(panelIn('en', { phase: 'in', room: inAudience }));
 		expect(crowd?.[1]).toBeUndefined();
 		expect(crowd?.[2]).toContain(`>${t('roomAudience.count', { count: 5 })}</span>`);
 		expect(crowd?.[2]).not.toContain('<button');
-	});
-
-	it('names the count in what the fold shows and hides', () => {
-		const html = panelIn('en', { phase: 'in', room: withAudience(3) });
-		const controls = /aria-controls="([^"]+)"/.exec(html)?.[1]?.split(' ') ?? [];
-		const audienceId = /<div id="([^"]+-audience)"/.exec(html)?.[1];
-		expect(controls).toContain(audienceId);
 	});
 });
 
@@ -466,7 +446,6 @@ describe('the room’s panel on a screen too short for it', () => {
 		expect(at).toBeGreaterThan(0);
 		const [top, body] = [panel.slice(0, at), panel.slice(at)];
 		expect(top).toContain('QX7P');
-		expect(top).toContain('aria-controls');
 		expect(top).toContain(`>${t('room.leave')}</button>`);
 		expect(top).not.toContain('class="members');
 		expect(body).toContain('class="members');
@@ -487,7 +466,6 @@ describe('the room’s panel’s QR code', () => {
 			panelIn(
 				locale,
 				{ phase: 'in', room: room() },
-				true,
 				invites ? { invite: async () => 'copied' } : {},
 			),
 		)?.[1] ?? '';
@@ -516,9 +494,13 @@ describe('the room’s panel’s QR code', () => {
 
 	it('shows none to the room’s audience, which has no "Invite"', () => {
 		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
-		const html = panelIn('en', { phase: 'in', room: audience }, true, {
-			invite: async () => 'copied',
-		});
+		const html = panelIn(
+			'en',
+			{ phase: 'in', room: audience },
+			{
+				invite: async () => 'copied',
+			},
+		);
 		expect(html).not.toMatch(buttonOf('en'));
 		expect(html).not.toContain(`>${translator('en')('room.invite')}</button>`);
 	});
@@ -542,8 +524,8 @@ describe('the room’s panel and the community', () => {
 	const inLobby = (
 		locale: Locale,
 		snapshot: RoomSnapshot,
-		options: Parameters<typeof panelIn>[3] = {},
-	): string => panelIn(locale, { phase: 'in', room: snapshot }, true, options);
+		options: Parameters<typeof panelIn>[2] = {},
+	): string => panelIn(locale, { phase: 'in', room: snapshot }, options);
 
 	/** The community's card, as HTML, by its title's words, or nothing. */
 	const cardOf = (html: string) =>
@@ -690,7 +672,7 @@ describe('the room’s panel and the Daily Trivia', () => {
 	}
 
 	const inLobby = (locale: Locale, snapshot: RoomSnapshot, daily: DailyCard = today): string =>
-		panelIn(locale, { phase: 'in', room: snapshot }, true, { daily });
+		panelIn(locale, { phase: 'in', room: snapshot }, { daily });
 
 	/** The Daily Trivia's card, as HTML, or nothing. */
 	const dailyOf = (html: string) =>
@@ -724,10 +706,14 @@ describe('the room’s panel and the Daily Trivia', () => {
 		// And shows the finished play where the community's card doesn't.
 		const cards = createCommunityCards(UNAVAILABLE);
 		cards.close('waiting');
-		const alone = panelIn('en', { phase: 'in', room: lobby(true) }, true, {
-			daily: finished,
-			cards,
-		});
+		const alone = panelIn(
+			'en',
+			{ phase: 'in', room: lobby(true) },
+			{
+				daily: finished,
+				cards,
+			},
+		);
 		expect(dailyOf(alone)).toContain(t('daily.seeResult'));
 		expect(alone).not.toContain('<section class="invitation');
 	});
@@ -777,7 +763,6 @@ describe('the room’s panel and the Daily Trivia', () => {
 		const html = panelIn(
 			'en',
 			{ phase: 'out', exit: { why: 'closed', reason: 'live_timeout' } },
-			true,
 			{ daily: today },
 		);
 		expect(dailyOf(html)).toBeUndefined();

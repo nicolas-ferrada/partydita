@@ -331,8 +331,6 @@ export const en = {
 	'room.qrClose': 'Close',
 	// Who's in the room, which the player folds away and brings back.
 	'room.members': 'In the room',
-	'room.showMembers': 'Show who’s in the room',
-	'room.hideMembers': 'Hide who’s in the room',
 	// The notice, for a few seconds, that the room has a new host: the player, or someone else.
 	'room.hostNowYou': 'You are the host now',
 	'room.hostNow': '{name} is the host now',
@@ -521,6 +519,18 @@ export const en = {
 	'streamer.secretCard': 'Secret card',
 	'streamer.secretGames': 'Choose the games whose secrets go in the card.',
 	'streamer.close': 'Close',
+
+	// The plaza's controls: in a room, its chip at the top, with its code and how many are in it,
+	// which opens Friends; and the bar at the foot, with Friends, Play and Profile, and the first
+	// time on the device, the tip over Play. Friends' sheet holds the ways into a room, or the room's
+	// panel in one.
+	'bar.room': 'Room {code}',
+	'bar.roomCount': 'Room {code} · {count}',
+	'bar.friends': 'Friends',
+	'bar.play': 'Play',
+	'bar.profile': 'Profile',
+	'bar.playTip': 'Press Play to sit at the table',
+	'friends.close': 'Close',
 
 	// The plaza's table, where every game is played.
 	'table.name': 'Game table',

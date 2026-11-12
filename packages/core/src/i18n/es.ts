@@ -257,8 +257,6 @@ export const es: Messages = {
 	'room.qrTitle': 'Escanéalo con la cámara del celular',
 	'room.qrClose': 'Cerrar',
 	'room.members': 'En la sala',
-	'room.showMembers': 'Mostrar quién está en la sala',
-	'room.hideMembers': 'Ocultar quién está en la sala',
 	'room.hostNowYou': 'Ahora eres el anfitrión',
 	'room.hostNow': 'Ahora {name} es el anfitrión',
 	'room.profileNotShown': 'Tu nuevo apodo, avatar o personaje no llegó a la sala.',
@@ -405,6 +403,14 @@ export const es: Messages = {
 	'streamer.secretCard': 'Carta secreta',
 	'streamer.secretGames': 'Elige los juegos cuyos secretos van en la carta.',
 	'streamer.close': 'Cerrar',
+
+	'bar.room': 'Sala {code}',
+	'bar.roomCount': 'Sala {code} · {count}',
+	'bar.friends': 'Amigos',
+	'bar.play': 'Jugar',
+	'bar.profile': 'Perfil',
+	'bar.playTip': 'Toca Jugar y te sientas a la mesa',
+	'friends.close': 'Cerrar',
 
 	'table.name': 'Mesa de juegos',
 	'table.sit': 'Sentarse a la mesa de juegos',
