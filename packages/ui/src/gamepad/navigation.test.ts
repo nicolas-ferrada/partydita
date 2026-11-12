@@ -68,6 +68,8 @@ function fakePage() {
 		cancelAnimationFrame: (id: number) => void frames.delete(id),
 		addEventListener: on,
 		removeEventListener: off,
+		// Its controls are laid out in place, in nothing that scrolls.
+		getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible', position: 'static' }),
 	};
 
 	function fakeButton(rect: Rect) {

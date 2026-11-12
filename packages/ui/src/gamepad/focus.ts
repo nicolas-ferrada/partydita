@@ -48,13 +48,19 @@ export function focusedControl(document: Document): HTMLElement | undefined {
  *   the d-pad goes through the whole part before it leaves it;
  * - where nothing else lies that way, a control out of sight counts as if at the edge of the part
  *   that hides it, so that what a part hides can always be reached.
+ *
+ * From a control in what sticks to the edge of a part that scrolls, as a lobby's Start bar to its
+ * foot, the rest of that part passes under it as it scrolls: where it shows says nothing of where
+ * it stands among them, which is its place in the document. So one of those lies down or right of
+ * it only if it comes after it there, and up or left only if it comes before.
  */
 export function moveFocus(window: Window, direction: Direction): void {
 	const controls = reachableControls(window.document);
 	const current = controls.find((control) => control === window.document.activeElement);
 	const parts = scrollingParts(window);
+	const allowed = orderAllows(window, controls, current, direction);
 	const others = controls
-		.filter((control) => control !== current)
+		.filter((control, index) => control !== current && allowed(control, index))
 		.map((control) => placed(control, parts));
 	const counts = (other: Placed) =>
 		other.hiddenIn.every((part) => current !== undefined && part.contains(current));
@@ -90,6 +96,54 @@ export function moveFocus(window: Window, direction: Direction): void {
 	// Asks for the ring that the keyboard's focus shows. Browsers without the option skip it, and
 	// the page's gamepad mark shows the ring there.
 	next?.focus({ focusVisible: true });
+}
+
+/**
+ * Whether the control at `index` of `controls`, in the document's order, may lie in `direction` from
+ * `current` by its place there: always, unless `current` sticks to the edge of a part that scrolls
+ * and the control passes under it as that part scrolls.
+ */
+function orderAllows(
+	window: Window,
+	controls: readonly HTMLElement[],
+	current: HTMLElement | undefined,
+	direction: Direction,
+): (control: HTMLElement, index: number) => boolean {
+	if (current === undefined) return () => true;
+	const stuck = stuckOf(window, current);
+	if (stuck === undefined) return () => true;
+	const at = controls.indexOf(current);
+	const forward = direction === 'down' || direction === 'right';
+	return (control, index) =>
+		stuck.sticks.contains(control) ||
+		!(stuck.under?.contains(control) ?? true) ||
+		index > at === forward;
+}
+
+/** What sticks around a control, and the part that scrolls the rest under it. */
+interface Stuck {
+	/** The control, or the nearest element around it, that sticks (`position: sticky`). */
+	readonly sticks: Element;
+	/** The part it sticks to the edge of, or undefined where that's the page itself. */
+	readonly under: Element | undefined;
+}
+
+// The overflows that make a part the one that what sticks in it sticks to the edges of, whether it
+// scrolls or only clips what overflows it.
+const HOLDS_STICKY = /^(auto|scroll|overlay|hidden)$/;
+
+/** What sticks around `control`, if anything does. */
+function stuckOf(window: Window, control: Element): Stuck | undefined {
+	let sticks: Element | undefined;
+	for (let at: Element | null = control; at; at = at.parentElement) {
+		const style = window.getComputedStyle(at);
+		if (sticks === undefined) {
+			if (style.position === 'sticky') sticks = at;
+		} else if (HOLDS_STICKY.test(style.overflowX) || HOLDS_STICKY.test(style.overflowY)) {
+			return { sticks, under: at };
+		}
+	}
+	return sticks && { sticks, under: undefined };
 }
 
 /** A control where it is, and the parts that scroll it out of sight, innermost first. */
