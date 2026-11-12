@@ -1013,6 +1013,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **game-kit keeping its own palette, mapped onto the theme's:** two places for each color.
   - **The boards' 24% bokeh, with no words over a circle:** a game's words go anywhere on its sky.
 
+## 2026-11-12 · One of each control, in `ui`
+
+- **Decision:** the shell draws from one button, round button, chip, card, group of rows, field, switch and segmented choice, in `ui`, with one disabled look, one focus ring and one picked look (`architecture.md` § 3.25). These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One secondary button, the raised fill:** the boards' outlined and surface-filled lesser buttons, and their peach fills, go. Peach is a link's words only, and a link never sits on a chip or a secondary button, where it comes short of 4.5:1.
+  - **A switch that's on, and a picked segment, in the primary's yellow,** where the boards drew the switch in peach.
+  - **Today's plain button is the primary** until each screen moves to the looks' names, as it was the filled one: a screen with several shows several yellow buttons until its own ticket.
+  - **The level and live chips stay within the name's line,** no taller than it, so that today's rows don't grow by them; a row of the new look, 54 px tall, can take the full 30 px chip.
+  - **The live chip's word as it's written,** as the boards draw it, rather than in capitals.
+  - **The chrome's icons are Lucide's, in `ui`,** in the boards' round strokes; the content icons, as categories, achievements and awards, stay game-kit's.
+  - **A text field shows its focus ring whenever it takes typing,** a tap included, as browsers show a field's focus, where every other control shows it for the keyboard and a controller only.
+- **Why:** the design review found the same thing drawn several ways across the boards; one control of each, with every value from the theme, keeps the screens alike as each moves to it, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **Each screen styling its own buttons and rows:** what the review found, several looks for one thing.
+  - **The settings' radio groups as buttons that say they're pressed:** a radio group is what the keyboard's arrows and screen readers expect of a choice among a few.
+
 ## Open
 
 - **The final license,** when the repo opens.
