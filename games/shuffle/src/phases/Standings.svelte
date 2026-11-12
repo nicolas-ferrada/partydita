@@ -11,6 +11,7 @@
 		Pop,
 		RankedList,
 		rankedOf,
+		SIZES,
 		totalsBefore,
 		type GameSeat,
 		type GameTranslate,
@@ -20,9 +21,6 @@
 	import { SHUFFLE_PLACE_POINTS, type ShufflePhaseViews } from '@partydita/protocol';
 	import { lastRoundOf, placeIn, wonIn } from '../standings';
 	import type { en } from '../texts/en';
-
-	/** Each of the ranking's rows, in CSS pixels: a group's row's, as the theme sizes one. */
-	const ROW_HEIGHT = 54;
 
 	let {
 		t,
@@ -51,8 +49,8 @@
 
 <div class="standings">
 	<h3 class="title">{t('roundResult', { n: view.stage, game })}</h3>
-	<div class="ranked" style:--row="{ROW_HEIGHT}px">
-		<RankedList {ids} {before} after={view.scores} rowHeight={ROW_HEIGHT}>
+	<div class="ranked" style:--row="{SIZES.row}px">
+		<RankedList {ids} {before} after={view.scores} rowHeight={SIZES.row}>
 			{#snippet row(id, total)}
 				{@const place = placeIn(last, id)}
 				{@const won = wonIn(last, id)}
