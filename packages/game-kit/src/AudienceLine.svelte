@@ -42,10 +42,11 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		margin: 0;
-		padding: 4px 0;
-		font-weight: 700;
+		padding: var(--ui-space-1) 0;
+		color: var(--ui-text);
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
