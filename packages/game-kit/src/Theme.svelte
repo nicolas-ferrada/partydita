@@ -1,9 +1,9 @@
 <script lang="ts">
-	// The production client's look for whatever a game draws inside it: its palette, which each piece
-	// reads as a custom property, its type, Roboto, which the app ships and the page declares, with
-	// the system's font only while it comes or for a character it lacks, and the width a card, a lone
-	// button or a field keeps of its own, the production client's column's (--kit-piece), centered
-	// where the page gives the column more room. It takes no room of its own.
+	// The look for whatever a game draws inside it: the theme's colors under game-kit's names, which
+	// each piece reads as a custom property, its words in the theme's color and font, Roboto, which
+	// the app ships and the page declares, and the width a card, a lone button or a field keeps of
+	// its own, the production client's column's (--kit-piece), centered where the page gives the
+	// column more room. It takes no room of its own.
 	import type { Snippet } from 'svelte';
 	import { COLUMN_WIDTH } from './column';
 	import { PALETTE, rgbOf } from './palette';
@@ -55,13 +55,8 @@
 	   weren't there. The production client's text is 14px, a little spaced. */
 	.theme {
 		display: contents;
-		color: #fff;
-		font-family:
-			Roboto,
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			sans-serif;
+		color: var(--ui-text);
+		font-family: var(--ui-font);
 		font-size: 14px;
 		line-height: 1.43;
 		letter-spacing: 0.25px;

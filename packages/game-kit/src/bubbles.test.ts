@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUBBLE_COUNT, bubbles, seeded } from './bubbles';
-import { ACCENTS } from './palette';
+import { BOKEH_COLORS } from './palette';
 
 describe('bubbles', () => {
 	it('are the same fourteen on every screen', () => {
@@ -8,7 +8,7 @@ describe('bubbles', () => {
 		expect(bubbles()).toHaveLength(BUBBLE_COUNT);
 	});
 
-	it('rise slowly, are soft circles of the accents, in their order', () => {
+	it('rise slowly, are soft circles of the bokeh’s colors, in their order', () => {
 		for (const [i, bubble] of bubbles().entries()) {
 			expect(bubble.speed).toBeGreaterThanOrEqual(0.015);
 			expect(bubble.speed).toBeLessThanOrEqual(0.045);
@@ -16,7 +16,7 @@ describe('bubbles', () => {
 			expect(bubble.radius).toBeLessThanOrEqual(64);
 			expect(bubble.x).toBeGreaterThanOrEqual(0);
 			expect(bubble.x).toBeLessThan(1);
-			expect(bubble.color).toBe(ACCENTS[i % ACCENTS.length]);
+			expect(bubble.color).toBe(BOKEH_COLORS[i % BOKEH_COLORS.length]);
 		}
 	});
 });

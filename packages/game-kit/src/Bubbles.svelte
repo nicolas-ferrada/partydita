@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The bubbles behind a game: each rises from below its area to above it, swaying, in an accent at
-	// a tenth of its strength. Only their transforms move, which the graphics card does, so the page
-	// draws nothing for them; with less motion they stay where they are. They take no tap.
+	// The bubbles behind a game, the theme's bokeh: each rises from below its area to above it,
+	// swaying, in one of the bokeh's colors at its strength (--ui-bokeh-strength). Only their
+	// transforms move, which the graphics card does, so the page draws nothing for them; with less
+	// motion they stay where they are. They take no tap.
 	import { bubbles } from './bubbles';
 
 	const BUBBLES = bubbles();
@@ -77,7 +78,7 @@
 
 	.bubble {
 		border-radius: 50%;
-		opacity: 0.1;
+		opacity: var(--ui-bokeh-strength);
 	}
 
 	@media (prefers-reduced-motion: reduce) {

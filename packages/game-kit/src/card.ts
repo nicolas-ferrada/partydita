@@ -4,7 +4,7 @@
 // module, with nothing else of game-kit but the palette, so that the entry draws the tiles without
 // loading any of game-kit's components.
 import type { Locale } from '@partydita/core';
-import { PALETTE, type PaletteColor } from './palette';
+import { PROP, type PaletteColor } from './palette';
 
 export { PROP } from './palette';
 
@@ -32,7 +32,7 @@ const SPARK =
 
 /** The plaza's ink outline, as a shape's attributes: `width` units thick, its joins and caps round. */
 export function inked(width = 3.5): string {
-	return `stroke="${PALETTE.ink}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"`;
+	return `stroke="${PROP.ink}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"`;
 }
 
 /** A white sparkle, centered at `x`, `y`, `scale` times its 14 units across. */
@@ -49,7 +49,7 @@ export function letters(
 	y: number,
 	size: number,
 	text: string,
-	fill: string = PALETTE.ink,
+	fill: string = PROP.ink,
 	extra = '',
 ): string {
 	const more = extra === '' ? '' : ` ${extra}`;
