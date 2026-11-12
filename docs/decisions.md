@@ -1200,6 +1200,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Share" for a game that ended early:** the production client offers none there.
   - **"Share" under the podium,** as before: away from the screen's other action, and above who won.
 
+## 2026-11-12 · The game table in the new look
+
+- **Decision:** the table's choice, a game's lobby around it, its sound, sharing a result and the notices at a table take the design system's look (`architecture.md` § 3.8, § 3.11, § 3.24). The tiles keep their scenes and their states, the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Within it, these are the main agent's calls, which the founder may still change:
+  - **The table's panel is drawn on the sky,** as a game's screen is, which stays put while the panel scrolls over it, so that a lobby's foot sits on the sky's foot as it does under a game.
+  - **Each step heads the panel,** as the boards draw it: "Pick a game", or the pick's name. The table's name, "Game table", names the panel for screen readers alone, as the boards show none.
+  - **The host reads "Pick a game" with the chip that says they host,** and everyone else, on a card with the host's face, that the host picks, as the boards draw it.
+  - **The room's pick wears the one picked look:** a ring in `selected` out of its edge and "Picked" with its check, where today's pink border was. The focus is every control's ring, and a tile no longer grows with it.
+  - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
+  - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
+  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call.
+  - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are rows, the picked one with its check, as the settings' groups.
+  - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
+- **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
+- **Rejected alternatives:**
+  - **The boards' flat tiles with a glyph:** the founder kept the scenes.
+  - **The table's panel on the plaza's ink, as today:** a lobby's foot is drawn on the sky's foot, and would show as a band across it.
+  - **"Game table" over every step:** a heading the boards don't draw, over the one that says what to do.
+  - **A ring inside a tile's edge for the pick:** a scene's own colors would hide it, where out of the edge it's on the sky.
+
 ## Open
 
 - **The final license,** when the repo opens.
