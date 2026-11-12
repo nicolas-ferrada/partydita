@@ -1251,7 +1251,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The answers nobody else gave sit on the tip's pink,** in ink, as the boards draw them, and the ranking on a card, where the points won read in success, in the boards' 48 px rows rather than the production client's 34.
   - **Who's done writing their category shows their faces,** game-kit's who's-done row, as the boards draw it, counted as every game counts who's ready, so that one who left is no longer waited for.
   - **No progress bar under the header:** the boards draw one, but a timer is its number alone.
-  - **The game over's "who wrote each category" is in the theme's words,** not its quieter ones: on the sky's foot, under the bubbles, `muted` touches 4.48:1.
+  - **The game over's "who wrote each category" and the audience's line at the foot of its sheet are in the theme's words,** not its quieter ones: on the sky's foot, where two bubbles overlap, `muted` touches 4.48:1 and 4.28:1.
   - **game-kit's own chip's ✕ takes the pointer,** acting only on the ✕ or a press with none, as the keyboard's and a controller's: under a button that let the pointer through, a hit at its middle found the chip's name, so that its focus read as covered.
 - **Why:** the boards are the look, and the theme's roles are what reads at 4.5:1 on the new sky; where a board's color or place comes short of that, or of a check at 200% zoom, the theme's role or today's place wins.
 - **Rejected alternatives:**
