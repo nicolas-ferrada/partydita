@@ -1,7 +1,8 @@
-// A question of the Daily Trivia drawn to HTML: while it's read, its place, category and text with
-// "Get ready…", and no options and no timer; once open, the four options in the server's order,
-// each with its place's letter and color, a button, and the time to answer; once picked, the pick
-// ringed and the rest dimmed, still buttons, with "Answer sent"; once the time ran out, all dimmed.
+// A question of the Daily Trivia drawn to HTML: while it's read, its place, its category and text on
+// its card, and "Get ready…", with no options and no timer; once open, the four options in the
+// server's order, each with its place's letter and color, a button, and the time to answer; once
+// picked, the pick ringed and the rest dimmed, still buttons, with "Answer sent"; once the time ran
+// out, all dimmed.
 import { translator, type Locale } from '@partydita/core';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -39,8 +40,8 @@ const tiles = (html: string) => [...html.matchAll(/<button type="button" class="
 describe('DailyQuestion', () => {
 	it('is read alone first: its place, its category and text, "Get ready…", no options, no timer', () => {
 		const html = draw({ open: false });
-		expect(html).toContain('Question 2 of 5 · Category 2');
-		expect(html).toContain('Question text 2?');
+		expect(html).toContain('>Question 2 of 5<');
+		expect(html).toMatch(/class="card[^>]*>.*Category 2.*Question text 2\?/);
 		expect(html).toContain('Get ready…');
 		expect(tiles(html)).toHaveLength(0);
 		expect(html).not.toContain('role="timer"');
@@ -83,7 +84,7 @@ describe('DailyQuestion', () => {
 	it('says it in Spanish', () => {
 		expect(draw({ open: false }, 'es')).toContain(es('daily.getReady'));
 		expect(draw({ open: false }, 'es')).toContain(
-			`${es('daily.question', { index: 2, total: 5 })} · Category 2`,
+			`>${es('daily.question', { index: 2, total: 5 })}<`,
 		);
 		expect(draw({ open: true, picked: 0, closed: true }, 'es')).toContain(es('daily.sent'));
 	});

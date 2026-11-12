@@ -1,11 +1,12 @@
+import { PALETTE } from '@partydita/game-kit';
 import { describe, expect, it } from 'vitest';
 import {
 	balloonColor,
 	balloonShape,
 	BURST,
+	channelsOf,
 	inflationOf,
 	LIMP_STRING_TOP,
-	MISS_RED,
 	stringPath,
 } from './balloon';
 
@@ -18,13 +19,12 @@ describe('the balloon', () => {
 		expect(inflationOf(1, 1)).toBe(1);
 	});
 
-	it('turns from sky blue to the mistakes’ red as it inflates', () => {
-		expect(balloonColor(0)).toBe('rgb(76 201 240)');
-		expect(balloonColor(1)).toBe('rgb(255 77 109)');
-		expect(balloonColor(0.5)).toBe('rgb(166 139 175)');
-		// Past full, as it overshoots, it stays red.
+	it('turns from the palette’s sky to its coral as it inflates', () => {
+		expect(balloonColor(0)).toBe(`rgb(${channelsOf(PALETTE.sky).join(' ')})`);
+		expect(balloonColor(1)).toBe(`rgb(${channelsOf(PALETTE.coral).join(' ')})`);
+		expect(balloonColor(0.5)).toBe('rgb(166 154 174)');
+		// Past full, as it overshoots, it stays coral.
 		expect(balloonColor(1.1)).toBe(balloonColor(1));
-		expect(MISS_RED).toBe('#FF4D6D');
 	});
 
 	it('grows its body around its middle, the knot and the string under it', () => {

@@ -630,6 +630,7 @@ export const es: Messages = {
 	'daily.number': 'Trivia del día #{day}',
 	'daily.cardBody': '{count} preguntas, las mismas para todos. ¿Cuántas sacas?',
 	'daily.intro': '{count} preguntas, las mismas para todos, una vez al día.',
+	'daily.howMany': '¿Cuántas sacas?',
 	'daily.streak': '🔥 Racha: {count} días',
 	'daily.streakOne': '🔥 Racha: 1 día',
 	'daily.play': 'Jugar',

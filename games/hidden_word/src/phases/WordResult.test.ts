@@ -117,8 +117,8 @@ describe('a word’s result', () => {
 			`Caro ${kit('kit.gained', { points: 2 })} ${t('points', { count: 0 })}`,
 			`Dani ${kit('kit.gained', { points: 1 })} ${t('points', { count: 0 })}`,
 		]);
-		expect(html).toContain('style="height: 34px; transform: translateY(34px);"');
-		expect(html).toContain('style="height: 34px; transform: translateY(0px);"');
+		expect(html).toContain('style="height: 40px; transform: translateY(40px);"');
+		expect(html).toContain('style="height: 40px; transform: translateY(0px);"');
 	});
 
 	it('marks one who’s away by their faint face alone, never in words, as the production client', () => {

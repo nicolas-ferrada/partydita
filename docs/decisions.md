@@ -745,7 +745,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · How the Daily Trivia meets the production client
 
 - **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
-  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot. (In the new look since 2026-11-12, still full screen: "One theme: Mango" and "On a phone, a sheet pushes the plaza into a framed box".)
+  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot. (In the new look since 2026-11-12, still full screen: "One theme: Mango", "On a phone, a sheet pushes the plaza into a framed box" and "The Daily Trivia in the new look, full screen".)
   - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike; on the room's panel while the room waits for players (below); and the "Play" of the day's public page (below). No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
   - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
@@ -1200,6 +1200,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Share" for a game that ended early:** the production client offers none there.
   - **"Share" under the podium,** as before: away from the screen's other action, and above who won.
 
+## 2026-11-12 · The Daily Trivia in the new look, full screen
+
+- **Decision:** the Daily Trivia's screen covers the whole screen on a phone and a computer alike, on the sky, its column a game's, centered, and its card and screen take the design system's pieces (`architecture.md` § 3.23). Within the founder's calls ("One theme: Mango"; "On a phone, a sheet pushes the plaza into a framed box", whose "The Daily Trivia stays full screen" this builds), these are the main agent's, which the founder may still change:
+  - **Its own frame, in the Daily Trivia's folder,** rather than a fourth layer in `ui`: it's the one screen that covers everything, so a piece for it would have a single user. It takes the focus and gives it back as `ui`'s sheet and dialog do, through the same function.
+  - **Nothing outside it to tap:** "Close", Escape and B close it, and ask first during a question, as before; the tap outside that closed the sheet at any other step has no outside left.
+  - **On a phone, the main action at the foot,** "Play", "Continue" and a question's options, where a thumb is, as the boards draw them; **on a computer, everything in the screen's middle,** together, where the foot of a tall window would leave "Play" far from what it starts. A long result starts at the top and scrolls.
+  - **The start gains "How many can you get?",** the card's own question, as its heading, over the day's calendar, and the questions still to play as an empty grid, as the boards draw it; a play left halfway shows the stats before "Continue", with "The question you left counts as wrong." over it.
+  - **A question's category on its card,** over its text, as the boards draw it, rather than after "Question 2 of 5". The boards' bar of the time left goes: a timer is its number (2026-11-12, "The games: one game over, timers as numbers, gradients for the options").
+  - **Nothing moves as a question opens or its answer goes:** "Get ready…" keeps the options' room, and the line that says "Answer sent" is there, empty, before it does, which screen readers then hear more surely.
+  - **The Daily Trivia's accent is the tip's pink,** as the theme names it, where the boards drew the calendar and today's bar in peach, which is for links alone: the calendar on the card and the screen, and today's bar in the stats, whose words turn to the theme's own rather than quieter, so that it doesn't stand out by its color alone.
+  - **The streak on a chip keeps its words,** "🔥 Streak: 3 days", where the boards drew a flame: the card and the shared text say it the same way.
+  - **"Share" is the result's main action,** and "Copy" the lesser, side by side, as the boards draw them, where both were outlined.
+  - **The questions under the result on the sky,** as the boards draw them, each mark a disc of success or danger with the ink's check or cross, where they were on a card: every word there reads at 4.5:1 on the sky's foot.
+  - **What a play gave says "+14 XP" in success,** as any points won, and becoming a founder in the theme's words: the tip's pink as words comes short of 4.5:1 on a card. On the card after a game, "×2 for the Daily Trivia" turns to success too.
+  - **The card's button is the secondary,** a lesser action beside the plaza's own, and one button whatever it says, so that the focus comes back to it as the screen closes on a play it started, which by then it opens the result of.
+  - **The card stays where it is today for a player in no room,** under the ways into a room: where it sits in the new plaza, over its bar or beside its dock, is the new plaza's to say as it's built, and nothing decided moves it before then.
+- **Why:** full screen is the founder's call, and a game's column, centered, leaves no empty third on a computer, where the boards' panel at the right did. The design system has one look for each piece, and the Daily Trivia takes them as the games do, keeping everything today's screen shows and does.
+- **Rejected alternatives:**
+  - **A full-screen form of `ui`'s sheet:** one user, and a sheet's own rules, its handle, its veil and its width, would each need an exception.
+  - **Everything at the top on a computer:** "Play" and the options would move as the rest came, and a tall window would leave its foot empty.
+  - **The boards' peach for the calendar and today's bar:** peach is for links alone (2026-11-12, "One of each control, in `ui`").
+
 ## 2026-11-12 · The settings in a sheet, with streamer mode in them and a chip while it's on
 
 - **Decision:** the settings are a sheet of rows, each saying what it's set to, whose choices open in the sheet's place, and streamer mode lives in them, with a chip in the screen's bar while it's on (`architecture.md` § 3.11, § 3.22), as "The plaza comes first: a bar on a phone, a dock on a computer" decided. These are the main agent's calls within the founder's design, which the founder may still change:
@@ -1217,6 +1239,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
+## 2026-11-12 · Hidden Word and Trivia in the new look
+
+- **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
+  - **Whose turn it is, in the tip's pink:** "Your turn!" a pink chip with ink words, and the turn order's ring pink, as game-kit marks whose turn it is, where the boards drew them in the links' peach, and today in the primary's yellow, which is for a screen's main action.
+  - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone.
+  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field.
+  - **On anyone else's turn, the keys at the one look of what can't be used** (40%), where the boards faded them to 55%.
+  - **The balloon stays,** the production client's, smaller, in a row with how many mistakes and the last move, and the boards' dots, one for each mistake it takes. Its full color is the palette's coral, rather than a red of its own.
+  - **"Risk the word" keeps its lightbulb,** the secondary, where the boards drew a pencil on a peach fill.
+  - **A round's ranking on a card,** the game over's group of rows, with a line between places, in rows of 40 px: Hidden Word's word result and Trivia's reveal. On the sky's foot under a bubble, the points won in success came short of 4.5:1.
+  - **Trivia's question on the sky,** in the title's type, with no card, as the boards draw it; at the reveal, smaller, in the subheading's. How the player did stays a line under the options, large, where the boards moved it into the title, and "Question 4/10" stays the header's title, as game-kit's header lays it out.
+  - **Words low on the sky in the theme's words, not its quieter ones:** the help over the keys, "You can change until the time runs out", "Next question" and the report's thanks. At the sky's foot under a bubble, the quieter words this small come short of 4.5:1.
+- **Why:** the design system keeps each color for one role, and the games' ranked lists, keys and lines must read at 4.5:1 wherever the sky puts them. The rest keeps what players know, as the balloon and the lightbulb, where the boards didn't say otherwise.
+- **Rejected alternatives:**
+  - **The boards' peach for "Your turn!" and the uncovered tiles:** peach is a link's alone.
+  - **The ranking on the sky, its points won in another tone:** no tone of success reads on the sky's foot and still says "won".
+  - **The boards' dots alone, without the balloon:** the balloon is the game's own picture.
 
 ## 2026-11-12 · The phone's plaza: the room's chip, the gear, and the bar with Friends, Play and Profile
 
