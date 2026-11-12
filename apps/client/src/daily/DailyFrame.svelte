@@ -1,13 +1,22 @@
 <script lang="ts">
-	// The Daily Trivia's screen, in the frame the screen opens in, as "Your profile"'s: titled by the
-	// day, "Daily Trivia #14", with "Close", a tap outside, Escape and B closing it. During a question,
-	// which leaving costs, a tap outside does nothing, and "Close", Escape and B ask first, with the
-	// focus on "Stay". The frame comes with the entry, so that it opens at once, its focus with it;
-	// what it shows is a chunk of its own, the ask included, fetched as it first opens, and meanwhile
-	// it says it's loading, or that the device couldn't connect, with "Try again", which fetches it
-	// again.
+	// The Daily Trivia's screen, full screen on a phone and a computer alike, on the sky: a column
+	// as wide as a game's, centered, titled by the day, "Daily Trivia #14", beside a round "Close".
+	// "Close", Escape and B close it, but during a question, which leaving costs: then they ask
+	// first, with the focus on "Stay". It takes the focus as it opens, and gives it back to what had
+	// it as it closes, as a sheet does. The frame comes with the entry, so that it opens at once, its
+	// focus with it; what it shows is a chunk of its own, the ask included, fetched as it first
+	// opens, and meanwhile it says it's loading, or that the device couldn't connect, with "Try
+	// again", which fetches it again.
 	import type { Session } from '@partydita/core';
-	import { FailureNote, Sheet, type I18n } from '@partydita/ui';
+	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import {
+		FailureNote,
+		focusedNow,
+		holdFocus,
+		IconButton,
+		inertWhile,
+		type I18n,
+	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
@@ -44,6 +53,7 @@
 		onTerms: () => void;
 	} = $props();
 
+	const id = $props.id();
 	const cardState = $derived(fromStore(status));
 	const card = $derived(cardState.current);
 
@@ -83,46 +93,131 @@
 	};
 	// While leaving costs a question, Back asks first.
 	$effect(() => (held ? claimBack(ask) : undefined));
+
+	// What had the focus as it opened, read before anything it holds can take it.
+	const before = focusedNow();
+	const open = (screen: HTMLElement) => holdFocus(screen, before);
 </script>
 
-<Sheet
-	title={dailyTitle(i18n, card.kind === 'today' ? card.status.day : undefined)}
-	close={i18n.t('daily.close')}
-	busy={(Screen === undefined && !failed) || waiting}
-	outsideCloses={!held}
-	covered={asking}
-	onClose={() => (held ? ask() : onClose())}
+<!-- Over the plaza, the screen's bar, its notices and the room's panel, as a sheet is, and under the
+     ask over it and the maintenance screen. It covers the whole screen, so nothing outside it takes
+     a tap. -->
+<div
+	class="screen"
+	role="dialog"
+	aria-modal="true"
+	aria-labelledby="{id}-title"
+	aria-busy={(Screen === undefined && !failed) || waiting}
+	tabindex="-1"
+	{@attach inertWhile(asking)}
+	{@attach open}
 >
-	{#if Screen}
-		<Screen
-			{i18n}
-			{session}
-			{status}
-			{share}
-			{onMaintenance}
-			{onTerms}
-			onWaiting={(now) => (waiting = now)}
-			onHeld={hold}
-		/>
-	{:else if failed}
-		<FailureNote
-			{i18n}
-			note={{ kind: 'note', text: 'failure.offline', retry: true }}
-			onRetry={fetchScreen}
-		/>
-	{:else}
-		<p class="waiting" role="status">{i18n.t('daily.loading')}</p>
-	{/if}
-</Sheet>
+	<div class="column" style:--column="{COLUMN_WIDTH}px">
+		<div class="head">
+			<h2 id="{id}-title">
+				{dailyTitle(i18n, card.kind === 'today' ? card.status.day : undefined)}
+			</h2>
+			<IconButton
+				icon="close"
+				label={i18n.t('daily.close')}
+				onclick={() => (held ? ask() : onClose())}
+			/>
+		</div>
+		<div class="body">
+			{#if Screen}
+				<Screen
+					{i18n}
+					{session}
+					{status}
+					{share}
+					{onMaintenance}
+					{onTerms}
+					onWaiting={(now) => (waiting = now)}
+					onHeld={hold}
+				/>
+			{:else if failed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchScreen}
+				/>
+			{:else}
+				<p class="waiting" role="status">{i18n.t('daily.loading')}</p>
+			{/if}
+		</div>
+	</div>
+</div>
 
 {#if asking && Leave}
 	<Leave {i18n} {claimBack} onStay={() => (asking = false)} onLeave={onClose} />
 {/if}
 
 <style>
-	.waiting {
+	/* The whole screen, within nothing: it scrolls on its own where what it shows doesn't fit, on
+	   the sky, which stays put behind what scrolls, so that words over it keep to its stops. */
+	.screen {
+		position: fixed;
+		z-index: 6;
+		inset: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		background: var(--ui-sky);
+		color: var(--ui-text);
+		font: var(--ui-text-body);
+	}
+
+	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
+	.screen:focus {
+		outline: none;
+	}
+
+	/* A game's column, centered, at least the screen's height, so that a phone's screen can keep its
+	   main action at the foot, within the safe area, with room on every side for a control's focus
+	   ring. */
+	.column {
+		box-sizing: border-box;
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-4);
+		max-width: calc(var(--column) + 2 * var(--ui-space-4));
+		min-height: 100%;
+		margin: 0 auto;
+		padding: calc(var(--ui-space-3) + env(safe-area-inset-top))
+			calc(var(--ui-space-4) + env(safe-area-inset-right))
+			calc(var(--ui-space-5) + env(safe-area-inset-bottom))
+			calc(var(--ui-space-4) + env(safe-area-inset-left));
+	}
+
+	:global([data-layout='computer']) .column {
+		padding-top: calc(var(--ui-space-6) + env(safe-area-inset-top));
+		padding-bottom: calc(var(--ui-space-6) + env(safe-area-inset-bottom));
+	}
+
+	.head {
+		display: flex;
+		flex: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ui-space-3);
+	}
+
+	h2 {
+		min-width: 0;
 		margin: 0;
-		opacity: 0.85;
+		font: var(--ui-text-heading);
+		overflow-wrap: anywhere;
+	}
+
+	/* What it shows takes the rest of the column's height. */
+	.body {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+	}
+
+	.waiting {
+		margin: auto 0;
+		color: var(--ui-muted);
 		text-align: center;
 	}
 </style>
