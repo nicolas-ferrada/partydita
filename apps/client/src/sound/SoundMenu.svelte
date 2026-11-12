@@ -1,10 +1,10 @@
 <script lang="ts">
-	// The sound menu: the volume's levels, off included, as a group of radio buttons, which a finger,
-	// a mouse, the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A all pick from. Close,
-	// a tap outside, Escape and B close it. It opens with the focus on the current level, and gives it
-	// back to what had it, as a dialog does.
-	import { Button, type I18n } from '@partydita/ui';
-	import { tick } from 'svelte';
+	// The sound menu, from the game's speaker: a sheet over the game, its title and its round Close,
+	// holding the volume's levels, off included, as a group of radio buttons drawn as rows, the picked
+	// one with its check, which a finger, a mouse, the keyboard (Tab, the arrows, Space) and a
+	// gamepad's d-pad and A all pick from. Close, a tap outside, Escape and B close it. It opens with
+	// the focus on the current level, and gives it back to the speaker, as a sheet does.
+	import { Icon, Sheet, type I18n } from '@partydita/ui';
 	import { VOLUME_NAMES, VOLUMES } from './volume';
 	import type { VolumeSetting } from './volumeSetting.svelte';
 
@@ -20,39 +20,16 @@
 
 	const id = $props.id();
 
-	const focusPicked = (panel: HTMLElement) => {
-		const before = document.activeElement;
-		panel.querySelector<HTMLInputElement>('input:checked')?.focus();
-		return () => {
-			// Once the screen behind is no longer inert, which it is while the menu shows.
-			void tick().then(() => {
-				if (before instanceof HTMLElement && before.isConnected) before.focus();
-			});
-		};
+	// Before the sheet takes the focus on itself, which it leaves where what it holds put it.
+	const focusPicked = (group: HTMLElement): void => {
+		group.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
 	};
 </script>
 
-<!-- Outside the panel, a tap closes it. The keyboard and a gamepad close it with Escape and B, so
-     this takes no focus. -->
-<button
-	type="button"
-	class="outside"
-	tabindex="-1"
-	aria-label={i18n.t('sound.close')}
-	onclick={onClose}
-></button>
-
-<div
-	class="panel"
-	role="dialog"
-	aria-modal="true"
-	aria-labelledby="{id}-title"
-	{@attach focusPicked}
->
-	<fieldset>
-		<legend id="{id}-title">{i18n.t('sound.title')}</legend>
+<Sheet title={i18n.t('sound.title')} close={i18n.t('sound.close')} {onClose}>
+	<div class="levels" role="radiogroup" aria-label={i18n.t('sound.title')} {@attach focusPicked}>
 		{#each VOLUMES as level (level)}
-			<label>
+			<label class="level">
 				<input
 					type="radio"
 					name="{id}-volume"
@@ -60,86 +37,37 @@
 					checked={volume.current === level}
 					onchange={() => volume.set(level)}
 				/>
-				<span>{i18n.t(VOLUME_NAMES[level])}</span>
+				<span class="face">
+					{i18n.t(VOLUME_NAMES[level])}
+					<span class="check"><Icon name="check" small /></span>
+				</span>
 			</label>
 		{/each}
-	</fieldset>
-	<Button quiet onclick={onClose}>{i18n.t('sound.close')}</Button>
-</div>
+	</div>
+</Sheet>
 
 <style>
-	.outside {
-		position: fixed;
-		z-index: 5;
-		inset: 0;
-		padding: 0;
-		border: 0;
-		background: rgb(0 0 0 / 30%);
-		cursor: default;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	/* At the screen's top end, by the button that opens it, in the plaza's ink, and within a phone's
-	   narrow screen. */
-	.panel {
-		position: fixed;
-		z-index: 6;
-		top: calc(8px + env(safe-area-inset-top));
-		right: calc(8px + env(safe-area-inset-right));
-		box-sizing: border-box;
+	/* A group of rows on the surface tone, a thin line between them, as the settings' groups. */
+	.levels {
 		display: flex;
 		flex-direction: column;
-		align-items: stretch;
-		gap: 12px;
-		width: min(280px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-		max-height: calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-		overflow-y: auto;
-		padding: 12px;
-		border-radius: 16px;
-		background: rgb(29 20 64);
-		color: #fff;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
-		animation: drop 0.2s ease-out;
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
 	}
 
-	@keyframes drop {
-		from {
-			opacity: 0;
-			transform: translateY(-8px);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
-	}
-
-	fieldset {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	legend {
-		margin-bottom: 8px;
-		padding: 0;
-		font-size: 1.125rem;
-		font-weight: 700;
-	}
-
-	label {
+	.level {
 		position: relative;
 		display: block;
 		cursor: pointer;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* The radio itself is kept for the keyboard, screen readers and a gamepad's focus, and the
-	   choice drawn as a finger-sized row instead. */
+	.level:not(:last-child) {
+		border-bottom: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	/* The radio itself is kept for the keyboard, screen readers and a gamepad's focus, over the row
+	   drawn for it, which a finger or a mouse presses through it. */
 	input {
 		position: absolute;
 		inset: 0;
@@ -147,38 +75,61 @@
 		height: 100%;
 		margin: 0;
 		opacity: 0;
-		cursor: pointer;
+		cursor: inherit;
 	}
 
-	span {
+	.face {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		min-height: 44px;
-		padding: 0 16px;
-		border: 2px solid transparent;
-		border-radius: 999px;
+		justify-content: space-between;
+		gap: var(--ui-space-3);
+		min-height: var(--ui-size-row);
+		padding: var(--ui-space-2) var(--ui-space-4);
+		color: var(--ui-text);
+		font: var(--ui-text-option);
 	}
 
-	input:checked + span {
-		background: #5b3cc4;
-		font-weight: 600;
+	/* The group's corners, so that a ring or a mouse's shade on its first or last row follows them. */
+	.level:first-child .face {
+		border-top-left-radius: var(--ui-radius-group);
+		border-top-right-radius: var(--ui-radius-group);
 	}
 
+	.level:last-child .face {
+		border-bottom-left-radius: var(--ui-radius-group);
+		border-bottom-right-radius: var(--ui-radius-group);
+	}
+
+	.check {
+		display: flex;
+		color: var(--ui-primary);
+		visibility: hidden;
+	}
+
+	input:checked + .face {
+		font-weight: 700;
+	}
+
+	input:checked + .face .check {
+		visibility: visible;
+	}
+
+	/* Darker under a mouse, which only raises the contrast of its words. */
 	@media (hover: hover) {
-		input:not(:checked):hover + span {
-			background: rgb(127 127 127 / 20%);
+		input:not(:checked):hover + .face {
+			background: rgb(var(--ui-sheet-rgb) / 50%);
 		}
 	}
 
-	input:focus + span {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+	input:focus + .face {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. Safari
 	   before 15.4 has no :focus-visible and skips this rule, so it keeps the ring on every focus. */
-	:global(html:not([data-gamepad])) input:focus:not(:focus-visible) + span {
+	:global(html:not([data-gamepad])) input:focus:not(:focus-visible) + .face {
 		outline: none;
 	}
 </style>

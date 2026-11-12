@@ -40,7 +40,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/profile/ProfileView.svelte',
 	'apps/client/src/profile/XpBar.svelte',
 	'apps/client/src/readout/Readout.svelte',
-	'apps/client/src/sound/SoundMenu.svelte',
 	'games/awards/src/Game.svelte',
 	'games/awards/src/phases/Award.svelte',
 	'games/awards/src/phases/Intro.svelte',
