@@ -1,15 +1,21 @@
 <script lang="ts">
-	// The top three on their steps, as the production client's podium: laid out second, first and
-	// third, each rising in after the one below it, the first with a trophy. Ties share a place and
-	// its step's height.
+	// The podium of every game's end: up to three, laid out second, first and third, each with their
+	// face, name and points over a step in the theme's surface with their place on it, rising in one
+	// after another, the third first, and the first place's crown in the primary's yellow. A tie
+	// shares its place, and so its step's height. Screen readers skip it: the ranking under it says
+	// everyone's place and points.
+	import { Icon as ChromeIcon } from '@partydita/ui';
+	import type { GameSeat } from './context';
 	import Enter from './Enter.svelte';
-	import Icon from './Icon.svelte';
-	import { ICONS } from './icons';
+	import Face from './Face.svelte';
+	import { stepOf } from './podium';
 
 	/** One on the podium. */
 	interface Step {
 		readonly id: string;
 		readonly name: string;
+		/** Their seat, or undefined for one who left or the audience's seat. */
+		readonly seat: GameSeat | undefined;
 		/** Their points, written. */
 		readonly points: string;
 		/** Their place, from 1: a tie shares one. */
@@ -23,8 +29,8 @@
 		top: readonly Step[];
 	} = $props();
 
-	/** Each place's step, in CSS pixels. */
-	const HEIGHTS = [96, 68, 48];
+	/** Each step's height, highest first, in CSS pixels, as the design boards draw them. */
+	const HEIGHTS = [64, 44, 32];
 	/** When each of the best three rises, in milliseconds: the third first, the first last. */
 	const DELAYS = [500, 250, 0];
 
@@ -32,22 +38,20 @@
 	const slots = $derived([1, 0, 2].filter((i) => i < top.length));
 </script>
 
-<div class="podium">
+<div class="podium" aria-hidden="true">
 	{#each slots as i (i)}
 		{@const step = top[i]}
 		{#if step}
 			<div class="slot">
 				<Enter delay={DELAYS[i] ?? 0} duration={420} offset={0.35}>
 					<div class="stand">
-						{#if step.place === 1}
-							<span class="trophy"><Icon icon={ICONS.trophy} size={30} /></span>
-						{/if}
+						<Face seat={step.seat} id={step.id} left={step} size={32} />
 						<span class="name">{step.name}</span>
 						<span class="points">{step.points}</span>
-						<span
-							class={{ step: true, first: step.place === 1 }}
-							style:height="{HEIGHTS[step.place - 1] ?? HEIGHTS[2]}px"
-						>
+						<span class="step" style:height="{HEIGHTS[stepOf(step.place)]}px">
+							{#if step.place === 1}
+								<span class="crown"><ChromeIcon name="crown" small /></span>
+							{/if}
 							{step.place}
 						</span>
 					</div>
@@ -58,10 +62,10 @@
 </div>
 
 <style>
-	/* No wider than the production client's column, so that its steps stand as tall as wide, and
-	   centered in a wider one. */
+	/* As narrow as the design boards draw it, centered in a wider column. */
 	.podium {
 		display: flex;
+		gap: var(--ui-space-2);
 		align-items: flex-end;
 		justify-content: center;
 		width: 100%;
@@ -70,50 +74,47 @@
 	}
 
 	.slot {
-		flex: 1;
+		flex: 1 1 0;
 		min-width: 0;
+		max-width: 120px;
 	}
 
 	.stand {
 		display: flex;
 		flex-direction: column;
+		gap: var(--ui-space-1);
 		align-items: center;
 		min-width: 0;
 		text-align: center;
 	}
 
-	.trophy {
-		display: inline-flex;
-		color: var(--kit-yellow);
-	}
-
 	.name {
 		max-width: 100%;
 		overflow: hidden;
-		font-weight: 800;
+		font: var(--ui-text-label);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.points {
 		color: var(--ui-muted);
-		font-size: 12px;
+		font: var(--ui-text-small);
 	}
 
 	.step {
 		box-sizing: border-box;
+		display: flex;
+		gap: var(--ui-space-1);
+		align-items: center;
 		align-self: stretch;
-		margin: 4px 4px 0;
-		padding-top: 6px;
-		border-radius: 12px 12px 0 0;
-		background: rgb(var(--ui-text-rgb) / 12%);
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.2;
-		text-align: center;
+		justify-content: center;
+		border-radius: var(--ui-radius-button-small) var(--ui-radius-button-small) 0 0;
+		background: var(--ui-surface);
+		font: var(--ui-text-heading);
 	}
 
-	.first {
-		background: rgb(var(--kit-yellow-rgb) / 35%);
+	.crown {
+		display: inline-flex;
+		color: var(--ui-primary);
 	}
 </style>

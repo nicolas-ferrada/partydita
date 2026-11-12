@@ -1,5 +1,5 @@
-// The game's end drawn to HTML, as the production client's, in English and Spanish: the podium or a
-// trophy, who won as the server names them, everyone with their place and points, the dilemmas
+// The game's end drawn to HTML, on game-kit's, in English and Spanish: the podium of the best three
+// who scored, who won as the server names them, everyone with their place and points, the dilemmas
 // played, folded, when the room goes back to the lobby, and the host's way back now. Every number on
 // it is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
@@ -105,7 +105,7 @@ describe('the game’s end', () => {
 		expect(draw(tied, LANGUAGES.es)).toContain('¡Ganaron Ana y Beto!');
 	});
 
-	it('stands a trophy alone where nobody scored, and says so, in each language', () => {
+	it('stands no podium where nobody scored, and says so, in each language', () => {
 		const nobody = over({ scores: { [ANA]: 0, [BETO]: 0, [CARO]: 0, [DANI]: 0 }, winners: [] });
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(nobody, texts);
@@ -115,12 +115,17 @@ describe('the game’s end', () => {
 		expect(rowsOf(draw(nobody))).toHaveLength(4);
 	});
 
-	it('says a game ended for too few players, without a number, and stands no podium', () => {
-		const early = over({ endReason: 'not_enough_players', result: null });
+	it('says a game ended for too few players, without a number, over the podium of whoever scored', () => {
+		const early = over({
+			players: [ANA, BETO],
+			scores: { [ANA]: 12, [BETO]: 0 },
+			endReason: 'not_enough_players',
+			result: null,
+		});
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(early, texts);
 			expect(html, language).toContain(kit('kit.notEnough'));
-			expect(html, language).not.toContain('class="podium');
+			expect(stepsOf(html), language).toEqual([`Ana ${texts('points', { count: 12 })} 1`]);
 			expect(html, language).not.toContain(texts('over.wins', { names: 'Ana' }));
 		}
 	});

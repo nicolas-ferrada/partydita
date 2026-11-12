@@ -332,11 +332,15 @@ describe('Game', () => {
 		expect(html).toContain(t('over.wonMany', { names: 'Ana and Caro' }));
 	});
 
-	it('says a game ended for too few players, with no podium', () => {
+	it('says a game ended for too few players, over the podium of whoever scored, with no “Share”', () => {
 		const view = { ...VIEWS.game_over, endReason: 'not_enough_players' };
-		const html = draw(snapshotOf('game_over', { view }));
+		const html = render(Game, {
+			props: { context: { ...contextOf(snapshotOf('game_over', { view }), t), share() {} } },
+		}).body;
 		expect(html).toContain(kit('kit.notEnough'));
-		expect(html).not.toContain('class="podium');
+		expect(html).not.toContain(t('over.wonMany', { names: 'Ana and Caro' }));
+		expect(html).toContain('class="podium');
+		expect(html).not.toContain(kit('share.share'));
 	});
 
 	it('offers everyone’s points from the header’s chip in every phase', () => {

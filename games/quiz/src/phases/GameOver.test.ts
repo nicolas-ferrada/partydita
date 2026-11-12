@@ -1,7 +1,7 @@
-// The game's end drawn to HTML, as the production client's, in English and Spanish: the podium or a
-// trophy, who won and how a tie at the top was settled, everyone with their place, points and right
-// answers, equal totals by more right answers, the game's questions folded, when the room goes back
-// to the lobby, and the host's way back now. Every number on it is the view's.
+// The game's end drawn to HTML, on game-kit's, in English and Spanish: the podium of the best three
+// who scored, who won and how a tie at the top was settled, everyone with their place, points and
+// right answers, equal totals by more right answers, the game's questions folded, when the room goes
+// back to the lobby, and the host's way back now. Every number on it is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -156,9 +156,10 @@ describe('the game’s end', () => {
 		expect(headlineOf(over(shared, LANGUAGES.es))).toBe('¡Ganaron Ana y Beto!');
 	});
 
-	it('says a game ended for too few players, without a number, with a trophy and no tiebreak', () => {
+	it('says a game ended for too few players, without a number or tiebreak, over the podium of whoever scored', () => {
 		const view = {
 			...tied([BETO], 'right_answers'),
+			scores: { [ANA]: 7420, [BETO]: 7420, [CARO]: 0, [DANI]: 0 },
 			endReason: 'not_enough_players',
 			result: null,
 		};
@@ -166,8 +167,8 @@ describe('the game’s end', () => {
 			const html = over(view, texts);
 			expect(headlineOf(html), language).toBe(kit('kit.notEnough'));
 			expect(detailOf(html), language).toBeUndefined();
-			expect(html, language).not.toContain('class="podium');
-			expect(html, language).toContain('class="trophy');
+			const p = texts('points', { count: 7420 });
+			expect(stepsOf(html), language).toEqual([`Ana ${p} 2`, `Beto ${p} 1`]);
 		}
 	});
 

@@ -156,7 +156,7 @@ async function measure(
 	);
 	print(
 		formatMemory(
-			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended ${ROUNDS} times, and each menu opened and closed ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
+			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended through its podium ${ROUNDS} times, and each menu opened and closed ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
 			soak.before,
 			soak.after,
 		),
@@ -231,7 +231,7 @@ async function soakOf(
 		});
 		for (const game of Object.keys(GAMES)) {
 			await timed(`Game: ${game}`, () => startGame(session, game));
-			await endGame(session);
+			await endGame(session, game);
 		}
 		await slowDown(session, 1);
 		await standUp(session);
@@ -252,7 +252,7 @@ async function soakOf(
 		for (let i = 0; i < ROUNDS; i++) {
 			for (const game of Object.keys(GAMES)) {
 				await step(() => startGame(session, game));
-				await step(() => endGame(session));
+				await step(() => endGame(session, game));
 			}
 		}
 		await standUp(session);

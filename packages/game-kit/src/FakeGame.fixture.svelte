@@ -124,7 +124,6 @@
 			clock={given.clock}
 			deadline={null}
 			{standings}
-			podium={false}
 			headline={t('over')}
 			seatOf={(id) => screen.seats.get(id)}
 			nameOf={names.nameOf}
