@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Trivia's screen, as the production client's: in its frame, under a header with the question's
-	// number, or that the game is over, the question's category in its chip at the end of that row,
+	// number, or that the game is over, the question's category on its own line under that row,
 	// the player's points as the game words them, which open everyone's, the timer and the rules, the
 	// phase the room is in, drawn from its public view, coming in as the phase or the question
 	// changes. While the question is read alone, the timer counts to when its options open; once
@@ -17,7 +17,6 @@
 	import {
 		ActionNote,
 		chipTotalOf,
-		CompactChip,
 		createAsks,
 		EndGameButton,
 		EndGameDialog,
@@ -214,12 +213,6 @@
 		window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
 </script>
 
-{#snippet chip()}
-	{#if category}
-		<CompactChip icon={categoryIcon(category.cat)} label={category.name} />
-	{/if}
-{/snippet}
-
 <div class="quiz" out:fade={{ duration: exit() }}>
 	<Frame
 		{kit}
@@ -234,7 +227,7 @@
 			<Header
 				{kit}
 				title={game === null ? '' : titleOf(t, game, asRound)}
-				aside={category ? chip : ''}
+				category={category ? { icon: categoryIcon(category.cat), name: category.name } : undefined}
 				deadline={countdown?.deadline ?? null}
 				urgentUnder={countdown?.urgentUnder ?? 0}
 				clock={play.clock}

@@ -40,16 +40,14 @@ describe('Header', () => {
 		expect(top.indexOf('<h2')).toBeGreaterThan(-1);
 		expect(top.indexOf('class="chip"')).toBeGreaterThan(top.indexOf('</h2>'));
 		expect(tagOf(html, 'drawn')).not.toBe('');
-		expect(tagOf(html, 'top')).toContain('middle');
 	});
 
-	it('keeps the aside in words where the game gives words, and nothing where it gives none', () => {
+	it('draws the aside as a chip where the game gives words, as the round, and nothing where it gives none', () => {
 		const words = header({ aside: 'Round 2/5' });
-		expect(words).toMatch(/<span class="aside[^"]*">Round 2\/5<\/span>/);
+		expect(words).toMatch(/<span class="round[^"]*">Round 2\/5<\/span>/);
 		expect(tagOf(words, 'drawn')).toBe('');
-		expect(tagOf(words, 'top')).not.toContain('middle');
-		expect(header({ aside: '' })).not.toContain('class="aside');
-		expect(header()).not.toContain('class="aside');
+		expect(header({ aside: '' })).not.toContain('class="round');
+		expect(header()).not.toContain('class="round');
 	});
 
 	it('draws no title where the game gives none, its aside alone in the row', () => {

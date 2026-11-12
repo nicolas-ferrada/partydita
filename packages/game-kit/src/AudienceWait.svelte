@@ -1,6 +1,6 @@
 <script lang="ts">
 	// What someone in the audience waits for, said alike in every game, as the production client's:
-	// in a panel, an hourglass and the game's words, as "Waiting: the audience gives no clue, it only
+	// in a panel, a quiet hourglass and the game's words, as "Waiting: the audience gives no clue, it only
 	// votes."
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
@@ -25,15 +25,16 @@
 	.wait {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--ui-space-3);
 		margin: 0;
-		font-weight: 700;
+		color: var(--ui-text);
+		font: var(--ui-text-label);
 	}
 
 	.glass {
 		display: inline-flex;
 		flex: none;
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 	}
 
 	.words {

@@ -19,7 +19,6 @@
 		FORGETFUL,
 		Frame,
 		Header,
-		Icon,
 		IconButton,
 		ICONS,
 		keptVote,
@@ -233,15 +232,12 @@
 				aside={game && !asRound
 					? t('round', { round: game.view.round, total: game.view.totalRounds })
 					: ''}
+				category={game && game.view.category.id !== ''
+					? { icon: categoryIcon(game.view.category.id), name: game.view.category.name }
+					: undefined}
 				deadline={screen.deadline}
 				clock={play.clock}
 			>
-				{#snippet detail()}
-					{#if game && game.view.category.id !== ''}
-						<Icon icon={categoryIcon(game.view.category.id)} size={16} />
-						<span class="category">{game.view.category.name}</span>
-					{/if}
-				{/snippet}
 				{#snippet score()}
 					{#if game && !asRound}
 						<ScoreChip
@@ -355,14 +351,6 @@
 	/* The game's whole place under the strip, which its frame fills. */
 	.impostor {
 		height: 100%;
-	}
-
-	.category {
-		min-width: 0;
-		overflow: hidden;
-		color: rgb(255 255 255 / 70%);
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	.unknown {

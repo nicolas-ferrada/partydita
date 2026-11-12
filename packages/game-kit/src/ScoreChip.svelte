@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The player's points in a game's header, as the production client's chip: a trophy and their
-	// total, which counts up as it grows, with what they gained floating up from its end, or beside it,
+	// The player's points in a game's header, as a chip: a trophy and their total, which counts up as
+	// it grows, with what they gained, in success's words, floating up from its end, or beside it,
 	// within its row, in a game's header, whose title keeps the room over the row: as far beside it as
 	// the row leaves room, and back over its end where it's wider than that. One who doesn't play reads
 	// "Points". A press opens everyone's points.
@@ -102,20 +102,21 @@
 		min-width: 0;
 	}
 
+	/* A chip, which the row it stands in gives its height. */
 	.chip {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
+		gap: var(--ui-space-1);
+		box-sizing: border-box;
 		min-width: 0;
-		height: 32px;
-		margin: 4px 0;
-		padding: 0 10px 0 6px;
-		border: 1px solid var(--kit-outline-variant);
-		border-radius: 8px;
-		background: transparent;
-		color: var(--kit-on-surface);
-		font: inherit;
-		font-weight: 800;
+		height: var(--ui-size-chip);
+		margin: 0;
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+		border: 0;
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-chip);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
@@ -123,17 +124,17 @@
 
 	@media (hover: hover) {
 		.chip:hover {
-			background: rgb(255 255 255 / 8%);
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
 		}
 	}
 
 	.chip:active {
-		background: rgb(255 255 255 / 10%);
+		background-image: linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%));
 	}
 
 	.chip:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .chip:focus:not(:focus-visible) {
@@ -142,7 +143,6 @@
 
 	.trophy {
 		display: inline-flex;
-		color: var(--kit-pink);
 	}
 
 	.label {
@@ -151,13 +151,13 @@
 		white-space: nowrap;
 	}
 
+	/* What the player gained, in the one look of points won: success's words. */
 	.gain {
 		position: absolute;
 		top: -14px;
 		right: 4px;
-		color: var(--kit-yellow);
-		font-size: 16px;
-		font-weight: 900;
+		color: var(--ui-success);
+		font: var(--ui-text-subheading);
 		pointer-events: none;
 	}
 
@@ -178,15 +178,15 @@
 		min-width: 0;
 	}
 
-	/* By the chip's end, over its border and 4 px clear of its words, and clear of what's over its
-	   row: one line 16 px tall, it starts as far under the row's top as it rises, so that it ends
-	   level with that top, never over it. Its auto margin takes what room is left after it. A gain
-	   wider than the room leaves none, and an auto margin takes nothing then, so the room's end holds
-	   it: it goes back over the chip's end by just what it lacks, never over the row's next control. */
+	/* Just after the chip's end, off its fill, and clear of what's over its row: one line 16 px tall,
+	   it starts as far under the chip's top as it rises, so that it ends level with that top, never
+	   over the row's. Its auto margin takes what room is left after it. A gain wider than the room
+	   leaves none, and an auto margin takes nothing then, so the room's end holds it: it goes back
+	   over the chip's end by just what it lacks, never over the row's next control. */
 	.beside .gain {
 		position: static;
 		flex: none;
-		margin: var(--rise) auto 0 -6px;
+		margin: var(--rise) auto 0 var(--ui-space-1);
 		line-height: 1;
 		white-space: nowrap;
 	}

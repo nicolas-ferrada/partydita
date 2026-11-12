@@ -75,7 +75,7 @@ describe('Game as a round of a match', () => {
 			for (const phase of PHASES) {
 				const html = draw(round(snapshotOf(phase, { you: ANA })), t);
 				const said = `${language} ${phase}`;
-				expect(html, said).toMatch(/<div class="drawn[^"]*">[\s\S]*?>Geography<\/span>/);
+				expect(html, said).toMatch(/<p class="category[^"]*">[\s\S]*?>Geography<\/span>/);
 				expect(html, said).toContain('role="timer"');
 				expect(html, said).toContain(`aria-label="${kit('kit.rules')}"`);
 				expect(html, said).toContain(kit('kit.endGame'));

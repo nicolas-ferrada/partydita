@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The game's line as it starts: a sign over the top of its first phase for a few seconds, which
+	// The game's line as it starts: a notice over the top of its first phase for a few seconds, which
 	// adds no time and takes no tap, so the game runs under it from the first second. It shows at
 	// once, fades away, and goes at once with less motion.
 	import { lessMotion } from './motion';
@@ -33,26 +33,25 @@
 	.place {
 		position: absolute;
 		z-index: 2;
-		top: 6px;
-		right: 12px;
-		left: 12px;
+		top: var(--ui-space-2);
+		right: var(--ui-space-3);
+		left: var(--ui-space-3);
 		display: flex;
 		justify-content: center;
 		pointer-events: none;
 	}
 
+	/* In a notice's look: a sheet, lifted over the game. */
 	.line {
 		box-sizing: border-box;
 		max-width: 460px;
 		margin: 0;
-		padding: 12px 16px;
-		border: 2px solid var(--kit-yellow);
-		border-radius: 16px;
-		background: rgb(var(--kit-top-rgb) / 96%);
-		box-shadow: 0 4px 12px rgb(0 0 0 / 38%);
-		font-size: 17px;
-		font-weight: 800;
-		line-height: 1.25;
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-notice);
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-2);
+		color: var(--ui-text);
+		font: var(--ui-text-subheading);
 		text-align: center;
 		opacity: 0;
 		transition: opacity 250ms;
