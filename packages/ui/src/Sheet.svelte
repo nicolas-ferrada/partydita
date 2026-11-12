@@ -1,76 +1,143 @@
 <script lang="ts">
 	// A sheet: what opens over the screen to hold one of its screens, as "Your profile" or the room's
 	// QR code. On a phone, it comes up from the screen's foot with its handle, never taller than the
-	// screen leaves under the row of the chip and the gear; on a computer, it's a panel at the right,
-	// under the row of the gear and over the row of Play, as tall as what it holds. Its title and a
-	// round "Close" head it, and all of it scrolls where what it holds doesn't fit. A veil covers
-	// the rest of the screen, and a tap on it closes the sheet, unless its holder says a stray tap
-	// would cost the player something. It takes the focus as it opens, on itself unless what it holds
-	// took it first, and gives it back to what had it as it closes. Escape and a controller's B close
-	// it too, from whoever drives the keys, which calls `onClose` as the veil does. While a question
-	// over it asks the player something, it's out of reach. It tells its holder how tall it is, as
-	// that changes.
+	// screen leaves under the row of the chip and the gear, and stands on a phone's keyboard while one
+	// covers the page; on a computer, it's a panel at the right, under the row of the gear and over the
+	// row of Play, as tall as what it holds. Its title heads it, after an icon where it has one, with
+	// what its holder puts at its end, as a small switch, and a round "Close"; all of it scrolls where
+	// what it holds doesn't fit. A veil covers the rest of the screen, and a tap on it closes the
+	// sheet, unless its holder says a stray tap would cost the player something. It takes the focus as
+	// it opens, on itself unless what it holds took it first, and gives it back to what had it as it
+	// closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
+	// `onClose` as the veil does. While a question over it asks the player something, it's out of
+	// reach. It tells its holder how tall it is, as that changes.
+	//
+	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
+	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
+	// focus in the frame it first shows in, so that a first screen measures nothing as it mounts.
 	import type { Snippet } from 'svelte';
 	import { borderHeight } from './borderHeight';
+	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
+	import type { IconName } from './icons';
 	import { inertWhile } from './inert';
 	import { focusedNow, holdFocus } from './layer';
+	import { visiblePart, type VisiblePart } from './visiblePart';
 
 	let {
 		title,
+		icon,
 		close,
 		busy = false,
 		outsideCloses = true,
 		covered = false,
+		top,
 		onClose,
 		onHeight,
+		end,
 		children,
-	}: {
+	}: (
+		| {
+				/** "Close", in the language on screen: its round button's name, and the veil's. */
+				close: string;
+				/** Closes it: its round button, a tap outside where it may, and Back from its holder. */
+				onClose: () => void;
+		  }
+		| { close?: undefined; onClose?: undefined }
+	) & {
 		/** Its title, which names it for screen readers too. */
 		title: string;
-		/** "Close", in the language on screen: its round button's name, and the veil's. */
-		close: string;
+		/** A chrome icon before its title, in a disc, as the terms' sheet's. */
+		icon?: IconName | undefined;
 		/** Whether what it holds is still on its way. */
 		busy?: boolean;
 		/** Whether a tap outside closes it: not where a stray tap would cost the player something. */
 		outsideCloses?: boolean;
 		/** Whether a question over it asks the player something, which keeps it out of reach. */
 		covered?: boolean;
-		/** Closes it: its round button, a tap outside where it may, and Back from its holder. */
-		onClose: () => void;
+		/**
+		 * How much of the screen's top, in CSS pixels, covers what's under it, as the screen's bar and
+		 * its notices over the entry: it stays under that too.
+		 */
+		top?: number | undefined;
 		/** Its height in CSS pixels, as it first lays out and on every change. */
 		onHeight?: ((height: number) => void) | undefined;
+		/** What goes at its head's end, as the entry's language switch. */
+		end?: Snippet | undefined;
 		children: Snippet;
 	} = $props();
 
 	const id = $props.id();
+	// Whether it stays until what it holds is done, with nothing that closes it.
+	const stays = $derived(onClose === undefined);
 	// What had the focus as it opened, read before anything it holds can take it.
 	const before = focusedNow();
-	const open = (sheet: HTMLElement) => holdFocus(sheet, before);
+	const open = (sheet: HTMLElement) => {
+		if (!stays) return holdFocus(sheet, before);
+		let giveBack: (() => void) | undefined;
+		const frame = requestAnimationFrame(() => {
+			giveBack = holdFocus(sheet, before);
+		});
+		return () => {
+			cancelAnimationFrame(frame);
+			giveBack?.();
+		};
+	};
+
+	// What shows of the page, which a phone's keyboard shrinks: measured first in the frame it first
+	// shows in, which lays the page out anyway, and again as it changes.
+	let visible = $state.raw<VisiblePart>();
+	const followVisible = () => {
+		const viewport = window.visualViewport;
+		if (!viewport) return;
+		const fit = () => {
+			visible = visiblePart(viewport);
+		};
+		const first = requestAnimationFrame(fit);
+		viewport.addEventListener('resize', fit);
+		viewport.addEventListener('scroll', fit);
+		return () => {
+			cancelAnimationFrame(first);
+			viewport.removeEventListener('resize', fit);
+			viewport.removeEventListener('scroll', fit);
+		};
+	};
 </script>
 
 <!-- Outside the sheet, a tap closes it, where it may. The keyboard and a gamepad close it with Escape
      and B, so this takes no focus. -->
-{#if outsideCloses}
+{#if onClose && outsideCloses}
 	<button type="button" class="veil" tabindex="-1" aria-label={close} onclick={onClose}></button>
-{:else}
+{:else if onClose}
 	<div class="veil"></div>
 {/if}
 
 <div
-	class="sheet"
-	role="dialog"
-	aria-modal="true"
+	class={{ sheet: true, stays }}
+	role={stays ? 'region' : 'dialog'}
+	aria-modal={stays ? undefined : 'true'}
 	aria-labelledby="{id}-title"
 	aria-busy={busy}
 	tabindex="-1"
+	style:--sheet-top={top === undefined ? undefined : `${top}px`}
+	style:--sheet-foot={visible ? `${visible.foot}px` : undefined}
+	style:--sheet-height={visible ? `${visible.height}px` : undefined}
 	{@attach inertWhile(covered)}
 	{@attach open}
+	{@attach followVisible}
 	{@attach onHeight && borderHeight(onHeight)}
 >
 	<div class="head">
+		{#if icon}
+			<span class="mark"><Icon name={icon} /></span>
+		{/if}
 		<h2 id="{id}-title">{title}</h2>
-		<IconButton icon="close" label={close} onclick={onClose} />
+		{#if end}
+			<div class="end">{@render end()}</div>
+		{/if}
+		{#if onClose && close !== undefined}
+			<IconButton icon="close" label={close} onclick={onClose} />
+		{/if}
 	</div>
 	<div class="body">
 		{@render children()}
@@ -92,27 +159,31 @@
 		animation: fade 0.2s ease-out;
 	}
 
-	/* A phone's: along the screen's foot, within its safe area's sides, its top corners rounded, and
-	   no taller than what the row of the chip and the gear leaves, or on a screen as short as a phone
-	   turned sideways or zoomed in, a tenth of it, so that what it holds has room. Where the screen is
-	   wider than a phone's, as a tablet's or a phone's turned sideways, as wide as a computer's panel,
-	   in the middle. All of it scrolls, its head too, where what it holds doesn't fit, with room on
-	   every side for a control's focus ring, and over a phone's home indicator. */
+	/* A phone's: along the foot of what shows of the screen, on a phone's keyboard while one covers
+	   it, within the safe area's sides, its top corners rounded, and no taller than what shows under
+	   the row of the chip and the gear, or on a screen as short as a phone turned sideways or zoomed
+	   in, a tenth of it, so that what it holds has room; nor than what shows under what its holder
+	   says covers the screen's top. Where the screen is wider than a phone's, as a tablet's or a
+	   phone's turned sideways, as wide as a computer's panel, in the middle. All of it scrolls, its
+	   head too, where what it holds doesn't fit, with room on every side for a control's focus ring,
+	   and over a phone's home indicator. */
 	.sheet {
 		--side: var(--ui-space-4);
+		--sheet-clear: max(
+			env(safe-area-inset-top) + min(2 * var(--ui-size-inset) + var(--ui-size-float), 10%),
+			var(--sheet-top, 0px)
+		);
 		position: fixed;
 		z-index: 6;
 		right: env(safe-area-inset-right);
-		bottom: 0;
+		bottom: calc(100% - var(--sheet-foot, 100%));
 		left: env(safe-area-inset-left);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
 		gap: var(--ui-space-3);
 		max-width: var(--ui-size-sheet-width);
-		max-height: calc(
-			100% - env(safe-area-inset-top) - min(2 * var(--ui-size-inset) + var(--ui-size-float), 10%)
-		);
+		max-height: calc(var(--sheet-height, 100%) - var(--sheet-clear));
 		margin: 0 auto;
 		overflow-y: auto;
 		overscroll-behavior: contain;
@@ -135,20 +206,26 @@
 		background: var(--ui-raised);
 	}
 
-	/* A computer's: a panel at the right, under the row of the gear and over the row of Play, never
-	   over either, as tall as what it holds, and scrolling past that. */
+	/* A computer's: a panel at the right, under the row of the gear, and what its holder says covers
+	   the screen's top, and over the row of Play, never over either, as tall as what it holds, and
+	   scrolling past that. */
 	:global([data-layout='computer']) .sheet {
 		--side: var(--ui-space-6);
-		top: calc(
-			env(safe-area-inset-top) + var(--ui-size-inset) + var(--ui-size-float) + var(--ui-space-4)
+		--sheet-from: calc(
+			max(
+					env(safe-area-inset-top) + var(--ui-size-inset) + var(--ui-size-float),
+					var(--sheet-top, 0px)
+				) +
+				var(--ui-space-4)
 		);
+		top: var(--sheet-from);
 		right: calc(env(safe-area-inset-right) + var(--ui-size-inset));
 		bottom: auto;
 		left: auto;
 		width: var(--ui-size-sheet-width);
 		max-height: calc(
-			100% - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2 * var(--ui-size-inset) -
-				var(--ui-size-float) - var(--ui-size-play) - 2 * var(--ui-space-4)
+			100% - var(--sheet-from) - env(safe-area-inset-bottom) - var(--ui-size-inset) -
+				var(--ui-size-play) - var(--ui-space-4)
 		);
 		padding: var(--ui-space-5) var(--side) var(--ui-space-6);
 		border-radius: var(--ui-radius-sheet);
@@ -158,6 +235,12 @@
 
 	:global([data-layout='computer']) .sheet::before {
 		display: none;
+	}
+
+	/* One that stays: under any veil, as the settings' opened over the entry, and over the screen's
+	   bar and its notices, which it stays under. */
+	.sheet.stays {
+		z-index: 4;
 	}
 
 	@keyframes fade {
@@ -195,15 +278,31 @@
 		display: flex;
 		flex: none;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--ui-space-3);
 	}
 
+	/* Its icon in a disc of the raised tone, as a notice's. */
+	.mark {
+		display: grid;
+		flex: none;
+		place-items: center;
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		border-radius: 50%;
+		background: var(--ui-raised);
+		color: var(--ui-text);
+	}
+
 	h2 {
+		flex: 1;
 		min-width: 0;
 		margin: 0;
 		font: var(--ui-text-heading);
 		overflow-wrap: anywhere;
+	}
+
+	.end {
+		flex: none;
 	}
 
 	/* What it holds, one piece under the other. */
