@@ -1332,12 +1332,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia's card sits under the row and its notices,** in line with the chip, a step of spacing under them as a panel is, and the top's cover counts it, so that the 3D plaza's camera keeps the player below it and the 2D plaza starts under it. At the boards' fixed place, a notice, up to 600 px wide in the middle, would run into it on a 1280 px screen.
   - **The first-time tip sits over Play, its right edge on Play's,** its arrow pointing at Play: anchored to what it's about, and within the screen's inset, where centered on Play it came 10 px from the edge. The foot's cover is the row of the dock and Play alone, the tip left out: it's narrow, in a corner, and gone once the player first sits.
   - **The chip and the gear 20 px from the screen's edges, and the dock, Play and the panels 24,** as the ticket and the boards' styles have them, with a token of its own for the top's row (`--ui-size-inset-top`).
+  - **Up and down, the d-pad goes to what lies between before what's in line,** where it's nearer, edge to edge, as Android TV's focus does: the chip over the dock and the gear over Play are in line, and going only by what's in line, a notice's button under the gear, and the 2D plaza's in the middle, were out of the d-pad's reach. Along a row, what's in line still wins. In Tutti Frutti's wrap of categories, from a row's end over a shorter row, the d-pad now goes to that row, where the production client's went on to the next one in line.
+  - **The phone's three buttons are the computer's too,** moved rather than drawn again as the page turns from one layout to the other, as zoomed in, so that the focus goes back to the one that opened a panel.
 - **Why:** the boards adapted the phone's screens to a computer, and the review found what that broke: panels over the gear, the dock and Play, and the screen's height with little in it. A computer is driven by a mouse, the keyboard or a controller, and the hint that says which key plays is only worth its room while that input is the one in use.
 - **Rejected alternatives:**
   - **Letter shortcuts for Friends and Profile,** as the boards drew them.
   - **Play growing and shrinking with its hint:** a click on its icon right after the keyboard would miss it.
   - **The dock and Play hidden under a panel,** as a phone's bar is: the panel would seem to cover them, as the boards' did.
   - **The card under the chip at a fixed place,** whatever notice shows.
+  - **Notices in the top's row between the chip and the gear,** as the boards drew one, which would put a notice's button in line with them: a second notice, and a narrow screen with streamer mode's chip, have no room there, and the 2D plaza's buttons would stay out of reach.
+  - **The d-pad going wherever lies nearest, in line or not,** for every direction: a header's back button would go to what's under it rather than along the header.
 
 ## Open
 
