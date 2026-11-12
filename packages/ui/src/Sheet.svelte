@@ -10,7 +10,9 @@
 	// it opens, on itself unless what it holds took it first, and gives it back to what had it as it
 	// closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
 	// `onClose` as the veil does. While a question over it asks the player something, it's out of
-	// reach. It tells its holder how tall it is, as that changes.
+	// reach. It tells its holder how tall it is, as that changes. Where it shows a step within itself,
+	// as one setting's choices within the settings, a round Back heads it in Close's place, which its
+	// holder wires as it wires Escape.
 	//
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
@@ -28,6 +30,8 @@
 		title,
 		icon,
 		close,
+		back,
+		onBack,
 		busy = false,
 		outsideCloses = true,
 		covered = false,
@@ -49,6 +53,13 @@
 		title: string;
 		/** A chrome icon before its title, in a disc, as the terms' sheet's. */
 		icon?: IconName | undefined;
+		/**
+		 * Back, in the language on screen, where it shows a step within itself: its round button's
+		 * name, at its head's start, in Close's place. With `onBack`.
+		 */
+		back?: string | undefined;
+		/** Goes back a step within it: its round Back. */
+		onBack?: (() => void) | undefined;
 		/** Whether what it holds is still on its way. */
 		busy?: boolean;
 		/** Whether a tap outside closes it: not where a stray tap would cost the player something. */
@@ -131,6 +142,9 @@
 	{@attach onHeight && borderHeight(onHeight)}
 >
 	<div class="head">
+		{#if back !== undefined && onBack}
+			<IconButton icon="back" label={back} onclick={onBack} />
+		{/if}
 		{#if icon}
 			<span class="mark"><Icon name={icon} /></span>
 		{/if}
@@ -138,7 +152,7 @@
 		{#if end}
 			<div class="end">{@render end()}</div>
 		{/if}
-		{#if onClose && close !== undefined}
+		{#if onClose && close !== undefined && (back === undefined || !onBack)}
 			<IconButton icon="close" label={close} onclick={onClose} />
 		{/if}
 	</div>
@@ -277,6 +291,7 @@
 		outline: none;
 	}
 
+	/* Its title, with Close at its end, or Back at its start. */
 	.head {
 		display: flex;
 		flex: none;

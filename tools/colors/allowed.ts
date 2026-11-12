@@ -22,8 +22,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/ProviderButton.svelte',
 	'apps/client/src/RoomPanel.svelte',
 	'apps/client/src/RoomQr.svelte',
-	'apps/client/src/SettingsMenu.svelte',
-	'apps/client/src/StreamerSheet.svelte',
 	'apps/client/src/daily/DailyCard.svelte',
 	'apps/client/src/daily/DailyGrid.svelte',
 	'apps/client/src/daily/DailyStats.svelte',

@@ -379,6 +379,8 @@ export const es: Messages = {
 
 	'settings.title': 'Ajustes',
 	'settings.close': 'Cerrar',
+	'settings.back': 'Volver a Ajustes',
+	'settings.languageHint': 'Este dispositivo recuerda el idioma que elijas.',
 	'settings.version': 'Versión {version} ({commit})',
 
 	'graphics.title': 'Gráficos',
@@ -387,6 +389,11 @@ export const es: Messages = {
 	'graphics.medium': 'Medio',
 	'graphics.low': 'Bajo',
 	'graphics.off': 'Apagado: plaza en 2D',
+	'graphics.autoLine': 'Se ajusta solo a tu dispositivo.',
+	'graphics.highLine': 'Más detalle, para equipos con más potencia.',
+	'graphics.mediumLine': 'Detalle y fluidez en equilibrio.',
+	'graphics.lowLine': 'Menos detalle, más fluida en equipos sencillos.',
+	'graphics.offLine': 'Sin 3D. Los juegos funcionan igual.',
 
 	'sound.title': 'Sonido',
 	'sound.off': 'Apagado',
@@ -396,8 +403,8 @@ export const es: Messages = {
 	'sound.high': 'Alto',
 	'sound.close': 'Cerrar',
 
+	'streamer.chip': 'Modo streamer',
 	'streamer.on': 'Modo streamer: activado',
-	'streamer.off': 'Modo streamer: desactivado',
 	'streamer.title': 'Modo streamer',
 	'streamer.hint':
 		'Tus secretos van a una carta que puedes mover a donde quieras: pon tu webcam encima.',
