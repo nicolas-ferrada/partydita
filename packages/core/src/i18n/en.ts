@@ -553,6 +553,10 @@ export const en = {
 	'bar.play': 'Play',
 	'bar.profile': 'Profile',
 	'bar.playTip': 'Press Play to sit at the table',
+	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
+	// controller's button, while one is.
+	'bar.keyEnter': 'Enter',
+	'bar.keyPad': 'A',
 	'friends.close': 'Close',
 
 	// The plaza's table, where every game is played.
