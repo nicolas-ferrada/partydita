@@ -11,6 +11,7 @@ import {
 	RATE_PRESETS,
 	RATE_RESULT_SECONDS,
 	RATE_REVEAL_SECONDS,
+	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
 	type DailyStatus,
 	type GameState,
@@ -176,9 +177,13 @@ const SHELL: readonly State[] = [
 		account: null,
 		room: {},
 	}),
-	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'oldTerms' }),
+	stateOf('before-you-play', named('beforeYouPlay.title'), { account: 'noTerms' }),
+	// A session that accepted earlier terms: the same, saying they changed.
+	stateOf('before-you-play/updated', named('beforeYouPlay.updatedTitle'), {
+		account: 'earlierTerms',
+	}),
 	stateOf('notice/terms', named('signIn.review', 'button'), {
-		account: 'oldTerms',
+		account: 'noTerms',
 		steps: [press('beforeYouPlay.notNow')],
 	}),
 	stateOf('notice/version', named('newVersion.title', 'text'), {
@@ -474,18 +479,50 @@ const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
 	writing: tuttiFrutti.PRIVATE.answers(),
 	closing: tuttiFrutti.PRIVATE.answers(),
 };
-const TUTTI_FRUTTI = Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.VIEWS, name),
-		own: TUTTI_FRUTTI_OWN[name] ?? null,
+const TUTTI_FRUTTI = [
+	...Object.keys(tuttiFrutti.VIEWS).flatMap((name) => [
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.VIEWS, name),
+			own: TUTTI_FRUTTI_OWN[name] ?? null,
+			clock: TUTTI_FRUTTI_CLOCK,
+		}),
+		phase('tutti_frutti', name, {
+			view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
+			clock: TUTTI_FRUTTI_CLOCK,
+			audience: true,
+		}),
+	]),
+	// Beto's objection to Ana's answer, ringed as anything picked.
+	phase('tutti_frutti', 'review', {
+		view: tuttiFrutti.OBJECTED_REVIEW,
 		clock: TUTTI_FRUTTI_CLOCK,
+		variant: 'objecting',
 	}),
-	phase('tutti_frutti', name, {
-		view: viewOf(tuttiFrutti.AUDIENCE_VIEWS, name),
-		clock: TUTTI_FRUTTI_CLOCK,
-		audience: true,
+	// The lobby as Beto hosts it, its advanced options open on the categories he picks, two of them
+	// his own, and scrolled to their end by a press on the timers the room holds, which asks nothing:
+	// the lobby's start stays over what passes under it, which axe-core counts as covering it.
+	stateOf('tutti_frutti/lobby/advanced', '.picker .chips', {
+		room: {
+			...HOSTED_ROOM,
+			selected: {
+				id: 'tutti_frutti',
+				options: {
+					...TUTTI_FRUTTI_PRESETS.normal,
+					gamer: false,
+					categoryMode: 'chosen',
+					chosen: TUTTI_FRUTTI_CLASSIC.slice(0, 6),
+					custom: ['Things in a fridge', 'A Simpsons character'],
+				},
+			},
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [
+			SIT,
+			{ press: '.fold > button[aria-expanded="false"]' },
+			{ press: '.fold .body > .segmented:last-child .picked' },
+		],
 	}),
-]);
+];
 
 const RATE_OWN: Readonly<Record<string, unknown>> = {
 	writing: rate.PRIVATE.writing(),
@@ -718,8 +755,38 @@ const LOBBIES = [
 	'shuffle',
 ].map(lobby);
 
+/** Every option a room's lobby holds for the Impostor, each in the range the API documents. */
+const IMPOSTOR_OPTIONS = {
+	category: 'mix',
+	region: '',
+	rounds: 0,
+	laps: 0,
+	turnSec: 0,
+	discussionSec: 60,
+	voteSec: 30,
+	timeScale: 1,
+	hideWord: 'auto',
+	gamer: false,
+};
+
+/** The Impostor's last chance, with Beto the caught impostor. */
+const IMPOSTOR_GUESSING = {
+	...impostor.VIEWS.impostor_guess,
+	guess: { ...(impostor.VIEWS.impostor_guess as { guess: object }).guess, impostorId: BETO },
+};
+
 const GAMES: readonly State[] = [
 	...LOBBIES,
+	// The Impostor's lobby as its host sees it with every option the room holds: where the words are
+	// from and the gamer categories too.
+	stateOf('impostor/lobby/options', LOBBY, {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: IMPOSTOR_OPTIONS },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT],
+	}),
 	advancedLobby('hidden_word', {
 		...HIDDEN_WORD_PRESETS.normal,
 		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
@@ -739,7 +806,6 @@ const GAMES: readonly State[] = [
 		hideWord: 'auto',
 		gamer: false,
 	}),
-	advancedLobby('tutti_frutti', { ...TUTTI_FRUTTI_PRESETS.normal, gamer: false }),
 	advancedLobby('rate', {
 		...RATE_PRESETS.normal,
 		revealSec: RATE_REVEAL_SECONDS[0],
@@ -752,13 +818,33 @@ const GAMES: readonly State[] = [
 		own: impostor.PRIVATE.impostor(),
 		variant: 'impostor',
 	}),
-	// Beto's secret in the secret card, in streamer mode.
+	// Beto's secret in the secret card, in streamer mode; and on his turn to give a clue, the card
+	// over the foot of the phase, which scrolls its last control clear of it.
 	phase(
 		'impostor',
 		'role_reveal',
 		{ view: impostor.VIEWS.role_reveal, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
 		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
 	),
+	phase(
+		'impostor',
+		'clues',
+		{ view: impostor.VIEWS.clues, own: impostor.PRIVATE.civilian(), variant: 'secret-card' },
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
+	// Beto, the caught impostor, guessing the word; and as the host at the discussion, "Vote now"
+	// under the players and "End game" in the header.
+	phase('impostor', 'impostor_guess', {
+		view: IMPOSTOR_GUESSING,
+		own: impostor.PRIVATE.impostor(),
+		variant: 'impostor',
+	}),
+	phase('impostor', 'discussion', {
+		view: impostor.VIEWS.discussion,
+		own: impostor.PRIVATE.civilian(),
+		host: true,
+		variant: 'host',
+	}),
 	// The game's sound menu, from its speaker.
 	phase(
 		'impostor',

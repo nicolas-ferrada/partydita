@@ -1,20 +1,20 @@
 <script lang="ts">
 	// The round's answers reviewed one category at a time, as the production client's: the category's
-	// name, in sky for a player's or the host's own, and its place among those voted; then a card for
-	// each answer, coming in one after another, which a player taps to object to it, never their own,
-	// shown at once and then as the view has it once the room answered; what an answer is worth, the
-	// objections that count and how many void it, all as the server counts them; the answers that
-	// didn't start with the letter, those with a word that isn't allowed, and who gave none; and
-	// "Ready", with how many people are. One who watches sees it all, and can't object or be ready,
-	// nor can someone in the audience, who's told so where its seat played the round.
-	import { AudienceWait, Enter, GameButton, namesList, readyOf } from '@partydita/game-kit';
+	// name, with a person before it for a player's or the host's own, and its place among those
+	// voted; then a card for each answer, coming in one after another, which a player taps to object
+	// to it, never their own, shown at once and then as the view has it once the room answered; what
+	// an answer is worth, the objections that count and how many void it, all as the server counts
+	// them; the answers that didn't start with the letter, those with a word that isn't allowed, and
+	// who gave none. "Ready" is at the frame's foot (`ReadyBar`). One who watches sees it all, and
+	// can't object, nor can someone in the audience, who's told so where its seat played the round.
+	import { AudienceWait, Enter, Icon, namesList } from '@partydita/game-kit';
 	import {
-		tuttiFruttiReviewReady,
 		tuttiFruttiSetObjection,
 		type TuttiFruttiGroup,
 		type TuttiFruttiPhaseViews,
 	} from '@partydita/protocol';
 	import { ownCategory } from '../categories';
+	import { ICONS } from '../icons';
 	import GroupCard from '../parts/GroupCard.svelte';
 	import type { Play } from '../play';
 	import { canObject, marked, objectingOf, reviewAt, stepOf, type Marks } from '../review';
@@ -25,24 +25,18 @@
 		screen,
 		play,
 		objecting,
-		readying,
 	}: {
 		view: TuttiFruttiPhaseViews['review'];
 		screen: Screen;
 		play: Play;
 		/** An objection of the player's is on its way. */
 		objecting: boolean;
-		/** The player's "Ready" is on its way. */
-		readying: boolean;
 	} = $props();
 
 	const step = $derived(stepOf(view));
 	const at = $derived(reviewAt(view));
-	// The player objects and says they're ready: one at the table, never the audience.
+	// The player objects: one at the table, never the audience.
 	const votes = $derived(!screen.watching && !screen.inAudience);
-	const ready = $derived(view.ready.includes(screen.you));
-	// The game's bots never say they're ready, and the room never waits for them.
-	const count = $derived(readyOf(view, play.seatOf, { bots: false }));
 	const own = $derived(step !== null && ownCategory(step.category.id));
 
 	// The player's taps while their objections are on their way.
@@ -68,8 +62,10 @@
 	{@const category = step.category}
 	<div class="phase">
 		<div class="head">
-			<h3 class={{ name: true, own }}>{category.name}</h3>
-			<span class="muted">
+			<h3 class="name">
+				{#if own}<span class="own"><Icon icon={ICONS.person} size={20} /></span>{/if}{category.name}
+			</h3>
+			<span class="progress">
 				{play.t('review.progress', { position: step.position, count: step.count })}
 			</span>
 		</div>
@@ -98,7 +94,7 @@
 			{/each}
 		</ul>
 		{#if category.wrongLetter.length > 0}
-			<p class="muted wrong">
+			<p class="muted">
 				{play.t('review.wrongLetter', {
 					letter: view.letter,
 					answers: category.wrongLetter
@@ -113,16 +109,6 @@
 		{#if category.empty.length > 0}
 			<p class="muted">{play.t('review.empty', { names: names(category.empty) })}</p>
 		{/if}
-		{#if votes}
-			<div class="ready">
-				<GameButton
-					disabled={ready || !screen.live || readying}
-					onclick={() => play.send('ready', tuttiFruttiReviewReady(view.round, view.reviewIndex))}
-				>
-					{play.t('ready', count)}
-				</GameButton>
-			</div>
-		{/if}
 	</div>
 {/if}
 
@@ -132,6 +118,7 @@
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
+		gap: var(--ui-space-2);
 		width: 100%;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
@@ -142,48 +129,47 @@
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.head {
 		display: flex;
 		align-items: baseline;
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
 	.name {
+		display: flex;
 		flex: 1;
+		align-items: center;
+		gap: var(--ui-space-1);
 		min-width: 0;
 		margin: 0;
 		overflow-wrap: anywhere;
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.27;
+		font: var(--ui-text-heading);
 	}
 
-	/* A player's or the host's own category stands out. */
 	.own {
-		color: var(--kit-sky);
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-muted);
 	}
 
+	.progress {
+		flex: none;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+		font-weight: 700;
+	}
+
+	/* Far enough apart for the ring outside an answer objected to. */
 	.cards {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin: 10px 0 8px;
+		gap: var(--ui-space-3);
+		margin: var(--ui-space-1) 0;
 		padding: 0;
 		list-style: none;
-	}
-
-	.wrong {
-		margin-top: 6px;
-	}
-
-	.wait {
-		margin-top: 6px;
-	}
-
-	.ready {
-		margin-top: 14px;
 	}
 </style>

@@ -1,8 +1,8 @@
 <script lang="ts">
 	// STOP!'s bar, at the foot of the sheet as the production client's: what the room said of the
-	// player's last ask over it, how many categories are filled, and the big yellow button, which
-	// says how many are left to fill before it can be pressed, or that nobody may call it in this
-	// game. With the phone's keyboard open over the page's foot, it sits right above the keyboard.
+	// player's last ask over it, how many categories are filled, in a chip, and the big yellow button,
+	// which says how many are left to fill before it can be pressed, or that nobody may call it in
+	// this game. With the phone's keyboard open over the page's foot, it sits right above the keyboard.
 	import { GameButton } from '@partydita/game-kit';
 	import type { Snippet } from 'svelte';
 	import type { BastaSay } from '../fields';
@@ -55,9 +55,8 @@
 <style>
 	/* Lifted by as much as the phone's keyboard covers the page's foot, which the game marks. */
 	.bar {
-		padding: 0 16px 12px;
+		padding: 0 var(--ui-space-4) var(--ui-space-3);
 		margin-bottom: var(--keyboard, 0px);
-		background: rgb(0 0 0 / 18%);
 	}
 
 	/* No wider than the production client's column, centered in a wider one. */
@@ -69,14 +68,25 @@
 	.row {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding-top: 8px;
+		gap: var(--ui-space-2);
+		padding-top: var(--ui-space-2);
 	}
 
+	/* A chip as tall as the button beside it. */
 	.count {
+		box-sizing: border-box;
+		display: inline-flex;
 		flex: none;
-		font-size: 18px;
-		font-weight: 800;
+		align-items: center;
+		justify-content: center;
+		min-width: var(--ui-size-control);
+		height: var(--ui-size-control);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-button-small);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-button-small);
+		white-space: nowrap;
 	}
 
 	/* The button takes what the count leaves of the row. */

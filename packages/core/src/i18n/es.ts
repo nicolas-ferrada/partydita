@@ -62,10 +62,8 @@ export const es: Messages = {
 	'signIn.signedOut': 'Tu sesión terminó.',
 	'signIn.again': 'Iniciar sesión',
 
-	'consent.body':
-		'Partydita guarda lo mínimo para que puedas jugar: tu apodo, tu progreso y lo necesario para frenar abusos. Todo está en los términos y en la política de privacidad.',
-	'consent.accepting':
-		'Al aceptar, confirmas que tienes {age} años o más y que aceptas los Términos de uso y la Política de privacidad.',
+	'consent.line':
+		'Al tocar «{action}», confirmas que tienes {age} años o más y aceptas los {terms} y la {privacy}.',
 	'legal.terms': 'Términos de uso',
 	'legal.privacy': 'Política de privacidad',
 	'legal.newTab': '(se abre en una pestaña nueva)',

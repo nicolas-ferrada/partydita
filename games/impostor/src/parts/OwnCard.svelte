@@ -29,7 +29,7 @@
 
 {#if streamerMode}
 	<p class={{ elsewhere: true, big }}>
-		<Icon icon={ICONS.eyeOff} size={big ? 28 : 18} />
+		<span class="mark"><Icon icon={ICONS.eyeOff} /></span>
 		<span>{play.t('card.inSecret')}</span>
 	</p>
 {:else}
@@ -37,28 +37,31 @@
 {/if}
 
 <style>
-	/* In the card's place, as wide as it and as translucent, its words in the muted white. */
+	/* In the card's place, on the design system's card, as wide as it: the eye crossed out, quiet,
+	   and its words on one line beside it. */
 	.elsewhere {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		justify-content: center;
-		gap: 8px;
+		gap: var(--ui-space-3);
 		width: 100%;
 		max-width: var(--kit-piece);
+		min-height: var(--ui-size-control);
 		margin: 0 auto;
-		padding: 12px;
-		border: 1px solid rgb(255 255 255 / 18%);
-		border-radius: 20px;
-		background: rgb(255 255 255 / 8%);
-		color: rgb(255 255 255 / 85%);
-		font-weight: 700;
-		text-align: center;
+		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+		color: var(--ui-text);
+		font: var(--ui-text-subheading);
 	}
 
 	.big {
-		flex-direction: column;
-		padding: 20px;
-		font-size: 17px;
+		padding: var(--ui-space-5) var(--ui-space-4);
+	}
+
+	.mark {
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-muted);
 	}
 </style>

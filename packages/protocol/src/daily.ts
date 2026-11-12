@@ -232,7 +232,7 @@ export type DailyStatusErrorCode = (typeof DAILY_STATUS_ERROR_CODES)[number];
 /**
  * - `session_revoked`: the account no longer exists.
  * - `no_daily`: none here, or today.
- * - `consent_required`: the session lacks the current terms.
+ * - `consent_required`: the session lacks terms the server takes.
  * - `already_played`: today's play is finished.
  */
 export const DAILY_START_ERROR_CODES = [

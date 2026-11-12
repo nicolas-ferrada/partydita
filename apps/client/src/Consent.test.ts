@@ -1,7 +1,9 @@
 // The consent drawn to HTML, in English and Spanish, on every screen where a player accepts the
-// terms: the entry, and "Before you play", which a pending sign-in and a session's review both
-// show. Its words are the ones players accepted under the consent's version, the age is the
-// protocol's, and the terms and the privacy notice link to their pages in the language on screen.
+// terms: the entry, and "Before you play" and "We updated the terms", which a pending sign-in and a
+// session's review show. It's one line that names the button under or over it, with the protocol's
+// age, and the terms and the privacy notice as links within it, to their pages in the language on
+// screen. The button is described by the line, whose words leave out what only the links' own
+// descriptions say.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { CONSENT_MINIMUM_AGE } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -19,68 +21,94 @@ const draw = <Props extends Record<string, unknown>>(
 	props: Props,
 ): string => render(component, { props }).body.replace(/<!--.*?-->/gs, '');
 
+// What a screen reader reads of some HTML, without what's hidden: a link's description.
 const textOf = (html: string): string =>
 	html
-		.replace(/<[^>]*>/g, ' ')
-		.replace(/&amp;/g, '&')
-		.replace(/\s+/g, ' ')
-		.trim();
+		.replace(/<(\w+)[^>]*\shidden[\s>=][^>]*>[\s\S]*?<\/\1>/g, '')
+		.replace(/<[^>]*>/g, '')
+		.replace(/&amp;/g, '&');
 
 const unexpected = (): never => {
 	throw new Error('drawing a screen does nothing');
 };
 
-/** The consent a screen draws: its paragraphs, and its links, each its page and its name. */
+/** The consent a screen draws: its line's id and words, and its links, each its page and name. */
 function consentIn(html: string) {
-	const consent = /<div class="consent[^"]*">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
-	const statement = /<p id="([^"]*)"[^>]*>([\s\S]*?)<\/p>/.exec(consent);
+	const line = /<p class="consent[^"]*" id="([^"]*)"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+	const inner = line?.[2] ?? '';
 	return {
-		paragraphs: [...consent.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/g)].map(([, inner = '']) =>
-			textOf(inner),
-		),
-		statementId: statement?.[1],
+		id: line?.[1],
+		text: textOf(inner),
 		links: [
-			...consent.matchAll(/<a href="([^"]*)" target="_blank" rel="noopener"[^>]*>([^<]*)</g),
-		].map(([, page, name = '']) => ({ page, name: name.trim() })),
+			...inner.matchAll(
+				/<a[^>]* href="([^"]*)" target="_blank" rel="noopener" aria-describedby="([^"]*)"[^>]*>([^<]*)<\/a><span id="([^"]*)" hidden[^>]*>([^<]*)</g,
+			),
+		].map(([, page, describedBy, name, hintId, hint]) => ({
+			page,
+			name,
+			hint,
+			described: describedBy === hintId,
+		})),
 	};
 }
 
-/** The id of the text the screen's button that accepts is described by. */
-const acceptDescribedBy = (html: string): string | undefined =>
-	/<button[^>]*aria-describedby="([^"]*)"/.exec(html)?.[1];
+/** The screen's button that accepts: its words, and the id of the text it's described by. */
+function acceptIn(html: string) {
+	const button = /<button[^>]*aria-describedby="([^"]*)"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return { describedBy: button?.[1], label: textOf(button?.[2] ?? '').trim() };
+}
 
 const SCREENS = {
-	'the entry': (i18n: I18n) =>
-		draw(Entry, {
-			i18n,
-			session: { replaceWith: unexpected },
-			invited: undefined,
-			openPage: undefined,
-			top: 0,
-			signInWith: undefined,
-			signInFailure: undefined,
-			pickUpAgain: undefined,
-			onMaintenance: unexpected,
-			onOutdated: unexpected,
-		}),
-	'“Before you play”': (i18n: I18n) =>
-		draw(BeforeYouPlay, {
-			i18n,
-			top: 0,
-			openPage: undefined,
-			onAccept: unexpected,
-			onNotNow: unexpected,
-			onMaintenance: unexpected,
-		}),
+	'the entry': {
+		action: 'entry.play',
+		draw: (i18n: I18n) =>
+			draw(Entry, {
+				i18n,
+				session: { replaceWith: unexpected },
+				invited: undefined,
+				openPage: undefined,
+				top: 0,
+				signInWith: undefined,
+				signInFailure: undefined,
+				pickUpAgain: undefined,
+				onMaintenance: unexpected,
+				onOutdated: unexpected,
+			}),
+	},
+	'“Before you play”': {
+		action: 'beforeYouPlay.accept',
+		draw: (i18n: I18n) =>
+			draw(BeforeYouPlay, {
+				i18n,
+				top: 0,
+				openPage: undefined,
+				onAccept: unexpected,
+				onNotNow: unexpected,
+				onMaintenance: unexpected,
+			}),
+	},
+	'“We updated the terms”': {
+		action: 'beforeYouPlay.accept',
+		draw: (i18n: I18n) =>
+			draw(BeforeYouPlay, {
+				i18n,
+				top: 0,
+				openPage: undefined,
+				changed: true,
+				onAccept: unexpected,
+				onNotNow: unexpected,
+				onMaintenance: unexpected,
+			}),
+	},
 } as const;
 
 describe('the consent', () => {
-	it('says in English what players accepted under its version', () => {
-		const shown = consentIn(draw(Consent, { i18n: i18nIn('en'), id: 'c' }));
-		expect(shown.paragraphs).toEqual([
-			'Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It’s all in the terms and the privacy notice.',
-			'By accepting, you confirm you’re 14 or older and that you accept the Terms of use and the Privacy notice.',
-		]);
+	it('says in English, in one line, what pressing the button confirms and accepts', () => {
+		const shown = consentIn(draw(Consent, { i18n: i18nIn('en'), id: 'c', action: 'Play' }));
+		expect(shown.id).toBe('c');
+		expect(shown.text).toBe(
+			'By pressing “Play”, you confirm you’re 14 or older and accept the Terms of use and the Privacy notice.',
+		);
 		expect(shown.links.map(({ name }) => name)).toEqual(['Terms of use', 'Privacy notice']);
 	});
 
@@ -88,23 +116,48 @@ describe('the consent', () => {
 		const t = translator(locale);
 
 		it.each(Object.entries(SCREENS))(
-			'shows on %s, with the protocol’s age and both pages in the language on screen',
+			'reads the same on %s but for the button it names, with both pages inline',
 			(_, screen) => {
-				const html = screen(i18nIn(locale));
+				const html = screen.draw(i18nIn(locale));
 				const shown = consentIn(html);
-				expect(shown.paragraphs).toEqual([
-					t('consent.body'),
-					t('consent.accepting', { age: CONSENT_MINIMUM_AGE }),
-				]);
-				expect(shown.paragraphs[1]).toContain(String(CONSENT_MINIMUM_AGE));
+				const action = t(screen.action);
+				expect(shown.text).toBe(
+					t('consent.line', {
+						action,
+						age: CONSENT_MINIMUM_AGE,
+						terms: t('legal.terms'),
+						privacy: t('legal.privacy'),
+					}),
+				);
 				expect(shown.links).toEqual([
-					{ page: `/terms?lang=${locale}`, name: t('legal.terms') },
-					{ page: `/privacy?lang=${locale}`, name: t('legal.privacy') },
+					{
+						page: `/terms?lang=${locale}`,
+						name: t('legal.terms'),
+						hint: t('legal.newTab'),
+						described: true,
+					},
+					{
+						page: `/privacy?lang=${locale}`,
+						name: t('legal.privacy'),
+						hint: t('legal.newTab'),
+						described: true,
+					},
 				]);
-				// The button that accepts says what accepting confirms.
-				expect(shown.statementId).toBeDefined();
-				expect(acceptDescribedBy(html)).toBe(shown.statementId);
+				// The line names the button that accepts, which it describes.
+				const accept = acceptIn(html);
+				expect(accept.label).toBe(action);
+				expect(shown.id).toBeDefined();
+				expect(accept.describedBy).toBe(shown.id);
 			},
 		);
+
+		it('says the terms changed only where they did', () => {
+			const first = SCREENS['“Before you play”'].draw(i18nIn(locale));
+			const changed = SCREENS['“We updated the terms”'].draw(i18nIn(locale));
+			expect(first).toContain(t('beforeYouPlay.title'));
+			expect(first).not.toContain(t('beforeYouPlay.changed'));
+			expect(changed).toContain(t('beforeYouPlay.updatedTitle'));
+			expect(changed).toContain(t('beforeYouPlay.changed'));
+		});
 	});
 });

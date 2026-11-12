@@ -238,7 +238,7 @@
 <style>
 	.watching {
 		margin: 0;
-		font-weight: 700;
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
@@ -251,15 +251,15 @@
 	}
 
 	.closing {
-		padding-bottom: 8px;
+		padding-bottom: var(--ui-space-3);
 	}
 
 	.sheet {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--ui-space-3);
 		margin-block: 0;
-		padding: 4px 0 0;
+		padding: var(--ui-space-1) 0 0;
 		list-style: none;
 	}
 
