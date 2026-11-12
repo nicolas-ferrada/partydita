@@ -11,8 +11,9 @@
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
-// A question's answer tiles, the keys that pick them, and its chips: to pick, and a label. And the
-// room's audience: its vote under a reveal, its top, which the game's end shows, what someone in
+// A question's answer tiles, the keys that pick them, the one ring of what's picked among choices,
+// and its chips: to pick, and a label. And the room's audience: its vote under a reveal, its top,
+// which the game's end shows, what someone in
 // it waits for, and their own vote, which the device keeps until its reveal. And the secret card,
 // which a game draws in streamer mode, and how much words shrink to fit their room. And a game's
 // result as the app shares it, as an image, where it offers that. The pieces the
@@ -134,6 +135,7 @@ export { readyOf, type ReadyCount } from './ready';
 export { gameRefusalOf, sayGameRefusal, type GameRefusal } from './refusals';
 export { default as RequestNote } from './RequestNote.svelte';
 export { returnFocus } from './returnFocus.svelte';
+export { default as Ring } from './Ring.svelte';
 export type { RoundPlayer, RoundsContext, RoundsModule } from './rounds';
 export { default as RulesDialog } from './RulesDialog.svelte';
 export { default as ScoreChip } from './ScoreChip.svelte';
