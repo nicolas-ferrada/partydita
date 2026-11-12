@@ -41,7 +41,8 @@
 </div>
 
 <style>
-	/* Stuck to the foot of what scrolls, over the lobby's end as it passes under it. */
+	/* Stuck to the foot of what scrolls, over the lobby's end as it passes under it, in the sky's foot,
+	   whole, so that a bright control passing under it never shows through. */
 	.bar {
 		position: sticky;
 		z-index: 1;
@@ -50,7 +51,7 @@
 		width: 100%;
 		padding: var(--ui-space-3) var(--ui-space-5) var(--ui-space-4);
 		border-top: var(--ui-size-divider) solid rgb(var(--ui-text-rgb) / 8%);
-		background: rgb(var(--ui-sky-bottom-rgb) / 94%);
+		background: var(--ui-sky-bottom);
 	}
 
 	@media (max-height: 699px) {
