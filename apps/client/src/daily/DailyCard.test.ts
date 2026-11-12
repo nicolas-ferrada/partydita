@@ -1,6 +1,6 @@
 // The Daily Trivia's card drawn to HTML: today's number, what it is, the streak where the player has
-// one, and "Play"; once today's play is finished, the grid, the hits, points and streak, and "See my
-// result"; for a play left halfway, the grid with the rest still to play, how far it got and
+// one, and "Answer", never "Play", the name of the plaza's own beside it; once today's play is
+// finished, the grid, the hits, points and streak, and "See my result"; for a play left halfway, the grid with the rest still to play, how far it got and
 // "Continue"; in English and from the Spanish texts; and nothing where the server has none, or
 // before it's known.
 import { translator, type Locale } from '@partydita/core';
@@ -30,13 +30,14 @@ const text = (html: string) =>
 		.trim();
 
 describe('DailyCard', () => {
-	it('shows today’s number, what it is, the streak and "Play"', () => {
+	it('shows today’s number, what it is, the streak and "Answer", never "Play"', () => {
 		const html = draw({ kind: 'today', status: TODAY });
 		expect(text(html)).toBe(
-			'Daily Trivia #14 5 questions, the same for everyone. How many can you get? 🔥 Streak: 3 days Play',
+			'Daily Trivia #14 5 questions, the same for everyone. How many can you get? 🔥 Streak: 3 days Answer',
 		);
 		expect(html).toMatch(/<section class="card[^"]*" aria-labelledby="[^"]+-title">/);
-		expect(html).toMatch(/<button type="button"[^>]*>\s*Play\s*<\/button>/);
+		expect(html).toMatch(/<button type="button"[^>]*>\s*Answer\s*<\/button>/);
+		expect(text(html)).not.toContain(en('daily.play'));
 	});
 
 	it('says it in Spanish', () => {
@@ -46,7 +47,7 @@ describe('DailyCard', () => {
 				es('daily.number', { day: 14 }),
 				es('daily.cardBody', { count: 5 }),
 				es('daily.streak', { count: 3 }),
-				es('daily.play'),
+				es('daily.cardStart'),
 			].join(' '),
 		);
 	});
@@ -54,7 +55,7 @@ describe('DailyCard', () => {
 	it('says no streak where the player has none, and one day alone', () => {
 		expect(text(draw({ kind: 'today', status: { ...TODAY, streak: 0 } }))).not.toContain('🔥');
 		expect(text(draw({ kind: 'today', status: { ...TODAY, streak: 1 } }))).toContain(
-			'🔥 Streak: 1 day Play',
+			'🔥 Streak: 1 day Answer',
 		);
 	});
 
@@ -73,7 +74,7 @@ describe('DailyCard', () => {
 			'check',
 			'check',
 		]);
-		expect(html).not.toContain(en('daily.play'));
+		expect(html).not.toContain(en('daily.cardStart'));
 	});
 
 	it('shows a play left halfway with the rest still to play, how far it got and "Continue"', () => {

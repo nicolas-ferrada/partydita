@@ -1,0 +1,87 @@
+import type { RoomConnection, RoomConnectionState } from '@partydita/core';
+import { describe, expect, it } from 'vitest';
+import { openFriendsWhenNeeded } from './friendsOpens';
+import type { RoomsState } from './rooms';
+
+/** A store of `T` the test sets. */
+function store<T>(start: T) {
+	let value = start;
+	const runs = new Set<(value: T) => void>();
+	return {
+		subscribe(run: (value: T) => void) {
+			runs.add(run);
+			run(value);
+			return () => void runs.delete(run);
+		},
+		get state() {
+			return value;
+		},
+		set(next: T) {
+			value = next;
+			for (const run of [...runs]) run(value);
+		},
+	};
+}
+
+/** Rooms the test moves, a stay the test drives, and how often Friends was opened. */
+function setUp() {
+	const rooms = store<RoomsState>({ kind: 'waiting' });
+	const stay = store<RoomConnectionState>({ phase: 'connecting' });
+	let opened = 0;
+	openFriendsWhenNeeded(rooms, { setOpen: (open) => void (opened += open ? 1 : 0) });
+	const enter = () =>
+		rooms.set({
+			kind: 'room',
+			room: { roomId: 'r1', code: 'KMRT' },
+			way: 'code',
+			connection: stay as unknown as RoomConnection,
+		});
+	return { rooms, stay, enter, opened: () => opened };
+}
+
+const IN = { phase: 'in', room: {} } as unknown as RoomConnectionState;
+const out = (exit: unknown) => ({ phase: 'out', exit }) as RoomConnectionState;
+
+describe('openFriendsWhenNeeded', () => {
+	it('opens as a way into a room fails, and as the last stay ends without the player leaving', () => {
+		const { rooms, opened } = setUp();
+		rooms.set({ kind: 'none' });
+		expect(opened()).toBe(0);
+		rooms.set({ kind: 'none', failure: 'room.tooManyRooms' });
+		expect(opened()).toBe(1);
+		rooms.set({ kind: 'none', ended: 'room.removed' });
+		expect(opened()).toBe(2);
+	});
+
+	it('opens at the door of a room where someone streams, once', () => {
+		const { stay, enter, opened } = setUp();
+		enter();
+		expect(opened()).toBe(0);
+		stay.set({ phase: 'door', streamers: ['Ana'] });
+		stay.set({ phase: 'door', streamers: ['Ana', 'Caro'] });
+		expect(opened()).toBe(1);
+		stay.set(IN);
+		stay.set(IN);
+		expect(opened()).toBe(1);
+	});
+
+	it('opens as a stay stops, with the press that opens it again', () => {
+		const { stay, enter, opened } = setUp();
+		enter();
+		stay.set(IN);
+		stay.set(out({ why: 'closed', reason: 'replaced' }));
+		expect(opened()).toBe(1);
+	});
+
+	it('stays shut for a stay that goes on, ends at the maintenance screen, or ends with the session', () => {
+		const { stay, enter, opened } = setUp();
+		enter();
+		stay.set(IN);
+		stay.set({ phase: 'reconnecting', room: {} } as unknown as RoomConnectionState);
+		stay.set(IN);
+		stay.set(out({ why: 'failed', failure: { kind: 'maintenance' } }));
+		stay.set({ phase: 'connecting' });
+		stay.set(out({ why: 'signed_out' }));
+		expect(opened()).toBe(0);
+	});
+});
