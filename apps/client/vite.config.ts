@@ -4,6 +4,7 @@ import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 import { readVersion } from '../../tools/version/version.ts';
 import { writePageTexts } from '../../tools/head/texts.ts';
+import { writePageTheme } from '../../tools/head/theme.ts';
 // By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
 // config, but leaves a package to Node, which can't load core's other files as they're written.
 // This one imports nothing.
@@ -39,12 +40,13 @@ function writeVersionFile(build: number): Plugin {
 
 /**
  * Writes the texts the page's head names by their keys, from the locale files, so that its Spanish
- * stays in the Spanish one. The dev server's page gets them too.
+ * stays in the Spanish one, and the colors it names by their roles, from the theme. The dev
+ * server's page gets them too.
  */
-function pageTexts(): Plugin {
+function pageHead(): Plugin {
 	return {
-		name: 'partydita:page-texts',
-		transformIndexHtml: (html) => writePageTexts(html),
+		name: 'partydita:page-head',
+		transformIndexHtml: (html) => writePageTheme(writePageTexts(html)),
 	};
 }
 
@@ -70,7 +72,7 @@ export default defineConfig(({ command, mode }) => ({
 	plugins: [
 		svelte({ configFile: '../../svelte.config.js' }),
 		writeVersionFile(buildNumber),
-		pageTexts(),
+		pageHead(),
 	],
 	// Read once, when Vite starts. The dev server keeps them until it restarts.
 	define: {

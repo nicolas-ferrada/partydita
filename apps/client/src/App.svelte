@@ -834,7 +834,7 @@
 	};
 </script>
 
-<!-- At a table, the plaza's ink under everything, which shows where the plaza moves away from the
+<!-- At a table, the sky's top under everything, which shows where the plaza moves away from the
      table centered over it. -->
 <div class={{ backdrop: true, open: atTable }}></div>
 
@@ -1407,16 +1407,18 @@
 {/if}
 
 <style>
-	/* Roboto, the app's own, as every game's theme draws in: the system's font only while it comes,
-	   or for a character it lacks. */
+	/* The theme's sky behind everything, at least as tall as the screen, its foot's color going on
+	   under a page longer than that, and its words. One theme, a dark one, for the browser's own
+	   controls too. Roboto, the app's own, as every game's theme draws in: the system's font only
+	   while it comes, or for a character it lacks. */
 	:global(html) {
-		color-scheme: light dark;
-		font-family:
-			Roboto,
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			sans-serif;
+		min-height: 100%;
+		background-color: var(--ui-sky-bottom);
+		background-image: var(--ui-sky);
+		background-repeat: no-repeat;
+		color: var(--ui-text);
+		color-scheme: dark;
+		font-family: var(--ui-font);
 		line-height: 1.4;
 		-webkit-text-size-adjust: 100%;
 		text-size-adjust: 100%;
@@ -1468,7 +1470,7 @@
 	   or on a wide screen keeps the whole screen, under the table centered over it, and hidden it
 	   moves out of sight past the screen's top, its canvas kept. Nothing cuts or masks it: a mask
 	   over its canvas is composited differently by each graphics card and driver. While its WebGL
-	   context is lost, the canvas is clear, and the plaza's ink shows through it rather than a blank
+	   context is lost, the canvas is clear, and the sky's top shows through it rather than a blank
 	   page. */
 	.plaza {
 		position: fixed;
@@ -1477,7 +1479,7 @@
 		right: 0;
 		width: 100%;
 		height: 100%;
-		background: rgb(29 20 64);
+		background: var(--ui-sky-top);
 		transition:
 			height var(--move),
 			width var(--move),
@@ -1917,14 +1919,14 @@
 		}
 	}
 
-	/* At a table, the plaza's ink, under everything: where the table goes centered over the plaza,
+	/* At a table, the sky's top, under everything: where the table goes centered over the plaza,
 	   it shows around the table wherever the plaza moves away, as it hides or shrinks to the strip.
 	   It goes once the move back to the plaza is over. */
 	.backdrop {
 		position: fixed;
 		inset: 0;
 		visibility: hidden;
-		background: rgb(29 20 64);
+		background: var(--ui-sky-top);
 		transition: visibility 0s var(--move-time);
 	}
 
