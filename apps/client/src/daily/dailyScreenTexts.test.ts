@@ -9,20 +9,13 @@ const EN = i18nIn('en');
 const ES = i18nIn('es');
 const es = ES.t;
 
-const asked = (index: number, catName: string) => ({
-	index,
-	total: 5,
-	question: { cat: 'geo', catName, text: 'Which river?', options: ['a', 'b', 'c', 'd'] },
-});
+const asked = (index: number) => ({ index, total: 5 });
 
 describe('where a question stands', () => {
-	it('places a question among the day’s, from 1, with its category', () => {
-		expect(questionLine(EN, asked(0, 'Geography'))).toBe('Question 1 of 5 · Geography');
-		expect(questionLine(EN, asked(4, 'Art'))).toBe('Question 5 of 5 · Art');
-		expect(questionLine(EN, asked(1, ''))).toBe('Question 2 of 5');
-		expect(questionLine(ES, asked(1, '[es] Art'))).toBe(
-			`${es('daily.question', { index: 2, total: 5 })} · [es] Art`,
-		);
+	it('places a question among the day’s, from 1, its category left to its card', () => {
+		expect(questionLine(EN, asked(0))).toBe('Question 1 of 5');
+		expect(questionLine(EN, asked(4))).toBe('Question 5 of 5');
+		expect(questionLine(ES, asked(1))).toBe(es('daily.question', { index: 2, total: 5 }));
 	});
 });
 

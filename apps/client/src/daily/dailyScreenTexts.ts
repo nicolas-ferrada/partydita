@@ -8,14 +8,15 @@ type Say = Pick<I18n, 't'>;
 
 const HOUR_MINUTES = 60;
 
-/** "Question 2 of 5 · Geography": the question's place among the day's, from 1, and its category. */
+/**
+ * "Question 2 of 5": the question's place among the day's, from 1. Its category is on its card,
+ * over its text.
+ */
 export function questionLine(
 	i18n: Say,
-	{ index, total, question }: Pick<DailyQuestion, 'index' | 'total' | 'question'>,
+	{ index, total }: Pick<DailyQuestion, 'index' | 'total'>,
 ): string {
-	return [i18n.t('daily.question', { index: index + 1, total }), question.catName]
-		.filter((part) => part !== '')
-		.join(' · ');
+	return i18n.t('daily.question', { index: index + 1, total });
 }
 
 /**

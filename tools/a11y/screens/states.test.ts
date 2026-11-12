@@ -2,6 +2,7 @@
 // faked server's data no longer meets fails here, before any browser plays it.
 import {
 	acceptConsent,
+	answerDaily,
 	findRoomByCode,
 	getDailyStatus,
 	getMe,
@@ -17,7 +18,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { STATES } from './states.ts';
-import { ANA, BETO, CARO, CODE, DANI, ROOM_ID, ZOE } from './world.ts';
+import { ANA, BETO, CARO, CODE, DAILY_QUESTION, DANI, ROOM_ID, ZOE } from './world.ts';
 
 // Every call the faked server answers, as the app makes it.
 const CALLS: readonly ApiRequest<unknown, string>[] = [
@@ -27,6 +28,7 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getMyProfile(),
 	getDailyStatus('en'),
 	startDaily('en'),
+	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),

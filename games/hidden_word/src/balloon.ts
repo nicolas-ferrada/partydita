@@ -1,10 +1,7 @@
 // The balloon that takes the gallows' place, as the production client paints it: it inflates and
-// turns from sky blue to red with each mistake, full one mistake before it pops. Its shape, in the
-// production client's box of 72 by 96 CSS pixels, from how inflated it is.
+// turns from sky blue to coral with each mistake, full one mistake before it pops. Its shape, in
+// the production client's box of 72 by 96 CSS pixels, from how inflated it is.
 import { PALETTE } from '@partydita/game-kit';
-
-/** The mistakes' red: the balloon's when full, and a letter's key that wasn't there. */
-export const MISS_RED = '#FF4D6D';
 
 /** The balloon's box, in CSS pixels at its full size. */
 export const BALLOON_BOX = { width: 72, height: 96 } as const;
@@ -27,11 +24,11 @@ export function channelsOf(hex: string): readonly [number, number, number] {
 	return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
 }
 
-/** The balloon's color, `inflated` of the way from sky blue to red, and red past it. */
+/** The balloon's color, `inflated` of the way from the palette's sky to its coral, and coral past it. */
 export function balloonColor(inflated: number): string {
 	const t = Math.min(1, Math.max(0, inflated));
 	const from = channelsOf(PALETTE.sky);
-	const to = channelsOf(MISS_RED);
+	const to = channelsOf(PALETTE.coral);
 	const mixed = from.map((channel, i) => Math.round(channel + ((to[i] ?? channel) - channel) * t));
 	return `rgb(${mixed.join(' ')})`;
 }
