@@ -90,7 +90,7 @@ describe('createFollowCamera', () => {
 	it('eases to a new cover at the foot without a jump, as a card comes over the bar', () => {
 		// At the front of the plaza, where a card over the bar moves where it looks the most.
 		const player = { x: 0, z: BOUNDS.z1 - 0.2 };
-		const [top, bar, card] = [56 / 844, 114 / 844, 262 / 844];
+		const [top, bar, card] = [56 / 844, 114 / 844, 258 / 844];
 		const from = followShot(player, PHONE, top, bar).target;
 		const to = followShot(player, PHONE, top, card).target;
 		const whole = Math.hypot(to.x - from.x, to.z - from.z);
@@ -134,7 +134,7 @@ describe('createFollowCamera', () => {
 	// the Daily Trivia's card over that, as on a phone (frame.test.ts).
 	const TOP = (12 + 44) / 844;
 	const BAR = (12 + 76 + 26) / 844;
-	const CARD = (8 + 132 + 8) / 844;
+	const CARD = (8 + 128 + 8) / 844;
 	for (const [name, aspect, cover, foot] of [
 		['a phone in portrait', PHONE, 0, 0],
 		['a phone in portrait, under a panel', PHONE, 0.37, 0],

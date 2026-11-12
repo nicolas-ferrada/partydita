@@ -309,19 +309,26 @@ describe('followShot under a cover', () => {
 
 describe('followShot over a cover at the foot', () => {
 	// A phone in portrait, 390×844 and 375×667: the chip and the gear at the top, 12 px in and 44
-	// px tall; at the foot, the bar, 12 px in and 76 px tall, and Play rising 26 px over it; and the
-	// Daily Trivia's card over that, 8 px above Play, as its card lays out on a phone.
+	// px tall; at the foot, the bar, 12 px in and 76 px tall, and Play rising 26 px over it; the
+	// Daily Trivia's card over that, 8 px above Play, as its card lays out on a phone; and the first
+	// time on the device, the tip between them.
 	const PHONES = [
 		{ name: '390×844', aspect: PHONE, height: 844 },
 		{ name: '375×667', aspect: 375 / 667, height: 667 },
 	] as const;
 	const TOP = 12 + 44;
 	const BAR = 12 + 76 + 26;
-	const CARD = 8 + 132 + 8;
+	const CARD = 8 + 128 + 8;
+	const TIP = 61 + 8;
 	const covers = (height: number) =>
 		[
 			{ name: 'the bar', top: TOP / height, foot: BAR / height },
 			{ name: 'the bar and the card', top: TOP / height, foot: (BAR + CARD) / height },
+			{
+				name: 'the bar, the card and the tip',
+				top: TOP / height,
+				foot: (BAR + CARD + TIP) / height,
+			},
 		] as const;
 	// Where the foot's cover's top edge lies on screen, from -1 at its bottom to 1 at its top.
 	const edge = (foot: number): number => -1 + 2 * foot;
@@ -366,8 +373,8 @@ describe('followShot over a cover at the foot', () => {
 					const half = 1 - cover.top - cover.foot;
 					expect(feet.y, where).toBeCloseTo(cover.foot - cover.top - KEEP.upDown * half, 6);
 				}
-				// Over the bar and the card, somewhere along the front, they would have stood under them.
-				if (cover.name === 'the bar and the card') {
+				// Over the card, somewhere along the front, they would have stood under it.
+				if (cover.name !== 'the bar') {
 					expect(under, `${phone.name} over ${cover.name}`).toBeGreaterThan(0);
 				}
 			}
