@@ -303,6 +303,8 @@ interface Phase {
 	readonly audience?: boolean;
 	/** A variant of the phase, named after it. */
 	readonly variant?: string;
+	/** Beto hosts the room, rather than Ana. */
+	readonly host?: boolean;
 }
 
 /** What a game's state adds to its phase: the device's storage, steps, and what shows then. */
@@ -330,6 +332,7 @@ function phase(id: string, name: string, play: Phase, more: More = {}): State {
 			own: play.own ?? null,
 			clock,
 			...(play.people ? { people: play.people } : {}),
+			...(play.host ? { host: BETO } : {}),
 			...(play.audience ? { viewer: 'audience' } : {}),
 			...(play.crowd ? { audience: play.crowd } : {}),
 		},
@@ -433,15 +436,21 @@ const HIDDEN_WORD = [
 
 // Five seconds into the question's answering.
 const QUIZ_CLOCK = quiz.OPENS_AT + 5_000;
+// A question Beto hasn't answered yet.
+const QUIZ_QUESTION: Phase = {
+	view: { ...quiz.VIEWS.question, answered: [ANA] },
+	own: { index: 3, role: 'player', choice: null },
+	clock: QUIZ_CLOCK,
+	deadline: quiz.DEADLINE,
+};
 const QUIZ = Object.keys(quiz.VIEWS).flatMap((name) => [
-	phase('quiz', name, {
-		// Beto hasn't answered yet.
-		view:
-			name === 'question' ? { ...quiz.VIEWS.question, answered: [ANA] } : viewOf(quiz.VIEWS, name),
-		own: name === 'question' ? { index: 3, role: 'player', choice: null } : null,
-		clock: QUIZ_CLOCK,
-		deadline: quiz.DEADLINE,
-	}),
+	phase(
+		'quiz',
+		name,
+		name === 'question'
+			? QUIZ_QUESTION
+			: { view: viewOf(quiz.VIEWS, name), own: null, clock: QUIZ_CLOCK, deadline: quiz.DEADLINE },
+	),
 	phase('quiz', name, {
 		view: viewOf(quiz.AUDIENCE_VIEWS, name),
 		clock: QUIZ_CLOCK,
@@ -571,6 +580,39 @@ const GAMES: readonly State[] = [
 	...DILEMMA,
 	...HIDDEN_WORD,
 	...QUIZ,
+	// A game's layers over its place, and an option picked, on Trivia's question: the rules from the
+	// header's "?", everyone's points from its chip, the host's question before ending the game, and
+	// Beto's answer, ringed.
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'rules' },
+		{ steps: [press('kit.rules')], shows: named('kit.rules', 'dialog') },
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'scores' },
+		{
+			steps: [{ press: '.frame button[aria-haspopup="dialog"]' }],
+			shows: named('kit.scores', 'dialog'),
+		},
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, host: true, variant: 'end' },
+		{ steps: [press('kit.endGame')], shows: named('kit.endAsk', 'dialog') },
+	),
+	phase(
+		'quiz',
+		'question',
+		{ ...QUIZ_QUESTION, variant: 'picked' },
+		{
+			steps: [press('kit.option', { letter: 'A', text: 'Canberra' })],
+			shows: '.tile[aria-pressed="true"]',
+		},
+	),
 	...TWENTY_ONE,
 	...SHUFFLE,
 	...AWARDS,

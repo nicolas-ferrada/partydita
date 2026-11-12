@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A game's rules in a few numbered lines, as the production client's "?" opens them, closed with
-	// "Got it".
+	// "Got it", the dialog's one action.
 	import Dialog from './Dialog.svelte';
 	import GameButton from './GameButton.svelte';
 	import type { KitTranslate } from './texts';
@@ -29,30 +29,30 @@
 		{/each}
 	</ol>
 	{#snippet actions()}
-		<GameButton look="secondary" narrow onclick={onclose}>{kit('kit.rulesClose')}</GameButton>
+		<GameButton onclick={onclose}>{kit('kit.rulesClose')}</GameButton>
 	{/snippet}
 </Dialog>
 
 <style>
 	.rules {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
 		margin: 0;
 		padding: 0;
+		color: var(--ui-text);
 		list-style: none;
-		color: #fff;
 	}
 
 	li {
 		display: flex;
-		margin-bottom: 10px;
-	}
-
-	li:last-child {
-		margin-bottom: 0;
+		gap: var(--ui-space-2);
 	}
 
 	.number {
 		flex: none;
-		width: 22px;
-		font-weight: 800;
+		min-width: var(--ui-space-4);
+		color: var(--ui-muted);
+		font-weight: 700;
 	}
 </style>
