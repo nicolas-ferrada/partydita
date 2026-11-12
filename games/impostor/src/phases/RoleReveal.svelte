@@ -65,17 +65,18 @@
 	}
 
 	.watching {
-		font-weight: 700;
+		font: var(--ui-text-label);
 		text-align: center;
 	}
 
 	.card {
 		width: 100%;
-		margin: 12px 0 20px;
+		margin: var(--ui-space-1) 0 var(--ui-space-4);
 	}
 
 	.count {
-		margin-top: 8px;
-		color: rgb(255 255 255 / 70%);
+		margin-top: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>

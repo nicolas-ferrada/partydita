@@ -89,6 +89,14 @@ describe('Sheet', () => {
 		expect(head.indexOf('class="switch"')).toBeLessThan(head.indexOf('aria-label="Close"'));
 		expect(draw()).not.toContain('class="mark');
 	});
+
+	it('draws what its holder puts over its head before it', () => {
+		const LEAD = createRawSnippet(() => ({ render: () => '<img class="logo" alt="Partydita">' }));
+		const html = draw({ lead: LEAD });
+		expect(html).toMatch(/<div class="lead[^"]*"><img class="logo"/);
+		expect(html.indexOf('class="logo"')).toBeLessThan(html.indexOf('class="head'));
+		expect(draw()).not.toContain('class="lead');
+	});
 });
 
 describe('a sheet with nothing that closes it', () => {

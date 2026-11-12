@@ -73,10 +73,10 @@
 		font: var(--ui-text-label);
 	}
 
+	/* In the theme's words, not its quieter ones: they lie on the sky's foot, under the bubbles. */
 	.written {
 		margin: var(--ui-space-1) 0 0;
 		padding: 0;
-		color: var(--ui-muted);
 		list-style: none;
 	}
 

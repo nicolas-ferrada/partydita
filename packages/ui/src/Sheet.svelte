@@ -4,8 +4,9 @@
 	// screen leaves under the row of the chip and the gear, and stands on a phone's keyboard while one
 	// covers the page; on a computer, it's a panel at the right, under the row of the gear and over the
 	// row of Play, as tall as what it holds. Its title heads it, after an icon where it has one, with
-	// what its holder puts at its end, as a small switch, and a round "Close"; all of it scrolls where
-	// what it holds doesn't fit. A veil covers the rest of the screen, and a tap on it closes the
+	// what its holder puts at its end, as a small switch, and a round "Close", under what its holder
+	// puts over it, as a logo; all of it scrolls where what it holds doesn't fit. A veil covers the
+	// rest of the screen, and a tap on it closes the
 	// sheet, unless its holder says a stray tap would cost the player something. It takes the focus as
 	// it opens, on itself unless what it holds took it first, and gives it back to what had it as it
 	// closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
@@ -38,6 +39,7 @@
 		top,
 		onClose,
 		onHeight,
+		lead,
 		end,
 		children,
 	}: (
@@ -73,6 +75,8 @@
 		top?: number | undefined;
 		/** Its height in CSS pixels, as it first lays out and on every change. */
 		onHeight?: ((height: number) => void) | undefined;
+		/** What goes over its head, as the logo over the entry a room's link opens. */
+		lead?: Snippet | undefined;
 		/** What goes at its head's end, as the entry's language switch. */
 		end?: Snippet | undefined;
 		children: Snippet;
@@ -141,6 +145,9 @@
 	{@attach followVisible}
 	{@attach onHeight && borderHeight(onHeight)}
 >
+	{#if lead}
+		<div class="lead">{@render lead()}</div>
+	{/if}
 	<div class="head">
 		{#if back !== undefined && onBack}
 			<IconButton icon="back" label={back} onclick={onBack} />
@@ -289,6 +296,12 @@
 	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
 	.sheet:focus {
 		outline: none;
+	}
+
+	/* What its holder puts over its head, at its start. */
+	.lead {
+		display: flex;
+		flex: none;
 	}
 
 	/* Its title, with Close at its end, or Back at its start. */

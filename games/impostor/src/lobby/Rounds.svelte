@@ -42,7 +42,8 @@
 <style>
 	/* As the production client's, under the rounds, with the gap the options under it keep. */
 	.auto {
-		margin: 0 0 8px;
-		font-size: 12px;
+		margin: 0 0 var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>

@@ -141,7 +141,7 @@
 								/>
 							{/if}
 							<div class="language">
-								<span class="muted" aria-hidden="true">{kit('kit.gameLanguage')}</span>
+								<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
 								<Segmented
 									label={kit('kit.gameLanguage')}
 									choices={CONTENT_LOCALES}
@@ -246,37 +246,38 @@
 	.description {
 		flex: 1;
 		align-self: center;
-		color: var(--kit-muted);
-		font-size: 13px;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.host {
 		display: flex;
 		flex-direction: column;
-		margin-top: 4px;
+		margin-top: var(--ui-space-1);
 	}
 
+	/* As the pace's name over its choice. */
 	.language {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
-		margin-top: 8px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-2);
 	}
 
-	.muted {
-		color: var(--kit-muted);
+	.label {
+		font: var(--ui-text-label);
 	}
 
 	.summary {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
-		margin-top: 4px;
+		gap: var(--ui-space-2);
+		margin-top: var(--ui-space-1);
 	}
 
 	.reason {
-		margin-top: 6px;
-		color: var(--kit-muted);
+		margin-top: var(--ui-space-2);
+		color: var(--ui-muted);
 		text-align: center;
 	}
 </style>

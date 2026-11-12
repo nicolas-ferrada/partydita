@@ -36,7 +36,7 @@ const CHIP = `title="${kit('kit.scores')}"`;
 const PHASES = ['writing', 'closing', 'review', 'round_result'] as const;
 
 /** The round's letter in its box. */
-const LETTER = /class="box[^"]*">M</;
+const LETTER = /class="box[^"]*" role="img" aria-label="[^"]*">M</;
 
 /** Beto's screen in `phase`, which closes 15 s from now, unless told otherwise. */
 const at = (phase: TuttiFruttiPhase, extra: Parameters<typeof snapshotOf>[1] = {}): GameSnapshot =>

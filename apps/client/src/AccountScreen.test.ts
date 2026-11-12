@@ -46,11 +46,12 @@ describe.each(LOCALES)('the account screen in %s', (locale) => {
 			html,
 		)?.[1];
 		const foot = /<ul class="links[^"]*">([\s\S]*?)<\/ul>\s*$/.exec(panel ?? '')?.[1] ?? '';
+		// Each link's name, and that it opens a new tab as its description.
 		const links = [
 			...foot.matchAll(
-				/<a href="([^"]*)" target="_blank" rel="noopener"[^>]*>([^<]*)<span[^>]*>([^<]*)<\/span>/g,
+				/<a[^>]* href="([^"]*)" target="_blank" rel="noopener" aria-describedby="([^"]*)"[^>]*>([^<]*)<\/a><span id="\2" hidden[^>]*>([^<]*)<\/span>/g,
 			),
-		].map(([, page, name = '', hint = '']) => ({ page, name: name.trim(), hint: hint.trim() }));
+		].map(([, page, , name = '', hint = '']) => ({ page, name: name.trim(), hint: hint.trim() }));
 		expect(links).toEqual([
 			{ page: `/terms?lang=${locale}`, name: t('legal.terms'), hint: t('legal.newTab') },
 			{ page: `/privacy?lang=${locale}`, name: t('legal.privacy'), hint: t('legal.newTab') },

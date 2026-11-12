@@ -1,5 +1,5 @@
 // The error where the platform couldn't get ready, drawn to HTML with Discord's way out, in English
-// and Spanish.
+// and Spanish, under the brand's logo.
 import { translator, type Locale } from '@partydita/core';
 import { createDiscordPlatform } from '@partydita/discord';
 import type { I18n } from '@partydita/ui';
@@ -20,8 +20,14 @@ const { lifecycle } = createDiscordPlatform({
 
 function draw(locale: Locale): string {
 	if (!lifecycle.available) throw new Error('the Discord lifecycle should be available');
+	const t = translator(locale);
 	return render(PlatformFailed, {
-		props: { i18n: i18nIn(locale), failure: lifecycle.failure, onLeave() {} },
+		props: {
+			i18n: i18nIn(locale),
+			platform: t('platform.discord'),
+			failure: lifecycle.failure,
+			onLeave() {},
+		},
 	}).body;
 }
 
@@ -39,12 +45,17 @@ const buttons = (html: string): string[] =>
 
 describe('the platform’s error', () => {
 	it.each<Locale>(['en', 'es'])(
-		'says something went wrong, to close the activity and open it again, with “Close the activity” (%s)',
+		'says it couldn’t connect, that something went wrong, to close the activity and open it again, with “Close the activity” (%s)',
 		(locale) => {
 			const t = translator(locale);
 			const html = draw(locale);
 			expect(words(html)).toBe(
-				`${t('platformFailed.title')} ${t('platformFailed.reopen')} ${t('newVersion.closeActivity')}`,
+				[
+					t('status.error', { platform: t('platform.discord') }),
+					t('platformFailed.title'),
+					t('platformFailed.reopen'),
+					t('newVersion.closeActivity'),
+				].join(' '),
 			);
 			expect(buttons(html)).toEqual([t('newVersion.closeActivity')]);
 		},
@@ -55,8 +66,16 @@ describe('the platform’s error', () => {
 		expect(html).toContain('role="alertdialog"');
 		expect(html).toContain('aria-modal="true"');
 		const title = /<h2 id="([^"]+)"/.exec(html)?.[1];
-		const hint = /<p id="([^"]+)"/.exec(html)?.[1];
+		const hint = /<p class="hint[^"]*" id="([^"]+)"/.exec(html)?.[1];
+		expect(hint).toBeDefined();
 		expect(html).toContain(`aria-labelledby="${title}"`);
 		expect(html).toContain(`aria-describedby="${hint}"`);
+	});
+
+	it('shows the brand’s logo first, named by the app’s name', () => {
+		const html = draw('es');
+		const logo = /<img class="logo[^"]*" src="[^"]+" alt="([^"]+)"/.exec(html);
+		expect(logo?.[1]).toBe(translator('es')('app.name'));
+		expect(html.indexOf('<img')).toBeLessThan(html.indexOf('<h2'));
 	});
 });
