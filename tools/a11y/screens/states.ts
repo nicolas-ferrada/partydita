@@ -125,7 +125,7 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
-const OPEN_DAILY = press('daily.play');
+const OPEN_DAILY = press('daily.cardStart');
 // The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
 const CLOSE_DAILY: Step = { press: '[role="dialog"] .head button' };

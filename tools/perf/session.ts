@@ -140,7 +140,7 @@ export async function sitDown({ page }: Session): Promise<void> {
 	await page.waitForTimeout(MOVE_MS);
 }
 
-/** Play, in the bar at the plaza's foot, by its mark: the Daily Trivia's card says "Play" too. */
+/** Play, in the bar at the plaza's foot, by its mark. */
 const sitButton = (page: Page) => page.locator('button.play');
 
 /** Milliseconds since the page's navigation, on its own clock. */

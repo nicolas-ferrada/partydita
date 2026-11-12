@@ -688,11 +688,11 @@ describe('the room’s panel and the Daily Trivia', () => {
 		);
 		expect(card).toContain(t('daily.cardBody', { count: 5 }));
 		expect(card).toMatch(
-			new RegExp(`<button type="button"[^>]*>\\s*${t('daily.play')}\\s*</button>`),
+			new RegExp(`<button type="button"[^>]*>\\s*${t('daily.cardStart')}\\s*</button>`),
 		);
 		expect(html).toMatch(/<section class="card nested[^"]*"/);
 		// Under who's in the room, in the place of the community's card that waits with it.
-		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('daily.play')));
+		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('daily.cardStart')));
 		expect(html).not.toContain(t('community.waitingTitle'));
 		expect(html).not.toContain('<section class="invitation');
 	});
@@ -726,7 +726,7 @@ describe('the room’s panel and the Daily Trivia', () => {
 			view: { ...alone.view, lastResult: { gameId: 'awards', scores: {}, winners: [], at: NOW } },
 		};
 		const html = inLobby('en', after);
-		expect(dailyOf(html)).toContain(t('daily.play'));
+		expect(dailyOf(html)).toContain(t('daily.cardStart'));
 		expect(html).not.toContain(t('community.nightTitle'));
 	});
 

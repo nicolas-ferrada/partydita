@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The Daily Trivia's card, over the plaza, or on the room's panel among its other cards, as the
 	// production client's home screen and lobby had it: its calendar and "Daily Trivia #14", then
-	// what it is, the player's streak where they have one, and "Play"; once today's play is finished,
-	// the grid, "4/5 · 3,870 pts" and the streak, and "See my result"; and for a play left halfway,
+	// what it is, the player's streak where they have one, and "Answer", never "Play", the name of
+	// the plaza's own beside it; once today's play is finished, the grid, "4/5 · 3,870 pts" and the
+	// streak, and "See my result"; and for a play left halfway,
 	// the grid with the questions still to play, "Not finished · 2 of 5" and the streak, and
 	// "Continue". Each opens its screen, a lesser action beside the plaza's own. Nothing where the
 	// server has none. On the room's panel, on a short screen, only its title and its button, in
@@ -70,7 +71,7 @@
 			<Button variant="secondary" onclick={onPlay}>
 				{i18n.t(
 					today.played === null
-						? 'daily.play'
+						? 'daily.cardStart'
 						: isFinished(today)
 							? 'daily.seeResult'
 							: 'daily.resume',

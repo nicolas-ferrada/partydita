@@ -814,6 +814,8 @@ export const en = {
 	'daily.streak': '🔥 Streak: {count} days',
 	'daily.streakOne': '🔥 Streak: 1 day',
 	'daily.play': 'Play',
+	// The card's way to the start, beside the plaza's own Play, so that the two never share a name.
+	'daily.cardStart': 'Answer',
 	'daily.question': 'Question {index} of {total}',
 	'daily.getReady': 'Get ready…',
 	'daily.sent': 'Answer sent',
