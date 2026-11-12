@@ -18,7 +18,7 @@
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
 	// own Discord server. Until the room lets the player in, it says they're getting in, and at the
 	// door of a room where someone streams, it asks first, with "Join" and "Go back", which leaves at
-	// once. A room that put them in its audience shows who's in it with nothing to open, and under
+	// once. A room that put them in its audience shows who's in it with nothing to open, and over
 	// them, the audience's card; while a game runs, "Watch the game". A stay that's over, and won't
 	// open the room again by itself, says why, with "Play here" where another tab or device took
 	// over, or "Try again", and the room as it last was. An invite says when it copied the room's
@@ -247,6 +247,9 @@
 			</Button>
 		</div>
 	{/if}
+	{#if inAudience}
+		<AudiencePlace {i18n} {connection} room={inAudience} />
+	{/if}
 	<section class="people" aria-labelledby="{id}-people">
 		<div class="heading">
 			<h3 id="{id}-people">{i18n.t('room.members')}</h3>
@@ -295,9 +298,6 @@
 	{/if}
 	{#if showing === 'daily'}
 		<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
-	{/if}
-	{#if inAudience}
-		<AudiencePlace {i18n} {connection} room={inAudience} />
 	{/if}
 	{#if botNote}
 		<div class="note" role="alert">
