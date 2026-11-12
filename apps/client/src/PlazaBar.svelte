@@ -182,6 +182,15 @@
 		height: var(--ui-size-icon-large);
 	}
 
+	/* A computer's Play is shorter than a phone's square: its icon goes beside its word, as wide as
+	   they take. */
+	:global([data-layout='computer']) .play {
+		flex-direction: row;
+		gap: var(--ui-space-2);
+		width: auto;
+		padding: 0 var(--ui-space-5);
+	}
+
 	@media (hover: hover) {
 		.tab:hover:not(:disabled) {
 			color: var(--ui-text);
