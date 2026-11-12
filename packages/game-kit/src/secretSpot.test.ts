@@ -102,9 +102,9 @@ describe('cardSize', () => {
 });
 
 describe('cardArea', () => {
-	it('is anywhere on the screen beside a table centered over the plaza, whose margins the card fits in', () => {
+	it('is anywhere on the screen beside a computer’s column, which the card fits in', () => {
 		const screen = { width: 1440, height: 900 };
-		const table = { left: 316, top: 44, width: 808, height: 812 };
+		const table = { left: 424, top: 24, width: 992, height: 852 };
 		expect(cardArea(screen, table)).toEqual({
 			screen,
 			card: { width: 240, height: 132 },
@@ -144,19 +144,24 @@ describe('cardArea', () => {
 });
 
 describe('where the card sits on a computer', () => {
+	// The game's place in its panel beside the plaza's column, 400 px wide, 24 px from it and from the
+	// screen's edges.
 	const area = cardArea(
 		{ width: 1440, height: 900 },
-		{ left: 316, top: 44, width: 808, height: 812 },
+		{ left: 424, top: 24, width: 992, height: 852 },
 	);
 	const card = { width: 240, height: 132 };
 
 	it('sits at the bottom left at first, over the plaza beside the game, its gap from both edges', () => {
 		expect(firstSpot(area)).toEqual({ x: 0, y: 1 });
-		expect(cardBox(firstSpot(area), area)).toEqual({
+		const box = cardBox(firstSpot(area), area);
+		expect(box).toEqual({
 			left: CARD_GAP,
 			top: 900 - CARD_GAP - 132,
 			...card,
 		});
+		// Over the column, clear of the game's panel.
+		expect(box.left + box.width).toBeLessThan(400);
 	});
 
 	it('stays where it’s let go, in the middle of the screen too, never snapping to a corner', () => {

@@ -12,7 +12,7 @@ import { createTableVisit } from '../tableVisit';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
 import { framedRun, framedSeats } from './framing';
-import { bandView, besideView, spaceBeside, stripView, type StripShape } from './strip';
+import { bandView, columnView, stripView, type StripShape } from './strip';
 
 const DT = 1 / 60;
 const GAIT = { speed: 2.6, cadence: 13 };
@@ -54,13 +54,11 @@ function partySeats(count: number) {
 	);
 }
 
-/**
- * The strip along the top, or the whole screen beside a game `column` pixels wide, rim included, as
- * the client centers it over a screen: about 60% of its width, leaving each side at least 300 px.
- * The client's rule is its own; these are the widths it gives on these screens.
- */
-const shapeOf = (kind: StripShape['kind'], column = 0): StripShape =>
-	kind === 'wide' ? { kind } : { kind, column };
+/** The strip's shape of `kind`. */
+const shapeOf = (kind: StripShape['kind']): StripShape => ({ kind });
+
+/** How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it. */
+const COLUMN = 400;
 
 /** The plaza's host, in CSS pixels. */
 interface Size {
@@ -89,10 +87,11 @@ function layoutEase(t: number): number {
 // director moves from to a table's strip and back, while the host shrinks to the strip and grows
 // back.
 describe('the plaza view handed to the director', () => {
-	for (const [name, width, height, shape, column] of [
-		['a phone in portrait', 390, 844, 'wide', 0],
-		['a wide PC screen', 1440, 900, 'wide', 0],
-		['a wide PC screen with the game centered', 1440, 900, 'beside', 840],
+	for (const [name, width, height, shape] of [
+		['a phone in portrait', 390, 844, 'wide'],
+		['a wide PC screen', 1440, 900, 'wide'],
+		['a computer with the column', 1280, 800, 'column'],
+		['a big computer with the column', 1920, 1080, 'column'],
 	] as const) {
 		it(`moves to a table and back without a jump on ${name}, from where the follow camera looks`, () => {
 			const crowd = createCrowd({
@@ -111,8 +110,8 @@ describe('the plaza view handed to the director', () => {
 			let plazaShot: Shot | undefined;
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-			visit.setShape(shapeOf(shape, column));
+			const visit = createTableVisit(crowd, director, TABLES, plazaView);
+			visit.setShape(shapeOf(shape));
 			let time = 0;
 			const shots: Shot[] = [];
 			const run = (seconds: number, aspectAt: (t: number) => number = () => aspect): void => {
@@ -125,9 +124,9 @@ describe('the plaza view handed to the director', () => {
 					shots.push(director.shot(aspect));
 				}
 			};
-			// The strip along the top, 30% of the height, or the whole screen beside the game.
+			// The strip along the top, 30% of the height, or the column at the left, the screen's height.
 			const strip: Size =
-				shape === 'wide' ? { w: width, h: height * 0.3 } : { w: width, h: height };
+				shape === 'wide' ? { w: width, h: height * 0.3 } : { w: COLUMN, h: height };
 			const full: Size = { w: width, h: height };
 			/** The host's shape as the layout takes it from `from` to `to`. */
 			const resizing =
@@ -180,10 +179,10 @@ describe('the plaza view handed to the director', () => {
 // the framing, so the camera turns back from wherever it is.
 describe('sitting down again on the way back to the plaza', () => {
 	it.each([
-		['the strip on a phone in portrait', 390, 253, 'wide', 0],
-		['the band on a phone in portrait', 270, 100, 'band', 0],
-		['the view beside a game at 1440×900', 1440, 900, 'beside', 840],
-	] as const)('turns back without a jump on %s', (_, width, height, kind, column) => {
+		['the strip on a phone in portrait', 390, 253, 'wide'],
+		['the band on a phone in portrait', 270, 100, 'band'],
+		['the column on a computer at 1280×800', COLUMN, 800, 'column'],
+	] as const)('turns back without a jump on %s', (_, width, height, kind) => {
 		const table = tableOf('games');
 		const seat = table.seats[6];
 		if (!seat) throw new Error('no seat');
@@ -199,8 +198,8 @@ describe('sitting down again on the way back to the plaza', () => {
 		});
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		visit.setShape(shapeOf(kind, column));
+		const visit = createTableVisit(crowd, director, TABLES, plazaView);
+		visit.setShape(shapeOf(kind));
 		const aspect = width / height;
 		let time = 0;
 		const shots: Shot[] = [];
@@ -240,7 +239,7 @@ describe('sitting down again on the way back to the plaza', () => {
 				? stripView(table, seats)
 				: kind === 'band'
 					? bandView(table, seats)
-					: besideView(table, () => spaceBeside(width, column), seats);
+					: columnView(table, seats);
 		expect(shots.at(-1)).toEqual(view(aspect));
 
 		const gap = (a: Shot, b: Shot): number => {
@@ -258,114 +257,110 @@ describe('sitting down again on the way back to the plaza', () => {
 	});
 });
 
-// A window resized across the client's rule at a table: the game goes from under the strip along
-// the top to centered over the plaza, the host growing from the strip to the whole screen on the
-// layout's move, while the camera moves from the wide strip's view to the view beside the game, and
-// back.
+// A window resized across the client's rule at a table: the plaza goes from the strip along the top
+// to the column at the left, the host going from the strip to the column on the layout's move, while
+// the camera moves from the wide strip's view to the column's, and back.
 describe('the strip changing shape at a table', () => {
 	it.each([
-		['a 16:9 window', 1280, 720, 680, 12],
-		['a 16:10 window', 1440, 900, 840, 12],
-		['a big 16:9 window', 1920, 1080, 1152, 12],
-		['a 16:10 window, with a party of four', 1440, 900, 840, 4],
-	] as const)(
-		'moves between the two strips without a jump on %s',
-		(_, width, height, column, count) => {
-			const crowd = crowdWith(count - 1);
-			const plazaView: View = () => OVERVIEW;
-			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-			const table = tableOf('games');
-			const top: Size = { w: width, h: height * 0.3 };
-			const full: Size = { w: width, h: height };
-			let host = top;
-			let time = 0;
-			const frames: { shot: Shot; aspect: number; host: Size }[] = [];
-			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
-				for (let t = 0; t < seconds; t += DT) {
-					host = at(t);
-					time += DT;
-					crowd.step(DT, time);
-					visit.step(DT);
-					director.step(DT);
-					const aspect = host.w / host.h;
-					frames.push({ shot: director.shot(aspect), aspect, host });
-				}
-			};
-			const resizing =
-				(from: Size, to: Size) =>
-				(t: number): Size => {
-					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
-					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
-				};
-
-			visit.sitAt('games', 0);
-			run(4);
-			expect(director.settled).toBe(true);
-			const start = frames.length;
-			visit.setShape(shapeOf('beside', column));
-			run(3, resizing(top, full));
-			expect(director.settled).toBe(true);
-			const space = spaceBeside(width, column);
-			const seats = partySeats(count);
-			expect(frames.at(-1)?.shot).toEqual(besideView(table, () => space, seats)(full.w / full.h));
-			visit.setShape(shapeOf('wide'));
-			run(3, resizing(full, top));
-			expect(director.settled).toBe(true);
-			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(top.w / top.h));
-
-			// Where the player, seated in the middle, shows on the host on each frame, in pixels.
-			const seat = table.seats[0];
-			if (!seat) throw new Error('no seat');
-			const head = new Vector3();
-			const camera = new PerspectiveCamera();
-			const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
-				applyShot(camera, shot, aspect);
-				head.set(seat.x, seat.height + 1, seat.z).project(camera);
-				return { x: ((head.x + 1) / 2) * w, y: ((1 - head.y) / 2) * h };
-			});
-			// How wide a view the host shows on each frame, in metres where it aims.
-			const across = frames.map(
-				({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
-			);
-			// Whether every seat framed, someone seated there, shows on the host on each frame.
-			const seen = frames.map(({ shot, aspect }) => {
-				applyShot(camera, shot, aspect);
-				return seats.every(({ x, height, z }) => {
-					head.set(x, height + 0.6, z).project(camera);
-					return Math.abs(head.x) < 1 && Math.abs(head.y) < 1;
-				});
-			});
-			// How far the player moves on screen from one frame to the next.
-			const step = (i: number): { x: number; y: number } => {
-				const p = shown[i - 1];
-				const q = shown[i];
-				return p && q ? { x: q.x - p.x, y: q.y - p.y } : { x: 0, y: 0 };
-			};
-			let widens = 0;
-			let moved = 0;
-			let lurch = 0;
-			for (let i = start; i < frames.length; i++) {
-				const a = across[i - 1] ?? Number.NaN;
-				const b = across[i] ?? Number.NaN;
-				widens = Math.max(widens, Math.abs(Math.log(b / a)));
-				const now = step(i);
-				const before = step(i - 1);
-				moved = Math.max(moved, Math.hypot(now.x, now.y));
-				lurch = Math.max(lurch, Math.hypot(now.x - before.x, now.y - before.y));
+		['a 16:9 window', 1280, 720, 12],
+		['a 16:10 window', 1440, 900, 12],
+		['a big 16:9 window', 1920, 1080, 12],
+		['a 16:10 window, with a party of four', 1440, 900, 4],
+	] as const)('moves between the two strips without a jump on %s', (_, width, height, count) => {
+		const crowd = crowdWith(count - 1);
+		const plazaView: View = () => OVERVIEW;
+		const director = createDirector(plazaView);
+		const visit = createTableVisit(crowd, director, TABLES, plazaView);
+		const table = tableOf('games');
+		const top: Size = { w: width, h: height * 0.3 };
+		const column: Size = { w: COLUMN, h: height };
+		let host = top;
+		let time = 0;
+		const frames: { shot: Shot; aspect: number; host: Size }[] = [];
+		const run = (seconds: number, at: (t: number) => Size = () => host): void => {
+			for (let t = 0; t < seconds; t += DT) {
+				host = at(t);
+				time += DT;
+				crowd.step(DT, time);
+				visit.step(DT);
+				director.step(DT);
+				const aspect = host.w / host.h;
+				frames.push({ shot: director.shot(aspect), aspect, host });
 			}
-			// What the player sees, rather than where the camera stands: a refit keeps the width it shows
-			// by opening its field of view, then by stepping back, so the camera changes pace where the
-			// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
-			// the player across the strip: here the view changes by a few percent a frame, fastest as the
-			// host's shape does, and the player's pace on screen by a few pixels. Nobody seated at the
-			// table is ever cut off on the way.
-			expect(widens).toBeLessThan(0.1);
-			expect(moved).toBeLessThan(Math.min(width, height) / 12);
-			expect(lurch).toBeLessThan(Math.min(width, height) / 60);
-			for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
-		},
-	);
+		};
+		const resizing =
+			(from: Size, to: Size) =>
+			(t: number): Size => {
+				const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+				return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+			};
+
+		visit.sitAt('games', 0);
+		run(4);
+		expect(director.settled).toBe(true);
+		const start = frames.length;
+		visit.setShape(shapeOf('column'));
+		run(3, resizing(top, column));
+		expect(director.settled).toBe(true);
+		const seats = partySeats(count);
+		expect(frames.at(-1)?.shot).toEqual(columnView(table, seats)(column.w / column.h));
+		visit.setShape(shapeOf('wide'));
+		run(3, resizing(column, top));
+		expect(director.settled).toBe(true);
+		expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(top.w / top.h));
+
+		// Where the player, seated in the middle, shows on the host on each frame, in pixels.
+		const seat = table.seats[0];
+		if (!seat) throw new Error('no seat');
+		const head = new Vector3();
+		const camera = new PerspectiveCamera();
+		const shown = frames.map(({ shot, aspect, host: { w, h } }) => {
+			applyShot(camera, shot, aspect);
+			head.set(seat.x, seat.height + 1, seat.z).project(camera);
+			return { x: ((head.x + 1) / 2) * w, y: ((1 - head.y) / 2) * h };
+		});
+		// How wide a view the host shows on each frame, in metres where it aims.
+		const across = frames.map(
+			({ shot, aspect }) => 2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * aspect,
+		);
+		// Whether every seat framed, someone seated there, shows on the host on each frame.
+		const seen = frames.map(({ shot, aspect }) => {
+			applyShot(camera, shot, aspect);
+			return seats.every(({ x, height, z }) => {
+				head.set(x, height + 0.6, z).project(camera);
+				return Math.abs(head.x) < 1 && Math.abs(head.y) < 1;
+			});
+		});
+		// How far the player moves on screen from one frame to the next.
+		const step = (i: number): { x: number; y: number } => {
+			const p = shown[i - 1];
+			const q = shown[i];
+			return p && q ? { x: q.x - p.x, y: q.y - p.y } : { x: 0, y: 0 };
+		};
+		let widens = 0;
+		let moved = 0;
+		let lurch = 0;
+		for (let i = start; i < frames.length; i++) {
+			const a = across[i - 1] ?? Number.NaN;
+			const b = across[i] ?? Number.NaN;
+			widens = Math.max(widens, Math.abs(Math.log(b / a)));
+			const now = step(i);
+			const before = step(i - 1);
+			moved = Math.max(moved, Math.hypot(now.x, now.y));
+			lurch = Math.max(lurch, Math.hypot(now.x - before.x, now.y - before.y));
+		}
+		// What the player sees, rather than where the camera stands: a refit keeps the width it shows
+		// by opening its field of view, then by stepping back, so the camera changes pace where the
+		// picture doesn't. A cut would halve the view in one frame, about 0.64 of its log, and leap
+		// the player across the strip: here the view changes by a sixth a frame at most, fastest as
+		// the host's shape does, which goes from about six times as wide as tall to about half as
+		// wide, and the player's pace on screen by a few pixels. Nobody seated at the table is ever
+		// cut off on the way.
+		expect(widens).toBeLessThan(0.18);
+		expect(moved).toBeLessThan(Math.min(width, height) / 12);
+		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
+		for (let i = start; i < frames.length; i++) expect(seen[i], `frame ${i - start}`).toBe(true);
+	});
 });
 
 // A game needing the screen's height on a phone: at its table, the client shrinks the strip along
@@ -385,7 +380,7 @@ describe('the strip shrinking to the band at a table', () => {
 			const crowd = crowdWith(count - 1);
 			const plazaView: View = () => OVERVIEW;
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView);
 			const table = tableOf('games');
 			const seats = partySeats(count);
 			const strip: Size = { w: width, h: height * 0.3 };
@@ -478,13 +473,13 @@ describe('the strip shrinking to the band at a table', () => {
 // and then most go. The table's views ease to frame those seated on the views' move.
 describe('the framing as people sit down and get up at the table', () => {
 	it.each([
-		['the strip on a phone in portrait', 390, 844, 'wide', 0],
-		['the strip on a phone turned sideways', 844, 390, 'wide', 0],
-		['the band on a phone in portrait', 390, 844, 'band', 0],
-		['the band on a small phone', 360, 640, 'band', 0],
-		['the view beside a game at 1440×900', 1440, 900, 'beside', 840],
-		['the view beside a game at 1280×720', 1280, 720, 'beside', 680],
-	] as const)('eases with no jump on %s', (_, width, height, kind, column) => {
+		['the strip on a phone in portrait', 390, 844, 'wide'],
+		['the strip on a phone turned sideways', 844, 390, 'wide'],
+		['the band on a phone in portrait', 390, 844, 'band'],
+		['the band on a small phone', 360, 640, 'band'],
+		['the column on a computer at 1440×900', 1440, 900, 'column'],
+		['the column on a computer at 1280×720', 1280, 720, 'column'],
+	] as const)('eases with no jump on %s', (_, width, height, kind) => {
 		const table = tableOf('games');
 		const seats = table.seats.slice(1, 9);
 		const crowd = createCrowd({
@@ -506,16 +501,16 @@ describe('the framing as people sit down and get up at the table', () => {
 		});
 		const plazaView: View = () => OVERVIEW;
 		const director = createDirector(plazaView);
-		const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
-		visit.setShape(shapeOf(kind, column));
+		const visit = createTableVisit(crowd, director, TABLES, plazaView);
+		visit.setShape(shapeOf(kind));
 		// The strip along the top, 30% of the height; the band there, as wide as the screen less a
-		// side for its buttons on each; or the whole screen beside the game.
+		// side for its buttons on each; or the column at the left, the screen's height.
 		const host: Size =
 			kind === 'wide'
 				? { w: width, h: height * 0.3 }
 				: kind === 'band'
 					? { w: width - 120, h: 100 }
-					: { w: width, h: height };
+					: { w: COLUMN, h: height };
 		const aspect = host.w / host.h;
 		let time = 0;
 		const frames: Shot[] = [];
@@ -583,7 +578,7 @@ describe('the framing as people sit down and get up at the table', () => {
 				? stripView(table, party)
 				: kind === 'band'
 					? bandView(table, party)
-					: besideView(table, () => spaceBeside(width, column), party);
+					: columnView(table, party);
 		expect(frames.at(-1)).toEqual(view(aspect));
 		// And all but one go, one after another.
 		run(
@@ -646,7 +641,7 @@ describe('the plaza view handed to the table in the box over a sheet', () => {
 			let plazaShot: Shot | undefined;
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView);
 			const table = tableOf('games');
 			const full: Size = { w: width, h: height };
 			const box: Size = { w: width - 24, h: Math.max(120, height - sheet - 24) };

@@ -13,7 +13,7 @@ import { createBufferHold } from './bufferHold';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
-import { seatsFromLeft, spaceBeside, type StripShape } from './camera/strip';
+import { seatsFromLeft, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
@@ -128,12 +128,10 @@ export interface Plaza {
 	sitAt(table: TableId, seat?: number): void;
 	/**
 	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen; a slim
-	 * band there, which frames the faces of those seated; or beside a game's column centered over the
-	 * host, in the space to the column's left, taken as a share of the host's width on every frame,
-	 * as the host resizes. At a table, the camera moves from one to the other on the same blend as
-	 * every move, unless it's in close for the end-of-round moment, which then comes back to the new
-	 * one. Told a new column for the same shape, as the page resizes, it frames the table in the space
-	 * that column leaves, with no move. Wide until it's told.
+	 * band there, which frames the faces of those seated; or a column the screen's height at its
+	 * left, beside the game, which frames the seats across its width from a little higher. At a
+	 * table, the camera moves from one to the other on the same blend as every move, unless it's in
+	 * close for the end-of-round moment, which then comes back to the new one. Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;
 	/** The places of `table`'s seats, as its strip shows them from left to right, in any shape. */
@@ -381,13 +379,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			(plazaShot ??= follow.update(0, player, aspect, cover(), foot()));
 		const director = createDirector(plazaView, () => options.reducedMotion ?? motion.matches);
 		// The members, created below, are asked only once the player sits somewhere.
-		const visit = createTableVisit(
-			avatars.crowd,
-			director,
-			TABLES,
-			plazaView,
-			() => width,
-			(avatar) => members.givesUpSeat(avatar),
+		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView, (avatar) =>
+			members.givesUpSeat(avatar),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
@@ -473,22 +466,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			() => atATable() && director.settled && visit.settled,
 		);
 
-		/**
-		 * Where the names at a table show: beside a game, once the camera is there, the space to the
-		 * left of its column, as the rest is under it; else the whole canvas. On the band, they're set
-		 * at its size.
-		 */
-		const nameArea = (): NameArea => {
-			const { shape } = visit;
-			const at = visit.table !== null;
-			const beside = at && director.settled && shape.kind === 'beside';
-			return {
-				left: 0,
-				right: beside ? spaceBeside(width, shape.column) * width : width,
-				top: 0,
-				band: at && shape.kind === 'band',
-			};
-		};
+		/** Where the names at a table show: the whole canvas. On the band, they're set at its size. */
+		const nameArea = (): NameArea => ({
+			left: 0,
+			right: width,
+			top: 0,
+			band: visit.table !== null && visit.shape.kind === 'band',
+		});
 
 		let near: TableId | null = null;
 		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
