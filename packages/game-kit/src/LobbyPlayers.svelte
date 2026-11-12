@@ -91,7 +91,7 @@
 		<p class="practice"><Icon icon={ICONS.smartToy} size={16} />{kit('lobby.botsPractice')}</p>
 	{/if}
 	{#if hosting && bots?.more}
-		<GameButton text onclick={onAddBot}>{kit('lobby.addBot')}</GameButton>
+		<GameButton look="secondary" onclick={onAddBot}>{kit('lobby.addBot')}</GameButton>
 	{/if}
 </Card>
 

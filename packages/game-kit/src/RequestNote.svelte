@@ -21,7 +21,7 @@
 <div class="note" role="alert">
 	<p>{kit(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}</p>
 	{#if note.kind === 'unanswered'}
-		<GameButton text narrow onclick={onRetry}>{kit('failure.retry')}</GameButton>
+		<GameButton look="secondary" narrow onclick={onRetry}>{kit('failure.retry')}</GameButton>
 	{/if}
 </div>
 

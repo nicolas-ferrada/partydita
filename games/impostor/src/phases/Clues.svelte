@@ -85,7 +85,7 @@
 		{#if hostSeated(screen)}
 			<div class="skip">
 				<GameButton
-					text
+					look="secondary"
 					disabled={!screen.live}
 					onclick={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
 				>

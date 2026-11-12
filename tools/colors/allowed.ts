@@ -121,7 +121,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'packages/game-kit/src/FilterChip.svelte',
 	'packages/game-kit/src/Fold.svelte',
 	'packages/game-kit/src/Frame.svelte',
-	'packages/game-kit/src/GameButton.svelte',
 	'packages/game-kit/src/GameEnd.svelte',
 	'packages/game-kit/src/IconButton.svelte',
 	'packages/game-kit/src/Panel.svelte',

@@ -82,7 +82,7 @@
 			enterkey="done"
 			onenter={add}
 		/>
-		<GameButton text narrow onclick={add}>{t('option.add')}</GameButton>
+		<GameButton look="secondary" narrow onclick={add}>{t('option.add')}</GameButton>
 	</div>
 	<p class="count">
 		{t('option.picked', {

@@ -97,7 +97,7 @@
 	{#if hostSeated(screen)}
 		<div class="now">
 			<GameButton
-				text
+				look="secondary"
 				disabled={!screen.live}
 				onclick={() => play.send('startVote', impostorStartVote(view.round))}
 			>

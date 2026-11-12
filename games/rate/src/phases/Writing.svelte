@@ -223,7 +223,7 @@
 				</button>
 				<div class="another">
 					<GameButton
-						text
+						look="secondary"
 						narrow
 						disabled={!screen.live || asking || own.ideasLeft === 0}
 						onclick={() => but.idea()}

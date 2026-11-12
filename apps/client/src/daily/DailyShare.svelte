@@ -38,12 +38,12 @@
 	<div class="share">
 		<div class="buttons">
 			{#if sharing.shareLabel !== null}
-				<GameButton outlined narrow icon={ICONS.share} onclick={() => sharing.share(text)}>
+				<GameButton look="secondary" narrow icon={ICONS.share} onclick={() => sharing.share(text)}>
 					{i18n.t(sharing.shareLabel)}
 				</GameButton>
 			{/if}
 			{#if sharing.copies}
-				<GameButton outlined narrow icon={COPY} onclick={() => sharing.copy(text)}>
+				<GameButton look="secondary" narrow icon={COPY} onclick={() => sharing.copy(text)}>
 					{i18n.t('daily.copy')}
 				</GameButton>
 			{/if}

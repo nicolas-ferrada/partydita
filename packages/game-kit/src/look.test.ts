@@ -1,8 +1,8 @@
 // game-kit's pieces for the typing games, drawn to HTML: the header's lead and its title drawn by
 // the game, the timer urgent from the seconds a phase says, a header with no row under its title,
-// the yellow panel, the yellow, the outlined and the paired buttons, the frame's foot and what stays
-// under the phase, the ranked list's rows at the game's height, the points as a game words them,
-// and the shake.
+// the highlighted panels, the buttons' looks and the pair of equal weight, the frame's foot and
+// what stays under the phase, the ranked list's rows at the game's height, the points as a game
+// words them, and the shake.
 import { translator } from '@partydita/core';
 import { createRawSnippet, type Component } from 'svelte';
 import { render } from 'svelte/server';
@@ -100,45 +100,54 @@ describe('Panel', () => {
 describe('GameButton', () => {
 	const children = snippet('<span>STOP!</span>');
 	const onclick = () => {};
+	const LOOKS = ['primary', 'secondary', 'link', 'danger'] as const;
 
-	it('fills the main action in yellow where it says, as a button still', () => {
-		const html = draw(GameButton, { onclick, children, yellow: true });
+	it('draws the main action in the primary by default, as a button', () => {
+		const html = draw(GameButton, { onclick, children });
 		expect(html).toMatch(/^<button type="button"/);
-		expect(hasClass(html, 'filled')).toBe(true);
-		expect(hasClass(html, 'yellow')).toBe(true);
+		expect(hasClass(html, 'primary')).toBe(true);
+		for (const look of LOOKS.slice(1)) expect(hasClass(html, look), look).toBe(false);
 	});
 
-	it('draws a lesser action in an outline, with its icon before its words', () => {
-		const html = draw(GameButton, { onclick, children, outlined: true, icon: ICONS.lightbulb });
-		expect(html).toMatch(/^<button type="button"/);
-		expect(hasClass(html, 'outlined')).toBe(true);
-		expect(hasClass(html, 'filled')).toBe(false);
+	it('draws each look it’s given, and that one alone', () => {
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look });
+			expect(
+				LOOKS.filter((each) => hasClass(html, each)),
+				look,
+			).toEqual([look]);
+		}
+	});
+
+	it('draws its icon before its words, and none where it has none', () => {
+		const html = draw(GameButton, { onclick, children, look: 'secondary', icon: ICONS.lightbulb });
 		expect(html.indexOf('<svg')).toBeGreaterThan(-1);
 		expect(html.indexOf('<svg')).toBeLessThan(html.indexOf('STOP!'));
 		expect(html).toContain('width="18"');
+		expect(draw(GameButton, { onclick, children })).not.toContain('<svg');
 	});
 
-	it('draws no icon where it has none, and stays pink and filled by default', () => {
-		const html = draw(GameButton, { onclick, children });
-		expect(html).not.toContain('<svg');
-		expect(hasClass(html, 'filled')).toBe(true);
-		expect(hasClass(html, 'yellow')).toBe(false);
-		expect(hasClass(html, 'outlined')).toBe(false);
+	it('draws a small one where it says, in any look', () => {
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look, small: true });
+			expect(hasClass(html, 'small'), look).toBe(true);
+			expect(hasClass(html, look), look).toBe(true);
+		}
+		expect(hasClass(draw(GameButton, { onclick, children }), 'small')).toBe(false);
 	});
 
-	it('draws two equal actions, filled and outlined, each paired, its words on a line that fits', () => {
-		const filled = draw(GameButton, { onclick, children, paired: true });
-		const outlined = draw(GameButton, { onclick, children, paired: true, outlined: true });
-		for (const html of [filled, outlined]) {
+	it('draws both of a pair of equal weight alike, the secondary whatever its look, its words on a line that fits', () => {
+		const drawn = LOOKS.map((look) => draw(GameButton, { onclick, children, paired: true, look }));
+		for (const html of drawn) {
 			expect(html).toMatch(/^<button type="button"/);
 			expect(hasClass(html, 'paired')).toBe(true);
+			expect(LOOKS.filter((look) => hasClass(html, look))).toEqual(['secondary']);
 			// The words in their own line, in the room it measures inside the button.
 			expect(html).toMatch(
 				/<span class="room[^"]*">\s*<span class="fit[^"]*">\s*<span>STOP!<\/span>\s*<\/span>\s*<\/span>\s*<\/button>$/,
 			);
 		}
-		expect(hasClass(filled, 'filled')).toBe(true);
-		expect(hasClass(outlined, 'outlined')).toBe(true);
+		expect(new Set(drawn).size).toBe(1);
 	});
 
 	it('keeps a paired action’s icon on the line that fits, before its words', () => {
@@ -150,8 +159,8 @@ describe('GameButton', () => {
 	});
 
 	it('draws an action that isn’t paired as before: its words straight in the button', () => {
-		for (const props of [{}, { outlined: true }, { text: true }, { yellow: true }]) {
-			const html = draw(GameButton, { onclick, children, ...props });
+		for (const look of LOOKS) {
+			const html = draw(GameButton, { onclick, children, look });
 			expect(hasClass(html, 'paired')).toBe(false);
 			expect(html).not.toContain('class="room');
 			expect(html).not.toContain('class="fit');

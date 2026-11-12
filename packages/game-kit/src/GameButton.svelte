@@ -1,12 +1,14 @@
 <script lang="ts">
-	// A game's button, as the production client's: the main action filled in pink, or in yellow, with
-	// dark, heavy words, as the call that stops a round, as wide as its column; a lesser one, such as
-	// the host's, as pink words, or as pink words in an outline, as one that opens another way to
-	// play, in a lighter pink than the fills', which reads on the screen's panels; or one of two
-	// equal actions that share a row. An icon may stand before its words. Ringed when the keyboard or
-	// a gamepad reaches it, and dimmed while it can't be pressed: out of their reach, or within it
-	// while it waits, so that the focus doesn't drop off a button that soon takes a press again.
-	// Marked by its place where each round draws it anew, for the focus to come back.
+	// A game's button, in the design system's looks: the primary, the screen's one main action, filled
+	// in the theme's primary with ink words, as wide as its column; the secondary, any lesser action,
+	// filled in raised with the theme's words; a link, its words alone, underlined, for a sheet, a card
+	// or the sky's top half; and danger, filled with ink words, only for what can't be undone. One of
+	// a pair of equal weight, as 21's Hit and Stand, is the secondary whatever its look, an equal share
+	// of the row, so that the screen never leans the player's choice. An icon may stand before its
+	// words. Ringed when the keyboard or a gamepad reaches it, and faded as anything that can't be
+	// used while it can't be pressed: out of their reach, or within it while it waits, so that the
+	// focus doesn't drop off a button that soon takes a press again. Marked by its place where each
+	// round draws it anew, for the focus to come back.
 	import type { Snippet } from 'svelte';
 	import { fitScale } from './fit';
 	import Icon from './Icon.svelte';
@@ -15,9 +17,8 @@
 	let {
 		onclick,
 		children,
-		text = false,
-		outlined = false,
-		yellow = false,
+		look = 'primary',
+		small = false,
 		paired = false,
 		icon,
 		narrow = false,
@@ -28,26 +29,27 @@
 	}: {
 		onclick: () => void;
 		children: Snippet;
-		/** A lesser action: pink words rather than a pink fill. */
-		text?: boolean;
-		/** A lesser action that stands out a little more: pink words in an outline. */
-		outlined?: boolean;
-		/** The main action filled in yellow rather than pink, its words dark and heavy. */
-		yellow?: boolean;
 		/**
-		 * One of two equal actions side by side, filled or outlined, as the production client's Hit
-		 * and Stand: an equal share of the row it's in, whichever its look as tall as the filled one,
-		 * its words heavy, on one line that shrinks to fit rather than wraps.
+		 * How it looks: the screen's main action (`primary`), a lesser one (`secondary`), words alone
+		 * (`link`), or one that can't be undone (`danger`).
+		 */
+		look?: 'primary' | 'secondary' | 'link' | 'danger';
+		/** A smaller control, as beside a game's title, though never smaller than a finger. */
+		small?: boolean;
+		/**
+		 * One of two equal actions side by side, as 21's Hit and Stand: the secondary whatever its look,
+		 * an equal share of the row it's in, its words on one line that shrinks to fit rather than
+		 * wraps.
 		 */
 		paired?: boolean;
 		/** Before its words. */
 		icon?: IconShape;
 		/** As wide as its words, as beside a field, rather than as wide as its column. */
 		narrow?: boolean;
-		/** Can't be pressed now: dimmed, and out of the keyboard's and a gamepad's reach. */
+		/** Can't be pressed now: faded, and out of the keyboard's and a gamepad's reach. */
 		disabled?: boolean;
 		/**
-		 * Can't be pressed yet, as the host's "Next" while an award's drumroll plays: dimmed, and
+		 * Can't be pressed yet, as the host's "Next" while an award's drumroll plays: faded, and
 		 * unavailable to screen readers, but it keeps the focus and the keyboard's and a gamepad's
 		 * reach, and a press does nothing.
 		 */
@@ -61,7 +63,7 @@
 		describedby?: string;
 	} = $props();
 
-	const filled = $derived(!text && !outlined);
+	const drawn = $derived(paired ? 'secondary' : look);
 
 	// A paired action's room inside it, and its words' own width, which are drawn smaller to fit it.
 	// That width is a layout width, so the scale drawn on the words never feeds back into it.
@@ -79,17 +81,17 @@
 
 <button
 	type="button"
-	class={{
-		button: true,
-		filled,
-		yellow: filled && yellow,
-		text,
-		outlined: outlined && !text,
-		iconed: icon !== undefined && !paired,
-		narrow,
-		paired,
-		dimmed: disabled || waiting,
-	}}
+	class={[
+		'button',
+		drawn,
+		{
+			small,
+			iconed: icon !== undefined && !paired,
+			narrow,
+			paired,
+			dimmed: disabled || waiting,
+		},
+	]}
 	aria-describedby={describedby}
 	data-place={place}
 	aria-disabled={waiting ? 'true' : undefined}
@@ -120,10 +122,15 @@
 		align-items: center;
 		justify-content: center;
 		width: 100%;
+		min-height: var(--ui-size-control);
 		margin: 0;
+		padding: 0 var(--ui-space-5);
 		border: 0;
-		color: inherit;
-		font: inherit;
+		border-radius: var(--ui-radius-button);
+		background: transparent;
+		color: var(--ui-text);
+		font: var(--ui-text-button);
+		line-height: 1.25;
 		text-align: center;
 		cursor: pointer;
 		/* No double-tap zoom, so a tap acts at once. */
@@ -132,81 +139,58 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.filled {
-		min-height: 52px;
-		padding: 8px 24px;
-		border-radius: 16px;
-		background: var(--kit-pink);
-		/* Dark words, as on the yellow: white ones come to 2.86:1 on the pink. */
-		color: var(--kit-ink);
-		font-size: 17px;
-		font-weight: 700;
-		line-height: 1.25;
-		letter-spacing: normal;
+	.primary {
+		background-color: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
-	.yellow {
-		background: var(--kit-yellow);
-		color: var(--kit-ink);
-		font-size: 18px;
-		font-weight: 900;
+	.secondary {
+		background-color: var(--ui-raised);
+		color: var(--ui-text);
 	}
 
-	.text {
-		min-height: 40px;
-		padding: 8px 12px;
-		border-radius: 20px;
-		background: transparent;
-		color: var(--kit-pink-words);
-		font-size: 14px;
-		font-weight: 500;
-		letter-spacing: 0.1px;
+	.danger {
+		background-color: var(--ui-danger);
+		color: var(--ui-ink);
 	}
 
-	/* Its outline is inside its size, as the production client draws it, so the padding is 1px less. */
-	.outlined {
-		min-height: 40px;
-		padding: 7px 23px;
-		border: 1px solid var(--kit-outline);
-		border-radius: 20px;
-		background: transparent;
-		color: var(--kit-pink-words);
-		font-size: 14px;
-		font-weight: 500;
-		letter-spacing: 0.1px;
+	/* Words alone, as wide as they are, with room around them for a finger. */
+	.link {
+		padding: 0 var(--ui-space-1);
+		color: var(--ui-link);
+		font: var(--ui-text-button-small);
+		text-decoration: underline;
+		text-underline-offset: var(--ui-size-underline);
 	}
 
-	/* An icon takes the room of the padding before it, as the production client's buttons do. */
+	.small {
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-button-small);
+		font: var(--ui-text-button-small);
+	}
+
+	.small.link {
+		padding: 0 var(--ui-space-1);
+	}
+
+	/* Never smaller than a finger, where the pointer is one. */
+	@media (pointer: coarse) {
+		.small {
+			min-height: max(var(--ui-size-control-small), var(--ui-size-touch));
+		}
+	}
+
+	/* An icon before the words, 8px from them. */
 	.iconed {
-		gap: 8px;
+		gap: var(--ui-space-2);
 	}
 
-	.filled.iconed {
-		padding-left: 16px;
-	}
-
-	.outlined.iconed {
-		padding-left: 15px;
-	}
-
-	.text.iconed {
-		padding-right: 16px;
-	}
-
-	/* One of two equal actions, as the production client draws Hit and Stand: an equal share of its
-	   row, as tall as the main action whichever its look, 6px at its sides, its words heavy. */
+	/* One of two equal actions: an equal share of its row, 4px inside at its sides. */
 	.paired {
 		flex: 1 1 0;
 		min-width: 0;
-		min-height: 52px;
-		padding: 0 6px;
-		font-weight: 800;
-	}
-
-	/* Outlined, it's a pill as tall as the filled one, its outline inside its size. */
-	.outlined.paired {
-		padding: 0 5px;
-		border-radius: 26px;
+		padding: 0 var(--ui-space-1);
 	}
 
 	/* Its room, the whole of its inside, with the words in its middle. */
@@ -221,13 +205,13 @@
 	.fit {
 		display: inline-flex;
 		flex-shrink: 0;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		align-items: center;
 		white-space: nowrap;
 	}
 
 	/* As wide as its column, up to the production client's, and centered in a wider one. */
-	.button:not(.narrow) {
+	.button:not(.narrow):not(.paired) {
 		display: flex;
 		max-width: var(--kit-piece);
 		margin-inline: auto;
@@ -238,53 +222,45 @@
 		min-width: 96px;
 	}
 
+	.link.narrow {
+		min-width: 0;
+	}
+
+	/* A press's shade: ink over a bright fill, the theme's words over raised, and a thicker line
+	   under a link. */
 	@media (hover: hover) {
-		.filled:hover:not(.dimmed) {
-			background-image: linear-gradient(rgb(255 255 255 / 8%), rgb(255 255 255 / 8%));
+		.primary:hover:not(.dimmed),
+		.danger:hover:not(.dimmed) {
+			background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 8%), rgb(var(--ui-ink-rgb) / 8%));
 		}
 
-		.yellow:hover:not(.dimmed) {
-			background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 8%), rgb(var(--kit-ink-rgb) / 8%));
+		.secondary:hover:not(.dimmed) {
+			background-image: linear-gradient(rgb(var(--ui-text-rgb) / 8%), rgb(var(--ui-text-rgb) / 8%));
 		}
 
-		.text:hover:not(.dimmed),
-		.outlined:hover:not(.dimmed) {
-			background: rgb(var(--kit-pink-rgb) / 8%);
+		.link:hover:not(.dimmed) {
+			text-decoration-thickness: 2px;
 		}
 	}
 
-	.filled:active:not(.dimmed) {
-		background-image: linear-gradient(rgb(255 255 255 / 10%), rgb(255 255 255 / 10%));
+	.primary:active:not(.dimmed),
+	.danger:active:not(.dimmed) {
+		background-image: linear-gradient(rgb(var(--ui-ink-rgb) / 12%), rgb(var(--ui-ink-rgb) / 12%));
 	}
 
-	.yellow:active:not(.dimmed) {
-		background-image: linear-gradient(rgb(var(--kit-ink-rgb) / 10%), rgb(var(--kit-ink-rgb) / 10%));
+	.secondary:active:not(.dimmed) {
+		background-image: linear-gradient(rgb(var(--ui-text-rgb) / 12%), rgb(var(--ui-text-rgb) / 12%));
 	}
 
-	.text:active:not(.dimmed),
-	.outlined:active:not(.dimmed) {
-		background: rgb(var(--kit-pink-rgb) / 10%);
-	}
-
-	.filled.dimmed {
-		background: rgb(var(--kit-on-surface-rgb) / 12%);
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
+	/* The one look of what can't be used. */
+	.dimmed {
+		opacity: var(--ui-disabled);
 		cursor: default;
-	}
-
-	.text.dimmed,
-	.outlined.dimmed {
-		color: rgb(var(--kit-on-surface-rgb) / 38%);
-		cursor: default;
-	}
-
-	.outlined.dimmed {
-		border-color: rgb(var(--kit-on-surface-rgb) / 12%);
 	}
 
 	.button:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 3px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */

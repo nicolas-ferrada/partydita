@@ -48,7 +48,7 @@
 			<span>{said}</span>
 		</p>
 		{#if delivery === 'unsure'}
-			<GameButton text narrow onclick={onretry}>{play.kit('kit.retry')}</GameButton>
+			<GameButton look="secondary" narrow onclick={onretry}>{play.kit('kit.retry')}</GameButton>
 		{/if}
 	</div>
 </Panel>

@@ -36,7 +36,7 @@
 		<p>{say(shown.text)}</p>
 	{:else if shown?.kind === 'unanswered'}
 		<p>{kit('kit.unanswered')}</p>
-		<GameButton text narrow onclick={onretry}>{kit('kit.retry')}</GameButton>
+		<GameButton look="secondary" narrow onclick={onretry}>{kit('kit.retry')}</GameButton>
 	{/if}
 </div>
 

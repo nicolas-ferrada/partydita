@@ -29,7 +29,7 @@
 		{/each}
 	</ol>
 	{#snippet actions()}
-		<GameButton text narrow onclick={onclose}>{kit('kit.rulesClose')}</GameButton>
+		<GameButton look="secondary" narrow onclick={onclose}>{kit('kit.rulesClose')}</GameButton>
 	{/snippet}
 </Dialog>
 

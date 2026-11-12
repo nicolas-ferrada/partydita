@@ -154,7 +154,7 @@
 {#snippet nextButton()}
 	<div class="next">
 		<GameButton
-			text
+			look="secondary"
 			narrow
 			waiting={next === 'waiting' || !screen.live || waiting('next')}
 			onclick={pressNext}

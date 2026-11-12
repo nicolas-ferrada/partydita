@@ -50,7 +50,7 @@ const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
 /** The filled button under the field: its words, and whether it's dimmed. */
 const sendOf = (html: string) => {
-	const button = /<button type="button" class="button filled[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
+	const button = /<button type="button" class="button primary[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
 		html,
 	);
 	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
@@ -58,9 +58,8 @@ const sendOf = (html: string) => {
 
 /** The text button under the idea: its words, and whether it's dimmed. */
 const anotherOf = (html: string) => {
-	const button = /<button type="button" class="button text[^"]*"([^>]*)>([^<]*)<\/button>/.exec(
-		html,
-	);
+	const button =
+		/<button type="button" class="button secondary[^"]*"([^>]*)>([^<]*)<\/button>/.exec(html);
 	return { words: button?.[2]?.trim() ?? '', dimmed: button?.[1]?.includes('disabled') ?? false };
 };
 
@@ -241,7 +240,7 @@ describe('Writing', () => {
 				expect(entry, language).toMatch(new RegExp(`<strong[^>]*>${NUMBER}</strong>`));
 				expect(at('<input'), language).toBeGreaterThan(at(t('writing.number')));
 				expect(sendOf(entry).words, language).toBe(t('writing.send'));
-				const send = entry.search(/<button type="button" class="button filled/);
+				const send = entry.search(/<button type="button" class="button primary/);
 				expect(send, language).toBeGreaterThan(at('<input'));
 				expect(at('role="alert"'), language).toBeGreaterThan(send);
 			}

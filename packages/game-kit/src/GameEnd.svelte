@@ -122,7 +122,7 @@
 
 {#snippet shareButton(result: () => SharedResult)}
 	<div class="share">
-		<GameButton outlined narrow icon={ICONS.share} onclick={() => sharing?.(result())}>
+		<GameButton look="secondary" narrow icon={ICONS.share} onclick={() => sharing?.(result())}>
 			{kit('share.share')}
 		</GameButton>
 	</div>

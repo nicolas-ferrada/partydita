@@ -33,7 +33,7 @@
 <Dialog {claimBack} {onclose}>
 	{t('skipAsk', { game })}
 	{#snippet actions()}
-		<GameButton text narrow onclick={onclose}>{kit('kit.cancel')}</GameButton>
+		<GameButton look="secondary" narrow onclick={onclose}>{kit('kit.cancel')}</GameButton>
 		<GameButton
 			narrow
 			{disabled}
