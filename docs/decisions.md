@@ -1218,6 +1218,27 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
 
+## 2026-11-12 · The phone's plaza: the room's chip, the gear, and the bar with Friends, Play and Profile
+
+- **Decision:** the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and streamer mode's at the top left, the gear alone at the top right, and the bar at the foot with Friends, Play and Profile (`architecture.md` § 3.6, § 3.8). These are the main agent's calls within it, which the founder may still change:
+  - **Friends holds today's ways into a room and the room's panel as they are,** in a sheet, until the room's own screens are drawn in the new look; the panel no longer folds, since nothing of it sits over the plaza.
+  - **Friends opens by itself** where what it holds says what the player has to see: why a way in failed, Play's own included, why the last stay ended without the player leaving, a stay that stopped, and a live room's door, which asks first. Over the plaza, they showed as they came.
+  - **A room naming a game this app doesn't have, how the platform gets ready and how its own sign-in goes are notices,** under the chip and the gear, where they showed in the room's panel and the old bar.
+  - **Enter and a controller's A press Play from anywhere in the plaza,** as Play does, with no table nearby, so the plaza no longer follows which table the player stands next to.
+  - **Out of a room, Play's room on its way makes it busy,** and further presses wait for it; a room that fails opens Friends, which says why.
+  - **The bar is for a player who's in,** and Friends and Play wait, faded, until they may play. Under a sheet or a dialog, it hides but stays, so that the focus goes back to what opened them, and the plaza's camera holds still under them.
+  - **The Daily Trivia's card floats over the bar for a player in no room,** where it showed under the ways in; in a room, it stays on the room's panel, in Friends, while the room waits for players.
+  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit.
+  - **Play rises 26 px over the bar,** centered on it with 36 px taken off its top, as the boards' styles draw it.
+  - **Friends' and Profile's icons are muted at rest,** as every icon of the chrome, where the boards drew Friends' in peach, which is for links.
+  - **The room's chip counts who's in the room as its panel does,** bots included, and shows the online dot while the room has the player.
+  - **What covers the top and the foot together counts as 60% at most,** each giving up as much as it takes of both, as the top alone did.
+- **Why:** the room's panel is redrawn on its own, so moving it whole into a sheet keeps everything it shows while the plaza comes first; what it said over the plaza that the player has to act on, as a door that times out or a host who took them out, can't wait behind a press. A tip that moves the card would move it again as the tip goes, and the bar that stays under a sheet keeps the focus where the player left it.
+- **Rejected alternatives:**
+  - **Notices for every stay that ends or fails:** two places that say the same, and a door asks with two answers, where a notice holds one.
+  - **The card under the chip while the tip shows,** as the boards' first visit draws it: the card would jump as the player first sits.
+  - **The bar taken out under a sheet:** the focus that opened it would have nowhere to go back to.
+
 ## Open
 
 - **The final license,** when the repo opens.
