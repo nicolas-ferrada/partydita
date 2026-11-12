@@ -1,16 +1,17 @@
 <script lang="ts">
 	// The first screen: the app's name, that it connects to the platform while it gets ready there,
-	// or couldn't, and the language switch. The plaza loads behind it, and once it draws, it fills the
+	// or couldn't, and the settings' gear. The plaza loads behind it, and once it draws, it fills the
 	// screen with those controls in a bar over it. At a table, the plaza shrinks to a strip along
 	// the top, and the table's panel takes the rest, and further to a slim band while the game there
 	// needs the screen's height; or on a wide screen, the table's panel goes
 	// centered over the plaza, at a game's column's width, with the table framed to its left; or the
 	// plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
 	// turned off or hid itself for being too slow, the 2D one fills the screen instead, and a table's
-	// panel all of it. The bar's gear opens the settings menu, which says at its foot the build's
-	// version and commit, so that a tester names what they ran. Wherever the player is signed in, the
-	// bar's camera, which shows whether streamer mode is on, opens its sheet, the mode's switch and
-	// the games' for the secret card, which covers everything as the settings menu does. Where the
+	// panel all of it. The bar's gear opens the settings menu, with the language, the sound, the
+	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
+	// version and commit, so that a tester names what they ran. While streamer mode is on, a chip at
+	// the bar's start says so and opens its sheet, the mode's switch and the games' for the secret
+	// card, which covers everything as the settings menu does. Where the
 	// 3D plaza draws without the graphics card, a notice under the bar says how to turn hardware
 	// acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
@@ -78,7 +79,6 @@
 		Button,
 		FailureNote,
 		inertWhile,
-		LanguageSwitch,
 		Sheet,
 		type I18n,
 	} from '@partydita/ui';
@@ -164,6 +164,7 @@
 	import { dismissNotice, noticeDismissed } from './softwareNotice';
 	import SoundMenu from './sound/SoundMenu.svelte';
 	import type { VolumeSetting } from './sound/volumeSetting.svelte';
+	import StreamerChip from './StreamerChip.svelte';
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripShape } from './stripShape';
@@ -247,9 +248,9 @@
 		volume: VolumeSetting;
 		/** Whether the sound menu is open. */
 		soundMenu: Menu;
-		/** Whether the camera's sheet, the streamer mode's switch, is open. */
+		/** Whether streamer mode's sheet, from its chip, is open. */
 		streamerSheet: Menu;
-		/** The device's streamer mode, which the camera shows and its sheet turns. */
+		/** The device's streamer mode, which its chip shows, and its sheet and the settings turn. */
 		streamerMode: StreamerMode;
 		/** The games whose secrets go into the secret card in streamer mode, which its sheet turns. */
 		secretGames: SecretGames;
@@ -419,7 +420,7 @@
 	const profileOpen = $derived(myProfileState.current && player !== undefined);
 	const accountOpen = $derived(accountState.current && player !== undefined);
 	const dailyOpen = $derived(dailyScreenState.current && player !== undefined);
-	// The camera's sheet, for a player who's in, as the camera is.
+	// Streamer mode's sheet, for a player who's in, as its chip and its row in the settings are.
 	const streamerOpen = $derived(streamerSheetState.current && player !== undefined);
 	// "Your profile"'s code, a chunk of its own, which the entry never carries: fetched as it first
 	// opens, and again as it opens or on "Try again" after it failed to come. Meanwhile its frame
@@ -569,7 +570,7 @@
 	$effect(() => {
 		if (shared !== null) untrack(fetchShare);
 	});
-	// Whether the settings menu, the sound menu, the camera's sheet, "Your profile", the account
+	// Whether the settings menu, the sound menu, streamer mode's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
 	// member's menu, the host's audience list, the dialog that shares a game's result, the dialog with a
 	// link's address, the maintenance screen or the platform's error covers the screen: what's under it
@@ -858,7 +859,6 @@
 		over: drawn || flat || asking,
 		away: atTable,
 		signed: player !== undefined || signingStatus !== undefined,
-		streams: player !== undefined,
 	}}
 	{@attach inertWhile(atTable || covered)}
 	{@attach borderHeight((height) => (barHeight = height))}
@@ -867,6 +867,9 @@
 	<h1>{i18n.t('app.name')}</h1>
 	{#if player}
 		<div class="player">
+			{#if streaming}
+				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
+			{/if}
 			<!-- Named first by the nickname it shows, so that a voice saying it presses it. -->
 			<button
 				type="button"
@@ -904,26 +907,6 @@
 		{#if plaza.kind === 'loading'}
 			<p role="status">{i18n.t('plaza.loading')}</p>
 		{/if}
-	</div>
-	{#if player}
-		<div class="stream">
-			<button
-				type="button"
-				class={{ camera: true, on: streaming }}
-				aria-label={i18n.t(streaming ? 'streamer.on' : 'streamer.off')}
-				aria-haspopup="dialog"
-				aria-expanded={streamerOpen}
-				onclick={() => streamerSheet.setOpen(true)}
-			>
-				<svg viewBox="0 0 24 24" aria-hidden="true">
-					<rect x="3" y="7" width="11" height="10" rx="2" />
-					<path d="M17 10.75 21.5 8v8L17 13.25z" />
-				</svg>
-			</button>
-		</div>
-	{/if}
-	<div class="language">
-		<LanguageSwitch {i18n} />
 	</div>
 	<div class="settings">
 		<button
@@ -1177,7 +1160,19 @@
 <!-- While the maintenance screen or the platform's error shows, the menu waits behind it, out of the
      controls' reach. -->
 {#if menuOpen && !halted}
-	<SettingsMenu {i18n} {graphics} {volume} {build} onClose={() => menu.setOpen(false)} />
+	<SettingsMenu
+		{i18n}
+		{graphics}
+		{volume}
+		{build}
+		streamer={player === undefined
+			? undefined
+			: { mode: streamerMode, secrets: secretGames, games: secretCardGames(games) }}
+		community={community.links}
+		{openPage}
+		claimBack={menu.claimBack}
+		onClose={() => menu.setOpen(false)}
+	/>
 {/if}
 
 {#if soundOpen && !halted}
@@ -1582,8 +1577,11 @@
 
 	/* The signed-in player, which opens their profile: their avatar, and their nickname cut short
 	   where it doesn't fit, on a finger-sized pill no wider than they are. */
+	/* While streamer mode is on, its chip goes first, and the nickname is cut short before it is. */
 	.player {
 		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
@@ -1635,7 +1633,7 @@
 		z-index: 2;
 		inset: 0 0 auto;
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 0 12px;
 		min-height: 0;
@@ -1688,77 +1686,27 @@
 		}
 	}
 
-	main.over .language {
-		grid-column: 2;
-		grid-row: 1 / span 3;
-	}
-
 	main.over .settings {
-		grid-column: 3;
-		grid-row: 1 / span 3;
-	}
-
-	/* Wherever the player is signed in, the camera goes before the language, in a column of its own:
-	   one there with nothing in it would still take a gap. */
-	main.over.streams {
-		grid-template-columns: minmax(0, 1fr) auto auto auto;
-	}
-
-	main.over .stream {
 		grid-column: 2;
 		grid-row: 1 / span 3;
 	}
 
-	main.over.streams .language {
-		grid-column: 3;
-	}
-
-	main.over.streams .settings {
-		grid-column: 4;
-	}
-
-	/* Beside a phone's controls, a nickname, or how the sign-in goes, would be cut short: it gets the
-	   bar's first row instead, and the controls go beside the texts under it. */
+	/* Beside a phone's gear, a nickname after streamer mode's chip, or how the sign-in goes, would be
+	   cut short: it gets the bar's first row instead, and the gear goes beside the texts under it. */
 	@media (max-width: 480px) {
 		main.over.signed .player,
 		main.over.signed .signing {
 			grid-column: 1 / -1;
 		}
 
-		main.over.signed .language,
 		main.over.signed .settings {
 			grid-row: 2 / span 2;
-		}
-
-		/* The camera goes at the end of the nickname's row, over the gear, so that the texts beside
-		   the controls keep their width, and the bar its height. */
-		main.over.streams {
-			grid-template-columns: minmax(0, 1fr) auto auto;
-		}
-
-		main.over.streams .player {
-			grid-column: 1 / span 2;
-		}
-
-		main.over.streams .stream {
-			grid-column: 3;
-			grid-row: 1;
-		}
-
-		main.over.streams .language {
-			grid-column: 2;
-		}
-
-		main.over.streams .settings {
-			grid-column: 3;
 		}
 	}
 
 	/* The settings menu's button: a gear in a ring, finger-sized and no wider, since a phone's bar
-	   has little room, and the camera's, a camera in the same ring: drawn in outline while streamer
-	   mode is off, and on, filled in the plaza's ink on the production client's pink. */
-	.gear,
-	.camera {
+	   has little room. */
+	.gear {
 		display: grid;
 		place-items: center;
 		width: 44px;
@@ -1774,8 +1722,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.gear svg,
-	.camera svg {
+	.gear svg {
 		width: 24px;
 		height: 24px;
 		fill: currentColor;
@@ -1787,43 +1734,19 @@
 		stroke-width: 3.5;
 	}
 
-	.camera svg {
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2;
-		stroke-linejoin: round;
-	}
-
-	.camera.on {
-		border-color: #ff5da2;
-		background: #ff5da2;
-		color: rgb(29 20 64);
-	}
-
-	.camera.on svg {
-		fill: currentColor;
-	}
-
 	@media (hover: hover) {
-		.gear:hover,
-		.camera:hover {
+		.gear:hover {
 			background: rgb(127 127 127 / 20%);
 		}
-
-		.camera.on:hover {
-			background: #ff76b2;
-		}
 	}
 
-	.gear:focus,
-	.camera:focus {
+	.gear:focus {
 		outline: 3px solid #0b62d6;
 		outline-offset: 3px;
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .camera:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .gear:focus:not(:focus-visible) {
 		outline: none;
 	}
 
