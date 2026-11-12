@@ -557,6 +557,22 @@ const GAMES: readonly State[] = [
 		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'sound' },
 		{ steps: [press('sound.title')], shows: named('sound.title', 'dialog') },
 	),
+	// The game's end as its host sees it, the way back to the lobby beside "Share"; and a game that
+	// ended for too few players, Beto alone left, on the one step of the podium.
+	phase('impostor', 'game_over', { view: impostor.VIEWS.game_over, host: true, variant: 'host' }),
+	phase('quiz', 'game_over', {
+		view: {
+			...quiz.VIEWS.game_over,
+			players: [BETO],
+			right: { [BETO]: 3 },
+			history: quiz.VIEWS.game_over.history.slice(0, 4),
+			winners: [BETO],
+			endReason: 'not_enough_players',
+		},
+		clock: QUIZ_CLOCK,
+		deadline: quiz.DEADLINE,
+		variant: 'early',
+	}),
 	// Sharing the game's result as an image, from its podium's "Share", and the night's.
 	phase(
 		'impostor',
