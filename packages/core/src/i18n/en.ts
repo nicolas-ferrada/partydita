@@ -456,8 +456,6 @@ export const en = {
 	'member.block': 'Block',
 	'member.blockAsk': 'Block {name}?',
 	'member.blockMeans': 'They can’t come back while this room lasts.',
-	// Blocking someone from the audience's list, in one sentence, as it asks there today.
-	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
 	// What it means while a game runs with them seated.
 	'member.removeMeansInGame':
 		'Their points still count in the result, and they can join again with the code.',
@@ -489,6 +487,8 @@ export const en = {
 	// asked to play, the audience's top, inviting one of them while a seat is free, the invitation
 	// made, and why the room refused.
 	'roomAudience.count': 'Audience ({count})',
+	// The round Back at the list's head, which closes it, back on the room's panel.
+	'roomAudience.back': 'Back to the room',
 	'roomAudience.loading': 'Loading the audience…',
 	'roomAudience.first': 'Newcomers join the audience',
 	'roomAudience.firstHint': 'Everyone who comes in waits in the audience, and you pick who plays.',

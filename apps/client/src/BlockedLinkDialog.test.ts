@@ -40,13 +40,21 @@ describe('the dialog with a link’s address', () => {
 	);
 
 	it.each(LOCALES)(
-		'offers copying it first, then closing, where the platform copies, in %s',
+		'offers closing, then copying it, the primary, where the platform copies, in %s',
 		(locale) => {
 			const t = translator(locale);
-			expect(buttonsOf(dialogIn(locale, true))).toEqual([
-				t('blockedLink.copy'),
-				t('blockedLink.close'),
-			]);
+			const html = dialogIn(locale, true);
+			expect(buttonsOf(html)).toEqual([t('blockedLink.close'), t('blockedLink.copy')]);
+			expect(html).toMatch(
+				new RegExp(
+					`<button type="button" class="button secondary[^"]*"[^>]*>${t('blockedLink.close')}<`,
+				),
+			);
+			expect(html).toMatch(
+				new RegExp(
+					`<button type="button" class="button primary[^"]*"[^>]*>${t('blockedLink.copy')}<`,
+				),
+			);
 		},
 	);
 
