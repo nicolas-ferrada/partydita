@@ -2,7 +2,14 @@
 // then its part. Each says what it sets up (world.ts) and what shows once it's reached. The games'
 // views are their fixtures': Beto plays on this screen, Ana hosts, and Zoe watches from the room's
 // audience. Adding a screen, or a game's phase, is a line here.
-import { DAILY_QUESTIONS, type DailyStatus, type GameState } from '@partydita/protocol';
+import {
+	DAILY_QUESTIONS,
+	HIDDEN_WORD_AUTO_MAX_SECONDS,
+	HIDDEN_WORD_PRESETS,
+	QUIZ_PRESETS,
+	type DailyStatus,
+	type GameState,
+} from '@partydita/protocol';
 import * as awards from '../../../games/awards/src/fixtures.ts';
 import * as dilemma from '../../../games/dilemma/src/fixtures.ts';
 import * as hiddenWord from '../../../games/hidden_word/src/fixtures.ts';
@@ -285,6 +292,17 @@ const lobby = (id: string): State =>
 		steps: [SIT],
 	});
 
+/** A game's lobby with the options the room holds, as its host sees it, its advanced ones open. */
+const advancedLobby = (id: string, options: object): State =>
+	stateOf(`${id}/lobby/advanced`, '.lobby .fold .body', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, { press: '.lobby .fold > button' }],
+	});
+
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
 interface Phase {
 	readonly view: object;
@@ -423,6 +441,20 @@ const HIDDEN_WORD = [
 		view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO },
 		variant: 'yours',
 	}),
+	// The same turn, with Beto risking the word: two of its three hidden letters typed in.
+	phase(
+		'hidden_word',
+		'turn',
+		{ view: { ...hiddenWord.VIEWS.turn, turnOf: BETO, next: CARO }, variant: 'risk' },
+		{
+			steps: [
+				{ press: '.keys .open button' },
+				{ press: '.keys button[data-letter="p"]' },
+				{ press: '.keys button[data-letter="l"]' },
+			],
+			shows: '.keys .send button',
+		},
+	),
 	...Object.keys(hiddenWord.AUDIENCE_VIEWS).map((name) =>
 		phase('hidden_word', name === 'asked' ? 'turn' : name, {
 			view: viewOf(hiddenWord.AUDIENCE_VIEWS, name),
@@ -537,6 +569,11 @@ const LOBBIES = [
 
 const GAMES: readonly State[] = [
 	...LOBBIES,
+	advancedLobby('hidden_word', {
+		...HIDDEN_WORD_PRESETS.normal,
+		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
+	}),
+	advancedLobby('quiz', QUIZ_PRESETS.normal),
 	...IMPOSTOR,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
@@ -629,6 +666,15 @@ const GAMES: readonly State[] = [
 			shows: '.tile[aria-pressed="true"]',
 		},
 	),
+	// A question that counts double, its banner over it.
+	phase('quiz', 'question', {
+		...QUIZ_QUESTION,
+		view: {
+			...QUIZ_QUESTION.view,
+			question: { ...quiz.VIEWS.question.question, double: true },
+		},
+		variant: 'double',
+	}),
 	...TWENTY_ONE,
 	...SHUFFLE,
 	...AWARDS,
