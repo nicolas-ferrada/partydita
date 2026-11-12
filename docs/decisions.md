@@ -1437,6 +1437,58 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Notices in the top's row between the chip and the gear,** as the boards drew one, which would put a notice's button in line with them: a second notice, and a narrow screen with streamer mode's chip, have no room there, and the 2D plaza's buttons would stay out of reach.
   - **The d-pad going wherever lies nearest, in line or not,** for every direction: a header's back button would go to what's under it rather than along the header.
 
+## 2026-11-12 · Friends and the room in the new look
+
+- **Decision:** Friends, the room's panel, a member's card and leaving are drawn as the founder's boards draw them (`architecture.md` § 3.6), keeping everything they showed and offered before. These are the main agent's calls within the boards, which the founder may still change:
+  - **The room heads Friends:** "Room" over its code, big and set apart, with "Leave", small and secondary, and "Close" at the head's end, as the boards draw them; out of a room, "Play with friends". One sheet in or out of a room, so that it stays open while a way in gets the player into one. `ui`'s sheet lets its holder draw its head where it's more than words, the title still naming it.
+  - **Each member's row says how they are,** under their name: what they are ("You", "Host", "Bot") and then "Watching", "Away", or where the plaza has them, "At the game table" or "In the plaza", in the 2D plaza's words, which the boards had left out (the review). Where the plaza has nobody, as in the audience, which gets no walks, it says only what they are.
+  - **The host's crown after the name,** as the boards draw it, rather than on the avatar, whose corner the rank's ring now takes; the level on a full chip at the row's end, with the chevron where the row opens something.
+  - **The community's ways in are links, at the panel's foot,** with a conversation's icon and a plus, as the boards draw them: Discord's round mark beside "Invite" goes, and "Add Partydita to your server" moves under "Join the community", once a game was played. "Your profile" keeps Discord's symbol before its link until its own ticket draws it.
+  - **A member's card is a sheet,** and each question it asks is a dialog over it, the question as its title over what it means, as the boards draw removing someone mid-game: today's sentences, split at the question, in both languages. Removing and blocking take the danger's look, which can't be undone, and handing on the host's role the primary. Closing a question comes back to the card, where it used to close everything.
+  - **The host's choices go over the card,** right under who they are, a row each: the card runs long with every achievement, and at its foot, where the boards draw them over a shorter card, they'd be out of view as it opens, where the old dialog kept them in view. Anyone else's "Report" stays at the foot, as the boards draw it.
+  - **Leaving keeps its dialog,** in the boards' order, "Stay" then "Leave", the primary, and watching from the audience as a row with the audience's eye, after "or".
+- **Why:** the design review found the boards had lost how each person in the room is and the rank's ring, drew peach buttons where peach is a link's, and a gendered "Host" in Spanish; the room's own screens now carry all of it in the new look. A question stops everything behind it, so it's a dialog, as for leaving.
+- **Rejected alternatives:**
+  - **The boards' sheets for removing someone and for leaving:** a question is a dialog over the veil, on a phone and a computer alike (2026-11-12, "One sheet, one dialog and one notice, in `ui`").
+  - **The host's choices at the card's foot:** under 24 achievements on a phone, the host would scroll past them all to remove someone.
+  - **Discord's round mark kept beside "Invite":** the boards give that line to "Invite" and the QR code alone, and a link at the foot says in words where it leads.
+
+## 2026-11-12 · The plaza's box over a phone's sheet
+
+- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The 2D plaza takes the same box** as the 3D one, where there's no WebGL2, the plaza is off or it was too slow, so that a sheet lays the screen out one way whatever draws the plaza; the box was first to be the 3D plaza's alone.
+  - **The box frames the seats taken as the strip does,** the table's wide shot of whoever sits there and its middle, refit to the box: with nobody seated, the table's middle with the plaza behind it, and with the room seated, the whole table and everyone's name.
+  - **It keeps 120 px at least** (`--ui-size-box`), and a sheet scrolls within what's left: in that least height, the names of eleven or twelve seated stack three rows high, and the longest are cut to about two fifths.
+  - **While a phone's keyboard covers part of the page, the box steps out of sight,** whenever it does, rather than only where the box and the sheet no longer fit: a phone's keyboard leaves about half the screen, too little for the box and a sheet with a field in it, and the sheet gets all of it, as it did before the box.
+  - **Around the box, the sky's top in one color,** the backdrop a table already shows, rather than the boards' sky gradient: the box's rounded corners are pieces drawn over the canvas's corners, and one color under them matches them to the pixel.
+  - **The sheet's veil stays, clear,** so that a tap on the box, or anywhere outside the sheet, still closes it, as a tap on the veil did. But a sheet over another shades it, and the box: the one under it is often taller, as "Your profile" under a guest's account screen, and showed its top over the one on it. A shade between them is one rule for every pair, where the sheet on top growing to the one under it would leave it empty at its foot, and grow again whenever the one under it does.
+  - **Its shadow is the bar's elevation,** the nearest of the theme's to the boards' shadow under the box.
+- **Why:** the founder's decision draws a box with rounded corners over a canvas that nothing may cut or mask (`architecture.md` § 3.2, "the layers"), so the host takes the box's size and draws at it, and its corners are drawn over it. One layout for the 3D and the 2D plaza keeps a sheet where it is whatever the device draws. The strip's framing is the one every table view shares, tested for every party, so the box frames the table with no camera of its own.
+- **Rejected alternatives:**
+  - **Rounded corners cut into the canvas or its host,** with `overflow` and `border-radius`, or a mask: composited differently by each graphics card and driver, as a hole cut in the host once flickered.
+  - **No box with the 2D plaza,** the sheet coming over its veil there: two layouts for one screen, by what the device draws.
+  - **A higher view of the table in a tall box,** as beside a game on a computer: with few seated, it comes in close on them, which the review asked the box not to do.
+  - **The box measured from the sheet in the next frame only,** as the resize observer tells it: with less motion, the plaza would draw one frame at the whole screen's size squeezed into the box.
+
+## 2026-11-12 · Your profile, your character and your account in the new look
+
+- **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save".
+  - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
+  - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
+  - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
+  - **A locked achievement fades its icon alone,** its words whole, where the production client faded the whole row.
+  - **The founder's badge on the tip's pink, as the guest's,** with ink words: the boards drew the guest's alone, and the production client draws the founder's in pink.
+  - **The guest's sign-in buttons stay the providers' own,** Discord's and Google's (2026-11-10, "The providers' buttons follow the providers' own rules"), where the boards drew the primary and an outlined button.
+  - **Who the player played with and their recent games are rows,** as the boards draw the other lists: each person's games together spelled out, "9 games", where today's wrap showed the number alone.
+  - **Every choice wraps, the avatar's presets too,** where the boards cut the presets, the colors and the accessories off at the side.
+  - **The preview stands on the dusk its portrait does,** the plaza's own, where today's had a sky and a paving of its own.
+- **Why:** one look for the profile's and the account's pieces, from the theme, with every piece of information and every action they had, and every pair of words at 4.5:1. A step keeps the account short enough for a phone's sheet beside the plaza's box, as the settings' steps do.
+- **Rejected alternatives:**
+  - **The character's choices on the account screen's face, as today:** taller than a phone's sheet beside the plaza's box, where the boards give them a screen of their own.
+  - **Back and Close both at the account screen's head:** two ways out that look alike and do differently.
+  - **The boards' peach for the level and the achievements:** peach is a link's alone.
+
 ## 2026-11-12 · The logo, the 2D plaza and the screens that stop everything in the new look
 
 - **Decision:** the brand's logo takes the gradient wordmark's place, as the founder decided ("The games: one game over, timers as numbers, gradients for the options", above), and the 2D plaza, the maintenance screen and the app that can't open take the boards' look (`architecture.md` § 3.1, § 3.25, § 5). No queue for a seat is drawn, as "The plaza comes first" set. These are the main agent's calls within the founder's design, which the founder may still change:

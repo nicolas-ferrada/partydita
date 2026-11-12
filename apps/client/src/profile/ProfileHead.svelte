@@ -1,10 +1,9 @@
 <script lang="ts">
-	// The head of "Your profile", as the production client's: the player's avatar, which wears their
-	// rank's ring, and their name, as the screen's bar shows them, with the guest's badge, and the
-	// founder's for a founder; then, once the profile is there, the level line, the XP bar with "15/60
-	// XP · 12 games · 3 won" under it, every number as the server sent it, and while the server still
-	// makes founders, how far a player who isn't one is, in pink, the theme's tip as words, which
-	// reads on the sheet it shows on.
+	// The head of "Your profile": the player's avatar, which wears their rank's ring, and their name,
+	// as the screen's bar shows them, with the guest's badge, and the founder's for a founder; then,
+	// once the profile is there, the level line, the XP bar with "15/60 XP · 12 games · 3 won" under
+	// it, every number as the server sent it, and while the server still makes founders, how far a
+	// player who isn't one is, in the tip's pink as words, which reads on the sheet it shows on.
 	import type { MyProfile, PublicUser } from '@partydita/protocol';
 	import { Avatar, type I18n } from '@partydita/ui';
 	import FounderBadge from './FounderBadge.svelte';
@@ -35,7 +34,7 @@
 		id={player.id}
 		nickname={player.name}
 		avatar={player.avatar}
-		size={72}
+		size={64}
 		label={i18n.t('avatar.label', { name: player.name })}
 	/>
 	<div class="about">
@@ -49,12 +48,11 @@
 			{/if}
 		</p>
 		{#if profile}
-			<div class="level"><LevelLine {i18n} level={profile.level.level} /></div>
+			<LevelLine {i18n} level={profile.level.level} />
 			<div class="xp">
 				<XpBar
 					{i18n}
 					level={profile.level}
-					slim
 					line="{xpOf(i18n, profile.level)} · {gamesLine(i18n, profile.played, profile.won)}"
 				/>
 			</div>
@@ -66,18 +64,20 @@
 </div>
 
 <style>
-	/* The production client's: the avatar, 72 px, 16 px from its words; the name, 22 px, 800, cut
-	   short where it doesn't fit, its badges 8 px after it; the level 4 px under it, the bar 6 px
-	   under that, and how far from a founder, 13 px, 700, 4 px under the bar's line. */
+	/* The avatar, beside its words from their top: the name, cut short where it doesn't fit, its
+	   badges after it; the level under it, the bar under that, and how far from a founder last. */
 	.head {
 		display: flex;
-		align-items: center;
-		gap: 16px;
+		align-items: flex-start;
+		gap: var(--ui-space-4);
 		min-width: 0;
 	}
 
 	.about {
+		display: flex;
 		flex: 1;
+		flex-direction: column;
+		gap: var(--ui-space-1);
 		min-width: 0;
 	}
 
@@ -88,30 +88,24 @@
 	.who {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
 	.name {
 		overflow: hidden;
-		font-size: 1.375rem;
-		font-weight: 800;
+		font: var(--ui-text-heading);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
-	.level {
-		margin-top: 4px;
-	}
-
 	.xp {
-		margin-top: 6px;
+		margin-top: var(--ui-space-1);
 	}
 
 	.founder {
-		margin-top: 4px;
 		color: var(--ui-tip);
-		font-size: 0.8125rem;
+		font: var(--ui-text-small);
 		font-weight: 700;
 	}
 </style>

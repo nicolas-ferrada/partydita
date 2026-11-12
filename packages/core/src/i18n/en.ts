@@ -121,6 +121,8 @@ export const en = {
 	// the accounts they sign in with.
 	'account.title': 'Your account',
 	'account.close': 'Close',
+	// Its Back where it opened from "Your profile", which it goes back to.
+	'account.backToProfile': 'Back to your profile',
 	'account.loading': 'Loading your account…',
 	'account.nickname': 'Nickname',
 	'account.nicknameLimit': 'Up to {max} characters.',
@@ -146,6 +148,9 @@ export const en = {
 	'account.characterAccessory': 'Accessory',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
+	// Under the preview, what the character is for; and the step's Back, to the account.
+	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
+	'account.backToAccount': 'Back to your account',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',
@@ -274,7 +279,7 @@ export const en = {
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
 	'plaza.show': 'Show the 3D plaza',
 	// The 2D plaza's list of who's in the room: each one, the player marked, and where they are, at
-	// a table or about the plaza, or away.
+	// a table or about the plaza, or away. Where each is, the room's rows in Friends say too.
 	'plaza.inRoom': 'In the room',
 	'plaza.you': '{name} (you)',
 	'plaza.atTable': 'At the game table',
@@ -433,8 +438,9 @@ export const en = {
 	'toAudience.watch': 'Watch from the audience',
 	'toAudience.body': 'You leave your seat for the audience. Your points in this game stay.',
 
-	// A member in the room's panel, and their menu: reporting them, and for the host, handing them
-	// the host's role, removing them or blocking them, each asked first, and why the room refused.
+	// A member in the room's panel, and their card: reporting them, and for the host, handing them
+	// the host's role, removing them or blocking them, each asked first, the question over what it
+	// means, and why the room refused.
 	'member.you': 'You',
 	'member.host': 'Host',
 	'member.away': 'Away',
@@ -442,16 +448,21 @@ export const en = {
 	'member.close': 'Close',
 	'member.cancel': 'Cancel',
 	'member.makeHost': 'Make host',
-	'member.makeHostConfirm': 'Make {name} the host? You’ll no longer be the host.',
+	'member.makeHostAsk': 'Make {name} the host?',
+	'member.makeHostMeans': 'You’ll no longer be the host.',
 	'member.remove': 'Remove',
-	'member.removeConfirm': 'Remove {name} from the room? They can come back with its code.',
+	'member.removeAsk': 'Remove {name} from the room?',
+	'member.removeMeans': 'They can come back with its code.',
 	'member.block': 'Block',
+	'member.blockAsk': 'Block {name}?',
+	'member.blockMeans': 'They can’t come back while this room lasts.',
+	// Blocking someone from the audience's list, in one sentence, as it asks there today.
 	'member.blockConfirm': 'Block {name}? They can’t come back while this room lasts.',
-	// The same, while a game runs with them seated.
-	'member.removeConfirmInGame':
-		'Remove {name} from the room? Their points still count in the result, and they can join again with the code.',
-	'member.blockConfirmInGame':
-		'Block {name}? Their points still count in the result, and they can’t come back into this room.',
+	// What it means while a game runs with them seated.
+	'member.removeMeansInGame':
+		'Their points still count in the result, and they can join again with the code.',
+	'member.blockMeansInGame':
+		'Their points still count in the result, and they can’t come back into this room.',
 	'member.report': 'Report',
 	'member.reportWhy': 'Why are you reporting {name}?',
 	'member.reasonName': 'Their name',

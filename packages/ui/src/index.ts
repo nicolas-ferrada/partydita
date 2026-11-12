@@ -1,9 +1,9 @@
 // What every screen shares: its look, the theme its root carries (`./theme` alone, for a module that
 // needs only its values), the controls it's drawn from and the chrome's icons, the sheets, dialogs
-// and notices over it and a tip's bubble, the state it reads, the gamepad and keys driving it and
-// the mark of the one in use, a cover keeping what's behind it out of their reach, how a layer over
-// it takes the focus and gives it back, a part that scrolls within their reach, and how tall a part
-// is.
+// and notices over it and a tip's bubble, the room the sheets stand in, the state it reads, the
+// gamepad and keys driving it and the mark of the one in use, a cover keeping what's behind it out
+// of their reach, how a layer over it takes the focus and gives it back, a part that scrolls within
+// their reach, and how tall a part is.
 // And what an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
@@ -44,6 +44,13 @@ export { default as Rows } from './Rows.svelte';
 export { reachWhileScrolling } from './scrollReach';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Sheet } from './Sheet.svelte';
+export {
+	createSheetRoom,
+	provideSheetRoom,
+	type SheetBox,
+	type SheetRoom,
+	type SheetStand,
+} from './sheetRoom.svelte';
 export { default as Switch } from './Switch.svelte';
 export { default as TipBubble } from './TipBubble.svelte';
 export { themeProperties, type Layout } from './theme';

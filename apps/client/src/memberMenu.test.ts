@@ -219,8 +219,14 @@ describe('what the host’s actions ask first', () => {
 	const watching = member(SOL, { watching: true });
 
 	it('says, while a game runs with them seated, that their points still count', () => {
-		expect(askFor('remove', PLAYING, sol)).toBe('member.removeConfirmInGame');
-		expect(askFor('block', PLAYING, sol)).toBe('member.blockConfirmInGame');
+		expect(askFor('remove', PLAYING, sol)).toEqual({
+			ask: 'member.removeAsk',
+			means: 'member.removeMeansInGame',
+		});
+		expect(askFor('block', PLAYING, sol)).toEqual({
+			ask: 'member.blockAsk',
+			means: 'member.blockMeansInGame',
+		});
 	});
 
 	it('asks as it always does in the lobby, and of one who only watches the game', () => {
@@ -228,14 +234,82 @@ describe('what the host’s actions ask first', () => {
 			[LOBBY, sol],
 			[PLAYING, watching],
 		] as const) {
-			expect(askFor('remove', view, who)).toBe('member.removeConfirm');
-			expect(askFor('block', view, who)).toBe('member.blockConfirm');
+			expect(askFor('remove', view, who)).toEqual({
+				ask: 'member.removeAsk',
+				means: 'member.removeMeans',
+			});
+			expect(askFor('block', view, who)).toEqual({
+				ask: 'member.blockAsk',
+				means: 'member.blockMeans',
+			});
 		}
 	});
 
 	it('asks the same of handing them the host’s role, mid-game or not', () => {
-		expect(askFor('makeHost', LOBBY, sol)).toBe('member.makeHostConfirm');
-		expect(askFor('makeHost', PLAYING, sol)).toBe('member.makeHostConfirm');
+		const makeHost = { ask: 'member.makeHostAsk', means: 'member.makeHostMeans' };
+		expect(askFor('makeHost', LOBBY, sol)).toEqual(makeHost);
+		expect(askFor('makeHost', PLAYING, sol)).toEqual(makeHost);
+	});
+});
+
+describe('going back to the choices', () => {
+	it('closes a question unanswered, sending nothing', () => {
+		const { menu, sent } = setUp();
+		menu.choose('remove');
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'choices' });
+		menu.choose('report');
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'choices' });
+		expect(sent).toEqual([]);
+	});
+
+	it('comes from what an action came to: sent, refused, or with no answer', async () => {
+		const { menu, answer } = setUp();
+		menu.choose('report');
+		const reported = menu.report('name');
+		await answer(DONE);
+		await reported;
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'choices' });
+
+		menu.choose('makeHost');
+		const refusedOnce = menu.confirm();
+		await answer(refused('not_host'));
+		await refusedOnce;
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'choices' });
+
+		let retries = 0;
+		menu.choose('block');
+		const unanswered = menu.confirm();
+		await answer({
+			ok: false,
+			why: 'timed_out',
+			retry: () => {
+				retries += 1;
+				return Promise.resolve(DONE);
+			},
+		});
+		await unanswered;
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'choices' });
+		// What got no answer is no longer sent again.
+		await menu.retry();
+		expect(retries).toBe(0);
+	});
+
+	it('waits while an action is on its way, and does nothing once the host’s is done', async () => {
+		const { menu, answer, closed } = setUp();
+		menu.choose('remove');
+		const confirmed = menu.confirm();
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'confirm', action: 'remove', sending: true });
+		await answer(DONE);
+		await confirmed;
+		menu.back();
+		expect(menu.step).toEqual({ kind: 'done' });
+		expect(closed()).toBe(1);
 	});
 });
 

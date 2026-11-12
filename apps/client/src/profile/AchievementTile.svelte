@@ -5,7 +5,6 @@
 	// controller's A, asks for the hint to show or hide in its place under the tiles, where the
 	// production client showed it in a tooltip on a tap. A screen reader hears its name with whether
 	// it's unlocked, then its hint.
-	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { I18n } from '@partydita/ui';
 	import AchievementIcon from './AchievementIcon.svelte';
 	import { progressOf, type ShownAchievement } from './achievements';
@@ -48,19 +47,13 @@
 {/snippet}
 
 {#if hint === null}
-	<div
-		class={{ tile: true, done: achievement.done }}
-		style:--tile-yellow={PALETTE.yellow}
-		style:--tile-muted={PALETTE.muted}
-	>
+	<div class={{ tile: true, done: achievement.done }}>
 		{@render face()}
 	</div>
 {:else}
 	<button
 		type="button"
 		class={{ tile: true, done: achievement.done }}
-		style:--tile-yellow={PALETTE.yellow}
-		style:--tile-muted={PALETTE.muted}
 		aria-describedby="{id}-hint"
 		aria-expanded={open}
 		aria-controls={controls}
@@ -99,18 +92,18 @@
 
 	@media (hover: hover) {
 		button.tile:hover {
-			background: rgb(255 255 255 / 8%);
+			background: rgb(var(--ui-text-rgb) / 8%);
 		}
 	}
 
 	button.tile:active,
 	button.tile[aria-expanded='true'] {
-		background: rgb(255 255 255 / 10%);
+		background: rgb(var(--ui-text-rgb) / 10%);
 	}
 
 	button.tile:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) button.tile:focus:not(:focus-visible) {
@@ -127,12 +120,12 @@
 
 	.look {
 		display: flex;
-		color: var(--tile-muted);
+		color: var(--ui-muted);
 		opacity: 0.45;
 	}
 
 	.done .look {
-		color: var(--tile-yellow);
+		color: var(--ui-primary);
 		opacity: 1;
 	}
 
@@ -150,11 +143,11 @@
 	}
 
 	.tile:not(.done) .name {
-		color: var(--tile-muted);
+		color: var(--ui-muted);
 	}
 
 	.progress {
-		color: var(--tile-muted);
+		color: var(--ui-muted);
 		font-size: 0.6875rem;
 	}
 

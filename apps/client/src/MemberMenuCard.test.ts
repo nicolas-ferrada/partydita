@@ -1,8 +1,8 @@
-// A member's menu drawn to HTML, in English and Spanish, with their card in each place it can be:
+// A member's card drawn to HTML, in English and Spanish, with their card in each place it can be:
 // who they are, as the room shows them, then the card's place, loading, failed, shown or not there
-// at all, and at the foot, the choices, the host's and a report, which are there whatever the card
-// does. And the card's call: asked for a player as the menu opens, never for a bot or the audience's
-// seat.
+// at all, and at the foot, the choices, the host's rows, blocking in danger's words, or anyone's
+// "Report", which are there whatever the card does. And the card's call: asked for a player as the
+// menu opens, never for a bot or the audience's seat.
 import {
 	LOCALES,
 	translator,
@@ -139,41 +139,43 @@ function menuOf(
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 
-/** The menu's choices at its foot, by the words of their buttons, in order. */
-const choicesIn = (html: string): string[] => {
-	const foot = html.slice(html.indexOf('class="buttons'));
-	return [...foot.matchAll(/<button type="button"[^>]*>([^<]*)<\/button>/g)].map(([, text = '']) =>
-		text.trim(),
-	);
-};
+/** The card's choices, the host's rows or anyone's "Report", by their words, in order. */
+const CHOICE =
+	/<button type="button" class="(?:row|button secondary wide)[^"]*"[^>]*>(.*?)<\/button>/gs;
+
+const choicesIn = (html: string): string[] =>
+	[...html.matchAll(CHOICE)].map(([, inside = '']) => inside.replace(/<[^>]+>/g, '').trim());
 
 /** Where the card's place starts, or -1 when there's none, and where the choices start. */
 const placeOf = (html: string) => ({
 	card: html.indexOf('class="card'),
-	choices: html.indexOf('class="buttons'),
+	choices: html.search(CHOICE),
 });
 
-describe.each(LOCALES)('a member’s menu, in %s', (locale) => {
+/** The card's heading: the member's name, as the room shows it. */
+const NAMED = /<h2 class="name[^"]*"><span class="cut[^"]*">Sol<\/span>/;
+
+describe.each(LOCALES)('a member’s card, in %s', (locale) => {
 	const say = t(locale);
-	const report = [say('member.report'), say('member.close')];
+	const report = [say('member.report')];
 	const hosts = [
 		say('member.makeHost'),
 		say('member.remove'),
 		say('member.block'),
 		say('member.report'),
-		say('member.close'),
 	];
 
-	it('says the card is loading in its place, under who they are, with the choices at the foot', () => {
+	it('says the card is loading in its place, under who they are, with the host’s choices over it and anyone’s "Report" at the foot', () => {
 		for (const host of [false, true]) {
 			const html = menuOf(() => staying({ kind: 'loading' }), { locale, host });
 			const at = placeOf(html);
-			expect(html.indexOf('>Sol</h2>')).toBeGreaterThan(-1);
-			expect(html.indexOf('>Sol</h2>')).toBeLessThan(at.card);
-			expect(html.slice(at.card, at.choices)).toMatch(
-				new RegExp(`<p role="status"[^>]*>${say('profile.cardLoading')}</p>`),
+			expect(html.search(NAMED)).toBeGreaterThan(-1);
+			expect(html.search(NAMED)).toBeLessThan(Math.min(at.card, at.choices));
+			expect(html.slice(at.card)).toMatch(
+				new RegExp(`^class="card[^>]*><p role="status"[^>]*>${say('profile.cardLoading')}</p>`),
 			);
-			expect(at.card).toBeLessThan(at.choices);
+			if (host) expect(at.choices).toBeLessThan(at.card);
+			else expect(at.card).toBeLessThan(at.choices);
 			expect(choicesIn(html)).toEqual(host ? hosts : report);
 		}
 	});
@@ -181,8 +183,7 @@ describe.each(LOCALES)('a member’s menu, in %s', (locale) => {
 	it('says why the card failed in its place, with "Try again", and keeps the choices', () => {
 		const note = { kind: 'note', text: 'failure.offline', retry: true } as const;
 		const html = menuOf(() => staying({ kind: 'failed', note }), { locale, host: true });
-		const at = placeOf(html);
-		const card = html.slice(at.card, at.choices);
+		const card = html.slice(placeOf(html).card);
 		expect(card).toContain(say('failure.offline'));
 		expect(card).toContain(say('failure.retry'));
 		expect(choicesIn(html)).toEqual(hosts);
@@ -200,14 +201,41 @@ describe.each(LOCALES)('a member’s menu, in %s', (locale) => {
 			locale,
 			host: true,
 		});
-		const at = placeOf(html);
-		expect(html).toContain('>Sol</h2>');
-		expect(html).toContain(`aria-label="${say('avatar.label', { name: 'Sol' })}"`);
+		const card = html.slice(placeOf(html).card);
+		expect(html).toMatch(NAMED);
+		// The room's avatar for them, its initial, and the sheet named by the room's name.
+		expect(html).toContain('data-initial="S"');
+		expect(html).toMatch(/<div[^>]*class="sheet[^"]*"[^>]*aria-label="Sol"/);
 		expect(html).not.toContain(CARD.user.name);
 		expect(html).not.toContain('<img');
-		expect(html.slice(at.card, at.choices)).toContain(levelLine({ t: say }, CARD.level));
-		expect(html.slice(at.card, at.choices)).toContain(say('profile.founder'));
+		expect(card).toContain(levelLine({ t: say }, CARD.level));
+		expect(card).toContain(say('profile.founder'));
 		expect(choicesIn(html)).toEqual(hosts);
+	});
+
+	it('gives the host a row for each, opening its question, blocking in danger’s words', () => {
+		const html = menuOf(() => staying({ kind: 'none' }), { locale, host: true });
+		const rows = [...html.matchAll(/<button type="button" class="row([^"]*)"([^>]*)>/g)];
+		expect(rows).toHaveLength(4);
+		for (const [, , attributes = ''] of rows)
+			expect(attributes).toContain('aria-haspopup="dialog"');
+		expect(rows.map(([, classes = '']) => /\bdanger\b/.test(classes))).toEqual([
+			false,
+			false,
+			true,
+			false,
+		]);
+		// Nobody's choice is a filled peach button: a lesser one is the secondary.
+		expect(menuOf(() => staying({ kind: 'none' }), { locale })).toMatch(
+			new RegExp(`class="button secondary wide[^"]*"[^>]*>${say('member.report')}</button>`),
+		);
+	});
+
+	it('crowns the host after their name, and says what they are in words', () => {
+		const html = menuOf(() => staying({ kind: 'none' }), { locale });
+		// Sol hosts the room where Luna doesn't.
+		expect(html).toMatch(/<span class="cut[^"]*">Sol<\/span>\s*<span class="crown/);
+		expect(html).toContain(`>${say('member.host')}</p>`);
 	});
 });
 
