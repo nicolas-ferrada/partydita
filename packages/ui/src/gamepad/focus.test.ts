@@ -11,10 +11,14 @@ function box(left: number, top: number, width = 100, height = 40): Rect {
 // display: none: no boxes, and an empty one at the page's top left corner around them.
 const NOT_DISPLAYED = { boxes: [], bounds: box(0, 0, 0, 0) };
 
-/** An element the controls may be in: its parent, and whether it scrolls what overflows it. */
+/**
+ * An element the controls may be in: its parent, whether it scrolls what overflows it, and whether it
+ * sticks to the edge of what scrolls it.
+ */
 interface FakeParent {
 	readonly parentElement: FakeParent | null;
 	readonly overflow: string;
+	readonly position: string;
 	contains(other: { parentElement: FakeParent | null }): boolean;
 	getBoundingClientRect(): Rect;
 	readonly clientLeft: number;
@@ -44,9 +48,11 @@ function fakePage() {
 		document,
 		innerWidth: 800,
 		innerHeight: 600,
-		getComputedStyle: (element: FakeParent) => ({
-			overflowX: element.overflow,
-			overflowY: element.overflow,
+		// A control is laid out as any element is: it scrolls nothing, and it stays in its place.
+		getComputedStyle: (element: Partial<FakeParent>) => ({
+			overflowX: element.overflow ?? 'visible',
+			overflowY: element.overflow ?? 'visible',
+			position: element.position ?? 'static',
 		}),
 	};
 
@@ -84,10 +90,16 @@ function fakePage() {
 		 * A part of the page in `rect`, which scrolls what overflows it, as `overflow: auto` does, or
 		 * lets it show, in `parent` where given.
 		 */
-		part(rect: Rect, overflow: 'auto' | 'visible', parent: FakeParent | null = null): FakeParent {
+		part(
+			rect: Rect,
+			overflow: 'auto' | 'visible',
+			parent: FakeParent | null = null,
+			position: 'static' | 'sticky' = 'static',
+		): FakeParent {
 			const part: FakeParent = {
 				parentElement: parent,
 				overflow,
+				position,
 				contains: (other) => within(part, other),
 				getBoundingClientRect: () => rect,
 				clientLeft: 0,
@@ -257,5 +269,71 @@ describe('moveFocus, with a part of the page that scrolls', () => {
 		first.focus();
 		moveFocus(page.window, 'down');
 		expect(page.active()).toBe(below);
+	});
+});
+
+// A lobby taller than what shows of it, in a part that scrolls, at its top: its Start bar sticks to
+// the part's foot, over the lobby's end, and the way back follows the lobby, out of sight below.
+// What the part scrolled out of sight under the bar comes before the bar in the lobby.
+describe('moveFocus, from what sticks to the edge of a part that scrolls', () => {
+	function lobby() {
+		const page = fakePage();
+		const region = page.part(box(0, 0, 800, 600), 'auto');
+		const column = page.part(box(0, 0, 800, 1100), 'visible', region);
+		const seen = page.add(box(100, 400, 600, 44), column);
+		const hidden = page.add(box(100, 640, 600, 44), column);
+		const bar = page.part(box(0, 520, 800, 80), 'visible', column, 'sticky');
+		const start = page.add(box(150, 536, 500, 44), bar);
+		const back = page.add(box(300, 1140, 200, 44), region);
+		return { page, column, bar, seen, hidden, start, back };
+	}
+
+	it('goes down to what follows the lobby, not to what scrolls under the bar', () => {
+		const { page, start, back } = lobby();
+		start.focus();
+		moveFocus(page.window, 'down');
+		expect(page.active()).toBe(back);
+	});
+
+	it('goes up to the nearest control in sight above it, as ever', () => {
+		const { page, start, seen } = lobby();
+		start.focus();
+		moveFocus(page.window, 'up');
+		expect(page.active()).toBe(seen);
+	});
+
+	it('still reaches the bar from what scrolls under it, once in sight above it', () => {
+		const { page, start, hidden } = lobby();
+		hidden.focus();
+		// As the browser scrolls it into sight, clear of the bar.
+		Object.assign(hidden, { getBoundingClientRect: () => box(100, 460, 600, 44) });
+		moveFocus(page.window, 'down');
+		expect(page.active()).toBe(start);
+	});
+
+	it('goes by their boxes among what sticks with it, whatever their order', () => {
+		const page = fakePage();
+		const region = page.part(box(0, 0, 800, 600), 'auto');
+		page.add(box(100, 640, 600, 44), region);
+		// Laid out from the right, as a row in reverse.
+		const bar = page.part(box(0, 520, 800, 80), 'visible', region, 'sticky');
+		const start = page.add(box(400, 536, 300, 44), bar);
+		const leave = page.add(box(50, 536, 300, 44), bar);
+		start.focus();
+		moveFocus(page.window, 'left');
+		expect(page.active()).toBe(leave);
+	});
+
+	it('goes up out of the part from a header stuck to its top, not to what scrolled under it', () => {
+		const page = fakePage();
+		const gear = page.add(box(700, 0, 80, 40));
+		const region = page.part(box(0, 60, 800, 540), 'auto');
+		const header = page.part(box(0, 60, 800, 60), 'visible', region, 'sticky');
+		const close = page.add(box(700, 70, 80, 40), header);
+		page.add(box(700, 10, 80, 40), region);
+		page.add(box(700, 200, 80, 40), region);
+		close.focus();
+		moveFocus(page.window, 'up');
+		expect(page.active()).toBe(gear);
 	});
 });
