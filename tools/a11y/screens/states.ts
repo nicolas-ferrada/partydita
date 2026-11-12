@@ -593,7 +593,31 @@ const GAMES: readonly State[] = [
 	),
 	...TUTTI_FRUTTI,
 	...RATE,
+	// Beto's number in the secret card, in streamer mode, while he writes.
+	phase(
+		'rate',
+		'writing',
+		{
+			view: rate.VIEWS.writing,
+			own: rate.PRIVATE.writing(),
+			clock: rate.NOW,
+			variant: 'secret-card',
+		},
+		{ storage: { 'partydita.streamerMode': 'on' }, shows: '.secret[role="group"]' },
+	),
 	...DILEMMA,
+	// Beto's pick, ringed, the other side still a button that changes it.
+	phase(
+		'dilemma',
+		'choose',
+		{
+			view: dilemma.VIEWS.choose,
+			own: { index: 3, role: 'player', choice: 1 },
+			deadline: dilemma.CLOSES_AT,
+			variant: 'picked',
+		},
+		{ shows: '.half[aria-pressed="true"]' },
+	),
 	...HIDDEN_WORD,
 	...QUIZ,
 	// A game's layers over its place, and an option picked, on Trivia's question: the rules from the
