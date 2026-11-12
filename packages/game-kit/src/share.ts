@@ -5,6 +5,7 @@
 // game's end does with its "Share".
 import { getContext, setContext } from 'svelte';
 import type { IconShape } from './icons';
+import { PODIUM_PLACES, podiumOf } from './podium';
 import type { Standing } from './standings';
 
 /** One the image names: who, as the screen names them, and their avatar. */
@@ -50,11 +51,11 @@ export interface SharedResult {
 export type ShareResult = (result: SharedResult) => void;
 
 /** How many of the podium the image shows, as the podium does. */
-export const SHARED_PLACES = 3;
+export const SHARED_PLACES = PODIUM_PLACES;
 
 /**
- * The image of a podium: the first three of `standings`, each by name, avatar and points as `who`
- * gives them.
+ * The image of a podium: who stands on it of `standings`, the best three who scored, as the game's
+ * end stands them, each by name, avatar and points as `who` gives them.
  */
 export function sharedPodium(
 	standings: readonly Pick<Standing, 'id' | 'total' | 'place'>[],
@@ -64,7 +65,7 @@ export function sharedPodium(
 		readonly points: (total: number) => string;
 	},
 ): readonly SharedPlace[] {
-	return standings.slice(0, SHARED_PLACES).map(({ id, total, place }) => ({
+	return podiumOf(standings).map(({ id, total, place }) => ({
 		id,
 		name: who.nameOf(id),
 		avatar: who.avatarOf(id),

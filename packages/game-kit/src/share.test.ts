@@ -1,5 +1,5 @@
-// A podium as the image of a game's result shows it: its best three, by name, avatar and points, in
-// their places.
+// A podium as the image of a game's result shows it: its best three who scored, by name, avatar and
+// points, in their places.
 import { describe, expect, it } from 'vitest';
 import { sharedPodium } from './share';
 import { standingsOf } from './standings';
@@ -41,5 +41,12 @@ describe('sharedPodium', () => {
 			['Dani', 1],
 			['Ana', 2],
 		]);
+	});
+
+	it('takes only who scored, as the podium stands them, and nobody where nobody did', () => {
+		const standings = standingsOf({ 'p-ana': 0, 'p-beto': 5, 'p-caro': 0 }, Object.keys(NAMES));
+		expect(sharedPodium(standings, who).map(({ name }) => name)).toEqual(['Beto']);
+		const none = standingsOf({ 'p-ana': 0, 'p-beto': 0 }, Object.keys(NAMES));
+		expect(sharedPodium(none, who)).toEqual([]);
 	});
 });

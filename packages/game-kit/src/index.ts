@@ -117,18 +117,10 @@ export {
 	type SheetRow,
 	type Who,
 } from './points';
-export { default as Podium } from './Podium.svelte';
 export { default as Pop } from './Pop.svelte';
 export { default as RankedList } from './RankedList.svelte';
 export { pageKeys } from './pageKeys';
-export {
-	podiumShows,
-	rankedOf,
-	standingsIn,
-	totalsBefore,
-	type PointsView,
-	type Ranking,
-} from './ranking';
+export { rankedOf, standingsIn, totalsBefore, type PointsView, type Ranking } from './ranking';
 export {
 	chipTotalOf,
 	hostSeated,

@@ -1,7 +1,7 @@
-// The game's end drawn to HTML, as the production client's, in English and Spanish: the podium or a
-// trophy, who won as the server names them, everyone with their place and points, the words played,
-// when the room goes back to the lobby, and the host's way back now. Every number on it is the
-// view's.
+// The game's end drawn to HTML, on game-kit's, in English and Spanish: the podium of the best
+// three who scored, who won as the server names them, everyone with their place and points, the
+// words played, when the room goes back to the lobby, and the host's way back now. Every number on
+// it is the view's.
 import type { GameSnapshot, GameTranslate } from '@partydita/game-kit';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -127,7 +127,7 @@ describe('the game’s end', () => {
 		);
 	});
 
-	it('stands a trophy alone where nobody scored, and says so', () => {
+	it('stands no podium where nobody scored, and says so', () => {
 		const view = {
 			...VIEWS.game_over,
 			scores: { [ANA]: 0, [BETO]: 0, [DANI]: 0 },
@@ -138,12 +138,18 @@ describe('the game’s end', () => {
 		expect(html).toContain(t('over.nobody'));
 	});
 
-	it('says a game ended for too few players, without a number, and stands no podium', () => {
-		const view = { ...VIEWS.game_over, endReason: 'not_enough_players', result: null };
+	it('says a game ended for too few players, without a number, over the podium of whoever scored', () => {
+		const view = {
+			...VIEWS.game_over,
+			players: [BETO, CARO],
+			scores: { [BETO]: 15, [CARO]: 0 },
+			endReason: 'not_enough_players',
+			result: null,
+		};
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(snapshotOf('game_over', { view }), texts);
 			expect(html, language).toContain(kit('kit.notEnough'));
-			expect(html, language).not.toContain('class="podium');
+			expect(stepsOf(html), language).toEqual([`Beto ${texts('points', { count: 15 })} 1`]);
 			expect(html, language).not.toContain(texts('over.wins', { names: 'Beto' }));
 		}
 	});
