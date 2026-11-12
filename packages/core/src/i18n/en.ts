@@ -269,7 +269,6 @@ export const en = {
 	'plaza.loading': 'Loading the plaza…',
 	// The 2D plaza, where the 3D one can't draw.
 	'plaza.unavailable': 'The 3D plaza isn’t available on this device.',
-	'plaza.play': 'Play',
 	// Why the 3D plaza doesn't show, where the player can bring it back.
 	'plaza.off': 'The 3D plaza is turned off.',
 	'plaza.tooSlow': 'The 3D plaza was too slow on this device, so it’s hidden.',
@@ -284,6 +283,9 @@ export const en = {
 	// While a game runs: which one, and who only watches it.
 	'plaza.gameOn': 'Now playing: {game}',
 	'plaza.watching': 'Watching',
+	// Under the 2D plaza's table: who sits at it, joined as a sentence lists them, or nobody yet.
+	'plaza.and': 'and',
+	'plaza.nobody': 'Nobody’s at the table yet.',
 
 	// The panel over the plaza for a player in no room: creating one, joining one by its code, or
 	// the room of the activity the app runs in, each with what its button says while it's on its

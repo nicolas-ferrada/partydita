@@ -83,7 +83,8 @@ export type AccentName = keyof typeof ACCENT;
 
 /**
  * What a game's card paints that is neither a role nor an accent: its outline in the 3D plaza's
- * ink, as the plaza outlines everything, and the plaza's wood and a letter tile's cream.
+ * ink, as the plaza outlines everything, and the plaza's wood and a letter tile's cream. The 2D
+ * plaza draws its table in them too.
  */
 export const PROP = {
 	ink: '#1D1440',
@@ -247,6 +248,8 @@ export const SIZE = {
 	/** The widest a notice goes on a computer, and the disc its icon sits in. */
 	noticeWidth: 600,
 	noticeMark: 40,
+	/** The disc the icon of a screen that stops everything sits in, as maintenance's. */
+	mark: 64,
 	/** A key's hint. */
 	key: 22,
 	/** The level's progress, its track's height. */
@@ -324,8 +327,9 @@ const stops = (colors: readonly (readonly [string, number])[]): string =>
 
 /**
  * Every value of the theme as the custom properties the page reads, for `layout`:
- * - each color as `--ui-<role>` and each accent as `--ui-accent-<name>`, with its `-rgb` triplet
- *   for an alpha over it, and each shade as `--ui-<name>`;
+ * - each color as `--ui-<role>`, each accent as `--ui-accent-<name>` and each of the plaza's own as
+ *   `--ui-prop-<name>`, with its `-rgb` triplet for an alpha over it, and each shade as
+ *   `--ui-<name>`;
  * - the sky as `--ui-sky`, the options as `--ui-option-1` to `-4`, the bokeh as `--ui-bokeh-1` to
  *   `-4` and `--ui-bokeh-strength`;
  * - the radii as `--ui-radius-<piece>`, the sizes as `--ui-size-<piece>`, the spacing as
@@ -342,6 +346,10 @@ export function themeProperties(layout: Layout): Readonly<Record<string, string>
 	for (const [name, color] of Object.entries(ACCENT)) {
 		properties[`--ui-accent-${name}`] = color;
 		properties[`--ui-accent-${name}-rgb`] = rgbOf(color);
+	}
+	for (const [name, color] of Object.entries(PROP)) {
+		properties[`--ui-prop-${name}`] = color;
+		properties[`--ui-prop-${name}-rgb`] = rgbOf(color);
 	}
 	for (const [name, shade] of Object.entries(SHADE))
 		properties[`--ui-${kebab(name)}`] = shadeOf(shade);

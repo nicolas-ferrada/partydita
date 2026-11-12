@@ -1509,7 +1509,12 @@
 {/if}
 
 {#if failed && platform.lifecycle.available}
-	<PlatformFailed {i18n} failure={platform.lifecycle.failure} onLeave={onLeaveFailed} />
+	<PlatformFailed
+		{i18n}
+		platform={where}
+		failure={platform.lifecycle.failure}
+		onLeave={onLeaveFailed}
+	/>
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
