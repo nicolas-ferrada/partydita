@@ -61,7 +61,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 ## 2026-11-06 · How the games look from the plaza [D]
 
 - **Decision:**
-  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a wide screen, replaced on 2026-11-08: the game is centered over the plaza.)
+  - **During play,** a 3D strip of the table sits on top, at most 30% of the height, with the 2D game below. The layout is the same on PC and on phones; only the strip's height changes. (On a wide screen, replaced on 2026-11-08: the game is centered over the plaza. On a computer, replaced on 2026-11-12: the plaza is a column beside the game.)
   - **The strip informs instead of decorating:**
     - each avatar points at whoever they voted for;
     - it marks who is speaking on the call;
@@ -83,7 +83,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
 - **Rejected alternatives** (mockups of eight options, then a second round with the favorites):
   - **Full-screen 2D:** the plaza disappears during play. It stays only as the fallback when 3D fails.
   - **A large 3D table with the game in a side panel,** or the same on PC only: the 3D takes most of the PC screen and is more decoration than information.
-  - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts.
+  - **The strip on the side on PC:** the table is seen from above and the avatars lose expression, and PC and phones would end up with different layouts. (Taken up on 2026-11-12 at a table on a computer, as a column at the left: "On a computer, the plaza is a column beside the game".)
   - **The game played on the 3D table:** every game would be built twice, in 3D and as the 2D fallback, and it plays worse with small text or the keyboard open.
   - **On the stage:** left for after the switch, with the plaza's own things to do, among them the night's awards on the stage (2026-11-10, "After the switch, the plaza has things of its own to do"). Stream mode and the audience came in Threshold 9 without it.
 
@@ -142,17 +142,19 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - It stops at the end for the founder's manual test, in a browser and inside Discord.
   - The next threshold starts only when the test passes.
 - **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
-- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev"). (Threshold 11, the new look, joined on 2026-11-12, before production moves: "One theme: Mango".)
 
 ## 2026-11-08 · The games play as they do in the production client [D]
 
-- **Decision:** each game keeps the production client's experience: its screens' layout, its texts, its flow from phase to phase, its timers, its animations and its sounds. A game is ported, not redesigned.
+- **Decision:** each game keeps the production client's experience: its screens' layout, its texts, its flow from phase to phase, its timers, its animations and its sounds. A game is ported, not redesigned. (Their look, not their play, changed on 2026-11-12: "One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options".)
   - **What changes is only what the new client adds around the game:** the plaza, the strip with its cues, the end-of-round moment, the 3D character and portrait.
   - Where the two clash, the game's own screen follows the production client, and the new pieces fit around it.
 - **Why:** the games' feel was tuned with players over many nights. The first port of the Impostor changed it too much, and every game built after it would copy those changes.
 - **How:** each game's port starts from a side-by-side review of the production client's screens, and its PR lists what differs and why.
 
 ## 2026-11-08 · On a wide screen, the game is centered over the plaza [D]
+
+_Replaced on 2026-11-12 by "On a computer, the plaza is a column beside the game"._
 
 - **Decision:** during play, on a screen wider than tall with room to spare (a computer, and a phone turned sideways when it fits), the game sits centered, as in the production client, and the plaza fills the screen behind it: the space to the game's left frames the table, centered in it, and the space to its right shows the plaza. Nothing pushes the game aside. On a phone held upright, the strip stays on top.
   - **Replaces** part of "How the games look from the plaza" (2026-11-06): the same layout on PC and on phones, with the strip on top.
@@ -567,7 +569,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Fair stalls:** games of about half a minute, for one or two, each launched from its stall. A stall's score, as any game's, is the server's (`AGENTS.md`, rule 1).
   - **Things that change:** the plaza dressed for the season's festivities, and a kiosk for a daily game.
   - **The stage hosts the night's awards:** the group goes up for the ceremony, once a night.
-  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
+  - **Houses:** each player's own, which they decorate and others can visit (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"). (On hold with the fair stalls, until the ball and the piñata keep players in the plaza, since 2026-11-12: "The plaza serves the table".)
   - **Tried cheaply first:** a ball and a piñata, to see whether players stay in the plaza between games, before any stall is built.
   - **All of it is extra:** nothing in it is needed to play, and without WebGL2 the games play as before (rule 9).
 - **Why:** a plaza to spend time in needs things to do in it, the time between games included: waiting for the group, or watching a game one isn't in. Walking is a chore when the whole group must do it to change games, as with the four tables, and fine when it's an event, as the awards once a night, or one player's own choice, as a stall.
@@ -589,7 +591,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · After the switch, the plaza is made to be shared, and light on the server [D]
 
 - **Decision:** a direction for after Threshold 10, in `plan.md`'s order. The plaza spreads through what players show in it, moments with a day and an hour, and what leaves it with a way back in, and almost none of it asks the server to keep anything.
-  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture.
+  - **Houses as a calling card:** decorated only from a catalog, with no text or picture of a player's own, so that there's nothing to moderate. Anyone visits one by a code or a link, even with its owner away, as a copy of how its owner last left it, as Animal Crossing's dream addresses do. It's saved once, as its owner finishes decorating, and shared as a picture. (On hold since 2026-11-12, and the weekly night comes first: "The plaza serves the table".)
   - **A weekly night:** a game night and the night's awards on the stage, at a fixed hour, open to everyone, with a free keepsake for those who came; and the plaza dressed for each season's festivities. Public by appointment, rather than plazas open all day.
   - **Everything shared carries a way back in:** the postcard of the night, grown from sharing a result as an image (2026-11-11, "Sharing a result as an image comes before the switch"), with the group's characters, the podium and the awards, and a house's picture, each naming Partydita's address, never a room's code. In Discord, the player's status can say they're in the plaza and how many are with them, so that friends join; it needs one more Discord permission, so a short check in real Discord comes first, as for Discord's own way to share a picture to the chat.
   - **Play that starts on its own:** the toys and the instrument (2026-11-10), gestures, and quick phrases from a list rather than open chat: lighter, fit for players from 13, and nothing to moderate. Later, a streamer's audience as small figures by the stage, cheering as it votes.
@@ -660,10 +662,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-10 · Streaming from OBS
 
 - **Decision:** streamer mode is one switch and a secret card, and the stream page that OBS showed is retired, with everything built only for it (`architecture.md`, § 3.22). The founder's calls are marked **[D]**:
-  - **The camera becomes the "Streamer mode" switch** **[D]**, remembered on the device. The room learns it through the contract's `live=1` and `room.live`, and is live while anyone in it streams.
+  - **The camera becomes the "Streamer mode" switch** **[D]**, remembered on the device. The room learns it through the contract's `live=1` and `room.live`, and is live while anyone in it streams. (Moved into the settings on 2026-11-12, with a chip in the plaza while it's on: "The plaza comes first: a bar on a phone, a dock on a computer".)
   - **A secret card** **[D]**: in streamer mode, only the secrets that would break a game if a viewer saw them, the Impostor's role and word, Rate Them's number and 21's hand, go into one small card, face down on the player's own screen until they first turn it up. A streamer who puts their webcam over it can leave it open; where nothing covers it, as on a phone, it's a peek.
   - **Only a press turns the card** **[D]**: it stays the way the player left it, into the next round, hand or game, and the device remembers it. The founder changed it while testing the threshold: it turned back down at each new round, and in 21 as the hands turned, so a streamer had to turn it up again each hand. A card left up shows nothing that streamer mode off wouldn't.
-  - **The card goes anywhere** **[D]**: dragged, it stays where it's dropped, and "Move" moves it in small steps by the arrows or the d-pad; the device remembers where, relative to the screen, for every game. It floats over the game, which keeps no room for it, so the player chooses what it covers. It first sits at the bottom right, over the plaza beside the table on a computer. The founder changed it from the four corners while testing the threshold: a streamer's webcam can sit anywhere in their layout.
+  - **The card goes anywhere** **[D]**: dragged, it stays where it's dropped, and "Move" moves it in small steps by the arrows or the d-pad; the device remembers where, relative to the screen, for every game. It floats over the game, which keeps no room for it, so the player chooses what it covers. (Amended on 2026-11-12: the game leaves room to scroll its last controls out from under it, "The games: one game over, timers as numbers, gradients for the options".) It first sits at the bottom right, over the plaza beside the table on a computer. The founder changed it from the four corners while testing the threshold: a streamer's webcam can sit anywhere in their layout.
   - **Everything else shows as always** **[D]**: Trivia's and Dilemma's picks and Tutti Frutti's answers, whose secret is the control itself and which a stream's delay leaves of little use, and the room's code.
   - **Where a secret was, nothing tells it:** the Impostor's line in the card's place is the same for either role, and so is the vote's verdict sound, the outcome's, right as the impostor is caught and wrong as an innocent is, where out of streamer mode each side hears its own (changed on 2026-11-11, not a call of the founder's: the impostor heard "right" as an innocent went, and everyone else "wrong", which told the stream the streamer's role before the round's result showed who the impostor was); Rate's say where the number is; and in 21, Hit and Stand stay while the table sees the hand played, through a 21 or a bust, with no cheer and its last seconds ticking on, so that their going never tells the stream. A press after one is refused quietly, as one too late is.
   - **The stream page goes** **[D]**, with what it alone used: its route, the link kept in the tab, its own reload into a newer build, `Platform.onAir` and OBS's on-air report, the watch-only stay, the stream screen's calls, the OBS link's reader, the `on_air` message, its checks, and every game's "Hidden on stream" with game-kit's flag for the page. An OBS link opens the app as any other address does. Git keeps the history.
@@ -715,7 +717,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 - **Decision:** in streamer mode, the player chooses which games put their secrets in the secret card (`architecture.md` § 3.22). The founder's call is marked **[D]**:
   - **A switch for each game with secrets** **[D]**: the Impostor, Rate Them and 21, each by its name. Off, that game shows its secrets where it always does, as with streamer mode off; everything else streamer mode does, as the live room, its door and "Played with", stays the same. The founder asked for it while testing the threshold: a streamer may want 21's hand on screen, for the viewers to follow, in a room of friends who don't watch the stream.
-  - **In the camera's sheet, under the mode's switch,** while the mode is on: a "Secret card" heading, one line, and the games' switches, a little smaller than the mode's. Streamer modes elsewhere do it so, as Discord's, with one main switch and one for each thing it hides under it, and it keeps the one switch of "Streaming from OBS".
+  - **In the camera's sheet, under the mode's switch,** while the mode is on (streamer mode's sheet, opened from the settings, since 2026-11-12): a "Secret card" heading, one line, and the games' switches, a little smaller than the mode's. Streamer modes elsewhere do it so, as Discord's, with one main switch and one for each thing it hides under it, and it keeps the one switch of "Streaming from OBS".
   - **Hidden by default:** the device keeps only the games the player chose to show, so every game starts hidden, one that gets secrets later included.
   - **The device keeps it,** as it keeps the mode: across reloads and rooms, and for as long as the page where it can't.
   - **The registry marks the games with secrets** (`secretCard`), and the sheet lists those: adding a game with secrets is one line, and no game is named anywhere else.
@@ -727,7 +729,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · The switch is a plain deploy, after a game night on dev [D]
 
 - **Decision:** production moves to this client by a plain deploy, at the founder's go, and not within Threshold 10. In order:
-  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`).
+  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`). (Then Threshold 11, the new look, since 2026-11-12: "One theme: Mango".)
   2. Dev is polished.
   3. A game night is played on dev.
   4. What it finds is fixed.
@@ -743,7 +745,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · How the Daily Trivia meets the production client
 
 - **Decision:** the Daily Trivia comes to this client before the switch (`plan.md`), as the production client has it: five questions, the same for everyone each day, one try per player per day, played over HTTP rather than in a room, with its card, its screen and its result (`architecture.md` § 3.23). The server decides everything: the day, the questions and each player's order of their options, when the options open, what counts, every point, the streak and what a play gives. Where it differs, or where the new client had to say how, these are the main agent's calls, which the founder may still change:
-  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot.
+  - **Its look:** the production client's content, its words, answer tiles, grid and result, inside this client's screen frame, as "Your profile" was ported: "Close" at its top rather than "Back" at its foot. (In the new look since 2026-11-12, still full screen: "One theme: Mango" and "On a phone, a sheet pushes the plaza into a framed box".)
   - **Where it's launched from:** its card, in the panel over the plaza for a player in no room, under the ways into a room, over the 3D plaza and the 2D one alike; on the room's panel while the room waits for players (below); and the "Play" of the day's public page (below). No kiosk in the plaza, which belongs to its things to do (2026-11-10), and no button in the screen's bar, which has no room for one on a phone.
   - **Production doesn't wait for it:** where the server has none (`no_daily`), no card shows and nothing else changes, so that the server turning it on needs no release of the client.
   - **Small defaults:** no sounds, as the production client's; the time to answer yellow in its last seconds, as the room's Trivia, where the production client's turned pink; no timer while a question is read, as the production client's; and nothing special in streamer mode, which the streamer chooses to play it in.
@@ -787,15 +789,15 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · The legal texts are the production client's, and the privacy policy lists the new device data [D]
 
 - **Decision:** the founder's calls are marked **[D]**.
-  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too.
+  - **The consent says the production client's words exactly** **[D]**, wherever a player accepts the terms: the entry, "Before you play", and a session's review (`architecture.md` § 3.1). "Partydita keeps the minimum for you to play: your nickname, your progress and what it takes to stop abuse. It's all in the terms and the privacy notice.", "By accepting, you confirm you're 14 or older and that you accept the Terms of use and the Privacy notice.", and the links "Terms of use" and "Privacy notice", in Spanish as the production client says them too. (Replaced on 2026-11-12 by "The entry is one friendly field, and the consent one short line": one short line with the age and both links.)
   - **The age is the contract's,** 14, one protocol constant beside the consent's version (`CONSENT_MINIMUM_AGE`), which the text reads.
-  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again.
+  - **The consent's version doesn't change** **[D]**: it stays 2026-10-03, and no player is asked again. (Replaced on 2026-11-12, in the same entry: the short line's new words take a new version, and every player accepts again.)
   - **The privacy policy, which the server serves, lists the data this client keeps on the device that the production client didn't** **[D]**, such as the graphics setting, the tips seen, the secret card's place and side, and streamer mode's choice for each game, with its date updated and no new consent. The founder reviews its text before it's published.
   - **The account screen's foot links the terms and the privacy notice,** as the production client's does, in the language on screen, and outside the app where the platform opens them, as the consent's links do.
 - **Why:** the server records which version of the consent each player accepted, and players accepted 2026-10-03 under the production client's words. This client said something else under the same version, so the same record would stand for different words depending on the client a player saw. The new device data never leaves the device, so naming it in the policy changes nothing a player gives the server.
 - **Rejected alternatives:**
   - **This client's own words under the same version:** the record would no longer say what each player read.
-  - **This client's words under a new version:** every player asked again, for a change of wording alone.
+  - **This client's words under a new version:** every player asked again, for a change of wording alone. (Taken on 2026-11-12 for the short line, which makes the entry lighter: "The entry is one friendly field, and the consent one short line".)
   - **A new consent for the privacy policy's update:** every player asked again for data that stays on their own device.
 
 ## 2026-11-11 · Accessibility and performance before the switch
@@ -937,7 +939,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · How the shell meets the production client
 
 - **Decision:** around the games, the app meets the production client's shell, its entry, its settings, the room's panel and its invites, as the entries above and `architecture.md` § 3.1, § 3.6 and § 3.11 say. Where it differs and no entry said so, these are the main agent's calls, which the founder may still change:
-  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first.
+  - **The providers' buttons show on the entry at once,** "Continue with Discord" and "Continue with Google" under "Accept and play" and its "or", where the production client kept them behind a quiet "Have an account? Log in". A player with an account signs in at one press, and playing as a guest still comes first. (Under Play and "or sign in with your account" since 2026-11-12: "The entry is one friendly field, and the consent one short line".)
   - **The volume is one of five levels,** Off, Very low, Low, Medium and High, Low the default, as loud as the production client's own default, set from the speaker on the game's screen and from the settings' "Sound" group. The production client had a slider, with 0 for the mute, from a speaker in the bar on every screen and in the game's bar. Each level is a radio button that a finger, the mouse, the keyboard and a controller pick alike, and a phone's bar has no room for one more button. The production client's volume carries over to the nearest audible level, or to Off.
   - **Inside Discord, "Invite" opens Discord's own invite dialog,** which invites to the Activity, and so to its room, where the production client copied the room's web link: friends in Discord join from Discord, with no code or link to paste, and the room's code still shows for anyone else.
   - **No nickname for one room only:** the player's nickname is their account's, and a change saved on the account screen reaches the room they're in. The production client also let a player take another name in one room alone. One name everywhere is simpler, and renaming already reaches the room.
@@ -975,7 +977,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Impostor's "no clue" is 60% white,** which came to 4.05:1 at 50%.
   - **The bar's profile button is "Luna, your profile"** rather than "Your profile (Luna)", and an avatar draws its initial rather than writing it, so that a control is named first by the words it shows, for a voice saying them to press it. Tutti Frutti's answer card is named by what it shows, in its order, then whether the player objects.
   - **The room's panel ends 120 px above the screen's foot,** where it ran down to 8 px above it, so that the 2D plaza keeps room for its biggest control under it on a short screen or zoomed to 200%; and a part that scrolls with nothing to press in it takes the focus itself, for the keyboard and a controller to scroll it.
-- **Why:** WCAG 2.2 AA is the target before production moves (above), and the production client's palette reads well for most, but its pink with white words, its muted words on the lighter pills and its faded rows don't reach it. Each fix keeps the color's role and its look as near as it goes.
+- **Why:** WCAG 2.2 AA is the target before production moves (above), and the production client's palette reads well for most, but its pink with white words, its muted words on the lighter pills and its faded rows don't reach it. Each fix keeps the color's role and its look as near as it goes. (On 2026-11-12, Mango's palette replaces the one most of these fixes were made in, held to the same target: "One theme: Mango".)
 - **Rejected alternatives:**
   - **A darker pink for the fills, with white words:** the pink is the brand's main color everywhere, and pink words on the dark would read worse still.
   - **The palette's pink a little lighter for everything:** enough for a lobby's panel, not for the player's own highlight, where only a lighter pink for words reaches 4.5:1.
@@ -1012,6 +1014,122 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A stylesheet for each layout, switched by the layout's attribute:** Discord's policy takes no `<style>` element, and the stylesheet would name every value a second time.
   - **game-kit keeping its own palette, mapped onto the theme's:** two places for each color.
   - **The boards' 24% bokeh, with no words over a circle:** a game's words go anywhere on its sky.
+
+## 2026-11-12 · One theme: Mango [D]
+
+- **Decision:** the founder closed a redesign of the whole app on 2026-11-12, after rounds of design boards for every screen on a phone and a computer, and a review of every board against today's app, whose fixes the founder took whole. The app has one theme, Mango, a festive dusk, with no light and dark modes and no setting to choose between them:
+  - **The sky,** behind the games and every screen the plaza doesn't fill: a dusk gradient from violet to plum (#4B3A85 → #643F86 → #7E4782), with soft colored bokeh drifting over it.
+  - **Violet surfaces,** each a step of the same violet, for cards, bars, sheets and fields.
+  - **No white or pale surface,** but where a thing needs one to work or to be itself: the room's QR code, 21's card faces and Google's sign-in button.
+  - **Play in mango yellow** (#FFD166), with dark words, and each screen's main action with it.
+  - **One color for each role:** peach for links only, never a filled button; pink for tips; mint for what's online or won.
+  - **Nothing today's screens have is lost** (the review): every piece of information and every action they have stays in the new look, where the boards left it out. And each thing has one look across the app: what's picked, what's disabled, a secondary button, an action that can't be undone, a notice.
+  - **It comes before production moves,** as Threshold 11 (`plan.md`): the game night on dev plays the new look, and players meet it with the switch (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+- **Why:** the production client's dark violet reads gloomy for a party game, and today's screens read heavy. A dusk sky with bright colors over it has a party's joy, and echoes the plaza's warm dusk light (2026-11-06, "The plaza's look: cozy"). White and pale surfaces tire the eyes, on a night of games most of all. One theme is one look to draw, to keep and to check for contrast on every screen.
+- **Rejected alternatives:**
+  - **Separate light and dark modes,** with a setting to pick one or to follow the device: two looks for every screen, and the light one's pale surfaces tire the eyes.
+  - **The production client's dark violet, polished:** it keeps the gloom.
+  - **The other palettes drawn:** among them a soft plum, an indigo with confetti, the same dusk with pale cards and dark words, and the same dusk with a peach, pink, mint or coral Play.
+
+## 2026-11-12 · The plaza comes first: a bar on a phone, a dock on a computer [D]
+
+- **Decision:** the plaza fills the screen, and what a player does from it is a press away, with nothing else over it:
+  - **On a phone:** the room's chip at the top left, the gear alone at the top right, and a bar at the screen's foot with Friends, Play and Profile, Play in its middle.
+  - **On a computer:** the same in a computer's shape, less like a phone's: the chip and the gear at the top, a dock at the bottom left with Friends and Profile, Play at the bottom right, and smaller radii.
+  - **Play sits the player at the table.** Friends holds the ways into a room, or the room's own panel in one, which no longer sits over the plaza; Profile opens "Your profile".
+  - **The language moves into the settings,** with a small switch on the entry only, for a first visit.
+  - **Streamer mode moves into the settings,** and a chip in the plaza says it's on while it is.
+  - **"Hide plaza" stays an eye on the game's strip.**
+  - **Out of a room, the plaza is the player's own:** the boards' public plaza waits on its own decision (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server").
+  - **No queue is drawn:** whoever isn't seated watches, as today, in today's words.
+  - **Out of a room, Play creates a room the player hosts** **[D]** and sits them at its table, at the game choice, where they can add bots or invite, so that one press starts the way to a game. The other way, Play opening Friends to create a room or join one, was set aside. Today, sitting at the table out of a room only says to get into one first.
+- **Why:** the plaza is what sets Partydita apart, and reaching a game should take the fewest presses. Today a phone's screen holds a bar at the top with the player, the language, the streamer's camera and the gear, and the room's panel over the plaza, and sitting at the table takes walking to it or a button that shows only near it. A bar of three at the foot sits where a thumb reaches, with Play, the reason to be there, in its middle, and what a player changes rarely goes behind the gear, in a corner, as games put it. A computer's wide screen gets the same three without looking like a phone.
+- **Rejected alternatives** (the founder picked among concepts for entering and playing with the fewest presses, then among bars):
+  - **One "Play now" into a public room,** or **two doors, public and private:** both need public plazas, a decision of their own.
+  - **Five in the bar,** the language and the settings with the three: crowded on a phone, for what a player changes rarely.
+  - **The profile and the settings in one button:** the settings would hide behind the profile.
+  - **The language beside the gear:** a player picks it once, and the entry's switch covers the first visit.
+  - **"Hide plaza" in the settings,** beside the graphics' "Off": away from the game, where it's used.
+  - **A queue for a seat,** as the boards drew it: the API's contract has none, and whoever isn't seated already watches.
+
+## 2026-11-12 · On a phone, a sheet pushes the plaza into a framed box [D]
+
+- **Decision:** on a phone, what opens over the plaza comes up from the screen's foot as a sheet, and no longer covers the 3D plaza: the plaza shrinks into a framed box above it, which shows the table, and grows back as the sheet closes.
+  - **The box frames the table** with whoever sits at it, never a close-up (the review).
+  - **A game keeps its strip:** at a table, a phone shows the strip along the top, never a box.
+  - **On a computer, a sheet is a panel at the right,** as tall as what it holds, never over the gear, the dock or Play, with the plaza in view beside it, so it needs no box.
+  - **A question is a dialog,** centered over a veil that covers the whole screen, on a phone and a computer alike.
+  - **The Daily Trivia stays full screen,** on a phone and a computer.
+- **Why:** the plaza comes first, and a sheet over it hides the room just as the player looks at its people or their own settings; in a box, the table and who's at it stay in view. A computer's screen has room for a panel beside the plaza, and a panel the screen's height, as the boards first drew it, was mostly empty and covered the gear, the dock and Play. A question asks before something happens, so it stops everything behind it. The Daily Trivia is played alone, with no table to show, and the boards' panel for it left a third of a computer's screen empty.
+- **Rejected alternatives:**
+  - **The sheet over the plaza,** as today's panels and the boards' first screens: the plaza hides behind it.
+  - **On a computer, panels the screen's height:** mostly empty, and over the gear, the dock and Play.
+  - **The Daily Trivia as a panel at the right on a computer,** as the boards drew it: a third of the screen left empty.
+
+## 2026-11-12 · On a computer, the plaza is a column beside the game [D]
+
+- **Decision:** at a table on a computer, the plaza is a column about 400 px wide at the left, the screen's height, framing the table, and the game fills the rest of the screen, its column centered in it.
+  - **It replaces** "On a wide screen, the game is centered over the plaza" (2026-11-08) and its table's rim: the game no longer sits in the middle with the plaza around it.
+  - **From which width it applies,** and what a narrower screen gets, is recorded with the layout as it's built.
+  - **The computer's own layouts,** drawn by hand screen by screen, come after the game night on dev. Until then, a computer shows the phone's screens adapted to it: sheets as panels at the right, questions as dialogs, the dock, and the game beside the column.
+- **Why:** with the game centered, the space at its right showed the plaza with nothing of the table in it, and read as dead space. A column frames the table whole, and the game takes everything else, so it has more room than in the middle with its rim, and its column still sits centered in its own place, where the side strip first built on 2026-11-08 pushed the game off-center. The computer and the phone already part ways in the plaza, with the dock and the bar, so the layout no longer has to be the same on both (2026-11-06, "How the games look from the plaza").
+- **Rejected alternatives:**
+  - **The game centered with the plaza around it,** as since 2026-11-08: the space at the game's right says nothing.
+  - **A larger plaza, with the game in a smaller panel:** the game, which is what's being played, gets less room.
+
+## 2026-11-12 · The entry is one friendly field, and the consent one short line [D]
+
+- **Decision:** a player's first screen asks one thing.
+  - **The entry:** "What should we call you?", the nickname already written in its field, with a dice at its end for another, and "You can change it anytime" under it; Play, which enters; one line with the age and both links, the terms and the privacy notice; and the accounts, Discord's and Google's buttons, under "or sign in with your account". The language's small switch sits on it too ("The plaza comes first", above).
+  - **The consent's words change,** to that one line, so its version changes, as the API's contract names it, and every player accepts again. The production client's summary of what Partydita keeps leaves the entry: the privacy notice, a press away, says it.
+  - **"We updated the terms"** shows only where a player accepted an earlier version; anyone else who must accept sees "Before you play". Both carry the line.
+  - **An invite names the room,** never who's in it.
+  - **It replaces** the bullets of "The legal texts are the production client's, and the privacy policy lists the new device data" (2026-11-11) on the consent's words and its unchanged version. The age stays the contract's, and the rest of that entry stands.
+- **Why:** today's entry reads heavy for a first visit, with a paragraph and a sentence of consent over the button that accepts them; a heading that asks one thing, a nickname already written and one button let a player in at once. The consent's version is what each player's record stands for (2026-11-11), so new words take a new version, and every player accepts the short line once. "We updated the terms" is only true for a player who accepted other ones. The app knows nobody in a room before it joins, and names on an invite would show to anyone with the link.
+- **Rejected alternatives:**
+  - **The other entries drawn:** a name card with the accounts behind a link, and the name on a tag over the player's character in the plaza, with no sheet.
+  - **The production client's words, under the same version,** as decided on 2026-11-11: they're what made the entry heavy.
+  - **The short line under the same version:** the record would no longer say what each player read.
+  - **"We updated the terms" for everyone:** a new player has accepted nothing that changed.
+  - **An invite naming who's waiting,** as the boards drew it: the app doesn't know, and the names would leak.
+
+## 2026-11-12 · The games: one game over, timers as numbers, gradients for the options [D]
+
+- **Decision:** the games take the new look and keep their play: each one's flow, texts, timers and sounds stay as ported (2026-11-08, "The games play as they do in the production client"). In the new look:
+  - **One game over for every game,** game-kit's: the podium with the top three, the rest of the ranking, "Share", and "Back to the room". Each game hands it its standings and its words, and no game chooses any more whether its end stands a podium, a trophy alone or neither.
+  - **A phase's timer is its number only,** restyled, with no bar: the API sends when a phase ends, not how long it lasts, so a bar would guess.
+  - **The answer options take four distinct gradients,** none in the main action's yellow, with dark words: pink to coral, sky to blue, mint to teal and lilac to violet. Tough Call's two cards take them too.
+  - **21's "Hit" and "Stand" weigh the same.**
+  - **21's cards keep today's look:** white faces, red and dark suits, the pink back.
+  - **The table's tiles keep their illustrations and their states:** locked, coming soon and picked.
+  - **An award's card is centered.**
+  - **The brand's logo replaces the name written as a wordmark.**
+  - **The secret card still goes anywhere** (2026-11-10, "Streaming from OBS"), and no longer leaves the game's last controls out of reach under it, as the review found on a phone and a computer. How it's met is the main agent's call, not the founder's, as the least change that does it: the game leaves room at its foot to scroll its last controls out from under the card. It amends "The card goes anywhere", whose "keeps no room for it" gets a note.
+- **Why:** one end says the same in every game, brings back the podium players share, which the boards drew for none, and leaves a new game no end to build. A timer's bar needs the phase's length, which the API doesn't send. The gradients give the options life on the dusk sky, and the yellow is the main action's alone, so an option in it would read as one. Hit and Stand are the game's own choice, which the screen mustn't lean. Players know today's cards, and the tiles' scenes tell the games apart at a glance (2026-11-09, "The table's choice is a grid of illustrated tiles"). The brand has a logo.
+- **Rejected alternatives:**
+  - **Each game's own end,** as today: a podium, a trophy alone or nothing, and every new game choosing again.
+  - **A bar from a phase's length the API would add:** a change on the server for a look, where the number already says how long is left.
+  - **The options' flat colors, as today,** the yellow among them, or **the yellow among the gradients:** an option in it would read as the main action.
+  - **Hit and Stand of different weights,** as the boards drew them: the screen would lean the choice.
+  - **The boards' own cards and tiles:** today's cards are what players know, and the tiles' scenes say what each game is.
+  - **The name as a gradient wordmark:** it isn't the brand's logo.
+
+## 2026-11-12 · The plaza serves the table [D]
+
+- **Decision:** Partydita is a pack of party games with a plaza around them, not a social world with games in it. The table is the product, and the plaza its frame: where the group gathers, waits, reacts and shows its characters. What comes after the switch follows from that, in `plan.md`'s order, and the designs of 2026-11-10 and 2026-11-11 stand ("After the switch, the plaza has things of its own to do"; "After the switch, the plaza is made to be shared, and light on the server").
+  - **Playing stays one press away,** as "The plaza comes first: a bar on a phone, a dock on a computer" set it, above all inside Discord: no walk to the table, and no wait on the 3D, since the games play without it (rule 9). The plaza fills the time that's already there: waiting for the group, between rounds, someone joining late, or watching a game one isn't in.
+  - **First, what brings a group back to the table:** the weekly night with the night's awards on the stage, the postcard of the night with everything shared carrying a way back in, the table dressed for each game, the plaza dressed for each season's festivities, and new games and content at a steady pace.
+  - **Kept small and cheap:** the two short checks in real Discord, gestures and quick phrases, and a ball and a piñata, the test of whether players stay in the plaza between games.
+  - **On hold until play shows they're wanted:** the houses and the fair stalls, until the ball and the piñata keep players in the plaza; public plazas open all day, until the weekly night fills, as 2026-11-11 set.
+  - **The characters and their accessories stay where the group sees them:** at the table, in the strip and in what's shared.
+- **Why:**
+  - Most matches are played inside Discord, where the group is already together on a call (2026-11-05, "One web client, one codebase"). The call is where they hang out, and the games are what they open Partydita for. Discord's own guidance for Activities asks for a fast join and an early first interaction.
+  - A group comes back for the games it plays together. Social spaces that last tend to grow on top of a game people already play, as a pre-game lobby where players walk, chat and change outfits while the host sets up.
+  - A world to spend time in needs people in it at every hour, a steady stream of things to do and moderation once strangers meet, while a room of friends feels alive with three people in it.
+  - Party games are played on game nights and holidays more than every day, so a night at a fixed hour, the Daily Trivia and a postcard that brings friends in are what bring a group back.
+- **Rejected alternatives:**
+  - **The social world first,** as the order of 2026-11-10 and 2026-11-11 had it, with the houses before the weekly night and the stalls after it: it builds the place before the games keep groups coming back, and an empty public space pushes players away.
+  - **No plaza at all,** a room code and a list of games: it would throw away the table's reactions, the end of a round and the characters, which make a game night feel like a place.
 
 ## Open
 
