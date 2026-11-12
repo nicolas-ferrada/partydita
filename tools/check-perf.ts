@@ -139,7 +139,7 @@ async function measure(
 	const computer = await computerFramesOf(browser, testing, unanswered);
 	print(
 		formatFrames(
-			"The test build's plaza on a computer, at 1280×720, 30 avatars: the room's 12 and 18 walkers:",
+			"The test build's plaza on a computer, at 1280×720 on Medium, 30 avatars: the room's 12 and 18 walkers:",
 			computer,
 		),
 	);
@@ -225,14 +225,15 @@ async function framesOf(
 
 /**
  * The plaza's frames on a computer: in the plaza view, and in its column at the table in a game,
- * beside the game's panel.
+ * beside the game's panel. With the graphics setting held at Medium, as the soak holds it: drawn on
+ * the CPU, a computer's whole screen at its frame cap would hide the plaza for being too slow.
  */
 async function computerFramesOf(
 	browser: Browser,
 	origin: string,
 	unanswered: Set<string>,
 ): Promise<FramesRow[]> {
-	const session = await openSession(browser, origin, { device: DESKTOP });
+	const session = await openSession(browser, origin, { device: DESKTOP, graphics: 'medium' });
 	try {
 		await session.page.waitForTimeout(SETTLE_MS);
 		const plaza = await timeFrames(session.page, FRAMES_MS);
