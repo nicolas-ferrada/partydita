@@ -394,7 +394,7 @@ const advancedLobby = (id: string, options: object): State =>
 			selected: { id, options },
 			bots: { max: 4, seats: 0, humansOnly: [] },
 		},
-		steps: [SIT, { press: '.lobby .fold > button' }],
+		steps: [SIT, { press: '.lobby .fold > button' }, { scrollEnd: '.lobby .fold .body' }],
 	});
 
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
