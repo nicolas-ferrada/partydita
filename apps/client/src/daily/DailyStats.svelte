@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The player's Daily Trivia stats, as the production client's card under its result: "Your
+	// The player's Daily Trivia stats, on a card, as the production client's under its result: "Your
 	// stats", how many they played, the share of them with every question right, the streak and the
 	// best one; then how many plays had each number of right answers, every question first, each a
-	// bar as long as its plays against the most any had, today's in mint. Every count is the server's,
-	// as it came.
-	import Panel from '@partydita/game-kit/Panel';
+	// bar as long as its plays against the most any had, today's in the Daily Trivia's own accent,
+	// with its words in the theme's rather than quieter, so that it doesn't stand out by its color
+	// alone. Every count is the server's, as it came.
 	import { DAILY_QUESTIONS, type DailyStats } from '@partydita/protocol';
-	import type { I18n } from '@partydita/ui';
+	import { Card, type I18n } from '@partydita/ui';
 	import { barsOf, perfectPercent } from './dailyStats';
 
 	let {
@@ -36,7 +36,7 @@
 	const bars = $derived(barsOf(stats, today));
 </script>
 
-<Panel>
+<Card>
 	<section class="stats" aria-labelledby="{id}-title">
 		<h3 id="{id}-title">{i18n.t('daily.stats')}</h3>
 		<dl class="numbers">
@@ -49,37 +49,36 @@
 		</dl>
 		<ul class="bars">
 			{#each bars as { hits, plays, length, today: mine } (hits)}
-				<li>
+				<li class={{ mine }}>
 					<span class="of">{i18n.t('daily.rightOf', { hits, total: DAILY_QUESTIONS })}</span>
 					<span class="track" aria-hidden="true">
-						<span class={{ bar: true, mine }} style:width="max(4px, {length * 100}%)"></span>
+						<span class="bar" style:width="max(4px, {length * 100}%)"></span>
 					</span>
 					<span class="plays">{plays}</span>
 				</li>
 			{/each}
 		</ul>
 	</section>
-</Panel>
+</Card>
 
 <style>
 	.stats {
 		display: flex;
 		flex-direction: column;
-		gap: 10px;
+		gap: var(--ui-space-3);
 	}
 
 	h3 {
 		margin: 0;
-		font-size: 17px;
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 	}
 
 	/* Four numbers in a row, each over its label. */
 	.numbers {
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
-		gap: 4px;
-		margin: 0 0 2px;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--ui-space-1);
+		margin: 0;
 	}
 
 	.numbers div {
@@ -90,21 +89,19 @@
 	}
 
 	dt {
-		color: var(--kit-muted);
-		font-size: 12px;
-		line-height: 1.3;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	dd {
 		margin: 0;
-		font-size: 22px;
-		font-weight: 900;
+		font: var(--ui-text-heading);
 	}
 
 	.bars {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--ui-space-2);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -113,14 +110,14 @@
 	.bars li {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 13px;
+		gap: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.of {
 		flex: none;
-		width: 56px;
-		color: var(--kit-muted);
+		width: 4em;
 	}
 
 	.track {
@@ -131,19 +128,25 @@
 	.bar {
 		display: block;
 		max-width: 100%;
-		height: 16px;
-		border-radius: 8px;
-		background: rgb(255 255 255 / 22%);
-	}
-
-	/* Today's, in the production client's mint. */
-	.mine {
-		background: var(--kit-mint);
+		height: var(--ui-space-3);
+		border-radius: calc(var(--ui-space-3) / 2);
+		background: var(--ui-border);
 	}
 
 	.plays {
 		flex: none;
-		min-width: 32px;
+		min-width: 2em;
+		font-weight: 700;
 		text-align: end;
+	}
+
+	/* Today's, in the Daily Trivia's accent, its words in the theme's own. */
+	.bars .mine {
+		color: var(--ui-text);
+		font-weight: 700;
+	}
+
+	.mine .bar {
+		background: var(--ui-tip);
 	}
 </style>
