@@ -3,7 +3,9 @@
 // when someone who keeps theirs sat there too, the camera moving in close for a moment and back to
 // the strip, moving to the other shape's view as the strip changes shape, the views framing the
 // seats taken as people sit down and get up, and standing up while the camera moves back to the
-// plaza view. Its parts are the crowd's, the framing's and the director's: this only says when.
+// plaza view. And from the plaza, the camera looking at a table, as the client's box over a sheet
+// shows it, and back. Its parts are the crowd's, the framing's and the director's: this only says
+// when.
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
@@ -15,11 +17,13 @@ import type { Table, TableId } from './tables';
 export interface TableVisit {
 	/** The table the player sits at, or is on the way to, if any. */
 	readonly table: TableId | null;
+	/** The table the camera looks at from the plaza (frameTable), if any. */
+	readonly framed: TableId | null;
 	/** The strip's shape it frames the tables for (setShape). */
 	readonly shape: StripShape;
 	/**
-	 * Whether the table's views have eased all the way to framing those who sit there now, or the
-	 * player is at no table.
+	 * Whether the views of the table the player is at, or that the camera looks at from the plaza,
+	 * have eased all the way to framing those who sit there now, or there's no such table.
 	 */
 	readonly settled: boolean;
 	/**
@@ -53,8 +57,16 @@ export interface TableVisit {
 	 */
 	setShape(shape: StripShape): void;
 	/**
-	 * Moves on by `dt` seconds: at a table, its views ease to frame the seats taken there now, by
-	 * anyone, and its middle (camera/framing.ts), as people sit down and get up.
+	 * From the plaza, moves the camera to `table`'s wide strip view, framing the seats taken there as
+	 * the strip does, refit to the canvas's shape as it changes, while the player stays where they
+	 * are; with null, back to the plaza view. At a table, the camera stays on its strip, and once the
+	 * player stands up, it moves to the table this says, or to the plaza view.
+	 */
+	frameTable(table: TableId | null): void;
+	/**
+	 * Moves on by `dt` seconds: at a table, or looking at one from the plaza, its views ease to frame
+	 * the seats taken there now, by anyone, and its middle (camera/framing.ts), as people sit down
+	 * and get up.
 	 */
 	step(dt: number): void;
 }
@@ -129,15 +141,31 @@ export function createTableVisit(
 		take(table, free);
 	};
 	let at: TableId | null = null;
+	let framed: TableId | null = null;
+	/** What the camera frames away from a table: the table it looks at, or the plaza view. */
+	const away = (): View =>
+		(framed === null ? undefined : atTables.get(framed)?.views.wide) ?? plazaView;
+	/**
+	 * Frames those who sit at `table` now, the player included, easing there from where the framing
+	 * is, unless the camera is settled on a view that doesn't read it, or isn't `looking` at it: then
+	 * at once, so that the camera moves there once.
+	 */
+	const frameNow = (table: Table, looking: boolean): void => {
+		atTables.get(table.id)?.framing.frame(framedRun(table, held), director.settled && !looking);
+	};
 	return {
 		get table() {
 			return at;
+		},
+		get framed() {
+			return framed;
 		},
 		get shape() {
 			return shape;
 		},
 		get settled() {
-			return at === null || (atTables.get(at)?.framing.settled ?? true);
+			const looked = at ?? framed;
+			return looked === null || (atTables.get(looked)?.framing.settled ?? true);
 		},
 		sitAt(id, seat) {
 			const table = tables.find((t) => t.id === id);
@@ -153,8 +181,9 @@ export function createTableVisit(
 			// Framed for who sits there as the camera sets off, the player's seat included: it moves
 			// there once. Unless the camera is still on its way back from the table: that move sets
 			// off from the strip's view, which reads the framing, so the framing eases from where it
-			// is, and the camera turns back from where it is.
-			atTables.get(id)?.framing.frame(framedRun(table, held), director.settled);
+			// is, and the camera turns back from where it is. And unless the camera looks at the
+			// table from the plaza already: it reads the framing too.
+			frameNow(table, framed === id);
 			director.go(strip);
 		},
 		changeSeat() {
@@ -182,11 +211,20 @@ export function createTableVisit(
 			crowd.stop(LOCAL_PLAYER);
 			crowd.stand(LOCAL_PLAYER);
 			at = null;
-			director.go(plazaView);
+			director.go(away());
+		},
+		frameTable(id) {
+			const table = id === null ? undefined : tables.find((t) => t.id === id);
+			if (id === framed || (id !== null && !table)) return;
+			framed = id;
+			if (at !== null) return;
+			if (table) frameNow(table, false);
+			director.go(away());
 		},
 		step(dt) {
-			const table = tables.find((t) => t.id === at);
-			const framing = at === null ? undefined : atTables.get(at)?.framing;
+			const looked = at ?? framed;
+			const table = tables.find((t) => t.id === looked);
+			const framing = looked === null ? undefined : atTables.get(looked)?.framing;
 			if (!table || !framing) return;
 			framing.frame(framedRun(table, held));
 			framing.step(dt);
