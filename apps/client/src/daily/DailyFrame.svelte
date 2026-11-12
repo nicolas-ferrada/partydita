@@ -7,11 +7,10 @@
 	// it says it's loading, or that the device couldn't connect, with "Try again", which fetches it
 	// again.
 	import type { Session } from '@partydita/core';
-	import { FailureNote, type I18n } from '@partydita/ui';
+	import { FailureNote, Sheet, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
-	import ScreenPanel from '../ScreenPanel.svelte';
 	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
 	import { dailyTitle } from './dailyTexts';
@@ -86,7 +85,7 @@
 	$effect(() => (held ? claimBack(ask) : undefined));
 </script>
 
-<ScreenPanel
+<Sheet
 	title={dailyTitle(i18n, card.kind === 'today' ? card.status.day : undefined)}
 	close={i18n.t('daily.close')}
 	busy={(Screen === undefined && !failed) || waiting}
@@ -114,7 +113,7 @@
 	{:else}
 		<p class="waiting" role="status">{i18n.t('daily.loading')}</p>
 	{/if}
-</ScreenPanel>
+</Sheet>
 
 {#if asking && Leave}
 	<Leave {i18n} {claimBack} onStay={() => (asking = false)} onLeave={onClose} />

@@ -3,8 +3,8 @@
 	// rank's ring, and their name, as the screen's bar shows them, with the guest's badge, and the
 	// founder's for a founder; then, once the profile is there, the level line, the XP bar with "15/60
 	// XP · 12 games · 3 won" under it, every number as the server sent it, and while the server still
-	// makes founders, how far a player who isn't one is, in pink.
-	import { PALETTE } from '@partydita/game-kit/palette';
+	// makes founders, how far a player who isn't one is, in pink, the theme's tip as words, which
+	// reads on the sheet it shows on.
 	import type { MyProfile, PublicUser } from '@partydita/protocol';
 	import { Avatar, type I18n } from '@partydita/ui';
 	import FounderBadge from './FounderBadge.svelte';
@@ -30,7 +30,7 @@
 	const progress = $derived(profile && founderProgress(i18n, profile));
 </script>
 
-<div class="head" style:--head-pink={PALETTE.pink}>
+<div class="head">
 	<Avatar
 		id={player.id}
 		nickname={player.name}
@@ -110,7 +110,7 @@
 
 	.founder {
 		margin-top: 4px;
-		color: var(--head-pink);
+		color: var(--ui-tip);
 		font-size: 0.8125rem;
 		font-weight: 700;
 	}

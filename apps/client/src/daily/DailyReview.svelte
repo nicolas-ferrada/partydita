@@ -98,12 +98,13 @@
 		font-weight: 700;
 	}
 
+	/* The theme's right answer and danger as words, which read on the sheet the screen opens in. */
 	.answer {
-		color: var(--kit-mint);
+		color: var(--ui-success);
 	}
 
 	.yours {
-		color: var(--kit-pink);
+		color: var(--ui-danger-words);
 	}
 
 	.none {

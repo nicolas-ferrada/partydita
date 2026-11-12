@@ -7,11 +7,10 @@
 	// code's place stays blank. Where it couldn't come, it says the device couldn't connect, with
 	// "Try again", which fetches it again. The code is drawn on the device: nothing else is asked
 	// of the network.
-	import { FailureNote, type I18n } from '@partydita/ui';
+	import { FailureNote, Sheet, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	// Its type alone: its code is a chunk of its own.
 	import type { qrSquares as QrSquaresOf } from './qrCode';
-	import ScreenPanel from './ScreenPanel.svelte';
 
 	let {
 		i18n,
@@ -49,7 +48,7 @@
 	const squares = $derived(encode?.(link));
 </script>
 
-<ScreenPanel
+<Sheet
 	title={i18n.t('room.qrTitle')}
 	close={i18n.t('room.qrClose')}
 	busy={squares === undefined && !failed}
@@ -78,7 +77,7 @@
 		</svg>
 	{/if}
 	<p class="code">{code}</p>
-</ScreenPanel>
+</Sheet>
 
 <style>
 	/* At least 200 px wide where the screen allows it, and no wider than a phone's camera needs. As

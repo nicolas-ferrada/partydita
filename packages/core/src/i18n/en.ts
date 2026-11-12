@@ -143,8 +143,10 @@ export const en = {
 	'account.unlink': 'Unlink {provider}',
 	'account.unlinking': 'Unlinking…',
 	'account.cancel': 'Cancel',
+	// Each confirmation's question, its title, and what it means, its words.
+	'account.unlinkTitle': 'Unlink {provider}?',
 	'account.unlinkConfirm':
-		'Unlink {provider}? Signing in with it will no longer open this account, and its photo goes with it.',
+		'Signing in with it will no longer open this account, and its photo goes with it.',
 	'account.unlinkDiscord': 'Opening Partydita inside Discord will then create a new account.',
 	'account.unlinked': '{provider} is no longer linked.',
 	'account.notLinked': 'That account was no longer linked.',
@@ -158,12 +160,14 @@ export const en = {
 	'account.switchAccount': 'Switch account',
 	'account.logOut': 'Log out',
 	'account.logOutEverywhere': 'Log out everywhere',
+	'account.logOutEverywhereTitle': 'Log out on all your devices?',
 	'account.logOutEverywhereConfirm':
-		'Log out on all your devices? This one logs out now, and the others as soon as their session runs out.',
+		'This one logs out now, and the others as soon as their session runs out.',
 	'account.loggingOut': 'Logging out…',
 	'account.delete': 'Delete my account',
+	'account.deleteTitle': 'Delete your account?',
 	'account.deleteConfirm':
-		'Delete your account? Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
+		'Your profile, its game history and totals, and its links to other accounts are deleted. This can’t be undone.',
 	'account.deleteForGood': 'Delete for good',
 	'account.deleting': 'Deleting…',
 	// Where logging out would be, where the platform signs the player in with its own account.
@@ -822,6 +826,7 @@ export const en = {
 	// The server says today's play is finished, though what the screen last heard of it doesn't.
 	'daily.alreadyPlayed': 'You already played today’s Daily Trivia.',
 	// Leaving mid-question asks first.
+	'daily.leaveTitle': 'Leave the Daily Trivia?',
 	'daily.leaveAsk': 'You can continue later; that question counts as wrong.',
 	'daily.stay': 'Stay',
 	'daily.leave': 'Leave',

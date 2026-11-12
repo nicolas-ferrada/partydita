@@ -5,14 +5,14 @@
 	// the ways out: logging out, here or everywhere, or why not, and deleting the account, which it
 	// tells once done. At its foot, the terms of use and the privacy notice. A change shows in the
 	// bar at once, through the session it stores. While it loads it says so, and a failure says why,
-	// with "Try again", or shows as the maintenance screen. Close, a tap outside, Escape and B close it, but while unlinking an account
-	// or a way out asks to confirm, Escape and B cancel that instead, and while a way out asks, the
-	// rest of the screen waits.
-	// It opens with the focus on itself, and gives it back to what had it, as a dialog does.
+	// with "Try again", or shows as the maintenance screen. It's a sheet, which opens with the focus
+	// on itself and gives it back to what had it: "Close", a tap outside, Escape and B close it, but
+	// while unlinking an account or a way out asks to confirm, in a dialog over it, Escape and B cancel
+	// that instead, and the rest of the screen waits.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
-	import { Avatar, Button, FailureNote, inertWhile, type I18n } from '@partydita/ui';
-	import { tick, untrack, type ComponentProps } from 'svelte';
+	import { Avatar, FailureNote, Sheet, type I18n } from '@partydita/ui';
+	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { loadMe, type Loaded } from './account';
 	import AccountConfirm from './AccountConfirm.svelte';
 	import { avatarOptions } from './avatarChoices';
@@ -69,13 +69,13 @@
 		onMaintenance: (step: Step) => void;
 	} = $props();
 
-	const id = $props.id();
 	// What the server said the account is, replaced whole by each answer.
 	let me = $state.raw<Me>();
 	let loading = $state(false);
 	let failure = $state.raw<Extract<Loaded, { kind: 'note' }>>();
-	// The way out that asks to confirm, while it does.
+	// The way out that asks to confirm, while it does, and the question a linked account asks.
 	let asking = $state<ComponentProps<typeof AccountConfirm>['ask']>();
+	let question = $state.raw<Snippet>();
 	const options = $derived(me ? avatarOptions(me) : []);
 
 	/** Loads the account, keeping what shows meanwhile: the maintenance screen's "Try again" repeats it. */
@@ -97,44 +97,17 @@
 		me = { ...me, user, avatar: choice === undefined ? me.avatar : { ...me.avatar, choice } };
 	};
 
-	const open = (screen: HTMLElement) => {
-		const before = document.activeElement;
-		screen.focus({ preventScroll: true });
-		// Untracked, so that what the load changes never opens it again.
-		untrack(() => void load());
-		return () => {
-			// Once the screen behind is no longer inert, which it is while this shows.
-			void tick().then(() => {
-				if (before instanceof HTMLElement && before.isConnected) before.focus();
-			});
-		};
-	};
+	// As it opens. Untracked, so that what the load changes never loads it again.
+	$effect(() => untrack(() => void load()));
 </script>
 
-<!-- Outside the panel, a tap closes it. The keyboard and a gamepad close it with Escape and B, so
-     this takes no focus. -->
-<button
-	type="button"
-	class="outside"
-	tabindex="-1"
-	aria-label={i18n.t('account.close')}
-	onclick={onClose}
-></button>
-
-<div
-	class="panel"
-	role="dialog"
-	aria-modal="true"
-	aria-labelledby="{id}-title"
-	aria-busy={loading}
-	tabindex="-1"
-	{@attach inertWhile(asking !== undefined)}
-	{@attach open}
+<Sheet
+	title={i18n.t('account.title')}
+	close={i18n.t('account.close')}
+	busy={loading}
+	covered={asking !== undefined || question !== undefined}
+	{onClose}
 >
-	<div class="top">
-		<h2 id="{id}-title">{i18n.t('account.title')}</h2>
-		<Button quiet onclick={onClose}>{i18n.t('account.close')}</Button>
-	</div>
 	{#if failure}
 		<FailureNote {i18n} note={failure} onRetry={() => void load()} />
 	{/if}
@@ -185,6 +158,7 @@
 			{signInFailure}
 			{pickUpAgain}
 			{claimBack}
+			showQuestion={(asked) => (question = asked)}
 			onAccountsChanged={() => void load()}
 			{onMaintenance}
 		/>
@@ -200,7 +174,7 @@
 	{/if}
 	<!-- Whatever the account's answer, so that the terms are always a press away. -->
 	<LegalLinks {i18n} {openPage} />
-</div>
+</Sheet>
 
 {#if asking}
 	<AccountConfirm
@@ -214,72 +188,9 @@
 	/>
 {/if}
 
+{@render question?.()}
+
 <style>
-	.outside {
-		position: fixed;
-		z-index: 5;
-		inset: 0;
-		padding: 0;
-		border: 0;
-		background: rgb(29 20 64 / 60%);
-		cursor: default;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	/* In the plaza's ink, along the screen's top and within a phone's narrow screen, scrolling where
-	   it doesn't fit. */
-	.panel {
-		position: fixed;
-		z-index: 6;
-		top: calc(8px + env(safe-area-inset-top));
-		right: env(safe-area-inset-right);
-		left: env(safe-area-inset-left);
-		box-sizing: border-box;
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-		width: min(460px, calc(100% - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-		max-height: calc(100% - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-		margin: 0 auto;
-		overflow-y: auto;
-		padding: 12px 16px 20px;
-		border-radius: 20px;
-		background: rgb(29 20 64);
-		color: #fff;
-		box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
-		animation: drop 0.2s ease-out;
-	}
-
-	@keyframes drop {
-		from {
-			opacity: 0;
-			transform: translateY(-8px);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.panel {
-			animation: none;
-		}
-	}
-
-	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
-	.panel:focus {
-		outline: none;
-	}
-
-	.top {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	h2 {
-		margin: 0;
-		font-size: 1.25rem;
-	}
-
 	p {
 		margin: 0;
 	}
@@ -287,7 +198,7 @@
 	.who {
 		display: flex;
 		align-items: center;
-		gap: 12px;
+		gap: var(--ui-space-3);
 		min-width: 0;
 	}
 
@@ -297,13 +208,12 @@
 
 	.name {
 		overflow: hidden;
-		font-size: 1.25rem;
-		font-weight: 700;
+		font: var(--ui-text-heading);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.level {
-		opacity: 0.8;
+		color: var(--ui-muted);
 	}
 </style>
