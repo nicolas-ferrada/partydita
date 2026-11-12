@@ -36,9 +36,10 @@
 		margin-inline: auto;
 	}
 
+	/* In the theme's words, not its quieter ones: they lie on the sky's very foot, under the
+	   bubbles. */
 	.help {
 		margin: 0;
-		color: var(--ui-muted);
 		text-align: center;
 	}
 </style>
