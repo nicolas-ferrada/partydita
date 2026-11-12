@@ -1,15 +1,17 @@
 <script lang="ts">
-	// The spin before each round, as the production client's: "Up next…" over the wheel, whose games'
-	// names flip by, slower and slower, from the server's spin on its clock, and land on the server's
-	// pick, which then says its line, and in the last round that it counts double; after a skip, which
-	// game the host skipped. Its flips pop softly and its landing sounds only while the player sees it
-	// turn: a screen that comes in after it landed shows the pick in place, silent. With less motion,
-	// the wheel stands on the pick and nothing pops; the landing still comes at its moment. The pick's
-	// game is fetched as the spin shows, for its round.
+	// The spin before each round, as the production client's: "Up next…" over the wheel, and under it
+	// a card whose games' names flip by, slower and slower, from the server's spin on its clock, and
+	// land on the server's pick, which then says its line in the card, and in the last round that it
+	// counts double; after a skip, which game the host skipped. Its flips pop softly and its landing
+	// sounds only while the player sees it turn: a screen that comes in after it landed shows the pick
+	// in place, silent. With less motion, the wheel stands on the pick and nothing pops; the landing
+	// still comes at its moment. The pick's game is fetched as the spin shows, for its round. Where the
+	// place is shorter than the spin, it scrolls on its own.
 	import {
 		lessMotion,
 		Panel,
 		Pop,
+		reachWhileScrolling,
 		type GameTranslate,
 		type OtherGames,
 		type ServerClock,
@@ -108,6 +110,12 @@
 				<p class={{ name: true, shown: index === shown }}>{name}</p>
 			{/each}
 		</div>
+		<p
+			class={{ line: true, waiting: !landed, fade: beat }}
+			aria-hidden={landed ? undefined : 'true'}
+		>
+			{line}
+		</p>
 	</Panel>
 {/snippet}
 
@@ -115,7 +123,7 @@
 	<p class="double">{t('lastRound')}</p>
 {/snippet}
 
-<div class="spin">
+<div class="spin" {@attach reachWhileScrolling}>
 	<div class="column">
 		{#if view.skippedNow !== null}
 			<p class="skipped">{t('skipped', { game: gameNameOf(t, games, view.skippedNow) })}</p>
@@ -130,12 +138,6 @@
 				{:else}
 					{@render panel()}
 				{/if}
-				<p
-					class={{ line: true, waiting: !landed, fade: beat }}
-					aria-hidden={landed ? undefined : 'true'}
-				>
-					{line}
-				</p>
 				{#if view.double}
 					{#if beat}
 						<Pop trigger="landed" to={1.3}>{@render double()}</Pop>
@@ -182,33 +184,31 @@
 	}
 
 	.skipped {
-		margin-bottom: 8px;
-		color: rgb(255 255 255 / 60%);
-		font-size: 14px;
+		margin-bottom: var(--ui-space-2);
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
 	.up {
-		margin-bottom: 12px;
-		color: rgb(255 255 255 / 75%);
-		font-size: 16px;
-		font-weight: 700;
+		margin-bottom: var(--ui-space-4);
+		font: var(--ui-text-heading);
 	}
 
 	.landing {
-		margin-top: 12px;
+		margin-top: var(--ui-space-4);
 	}
 
 	.names {
 		display: grid;
-		padding: 8px 2px;
+		padding: var(--ui-space-1) 2px 0;
 	}
 
 	.name {
 		grid-area: 1 / 1;
 		align-self: center;
 		visibility: hidden;
-		font-size: 38px;
-		font-weight: 900;
+		font-size: 34px;
+		font-weight: 700;
 		line-height: 1.2;
 		overflow-wrap: anywhere;
 	}
@@ -217,11 +217,10 @@
 		visibility: visible;
 	}
 
+	/* The pick's line, in the card under its name. */
 	.line {
-		margin-top: 16px;
-		font-size: 20px;
-		font-weight: 800;
-		line-height: 1.3;
+		margin-top: var(--ui-space-2);
+		font: var(--ui-text-subheading);
 	}
 
 	.waiting {
@@ -238,12 +237,16 @@
 		}
 	}
 
+	/* The last round's warning, filled in the game's yellow with ink words, as the banner's ×2, which
+	   reads wherever the sky behind it is. */
 	.double {
-		margin-top: 16px;
-		color: var(--kit-yellow);
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.3;
+		display: inline-block;
+		margin-top: var(--ui-space-4);
+		padding: var(--ui-space-1) var(--ui-space-3);
+		border-radius: var(--ui-radius-chip);
+		background: var(--kit-yellow);
+		color: var(--kit-ink);
+		font: var(--ui-text-subheading);
 	}
 
 	@media (prefers-reduced-motion: reduce) {
