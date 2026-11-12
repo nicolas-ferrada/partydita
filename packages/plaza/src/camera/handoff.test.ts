@@ -623,3 +623,102 @@ describe('the framing as people sit down and get up at the table', () => {
 		expect(lurch).toBeLessThan(Math.min(width, height) / 60);
 	});
 });
+
+// A sheet opening over the plaza on a phone held upright: the client shrinks the host into a box
+// over it, the screen's inset inside its sides and top and over the sheet, on the layout's move,
+// while the camera moves from the plaza view to the table's wide view, refit to the box, and back
+// as the sheet closes and the box grows to the whole screen.
+describe('the plaza view handed to the table in the box over a sheet', () => {
+	it.each([
+		['a phone in portrait, under a short sheet', 390, 844, 400, 0],
+		['a phone in portrait, under the tallest sheet', 390, 844, 700, 0],
+		['a phone in portrait, with four seated', 390, 844, 400, 4],
+		['a phone in portrait, with eleven seated, under the tallest sheet', 390, 844, 700, 11],
+		['a small phone, under a short sheet', 375, 667, 300, 0],
+		['a small phone, with six seated, under the tallest sheet', 375, 667, 523, 6],
+	] as const)(
+		'moves to the table and back without a jump on %s',
+		(_, width, height, sheet, seated) => {
+			const crowd = crowdWith(seated);
+			const player = crowd.avatars[0];
+			if (!player) throw new Error('no player');
+			const follow = createFollowCamera();
+			let plazaShot: Shot | undefined;
+			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
+			const director = createDirector(plazaView);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView, () => width);
+			const table = tableOf('games');
+			const full: Size = { w: width, h: height };
+			const box: Size = { w: width - 24, h: Math.max(120, height - sheet - 24) };
+			let host = full;
+			let time = 0;
+			const frames: { shot: Shot; host: Size }[] = [];
+			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
+				for (let t = 0; t < seconds; t += DT) {
+					host = at(t);
+					time += DT;
+					crowd.step(DT, time);
+					plazaShot = follow.update(DT, player, host.w / host.h);
+					visit.step(DT);
+					director.step(DT);
+					frames.push({ shot: director.shot(host.w / host.h), host });
+				}
+			};
+			const resizing =
+				(from: Size, to: Size) =>
+				(t: number): Size => {
+					const k = layoutEase(Math.min(1, t / LAYOUT_TIME));
+					return { w: from.w + (to.w - from.w) * k, h: from.h + (to.h - from.h) * k };
+				};
+
+			// Off to the plaza's west side, where the camera no longer looks as the overview.
+			crowd.walkTo(0, -8, 4.6);
+			run(6);
+			const start = frames.length;
+			visit.frameTable('games');
+			run(2.5, resizing(full, box));
+			expect(director.settled && visit.settled).toBe(true);
+			expect(visit.table).toBeNull();
+			const seats = framedSeats(
+				table,
+				framedRun(table, (seat) => crowd.avatars.some((a) => a.seat === seat)),
+			);
+			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(box.w / box.h));
+			const back = frames.length;
+			visit.frameTable(null);
+			run(2.5, resizing(box, full));
+			expect(director.settled).toBe(true);
+			// Back in the plaza, it looks where the follow camera does.
+			expect(frames.at(-1)?.shot).toEqual(plazaShot);
+
+			const where = (i: number) => cameraPosition(frames[i]?.shot ?? OVERVIEW);
+			const apart = (i: number, j: number): number => {
+				const a = where(i);
+				const b = where(j);
+				return Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+			};
+			// How wide a view the host shows on each frame, in metres where it aims, and by how much of
+			// itself that changes from the frame before.
+			const across = frames.map(
+				({ shot, host: { w, h } }) =>
+					2 * shot.dist * Math.tan((shot.fov * Math.PI) / 360) * (w / h),
+			);
+			const rate = (i: number): number => Math.log((across[i] ?? 1) / (across[i - 1] ?? 1));
+			let widens = 0;
+			let lurch = 0;
+			for (let i = start + 1; i < frames.length; i++) {
+				widens = Math.max(widens, Math.abs(rate(i)));
+				lurch = Math.max(lurch, Math.abs(rate(i) - rate(i - 1)));
+			}
+			// Each move sets off from where the camera looked: a step of centimetres. Then what the
+			// player sees rather than where the camera stands, as for the strip's shapes: a refit keeps
+			// the table's width by stepping back on a host still tall, so the camera changes pace where
+			// the picture doesn't. What the box shows widens or narrows by a few percent a frame, where
+			// a cut would halve it at once, and that pace changes by less still.
+			expect(apart(start - 1, start)).toBeLessThan(0.2);
+			expect(apart(back - 1, back)).toBeLessThan(0.2);
+			expect(widens).toBeLessThan(0.1);
+			expect(lurch).toBeLessThan(0.08);
+		},
+	);
+});
