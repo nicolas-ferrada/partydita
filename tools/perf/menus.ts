@@ -48,20 +48,30 @@ export interface Menu {
 const pressing = (page: Page, selector: string) => () =>
 	page.locator(selector).first().press('Enter');
 
+/** A setting's row in the settings, by the end of its id. */
+const settingRow = (page: Page, which: string) => page.locator(`${LAYERS} [id$="-${which}"]`);
+
+/**
+ * Opens a setting's choices from its row, in the settings' place, waits until they show, and goes
+ * back with Escape, until its row shows again.
+ */
+async function stepInAndBack(page: Page, which: string): Promise<void> {
+	await settingRow(page, which).press('Enter');
+	await until(async () => (await settingRow(page, which).count()) === 0, `the ${which} choices`);
+	await page.keyboard.press('Escape');
+	await until(async () => (await settingRow(page, which).count()) === 1, `the settings again`);
+}
+
 /** Every menu and dialog the player opens from the plaza in the room. */
 export const MENUS: readonly Menu[] = [
 	{
-		name: 'Graphics',
+		name: 'Settings',
 		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .gear'), 'the graphics menu');
-			await closeLayer(page, 'the graphics menu');
-		},
-	},
-	{
-		name: 'Streamer mode',
-		run: async (page) => {
-			await openLayer(page, pressing(page, 'main .camera'), "the camera's sheet");
-			await closeLayer(page, "the camera's sheet");
+			await openLayer(page, pressing(page, 'main .gear'), 'the settings');
+			for (const which of ['language', 'sound', 'graphics', 'streamer']) {
+				await stepInAndBack(page, which);
+			}
+			await closeLayer(page, 'the settings');
 		},
 	},
 	{
