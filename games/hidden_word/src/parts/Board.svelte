@@ -1,9 +1,10 @@
 <script lang="ts">
 	// The word on its board, as the production client's: its words in a centered wrap, none ever
-	// broken, its tiles as big as the longest word lets them be. A hidden tile is empty over a white
-	// line, an uncovered one shows its letter over a yellow line, beating once as it shows, and a
-	// letter the player types while risking the word sits in its tile ringed in pink. A separator, as
-	// a hyphen, shows with no tile. Drawn whole, as in the word's result, every letter beats at once.
+	// broken, its tiles as big as the longest word lets them be. A hidden tile is empty and raised over
+	// a line in the theme's edge, an uncovered one shows its letter over a line in the mint of what's
+	// found, beating once as it shows, and a letter the player types while risking the word sits in its
+	// tile drawn as a field. A separator, as a hyphen, shows with no tile. Drawn whole, as in the word's
+	// result, every letter beats at once.
 	import { Pop } from '@partydita/game-kit';
 	import { boardWords, TILE_GAP, tileSize } from '../board';
 
@@ -51,7 +52,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 10px calc(var(--tile) * 0.7);
+		gap: var(--ui-space-3) calc(var(--tile) * 0.7);
 	}
 
 	.word {
@@ -70,24 +71,26 @@
 		line-height: 1;
 	}
 
+	/* Its lines drawn inside it, so that its letter keeps the tile's middle. */
 	.tile {
 		width: var(--tile);
 		border-radius: calc(var(--tile) * 0.18);
 	}
 
 	.hidden {
-		border-bottom: 3px solid rgb(255 255 255 / 50%);
-		background: rgb(255 255 255 / 6%);
+		background: var(--ui-raised);
+		box-shadow: inset 0 -3px 0 var(--ui-border);
 	}
 
 	.shown {
-		border-bottom: 3px solid var(--kit-yellow);
-		background: rgb(255 255 255 / 16%);
+		background: var(--ui-surface);
+		box-shadow: inset 0 -3px 0 var(--ui-success);
 	}
 
+	/* As a field: sunk, inside its edge. */
 	.typed {
-		border: 2px solid var(--kit-pink);
-		background: rgb(var(--kit-pink-rgb) / 25%);
+		background: var(--ui-sunken);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
 	}
 
 	.separator {
