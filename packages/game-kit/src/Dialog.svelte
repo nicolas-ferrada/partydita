@@ -144,12 +144,15 @@
 		color: var(--ui-muted);
 	}
 
-	/* Its actions share its foot in equal parts, the first at the start. */
+	/* Its actions share its foot in equal parts, the first at the start, and stack when their least
+	   widths don't fit side by side, as on a phone zoomed to 200%. */
 	.actions {
-		display: grid;
-		grid-auto-columns: minmax(0, 1fr);
-		grid-auto-flow: column;
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--ui-space-3);
 		margin-top: var(--ui-space-6);
+	}
+	.actions > :global(*) {
+		flex: 1 1 0;
 	}
 </style>
