@@ -225,9 +225,10 @@
 		margin-top: 0;
 	}
 
+	/* Quieter words, in the theme's muted, which reads on the sky's foot as white at 70% doesn't. */
 	.detail,
 	.lobby {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
 		text-align: center;
 	}
 
