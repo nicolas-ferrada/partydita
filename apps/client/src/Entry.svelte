@@ -1,10 +1,11 @@
 <script lang="ts">
 	// The entry, where a player with no session signs in: a sheet over the plaza that loads behind
 	// it, which stays until they're in, under the screen's bar and its notices. It asks one thing,
-	// what to call them, or, opened from a room's link, says which room they were invited to, and
-	// never who's in it. Its nickname comes already written, one of the client's suggestions in the
-	// language on screen until the player types, and the dice at the field's end writes another; the
-	// field keeps its limit, and says it once the nickname reaches it. "Play" creates a guest with
+	// what to call them, or, opened from a room's link, says which room they were invited to, under
+	// the brand's logo, and never who's in it. Its nickname comes already written, one of the
+	// client's suggestions in the language on screen until the player types, and the dice at the
+	// field's end writes another; the field keeps its limit, and says it once the nickname reaches
+	// it. "Play" creates a guest with
 	// that nickname in the same press, as Enter in the field does, and the consent under it says
 	// what that accepts: nothing is sent before it. A nickname the server refuses says why under the
 	// field, which takes the focus back; any other failure shows under the button, or as the
@@ -28,6 +29,7 @@
 	import Consent from './Consent.svelte';
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
 	import { SIGN_IN_START } from './linkedAccounts';
+	import Logo from './logo/Logo.svelte';
 	import type { Step } from './maintenance';
 	import { anotherNickname, suggestNickname } from './nicknames';
 	import ProviderButton from './ProviderButton.svelte';
@@ -190,6 +192,10 @@
 	<LanguageSwitch {i18n} small />
 {/snippet}
 
+{#snippet logo()}
+	<Logo {i18n} />
+{/snippet}
+
 <div class="entry">
 	<Sheet
 		title={invited === undefined
@@ -197,6 +203,7 @@
 			: i18n.t('entry.invited', { code: invited })}
 		{top}
 		{busy}
+		lead={invited === undefined ? undefined : logo}
 		end={language}
 	>
 		{#if deleted}
