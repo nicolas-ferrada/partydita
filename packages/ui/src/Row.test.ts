@@ -1,6 +1,7 @@
-// A group's rows drawn to HTML: a row that does something as one button, with its value and its
-// chevron; one with a switch, named by its title, whose words turn it too; one with an action at
-// its end; danger's words; and a group named for screen readers where no heading names it.
+// A group's rows drawn to HTML: a row that does something as one button, named by its title, with
+// its value and its chevron; one that leads to a page as a link; one with a switch, named by its
+// title, whose words turn it too, or open what it opens; one with an action at its end; its own
+// mark; danger's words; and a group named for screen readers where no heading names it.
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -38,6 +39,67 @@ describe('Row', () => {
 		expect(html.indexOf('English')).toBeLessThan(html.indexOf('</button>'));
 		expect(chevron(html)).toBe(true);
 		expect(chevron(draw({ title: 'Log out', onclick() {} }))).toBe(false);
+	});
+
+	it('is named by all its words, as they show, a text beside it saying more', () => {
+		const html = draw({
+			title: 'Language',
+			value: 'English',
+			id: 'language',
+			describedby: 'hint',
+			onclick() {},
+		});
+		const button = tagOf(html, /<button[^>]*>/);
+		expect(button).toContain('id="language"');
+		expect(button).not.toContain('aria-labelledby');
+		expect(button).not.toContain('aria-label=');
+		expect(button).toContain('aria-describedby="hint"');
+	});
+
+	it('is one link to a new tab where it leads to a page, named by its words', () => {
+		const html = draw({ title: 'Join the community', icon: 'message', opens: true, href: '/x' });
+		expect(html).not.toContain('<button');
+		const link = tagOf(html, /<a[^>]*>/);
+		expect(link).toContain('href="/x"');
+		expect(link).toContain('target="_blank"');
+		expect(link).toContain('rel="noopener"');
+		expect(link).not.toContain('aria-labelledby');
+		expect(html).toMatch(/>Join the community<\/span>/);
+		expect(chevron(html)).toBe(true);
+	});
+
+	it('opens from its words and turns by its switch alone, where it has both', () => {
+		const html = draw({
+			title: 'Streamer mode',
+			icon: 'camera',
+			opens: true,
+			on: false,
+			id: 'streamer',
+			describedby: 'line',
+			onclick() {},
+		});
+		const all = html.match(/<button[^>]*>/g) ?? [];
+		expect(all).toHaveLength(2);
+		const [words, toggle] = all;
+		expect(words).toContain('id="streamer"');
+		expect(words).not.toContain('role=');
+		expect(toggle).toMatch(/role="switch"[^>]*aria-checked="false"/);
+		// The words name their button, and the switch by the title, the text beside it saying more
+		// about both.
+		const title = /aria-labelledby="([^"]+)"/.exec(toggle ?? '')?.[1];
+		expect(html).toMatch(new RegExp(`id="${title}"[^>]*>Streamer mode<`));
+		expect(html.indexOf(`id="${title}"`)).toBeLessThan(html.indexOf('role="switch"'));
+		expect(words).toContain('aria-describedby="line"');
+		expect(toggle).toContain('aria-describedby="line"');
+		// No label to turn the switch from the words, which open, the chevron right after them.
+		expect(html).not.toContain('<label');
+		expect(html.indexOf(`d="${ICONS.chevron[0]}"`)).toBeLessThan(html.indexOf('role="switch"'));
+	});
+
+	it('draws its own mark before the title where it has no chrome icon', () => {
+		const mark = createRawSnippet(() => ({ render: () => '<span class="dot"></span>' }));
+		const html = draw({ title: 'Impostor', on: true, mark });
+		expect(html.indexOf('class="dot"')).toBeLessThan(html.indexOf('>Impostor<'));
 	});
 
 	it('is out of reach while its button can’t be pressed', () => {
