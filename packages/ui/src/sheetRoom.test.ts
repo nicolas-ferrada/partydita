@@ -1,0 +1,53 @@
+// The room the open sheets take: how they stand, the tallest's height and whether a keyboard covers
+// part of the page, from what each tells until it closes; and the box the screen says shows over
+// them.
+import { describe, expect, it } from 'vitest';
+import { createSheetRoom, type SheetBox } from './sheetRoom.svelte';
+
+describe('createSheetRoom', () => {
+	it('stands nowhere until a sheet tells how it stands, and again once it closes', () => {
+		const room = createSheetRoom(() => 'none');
+		const sheet = room.open();
+		expect(room.stand).toBeUndefined();
+		sheet.stand(420, false);
+		expect(room.stand).toEqual({ height: 420, keyboard: false });
+		sheet.close();
+		expect(room.stand).toBeUndefined();
+	});
+
+	it('stands as tall as its tallest sheet, with a keyboard if any says so', () => {
+		const room = createSheetRoom(() => 'none');
+		const friends = room.open();
+		const profile = room.open();
+		friends.stand(500, false);
+		profile.stand(300, false);
+		expect(room.stand).toEqual({ height: 500, keyboard: false });
+		profile.stand(600, true);
+		expect(room.stand).toEqual({ height: 600, keyboard: true });
+		profile.close();
+		expect(room.stand).toEqual({ height: 500, keyboard: false });
+		// A sheet that closes twice takes nothing else with it.
+		profile.close();
+		expect(room.stand).toEqual({ height: 500, keyboard: false });
+	});
+
+	it('follows its sheets as they change', () => {
+		const room = createSheetRoom(() => 'none');
+		const sheet = room.open();
+		sheet.stand(300, false);
+		sheet.stand(300, false);
+		expect(room.stand).toEqual({ height: 300, keyboard: false });
+		sheet.stand(320, false);
+		expect(room.stand).toEqual({ height: 320, keyboard: false });
+	});
+
+	it('says what the screen says shows over its sheets', () => {
+		let box: SheetBox = 'none';
+		const room = createSheetRoom(() => box);
+		expect(room.box).toBe('none');
+		box = 'shown';
+		expect(room.box).toBe('shown');
+		box = 'away';
+		expect(room.box).toBe('away');
+	});
+});

@@ -237,6 +237,11 @@ export const SIZE = {
 	 * panel.
 	 */
 	inset: { phone: 12, computer: 24 },
+	/**
+	 * The least height the plaza's box over a phone's sheet keeps: a sheet is never taller than the
+	 * screen leaves under it, and scrolls within itself.
+	 */
+	box: 120,
 	/** A computer's panel at the right. */
 	sheetWidth: 440,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */

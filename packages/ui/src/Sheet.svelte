@@ -14,6 +14,11 @@
 	// as one setting's choices within the settings, a round Back heads it in Close's place, which its
 	// holder wires as it wires Escape.
 	//
+	// In the room the screen gives it (sheetRoom.svelte.ts), it tells the screen how tall it stands,
+	// and whether a keyboard covers part of the page; while the screen's box shows over it, as the
+	// plaza's on a phone held upright, its veil lets the box show, and it keeps the box's least height
+	// clear under the screen's top, besides what its holder says covers it.
+	//
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
 	// focus in the frame it first shows in, so that a first screen measures nothing as it mounts.
@@ -24,6 +29,7 @@
 	import type { IconName } from './icons';
 	import { inertWhile } from './inert';
 	import { focusedNow, holdFocus } from './layer';
+	import { sheetRoomHere } from './sheetRoom.svelte';
 	import { visiblePart, type VisiblePart } from './visiblePart';
 
 	let {
@@ -81,10 +87,22 @@
 	const id = $props.id();
 	// Whether it stays until what it holds is done, with nothing that closes it.
 	const stays = $derived(onClose === undefined);
+	// The room the screen gives it, if any, and what shows over it there.
+	const room = sheetRoomHere();
+	const opened = room?.open();
+	const box = $derived(room?.box ?? 'none');
+	// Its height, as it lays out and on every change, for the room.
+	let height = $state<number>();
 	// What had the focus as it opened, read before anything it holds can take it.
 	const before = focusedNow();
 	const open = (sheet: HTMLElement) => {
-		if (!stays) return holdFocus(sheet, before);
+		if (!stays) {
+			const giveBack = holdFocus(sheet, before);
+			// Taking the focus lays the page out already: measured now, the screen's box takes its
+			// size over it in the frame it first shows in, rather than in the next.
+			if (opened) height = sheet.getBoundingClientRect().height;
+			return giveBack;
+		}
 		let giveBack: (() => void) | undefined;
 		const frame = requestAnimationFrame(() => {
 			giveBack = holdFocus(sheet, before);
@@ -116,18 +134,34 @@
 			window.removeEventListener('resize', fit);
 		};
 	};
+
+	const measured = (next: number): void => {
+		height = next;
+		onHeight?.(next);
+	};
+	// The room hears how it stands as that changes, and that it closed as it goes.
+	$effect(() => {
+		if (height !== undefined) opened?.stand(height, visible !== undefined);
+	});
+	$effect(() => () => opened?.close());
 </script>
 
 <!-- Outside the sheet, a tap closes it, where it may. The keyboard and a gamepad close it with Escape
      and B, so this takes no focus. -->
 {#if onClose && outsideCloses}
-	<button type="button" class="veil" tabindex="-1" aria-label={close} onclick={onClose}></button>
+	<button
+		type="button"
+		class={{ veil: true, boxed: box !== 'none' }}
+		tabindex="-1"
+		aria-label={close}
+		onclick={onClose}
+	></button>
 {:else if onClose}
-	<div class="veil"></div>
+	<div class={{ veil: true, boxed: box !== 'none' }}></div>
 {/if}
 
 <div
-	class={{ sheet: true, stays }}
+	class={{ sheet: true, stays, boxed: box === 'shown' }}
 	role={stays ? 'region' : 'dialog'}
 	aria-modal={stays ? undefined : 'true'}
 	aria-labelledby="{id}-title"
@@ -139,7 +173,7 @@
 	{@attach inertWhile(covered)}
 	{@attach open}
 	{@attach followVisible}
-	{@attach onHeight && borderHeight(onHeight)}
+	{@attach (opened || onHeight) && borderHeight(measured)}
 >
 	<div class="head">
 		{#if back !== undefined && onBack}
@@ -174,6 +208,12 @@
 		cursor: default;
 		-webkit-tap-highlight-color: transparent;
 		animation: fade 0.2s ease-out;
+	}
+
+	/* Under the screen's box, which shows over the sheet rather than under a shade: still a tap
+	   outside the sheet closes it. */
+	.veil.boxed {
+		background: transparent;
 	}
 
 	/* A phone's: along the foot of what shows of the screen, on a phone's keyboard while one covers
@@ -212,6 +252,16 @@
 		--sheet-enter: translateY(100%);
 		--sheet-enter-opacity: 1;
 		animation: enter 0.25s ease-out;
+	}
+
+	/* Under the screen's box: no taller than leaves the box its least height, with the screen's
+	   inset over it and under it, within the safe area, nor than what shows under what its holder
+	   says covers the screen's top. */
+	.sheet.boxed {
+		--sheet-clear: max(
+			env(safe-area-inset-top) + 2 * var(--ui-size-inset) + var(--ui-size-box),
+			var(--sheet-top, 0px)
+		);
 	}
 
 	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it. */
