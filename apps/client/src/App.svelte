@@ -2011,8 +2011,9 @@
 	}
 
 	/* Beside a computer's column, the gap's width from it and from the screen's edges, within the
-	   screen's safe area. */
-	.table.column {
+	   screen's safe area, as it rises and once it's there. */
+	.table.column,
+	.table.open.column {
 		padding: calc(var(--ui-size-inset) + env(safe-area-inset-top))
 			calc(var(--ui-size-inset) + env(safe-area-inset-right))
 			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
