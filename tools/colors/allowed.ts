@@ -7,7 +7,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/CharacterFlat.svelte',
 	'apps/client/src/CharacterPicker.svelte',
 	'apps/client/src/CharacterPreview.svelte',
-	'apps/client/src/CommunityCard.svelte',
 	'apps/client/src/LeaveAccount.svelte',
 	'apps/client/src/LinkedAccounts.svelte',
 	'apps/client/src/MaintenanceScreen.svelte',
