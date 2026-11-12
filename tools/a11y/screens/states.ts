@@ -270,6 +270,11 @@ const ROOM: readonly State[] = [
 		room: ROLE_REVEAL,
 		steps: [{ send: changeTo({ ...ROLE_REVEAL, host: CARO }) }],
 	}),
+	// A game the room picked that this version doesn't have: its notice, over the choice.
+	stateOf('table/missing-game', named('newVersion.missingGame', 'text'), {
+		room: { ...HOSTED_ROOM, selected: { id: 'a_newer_game', options: {} } },
+		steps: [SIT],
+	}),
 ];
 
 // --- The games -----------------------------------------------------------------------------------

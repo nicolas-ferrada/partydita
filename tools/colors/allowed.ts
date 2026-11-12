@@ -31,7 +31,6 @@ export const RAW_COLOR_FILES: readonly string[] = [
 	'apps/client/src/daily/DailyGrid.svelte',
 	'apps/client/src/daily/DailyStats.svelte',
 	'apps/client/src/gameHost/GameScreen.svelte',
-	'apps/client/src/gameHost/GameTile.svelte',
 	'apps/client/src/gameHost/MomentLayer.svelte',
 	'apps/client/src/profile/AchievementGrid.svelte',
 	'apps/client/src/profile/AchievementList.svelte',

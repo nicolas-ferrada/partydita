@@ -31,7 +31,7 @@
 {:else if shown.current === 'failed'}
 	<div class="failed" role="alert">
 		<p>{i18n.t('game.loadFailed')}</p>
-		<Button onclick={launched.retry}>{i18n.t('failure.retry')}</Button>
+		<Button variant="secondary" onclick={launched.retry}>{i18n.t('failure.retry')}</Button>
 	</div>
 {/if}
 <div class="lobby" hidden={shown.current !== 'shown'} {@attach launched.attach}></div>
@@ -39,14 +39,15 @@
 <style>
 	p {
 		margin: 0;
-		opacity: 0.8;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
 	.failed {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		gap: 12px;
+		align-items: flex-start;
+		gap: var(--ui-space-3);
 	}
 
 	/* The game's lobby takes the place's width, and sets its own. */
