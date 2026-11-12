@@ -4,9 +4,14 @@
 // audience. Adding a screen, or a game's phase, is a line here.
 import {
 	DAILY_QUESTIONS,
+	DILEMMA_PRESETS,
 	HIDDEN_WORD_AUTO_MAX_SECONDS,
 	HIDDEN_WORD_PRESETS,
 	QUIZ_PRESETS,
+	RATE_PRESETS,
+	RATE_RESULT_SECONDS,
+	RATE_REVEAL_SECONDS,
+	TUTTI_FRUTTI_PRESETS,
 	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
@@ -618,6 +623,27 @@ const GAMES: readonly State[] = [
 		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
 	}),
 	advancedLobby('quiz', QUIZ_PRESETS.normal),
+	// Lobbies taller than the screen, as a computer's: a controller's d-pad reaches what follows
+	// them from their Start bar, wherever they're scrolled to.
+	advancedLobby('impostor', {
+		category: 'mix',
+		region: '',
+		rounds: 0,
+		laps: 0,
+		turnSec: 0,
+		discussionSec: 60,
+		voteSec: 30,
+		timeScale: 1,
+		hideWord: 'auto',
+		gamer: false,
+	}),
+	advancedLobby('tutti_frutti', { ...TUTTI_FRUTTI_PRESETS.normal, gamer: false }),
+	advancedLobby('rate', {
+		...RATE_PRESETS.normal,
+		revealSec: RATE_REVEAL_SECONDS[0],
+		resultSec: RATE_RESULT_SECONDS[0],
+	}),
+	advancedLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
