@@ -1,8 +1,9 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
-// frames with 30 avatars in it, in its box over a sheet and at a game, the long tasks as each chunk
-// mounts and as a sheet boxes the plaza, and the memory before and after a soak. It reports the
-// times against their budgets, and fails only on a leak.
+// frames with 30 avatars in it, in its box over a sheet and at a game, and on a computer in the
+// plaza and in its column at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza
+// and as a game ends, and the memory before and after a soak. It reports the times against their
+// budgets, and fails only on a leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, and with
 // --leak, the page leaks on purpose during the soak, to see the check fail.
 import { resolve } from 'node:path';
@@ -13,7 +14,7 @@ import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
 import { inFriends, MENUS } from './perf/menus.ts';
-import { CHUNK_CPU, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
+import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
 	formatBudgets,
 	formatFrames,
@@ -135,6 +136,13 @@ async function measure(
 			frames,
 		),
 	);
+	const computer = await computerFramesOf(browser, testing, unanswered);
+	print(
+		formatFrames(
+			"The test build's plaza on a computer, at 1280×720, 30 avatars: the room's 12 and 18 walkers:",
+			computer,
+		),
+	);
 
 	const soak = await soakOf(browser, testing, leakOn, unanswered);
 	// The slowed phone's load, split at its first screen, then every chunk the soak mounted.
@@ -216,6 +224,32 @@ async function framesOf(
 }
 
 /**
+ * The plaza's frames on a computer: in the plaza view, and in its column at the table in a game,
+ * beside the game's panel.
+ */
+async function computerFramesOf(
+	browser: Browser,
+	origin: string,
+	unanswered: Set<string>,
+): Promise<FramesRow[]> {
+	const session = await openSession(browser, origin, { device: DESKTOP });
+	try {
+		await session.page.waitForTimeout(SETTLE_MS);
+		const plaza = await timeFrames(session.page, FRAMES_MS);
+		await startGame(session, 'impostor');
+		await session.page.waitForTimeout(SETTLE_MS);
+		const column = await timeFrames(session.page, FRAMES_MS);
+		return [
+			{ name: 'In the plaza', ...plaza },
+			{ name: 'In its column, at the table in a game', ...column },
+		];
+	} finally {
+		for (const path of session.room.unanswered) unanswered.add(path);
+		await session.close();
+	}
+}
+
+/**
  * The soak, on a phone with the graphics setting held at Medium: the plaza's programs don't change
  * with a tier the governor moves to, and the plaza never hides itself for being too slow, as the
  * low tier can on a slow machine drawing on the CPU. First every chunk's mount, timed on a slowed phone,
@@ -247,7 +281,7 @@ async function soakOf(
 		});
 		for (const game of Object.keys(GAMES)) {
 			await timed(`Game: ${game}`, () => startGame(session, game));
-			await endGame(session, game);
+			await timed(`Game: ${game}, its end`, () => endGame(session, game));
 		}
 		await slowDown(session, 1);
 		await standUp(session);
