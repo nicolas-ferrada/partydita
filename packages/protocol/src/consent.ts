@@ -4,20 +4,30 @@ import { noContent, type ApiRequest } from './request';
 import { parseAuthResult, type AuthResult } from './session';
 
 /**
- * The version of the terms this app asks players to accept, sent exactly when they do. A server
- * that has moved on answers `consent_outdated`: this app is out of date.
+ * The version of the terms this app asks players to accept, sent exactly when they do. A version is
+ * the day of the texts it accepts, `YYYY-MM-DD`, so a later one compares greater as a string. A
+ * server that no longer takes it answers `consent_outdated`: this app is out of date.
  */
-export const CONSENT_VERSION = '2026-10-03';
+export const CONSENT_VERSION = '2026-11-12';
 
 /** The youngest a player may be: accepting the terms confirms the player is this old or older. */
 export const CONSENT_MINIMUM_AGE = 14;
 
 /**
- * Whether a session carries the acceptance of this app's terms. Without it, renew the session
- * first, since the player may have accepted on another device, and then ask once.
+ * Whether a session carries the acceptance of this app's terms, or of later ones, which a newer
+ * client asked for. Without it, renew the session first, since the player may have accepted on
+ * another device, and then ask once.
  */
 export function hasConsent(claims: SessionClaims): boolean {
-	return claims.consent === CONSENT_VERSION;
+	return claims.consent !== undefined && claims.consent >= CONSENT_VERSION;
+}
+
+/**
+ * Whether a session accepted earlier terms than this app's, which changed since, so that asking
+ * again says they changed. One that accepted none is asked for the first time.
+ */
+export function termsChanged(claims: SessionClaims): boolean {
+	return claims.consent !== undefined && claims.consent < CONSENT_VERSION;
 }
 
 export interface PendingAccept {
@@ -28,7 +38,7 @@ export interface PendingAccept {
 
 /**
  * - `login_expired`: no pending sign-in, or it ran out. Start the sign-in again.
- * - `consent_outdated`: this app's consent version isn't the current one.
+ * - `consent_outdated`: the server doesn't take this app's consent version: it's out of date.
  */
 export const PENDING_ERROR_CODES = ['login_expired', 'consent_outdated'] as const;
 
@@ -71,15 +81,15 @@ export interface ConsentAccept {
 
 /**
  * - `session_revoked`: the account no longer exists. Forget the session.
- * - `consent_outdated`: this app's consent version isn't the current one.
+ * - `consent_outdated`: the server doesn't take this app's consent version: it's out of date.
  */
 export const CONSENT_ERROR_CODES = ['session_revoked', 'consent_outdated'] as const;
 
 export type ConsentErrorCode = (typeof CONSENT_ERROR_CODES)[number];
 
 /**
- * "Accept" for a signed-in player whose session lacks the consent. The new session carries it,
- * and asking again changes nothing.
+ * "Accept" for a signed-in player whose session lacks this app's consent, or carries earlier
+ * terms. The new session carries it, and asking again changes nothing.
  */
 export function acceptConsent(): ApiRequest<AuthResult, ConsentErrorCode> {
 	const body: ConsentAccept = { version: CONSENT_VERSION };

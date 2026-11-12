@@ -75,10 +75,12 @@ describe('Game', () => {
 		}
 	});
 
-	it('shows the round’s letter from the writing to the round’s result', () => {
-		const letter = /class="box[^"]*">([A-ZÑ])</;
+	it('shows the round’s letter from the writing to the round’s result, as what it is', () => {
+		const letter = /class="box[^"]*" role="img" aria-label="([^"]*)">([A-ZÑ])</;
 		for (const phase of ['writing', 'closing', 'review', 'round_result'] as const) {
-			expect(letter.exec(draw(at(phase)))?.[1], phase).toBe('M');
+			const [, label, shown] = letter.exec(draw(at(phase))) ?? [];
+			expect(shown, phase).toBe('M');
+			expect(label, phase).toBe(`${LANGUAGES.en('writing.letterIs')} M`);
 		}
 		for (const phase of ['category_write', 'category_draw', 'game_over'] as const) {
 			expect(draw(at(phase)), phase).not.toMatch(letter);

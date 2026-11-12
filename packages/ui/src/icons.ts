@@ -133,6 +133,30 @@ export const ICONS = {
 		'M16 13H8',
 		'M16 17H8',
 	],
+	/** Lucide's pencil: editing what's shown. */
+	edit: [
+		'M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z',
+		'm15 5 4 4',
+	],
+	/** Lucide's info: what something means. */
+	info: [circle(12, 12, 10), 'M12 16v-4', 'M12 8h.01'],
+	/** Lucide's arrow-left-right: switching to another account. */
+	switch: ['M8 3 4 7l4 4', 'M4 7h16', 'm16 21 4-4-4-4', 'M20 17H4'],
+	/** Lucide's monitor-smartphone: every device. */
+	devices: [
+		'M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8',
+		'M10 19v-3.96 3.15',
+		'M7 19h5',
+		rect(16, 12, 6, 10, 2),
+	],
+	/** Lucide's trash-2: deleting for good. */
+	trash: [
+		'M10 11v6',
+		'M14 11v6',
+		'M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6',
+		'M3 6h18',
+		'M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2',
+	],
 } as const satisfies Record<string, readonly string[]>;
 
 /** A chrome icon's name. */

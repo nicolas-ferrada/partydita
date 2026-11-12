@@ -1,11 +1,12 @@
 <script lang="ts">
 	// The round's result, as the production client tells it: how it went, the word, now public, and
 	// who the impostor was; under them, for everyone, the word the audience guessed and its share of
-	// the audience's votes, where the view gives it; then everyone ranked by their points, the
-	// audience's seat with its crowd, sliding from how they stood before the round to how they stand
-	// now while the points count up, each with their clues and what they gained. The ranking and the
-	// impostor's beat wait for the round's moment to give the screen back. The host who plays moves
-	// on to the next round; as a round of a match, which plays just the one, to the match's results.
+	// the audience's votes, where the view gives it; then everyone ranked by their points on a card,
+	// the audience's seat with its crowd, sliding from how they stood before the round to how they
+	// stand now while the points count up, each with their clues and what they gained. The ranking
+	// and the impostor's beat wait for the round's moment to give the screen back. The host who plays
+	// moves on to the next round; as a round of a match, which plays just the one, to the match's
+	// results.
 	import {
 		AudienceLine,
 		Face,
@@ -87,19 +88,25 @@
 		{/if}
 	</div>
 	{#if board}
-		<RankedList {ids} {before} after={view.scores}>
-			{#snippet row(id, points)}
-				{@const gained = result.points[id] ?? 0}
-				<ScoreRow
-					seat={play.seatOf(id)}
-					{id}
-					name={play.labelOf(id)}
-					detail={cluesLine(view, id, play.t('noClue'))}
-					gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
-					points={pointsOf(play.kit, points)}
-				/>
-			{/snippet}
-		</RankedList>
+		<div class="board">
+			<div class="lines">
+				<RankedList {ids} {before} after={view.scores}>
+					{#snippet row(id, points)}
+						{@const gained = result.points[id] ?? 0}
+						<div class="line">
+							<ScoreRow
+								seat={play.seatOf(id)}
+								{id}
+								name={play.labelOf(id)}
+								detail={cluesLine(view, id, play.t('noClue'))}
+								gained={gained > 0 ? play.kit('kit.gained', { points: gained }) : ''}
+								points={pointsOf(play.kit, points)}
+							/>
+						</div>
+					{/snippet}
+				</RankedList>
+			</div>
+		</div>
 	{/if}
 	{#if hostSeated(screen)}
 		<div class="next">
@@ -125,54 +132,77 @@
 	}
 
 	.outcome {
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1.27;
+		font: var(--ui-text-heading);
 		text-align: center;
 	}
 
 	.reveal {
-		margin: 12px 0;
+		margin: var(--ui-space-3) 0;
 	}
 
 	.word {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		gap: var(--ui-space-1);
 		text-align: center;
 	}
 
 	.muted {
-		color: rgb(255 255 255 / 70%);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
+	/* The board's own size for the word, bigger than the type scale's title. */
 	.secret {
-		margin-bottom: 4px;
+		margin-bottom: var(--ui-space-1);
 		color: var(--kit-yellow);
-		font-size: 30px;
-		font-weight: 900;
-		line-height: 1.2;
+		font-size: 40px;
+		font-weight: 700;
+		line-height: 1.1;
 		overflow-wrap: anywhere;
 	}
 
 	.impostor {
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--ui-space-2);
 		min-width: 0;
 	}
 
 	.name {
 		display: -webkit-box;
 		overflow: hidden;
-		font-weight: 700;
+		font: var(--ui-text-subheading);
 		text-align: start;
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 2;
 		line-clamp: 2;
 	}
 
+	/* Everyone ranked on a card, where every word reads at 4.5:1 whatever the sky behind, each row
+	   apart from the next by a line: a line over each, the first one's out of sight over the card's
+	   top, whichever row moves there. */
+	.board {
+		overflow: hidden;
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-group);
+		background: var(--ui-surface);
+	}
+
+	.lines {
+		margin-top: calc(-1 * var(--ui-size-divider));
+	}
+
+	.line {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		justify-content: center;
+		border-top: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
 	.next {
-		margin-top: 12px;
+		margin-top: var(--ui-space-4);
 	}
 </style>

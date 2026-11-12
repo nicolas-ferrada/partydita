@@ -7,24 +7,55 @@ import {
 	CONSENT_MINIMUM_AGE,
 	CONSENT_VERSION,
 	hasConsent,
+	termsChanged,
 } from './consent';
 
 const claims: SessionClaims = { aud: 'session', sub: 'id', name: 'Luna', kind: 'guest', exp: 1 };
 
+// A version the player accepted before this app's, and one a newer client asked for since.
+const EARLIER = '2026-10-03';
+const LATER = '2027-01-15';
+
 describe('the consent', () => {
-	// Players have accepted this version, at this age: changing what they accept takes a new version,
-	// which asks every player again, so both stay as the API's contract states them.
+	// What players accept is this version, at this age: changing what they accept takes a new
+	// version, which asks every player again, so both stay as the API's contract states them.
 	it('is the contract’s version, for players 14 or older', () => {
-		expect(CONSENT_VERSION).toBe('2026-10-03');
+		expect(CONSENT_VERSION).toBe('2026-11-12');
 		expect(CONSENT_MINIMUM_AGE).toBe(14);
+	});
+
+	it('is a day, so that a later version compares greater', () => {
+		expect(CONSENT_VERSION).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+		expect(EARLIER < CONSENT_VERSION && CONSENT_VERSION < LATER).toBe(true);
 	});
 });
 
 describe('hasConsent', () => {
-	it('is true only for a session that carries this app’s version', () => {
+	it('is true for a session that carries this app’s version, or a later one', () => {
 		expect(hasConsent({ ...claims, consent: CONSENT_VERSION })).toBe(true);
+		expect(hasConsent({ ...claims, consent: LATER })).toBe(true);
+	});
+
+	it('is false for a session that accepted none, or earlier terms', () => {
 		expect(hasConsent(claims)).toBe(false);
+		expect(hasConsent({ ...claims, consent: EARLIER })).toBe(false);
 		expect(hasConsent({ ...claims, consent: '2020-01-01' })).toBe(false);
+	});
+});
+
+describe('termsChanged', () => {
+	it('is true only for a session that accepted earlier terms', () => {
+		expect(termsChanged({ ...claims, consent: EARLIER })).toBe(true);
+		expect(termsChanged({ ...claims, consent: '2020-01-01' })).toBe(true);
+	});
+
+	it('is false for a session that accepted none, as for a first time', () => {
+		expect(termsChanged(claims)).toBe(false);
+	});
+
+	it('is false for a session that carries this app’s terms or later ones, which nothing asks', () => {
+		expect(termsChanged({ ...claims, consent: CONSENT_VERSION })).toBe(false);
+		expect(termsChanged({ ...claims, consent: LATER })).toBe(false);
 	});
 });
 

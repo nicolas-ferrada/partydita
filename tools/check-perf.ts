@@ -1,7 +1,8 @@
 // The performance check: builds the client, serves it under Discord's CSP as a host would, and
 // measures it in headless Chromium: cold loads on a throttled phone and on a desktop, the plaza's
-// frames with 30 avatars in it and at a game, the long tasks as each chunk mounts, and the memory
-// before and after a soak. It reports the times against their budgets, and fails only on a leak.
+// frames with 30 avatars in it, in its box over a sheet and at a game, the long tasks as each chunk
+// mounts and as a sheet boxes the plaza, and the memory before and after a soak. It reports the
+// times against their budgets, and fails only on a leak.
 // With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, and with
 // --leak, the page leaks on purpose during the soak, to see the check fail.
 import { resolve } from 'node:path';
@@ -11,7 +12,7 @@ import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
-import { MENUS } from './perf/menus.ts';
+import { inFriends, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
 	formatBudgets,
@@ -182,7 +183,10 @@ function print(lines: readonly string[]): void {
 	console.log(`${lines.join('\n')}\n`);
 }
 
-/** The plaza's frames on a phone: in the plaza view, and at the table in a game. */
+/**
+ * The plaza's frames on a phone: in the plaza view, in its box over Friends, which frames the
+ * table, and at the table in a game.
+ */
 async function framesOf(
 	browser: Browser,
 	origin: string,
@@ -192,11 +196,17 @@ async function framesOf(
 	try {
 		await session.page.waitForTimeout(SETTLE_MS);
 		const plaza = await timeFrames(session.page, FRAMES_MS);
+		let boxed: Awaited<ReturnType<typeof timeFrames>> | undefined;
+		await inFriends(session.page, async () => {
+			await session.page.waitForTimeout(SETTLE_MS);
+			boxed = await timeFrames(session.page, FRAMES_MS);
+		});
 		await startGame(session, 'impostor');
 		await session.page.waitForTimeout(SETTLE_MS);
 		const table = await timeFrames(session.page, FRAMES_MS);
 		return [
 			{ name: 'In the plaza', ...plaza },
+			...(boxed ? [{ name: 'In its box, over Friends', ...boxed }] : []),
 			{ name: 'At the table, in a game', ...table },
 		];
 	} finally {
@@ -225,6 +235,12 @@ async function soakOf(
 			chunks.push({ name, stats: longTaskStats(await tasksOf(session, step)) });
 		};
 		await slowDown(session, CHUNK_CPU);
+		// No chunk of its own: the sheet over the plaza, which shrinks the plaza into its box and the
+		// camera onto the table, and grows them back as it closes.
+		await timed('Friends, boxing the plaza', async () => {
+			const friends = MENUS.find(({ name }) => name === 'Friends');
+			await friends?.run(session.page);
+		});
 		await timed('Your profile', async () => {
 			const profile = MENUS.find(({ name }) => name === 'Your profile');
 			await profile?.run(session.page);

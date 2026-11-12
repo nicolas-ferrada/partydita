@@ -2,7 +2,8 @@
 	// Before round 1, where each player writes a category for everyone to play, as the production
 	// client's: what to write, the field, which holds a category's longest name, and "Done", which
 	// turns "Change" once the category is in, with what the player wrote under it, and how many are
-	// done. Enter sends it too. Only who's done shows: nobody learns whose was whose until the end.
+	// done, with their faces. Enter sends it too. Only who's done shows: nobody learns whose was whose
+	// until the end.
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
@@ -10,6 +11,7 @@
 	// audience that it writes no category.
 	import {
 		AudienceWait,
+		DoneRow,
 		followKeyboard,
 		GameButton,
 		leaveOnBack,
@@ -23,7 +25,7 @@
 	} from '@partydita/protocol';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { AskNote } from '../asks';
-	import { doneOf, progressOf, refilled } from '../categoryWrite';
+	import { doneOf, refilled } from '../categoryWrite';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 
@@ -53,7 +55,6 @@
 	let input: HTMLInputElement | undefined = $state();
 
 	const done = $derived(doneOf(view, screen.you, screen.category));
-	const progress = $derived(progressOf(view, (player) => screen.seats.get(player)?.away === true));
 	const refused = $derived(
 		said?.kind === 'refused' && said.ask === 'category' && said.step === screen.step
 			? said
@@ -125,7 +126,14 @@
 			{#if done && screen.category !== null}
 				<p class="yours">{play.t('category.yours', { name: screen.category })}</p>
 			{/if}
-			<p class="progress">{play.t('category.progress', progress)}</p>
+			<div class="progress">
+				<DoneRow
+					players={view.players}
+					done={view.ready}
+					seatOf={play.seatOf}
+					words={({ ready, total }) => play.t('category.progress', { done: ready, total })}
+				/>
+			</div>
 			{@render note()}
 		</div>
 	{/if}
@@ -146,50 +154,50 @@
 		margin: 0;
 	}
 
-	.help,
-	.yours,
-	.progress {
-		color: rgb(255 255 255 / 70%);
+	/* What to write names the field, in the body's words. */
+	.help {
+		font: var(--ui-text-body);
+	}
+
+	.yours {
+		color: var(--ui-muted);
 	}
 
 	.watching {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
 		font-weight: 700;
 		text-align: center;
 	}
 
-	/* As the production client spaces it: 12 px under what to write, and 10 px over how many are
-	   done. */
 	.audience {
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
 	}
 
 	.entry {
 		display: flex;
 		flex-direction: column;
-		margin-top: 12px;
+		margin-top: var(--ui-space-3);
 		/* Scrolled into view with the room it needs above the keyboard. */
-		scroll-margin-bottom: calc(var(--keyboard, 0px) + 8px);
+		scroll-margin-bottom: calc(var(--keyboard, 0px) + var(--ui-space-2));
 	}
 
 	.row {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: var(--ui-space-3);
 	}
 
 	.yours {
-		margin-top: 6px;
+		margin-top: var(--ui-space-2);
 		text-align: center;
 	}
 
 	.progress {
-		margin-top: 10px;
-		text-align: center;
+		margin-top: var(--ui-space-3);
 	}
 
 	/* With the phone's keyboard open over the page's foot, the field and "Done" sit right above it,
-	   side by side, as wide as the screen, with what the room said under them. */
+	   side by side, as wide as the screen, with what the room said under them, on a sheet. */
 	.entry:global([data-keyboard]) {
 		position: fixed;
 		z-index: 1;
@@ -197,10 +205,11 @@
 		bottom: var(--keyboard);
 		left: 0;
 		margin: 0;
-		padding: 6px calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left));
-		border-radius: 16px 16px 0 0;
-		background: var(--kit-bottom);
-		box-shadow: 0 -4px 16px rgb(0 0 0 / 35%);
+		padding: var(--ui-space-2) calc(var(--ui-space-3) + env(safe-area-inset-right))
+			var(--ui-space-2) calc(var(--ui-space-3) + env(safe-area-inset-left));
+		border-radius: var(--ui-radius-sheet) var(--ui-radius-sheet) 0 0;
+		background: var(--ui-sheet);
+		box-shadow: var(--ui-lift-sheet);
 	}
 
 	.entry:global([data-keyboard]) .row {

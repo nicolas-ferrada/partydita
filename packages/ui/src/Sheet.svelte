@@ -4,16 +4,24 @@
 	// screen leaves under the row of the chip and the gear, and stands on a phone's keyboard while one
 	// covers the page; on a computer, it's a panel at the right, under the row of the gear and over the
 	// row of Play, as tall as what it holds. Its title heads it, after an icon where it has one, with
-	// what its holder puts at its end, as a small switch, and a round "Close"; where its head shows
-	// more than words, as the room's code under its label, what its holder draws there instead, the
-	// title still naming it for screen readers. All of it scrolls where what it holds doesn't fit. A veil covers the rest of the screen, and a tap on it closes the
-	// sheet, unless its holder says a stray tap would cost the player something. It takes the focus as
-	// it opens, on itself unless what it holds took it first, and gives it back to what had it as it
-	// closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
+	// what its holder puts at its end, as a small switch, and a round "Close", under what its holder
+	// puts over it, as a logo; where its head shows more than words, as the room's code under its
+	// label, what its holder draws there instead, the title still naming it for screen readers. All
+	// of it scrolls where what it holds doesn't fit. A veil covers the rest of the screen, and a tap
+	// on it closes the sheet, unless its holder says a stray tap would cost the player something. It
+	// takes the focus as it opens, on itself unless what it holds took it first, and gives it back to
+	// what had it as it closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
 	// `onClose` as the veil does. While a question over it asks the player something, it's out of
 	// reach. It tells its holder how tall it is, as that changes. Where it shows a step within itself,
 	// as one setting's choices within the settings, a round Back heads it in Close's place, which its
 	// holder wires as it wires Escape.
+	//
+	// In the room the screen gives it (sheetRoom.svelte.ts), it tells the screen how tall it stands,
+	// and whether a keyboard covers part of the page; while the screen's box shows over it, as the
+	// plaza's on a phone held upright, its veil lets the box show, and it keeps the box's least height
+	// clear under the screen's top, besides what its holder says covers it. Opened over another sheet
+	// there, as the account screen over "Your profile", its veil shades that sheet, and the box too,
+	// so that the one under it, taller, never shows unshaded around it.
 	//
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
@@ -25,6 +33,7 @@
 	import type { IconName } from './icons';
 	import { inertWhile } from './inert';
 	import { focusedNow, holdFocus } from './layer';
+	import { sheetRoomHere } from './sheetRoom.svelte';
 	import { visiblePart, type VisiblePart } from './visiblePart';
 
 	let {
@@ -40,6 +49,7 @@
 		top,
 		onClose,
 		onHeight,
+		lead,
 		end,
 		children,
 	}: (
@@ -81,6 +91,8 @@
 		top?: number | undefined;
 		/** Its height in CSS pixels, as it first lays out and on every change. */
 		onHeight?: ((height: number) => void) | undefined;
+		/** What goes over its head, as the logo over the entry a room's link opens. */
+		lead?: Snippet | undefined;
 		/** What goes at its head's end, as the entry's language switch. */
 		end?: Snippet | undefined;
 		children: Snippet;
@@ -89,10 +101,24 @@
 	const id = $props.id();
 	// Whether it stays until what it holds is done, with nothing that closes it.
 	const stays = $derived(onClose === undefined);
+	// The room the screen gives it, if any, and what shows over it there.
+	const room = sheetRoomHere();
+	const opened = room?.open();
+	const box = $derived(room?.box ?? 'none');
+	// Whether it opened over another sheet, whose veil it shades, over the screen's box too.
+	const over = opened?.over ?? false;
+	// Its height, as it lays out and on every change, for the room.
+	let height = $state<number>();
 	// What had the focus as it opened, read before anything it holds can take it.
 	const before = focusedNow();
 	const open = (sheet: HTMLElement) => {
-		if (!stays) return holdFocus(sheet, before);
+		if (!stays) {
+			const giveBack = holdFocus(sheet, before);
+			// Taking the focus lays the page out already: measured now, the screen's box takes its
+			// size over it in the frame it first shows in, rather than in the next.
+			if (opened) height = sheet.getBoundingClientRect().height;
+			return giveBack;
+		}
 		let giveBack: (() => void) | undefined;
 		const frame = requestAnimationFrame(() => {
 			giveBack = holdFocus(sheet, before);
@@ -124,18 +150,34 @@
 			window.removeEventListener('resize', fit);
 		};
 	};
+
+	const measured = (next: number): void => {
+		height = next;
+		onHeight?.(next);
+	};
+	// The room hears how it stands as that changes, and that it closed as it goes.
+	$effect(() => {
+		if (height !== undefined) opened?.stand(height, visible !== undefined);
+	});
+	$effect(() => () => opened?.close());
 </script>
 
 <!-- Outside the sheet, a tap closes it, where it may. The keyboard and a gamepad close it with Escape
      and B, so this takes no focus. -->
 {#if onClose && outsideCloses}
-	<button type="button" class="veil" tabindex="-1" aria-label={close} onclick={onClose}></button>
+	<button
+		type="button"
+		class={{ veil: true, boxed: box !== 'none' && !over, over }}
+		tabindex="-1"
+		aria-label={close}
+		onclick={onClose}
+	></button>
 {:else if onClose}
-	<div class="veil"></div>
+	<div class={{ veil: true, boxed: box !== 'none' && !over, over }}></div>
 {/if}
 
 <div
-	class={{ sheet: true, stays }}
+	class={{ sheet: true, stays, boxed: box === 'shown' }}
 	role={stays ? 'region' : 'dialog'}
 	aria-modal={stays ? undefined : 'true'}
 	aria-labelledby={head ? undefined : `${id}-title`}
@@ -148,8 +190,11 @@
 	{@attach inertWhile(covered)}
 	{@attach open}
 	{@attach followVisible}
-	{@attach onHeight && borderHeight(onHeight)}
+	{@attach (opened || onHeight) && borderHeight(measured)}
 >
+	{#if lead}
+		<div class="lead">{@render lead()}</div>
+	{/if}
 	<div class="head">
 		{#if back !== undefined && onBack}
 			<IconButton icon="back" label={back} onclick={onBack} />
@@ -189,6 +234,18 @@
 		animation: fade 0.2s ease-out;
 	}
 
+	/* Under the screen's box, which shows over the sheet rather than under a shade: still a tap
+	   outside the sheet closes it. */
+	.veil.boxed {
+		background: transparent;
+	}
+
+	/* Over another sheet, its veil goes over that one too, as the sheets come in the page in the
+	   order they open, so that the one under it never shows unshaded around it. */
+	.veil.over {
+		z-index: 6;
+	}
+
 	/* A phone's: along the foot of what shows of the screen, on a phone's keyboard while one covers
 	   it, within the safe area's sides, its top corners rounded, and no taller than what shows under
 	   the row of the chip and the gear, or on a screen as short as a phone turned sideways or zoomed
@@ -225,6 +282,16 @@
 		--sheet-enter: translateY(100%);
 		--sheet-enter-opacity: 1;
 		animation: enter 0.25s ease-out;
+	}
+
+	/* Under the screen's box: no taller than leaves the box its least height, with the screen's
+	   inset over it and under it, within the safe area, nor than what shows under what its holder
+	   says covers the screen's top. */
+	.sheet.boxed {
+		--sheet-clear: max(
+			env(safe-area-inset-top) + 2 * var(--ui-size-inset) + var(--ui-size-box),
+			var(--sheet-top, 0px)
+		);
 	}
 
 	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it. */
@@ -302,6 +369,12 @@
 	/* It takes the focus only so that Tab starts from it and a screen reader reads it: no ring. */
 	.sheet:focus {
 		outline: none;
+	}
+
+	/* What its holder puts over its head, at its start. */
+	.lead {
+		display: flex;
+		flex: none;
 	}
 
 	/* Its title, with Close at its end, or Back at its start. */

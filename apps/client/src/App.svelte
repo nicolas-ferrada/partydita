@@ -16,14 +16,17 @@
 	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
 	// Trivia's card floats over the bar, its screen covering everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
-	// the top, with their notices, and the bar with the card at the foot, as they change. At a
-	// table, the plaza shrinks to a strip along the top, and the table's panel takes the rest, and
-	// further to a slim band while the game there needs the screen's height; or on a wide screen,
-	// the table's panel goes centered over the plaza, at a game's column's width, with the table
-	// framed to its left; or the plaza hides, and the table's panel takes the screen. Where the 3D
-	// plaza can't draw, is turned off or hid itself for being too slow, the 2D one fills the screen
-	// instead, with the same controls over it, and a table's panel all of it. The settings and
-	// streamer mode's sheet cover everything. Where the 3D plaza draws without the graphics card, a
+	// the top, with their notices, and the bar with the card at the foot, as they change. On a phone
+	// held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the 3D
+	// one's camera on the table and who sits there, and it grows back as the sheet closes; the box
+	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
+	// shrinks to a strip along the top, and the table's panel takes the rest, and further to a slim
+	// band while the game there needs the screen's height; or on a wide screen, the table's panel
+	// goes centered over the plaza, at a game's column's width, with the table framed to its left;
+	// or the plaza hides, and the table's panel takes the screen. Where the 3D plaza can't draw, is
+	// turned off or hid itself for being too slow, the 2D one fills the screen instead, with the same
+	// controls over it, and a table's panel all of it. The settings and streamer mode's sheet cover
+	// everything but that box. Where the 3D plaza draws without the graphics card, a
 	// notice under the chip and the gear says how to turn hardware acceleration on, once. Once a
 	// newer version is out, a notice there says so in the plaza, never at a table. Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
@@ -81,14 +84,18 @@
 	import {
 		Avatar,
 		borderHeight,
+		createSheetRoom,
 		FailureNote,
 		IconButton,
 		inertWhile,
 		Notice,
+		provideSheetRoom,
 		Sheet,
 		type I18n,
+		type SheetBox,
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { fromStore, toStore } from 'svelte/store';
 	import type { AccountWay } from './accountReturn';
 	import AccountScreen from './AccountScreen.svelte';
@@ -180,6 +187,7 @@
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripShape } from './stripShape';
+	import { TABLE } from './tables';
 	import TablePanel from './TablePanel.svelte';
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
@@ -478,6 +486,11 @@
 					: undefined,
 	);
 	const terms = $derived(asker !== undefined);
+	// "We updated the terms" only for a session that accepted earlier ones; a sign-in waiting for
+	// them gets "Before you play", as a session that accepted none does.
+	const termsChanged = $derived(
+		asker === consent && consentState.current.kind === 'terms' && consentState.current.changed,
+	);
 	// Not while a provider's sign-in that came back is still on its way in.
 	const entry = $derived(
 		showsEntry(platform.identity, sessionState.current) && !pickingUp && !terms,
@@ -768,6 +781,29 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setStripShape(shape);
 	});
 
+	// On a phone held upright, a sheet over the plaza, 3D or 2D, pushes it into a box above it,
+	// which frames the table: the sheets tell how tall they stand, and the box takes what they leave.
+	// Not at a table, where a game keeps its strip, nor on a screen in landscape, as a phone turned
+	// sideways, where the sheet comes over its veil. While a phone's keyboard covers part of the
+	// page, as the player types in a sheet, the box steps out of sight, and what shows is the sheet's.
+	const upright = new MediaQuery('(orientation: portrait)');
+	const sheets = createSheetRoom(() => box);
+	provideSheetRoom(sheets);
+	const sheetStand = $derived(sheets.stand);
+	const box: SheetBox = $derived(
+		sheetStand === undefined || !upright.current || atTable || !(shown || flat)
+			? 'none'
+			: sheetStand.keyboard
+				? 'away'
+				: 'shown',
+	);
+	const boxed = $derived(box !== 'none');
+	// The plaza that drew looks at the table while it's boxed, and at the plaza again as it grows
+	// back.
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.frameTable(boxed ? TABLE : null);
+	});
+
 	/**
 	 * Drives a plaza that drew: it frames the tables for the strip's shape, the views move it, it
 	 * holds its low tier while the device runs hot, it draws the player as their session says, it
@@ -888,8 +924,8 @@
 </script>
 
 <!-- At a table, the sky's top under everything, which shows where the plaza moves away from the
-     table centered over it. -->
-<div class={{ backdrop: true, open: atTable }}></div>
+     table centered over it; and around the plaza's box over a sheet. -->
+<div class={{ backdrop: true, open: atTable || boxed }}></div>
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
 <div
@@ -901,7 +937,10 @@
 		moment: grown,
 		stowed: plazaHidden || watching || tooSlow || typingAside,
 		typing: typingAside,
+		boxed: boxed && shown,
+		aside: box === 'away',
 	}}
+	style:--sheet-stand="{sheetStand?.height ?? 0}px"
 	data-plaza={plaza.kind}
 	{@attach attachPlaza}
 ></div>
@@ -1042,18 +1081,19 @@
 	     focus, or a scroll into view, brings a control of the plaza, so that it never lands under
 	     them. -->
 	<div
-		class="flat"
+		class={{ flat: true, boxed, aside: box === 'away' }}
+		style:--sheet-stand="{sheetStand?.height ?? 0}px"
 		style:scroll-padding-top="{barHeight + noticeHeight}px"
 		style:scroll-padding-bottom="{coveredFoot}px"
 		{@attach inertWhile(atTable || covered || asking)}
 		{@attach giveUpFocus(atTable)}
 	>
 		<!-- Clear of the chip and the gear, and of the notices under them while they show, and of the
-		     bar at the foot. -->
+		     bar at the foot, which hides under the sheet that boxes it. -->
 		<Plaza2D
 			{i18n}
 			bar={barHeight + noticeHeight}
-			foot={coveredFoot}
+			foot={boxed ? 0 : coveredFoot}
 			{why}
 			members={rosterState.current}
 			game={game && sayGame(i18n, game.name)}
@@ -1192,6 +1232,7 @@
 			{i18n}
 			{openPage}
 			top={barHeight + noticeHeight}
+			changed={termsChanged}
 			onAccept={asker.accept}
 			onNotNow={asker.notNow}
 			onMaintenance={(step) => maintenance.report(step)}
@@ -1473,6 +1514,7 @@
 			{session}
 			entry={hasEntry(platform.identity)}
 			threeD={plaza.kind !== '2d'}
+			fromProfile={profileOpen}
 			{signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
 				? back
@@ -1507,7 +1549,12 @@
 {/if}
 
 {#if failed && platform.lifecycle.available}
-	<PlatformFailed {i18n} failure={platform.lifecycle.failure} onLeave={onLeaveFailed} />
+	<PlatformFailed
+		{i18n}
+		platform={where}
+		failure={platform.lifecycle.failure}
+		onLeave={onLeaveFailed}
+	/>
 {/if}
 
 {#if readout && plaza.kind === 'drawn'}
@@ -1576,7 +1623,8 @@
 	/* Hidden until its first frame: the screen shows it whole or not at all. At a table it shrinks
 	   to the strip, over the table's panel, and further to the band while a game needs the height,
 	   or on a wide screen keeps the whole screen, under the table centered over it, and hidden it
-	   moves out of sight past the screen's top, its canvas kept. Nothing cuts or masks it: a mask
+	   moves out of sight past the screen's top, its canvas kept. Under a sheet on a phone held
+	   upright, it shrinks into a box over the sheet (below). Nothing cuts or masks it: a mask
 	   over its canvas is composited differently by each graphics card and driver. While its WebGL
 	   context is lost, the canvas is clear, and the sky's top shows through it rather than a blank
 	   page. */
@@ -1591,9 +1639,81 @@
 		transition:
 			height var(--move),
 			width var(--move),
+			top var(--move),
 			right var(--move),
 			transform var(--move),
 			visibility 0s;
+	}
+
+	/* On a phone held upright, under a sheet, the plaza's box, 3D or 2D: the screen's inset inside its
+	   sides and its top, within its safe area, and over the sheet, as tall as that leaves it, which
+	   is never under its least, since the sheet keeps it clear; its corners rounded, and its shadow.
+	   The 3D plaza's is the renderer's own size, with its camera on the table: nothing cuts or masks
+	   its canvas, and its corners are pieces in the color around it, drawn over the canvas's. The 2D
+	   one is the page's own, and its corners cut what it holds. */
+	.plaza.boxed,
+	.flat.boxed {
+		top: calc(var(--ui-size-inset) + env(safe-area-inset-top));
+		right: calc(var(--ui-size-inset) + env(safe-area-inset-right));
+		width: calc(
+			100% - 2 * var(--ui-size-inset) - env(safe-area-inset-left) - env(safe-area-inset-right)
+		);
+		height: max(
+			var(--ui-size-box),
+			calc(100% - var(--sheet-stand) - 2 * var(--ui-size-inset) - env(safe-area-inset-top))
+		);
+	}
+
+	/* The 3D box's corners over the canvas's, in the color around it, the backdrop's, from as it
+	   shrinks into the box until it has grown back; and its shadow, round them, over them. Over the
+	   names too. */
+	.plaza::before,
+	.plaza::after {
+		content: '';
+		position: absolute;
+		z-index: 1;
+		inset: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition: visibility 0s var(--move-time);
+	}
+
+	/* Clear inside the corner's curve, in the backdrop's color outside it: from its own color with no
+	   alpha, rather than `transparent`, which older browsers blend through black at the edge. */
+	.plaza::before {
+		--round: var(--ui-radius-box);
+		--outside:
+			rgb(var(--ui-sky-top-rgb) / 0%) calc(var(--round) - 0.5px), var(--ui-sky-top) var(--round);
+		background:
+			radial-gradient(circle at 100% 100%, var(--outside)) left top / var(--round) var(--round)
+				no-repeat,
+			radial-gradient(circle at 0 100%, var(--outside)) right top / var(--round) var(--round)
+				no-repeat,
+			radial-gradient(circle at 100% 0, var(--outside)) left bottom / var(--round) var(--round)
+				no-repeat,
+			radial-gradient(circle at 0 0, var(--outside)) right bottom / var(--round) var(--round)
+				no-repeat;
+	}
+
+	.plaza::after {
+		border-radius: var(--ui-radius-box);
+		box-shadow: var(--ui-lift-2);
+	}
+
+	/* As the box shows, or not, as while it's out of sight. */
+	.plaza.boxed::before,
+	.plaza.boxed::after {
+		visibility: inherit;
+		transition: visibility 0s;
+	}
+
+	/* Out of sight at once while a phone's keyboard covers part of the page, past the screen's top,
+	   and back on the views' move as it closes. */
+	.plaza.boxed.aside,
+	.flat.boxed.aside {
+		transform: translateY(calc(-100% - var(--ui-size-inset) - env(safe-area-inset-top)));
+		visibility: hidden;
+		transition: none;
 	}
 
 	.plaza.strip {
@@ -1800,11 +1920,29 @@
 	}
 
 	/* The 2D plaza fills the screen under the chip, the gear and the bar, as the 3D one does, and
-	   scrolls where it doesn't fit. A table's panel covers it. */
+	   scrolls where it doesn't fit; and as the 3D one does, it shrinks into the box over a sheet, and
+	   grows back. A table's panel covers it. */
 	.flat {
 		position: fixed;
-		inset: 0;
+		top: 0;
+		right: 0;
+		width: 100%;
+		height: 100%;
 		overflow-y: auto;
+		transition:
+			height var(--move),
+			width var(--move),
+			top var(--move),
+			right var(--move),
+			border-radius var(--move),
+			box-shadow var(--move),
+			transform var(--move),
+			visibility 0s;
+	}
+
+	.flat.boxed {
+		border-radius: var(--ui-radius-box);
+		box-shadow: var(--ui-lift-2);
 	}
 
 	/* Under the chip and the gear, over the plaza, 3D or 2D, and as tall as what it holds: none at all
@@ -1896,7 +2034,8 @@
 
 	/* At a table, the sky's top, under everything: where the table goes centered over the plaza,
 	   it shows around the table wherever the plaza moves away, as it hides or shrinks to the strip.
-	   It goes once the move back to the plaza is over. */
+	   And around the plaza's box over a sheet, in one color, which its corners are drawn in. It goes
+	   once the move back to the plaza is over. */
 	.backdrop {
 		position: fixed;
 		inset: 0;

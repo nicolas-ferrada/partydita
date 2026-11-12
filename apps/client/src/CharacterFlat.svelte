@@ -9,6 +9,8 @@
 
 	const body = $derived(BODY_COLORS[character.body]);
 	const accent = $derived(ACCENT_COLORS[character.accent]);
+	// The plaza's own white, as on the eyes and their light.
+	const WHITE = ACCENT_COLORS.white;
 	// The plaza's own pink, yellow and mint, as on the cheeks, a hat's band, a flower's heart and a
 	// crown's gems.
 	const { pink: PINK, yellow: YELLOW, mint: MINT } = BODY_COLORS;
@@ -57,9 +59,9 @@
 	{/if}
 	<!-- The face: the eyes' whites and pupils, with a glint, the cheeks and a smile. -->
 	{#each [46.2, 73.8] as x (x)}
-		<ellipse cx={x} cy="76.4" rx="11" ry="13" fill="#fff" stroke-width="2.5" />
+		<ellipse cx={x} cy="76.4" rx="11" ry="13" fill={WHITE} stroke-width="2.5" />
 		<circle cx={x} cy="77.6" r="7" fill={INK} stroke="none" />
-		<circle cx={x - 2.4} cy="73" r="2.4" fill="#fff" stroke="none" />
+		<circle cx={x - 2.4} cy="73" r="2.4" fill={WHITE} stroke="none" />
 		<ellipse
 			cx={x < 60 ? 34.2 : 85.8}
 			cy="92"
@@ -86,7 +88,7 @@
 			stroke="none"
 		/>
 		<circle cx="60" cy="27" r="9" fill={accent} stroke-width="2.5" />
-		<circle cx="60" cy="27" r="9" fill="#fff" fill-opacity="0.4" stroke="none" />
+		<circle cx="60" cy="27" r="9" fill={WHITE} fill-opacity="0.4" stroke="none" />
 	{:else if character.accessory === 'cap'}
 		<path d="M27.6 62A32.4 32.4 0 0 1 92.4 62Z" fill={accent} stroke-width="2.5" />
 		<ellipse cx="60" cy="63" rx="26" ry="6" fill={accent} stroke-width="2.5" />
@@ -111,7 +113,7 @@
 	{:else if character.accessory === 'straw'}
 		<ellipse cx="60" cy="54" rx="52.8" ry="7" fill={accent} stroke-width="2.5" />
 		<path d="M34.8 54A25.2 26.5 0 0 1 85.2 54Z" fill={accent} stroke-width="2.5" />
-		<path d="M34.8 54A25.2 26.5 0 0 1 85.2 54Z" fill="#fff" fill-opacity="0.08" stroke="none" />
+		<path d="M34.8 54A25.2 26.5 0 0 1 85.2 54Z" fill={WHITE} fill-opacity="0.08" stroke="none" />
 		<rect x="35.2" y="45.4" width="49.6" height="6.4" fill={PINK} stroke-width="2" />
 	{:else if character.accessory === 'headphones'}
 		<path

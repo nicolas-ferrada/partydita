@@ -5,6 +5,7 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Sheet from './Sheet.svelte';
+import { createSheetRoom, SHEET_ROOM, type SheetBox } from './sheetRoom.svelte';
 
 type Props = Partial<Omit<Parameters<typeof Sheet>[1], 'children'>>;
 
@@ -104,6 +105,14 @@ describe('Sheet', () => {
 		expect(html.indexOf('class="code"')).toBeLessThan(html.lastIndexOf('aria-label="Close"'));
 		expect(sheet(draw())).not.toContain('aria-label=');
 	});
+
+	it('draws what its holder puts over its head before it', () => {
+		const LEAD = createRawSnippet(() => ({ render: () => '<img class="logo" alt="Partydita">' }));
+		const html = draw({ lead: LEAD });
+		expect(html).toMatch(/<div class="lead[^"]*"><img class="logo"/);
+		expect(html.indexOf('class="logo"')).toBeLessThan(html.indexOf('class="head'));
+		expect(draw()).not.toContain('class="lead');
+	});
 });
 
 describe('a sheet with nothing that closes it', () => {
@@ -127,5 +136,41 @@ describe('a sheet with nothing that closes it', () => {
 	it('stays under what its holder says covers the screen’s top', () => {
 		expect(sheet(staying({ top: 120 }))).toContain('--sheet-top: 120px');
 		expect(sheet(staying())).not.toContain('--sheet-top');
+	});
+
+	/** The sheet drawn in a screen's room, whose box `box` says what shows over it. */
+	const inRoom = (box: SheetBox) =>
+		render(Sheet, {
+			props: { title: 'Your profile', close: 'Close', onClose() {}, children: HELD },
+			context: new Map([[SHEET_ROOM, createSheetRoom(() => box)]]),
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('lets the screen’s box show through its veil, and keeps the box clear while it shows', () => {
+		const shown = inRoom('shown');
+		expect(buttons(shown)[0]).toMatch(/class="veil boxed/);
+		expect(sheet(shown)).toMatch(/class="sheet[^"]*\bboxed\b/);
+		// Out of sight while a keyboard is open, the box leaves the sheet its room.
+		const away = inRoom('away');
+		expect(buttons(away)[0]).toMatch(/class="veil boxed/);
+		expect(sheet(away)).not.toMatch(/class="sheet[^"]*\bboxed\b/);
+		// With no box, or no room, the veil shades the screen as before.
+		for (const html of [inRoom('none'), draw()]) {
+			expect(buttons(html)[0]).not.toContain('boxed');
+			expect(sheet(html)).not.toContain('boxed');
+		}
+	});
+
+	it('shades the sheet under it, and the box, where it opens over another', () => {
+		const room = createSheetRoom(() => 'shown');
+		room.open();
+		const html = render(Sheet, {
+			props: { title: 'Your account', close: 'Close', onClose() {}, children: HELD },
+			context: new Map([[SHEET_ROOM, room]]),
+		}).body.replace(/<!--.*?-->/g, '');
+		expect(buttons(html)[0]).toMatch(/class="veil over\b/);
+		// It still keeps the box clear over it.
+		expect(sheet(html)).toMatch(/class="sheet[^"]*\bboxed\b/);
+		// Alone, nothing marks its veil over another.
+		expect(buttons(inRoom('shown'))[0]).not.toContain('over');
 	});
 });

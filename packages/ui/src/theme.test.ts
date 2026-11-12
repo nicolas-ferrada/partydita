@@ -9,7 +9,9 @@ import {
 	COLOR,
 	type ColorName,
 	OPTIONS,
+	PROP,
 	RADIUS,
+	rgbOf,
 	SHADE,
 	shadeOf,
 	SIZE,
@@ -160,6 +162,14 @@ describe('themeProperties', () => {
 			expect(phone[property]).toMatch(/^#[0-9A-F]{6}$/);
 			expect(phone[`${property}-rgb`]).toMatch(/^\d+ \d+ \d+$/);
 		}
+	});
+
+	it('gives the plaza’s own colors, each with its triplet, for the 2D plaza’s table', () => {
+		for (const [name, color] of Object.entries(PROP)) {
+			expect(phone[`--ui-prop-${name}`]).toBe(color);
+			expect(phone[`--ui-prop-${name}-rgb`]).toBe(rgbOf(color));
+		}
+		expect(phone['--ui-prop-wood-rgb']).toBe('201 128 66');
 	});
 
 	it('writes the shades, the sky, the options and the bokeh as CSS draws them', () => {

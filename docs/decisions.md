@@ -1192,7 +1192,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The limit, said where it's reached:** "You can change it anytime." under the field, until the nickname is as long as it may be, and then the limit, which screen readers hear as it comes; the field keeps it as before.
   - **The dice writes another suggestion over whatever the field holds,** never the one already there, and screen readers hear it.
   - **The language switch's short names, "ES" and "EN",** each in its own language, heard in full, "Español" and "English", which start with them; each a finger's 44 px wide.
-  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them.
+  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them. (The short line since 2026-11-12: "The consent's one line: where it sits, and who reads that the terms changed".)
   - **"Before you play" with the terms' icon in a disc of the raised tone,** as a notice's, rather than the boards' tip pink; "Accept and continue" the primary and "Not now" the secondary, each as wide as the sheet.
   - **The terms' notice says "Review",** heard with its words; the bar's own status keeps "Review the terms", which stands alone.
   - **The providers' buttons keep their own looks and words,** side by side where both fit and one under the other where they don't, which on a phone and in a computer's 440 px panel is one under the other; their focus ring is the app's.
@@ -1261,6 +1261,45 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Every choice on the settings' face,** as today's menu: too tall for a phone's sheet beside the plaza's box.
   - **The chip opening the settings' step:** Back would lead to settings the player didn't open.
   - **A row named by its title alone, its value as a description:** voice control and the accessibility check need the words that show in the name.
+
+## 2026-11-12 · Tutti Frutti in the new look
+
+- **Decision:** Tutti Frutti's screens draw from the theme's roles and game-kit's pieces alone (`architecture.md` § 3.13), as the design boards draw them, with everything today's screens show. Within the founder's calls ("One theme: Mango" and "The games: one game over, timers as numbers, gradients for the options", both above), these are the main agent's, which the founder may still change:
+  - **The round's letter stands at the start of the row of points,** as the boards draw it, in the game's yellow: the boards' peach is the design system's for links alone. Screen readers hear it as "The letter is M".
+  - **A player's or the host's own category is told by a person before its name,** over its field, in the review and in the player's round, rather than in sky blue, which comes to 2.77:1 on the sky. **A category's hint sits after its name,** quieter, as the boards draw it, so that no line under a field reads as the next one's.
+  - **The draw lists the categories one under another,** on the surface, as the boards draw it, its highlight the one ring of what's picked, with the check where it lands; what's played comes on a card that scrolls into sight under a long list.
+  - **Ready stands at the frame's foot** in the review and the round's result, as the boards draw it, so that it stays in reach however many answers there are, where the game's place is 480 px tall or more. Where it's shorter, as at 200% zoom, it goes under the phase, as today: at the foot, the header and Ready leave too little room for an answer's card to scroll whole into sight.
+  - **An answer a player may object to says what a tap does,** "Tap to object", and once objected to, that they did, with a check and the ring of what's picked, words screen readers heard alone until now. The boards draw the first.
+  - **The answers nobody else gave sit on the tip's pink,** in ink, as the boards draw them, and the ranking on a card, where the points won read in success, in the boards' 48 px rows rather than the production client's 34.
+  - **Who's done writing their category shows their faces,** game-kit's who's-done row, as the boards draw it, counted as every game counts who's ready, so that one who left is no longer waited for.
+  - **No progress bar under the header:** the boards draw one, but a timer is its number alone.
+  - **The game over's "who wrote each category" and the audience's line at the foot of its sheet are in the theme's words,** not its quieter ones: on the sky's foot, where two bubbles overlap, `muted` touches 4.48:1 and 4.28:1.
+  - **game-kit's own chip's ✕ takes the pointer,** acting only on the ✕ or a press with none, as the keyboard's and a controller's: under a button that let the pointer through, a hit at its middle found the chip's name, so that its focus read as covered.
+- **Why:** the boards are the look, and the theme's roles are what reads at 4.5:1 on the new sky; where a board's color or place comes short of that, or of a check at 200% zoom, the theme's role or today's place wins.
+- **Rejected alternatives:**
+  - **The boards' peach letter:** peach is for links only.
+  - **The draw's categories as a wrap of pills,** as today: the boards draw rows, and a long list is followed by what's played coming into sight.
+  - **Ready always at the foot:** at 200% zoom, an answer's card can't scroll whole into sight over it.
+  - **Ready always under the phase,** as today: with many answers, it scrolls out of reach, and the boards stand it at the foot.
+
+## 2026-11-12 · How the Impostor takes the new look
+
+- **Decision:** the Impostor's phases take the new look on game-kit's pieces and the theme's tokens (`architecture.md` § 3.9), keeping every piece of information and every action of today's screens. Where the design boards and the design system part, these are the main agent's calls, which the founder may still change:
+  - **The secret word stays in the palette's yellow,** on the role's card and at the round's result, and **the impostor's masks sit in a disc of its pink,** where the boards drew both in peach: peach is a link's alone ("One theme: Mango").
+  - **The clues list every player as a row of one group,** their clues at its end, as the boards draw it, whose turn it is ringed inside in the tip's pink, as game-kit's highlight, where the boards ringed it in peach. The discussion's players keep a card each, game-kit's player row, with their clues under the name and their suspicions as a chip.
+  - **The discussion keeps its countdown in numbers,** game-kit's big countdown, where the boards drew a bar ("The games: one game over, timers as numbers, gradients for the options"), under the player's card, as today.
+  - **The caught impostor's options are a tile each, two to a row,** a tried one struck out, ringed as a wrong answer and dimmed, and the audience's pick ringed as anything picked, with its check. Everyone who can't guess still sees them dimmed, as today, where the boards drew them whole, so that nothing invites a press that does nothing.
+  - **The round's ranking sits on a card,** each row apart from the next by a line, as the boards draw it, and its "+N" stays the one look of points won, words in success, where the boards drew a mint chip.
+  - **A tie shows the tied players' faces** over the votes, as the boards draw it, and the votes are rows of one card.
+  - **A draft too long for a clue says so in the notice's look,** as the refusal it foretells does, rather than in yellow words.
+  - **The lobby keeps its cards and every option,** game-kit's pieces in the new look, its own labels in the type scale: the stage around it is the table's.
+  - **game-kit's frame brings a focused control into sight above the room it leaves under the secret card,** and exports its ring for a game's own choices: with the card over the clues' foot, the focus put "Send" under the card, where a finger could scroll it clear.
+- **Why:** the founder's one role for each color holds through every game, game-kit's pieces keep the games alike, and what today's screens say and do stays, as the founder asked of the new look.
+- **Rejected alternatives:**
+  - **The boards' peach word, masks and turn:** peach would read as a link.
+  - **The boards' bar for the discussion's countdown:** the founder's call keeps timers as numbers, and the review found the number lost.
+  - **A card for each player in the clues, as today:** the boards' group is shorter, which a phone needs under the strip.
+  - **The guess's options whole for everyone:** onlookers would press options that can't be picked.
 
 ## 2026-11-12 · Rate Them and Tough Call in the new look
 
@@ -1339,6 +1378,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The ranking on the sky, its points won in another tone:** no tone of success reads on the sky's foot and still says "won".
   - **The boards' dots alone, without the balloon:** the balloon is the game's own picture.
 
+## 2026-11-12 · The consent's one line: where it sits, and who reads that the terms changed
+
+- **Decision:** the consent is the one line the founder decided on ("The entry is one friendly field, and the consent one short line", above), under the API's contract's new version, wherever a player accepts the terms (`architecture.md` § 3.1). These are the main agent's calls within the founder's, which the founder may still change:
+  - **The line names the button it goes with, in that button's own words:** "Play" on the entry, and "Accept and continue" on "Before you play" and "We updated the terms". It reads the same everywhere but for them.
+  - **On the entry, centered under "Play",** as the boards draw it. **On "Before you play" and "We updated the terms", over both buttons,** where the boards put the links, aligned as the words over it, so that "Accept and continue" and "Not now" stay together.
+  - **The terms of use and the privacy notice are links within the line,** in its size, in the link's peach, bold and underlined, each whole on one of its lines. Within a sentence, WCAG asks no finger-sized target of them. The account screen's and the settings' feet keep their finger-sized links.
+  - **That a link opens a new tab is its description for screen readers,** wherever the links show, rather than part of its name, so that the line, which describes the button that accepts, reads as its words alone.
+  - **"We updated the terms" is for a session that carries an earlier version,** as one that renewed and still does, or a provider's or the Activity's sign-in that the server let in with one. A sign-in waiting for the terms gets "Before you play", since nothing says what its account accepted before.
+  - **A version later than this app's counts as accepted:** a newer client asked for it, and nothing asks again.
+- **Why:** a line that names its button says which press accepts, on any screen it shows on, and keeping the two answers together keeps "Not now" as easy to find as "Accept and continue". Within the line, the links name what's accepted where it's said. A link's name that ended in "(opens in a new tab)" would say so twice in the button's description.
+- **Rejected alternatives:**
+  - **The line between "Accept and continue" and "Not now",** under the button it names, as on the entry: it would part the sheet's two answers.
+  - **The links on a line of their own, as the boards draw them on "We updated the terms":** two places would name the same pages.
+  - **"We updated the terms" for a sign-in waiting for them:** the API's contract doesn't say whether its account accepted earlier terms.
+
 ## 2026-11-12 · The phone's plaza: the room's chip, the gear, and the bar with Friends, Play and Profile
 
 - **Decision:** the plaza is drawn as the founder decided ("The plaza comes first: a bar on a phone, a dock on a computer", above): the room's chip and streamer mode's at the top left, the gear alone at the top right, and the bar at the foot with Friends, Play and Profile (`architecture.md` § 3.6, § 3.8). These are the main agent's calls within it, which the founder may still change:
@@ -1376,6 +1430,59 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' sheets for removing someone and for leaving:** a question is a dialog over the veil, on a phone and a computer alike (2026-11-12, "One sheet, one dialog and one notice, in `ui`").
   - **The host's choices at the card's foot:** under 24 achievements on a phone, the host would scroll past them all to remove someone.
   - **Discord's round mark kept beside "Invite":** the boards give that line to "Invite" and the QR code alone, and a link at the foot says in words where it leads.
+
+## 2026-11-12 · The plaza's box over a phone's sheet
+
+- **Decision:** the box is drawn as the founder decided ("On a phone, a sheet pushes the plaza into a framed box", above): on a screen in portrait, every sheet over the plaza shrinks it into a box above the sheet, which frames the table, and it grows back as the sheet closes (`architecture.md` § 3.4, § 3.6). These are the main agent's calls within it, which the founder may still change:
+  - **The 2D plaza takes the same box** as the 3D one, where there's no WebGL2, the plaza is off or it was too slow, so that a sheet lays the screen out one way whatever draws the plaza; the box was first to be the 3D plaza's alone.
+  - **The box frames the seats taken as the strip does,** the table's wide shot of whoever sits there and its middle, refit to the box: with nobody seated, the table's middle with the plaza behind it, and with the room seated, the whole table and everyone's name.
+  - **It keeps 120 px at least** (`--ui-size-box`), and a sheet scrolls within what's left: in that least height, the names of eleven or twelve seated stack three rows high, and the longest are cut to about two fifths.
+  - **While a phone's keyboard covers part of the page, the box steps out of sight,** whenever it does, rather than only where the box and the sheet no longer fit: a phone's keyboard leaves about half the screen, too little for the box and a sheet with a field in it, and the sheet gets all of it, as it did before the box.
+  - **Around the box, the sky's top in one color,** the backdrop a table already shows, rather than the boards' sky gradient: the box's rounded corners are pieces drawn over the canvas's corners, and one color under them matches them to the pixel.
+  - **The sheet's veil stays, clear,** so that a tap on the box, or anywhere outside the sheet, still closes it, as a tap on the veil did. But a sheet over another shades it, and the box: the one under it is often taller, as "Your profile" under a guest's account screen, and showed its top over the one on it. A shade between them is one rule for every pair, where the sheet on top growing to the one under it would leave it empty at its foot, and grow again whenever the one under it does.
+  - **Its shadow is the bar's elevation,** the nearest of the theme's to the boards' shadow under the box.
+- **Why:** the founder's decision draws a box with rounded corners over a canvas that nothing may cut or mask (`architecture.md` § 3.2, "the layers"), so the host takes the box's size and draws at it, and its corners are drawn over it. One layout for the 3D and the 2D plaza keeps a sheet where it is whatever the device draws. The strip's framing is the one every table view shares, tested for every party, so the box frames the table with no camera of its own.
+- **Rejected alternatives:**
+  - **Rounded corners cut into the canvas or its host,** with `overflow` and `border-radius`, or a mask: composited differently by each graphics card and driver, as a hole cut in the host once flickered.
+  - **No box with the 2D plaza,** the sheet coming over its veil there: two layouts for one screen, by what the device draws.
+  - **A higher view of the table in a tall box,** as beside a game on a computer: with few seated, it comes in close on them, which the review asked the box not to do.
+  - **The box measured from the sheet in the next frame only,** as the resize observer tells it: with less motion, the plaza would draw one frame at the whole screen's size squeezed into the box.
+
+## 2026-11-12 · Your profile, your character and your account in the new look
+
+- **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save".
+  - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
+  - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
+  - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
+  - **A locked achievement fades its icon alone,** its words whole, where the production client faded the whole row.
+  - **The founder's badge on the tip's pink, as the guest's,** with ink words: the boards drew the guest's alone, and the production client draws the founder's in pink.
+  - **The guest's sign-in buttons stay the providers' own,** Discord's and Google's (2026-11-10, "The providers' buttons follow the providers' own rules"), where the boards drew the primary and an outlined button.
+  - **Who the player played with and their recent games are rows,** as the boards draw the other lists: each person's games together spelled out, "9 games", where today's wrap showed the number alone.
+  - **Every choice wraps, the avatar's presets too,** where the boards cut the presets, the colors and the accessories off at the side.
+  - **The preview stands on the dusk its portrait does,** the plaza's own, where today's had a sky and a paving of its own.
+- **Why:** one look for the profile's and the account's pieces, from the theme, with every piece of information and every action they had, and every pair of words at 4.5:1. A step keeps the account short enough for a phone's sheet beside the plaza's box, as the settings' steps do.
+- **Rejected alternatives:**
+  - **The character's choices on the account screen's face, as today:** taller than a phone's sheet beside the plaza's box, where the boards give them a screen of their own.
+  - **Back and Close both at the account screen's head:** two ways out that look alike and do differently.
+  - **The boards' peach for the level and the achievements:** peach is a link's alone.
+
+## 2026-11-12 · The logo, the 2D plaza and the screens that stop everything in the new look
+
+- **Decision:** the brand's logo takes the gradient wordmark's place, as the founder decided ("The games: one game over, timers as numbers, gradients for the options", above), and the 2D plaza, the maintenance screen and the app that can't open take the boards' look (`architecture.md` § 3.1, § 3.25, § 5). No queue for a seat is drawn, as "The plaza comes first" set. These are the main agent's calls within the founder's design, which the founder may still change:
+  - **One copy of the logo, at three times its 30 px,** lossy WebP at 3.7 KB: sharp on a phone of three pixels to the CSS pixel, and on one of two, which shrinks it. Over the invited entry's title, as the boards draw it, and at the top of the 2D plaza, the maintenance screen and the app that can't open, where the boards draw none, as the ticket asks.
+  - **The table's card holds "Sit at the game table",** secondary, under who sits there, rather than the whole card pressing: a button the card's size names none of the words it shows, and on a page zoomed to 200% it never fits whole between the row at the top and the bar. Play stays the screen's one main action.
+  - **The table in the 3D plaza's wood and cream,** outlined in its ink, where the boards drew it in peach, which is a link's alone. Only the seats taken are drawn, evenly round it, the player at its foot, ringed in yellow, as the boards mark them.
+  - **The drawing shrinks so that the table's card fits between the top and the foot,** the note under it too where it can, down to 120 px, rather than going under the Daily Trivia's card, as the review found on a computer.
+  - **The game running is on the table's card,** where it was over the list of who's in the room; the list keeps everyone, where they are, who watches and who's away, now in rows, each with their face.
+  - **Maintenance is a dialog over a veil,** as the boards draw it, where it was a screen of the plaza's ink; the app that can't open stays on the sky, with what couldn't connect on a chip's pill, as the boards draw it. Each icon is in a disc of the surface's tone, in the words' color, where the boards drew it in peach, and each button is as wide as its words.
+  - **The papel picado over the 2D plaza goes,** with the wordmark: the boards draw the sky alone, as behind every other screen.
+- **Why:** the brand has a logo, and the boards draw it; a logo that shows soft on most phones would be the first thing to look off. A card the player sits from with a button says what the press does, as Play does, and every control has to reach the screen whole for the keyboard and the zoom. The table is the 3D plaza's, so it wears its colors. What the boards drew across a computer's whole width held a drawing a fifth as wide.
+- **Rejected alternatives:**
+  - **The logo at twice its size,** soft on a phone of three pixels to the CSS pixel, or **a copy for each,** which the size check counts both of, where the browser fetches one.
+  - **The whole card as one button:** it fails WCAG's label in name, and doesn't fit whole at 200%.
+  - **The boards' peach table and icons:** peach is a link's alone.
+  - **The boards' cards across a computer's screen:** a column 560 px wide, as a game's, holds the same.
 
 ## Open
 

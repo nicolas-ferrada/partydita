@@ -65,10 +65,11 @@ const buttonsIn = (html: string): Drawn[] =>
  * Google's round icon button.
  */
 const rowMarksIn = (html: string) =>
-	[...html.matchAll(/<span class="who[^"]*">([\s\S]*?)<\/strong>/g)].map(([, row = '']) => ({
-		src: /<img[^>]*src="([^"]*)"/.exec(row)?.[1],
-		round: /<span class="mark round[^"]*"/.test(row),
-	}));
+	[
+		...html.matchAll(
+			/class="logo( round)?[^"]*"[^>]*?(?:src="([^"]*)"[^>]*>|>\s*<img[^>]*src="([^"]*)")/g,
+		),
+	].map(([, round, own, inner]) => ({ src: own ?? inner, round: round !== undefined }));
 
 /** Discord's symbol as it is, and Google's G, its button's own, in its round icon button. */
 const DISCORD_ROW = { src: BUTTON_MARKS.discord, round: false };

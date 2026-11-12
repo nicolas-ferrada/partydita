@@ -1,12 +1,15 @@
 <script lang="ts">
-	// The player's 3D character on the account screen: its body's color, its accessory, or none, and
-	// the accessory's color, each a group of radio buttons, beside a preview of the character as the
-	// plaza draws it, which follows each pick at once. Nothing goes out until "Save", which saves it
-	// to the profile, and the room the player is in is then told; saving what the profile has already
-	// sends nothing. A refusal says why under it, as any other failure does, or it shows as the
-	// maintenance screen. Saved, it says so until the next pick. The arrows pick within a group, as
-	// radios do, and Tab goes from one group to the next; a controller's d-pad reaches every choice,
-	// and A picks it. The accessory's color waits while there's no accessory to show it.
+	// "Your character", a step of the account screen: a preview of the character as the plaza draws
+	// it, which follows each pick at once, beside the player's name, what the character is in words
+	// and what it's for; then what its holder puts under it, the avatar's choices; then its body's
+	// color, its accessory, or none, and the accessory's color, each a group of radio buttons that
+	// wraps onto as many lines as it needs, none hidden off the side. Nothing goes out until "Save",
+	// which saves it to the profile, and the room the player is in is then told; saving what the
+	// profile has already sends nothing. A refusal says why under it, as any other failure does, or
+	// it shows as the maintenance screen. Saved, it says so until the next pick. The arrows pick
+	// within a group, as radios do, and Tab goes from one group to the next; a controller's d-pad
+	// reaches every choice, and A picks it. The accessory's color waits while there's no accessory to
+	// show it.
 	import type { Session } from '@partydita/core';
 	import { ACCENT_COLORS, BODY_COLORS } from '@partydita/plaza/characters';
 	import {
@@ -16,11 +19,13 @@
 		type Character,
 		type PublicUser,
 	} from '@partydita/protocol';
-	import { Button, FailureNote, type I18n } from '@partydita/ui';
+	import { Button, FailureNote, Icon, type I18n } from '@partydita/ui';
+	import type { Snippet } from 'svelte';
 	import { saveProfile, type ProfileRefusal, type ProfileSave } from './account';
 	import {
 		ACCESSORY_NAMES,
 		characterChange,
+		characterLine,
 		COLOR_NAMES,
 		startingCharacter,
 	} from './characterChoices';
@@ -34,18 +39,21 @@
 		threeD,
 		onSaved,
 		onMaintenance,
+		children,
 	}: {
 		i18n: I18n;
 		/** Keeps the session the change answers. */
 		session: Pick<Session, 'replaceWith'>;
-		/** The player as the server last said: their id, and the character the profile has. */
-		user: Pick<PublicUser, 'id' | 'character'>;
+		/** The player as the server last said: their id, name, and the character the profile has. */
+		user: Pick<PublicUser, 'id' | 'name' | 'character'>;
 		/** Whether the preview may draw in 3D: not where the plaza is off or fell back to 2D. */
 		threeD: boolean;
 		/** The character was saved: the player as the server answered them. */
 		onSaved: (user: PublicUser) => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
+		/** What goes between the preview and the character's choices, as the avatar's. */
+		children?: Snippet;
 	} = $props();
 
 	const id = $props.id();
@@ -97,76 +105,82 @@
 	</label>
 {/snippet}
 
-<section class="character" aria-labelledby="{id}-title" aria-busy={busy}>
-	<h3 id="{id}-title">{i18n.t('account.character')}</h3>
-	<div class="layout">
+<section class="character" aria-busy={busy}>
+	<div class="head">
 		<CharacterPreview
 			label={i18n.t('account.characterPreview')}
 			id={user.id}
 			{character}
 			{threeD}
 		/>
-		<div class="groups">
-			<fieldset>
-				<legend>
-					<span>{i18n.t('account.characterBody')}</span>
-					<span class="current">{i18n.t(COLOR_NAMES[character.body])}</span>
-				</legend>
-				<div class="swatches">
-					{#each CHARACTER_BODIES as body (body)}
-						{@render swatch(
-							'body',
-							i18n.t(COLOR_NAMES[body]),
-							BODY_COLORS[body],
-							character.body === body,
-							() => pick({ body }),
-						)}
-					{/each}
-				</div>
-			</fieldset>
-			<fieldset>
-				<legend>
-					<span>{i18n.t('account.characterAccessory')}</span>
-				</legend>
-				<div class="pills">
-					{#each CHARACTER_ACCESSORIES as accessory (accessory)}
-						<label class="pill">
-							<input
-								type="radio"
-								name="{id}-accessory"
-								checked={character.accessory === accessory}
-								onchange={() => pick({ accessory })}
-							/>
-							<span class="name">{i18n.t(ACCESSORY_NAMES[accessory])}</span>
-						</label>
-					{/each}
-				</div>
-			</fieldset>
-			<fieldset disabled={character.accessory === 'none'}>
-				<legend>
-					<span>{i18n.t('account.characterAccent')}</span>
-					<span class="current">{i18n.t(COLOR_NAMES[character.accent])}</span>
-				</legend>
-				<div class="swatches">
-					{#each CHARACTER_ACCENTS as accent (accent)}
-						{@render swatch(
-							'accent',
-							i18n.t(COLOR_NAMES[accent]),
-							ACCENT_COLORS[accent],
-							character.accent === accent,
-							() => pick({ accent }),
-						)}
-					{/each}
-				</div>
-			</fieldset>
+		<div class="about">
+			<p class="name">{user.name}</p>
+			<p class="small">{characterLine(i18n, character)}</p>
+			<p class="small">{i18n.t('account.characterHint')}</p>
 		</div>
 	</div>
+	{@render children?.()}
+	<fieldset>
+		<legend>
+			<span>{i18n.t('account.characterBody')}</span>
+			<span class="current">{i18n.t(COLOR_NAMES[character.body])}</span>
+		</legend>
+		<div class="swatches">
+			{#each CHARACTER_BODIES as body (body)}
+				{@render swatch(
+					'body',
+					i18n.t(COLOR_NAMES[body]),
+					BODY_COLORS[body],
+					character.body === body,
+					() => pick({ body }),
+				)}
+			{/each}
+		</div>
+	</fieldset>
+	<fieldset>
+		<legend>
+			<span>{i18n.t('account.characterAccessory')}</span>
+		</legend>
+		<div class="pills">
+			{#each CHARACTER_ACCESSORIES as accessory (accessory)}
+				{@const on = character.accessory === accessory}
+				<label class="pill">
+					<input
+						type="radio"
+						name="{id}-accessory"
+						checked={on}
+						onchange={() => pick({ accessory })}
+					/>
+					<span class="name">
+						{#if on}<Icon name="check" small />{/if}{i18n.t(ACCESSORY_NAMES[accessory])}
+					</span>
+				</label>
+			{/each}
+		</div>
+	</fieldset>
+	<fieldset disabled={character.accessory === 'none'}>
+		<legend>
+			<span>{i18n.t('account.characterAccent')}</span>
+			<span class="current">{i18n.t(COLOR_NAMES[character.accent])}</span>
+		</legend>
+		<div class="swatches">
+			{#each CHARACTER_ACCENTS as accent (accent)}
+				{@render swatch(
+					'accent',
+					i18n.t(COLOR_NAMES[accent]),
+					ACCENT_COLORS[accent],
+					character.accent === accent,
+					() => pick({ accent }),
+				)}
+			{/each}
+		</div>
+	</fieldset>
 	<div class="save">
-		<Button onclick={() => void save()}>
+		<Button wide {busy} onclick={() => void save()}>
 			{i18n.t(busy ? 'account.saving' : 'account.save')}
 		</Button>
 		<!-- There before it says anything, so that a screen reader reads it as it does. -->
-		<p class="saved" role="status">{saved ? i18n.t('account.saved') : ''}</p>
+		<p class="small saved" role="status">{saved ? i18n.t('account.saved') : ''}</p>
 	</div>
 	{#if refused}
 		<p class="refused" role="alert">{i18n.t(refused)}</p>
@@ -179,34 +193,39 @@
 	.character {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--ui-space-5);
 		min-width: 0;
 	}
 
-	h3 {
+	p {
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 600;
 	}
 
-	/* The preview beside the choices, or over them where they don't fit beside it. */
-	.layout {
+	/* The preview beside the player's name and what the character is. */
+	.head {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: flex-start;
-		gap: 12px 16px;
+		align-items: center;
+		gap: var(--ui-space-4);
 	}
 
-	.layout > :global(:first-child) {
-		margin: 0 auto;
-	}
-
-	.groups {
+	.about {
 		display: flex;
-		flex: 1 1 232px;
+		flex: 1;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--ui-space-1);
 		min-width: 0;
+	}
+
+	.about .name {
+		overflow: hidden;
+		font: var(--ui-text-heading);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.small {
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	fieldset {
@@ -217,29 +236,33 @@
 	}
 
 	fieldset:disabled {
-		opacity: 0.45;
+		opacity: var(--ui-disabled);
 	}
 
+	/* Its title, and the color picked in quieter words after it. */
 	legend {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 8px;
-		margin-bottom: 6px;
+		align-items: baseline;
+		gap: 0 var(--ui-space-2);
+		margin-bottom: var(--ui-space-2);
 		padding: 0;
-		font-size: 0.875rem;
-		font-weight: 600;
+		font: var(--ui-text-subheading);
 	}
 
 	.current {
-		font-weight: 400;
-		opacity: 0.85;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
+	/* As many to a line as fit, onto as many lines as they need: none hidden off the side, with
+	   room around each for its ring. */
 	.swatches,
 	.pills {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 4px;
+		gap: var(--ui-space-2);
+		padding: var(--ui-space-2) 0 var(--ui-space-2) var(--ui-space-2);
 	}
 
 	.swatch,
@@ -267,56 +290,68 @@
 		cursor: inherit;
 	}
 
-	/* A finger-sized target, its color in a ring that a dark one shows against the panel. */
+	/* A finger's size, its color inside a faint edge that a dark one shows against the sheet. */
 	.swatch {
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: var(--ui-size-touch);
+		height: var(--ui-size-touch);
 	}
 
 	.dot {
 		box-sizing: border-box;
-		width: 32px;
-		height: 32px;
-		border: 2px solid rgb(255 255 255 / 45%);
+		width: 100%;
+		height: 100%;
 		border-radius: 50%;
+		box-shadow: inset 0 0 0 var(--ui-size-edge) rgb(var(--ui-text-rgb) / 35%);
 	}
 
+	/* The one look of what's picked: a ring out of its edge, as far out as the focus ring's. */
 	input:checked + .dot {
 		box-shadow:
-			0 0 0 3px rgb(29 20 64),
-			0 0 0 6px #fff;
+			inset 0 0 0 var(--ui-size-edge) rgb(var(--ui-text-rgb) / 35%),
+			0 0 0 var(--ui-size-ring-offset) var(--ui-sheet),
+			0 0 0 calc(var(--ui-size-ring-offset) + var(--ui-size-ring)) var(--ui-selected);
 	}
 
-	/* As the room's choices are, finger-sized pills, the one picked filled. */
+	/* A secondary button's look, each a small control's height: the one picked ringed as a swatch
+	   is, its check before its name. */
 	.pill .name {
+		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		box-sizing: border-box;
-		min-height: 44px;
-		padding: 4px 14px;
-		border: 2px solid rgb(255 255 255 / 35%);
-		border-radius: 22px;
-		line-height: 1.2;
+		gap: var(--ui-space-1);
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-4);
+		border-radius: var(--ui-radius-button-small);
+		background: var(--ui-raised);
+		color: var(--ui-text);
+		font: var(--ui-text-option);
 	}
 
 	input:checked + .name {
-		border-color: #5b3cc4;
-		background: #5b3cc4;
-		font-weight: 600;
+		box-shadow:
+			0 0 0 var(--ui-size-ring-offset) var(--ui-sheet),
+			0 0 0 calc(var(--ui-size-ring-offset) + var(--ui-size-ring)) var(--ui-selected);
+		font-weight: 700;
+	}
+
+	@media (pointer: coarse) {
+		.pill .name {
+			min-height: var(--ui-size-touch);
+		}
 	}
 
 	@media (hover: hover) {
 		.pill input:not(:checked):hover + .name {
-			background: rgb(255 255 255 / 15%);
+			filter: brightness(1.08);
 		}
 	}
 
 	input:focus + .dot,
 	input:focus + .name {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. Safari
@@ -328,22 +363,12 @@
 
 	.save {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px 12px;
-	}
-
-	p {
-		margin: 0;
-	}
-
-	.saved {
-		font-size: 0.875rem;
-		opacity: 0.85;
+		flex-direction: column;
+		gap: var(--ui-space-1);
 	}
 
 	.refused {
-		color: #ffc2c2;
-		font-weight: 600;
+		color: var(--ui-danger-words);
+		font: var(--ui-text-label);
 	}
 </style>
