@@ -83,12 +83,15 @@
 </div>
 
 <style>
-	/* The tip, over Play, and the bar, along the foot. Only the bar takes presses: around it, they
-	   go through to the plaza. */
+	/* The tip, over Play, and the bar, along the foot, no wider than a phone's on a wider screen.
+	   Only the bar takes presses: around it, they go through to the plaza. */
 	.dock {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
+		align-self: center;
+		width: 100%;
+		max-width: var(--ui-size-sheet-width);
 		pointer-events: none;
 	}
 
