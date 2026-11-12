@@ -9,7 +9,8 @@
 	// took it first, and gives it back to what had it as it closes. Escape and a controller's B close
 	// it too, from whoever drives the keys, which calls `onClose` as the veil does. While a question
 	// over it asks the player something, it's out of reach. It tells its holder how tall it is, as
-	// that changes.
+	// that changes. Where it shows a step within itself, as one setting's choices within the
+	// settings, a round Back heads it in Close's place, which its holder wires as it wires Escape.
 	import type { Snippet } from 'svelte';
 	import { borderHeight } from './borderHeight';
 	import IconButton from './IconButton.svelte';
@@ -19,6 +20,8 @@
 	let {
 		title,
 		close,
+		back,
+		onBack,
 		busy = false,
 		outsideCloses = true,
 		covered = false,
@@ -30,6 +33,13 @@
 		title: string;
 		/** "Close", in the language on screen: its round button's name, and the veil's. */
 		close: string;
+		/**
+		 * Back, in the language on screen, where it shows a step within itself: its round button's
+		 * name, at its head's start, in Close's place. With `onBack`.
+		 */
+		back?: string | undefined;
+		/** Goes back a step within it: its round Back. */
+		onBack?: (() => void) | undefined;
 		/** Whether what it holds is still on its way. */
 		busy?: boolean;
 		/** Whether a tap outside closes it: not where a stray tap would cost the player something. */
@@ -69,8 +79,13 @@
 	{@attach onHeight && borderHeight(onHeight)}
 >
 	<div class="head">
+		{#if back !== undefined && onBack}
+			<IconButton icon="back" label={back} onclick={onBack} />
+		{/if}
 		<h2 id="{id}-title">{title}</h2>
-		<IconButton icon="close" label={close} onclick={onClose} />
+		{#if back === undefined || !onBack}
+			<IconButton icon="close" label={close} onclick={onClose} />
+		{/if}
 	</div>
 	<div class="body">
 		{@render children()}
@@ -191,15 +206,16 @@
 		outline: none;
 	}
 
+	/* Its title, with Close at its end, or Back at its start. */
 	.head {
 		display: flex;
 		flex: none;
 		align-items: center;
-		justify-content: space-between;
 		gap: var(--ui-space-3);
 	}
 
 	h2 {
+		flex: 1;
 		min-width: 0;
 		margin: 0;
 		font: var(--ui-text-heading);
