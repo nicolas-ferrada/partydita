@@ -16,6 +16,7 @@ function fakePlaza() {
 		setStripShape: () => {},
 		seatsFromLeft: () => [],
 		standUp: () => void calls.push('standUp'),
+		frameTable: () => {},
 		changeSeat: () => {},
 		onWalk: () => () => {},
 		setPlayer: () => {},

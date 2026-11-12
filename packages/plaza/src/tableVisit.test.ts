@@ -537,4 +537,90 @@ describe('createTableVisit', () => {
 		expect(director.view).toBe(plazaView);
 		expect(director.settled).toBe(true);
 	});
+
+	it('looks at the table from the plaza, the player staying, and back at the plaza', () => {
+		const table = tableOf('games');
+		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.frameTable('games');
+		expect(visit.framed).toBe('games');
+		expect(visit.table).toBeNull();
+		expect(director.view).not.toBe(plazaView);
+		run(10);
+		expect(director.settled && visit.settled).toBe(true);
+		// The table's wide strip, of its middle with nobody seated, refit to a box's shape.
+		const seats = framedSeats(
+			table,
+			framedRun(table, () => false),
+		);
+		expect(director.shot(366 / 400)).toEqual(stripView(table, seats)(366 / 400));
+		expect(player?.seat).toBeNull();
+		expect(player?.x).toBeCloseTo(PLAYER_START.x, 6);
+		expect(player?.z).toBeCloseTo(PLAYER_START.z, 6);
+		visit.frameTable(null);
+		expect(visit.framed).toBeNull();
+		expect(director.view).toBe(plazaView);
+		run(10);
+		expect(director.shot(1.6)).toEqual(plazaView(1.6));
+	});
+
+	it('frames whoever sits down at the table it looks at from the plaza, easing there', () => {
+		const table = tableOf('games');
+		const { crowd, director, visit, run } = visitOf([
+			playerAt(PLAYER_START.x, PLAYER_START.z),
+			playerAt(-4, 2.5),
+		]);
+		visit.frameTable('games');
+		run(10);
+		const view = director.view;
+		const seat = table.seats[6];
+		if (seat) crowd.sit(1, seat);
+		run(DT);
+		expect(visit.settled).toBe(false);
+		expect(director.view).toBe(view);
+		run(10);
+		expect(visit.settled).toBe(true);
+		const seats = framedSeats(
+			table,
+			framedRun(table, (s) => s === seat),
+		);
+		expect(director.shot(366 / 300)).toEqual(stripView(table, seats)(366 / 300));
+	});
+
+	it('keeps the strip at a table, and looks at the table it was told once the player stands up', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.setShape(BAND);
+		visit.sitAt('games');
+		run(10);
+		const band = director.view;
+		visit.frameTable('games');
+		expect(director.view).toBe(band);
+		visit.standUp();
+		expect(director.view).not.toBe(band);
+		expect(director.view).not.toBe(plazaView);
+		visit.frameTable(null);
+		expect(director.view).toBe(plazaView);
+	});
+
+	it('eases the framing as the player sits at the table it looks at, rather than cut it', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.frameTable('games');
+		run(10);
+		const before = director.shot(390 / 253);
+		visit.sitAt('games', 6);
+		// The camera looks at the same wide strip: nothing moves on the frame the player sits.
+		expect(director.shot(390 / 253)).toEqual(before);
+		expect(visit.settled).toBe(false);
+		run(10);
+		expect(visit.settled).toBe(true);
+	});
+
+	it('with less motion, looks at the table and back at the plaza at once', () => {
+		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
+		visit.frameTable('games');
+		expect(director.settled && visit.settled).toBe(true);
+		expect(director.shot(366 / 400)).toEqual(director.view(366 / 400));
+		visit.frameTable(null);
+		expect(director.settled).toBe(true);
+		expect(director.shot(1.6)).toEqual(plazaView(1.6));
+	});
 });
