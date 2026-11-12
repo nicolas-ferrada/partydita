@@ -39,32 +39,37 @@
 </ul>
 
 <style>
+	/* In the words around them, as the consent's small ones. */
 	.links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 20px;
+		gap: 0 var(--ui-space-5);
 		margin: 0;
 		padding: 0;
-		font-size: 0.9375rem;
 		list-style: none;
 	}
 
-	/* Finger-sized, though they read as text. */
+	/* Links' words, and only links': bold, underlined, finger-sized though they read as text. */
 	a {
 		display: inline-flex;
 		align-items: center;
-		min-height: 44px;
-		border-radius: 4px;
-		color: inherit;
-		font-weight: 600;
+		min-height: var(--ui-size-touch);
+		color: var(--ui-link);
+		font-weight: bold;
 		text-decoration: underline;
-		text-underline-offset: 3px;
+		text-underline-offset: var(--ui-size-underline);
 		-webkit-tap-highlight-color: transparent;
 	}
 
+	@media (hover: hover) {
+		a:hover {
+			color: var(--ui-text);
+		}
+	}
+
 	a:focus {
-		outline: 3px solid #0b62d6;
-		outline-offset: 2px;
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. Safari

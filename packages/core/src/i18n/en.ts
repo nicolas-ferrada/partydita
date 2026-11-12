@@ -26,13 +26,17 @@ export const en = {
 	'maintenance.trying': 'Trying…',
 
 	// The entry, where a player with no session signs in: a nickname already written, which they may
-	// change, the terms, and the button that accepts them and creates a guest with that nickname.
-	// Opened from a room's link, it says which room they were invited to.
-	'entry.title': 'Who’s playing?',
+	// change or swap for another with the dice at the field's end, the terms, and the button that
+	// accepts them and creates a guest with that nickname. Opened from a room's link, its title says
+	// which room they were invited to. Under the field, that the nickname can change later, and once
+	// it's as long as it may be, how long that is.
+	'entry.title': 'What should we call you?',
 	'entry.invited': 'You’re invited to room {code}',
 	'entry.nickname': 'Your nickname',
+	'entry.anotherNickname': 'Another nickname',
+	'entry.changeAnytime': 'You can change it anytime.',
 	'entry.nicknameLimit': 'Up to {max} characters.',
-	'entry.accept': 'Accept and play',
+	'entry.play': 'Play',
 	'entry.entering': 'Getting in…',
 	// Why the server refused the nickname, under the field.
 	'entry.badNickname': 'Write a nickname to play.',
@@ -42,7 +46,7 @@ export const en = {
 	// Under the guest's button, the other way in: signing in with a provider, such as Discord, and a
 	// line under its button while the page goes there. Google's button only ever says one of the
 	// texts Google allows: "Continue with Google" or "Sign in with Google".
-	'entry.or': 'or',
+	'entry.or': 'or sign in with your account',
 	'entry.continueWith': 'Continue with {provider}',
 	'entry.opening': 'Opening {provider}…',
 	// Over the providers' buttons, on a page opened to go on to the account screen, as the site's
@@ -71,6 +75,8 @@ export const en = {
 	// After "Not now" on "Before you play": playing needs the terms, a press away.
 	'signIn.termsNeeded': 'To play, accept the terms.',
 	'signIn.reviewTerms': 'Review the terms',
+	// The same, as the notice in the plaza, whose button is heard with its words.
+	'signIn.review': 'Review',
 	// Once the session is forgotten, and the button that signs in again.
 	'signIn.signedOut': 'Your session ended.',
 	'signIn.again': 'Sign in',
@@ -98,9 +104,13 @@ export const en = {
 	'blockedLink.copyFailed': 'Couldn’t copy it: type it into a new tab.',
 	'blockedLink.close': 'Close',
 
-	// "Before you play", where a sign-in or a session waits for the player to accept the terms.
+	// "Before you play", where a sign-in or a session waits for the player to accept the terms; or
+	// "We updated the terms", with a line on what changed, for a player who accepted earlier ones.
 	'beforeYouPlay.title': 'Before you play',
-	'beforeYouPlay.accept': 'Accept',
+	'beforeYouPlay.updatedTitle': 'We updated the terms',
+	'beforeYouPlay.changed':
+		'The Terms of use and the Privacy notice changed. To keep playing, accept them.',
+	'beforeYouPlay.accept': 'Accept and continue',
 	'beforeYouPlay.accepting': 'Accepting…',
 	'beforeYouPlay.notNow': 'Not now',
 	// The terms this version asks players to accept are no longer the current ones.

@@ -1,5 +1,6 @@
-// The nicknames the entry suggests, already written in its field: the client's own list, each one
-// a translation key, so that it reads in the language on screen.
+// The nicknames the entry suggests, already written in its field, and another at each press of its
+// dice: the client's own list, each one a translation key, so that it reads in the language on
+// screen.
 import { clamp, type MessageKey } from '@partydita/core';
 
 export const NICKNAME_SUGGESTIONS = [
@@ -31,4 +32,17 @@ export type NicknameSuggestion = (typeof NICKNAME_SUGGESTIONS)[number];
 export function suggestNickname(random: () => number = Math.random): NicknameSuggestion {
 	const last = NICKNAME_SUGGESTIONS.length - 1;
 	return NICKNAME_SUGGESTIONS[clamp(Math.floor(random() * (last + 1)), 0, last)] ?? 'nickname.taco';
+}
+
+/**
+ * One of the suggestions other than `current`, picked by `random` among the rest, so that the dice
+ * always writes a new one.
+ */
+export function anotherNickname(
+	current: NicknameSuggestion,
+	random: () => number = Math.random,
+): NicknameSuggestion {
+	const rest = NICKNAME_SUGGESTIONS.filter((key) => key !== current);
+	const last = rest.length - 1;
+	return rest[clamp(Math.floor(random() * (last + 1)), 0, last)] ?? current;
 }
