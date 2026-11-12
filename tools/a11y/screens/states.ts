@@ -37,6 +37,7 @@ import {
 	dailyPlayed,
 	PEOPLE,
 	stateOf,
+	ZOE,
 	type Person,
 	type Room,
 } from './world.ts';
@@ -94,6 +95,24 @@ const LOBBY_ROOM: Room = {
 
 /** The same, hosted by Beto, with two in its audience. */
 const HOSTED_ROOM: Room = { ...LOBBY_ROOM, host: BETO, audience: { count: 2, hands: [] } };
+
+/**
+ * The same, with three in its audience and a seat to give: Zoe asked to play, and two have points
+ * on its top.
+ */
+const CROWDED_ROOM: Room = {
+	...HOSTED_ROOM,
+	audience: {
+		count: 3,
+		hands: [{ id: ZOE, name: 'Zoe', avatar: null }],
+		top: [
+			{ id: 'a11y-eli', name: 'Eli', points: 3 },
+			{ id: 'a11y-fede', name: 'Fede', points: 1 },
+		],
+		seats: 1,
+		hostPicks: true,
+	},
+};
 
 /** The Impostor's first step, with Beto seated and a civilian. */
 const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
@@ -283,6 +302,15 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, viewer: 'audience' },
 		steps: [OPEN_FRIENDS],
 	}),
+	// The host's invitation on the audience's card, with "No, thanks" and "Play".
+	stateOf('room/audience/invited', named('inAudience.invited', 'text'), {
+		room: {
+			...LOBBY_ROOM,
+			viewer: 'audience',
+			audience: { invite: { id: ZOE, name: 'Zoe', at: 0 }, seats: 1, hostPicks: true },
+		},
+		steps: [OPEN_FRIENDS],
+	}),
 	// Friends opens by itself at the door.
 	stateOf('room/door', named('door.join', 'button'), {
 		room: { ...LOBBY_ROOM, live: [ANA], door: true },
@@ -317,9 +345,16 @@ const ROOM: readonly State[] = [
 			press('member.remove'),
 		],
 	}),
+	// The host's list of the audience, from its count: the door option, who asked to play and its top,
+	// each with "Block" and "Invite".
 	stateOf('room/audience-list', named('roomAudience.first', 'switch'), {
-		room: HOSTED_ROOM,
-		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 2 })],
+		room: CROWDED_ROOM,
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 })],
+	}),
+	// Blocking someone from it asks first, in a dialog over the list. Escape goes back to the list.
+	stateOf('room/audience-list/block', named('member.blockAsk', 'heading', { name: 'Zoe' }), {
+		room: CROWDED_ROOM,
+		steps: [OPEN_FRIENDS, press('roomAudience.count', { count: 3 }), press('member.block')],
 	}),
 	stateOf('room/leave', named('room.leaveConfirm', 'alertdialog'), {
 		room: LOBBY_ROOM,

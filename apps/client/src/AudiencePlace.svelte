@@ -4,7 +4,7 @@
 	// Meanwhile nothing shows; a chunk that doesn't come says the device couldn't connect, with "Try
 	// again", which fetches it again.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
-	import { Button, type I18n } from '@partydita/ui';
+	import { FailureNote, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import type AudienceCard from './AudienceCard.svelte';
 
@@ -44,23 +44,9 @@
 {#if Card}
 	<Card {i18n} {connection} {room} />
 {:else if failed}
-	<div class="note" role="alert">
-		<p>{i18n.t('failure.offline')}</p>
-		<Button quiet onclick={fetchCard}>{i18n.t('failure.retry')}</Button>
-	</div>
+	<FailureNote
+		{i18n}
+		note={{ kind: 'note', text: 'failure.offline', retry: true }}
+		onRetry={fetchCard}
+	/>
 {/if}
-
-<style>
-	.note {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 12px;
-		margin-top: 8px;
-	}
-
-	p {
-		margin: 0;
-		font-size: 0.875rem;
-	}
-</style>

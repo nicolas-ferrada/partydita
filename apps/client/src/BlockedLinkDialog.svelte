@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The address of a link to a new tab that a controller's A pressed, where the browser wouldn't
 	// open it from the controller: a dialog over the whole screen that says to open it in the
-	// browser, with the address whole, "Copy" where the platform copies, and "Close". It opens with
-	// the focus on its first button, and gives the focus back to what had it, the link. "Close", a
-	// tap outside, Escape and B close it.
+	// browser, with the address whole, "Close", and "Copy" where the platform copies. It opens with
+	// the focus on "Copy", or on "Close" where it's alone, and gives the focus back to what had it,
+	// the link. "Close", a tap outside, Escape and B close it.
 	import { Button, Dialog, type I18n } from '@partydita/ui';
 
 	let {
@@ -30,7 +30,7 @@
 		copied = await pressed(address);
 	};
 
-	// Its first button takes the focus, before the dialog would take it on itself.
+	// "Copy", or "Close" alone, takes the focus, before the dialog would take it on itself.
 	const focusFirst = (first: HTMLElement) => {
 		first.querySelector('button')?.focus();
 	};
@@ -53,6 +53,10 @@
 		</p>
 	</div>
 	{#snippet actions()}
+		<!-- "Close" then "Copy", the primary, as a question's safe choice comes before its action. -->
+		{#if copy}
+			<Button variant="secondary" onclick={onClose}>{i18n.t('blockedLink.close')}</Button>
+		{/if}
 		<span class="first" {@attach focusFirst}>
 			{#if copy}
 				<Button onclick={() => void copyAddress(copy)}>{i18n.t('blockedLink.copy')}</Button>
@@ -60,9 +64,6 @@
 				<Button variant="secondary" onclick={onClose}>{i18n.t('blockedLink.close')}</Button>
 			{/if}
 		</span>
-		{#if copy}
-			<Button variant="secondary" onclick={onClose}>{i18n.t('blockedLink.close')}</Button>
-		{/if}
 	{/snippet}
 </Dialog>
 

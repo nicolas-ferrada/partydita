@@ -1,5 +1,5 @@
-// No component writes a color as it is outside the list of those not yet moved to the theme, and
-// the list names only those that still do, so that it only shrinks.
+// No component writes a color as it is outside the list of those a brand's colors need, and the
+// list names only those that still do, so that it only shrinks.
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { readWorkspace } from '../layers/workspace.ts';
@@ -44,7 +44,7 @@ describe('the components', () => {
 		.map(({ path }) => path);
 	const allowed = new Set(RAW_COLOR_FILES);
 
-	it('write no color as it is outside the list of those not yet moved to the theme', () => {
+	it('write no color as it is outside the list of those a brand’s colors need', () => {
 		const found = components.flatMap(({ path, source }) =>
 			allowed.has(path)
 				? []

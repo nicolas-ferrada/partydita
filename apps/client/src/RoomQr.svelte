@@ -1,12 +1,12 @@
 <script lang="ts">
-	// The room's link as a QR code, which a phone's camera opens, in the frame the screen's panels
-	// open in, titled "Scan it with your phone's camera", with "Close": the code dark on light, with
-	// its quiet zone, and the room's code under it. A tap outside, Escape and B close it too, and the
-	// focus goes back to what had it. The frame comes with the entry, so that it opens at once, its
-	// focus with it; the encoder is a chunk of its own, fetched as it first opens, and meanwhile the
-	// code's place stays blank. Where it couldn't come, it says the device couldn't connect, with
-	// "Try again", which fetches it again. The code is drawn on the device: nothing else is asked
-	// of the network.
+	// The room's link as a QR code, which a phone's camera opens, in a sheet titled "Scan it with
+	// your phone's camera", with "Close": the code dark on its light square, the theme's one light
+	// surface, with its quiet zone, and the room's code under it, big and set apart. A tap outside,
+	// Escape and B close it too, and the focus goes back to what had it. The frame comes with the
+	// entry, so that it opens at once, its focus with it; the encoder is a chunk of its own, fetched
+	// as it first opens, and meanwhile the code's place stays blank. Where it couldn't come, it says
+	// the device couldn't connect, with "Try again", which fetches it again. The code is drawn on the
+	// device: nothing else is asked of the network.
 	import { FailureNote, Sheet, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	// Its type alone: its code is a chunk of its own.
@@ -62,7 +62,8 @@
 		/>
 	{:else}
 		<!-- The light square first, quiet zone and all, and the dark modules over it once the encoder
-		     is there. Crisp edges, so that no seam shows between a row's modules and the next's. -->
+		     is there: never light on dark, which many cameras can't read. Crisp edges, so that no
+		     seam shows between a row's modules and the next's. -->
 		<svg
 			class="qr"
 			viewBox="0 0 {squares?.size ?? 1} {squares?.size ?? 1}"
@@ -70,9 +71,9 @@
 			aria-label={link}
 			shape-rendering="crispEdges"
 		>
-			<rect width="100%" height="100%" fill="#fff" />
+			<rect class="light" width="100%" height="100%" />
 			{#if squares}
-				<path d={squares.path} fill="#000" />
+				<path class="dark" d={squares.path} />
 			{/if}
 		</svg>
 	{/if}
@@ -81,7 +82,8 @@
 
 <style>
 	/* At least 200 px wide where the screen allows it, and no wider than a phone's camera needs. As
-	   tall as wide on a screen too short for the dialog, which scrolls instead. */
+	   tall as wide on a screen too short for the sheet, which scrolls instead. A card's corners,
+	   which cut only into the quiet zone. */
 	.qr {
 		display: block;
 		flex: none;
@@ -89,20 +91,23 @@
 		width: min(240px, 100%);
 		height: auto;
 		aspect-ratio: 1;
-		border-radius: 8px;
+		border-radius: var(--ui-radius-card);
 	}
 
-	/* The room's code, big and set apart letter by letter, as the room's panel shows it, centered
-	   with the space after its last letter on its other side too. */
+	.light {
+		fill: var(--ui-qr-light);
+	}
+
+	.dark {
+		fill: var(--ui-qr-dark);
+	}
+
+	/* The room's code, big and set apart letter by letter, as Friends' head shows it, centered with
+	   the space after its last letter on its other side too. */
 	.code {
 		margin: 0;
 		text-indent: 0.15em;
-		font:
-			700 1.375rem ui-monospace,
-			'SFMono-Regular',
-			Menlo,
-			Consolas,
-			monospace;
+		font: var(--ui-text-title);
 		letter-spacing: 0.15em;
 		text-align: center;
 	}
