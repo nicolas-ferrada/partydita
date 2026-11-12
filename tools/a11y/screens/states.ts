@@ -249,7 +249,7 @@ const SHELL: readonly State[] = [
 const ROOM: readonly State[] = [
 	// The plaza in a room, with the room's chip, and Friends, which holds the room's panel.
 	stateOf('room/member', named('plaza.inRoom'), { room: LOBBY_ROOM }),
-	stateOf('room/friends', named('room.members', 'list'), {
+	stateOf('room/friends', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
 		steps: [OPEN_FRIENDS],
 	}),
