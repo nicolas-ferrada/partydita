@@ -76,4 +76,41 @@ describe('Sheet', () => {
 		expect(all[0]).not.toMatch(/class="veil/);
 		expect(html).toMatch(/<div class="veil[^"]*">/);
 	});
+
+	it('draws its icon before its title, and what its holder puts at its head’s end', () => {
+		const END = createRawSnippet(() => ({ render: () => '<span class="switch">ES | EN</span>' }));
+		const html = draw({ icon: 'terms', end: END });
+		const head =
+			/<div class="head[^"]*">([\s\S]*?)<\/div>\s*<div class="body/.exec(html)?.[1] ?? '';
+		const mark = head.indexOf('class="mark');
+		expect(mark).toBeGreaterThanOrEqual(0);
+		expect(mark).toBeLessThan(head.indexOf('<h2'));
+		expect(head.indexOf('class="switch"')).toBeGreaterThan(head.indexOf('</h2>'));
+		expect(head.indexOf('class="switch"')).toBeLessThan(head.indexOf('aria-label="Close"'));
+		expect(draw()).not.toContain('class="mark');
+	});
+});
+
+describe('a sheet with nothing that closes it', () => {
+	const staying = (props: Props = {}) =>
+		render(Sheet, {
+			props: { title: 'What should we call you?', children: HELD, ...props },
+		}).body.replace(/<!--.*?-->/g, '');
+
+	it('stays, with no "Close" and no veil, a part of the page named by its title', () => {
+		const html = staying();
+		expect(buttons(html)).toEqual([]);
+		expect(html).not.toContain('class="veil');
+		const tag = sheet(html);
+		expect(tag).toContain('role="region"');
+		expect(tag).not.toContain('aria-modal');
+		expect(tag).toContain('tabindex="-1"');
+		const named = /aria-labelledby="([^"]+)"/.exec(tag)?.[1];
+		expect(html).toContain(`<h2 id="${named ?? ''}"`);
+	});
+
+	it('stays under what its holder says covers the screen’s top', () => {
+		expect(sheet(staying({ top: 120 }))).toContain('--sheet-top: 120px');
+		expect(sheet(staying())).not.toContain('--sheet-top');
+	});
 });

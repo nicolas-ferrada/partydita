@@ -1183,6 +1183,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A ring on a chip turned on:** with 6 px between chips, two rings meet.
   - **The label inside the field, rising as it takes the focus,** as Material draws it and today's field does: the boards draw it over the field, and a field 44 px tall on a computer has no room for both.
 
+## 2026-11-12 · The entry and "Before you play" in the new look
+
+- **Decision:** the entry and "Before you play" open in `ui`'s sheet, as the founder's friendly field draws them ("The entry is one friendly field, and the consent one short line", above; `architecture.md` § 3.1, § 3.25). These are the main agent's calls within the founder's design, which the founder may still change:
+  - **A sheet that stays, with no veil:** neither has a "Close", and the screen's bar stays within reach over them, its gear among it, as today's entry leaves it. The boards' veil behind "We updated the terms" on a computer goes with it.
+  - **The invite in the title,** as the boards draw it: "You're invited to room KMRT" in place of "What should we call you?", which the field's "Your nickname" asks as well.
+  - **Enter in the field enters,** as "Play" does, where it moved the focus to the button before.
+  - **The limit, said where it's reached:** "You can change it anytime." under the field, until the nickname is as long as it may be, and then the limit, which screen readers hear as it comes; the field keeps it as before.
+  - **The dice writes another suggestion over whatever the field holds,** never the one already there, and screen readers hear it.
+  - **The language switch's short names, "ES" and "EN",** each in its own language, heard in full, "Español" and "English", which start with them; each a finger's 44 px wide.
+  - **The consent under "Play",** where the boards draw its line, in small, muted words with its links in the link's peach, and in its words and version until the short line replaces them.
+  - **"Before you play" with the terms' icon in a disc of the raised tone,** as a notice's, rather than the boards' tip pink; "Accept and continue" the primary and "Not now" the secondary, each as wide as the sheet.
+  - **The terms' notice says "Review",** heard with its words; the bar's own status keeps "Review the terms", which stands alone.
+  - **The providers' buttons keep their own looks and words,** side by side where both fit and one under the other where they don't, which on a phone and in a computer's 440 px panel is one under the other; their focus ring is the app's.
+  - **Every sheet stands on a phone's keyboard,** following the visible part of the screen, so that the entry's field and "Play" stay in view while the player types; in the sheet rather than in the entry alone, since every sheet with a field needs it.
+- **Why:** one sheet for every screen over the plaza is the one the plaza's box pushes on a phone, and the bar's gear, the graphics and the sound among it, is as much a first visit's as anyone's. The entry asks one thing, so its title can say which room the player was invited to, and a field that names one action enters on Enter. A limit said before the player reaches it is a line nobody needs; said as it's reached, it explains why the field stops.
+- **Rejected alternatives:**
+  - **A veil behind them, as behind every other sheet:** it would cover the bar and its gear, which the entry leaves within reach today.
+  - **The entry's own frame, outside `ui`'s sheet:** a second sheet to keep, which the plaza's box couldn't push.
+  - **Enter moving the focus to "Play", as before:** two presses for the one thing the screen asks.
+  - **The boards' "Discord" and "Google" side by side:** Google's rules allow only its own words on its button, which don't fit side by side on a phone.
+  - **The languages' full names on the entry:** the founder asked for a small switch in the sheet's corner.
+
 ## 2026-11-12 · game-kit's one game over: the podium of who scored, everyone ranked, and its actions
 
 - **Decision:** every game ends on game-kit's one end (`architecture.md` § 3.2), the founder's call ("The games: one game over, timers as numbers, gradients for the options"). Each game hands it its standings, its words, whether it ended early, each row's line and what it shows besides, and nothing chooses a podium, a trophy or neither any more. Where the founder's call leaves a case open, these are the main agent's calls, which the founder may still change:
