@@ -117,6 +117,7 @@ export {
 	CONSENT_VERSION,
 	hasConsent,
 	PENDING_ERROR_CODES,
+	termsChanged,
 	type ConsentAccept,
 	type ConsentErrorCode,
 	type PendingAccept,

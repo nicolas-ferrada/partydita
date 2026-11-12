@@ -1,17 +1,21 @@
 // A signed-in session that doesn't carry the acceptance of the current terms, once the start has
 // renewed it, since the player may have accepted on another device: "Before you play" asks once,
-// after opening the app, the player's own step. "Not now" leaves the player signed in, with a note
-// that playing needs the terms and a press that shows them again. Nothing asks by itself again.
-import type { Session } from '@partydita/core';
-import { acceptConsent } from '@partydita/protocol';
+// after opening the app, the player's own step, or "We updated the terms", where the session
+// accepted earlier ones. "Not now" leaves the player signed in, with a note that playing needs the
+// terms and a press that shows them again. Nothing asks by itself again.
+import type { Session, SignedIn } from '@partydita/core';
+import { acceptConsent, termsChanged } from '@partydita/protocol';
 import { acceptTerms, type Acceptance } from './acceptance';
 
 /** Where asking for the terms stands. */
 export type SessionConsentState =
 	/** Nothing to ask: no session, one that carries the terms, or not asked yet. */
 	| { readonly kind: 'idle' }
-	/** "Before you play" shows. */
-	| { readonly kind: 'terms' }
+	/**
+	 * "Before you play" shows, or "We updated the terms" where the session accepted earlier ones
+	 * (`changed`).
+	 */
+	| { readonly kind: 'terms'; readonly changed: boolean }
 	/** The player said "Not now": a note says playing needs the terms, a press away. */
 	| { readonly kind: 'notNow' };
 
@@ -55,7 +59,8 @@ export interface SessionConsentOptions {
 }
 
 const IDLE: SessionConsentState = { kind: 'idle' };
-const TERMS: SessionConsentState = { kind: 'terms' };
+const FIRST: SessionConsentState = { kind: 'terms', changed: false };
+const CHANGED: SessionConsentState = { kind: 'terms', changed: true };
 const NOT_NOW: SessionConsentState = { kind: 'notNow' };
 
 const EXPIRED: Acceptance = { kind: 'expired' };
@@ -74,6 +79,10 @@ export function createSessionConsent({
 		// A subscriber may end itself or another while they're called.
 		for (const run of [...runs]) run(state);
 	};
+
+	// "We updated the terms" for a session that accepted earlier ones, else "Before you play".
+	const asking = (player: SignedIn): SessionConsentState =>
+		termsChanged(player.claims) ? CHANGED : FIRST;
 
 	// Nothing to ask once the session is gone, or carries the terms, however it came to.
 	session.subscribe((player) => {
@@ -97,13 +106,15 @@ export function createSessionConsent({
 			if (checked) return;
 			checked = true;
 			const player = session.state;
-			if (player !== null && !player.consent) set(ask === 'ask' ? TERMS : NOT_NOW);
+			if (player !== null && !player.consent) set(ask === 'ask' ? asking(player) : NOT_NOW);
 		},
 		review() {
-			if (state.kind === 'notNow') set(TERMS);
+			const player = session.state;
+			if (state.kind === 'notNow' && player !== null) set(asking(player));
 		},
 		refused() {
-			if (session.state !== null) set(TERMS);
+			const player = session.state;
+			if (player !== null) set(asking(player));
 		},
 		async accept() {
 			if (state.kind !== 'terms') return EXPIRED;

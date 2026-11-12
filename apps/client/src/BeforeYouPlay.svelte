@@ -1,8 +1,8 @@
 <script lang="ts">
 	// "Before you play", where a sign-in or a session waits for the player to accept the terms: a
 	// sheet over the plaza, under the screen's bar, which stays until they answer, with the terms'
-	// icon, the consent, "Accept and continue", which runs the caller's own call, and "Not now", the
-	// caller's way out. For a player who accepted earlier terms, its caller makes it "We updated the
+	// icon, the consent's line, which names "Accept and continue", that button, which runs the
+	// caller's own call, and "Not now", the caller's way out. For a player who accepted earlier terms, its caller makes it "We updated the
 	// terms", with a line on what changed. A failure shows under the buttons, or as the maintenance
 	// screen. It takes the focus itself, not on "Accept and continue", so that a press meant for
 	// something else never accepts the terms: a finger, a mouse, Tab or a controller's d-pad reaches
@@ -68,7 +68,7 @@
 	{#if changed}
 		<p>{i18n.t('beforeYouPlay.changed')}</p>
 	{/if}
-	<Consent {i18n} id="{id}-accepting" {openPage} />
+	<Consent {i18n} id="{id}-accepting" action={i18n.t('beforeYouPlay.accept')} {openPage} />
 	<div class="choices">
 		<Button wide {busy} describedby="{id}-accepting" onclick={() => void accept()}>
 			{i18n.t(busy ? 'beforeYouPlay.accepting' : 'beforeYouPlay.accept')}
