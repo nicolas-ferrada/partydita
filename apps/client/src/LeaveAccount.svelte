@@ -1,12 +1,13 @@
 <script lang="ts">
-	// The account screen's way out, at its bottom, as `leaveOffer` says for this player: "Switch
-	// account" and "Log out", which forget the session on this device with no call, for the entry to
-	// sign in on again, or, where the platform signs the player in with its own account, a line that
-	// says switching accounts is the platform's; "Log out everywhere"; and "Delete my account". The
-	// last two ask first, in a confirmation the screen shows over itself.
+	// The account screen's way out, at its bottom, as `leaveOffer` says for this player, as a group
+	// of rows: "Switch account" and "Log out", which forget the session on this device with no call,
+	// for the entry to sign in on again, or, where the platform signs the player in with its own
+	// account, a line over them that says switching accounts is the platform's; "Log out everywhere";
+	// and "Delete my account", in danger's words. The last two ask first, in a confirmation the
+	// screen shows over itself.
 	import type { Session } from '@partydita/core';
 	import type { AccountKind } from '@partydita/protocol';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Row, Rows, type I18n } from '@partydita/ui';
 	import { leaveOffer, type Ending } from './leaveAccount';
 
 	let {
@@ -31,33 +32,43 @@
 </script>
 
 <div class="leave">
-	{#if offer.logOut}
-		<!-- Both bring the entry back, where switching signs in with another account. -->
-		<Button quiet onclick={() => session.logOut()}>{i18n.t('account.switchAccount')}</Button>
-		<Button quiet onclick={() => session.logOut()}>{i18n.t('account.logOut')}</Button>
-	{:else if offer.platformAccount}
+	{#if offer.platformAccount}
 		<p class="platform">{i18n.t('account.inActivity')}</p>
 	{/if}
-	{#if offer.everywhere}
-		<Button quiet onclick={() => onAsk('everywhere')}>{i18n.t('account.logOutEverywhere')}</Button>
-	{/if}
-	<Button quiet onclick={() => onAsk('delete')}>{i18n.t('account.delete')}</Button>
+	<Rows>
+		{#if offer.logOut}
+			<!-- Both bring the entry back, where switching signs in with another account. -->
+			<Row icon="switch" title={i18n.t('account.switchAccount')} onclick={() => session.logOut()} />
+			<Row icon="leave" title={i18n.t('account.logOut')} onclick={() => session.logOut()} />
+		{/if}
+		{#if offer.everywhere}
+			<Row
+				icon="devices"
+				title={i18n.t('account.logOutEverywhere')}
+				haspopup="dialog"
+				onclick={() => onAsk('everywhere')}
+			/>
+		{/if}
+		<Row
+			icon="trash"
+			title={i18n.t('account.delete')}
+			danger
+			haspopup="dialog"
+			onclick={() => onAsk('delete')}
+		/>
+	</Rows>
 </div>
 
 <style>
-	/* Apart from the account's own sections, along a line, and on as many rows as a phone needs. */
 	.leave {
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
-		padding-top: 16px;
-		border-top: 1px solid rgb(255 255 255 / 20%);
+		flex-direction: column;
+		gap: var(--ui-space-2);
 	}
 
-	/* A row of its own, over the buttons. */
 	.platform {
-		flex-basis: 100%;
 		margin: 0;
-		opacity: 0.8;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 </style>
