@@ -93,7 +93,10 @@ const button = (text: string) =>
 
 /** A button in one of `ui`'s looks whose text ends with `text`, after any icon. */
 const lookOf = (look: 'primary' | 'secondary', text: string) =>
-	new RegExp(`<button type="button" class="button ${look}[^"]*"[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`, 's');
+	new RegExp(
+		`<button type="button" class="button ${look}[^"]*"[^>]*>(?:<svg.*?</svg>)?\\s*${text}\\s*</button>`,
+		's',
+	);
 
 /** Whether the button whose text ends with `text` can't be pressed. */
 const dimmed = (html: string, text: string): boolean =>
@@ -109,7 +112,10 @@ describe('the audience’s card', () => {
 		expect(card).toContain(`>${t('inAudience.vote')}</p>`);
 		// On a chip, after its trophy.
 		expect(card).toMatch(
-			new RegExp(`<span class="chip[^"]*"><svg.*?</svg><span>${t('inAudience.points', { points: 1250 })}</span>`, 's'),
+			new RegExp(
+				`<span class="chip[^"]*"><svg.*?</svg><span>${t('inAudience.points', { points: 1250 })}</span>`,
+				's',
+			),
 		);
 		expect(card).toMatch(button(t('inAudience.play')));
 		expect(dimmed(card, t('inAudience.play'))).toBe(false);
@@ -129,7 +135,9 @@ describe('the audience’s card', () => {
 		const card = cardIn('en', inAudience({ invite: { id: BETO, name: 'Beto', at: NOW - 1_000 } }));
 		expect(card).toMatch(lookOf('secondary', t('inAudience.decline')));
 		expect(card).toMatch(lookOf('primary', t('inAudience.accept')));
-		expect(card.indexOf(t('inAudience.decline'))).toBeLessThan(card.indexOf(t('inAudience.accept')));
+		expect(card.indexOf(t('inAudience.decline'))).toBeLessThan(
+			card.indexOf(t('inAudience.accept')),
+		);
 		expect(card).toMatch(lookOf('secondary', t('inAudience.play')));
 	});
 

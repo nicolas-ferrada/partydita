@@ -146,9 +146,7 @@ describe.each(LOCALES)('the host’s audience list, in %s', (locale) => {
 			new RegExp(`class="veil[^"]*" tabindex="-1" aria-label="${t('member.close')}"`),
 		);
 		expect(html).not.toContain(`>${t('member.close')}</button>`);
-		expect(html).not.toMatch(
-			new RegExp(`class="round[^"]*" aria-label="${t('member.close')}"`),
-		);
+		expect(html).not.toMatch(new RegExp(`class="round[^"]*" aria-label="${t('member.close')}"`));
 	});
 
 	it('puts the door option first, a switch with what it means, showing what the room holds', () => {
@@ -219,7 +217,9 @@ describe.each(LOCALES)('the host’s audience list, in %s', (locale) => {
 			),
 		);
 		expect(html).toMatch(
-			new RegExp(`<button type="button" class="button primary small[^"]*"[^>]*>\\s*${invite}\\s*</button>`),
+			new RegExp(
+				`<button type="button" class="button primary small[^"]*"[^>]*>\\s*${invite}\\s*</button>`,
+			),
 		);
 		// Nothing asks yet.
 		expect(html).not.toContain('role="alertdialog"');

@@ -46,10 +46,14 @@ describe('the dialog with a link’s address', () => {
 			const html = dialogIn(locale, true);
 			expect(buttonsOf(html)).toEqual([t('blockedLink.close'), t('blockedLink.copy')]);
 			expect(html).toMatch(
-				new RegExp(`<button type="button" class="button secondary[^"]*"[^>]*>${t('blockedLink.close')}<`),
+				new RegExp(
+					`<button type="button" class="button secondary[^"]*"[^>]*>${t('blockedLink.close')}<`,
+				),
 			);
 			expect(html).toMatch(
-				new RegExp(`<button type="button" class="button primary[^"]*"[^>]*>${t('blockedLink.copy')}<`),
+				new RegExp(
+					`<button type="button" class="button primary[^"]*"[^>]*>${t('blockedLink.copy')}<`,
+				),
 			);
 		},
 	);
