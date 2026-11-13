@@ -3,7 +3,8 @@
 // blind. A game's field follows the visible part instead, with whatever the game pins to it, as the
 // button that sends it, so that they stay in sight. Where the visible part is too short for the
 // screen as it stands, as on a phone turned sideways with its keyboard open, the screen is cramped
-// while the player types: the game's frame and the app around it make room, each watching it here.
+// while the player types: the game's frame and the app around it make room, each watching it here,
+// and the app makes some while the player types at all.
 // Its own module, with nothing else of game-kit, so that the app watches it without loading any of
 // game-kit's components into the entry.
 
@@ -60,6 +61,8 @@ export interface Visible {
 	readonly focused: boolean;
 	/** How much of the page's foot the keyboard covers while the focus is in the node: 0 otherwise. */
 	readonly cover: number;
+	/** The focus is in a field in the node that the device's keyboard writes in (`typesIn`). */
+	readonly typing: boolean;
 	/** The player types in a field in the node, and the screen is cramped (`isCramped`). */
 	readonly cramped: boolean;
 	/** How far down the page the visible part starts, in CSS pixels. */
@@ -86,10 +89,12 @@ export function watchVisible(node: HTMLElement, onSee: (visible: Visible) => voi
 		const layoutHeight = document.documentElement.clientHeight;
 		const visibleTop = visible?.offsetTop ?? 0;
 		const visibleHeight = visible?.height ?? layoutHeight;
+		const typing = focused && typesIn(active);
 		onSee({
 			focused,
 			cover: focused && visible ? keyboardCover({ layoutHeight, visibleTop, visibleHeight }) : 0,
-			cramped: isCramped(focused && typesIn(active), visibleHeight),
+			typing,
+			cramped: isCramped(typing, visibleHeight),
 			top: visibleTop,
 		});
 	};

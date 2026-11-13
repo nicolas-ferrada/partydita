@@ -10,7 +10,7 @@ import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import type { Director, View } from './camera/director';
 import { createFraming, framedRun, framedSeats, framedView } from './camera/framing';
-import { bandView, besideView, spaceBeside, stripView, type StripShape } from './camera/strip';
+import { bandView, columnView, stripView, type StripShape } from './camera/strip';
 import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
 
@@ -51,9 +51,9 @@ export interface TableVisit {
 	closeUp(view: View | null, aspect: number): void;
 	/**
 	 * Frames the tables for a strip of `shape` from now on, wide along the top of the screen, a slim
-	 * band there, or beside a game's column centered over it: at a table, the camera moves from one
-	 * strip's view to the other's, unless it's in close, and comes back to the new one. A new column
-	 * for the same shape frames the table in the space it leaves, with no move. Wide until it's told.
+	 * band there, or a column at its left, beside the game: at a table, the camera moves from one
+	 * strip's view to the other's, unless it's in close, and comes back to the new one. Wide until
+	 * it's told.
 	 */
 	setShape(shape: StripShape): void;
 	/**
@@ -73,22 +73,17 @@ export interface TableVisit {
 
 /**
  * The visits of the crowd's local player to `tables`, with `director` moving the camera between
- * `plazaView` and each table's strip, on a canvas `width()` CSS pixels wide now. Those of the
- * crowd's avatars `givesUp` names give their seat up to the player who finds none free.
+ * `plazaView` and each table's strip. Those of the crowd's avatars `givesUp` names give their seat
+ * up to the player who finds none free.
  */
 export function createTableVisit(
 	crowd: Crowd,
 	director: Director,
 	tables: readonly Table[],
 	plazaView: View,
-	width: () => number,
 	givesUp: (avatar: number) => boolean = () => false,
 ): TableVisit {
 	let shape: StripShape = { kind: 'wide' };
-	// The game's column the strip is beside, which the views beside it read on every frame, as the
-	// canvas resizes.
-	let column = 0;
-	const space = (): number => spaceBeside(width(), column);
 	/** Whether anyone holds `seat`, the player included, or is on their way to it. */
 	const held = (seat: Seat): boolean => crowd.avatars.some((avatar) => avatar.seat === seat);
 	// Each table's framing, the run of its seats its views frame as people sit down and get up
@@ -104,7 +99,7 @@ export function createTableVisit(
 			const views: Record<StripShape['kind'], View> = {
 				wide: view((seats) => stripView(table, seats)),
 				band: view((seats) => bandView(table, seats)),
-				beside: view((seats) => besideView(table, space, seats)),
+				column: view((seats) => columnView(table, seats)),
 			};
 			return [table.id, { framing, views }];
 		}),
@@ -198,7 +193,6 @@ export function createTableVisit(
 		setShape(next) {
 			const was = stripAt(at);
 			shape = next;
-			if (next.kind === 'beside') column = next.column;
 			const strip = stripAt(at);
 			// Not held: both strips' views follow the canvas as it changes shape along with the move,
 			// so it sets off from what the camera frames as it starts, and arrives at what the new

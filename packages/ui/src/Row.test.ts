@@ -21,6 +21,17 @@ const tagOf = (html: string, pattern: RegExp) => html.match(pattern)?.[0] ?? '';
 
 const chevron = (html: string) => ICONS.chevron.every((d) => html.includes(`d="${d}"`));
 
+/** The row's words and what goes with them, from their element's opening tag to its closing one. */
+function textOf(html: string): string {
+	const at = html.search(/<span class="text[\s"]/);
+	let depth = 0;
+	for (const tag of html.slice(at).matchAll(/<(\/?)span\b[^>]*>/g)) {
+		depth += tag[1] ? -1 : 1;
+		if (depth === 0) return html.slice(at, at + tag.index + tag[0].length);
+	}
+	return '';
+}
+
 describe('Row', () => {
 	it('is one button where it does something, its value in it, and a chevron where it opens', () => {
 		const html = draw({
@@ -135,6 +146,26 @@ describe('Row', () => {
 		const html = draw({ title: 'Discord', detail: 'Linked', end });
 		expect(html.match(/<button/g)).toHaveLength(1);
 		expect(html.indexOf('Linked')).toBeLessThan(html.indexOf('Unlink'));
+	});
+
+	it('keeps its value, or its action, with its words, to go under them where both don’t fit', () => {
+		const valued = draw({
+			title: 'Graphics',
+			icon: 'cube',
+			value: 'Off: the 2D plaza',
+			opens: true,
+			onclick() {},
+		});
+		const words = textOf(valued);
+		expect(hasClass(tagOf(words, /<span[^>]*>/), 'trailing')).toBe(true);
+		expect(words).toMatch(/>Graphics<[\s\S]*>Off: the 2D plaza</);
+		// The chevron stays at the row's end, beside them both.
+		expect(chevron(words)).toBe(false);
+		expect(chevron(valued)).toBe(true);
+		const end = createRawSnippet(() => ({ render: () => '<button type="button">Unlink</button>' }));
+		expect(textOf(draw({ title: 'Discord', detail: 'Linked', end }))).toMatch(
+			/>Linked<[\s\S]*>Unlink</,
+		);
 	});
 
 	it('is in danger’s words only for what can’t be undone', () => {

@@ -1,8 +1,10 @@
 <script lang="ts">
 	// A row of a group (Rows.svelte): an icon, or a mark of its own, its title with a line under it
 	// where it has one, and at its end a value in quieter words, a chevron where it opens something,
-	// a switch, or an action. A row that does something is one button, the whole row; one that leads
-	// to a page is one link to a new tab; each named by all its words, its value too, as they show.
+	// a switch, or an action. A value or an action that doesn't fit beside the words, as on a phone
+	// zoomed in, goes under them, never over them. A row that does something is one button, the
+	// whole row; one that leads to a page is one link to a new tab; each named by all its words, its
+	// value too, as they show.
 	// One with a switch is named by its title, and a press on its words turns it too; the keyboard
 	// and a gamepad reach the switch itself. One with a switch that also opens something, as a
 	// setting with its own step, opens it from its words, which a chevron follows, and turns by its
@@ -86,31 +88,34 @@
 	);
 </script>
 
-{#snippet words()}
-	{#if icon}
-		<Icon name={icon} />
-	{:else if mark}
-		{@render mark()}
+{#snippet words(trailing = false)}
+	{#if icon || mark}
+		<span class="lead">
+			{#if icon}
+				<Icon name={icon} />
+			{:else if mark}
+				{@render mark()}
+			{/if}
+		</span>
 	{/if}
-	<span class="words">
-		<span id="{uid}-title" class="title" {lang}>{title}</span>
-		{#if detail}
-			<span id="{uid}-detail" class="detail">{detail}</span>
+	<span class={{ text: true, trailing }}>
+		<span class="words">
+			<span id="{uid}-title" class="title" {lang}>{title}</span>
+			{#if detail}
+				<span id="{uid}-detail" class="detail">{detail}</span>
+			{/if}
+		</span>
+		{#if trailing}
+			{#if value !== undefined}
+				<span class="value">{value}</span>
+			{/if}
+			{@render end?.()}
 		{/if}
 	</span>
 {/snippet}
 
 {#snippet chevron()}
 	<span class="chevron"><Icon name="chevron" small /></span>
-{/snippet}
-
-{#snippet tail()}
-	{#if value !== undefined}
-		<span class="value">{value}</span>
-	{/if}
-	{#if opens}
-		{@render chevron()}
-	{/if}
 {/snippet}
 
 {#if on !== undefined && onclick}
@@ -153,9 +158,10 @@
 	</div>
 {:else if end}
 	<div class={{ row: true, danger }}>
-		<span class="start">{@render words()}</span>
-		{@render tail()}
-		{@render end()}
+		<span class="start">{@render words(true)}</span>
+		{#if opens}
+			{@render chevron()}
+		{/if}
 	</div>
 {:else if href !== undefined}
 	<a
@@ -167,8 +173,10 @@
 		aria-describedby={describedby}
 		{onclick}
 	>
-		<span class="start">{@render words()}</span>
-		{@render tail()}
+		<span class="start">{@render words(true)}</span>
+		{#if opens}
+			{@render chevron()}
+		{/if}
 	</a>
 {:else if onclick}
 	<button
@@ -182,13 +190,17 @@
 		{disabled}
 		{onclick}
 	>
-		<span class="start">{@render words()}</span>
-		{@render tail()}
+		<span class="start">{@render words(true)}</span>
+		{#if opens}
+			{@render chevron()}
+		{/if}
 	</button>
 {:else}
 	<div class={{ row: true, danger }}>
-		<span class="start">{@render words()}</span>
-		{@render tail()}
+		<span class="start">{@render words(true)}</span>
+		{#if opens}
+			{@render chevron()}
+		{/if}
 	</div>
 {/if}
 
@@ -256,8 +268,30 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	.start :global(svg) {
+	/* The icon or the mark before the words, in their quieter tone, laid out as if unwrapped: the
+	   wrapper keeps that tone off an action at the row's end. */
+	.lead {
+		display: contents;
+	}
+
+	.lead :global(svg) {
 		color: var(--ui-muted);
+	}
+
+	/* The words, and after them the value or the action at the row's end: beside them where both
+	   fit, at the end, and under them where they don't, as on a phone zoomed in, rather than over
+	   them, wrapping their own words where even that line is too narrow. */
+	.text {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		column-gap: var(--ui-space-3);
+		min-width: 0;
+	}
+
+	.trailing {
+		flex: 1;
 	}
 
 	.words {
@@ -272,10 +306,9 @@
 	}
 
 	.value {
-		flex: none;
+		min-width: 0;
 		color: var(--ui-muted);
 		font: var(--ui-text-body);
-		white-space: nowrap;
 	}
 
 	.chevron {
@@ -285,7 +318,7 @@
 	}
 
 	.danger,
-	.danger .start :global(svg) {
+	.danger .lead :global(svg) {
 		color: var(--ui-danger-words);
 	}
 
