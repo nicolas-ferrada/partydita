@@ -141,9 +141,11 @@ export interface Plaza {
 	/**
 	 * From the plaza, moves the camera to `table` as its wide strip frames it, those seated there and
 	 * its middle, refit to the host's shape as it changes, as the client shrinks the host into a box
-	 * over a sheet; with null, back to the plaza view, as the client grows it back. The player stays
-	 * where they are. Once the camera is there, the plaza draws at a strip's capped rate. At a table,
-	 * the camera stays on its strip, and moves to what this says once the player stands up.
+	 * over a sheet; with null, back to the plaza view, as the client grows it back. It frames them
+	 * under what `setTopInset` says covers the box's top, and leaves the names over them room there,
+	 * so that none goes under it. The player stays where they are. Once the camera is there, the
+	 * plaza draws at a strip's capped rate. At a table, the camera stays on its strip, and moves to
+	 * what this says once the player stands up.
 	 */
 	frameTable(table: TableId | null): void;
 	/**
@@ -252,8 +254,9 @@ export interface Plaza {
 	setWalking(on: boolean): void;
 	/**
 	 * How many CSS pixels at the top of the host something covers, such as the page's bar and panels
-	 * over the plaza: the plaza view keeps the player within the rest, and eases there as it changes.
-	 * None until it's set. A table's strip frames the table as it always does.
+	 * over the plaza: the plaza view keeps the player within the rest, and the table looked at from
+	 * the plaza (frameTable) those seated and their names, and each eases there as it changes. None
+	 * until it's set. A table's strip frames the table as it always does.
 	 */
 	setTopInset(pixels: number): void;
 	/**
@@ -365,8 +368,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const meter = createFrameMeter();
 		const follow = createFollowCamera();
 		// How many pixels at the top and at the foot of the host the page covers, which the plaza view
-		// keeps the player between. Taken as shares of the host's height on each frame, as the host
-		// resizes.
+		// keeps the player between, and the box over a sheet the table and its names under. Taken as
+		// shares of the host's height on each frame, as the host resizes.
 		let topInset = 0;
 		let bottomInset = 0;
 		const cover = (): number => topInset / height;
@@ -379,8 +382,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			(plazaShot ??= follow.update(0, player, aspect, cover(), foot()));
 		const director = createDirector(plazaView, () => options.reducedMotion ?? motion.matches);
 		// The members, created below, are asked only once the player sits somewhere.
-		const visit = createTableVisit(avatars.crowd, director, TABLES, plazaView, (avatar) =>
-			members.givesUpSeat(avatar),
+		const visit = createTableVisit(
+			avatars.crowd,
+			director,
+			TABLES,
+			plazaView,
+			(avatar) => members.givesUpSeat(avatar),
+			() => ({ height, top: topInset }),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
@@ -466,11 +474,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			() => atATable() && director.settled && visit.settled,
 		);
 
-		/** Where the names at a table show: the whole canvas. On the band, they're set at its size. */
+		/**
+		 * Where the names at a table show: the whole canvas, but in the box over a sheet, under what
+		 * covers its top, as the camera keeps them. On the band, they're set at its size.
+		 */
 		const nameArea = (): NameArea => ({
 			left: 0,
 			right: width,
-			top: 0,
+			top: visit.covered,
 			band: visit.table !== null && visit.shape.kind === 'band',
 		});
 

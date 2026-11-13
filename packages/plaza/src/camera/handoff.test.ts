@@ -9,6 +9,7 @@ import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Shot } from '../shot';
 import { TABLES, tableOf } from '../tables';
 import { createTableVisit } from '../tableVisit';
+import { boxView } from './box';
 import { createDirector, type View } from './director';
 import { createFollowCamera } from './follow';
 import { framedRun, framedSeats } from './framing';
@@ -621,8 +622,9 @@ describe('the framing as people sit down and get up at the table', () => {
 
 // A sheet opening over the plaza on a phone held upright: the client shrinks the host into a box
 // over it, the screen's inset inside its sides and top and over the sheet, on the layout's move,
-// while the camera moves from the plaza view to the table's wide view, refit to the box, and back
-// as the sheet closes and the box grows to the whole screen.
+// while the camera moves from the plaza view to the table's wide view, refit to the box under the
+// row of the room's chip and the gear over its top, and back as the sheet closes and the box grows
+// to the whole screen. The row covers 56 px of the screen's top, from its inset, and 44 of the box's.
 describe('the plaza view handed to the table in the box over a sheet', () => {
 	it.each([
 		['a phone in portrait, under a short sheet', 390, 844, 400, 0],
@@ -641,11 +643,17 @@ describe('the plaza view handed to the table in the box over a sheet', () => {
 			let plazaShot: Shot | undefined;
 			const plazaView: View = (a) => (plazaShot ??= follow.update(0, player, a));
 			const director = createDirector(plazaView);
-			const visit = createTableVisit(crowd, director, TABLES, plazaView);
 			const table = tableOf('games');
 			const full: Size = { w: width, h: height };
-			const box: Size = { w: width - 24, h: Math.max(120, height - sheet - 24) };
+			// Its least height is 120 px under the row.
+			const box: Size = { w: width - 24, h: Math.max(44 + 120, height - sheet - 24) };
 			let host = full;
+			// What the client says covers the host's top: the row, from the screen's top or the box's.
+			let cover = 56;
+			const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, () => ({
+				height: host.h,
+				top: cover,
+			}));
 			let time = 0;
 			const frames: { shot: Shot; host: Size }[] = [];
 			const run = (seconds: number, at: (t: number) => Size = () => host): void => {
@@ -671,6 +679,7 @@ describe('the plaza view handed to the table in the box over a sheet', () => {
 			run(6);
 			const start = frames.length;
 			visit.frameTable('games');
+			cover = 44;
 			run(2.5, resizing(full, box));
 			expect(director.settled && visit.settled).toBe(true);
 			expect(visit.table).toBeNull();
@@ -678,9 +687,12 @@ describe('the plaza view handed to the table in the box over a sheet', () => {
 				table,
 				framedRun(table, (seat) => crowd.avatars.some((a) => a.seat === seat)),
 			);
-			expect(frames.at(-1)?.shot).toEqual(stripView(table, seats)(box.w / box.h));
+			expect(frames.at(-1)?.shot).toEqual(
+				boxView(table, seats, () => ({ height: box.h, top: 44 }))(box.w / box.h),
+			);
 			const back = frames.length;
 			visit.frameTable(null);
+			cover = 56;
 			run(2.5, resizing(box, full));
 			expect(director.settled).toBe(true);
 			// Back in the plaza, it looks where the follow camera does.

@@ -1,13 +1,18 @@
+import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from './avatars/avatars';
+import { NAME_HEIGHT } from './avatars/body';
 import { createCrowd, type Member } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
 import { createDirector, type View } from './camera/director';
 import { framedRun, framedSeats } from './camera/framing';
 import { bandView, columnView, stripView } from './camera/strip';
+import { NAME_SIZE, nameTall } from './labels';
+import { stackNames } from './nameStack';
 import { createPlazaGrid, groundHeight } from './nav/walkable';
 import { createRandom } from './random';
 import { tableNear } from './reach';
+import { applyShot } from './shot';
 import { TABLES, tableOf } from './tables';
 import { createTableVisit } from './tableVisit';
 
@@ -563,6 +568,66 @@ describe('createTableVisit', () => {
 		run(10);
 		expect(visit.settled).toBe(true);
 	});
+
+	it.each([366, 351])(
+		'looks at a full table from the plaza in a box %i px wide with every name clear of what covers its top',
+		(width) => {
+			const table = tableOf('games');
+			// The player in the plaza, and twelve members seated, as a full room's bots are.
+			const members = table.seats.map((seat) => playerAt(seat.x, seat.z));
+			const crowd = createCrowd({
+				members: [playerAt(PLAYER_START.x, PLAYER_START.z), ...members],
+				grid: createPlazaGrid(),
+				ground: groundHeight,
+				random: createRandom(1),
+				wander: false,
+			});
+			for (const [i, seat] of table.seats.entries()) crowd.place(i + 1, seat.x, seat.z, seat);
+			// The row of the room's chip and the gear over the box's top, 44 px, and the box from its
+			// least height, 120 px under that row, to what a short sheet leaves it.
+			const cover = 44;
+			for (const height of [cover + 120, 220, 340]) {
+				const director = createDirector(plazaView);
+				const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, () => ({
+					height,
+					top: cover,
+				}));
+				visit.frameTable('games');
+				for (let t = 0; t < 10; t += DT) {
+					visit.step(DT);
+					director.step(DT);
+				}
+				const camera = new PerspectiveCamera();
+				applyShot(camera, director.shot(width / height), width / height);
+				const toPixels = (x: number, y: number, z: number) => {
+					const p = new Vector3(x, y, z).project(camera);
+					return { x: ((p.x + 1) / 2) * width, y: ((1 - p.y) / 2) * height };
+				};
+				// The names of a room of twelve as the page sets them, in CSS pixels.
+				const widths = [37, 31, 41, 41, 28, 69, 64, 63, 47, 38, 78, 51];
+				const tags = table.seats.map((seat, key) => ({
+					key,
+					...toPixels(seat.x, seat.height + NAME_HEIGHT, seat.z),
+					width: widths[key] ?? 0,
+				}));
+				const tall = nameTall(NAME_SIZE);
+				// As the plaza stacks them in the box, under what covers its top.
+				const placed = stackNames(tags, { left: 0, right: width, top: cover, height: tall });
+				for (const tag of tags) {
+					const at = `${width}×${height}, seat ${tag.key}`;
+					const name = placed.get(tag.key);
+					expect(name?.width, at).toBe(tag.width);
+					expect((name?.y ?? 0) - tall, at).toBeGreaterThanOrEqual(cover - 1e-6);
+				}
+				// And every face in the box, under its names.
+				for (const seat of table.seats) {
+					const face = toPixels(seat.x, seat.height + 0.3, seat.z);
+					expect(face.y, `${width}×${height}`).toBeLessThan(height);
+					expect(face.y, `${width}×${height}`).toBeGreaterThan(cover);
+				}
+			}
+		},
+	);
 
 	it('with less motion, looks at the table and back at the plaza at once', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
