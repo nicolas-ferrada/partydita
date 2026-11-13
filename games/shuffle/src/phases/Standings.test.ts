@@ -2,11 +2,12 @@
 // played and the points by place, from the API's documented points; everyone in the match ranked by
 // match points from where they stood before the round, each with their place in it, what it gave
 // them or that it gave them nothing, and their total; the audience's seat after the players once it
-// scored. Every place, point and total on it is the view's.
+// scored. Every place, point and total on it is the view's. Each row is a group's row tall, as
+// game-kit gives the theme's, and slides by it, with a line between each two.
 import type { GameSnapshot, OtherGames } from '@partydita/game-kit';
 import { AUDIENCE_SEAT, SHUFFLE_PLACE_POINTS } from '@partydita/protocol';
 import { render } from 'svelte/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	ANA,
 	BETO,
@@ -23,6 +24,14 @@ import {
 import Game from '../Game.svelte';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
+
+// A group's row at a height other than the theme's today, as a change to the theme would give it,
+// which the rows follow with no other edit.
+const { ROW } = vi.hoisted(() => ({ ROW: 61 }));
+vi.mock('@partydita/game-kit', async (original) => {
+	const kit = await original<typeof import('@partydita/game-kit')>();
+	return { ...kit, SIZES: { ...kit.SIZES, row: ROW } };
+});
 
 const LANGUAGES = { en: translatorOf(en), es: translatorOf(es) } as const;
 type Language = keyof typeof LANGUAGES;
@@ -59,11 +68,13 @@ function rowsOf(html: string): string[] {
 	});
 }
 
-/** Where each row is drawn, from the top, in CSS pixels, in the order of the rows. */
+/** Where each row a group's row tall is drawn, from the top, in rows, in the order of the rows. */
 const offsetsOf = (html: string): number[] =>
-	[...html.matchAll(/style="height: 54px; transform: translateY\((\d+)px\);"/g)].map(([, y]) =>
-		Number(y),
-	);
+	[
+		...html.matchAll(
+			new RegExp(`style="height: ${ROW}px; transform: translateY\\((\\d+)px\\);"`, 'g'),
+		),
+	].map(([, y]) => Number(y) / ROW);
 
 const titleOf = (html: string): string | undefined =>
 	/<h3 class="title[^"]*">([^<]*)<\/h3>/.exec(html)?.[1];
@@ -129,7 +140,7 @@ describe('the standings', () => {
 				`${texts('place', { n: 3 })} Caro ${won(5)} ${texts('points', { count: 0 })}`,
 				`Dani ${texts('noPoints')} ${texts('points', { count: 0 })}`,
 			]);
-			expect(offsetsOf(html), language).toEqual([0, 54, 108, 162]);
+			expect(offsetsOf(html), language).toEqual([0, 1, 2, 3]);
 		}
 		expect(rowsOf(standings(view, 'es'))[0]).toBe(
 			`${es.place.replace('{n}', '2')} Ana ${won(7)} ${es.points.replace('{count}', '10')}`,
@@ -155,7 +166,11 @@ describe('the standings', () => {
 		const html = standings(view);
 		// Before it: Dani 12, Ana 10, Beto 7, Caro 0, each row moved to that place.
 		expect(rowsOf(html).map((row) => row.split(' ').at(-2))).toEqual(['10', '7', '0', '12']);
-		expect(offsetsOf(html)).toEqual([54, 108, 162, 0]);
+		expect(offsetsOf(html)).toEqual([1, 2, 3, 0]);
+	});
+
+	it('draw a line between each two rows, a row apart', () => {
+		expect(standings()).toMatch(new RegExp(`<div class="ranked[^"]*" style="--row: ${ROW}px;">`));
 	});
 
 	it('never say “+0”, and mark the round’s points with no place blank', () => {

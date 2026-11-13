@@ -10,7 +10,8 @@
 // choice as the screen shows it, its end-of-round moments, the word categories, what its screen
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
-// the game's own keys on a physical keyboard, and its palette, for what a game paints in its colors.
+// the game's own keys on a physical keyboard, its palette, for what a game paints in its colors, and
+// the theme's sizes, for what a game computes with them.
 // A question's answer tiles, the keys that pick them, the one ring of what's picked among choices,
 // and its chips: to pick, and a label. And the room's audience: its vote under a reveal, its top,
 // which the game's end shows, what someone in
@@ -154,6 +155,7 @@ export {
 	type ShareResult,
 } from './share';
 export { shownChoice, type ChoiceTap } from './shownChoice';
+export { SIZES } from './sizes';
 export { readAt } from './serverMoment';
 export { READ_EVERY_MS, serverNow, type ServerNow } from './serverNow.svelte';
 export {
