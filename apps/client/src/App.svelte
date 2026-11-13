@@ -635,6 +635,15 @@
 	// lays the page out (`ui`'s `borderHeight`): a `bind:clientHeight` also measures as the page
 	// mounts, which holds the first screen's task to lay the whole page out then.
 	let barHeight = $state(0);
+	// Where the row's own top is, under the screen's inset within its safe area. On a phone, the box
+	// over a sheet starts there too, as both insets are a phone's, so the row and the notices cover
+	// that much less of the box than of the screen.
+	let barTop = $state(0);
+	const measureBar = (element: HTMLElement) =>
+		borderHeight((height) => {
+			barHeight = height;
+			barTop = Number.parseFloat(getComputedStyle(element).paddingTop) || 0;
+		})(element);
 	// The plaza's controls over it, 3D or 2D, once it shows or the entry does: the chip and the gear
 	// at the top, and the notices under them.
 	const over = $derived(drawn || flat || asking);
@@ -810,6 +819,9 @@
 				: 'shown',
 	);
 	const boxed = $derived(box !== 'none');
+	// What covers the box from its top: the row and the notices under it, which the plaza's camera
+	// keeps the table and the names over it under.
+	const boxCover = $derived(Math.max(0, topCover - barTop));
 	// The plaza that drew looks at the table while it's boxed, and at the plaza again as it grows
 	// back.
 	$effect(() => {
@@ -903,8 +915,9 @@
 		plazaRoom.setFlat(flat ? (view.kind === 'table' && !watching ? view.table : null) : undefined);
 	});
 
+	// Of the host's top: the screen's, or the box's while it's boxed.
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(coveredTop);
+		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(boxed ? boxCover : coveredTop);
 	});
 
 	$effect(() => {
@@ -962,7 +975,7 @@
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
-	{@attach borderHeight((height) => (barHeight = height))}
+	{@attach measureBar}
 	{@attach giveUpFocus(atTable)}
 >
 	<h1>{i18n.t('app.name')}</h1>
@@ -1659,10 +1672,11 @@
 
 	/* On a phone held upright, under a sheet, the plaza's box, 3D or 2D: the screen's inset inside its
 	   sides and its top, within its safe area, and over the sheet, as tall as that leaves it, which
-	   is never under its least, since the sheet keeps it clear; its corners rounded, and its shadow.
-	   The 3D plaza's is the renderer's own size, with its camera on the table: nothing cuts or masks
-	   its canvas, and its corners are pieces in the color around it, drawn over the canvas's. The 2D
-	   one is the page's own, and its corners cut what it holds. */
+	   is never under its least under the row of the chip and the gear over its top, since the sheet
+	   keeps it clear; its corners rounded, and its shadow. The 3D plaza's is the renderer's own size,
+	   with its camera on the table under that row: nothing cuts or masks its canvas, and its corners
+	   are pieces in the color around it, drawn over the canvas's. The 2D one is the page's own, and
+	   its corners cut what it holds. */
 	.plaza.boxed,
 	.flat.boxed {
 		top: calc(var(--ui-size-inset) + env(safe-area-inset-top));
@@ -1671,7 +1685,7 @@
 			100% - 2 * var(--ui-size-inset) - env(safe-area-inset-left) - env(safe-area-inset-right)
 		);
 		height: max(
-			var(--ui-size-box),
+			var(--ui-size-float) + var(--ui-size-box),
 			calc(100% - var(--sheet-stand) - 2 * var(--ui-size-inset) - env(safe-area-inset-top))
 		);
 	}

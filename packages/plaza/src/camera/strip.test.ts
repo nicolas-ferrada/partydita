@@ -6,6 +6,7 @@ import { BAND_NAME_SIZE, NAME_SIZE, nameTall } from '../labels';
 import { stackNames } from '../nameStack';
 import { applyShot, type Point, type Shot } from '../shot';
 import { TABLES, type Table } from '../tables';
+import { boxView } from './box';
 import { framedRun, framedSeats } from './framing';
 import {
 	BAND_HIGH,
@@ -362,7 +363,13 @@ const STRIPS = [
 	[1440, 400],
 ] as const;
 
-/** The least height of the plaza's box over a sheet, in CSS pixels, as the client keeps it. */
+/**
+ * How much of the top of the plaza's box over a sheet the row of the room's chip and the gear
+ * covers, in CSS pixels: the row's 44, as the client lays it on a phone.
+ */
+const BOX_COVER = 44;
+
+/** The least height of the plaza's box under that row, in CSS pixels, as the client keeps it. */
 const BOX_LEAST = 120;
 
 /**
@@ -371,8 +378,12 @@ const BOX_LEAST = 120;
  * sheet, to what a short sheet leaves it.
  */
 const BOXES = [366, 351].flatMap((width) =>
-	Array.from({ length: 14 }, (_, i) => [width, BOX_LEAST + 40 * i] as const),
+	Array.from({ length: 14 }, (_, i) => [width, BOX_COVER + BOX_LEAST + 40 * i] as const),
 );
+
+/** The box's view of `seats` of `table` in a box `height` px tall, under the row's cover. */
+const boxed = (table: Table, seats: readonly Seat[], height: number) =>
+	boxView(table, seats, () => ({ height, top: BOX_COVER }));
 
 describe('the views of a party at the table', () => {
 	it.each(TABLES)('frames every seat of $id as its own views do', (table) => {
@@ -458,14 +469,14 @@ describe('the views of a party at the table', () => {
 	);
 
 	it.each(TABLES)(
-		'frames every party at $id whole in the plaza’s box over a sheet, the names over them none covering another',
+		'frames every party at $id whole in the plaza’s box over a sheet, the names over them none covering another, nor going under the row over its top',
 		(table) => {
 			const across = acrossOf(table);
 			for (let count = 1; count <= table.seats.length; count++) {
 				const seats = party(table, count);
 				for (const [width, height] of BOXES) {
 					const aspect = width / height;
-					const shot = stripView(table, seats)(aspect);
+					const shot = boxed(table, seats, height)(aspect);
 					const at = `${count} seated, ${width}×${height}`;
 					for (const seat of seats) {
 						const face = onScreen(shot, aspect, { x: seat.x, y: seat.height + 0.3, z: seat.z });
@@ -496,22 +507,22 @@ describe('the views of a party at the table', () => {
 						});
 						return { key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named };
 					});
+					// The names show under the row, as the plaza places them in the box.
+					const tall = nameTall(NAME_SIZE);
 					const placed = stackNames(tags, {
 						left: 0,
 						right: width,
-						top: 0,
-						height: nameTall(NAME_SIZE),
+						top: BOX_COVER,
+						height: tall,
 					});
-					// As on the strip, whole up to WHOLE_UP_TO seated, and past that at least half; but in
-					// the box's least height, under the tallest sheet, eleven and twelve names stack only
-					// three rows high over them, and the longest are cut to about two fifths.
+					// Whole, every one, even in the box's least height under the tallest sheet, where the
+					// view leaves them their three rows under the row over its top.
 					for (const tag of tags) {
-						const width = placed.get(tag.key)?.width;
-						const fits =
-							height > BOX_LEAST || count <= WHOLE_UP_TO
-								? shows(width, tag.width, count)
-								: width !== undefined && width >= tag.width / 3;
-						expect(fits, at).toBe(true);
+						const name = placed.get(tag.key);
+						expect(name?.width, `${at}, ${tag.key}`).toBe(tag.width);
+						expect((name?.y ?? 0) - tall, `${at}, ${tag.key}`).toBeGreaterThanOrEqual(
+							BOX_COVER - 1e-6,
+						);
 					}
 				}
 			}
@@ -747,7 +758,7 @@ describe('the views of a full table', () => {
 					covered.push(`strip ${width}×${height}: ${c}`);
 			}
 			for (const [width, height] of BOXES) {
-				const shot = stripView(table)(width / height);
+				const shot = boxed(table, table.seats, height)(width / height);
 				for (const c of facesCovered(table, shot, width, height))
 					covered.push(`box ${width}×${height}: ${c}`);
 			}

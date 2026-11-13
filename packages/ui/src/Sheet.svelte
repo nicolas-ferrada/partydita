@@ -284,12 +284,13 @@
 		animation: enter 0.25s ease-out;
 	}
 
-	/* Under the screen's box: no taller than leaves the box its least height, with the screen's
-	   inset over it and under it, within the safe area, nor than what shows under what its holder
-	   says covers the screen's top. */
+	/* Under the screen's box: no taller than leaves the box its least height under the row of the
+	   chip and the gear over its top, with the screen's inset over it and under it, within the safe
+	   area, nor than what shows under what its holder says covers the screen's top. */
 	.sheet.boxed {
 		--sheet-clear: max(
-			env(safe-area-inset-top) + 2 * var(--ui-size-inset) + var(--ui-size-box),
+			env(safe-area-inset-top) + 2 * var(--ui-size-inset) + var(--ui-size-float) +
+				var(--ui-size-box),
 			var(--sheet-top, 0px)
 		);
 	}

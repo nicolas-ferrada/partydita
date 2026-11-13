@@ -4,15 +4,21 @@
 // the strip, moving to the other shape's view as the strip changes shape, the views framing the
 // seats taken as people sit down and get up, and standing up while the camera moves back to the
 // plaza view. And from the plaza, the camera looking at a table, as the client's box over a sheet
-// shows it, and back. Its parts are the crowd's, the framing's and the director's: this only says
-// when.
+// shows it, clear of what covers the box's top, and back. Its parts are the crowd's, the framing's
+// and the director's: this only says when.
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
+import { blendAt, stepBlend } from './blend';
+import { boxView, type BoxCover } from './camera/box';
 import type { Director, View } from './camera/director';
+import { FOLLOW_RATE } from './camera/follow';
 import { createFraming, framedRun, framedSeats, framedView } from './camera/framing';
 import { bandView, columnView, stripView, type StripShape } from './camera/strip';
 import { standPlace } from './seatPlaces';
 import type { Table, TableId } from './tables';
+
+/** This close to the cover it eases to, in CSS pixels, it's there. */
+const COVER_ARRIVED = 0.01;
 
 export interface TableVisit {
 	/** The table the player sits at, or is on the way to, if any. */
@@ -22,8 +28,15 @@ export interface TableVisit {
 	/** The strip's shape it frames the tables for (setShape). */
 	readonly shape: StripShape;
 	/**
+	 * How many CSS pixels at the top of the box the camera keeps clear while it looks at a table
+	 * from the plaza, as the names there should: what covers it, eased as that changes. None
+	 * otherwise.
+	 */
+	readonly covered: number;
+	/**
 	 * Whether the views of the table the player is at, or that the camera looks at from the plaza,
-	 * have eased all the way to framing those who sit there now, or there's no such table.
+	 * have eased all the way to framing those who sit there now, under what covers the box, or
+	 * there's no such table.
 	 */
 	readonly settled: boolean;
 	/**
@@ -58,15 +71,16 @@ export interface TableVisit {
 	setShape(shape: StripShape): void;
 	/**
 	 * From the plaza, moves the camera to `table`'s wide strip view, framing the seats taken there as
-	 * the strip does, refit to the canvas's shape as it changes, while the player stays where they
-	 * are; with null, back to the plaza view. At a table, the camera stays on its strip, and once the
-	 * player stands up, it moves to the table this says, or to the plaza view.
+	 * the strip does, refit to the canvas's shape as it changes, in the box the visit was given, clear
+	 * of what covers its top (camera/box.ts), while the player stays where they are; with null, back
+	 * to the plaza view. At a table, the camera stays on its strip, and once the player stands up, it
+	 * moves to the table this says, or to the plaza view.
 	 */
 	frameTable(table: TableId | null): void;
 	/**
 	 * Moves on by `dt` seconds: at a table, or looking at one from the plaza, its views ease to frame
 	 * the seats taken there now, by anyone, and its middle (camera/framing.ts), as people sit down
-	 * and get up.
+	 * and get up; and the box's view to keep clear of what covers its top now.
 	 */
 	step(dt: number): void;
 }
@@ -74,7 +88,9 @@ export interface TableVisit {
 /**
  * The visits of the crowd's local player to `tables`, with `director` moving the camera between
  * `plazaView` and each table's strip. Those of the crowd's avatars `givesUp` names give their seat
- * up to the player who finds none free.
+ * up to the player who finds none free. A table it looks at from the plaza is framed in the box
+ * `box` says, as tall as the canvas and with what covers its top now, or with none, as its wide
+ * strip frames it.
  */
 export function createTableVisit(
 	crowd: Crowd,
@@ -82,10 +98,18 @@ export function createTableVisit(
 	tables: readonly Table[],
 	plazaView: View,
 	givesUp: (avatar: number) => boolean = () => false,
+	box?: () => BoxCover,
 ): TableVisit {
 	let shape: StripShape = { kind: 'wide' };
 	/** Whether anyone holds `seat`, the player included, or is on their way to it. */
 	const held = (seat: Seat): boolean => crowd.avatars.some((avatar) => avatar.seat === seat);
+	// What covers the box's top, which its views keep clear, eased as it changes, as the plaza view's
+	// covers are, so that a notice that comes never moves the camera at once; and whether the camera
+	// looked at a table from the plaza on the last step. `box` is first asked on a step: what it reads
+	// may not be set up yet as the visit is made.
+	let covered = blendAt(0);
+	let looking = false;
+	const boxNow = box && ((): BoxCover => ({ height: box().height, top: covered.value }));
 	// Each table's framing, the run of its seats its views frame as people sit down and get up
 	// there, and its view of each shape, one each, so that the director knows a view it's already at.
 	const atTables = new Map(
@@ -101,7 +125,8 @@ export function createTableVisit(
 				band: view((seats) => bandView(table, seats)),
 				column: view((seats) => columnView(table, seats)),
 			};
-			return [table.id, { framing, views }];
+			const boxed = boxNow ? view((seats) => boxView(table, seats, boxNow)) : views.wide;
+			return [table.id, { framing, views, boxed }];
 		}),
 	);
 	/** The view of the strip's shape now at the table of `id`, if it's one. */
@@ -138,8 +163,7 @@ export function createTableVisit(
 	let at: TableId | null = null;
 	let framed: TableId | null = null;
 	/** What the camera frames away from a table: the table it looks at, or the plaza view. */
-	const away = (): View =>
-		(framed === null ? undefined : atTables.get(framed)?.views.wide) ?? plazaView;
+	const away = (): View => (framed === null ? undefined : atTables.get(framed)?.boxed) ?? plazaView;
 	/**
 	 * Frames those who sit at `table` now, the player included, easing there from where the framing
 	 * is, unless the camera is settled on a view that doesn't read it, or isn't `looking` at it: then
@@ -158,9 +182,13 @@ export function createTableVisit(
 		get shape() {
 			return shape;
 		},
+		get covered() {
+			return at === null && framed !== null ? covered.value : 0;
+		},
 		get settled() {
 			const looked = at ?? framed;
-			return looked === null || (atTables.get(looked)?.framing.settled ?? true);
+			const eased = at !== null || covered.value === covered.goal;
+			return looked === null || ((atTables.get(looked)?.framing.settled ?? true) && eased);
 		},
 		sitAt(id, seat) {
 			const table = tables.find((t) => t.id === id);
@@ -216,6 +244,17 @@ export function createTableVisit(
 			director.go(away());
 		},
 		step(dt) {
+			// Taken as it is as the camera sets off to look at a table from the plaza, which it moves
+			// to anyway, and as the client's box takes its place; eased after, the move back included.
+			const from = at === null && framed !== null;
+			const cover = box?.().top ?? 0;
+			if (from && !looking) covered = blendAt(cover);
+			else {
+				covered.goal = cover;
+				stepBlend(covered, FOLLOW_RATE, dt);
+				if (Math.abs(covered.value - cover) < COVER_ARRIVED) covered = blendAt(cover);
+			}
+			looking = from;
 			const looked = at ?? framed;
 			const table = tables.find((t) => t.id === looked);
 			const framing = looked === null ? undefined : atTables.get(looked)?.framing;
