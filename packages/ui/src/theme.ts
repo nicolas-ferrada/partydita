@@ -242,8 +242,9 @@ export const SIZE = {
 	/** How far the row of the room's chip and the gear keeps from the screen's top and sides. */
 	insetTop: { phone: 12, computer: 20 },
 	/**
-	 * The least height the plaza's box over a phone's sheet keeps: a sheet is never taller than the
-	 * screen leaves under it, and scrolls within itself.
+	 * The least height the plaza's box over a phone's sheet keeps under the row of the room's chip and
+	 * the gear, which stands over its top: a sheet is never taller than the screen leaves under it,
+	 * and scrolls within itself.
 	 */
 	box: 120,
 	/** A computer's panel at the right. */
