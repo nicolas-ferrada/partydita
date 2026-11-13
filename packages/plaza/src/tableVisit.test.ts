@@ -4,6 +4,7 @@ import { PLAYER_START } from './avatars/avatars';
 import { NAME_HEIGHT } from './avatars/body';
 import { createCrowd, type Member } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
+import { boxView } from './camera/box';
 import { createDirector, type View } from './camera/director';
 import { framedRun, framedSeats } from './camera/framing';
 import { bandView, columnView, stripView } from './camera/strip';
@@ -628,6 +629,53 @@ describe('createTableVisit', () => {
 			}
 		},
 	);
+
+	it('eases the box’s view as what covers its top changes, taking it as it is as it sets off', () => {
+		const table = tableOf('games');
+		const crowd = createCrowd({
+			members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
+			grid: createPlazaGrid(),
+			ground: groundHeight,
+			random: createRandom(1),
+			wander: false,
+		});
+		const director = createDirector(plazaView);
+		// The row of the chip and the gear over the screen's top, then over the box's.
+		let top = 56;
+		const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, () => ({
+			height: 200,
+			top,
+		}));
+		const seats = framedSeats(
+			table,
+			framedRun(table, () => false),
+		);
+		const under = (cover: number) => boxView(table, seats, () => ({ height: 200, top: cover }));
+		const step = (): void => {
+			visit.step(DT);
+			director.step(DT);
+		};
+		visit.frameTable('games');
+		top = 44;
+		step();
+		expect(visit.covered).toBe(44);
+		for (let t = 0; t < 10; t += DT) step();
+		expect(director.settled && visit.settled).toBe(true);
+		expect(director.shot(1.8)).toEqual(under(44)(1.8));
+		// A notice comes under the row: the view eases down to it, rather than jump.
+		top = 100;
+		step();
+		expect(visit.settled).toBe(false);
+		expect(visit.covered).toBeGreaterThan(44);
+		expect(visit.covered).toBeLessThan(60);
+		for (let t = 0; t < 10; t += DT) step();
+		expect(visit.settled).toBe(true);
+		expect(visit.covered).toBe(100);
+		expect(director.shot(1.8)).toEqual(under(100)(1.8));
+		// Away from the box, nothing over the names.
+		visit.frameTable(null);
+		expect(visit.covered).toBe(0);
+	});
 
 	it('with less motion, looks at the table and back at the plaza at once', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
