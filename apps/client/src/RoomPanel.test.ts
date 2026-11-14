@@ -31,6 +31,7 @@ import { COMMUNITY_INVITE, installLink } from './communityLinks';
 import { statusAfter, type DailyCard } from './daily/dailyStatus';
 import { HALFWAY, RESULT, TODAY } from './daily/fixtures';
 import { GAMES } from './gameHost/registry';
+import { DISCORD_SYMBOL } from './marks/marks';
 import RoomPanel from './RoomPanel.svelte';
 import type { Roster } from './roster';
 
@@ -602,6 +603,9 @@ describe('the room’s panel and the community', () => {
 	const cardOf = (html: string) =>
 		/<section class="invitation[^"]*" aria-labelledby="[^"]+">(.*?)<\/section>/s.exec(html)?.[1];
 
+	/** Discord's own symbol, which a screen reader skips. */
+	const SYMBOL = `src="${DISCORD_SYMBOL}" alt=""`;
+
 	/** A link that says `text`, and where it leads. */
 	const linkTo = (html: string, text: string) =>
 		new RegExp(
@@ -615,8 +619,9 @@ describe('the room’s panel and the community', () => {
 		const link = linkTo(html, t('community.join'));
 		expect(link?.slice(1, 3)).toEqual([expect.stringMatching(/^link\b/), COMMUNITY_INVITE]);
 		expect(link?.[0]).toContain('target="_blank"');
-		// Its words say where it leads: its icon says nothing more to a screen reader.
-		expect(link?.[0]).toMatch(/<svg[^>]*aria-hidden="true"/);
+		// Discord's symbol before its words, which say where it leads: the symbol says nothing more to
+		// a screen reader.
+		expect(link?.[0]).toContain(SYMBOL);
 		expect(html.indexOf('class="members')).toBeLessThan(link?.index ?? -1);
 	});
 
@@ -646,6 +651,8 @@ describe('the room’s panel and the community', () => {
 			expect.stringMatching(/^join\b/),
 			COMMUNITY_INVITE,
 		]);
+		// Discord's symbol before its words, since it leads there.
+		expect(linkTo(card, t('community.join'))?.[0]).toContain(SYMBOL);
 		// Under who's in the room.
 		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('community.waitingTitle')));
 		// A room with players enough has none.
@@ -661,6 +668,7 @@ describe('the room’s panel and the community', () => {
 			expect(card).toContain(`>${t('community.nightTitle')}</h3>`);
 			expect(card).toContain(`>${t('community.nightBody')}</p>`);
 			expect(linkTo(card, t('community.join'))?.[2]).toBe(COMMUNITY_INVITE);
+			expect(linkTo(card, t('community.join'))?.[0]).toContain(SYMBOL);
 			// Under the last game, over who's in the room, and the links at the foot.
 			const name = GAMES.awards?.name[locale] ?? '';
 			expect(html.indexOf(t('room.lastGame', { game: name }))).toBeLessThan(

@@ -21,6 +21,7 @@ import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { COMMUNITY_INVITE } from '../communityLinks';
 import { gameNameOf, GAMES } from '../gameHost/registry';
+import { DISCORD_SYMBOL } from '../marks/marks';
 import ProfileView from './ProfileView.svelte';
 
 const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
@@ -149,6 +150,8 @@ const communityLinkOf = (html: string) => {
 			href: link[1],
 			text: classText(link[2] ?? '', 'title')[0],
 			hint: classText(link[2] ?? '', 'detail')[0],
+			// Discord's own symbol before its words, which a screen reader skips.
+			symbol: (link[2] ?? '').includes(`src="${DISCORD_SYMBOL}" alt=""`),
 		}
 	);
 };
@@ -249,6 +252,7 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 			expect(link?.href).toBe(COMMUNITY_INVITE);
 			expect(link?.text).toBe(label);
 			expect(link?.hint).toBe(hint);
+			expect(link?.symbol).toBe(true);
 			// Under the head, before the way to the account.
 			const text = textOf(html);
 			expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));

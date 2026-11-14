@@ -34,7 +34,7 @@
 	import { followLink, type CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
-	import { DISCORD_SYMBOL } from '../marks/marks';
+	import DiscordSymbol from '../marks/DiscordSymbol.svelte';
 	import type { Departure } from '../webSignIn';
 	import AchievementList from './AchievementList.svelte';
 	import { achievementCount } from './achievements';
@@ -122,8 +122,7 @@
 </script>
 
 {#snippet discord()}
-	<!-- Discord's own symbol: the row's words say where it leads. -->
-	<img class="mark" src={DISCORD_SYMBOL} alt="" />
+	<DiscordSymbol />
 {/snippet}
 
 {#snippet communityRow()}
@@ -262,14 +261,6 @@
 
 	p {
 		margin: 0;
-	}
-
-	/* Discord's white symbol, as wide as a chrome icon, at its own 1.32:1. */
-	.mark {
-		flex: none;
-		width: var(--ui-size-icon);
-		height: var(--ui-size-icon);
-		object-fit: contain;
 	}
 
 	.beta {

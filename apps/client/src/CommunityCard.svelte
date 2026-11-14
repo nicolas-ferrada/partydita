@@ -1,13 +1,14 @@
 <script lang="ts">
 	// An invitation to the community at a moment of the room, a card: a conversation's icon in a disc
 	// beside its title, a round close, what the community is for, and "Join the community", a link in
-	// a secondary button's look, which opens the community's invite through the platform where a
-	// plain link can't, straight from the press, and in a new tab otherwise. Its close and its use
-	// both say the player is done with it. On a short screen, one row: the icon, the link and the
-	// close.
+	// a secondary button's look with Discord's symbol before its words, since it leads to Discord,
+	// which opens the community's invite through the platform where a plain link can't, straight
+	// from the press, and in a new tab otherwise. Its close and its use both say the player is done
+	// with it. On a short screen, one row: the icon, the link and the close.
 	import { Icon, IconButton, type I18n } from '@partydita/ui';
 	import type { CommunityCard } from './communityCards';
 	import { followLink, type OpenLink } from './communityLinks';
+	import DiscordSymbol from './marks/DiscordSymbol.svelte';
 
 	let {
 		i18n,
@@ -53,7 +54,8 @@
 			onDone();
 		}}
 	>
-		{i18n.t('community.join')}
+		<DiscordSymbol />
+		<span>{i18n.t('community.join')}</span>
 	</a>
 </section>
 
@@ -113,6 +115,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		gap: var(--ui-space-2);
 		min-height: var(--ui-size-control);
 		padding: 0 var(--ui-space-5);
 		border-radius: var(--ui-radius-button);

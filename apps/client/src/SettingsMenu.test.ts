@@ -19,6 +19,7 @@ import { COMMUNITY_INVITE } from './communityLinks';
 import { GAMES, secretCardGames } from './gameHost/registry';
 import { GRAPHICS_NAMES } from './graphics';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
+import { DISCORD_SYMBOL } from './marks/marks';
 import { createSecretGames } from './secretGames';
 import SettingsMenu from './SettingsMenu.svelte';
 import SoundMenu from './sound/SoundMenu.svelte';
@@ -135,12 +136,21 @@ describe('the settings', () => {
 		},
 	);
 
-	it.each(LOCALES)('leads to the community in a new tab, in %s', (locale) => {
-		const html = settingsIn(locale);
-		const link = new RegExp(`<a[^>]*href="${COMMUNITY_INVITE}"[^>]*>`).exec(html)?.[0] ?? '';
-		expect(link).toContain('target="_blank"');
-		expect(html).toContain(`>${translator(locale)('community.join')}</span>`);
-	});
+	it.each(LOCALES)(
+		'leads to the community in a new tab, after Discord’s symbol, in %s',
+		(locale) => {
+			const html = settingsIn(locale);
+			const link =
+				new RegExp(`<a[^>]*href="${COMMUNITY_INVITE}"[^>]*>.*?</a>`, 's').exec(html)?.[0] ?? '';
+			expect(link).toContain('target="_blank"');
+			expect(link).toContain(`>${translator(locale)('community.join')}</span>`);
+			// Discord's own symbol, which a screen reader skips, before the words.
+			expect(link).toContain(`src="${DISCORD_SYMBOL}" alt=""`);
+			expect(link.indexOf(DISCORD_SYMBOL)).toBeLessThan(
+				link.indexOf(translator(locale)('community.join')),
+			);
+		},
+	);
 
 	it.each(LOCALES)(
 		'ends with the terms’ links and the build’s version and commit, as text, in %s',

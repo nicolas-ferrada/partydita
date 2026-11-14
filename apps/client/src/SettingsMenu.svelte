@@ -2,8 +2,8 @@
 	// The settings, from the gear in the screen's bar: a sheet with a row for each setting, each
 	// saying what it's set to, the language, the sound and the graphics, which each open their
 	// choices in the sheet's place; for a signed-in player, streamer mode, whose switch turns it and
-	// whose words open its own settings there; the community's Discord server, in a new tab or
-	// through the platform; and at its foot, the terms' links and the build's version and commit, as
+	// whose words open its own settings there; the community's Discord server, Discord's symbol
+	// before it, in a new tab or through the platform; and at its foot, the terms' links and the build's version and commit, as
 	// small print. A setting's step has a round Back in Close's place, as Escape and B have there,
 	// back to the row it came from, which takes the focus again; its choices are a radio group, which
 	// a finger, a mouse, the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A pick from,
@@ -18,6 +18,7 @@
 	import { GRAPHICS, GRAPHICS_LINES, GRAPHICS_NAMES } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import LegalLinks from './LegalLinks.svelte';
+	import DiscordSymbol from './marks/DiscordSymbol.svelte';
 	import type { SecretGames } from './secretGames';
 	import type { OpenPage } from './siteLinks';
 	import { VOLUME_NAMES, VOLUMES } from './sound/volume';
@@ -95,6 +96,10 @@
 		return claimBack(back);
 	};
 </script>
+
+{#snippet discord()}
+	<DiscordSymbol />
+{/snippet}
 
 <Sheet
 	title={i18n.t(step ? TITLES[step] : 'settings.title')}
@@ -186,7 +191,7 @@
 			</Rows>
 			<Rows>
 				<Row
-					icon="message"
+					mark={discord}
 					title={i18n.t('community.join')}
 					opens
 					href={community.invite}

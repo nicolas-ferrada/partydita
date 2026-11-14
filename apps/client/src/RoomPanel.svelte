@@ -324,15 +324,12 @@
 	{/if}
 	{#if !door}
 		<div class="links">
+			<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
 			<CommunityLink
 				href={community.links.invite}
 				open={community.links.open}
 				label={i18n.t('community.join')}
-			>
-				{#snippet mark()}
-					<Icon name="message" small />
-				{/snippet}
-			</CommunityLink>
+			/>
 			{#if last && community.links.install}
 				<CommunityLink
 					href={community.links.install}
