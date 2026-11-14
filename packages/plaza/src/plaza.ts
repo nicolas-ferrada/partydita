@@ -18,6 +18,7 @@ import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
+import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
@@ -293,6 +294,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
+	let removeRing: (() => void) | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -309,6 +311,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		disposed = true;
 		stopWalking?.();
 		removeLabels?.();
+		removeRing?.();
 		// Before the context is let go below, which the watch would take for a loss.
 		stopWatching();
 		lost.clear();
@@ -324,7 +327,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		canvas.style.display = 'block';
 		canvas.style.width = '100%';
 		canvas.style.height = '100%';
-		// A quick second tap walks again, rather than zoom the page.
+		// A quick second tap walks again, rather than zoom the page. Two fingers still zoom it, and
+		// one finger's drag steers, keeping the page from scrolling itself (input/pointer.ts).
 		canvas.style.touchAction = 'manipulation';
 		// The plaza is built in slices, with the page taking turns between them, so that a slow phone
 		// isn't held for a second or more. Its canvas goes on the page only with its first frame.
@@ -393,12 +397,15 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
 		let walkingOn = true;
+		const ring = createDragRing(host, reducedMotion);
+		removeRing = ring.dispose;
 		const walking = createWalking({
 			window: options.window,
 			canvas,
 			camera,
 			crowd: avatars.crowd,
 			marker: buildMarker(kit, root),
+			ring,
 			// A tap on a table opens it, and never also walks to the ground behind it.
 			targets: [tableTarget(pickBoxes(TABLES), tableTaps.emit)],
 			// Unless the client covers the plaza, and never at a table.
