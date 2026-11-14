@@ -1625,6 +1625,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
   - **The tip going by itself after a while:** a player who looked away would miss it.
 
+## 2026-11-14 · Every way to the table out of a room creates one
+
+- **Decision:** a tap on the 3D plaza's table and the 2D plaza's "Sit at the game table" take Play's way (`play.ts`), so that out of a room each creates a room the player hosts and sits them at once, the table saying "Getting the room ready…" from its first frame, and a failed creation takes them back to the plaza with Friends saying why (`architecture.md` § 3.8). The table's "To play, get into a room first: create one or join one from the plaza." is gone: where the table has no room, it says the room is on its way. The founder, in the playtest on a phone's browser, found that notice at the table out of a room, of little use, and asked for it gone, with the room created by itself or buttons instead. The details are the main agent's call, which the founder may still change:
+  - **A room created by itself,** rather than buttons to create or join one: Play already does it in one press, and a code to type is Friends'.
+  - **One function for every way,** Play's: the views hand it the tables tapped, and the 2D plaza's button calls it, so that no way to the table can skip the room.
+  - **A tap on the table does what Play does then, and nothing more:** before the player may play, or while another way in, as a room's link, is on its way, it opens nothing, as Play does.
+- **Why:** Play created the room before it sat the player, but a tap on the table, or the 2D plaza's button, sat them with no room on its way, and the table said to get into one, until they went back.
+- **Rejected alternatives:**
+  - **"Create a room" and "Join" buttons in the notice:** a second step, at the table, for what Play does from the plaza in one.
+  - **A tap that opens nothing out of a room:** the table looks like the way to play, and Play would still need a tip to explain why a tap did nothing.
+
 ## Open
 
 - **The final license,** when the repo opens.
