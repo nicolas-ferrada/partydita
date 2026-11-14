@@ -1,7 +1,8 @@
 <script lang="ts">
-	// The brand's logo, where a screen names the app: the invited entry, the 2D plaza, maintenance and
-	// the app that can't open. "Partydita" to screen readers. A file of its own, never a data: URL in
-	// the code, so that only a screen that shows it fetches it.
+	// The brand's logo, where a screen names the app: the first screen, the invited entry, the 2D
+	// plaza, maintenance and the app that can't open. "Partydita" to screen readers. A file of its own,
+	// never a data: URL in the code: the page's splash shows the same file, which the browser fetches
+	// once.
 	import type { I18n } from '@partydita/ui';
 	import logo from './logo.webp?no-inline';
 
