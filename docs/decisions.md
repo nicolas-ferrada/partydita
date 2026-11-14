@@ -1557,6 +1557,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
   - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
 
+## 2026-11-14 · Play sits the player at once, and the table says the room is on its way
+
+- **Decision:** out of a room, Play sits the player at the table in the same press, as it sends the room's creation, rather than once the room has them (`architecture.md` § 3.8). The table's panel says "Getting the room ready…" / "Preparando la sala…" in the game choice's place, in the muted line a game's lobby says it's loading in, until the room has the player, and the game choice then takes its place. The founder found a long wait between Play and the table in the playtest on a phone's browser; how the wait shows is the main agent's call, which the founder may still change:
+  - **One line for the whole wait,** the room's creation and its first opening alike, rather than "Creating the room…" then "Getting in…": two lines in a second and a half read as a flicker.
+  - **A line, not a skeleton of the tiles:** the grid's shape changes with the screen and the games, and a skeleton that doesn't match it jumps as the tiles come.
+  - **A creation that fails takes the player back to the plaza,** where Friends opens and says why, as before; a player who went back meanwhile stays in the plaza when the room comes, and Play sits them again while it's still on its way.
+- **Why:** measured on a phone 4 times slower, with the server faked at a phone network's 150 ms each way, the room's creation, its ticket and its socket took about 1.3 s, and the table showed only after them, at about 1.5 s, fully up at 2.2 s. Sitting at once shows the table in about 0.1 s, fully up at 0.8 s, with the plaza's move done as the room comes; the game choice shows when it did, as soon as the room has the player.
+- **Rejected alternatives:**
+  - **Faster round trips:** the creation, the ticket and the socket follow each other by the API's contract, which the app doesn't change.
+  - **A room made ahead, before Play:** it would create rooms nobody plays in, and the server decides when one is made.
+
 ## Open
 
 - **The final license,** when the repo opens.
