@@ -14,7 +14,9 @@
 	// so that a press meant for something else never acts, and closing it comes back to the card.
 	// "Close", a tap outside, Escape and B close the dialog first, then the card, but not while an
 	// action is on its way. Kept behind the maintenance screen, no dialog takes the focus, and once
-	// the screen goes, the one showing then does.
+	// the screen goes, the one showing then does. While the card's achievements show in its place,
+	// under who they are, the choices wait, and a round Back in Close's place, as Escape and B, goes
+	// back to the card.
 	import type { MessageKey, RoomConnection } from '@partydita/core';
 	import { REPORT_REASONS, type ReportReason, type RoomView } from '@partydita/protocol';
 	import {
@@ -128,6 +130,8 @@
 	);
 	// A question, or what an action came to, shows in a dialog over the card.
 	const asking = $derived(shown !== undefined && screen !== 'choices' && screen !== 'gone');
+	// The way back from the card's achievements while they show in its place: the sheet's Back.
+	let achievementsBack = $state.raw<() => void>();
 
 	const close = (): void => {
 		if (!busy) onClose();
@@ -192,14 +196,15 @@
 	title={shown?.name ?? i18n.t('member.gone')}
 	head={shown ? head : undefined}
 	close={i18n.t('member.close')}
+	back={achievementsBack && i18n.t('achievements.backToCard')}
+	onBack={achievementsBack}
 	covered={covered || asking}
 	onClose={close}
 >
-	<!-- The host's choices under who they are, over the card, which runs long with every
-	     achievement: so that they're in view as it opens. -->
+	<!-- The host's choices under who they are, over the card: so that they're in view as it opens. -->
 	{#if shown && screen === 'gone'}
 		<p class="gone" role="status">{i18n.t('member.gone')}</p>
-	{:else if choices.length > 1}
+	{:else if choices.length > 1 && !achievementsBack}
 		<Rows>
 			{#each choices as choice (choice)}
 				<Row
@@ -217,7 +222,13 @@
 		<div class="card" aria-busy={place.current.kind === 'loading'}>
 			{#if place.current.kind === 'shown'}
 				{@const View = place.current.view}
-				<View {i18n} {games} card={place.current.card} />
+				<View
+					{i18n}
+					{games}
+					card={place.current.card}
+					{claimBack}
+					onStep={(back) => (achievementsBack = back)}
+				/>
 			{:else if place.current.kind === 'failed'}
 				<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
 			{:else}
@@ -226,7 +237,7 @@
 		</div>
 	{/if}
 	<!-- Anyone else's one choice at the foot, as the boards draw it. -->
-	{#if screen !== 'gone' && choices.length === 1}
+	{#if screen !== 'gone' && choices.length === 1 && !achievementsBack}
 		<Button variant="secondary" wide haspopup="dialog" onclick={() => menu.choose('report')}>
 			{i18n.t(CHOICES.report)}
 		</Button>
