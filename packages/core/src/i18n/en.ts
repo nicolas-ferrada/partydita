@@ -744,6 +744,12 @@ export const en = {
 	// groups, each game's under its name, then any this version doesn't know; each one's name, and
 	// whether it's unlocked, for screen readers; and how far along it is.
 	'achievements.title': 'Achievements · {done} of {total}',
+	// The row that opens them in the profile's or the card's place, with how many are unlocked, and
+	// Back from them.
+	'achievements.label': 'Achievements',
+	'achievements.count': '{done} of {total}',
+	'achievements.backToProfile': 'Back to your profile',
+	'achievements.backToCard': 'Back to their profile',
 	'achievements.group.pack': 'The whole pack',
 	'achievements.group.daily': 'Daily Trivia',
 	'achievements.group.more': 'More achievements',

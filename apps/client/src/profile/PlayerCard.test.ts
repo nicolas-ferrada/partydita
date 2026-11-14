@@ -1,7 +1,7 @@
 // A player's card drawn to HTML, in English and Spanish, as the production client's card shows
 // another player: their level and rank with the founder's badge where they're one, how much they
-// play and win and their favorite game, their numbers by game in the card's order, and every
-// achievement as a tile, those the card names in color. Never the card's own name or avatar.
+// play and win and their favorite game, their numbers by game in the card's order, and a row that
+// opens their achievements, with how many the card names. Never the card's own name or avatar.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ACHIEVEMENTS, type ProfileCard } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
@@ -50,10 +50,9 @@ const NEW: ProfileCard = {
 };
 
 function draw(card: ProfileCard, locale: Locale): string {
-	return render(PlayerCard, { props: { i18n: i18nIn(locale), games: GAMES, card } }).body.replace(
-		/<!--.*?-->/gs,
-		'',
-	);
+	return render(PlayerCard, {
+		props: { i18n: i18nIn(locale), games: GAMES, card, claimBack: () => () => {}, onStep() {} },
+	}).body.replace(/<!--.*?-->/gs, '');
 }
 
 /** The text of every element with `name` among its classes, where it holds text alone. */
@@ -68,6 +67,14 @@ const rowsOf = (html: string) =>
 		game: textsOf(row, 'game')[0],
 		line: textsOf(row, 'line')[0],
 	}));
+
+/** The row that opens the achievements, a button: its title and its value, or nothing. */
+const achievementsRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-achievements"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return (
+		row && { title: textsOf(row[1] ?? '', 'title')[0], value: textsOf(row[1] ?? '', 'value')[0] }
+	);
+};
 
 /** How many achievement tiles it draws, and how many of them are done. */
 const tilesOf = (html: string) => {
@@ -115,12 +122,16 @@ describe.each(LOCALES)('a player’s card, in %s', (locale) => {
 		expect(rowsOf(html)).toEqual([]);
 	});
 
-	it('shows every documented achievement once, those the card names in color, and one this app doesn’t know', () => {
-		expect(tilesOf(draw(CARD, locale))).toEqual({ all: ACHIEVEMENTS.length + 1, done: 3 });
-		expect(draw(CARD, locale)).toContain(
-			t('achievements.title', { done: 3, total: ACHIEVEMENTS.length + 1 }),
+	it('keeps their achievements behind a row, counting those the card names of every documented one and one this app doesn’t know', () => {
+		const html = draw(CARD, locale);
+		expect(achievementsRowOf(html)).toEqual({
+			title: t('achievements.label'),
+			value: t('achievements.count', { done: 3, total: ACHIEVEMENTS.length + 1 }),
+		});
+		expect(tilesOf(html)).toEqual({ all: 0, done: 0 });
+		expect(achievementsRowOf(draw(NEW, locale))?.value).toBe(
+			t('achievements.count', { done: 0, total: ACHIEVEMENTS.length }),
 		);
-		expect(tilesOf(draw(NEW, locale))).toEqual({ all: ACHIEVEMENTS.length, done: 0 });
 	});
 
 	it('never names them, nor draws their avatar: who they are is the room’s to show', () => {

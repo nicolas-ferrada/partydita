@@ -7,7 +7,7 @@
 	// otherwise.
 	import type { Snippet } from 'svelte';
 	import { followLink, type OpenLink } from './communityLinks';
-	import { DISCORD_SYMBOL } from './marks/marks';
+	import DiscordSymbol from './marks/DiscordSymbol.svelte';
 
 	// It imports nothing of `ui`: shared by the entry and the profile's chunk, an import of `ui`
 	// here splits `ui` out of the entry into a chunk of its own, which grows the entry by 3 KB.
@@ -39,7 +39,7 @@
 	{#if mark}
 		{@render mark()}
 	{:else}
-		<img class="symbol" src={DISCORD_SYMBOL} alt="" />
+		<DiscordSymbol small />
 	{/if}
 	<span class="words">{label}</span>
 </a>
@@ -65,13 +65,6 @@
 	.words {
 		text-decoration: underline;
 		text-underline-offset: var(--ui-size-underline);
-	}
-
-	/* Discord's white symbol, 20 px wide at its own 1.32:1. */
-	.symbol {
-		flex: none;
-		width: 20px;
-		height: 15.2px;
 	}
 
 	@media (hover: hover) {

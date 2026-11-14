@@ -1640,6 +1640,31 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
   - **The tip going by itself after a while:** a player who looked away would miss it.
 
+## 2026-11-14 · "Join the community" carries Discord's symbol
+
+- **Decision:** every "Join the community" shows Discord's symbol before its words, where a conversation's icon stood: at the foot of the room's panel, on the community's cards, in the settings, and on "Your profile", which had it already (`architecture.md` § 3.1, § 3.6). The founder, in the playtest on a phone's browser, asked for Discord's logo there, since it leads to Discord's server. How it's drawn is the main agent's call, which the founder may still change:
+  - **Discord's white symbol, its own file,** the one its sign-in button shows, never recolored, as Discord's brand guidelines ask of its marks (in color, black or white): on a card's secondary look and in the settings' and the profile's rows, it's the words' own white; at the panel's foot, beside the link's peach words, it stays white.
+  - **In the look each one had,** a link at the panel's foot, a secondary on a card, a row in the settings and the profile, its words saying where it leads; never Discord's Blurple, a brand's color the theme doesn't hold.
+  - **As wide as a chrome icon** before a card's and a row's words, and as a small one before the panel's link, as the plus under it.
+  - **A card's own icon, beside its title, stays a conversation's,** since the card is about the community, and its link now says it's on Discord.
+- **Why:** the logo says at a glance where the link leads, which a conversation's icon didn't.
+- **Rejected alternatives:**
+  - **The symbol in the link's peach at the panel's foot,** as the icons beside it: Discord's guidelines ask that its marks never be recolored.
+  - **The symbol in a card's disc as well:** two of it on one card.
+
+## 2026-11-14 · The achievements open from a row, on a step of their own
+
+- **Decision:** "Your profile" shows one row for the achievements, the trophy, "Achievements" and how many are unlocked, "12 of 24", with a chevron, where it listed every one; the row shows them in the profile's place, as a step of its sheet with a round Back, as "Your character" is in the account (`architecture.md` § 3.20). A member's card, which showed every achievement as a tile, does the same. The founder, in the playtest on a phone's browser, found the profile crowded with the achievements in full, and asked for a button and a screen of their own. How the step reads is the main agent's call, which the founder may still change:
+  - **The step is headed by their count,** "Achievements · 12 of 24", the list's own heading until now, so that everything the list showed still shows, and the groups' headings follow it as the sheet's next level.
+  - **On a member's card, who they are stays at the head,** with Back in Close's place, and the count heads the tiles, as before: the step says whose achievements they are. The host's choices and anyone's "Report" wait while it shows, as the account's do while "Your character" shows.
+  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike.
+  - **The step takes the focus on its first group or tile, the sheet back at its top,** so that its head and Back show; Back, Escape and B go back, the focus on the row, which scrolls into view.
+- **Why:** the list ran the profile and the card several screens long on a phone, and pushed who the player played with and their recent games, and a host's way to "Report", far down; a row keeps what each holds within a screen, and the achievements a press away.
+- **Rejected alternatives:**
+  - **A sheet of their own over the profile:** a second sheet over the first, where a step keeps one, as the settings and the account do.
+  - **"Achievements" alone at the step's head, the count under it:** the same word twice, one over the other.
+  - **The member's card left as it was:** the card ran as long as the profile did.
+
 ## 2026-11-14 · Every way to the table out of a room creates one
 
 - **Decision:** a tap on the 3D plaza's table and the 2D plaza's "Sit at the game table" take Play's way (`play.ts`), so that out of a room each creates a room the player hosts and sits them at once, the table saying "Getting the room ready…" from its first frame, and a failed creation takes them back to the plaza with Friends saying why (`architecture.md` § 3.8). The table's "To play, get into a room first: create one or join one from the plaza." is gone: where the table has no room, it says the room is on its way. The founder, in the playtest on a phone's browser, found that notice at the table out of a room, of little use, and asked for it gone, with the room created by itself or buttons instead. The details are the main agent's call, which the founder may still change:
@@ -1650,6 +1675,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **"Create a room" and "Join" buttons in the notice:** a second step, at the table, for what Play does from the plaza in one.
   - **A tap that opens nothing out of a room:** the table looks like the way to play, and Play would still need a tip to explain why a tap did nothing.
+
+## 2026-11-14 · A drag on the plaza steers, as a floating stick [D]
+
+- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
+  - **A tap's 9 px stray is the stick's dead zone,** and it steers all the way 50 px out: a press that stays within it is still a tap, and the player stops when the finger comes back to it, the drag going on.
+  - **The ring sits where the press went down, as wide as that reach, with a knob under the finger** that stops at its rim, so the thumb sees how far it steers. It fades in and out, at once with less motion, and shows either way: it answers the player's own finger.
+  - **One finger's touch moves are cancelled from the first,** so the page neither scrolls nor pulls to refresh, while the canvas keeps `touch-action: manipulation`; a second finger ends the drag and zooms the page, as before.
+  - **The protocol doesn't change:** a drag sends the steered walk the keys and the stick send.
+- **Why:** on a phone, a player expects to steer with the thumb, as many games there let them, where a tap only walks to one spot at a time. A stick that floats where the thumb lands is always under it and shows only while it's used, where a fixed one misses when the thumb lands off its centre. Tap-to-walk stays the one-finger way without a drag, which WCAG 2.5.1 and 2.5.7 ask for. The plaza is built for its one angle, its houses fronts along the back and one side, so a camera that turned would show what isn't built.
+- **Rejected alternatives:**
+  - **A fixed joystick** in a corner of the screen: it covers the plaza all the time, and a thumb that lands off its centre misses it or sets off at once.
+  - **Turning the camera with two fingers:** it would show the plaza's unbuilt sides, and it needs `touch-action: none` on the plaza, which takes the browser's pinch zoom from the page.
+  - **Zooming the camera with a pinch:** the pinch is the page's zoom, which a player who needs it keeps.
 
 ## Open
 

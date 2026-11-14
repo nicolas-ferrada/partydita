@@ -1,5 +1,6 @@
-// The player's own achievements drawn to HTML as rows, in English and Spanish: how many are done,
-// of how many; each group under its heading, in the groups' order, each taking the focus; and each
+// The player's own achievements drawn to HTML as rows, in English and Spanish, with no count of
+// their own, which the head of their frame says; each group under its heading, in the groups'
+// order, each taking the focus; and each
 // row's icon, marked done once it is, its name, which a screen reader hears with whether it's
 // unlocked, its hint, and how far along it is while it isn't done, where its goal is more than once.
 // One this app doesn't know comes last, as a new one.
@@ -49,17 +50,15 @@ function readRows(html: string) {
 }
 
 const headingsOf = (html: string): string[] =>
-	[...html.matchAll(/<h4[^>]*>([^<]*)<\/h4>/g)].map(([, heading]) => heading ?? '');
+	[...html.matchAll(/<h3[^>]*>([^<]*)<\/h3>/g)].map(([, heading]) => heading ?? '');
 
 describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 	const t = translator(locale);
 
-	it('say how many are done, of every one in the list', () => {
+	it('leave their count to the head of their frame', () => {
 		const html = draw(PROFILE, locale);
-		expect(/<h3[^>]*>([^<]*)<\/h3>/.exec(html)?.[1]).toBe(
-			t('achievements.title', { done: 3, total: ACHIEVEMENTS.length }),
-		);
-		expect(html).toMatch(/<section[^>]*aria-labelledby="([^"]+)"[\s\S]*<h3 id="\1"/);
+		expect(html).not.toContain(t('achievements.title', { done: 3, total: ACHIEVEMENTS.length }));
+		expect(html).not.toContain(t('achievements.label'));
 	});
 
 	it('come in groups, under their headings: the whole pack, each game by its name, the Daily Trivia', () => {
@@ -121,7 +120,7 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 		const html = draw(PROFILE, locale);
 		const groups = [
 			...html.matchAll(
-				/<div class="group[^"]*" role="group" aria-labelledby="([^"]+)" tabindex="0">\s*<h4 id="([^"]+)"[^>]*>([^<]*)</g,
+				/<div class="group[^"]*" role="group" aria-labelledby="([^"]+)" tabindex="0">\s*<h3 id="([^"]+)"[^>]*>([^<]*)</g,
 			),
 		];
 		expect(groups.map(([, labelledBy, id]) => labelledBy === id)).toEqual(
@@ -142,8 +141,5 @@ describe.each(LOCALES)('the achievements’ rows, in %s', (locale) => {
 			hint: undefined,
 			progress: undefined,
 		});
-		expect(/<h3[^>]*>([^<]*)<\/h3>/.exec(html)?.[1]).toBe(
-			t('achievements.title', { done: 4, total: ACHIEVEMENTS.length + 1 }),
-		);
 	});
 });

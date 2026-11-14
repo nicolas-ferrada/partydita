@@ -71,6 +71,11 @@ const OPEN_PROFILE = press('bar.profile');
 const EDIT_ACCOUNT = press('profile.edit');
 /** The account's row for the character, by the end of its id: its name says what it is too. */
 const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
+/**
+ * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
+ * says how many are unlocked too.
+ */
+const OPEN_ACHIEVEMENTS: Step = { press: '[role="dialog"] [id$="-achievements"]' };
 
 // --- The shell -----------------------------------------------------------------------------------
 
@@ -277,6 +282,10 @@ const SHELL: readonly State[] = [
 		account: 'guest',
 		steps: [OPEN_PROFILE],
 	}),
+	// The achievements' step, from their row, in the profile's place, its count heading it.
+	stateOf('profile/achievements', named('achievements.group.pack'), {
+		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
+	}),
 	stateOf('account', named('account.accounts'), { steps: [OPEN_PROFILE, EDIT_ACCOUNT] }),
 	stateOf('account/guest', named('account.guest', 'text'), {
 		account: 'guest',
@@ -346,6 +355,11 @@ const ROOM: readonly State[] = [
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
 		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+	}),
+	// Their card's achievements, from its row, in the card's place, under who they are.
+	stateOf('room/member-menu/achievements', named('achievements.group.pack'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }, OPEN_ACHIEVEMENTS],
 	}),
 	// Reporting them asks why, in a dialog over their card.
 	stateOf('room/member-menu/report', named('member.reportWhy', 'heading', { name: 'Caro' }), {
