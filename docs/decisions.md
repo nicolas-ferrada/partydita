@@ -1625,6 +1625,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
   - **The tip going by itself after a while:** a player who looked away would miss it.
 
+## 2026-11-14 · "Join the community" carries Discord's symbol
+
+- **Decision:** every "Join the community" shows Discord's symbol before its words, where a conversation's icon stood: at the foot of the room's panel, on the community's cards, in the settings, and on "Your profile", which had it already (`architecture.md` § 3.1, § 3.6). The founder, in the playtest on a phone's browser, asked for Discord's logo there, since it leads to Discord's server. How it's drawn is the main agent's call, which the founder may still change:
+  - **Discord's white symbol, its own file,** the one its sign-in button shows, never recolored, as Discord's brand guidelines ask of its marks (in color, black or white): on a card's secondary look and in the settings' and the profile's rows, it's the words' own white; at the panel's foot, beside the link's peach words, it stays white.
+  - **In the look each one had,** a link at the panel's foot, a secondary on a card, a row in the settings and the profile, its words saying where it leads; never Discord's Blurple, a brand's color the theme doesn't hold.
+  - **As wide as a chrome icon** before a card's and a row's words, and as a small one before the panel's link, as the plus under it.
+  - **A card's own icon, beside its title, stays a conversation's,** since the card is about the community, and its link now says it's on Discord.
+- **Why:** the logo says at a glance where the link leads, which a conversation's icon didn't.
+- **Rejected alternatives:**
+  - **The symbol in the link's peach at the panel's foot,** as the icons beside it: Discord's guidelines ask that its marks never be recolored.
+  - **The symbol in a card's disc as well:** two of it on one card.
+
 ## Open
 
 - **The final license,** when the repo opens.
