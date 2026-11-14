@@ -1625,6 +1625,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
   - **The tip going by itself after a while:** a player who looked away would miss it.
 
+## 2026-11-14 · A drag on the plaza steers, as a floating stick [D]
+
+- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
+  - **A tap's 9 px stray is the stick's dead zone,** and it steers all the way 50 px out: a press that stays within it is still a tap, and the player stops when the finger comes back to it, the drag going on.
+  - **The ring sits where the press went down, as wide as that reach, with a knob under the finger** that stops at its rim, so the thumb sees how far it steers. It fades in and out, at once with less motion, and shows either way: it answers the player's own finger.
+  - **One finger's touch moves are cancelled from the first,** so the page neither scrolls nor pulls to refresh, while the canvas keeps `touch-action: manipulation`; a second finger ends the drag and zooms the page, as before.
+  - **The protocol doesn't change:** a drag sends the steered walk the keys and the stick send.
+- **Why:** on a phone, a player expects to steer with the thumb, as many games there let them, where a tap only walks to one spot at a time. A stick that floats where the thumb lands is always under it and shows only while it's used, where a fixed one misses when the thumb lands off its centre. Tap-to-walk stays the one-finger way without a drag, which WCAG 2.5.1 and 2.5.7 ask for. The plaza is built for its one angle, its houses fronts along the back and one side, so a camera that turned would show what isn't built.
+- **Rejected alternatives:**
+  - **A fixed joystick** in a corner of the screen: it covers the plaza all the time, and a thumb that lands off its centre misses it or sets off at once.
+  - **Turning the camera with two fingers:** it would show the plaza's unbuilt sides, and it needs `touch-action: none` on the plaza, which takes the browser's pinch zoom from the page.
+  - **Zooming the camera with a pinch:** the pinch is the page's zoom, which a player who needs it keeps.
+
 ## Open
 
 - **The final license,** when the repo opens.
