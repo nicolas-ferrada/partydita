@@ -1625,6 +1625,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
   - **The tip going by itself after a while:** a player who looked away would miss it.
 
+## 2026-11-14 · The achievements open from a row, on a step of their own
+
+- **Decision:** "Your profile" shows one row for the achievements, the trophy, "Achievements" and how many are unlocked, "12 of 24", with a chevron, where it listed every one; the row shows them in the profile's place, as a step of its sheet with a round Back, as "Your character" is in the account (`architecture.md` § 3.20). A member's card, which showed every achievement as a tile, does the same. The founder, in the playtest on a phone's browser, found the profile crowded with the achievements in full, and asked for a button and a screen of their own. How the step reads is the main agent's call, which the founder may still change:
+  - **The step is headed by their count,** "Achievements · 12 of 24", the list's own heading until now, so that everything the list showed still shows, and the groups' headings follow it as the sheet's next level.
+  - **On a member's card, who they are stays at the head,** with Back in Close's place, and the count heads the tiles, as before: the step says whose achievements they are. The host's choices and anyone's "Report" wait while it shows, as the account's do while "Your character" shows.
+  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike.
+  - **The step takes the focus on its first group or tile, the sheet back at its top,** so that its head and Back show; Back, Escape and B go back, the focus on the row, which scrolls into view.
+- **Why:** the list ran the profile and the card several screens long on a phone, and pushed who the player played with and their recent games, and a host's way to "Report", far down; a row keeps what each holds within a screen, and the achievements a press away.
+- **Rejected alternatives:**
+  - **A sheet of their own over the profile:** a second sheet over the first, where a step keeps one, as the settings and the account do.
+  - **"Achievements" alone at the step's head, the count under it:** the same word twice, one over the other.
+  - **The member's card left as it was:** the card ran as long as the profile did.
+
 ## Open
 
 - **The final license,** when the repo opens.
