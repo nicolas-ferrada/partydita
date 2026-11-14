@@ -153,9 +153,11 @@ const DAILY_FINISHED: Answer = {
 	body: dailyFinished(),
 };
 // What opens it in the plaza for a player in no room: a phone's chip at the top, or the button of a
-// computer's card at the top left. Found by its place: the two say different words, and a search by
-// role skips what's hidden, as the card under the screen it opened.
-const PLAZA_DAILY = '.daily button, button.daily-chip';
+// computer's card at the top left, each there in both layouts and unseen in the other. Found by its
+// place: the two say different words, and a search by role skips what's hidden, as the card under
+// the screen it opened.
+const PLAZA_DAILY =
+	"[data-layout='phone'] button.daily-chip, [data-layout='computer'] .daily button";
 const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
 // The card on the room's panel, in Friends.
 const OPEN_DAILY = press('daily.cardStart');
