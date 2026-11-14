@@ -1225,6 +1225,7 @@
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}
+				{beside}
 				tooSlow={tooSlowAtTable}
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
