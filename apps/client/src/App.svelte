@@ -169,6 +169,7 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
+	import type { ProfileStep } from './profile/ProfileView.svelte';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -339,7 +340,10 @@
 		blockedLink: BlockedLink;
 		/** Whether Friends is open: the ways into a room, or the room's panel in one. */
 		friends: Menu;
-		/** Play: it sits the player at the table, creating a room first out of one. */
+		/**
+		 * Play: it sits the player at the table, creating a room first out of one, as a tap on the
+		 * table and the 2D plaza's button do through it.
+		 */
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
@@ -475,6 +479,9 @@
 	});
 	// Whether the profile is on its way, which its frame tells screen readers.
 	let profileLoading = $state(false);
+	// The step the profile shows in its place, its achievements, while it does: its frame's head
+	// says it, with a round Back in Close's place.
+	let profileStep = $state.raw<ProfileStep>();
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -851,7 +858,7 @@
 		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
 		// it's told again as the strip changes shape, or the game's width, above.
 		created.setStripShape(untrack(() => shape));
-		let disconnect: (() => void) | undefined = views.connect(created);
+		let disconnect: (() => void) | undefined = views.connect(created, play.sit);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopHolding = stillWhileCovered(covering, created);
@@ -873,7 +880,7 @@
 			showAgain = () => {
 				showAgain = undefined;
 				tooSlow = false;
-				disconnect = views.connect(created);
+				disconnect = views.connect(created, play.sit);
 				created.start();
 			};
 		});
@@ -1146,7 +1153,7 @@
 			{why}
 			members={rosterState.current}
 			game={game && sayGame(i18n, game.name)}
-			onSit={views.sit}
+			onSit={play.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')
 				: why === 'tooSlow'
@@ -1240,7 +1247,6 @@
 				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-				finding={roomsNow.kind === 'finding'}
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}
@@ -1484,8 +1490,10 @@
 {#if profileOpen && player}
 	<div {@attach inertWhile(halted || accountOpen || blockedAddress !== undefined)}>
 		<Sheet
-			title={i18n.t('profile.title')}
+			title={profileStep?.title ?? i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
+			back={profileStep && i18n.t('achievements.backToProfile')}
+			onBack={profileStep?.back}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
@@ -1502,6 +1510,8 @@
 					onLoading={(loading) => (profileLoading = loading)}
 					live={youLive}
 					links={community.links}
+					claimBack={myProfile.claimBack}
+					onStep={(step) => (profileStep = step)}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote

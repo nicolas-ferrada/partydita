@@ -4,8 +4,9 @@
 // community, which from the silver rank up, and for a founder, shows off the rank; the beta's
 // notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
 // what a new player sees; each section, each recent game with when and where, in yellow for a win;
-// who the player played with, their faces without a ring; loading and failing; and each part that
-// takes the focus, so that Tab and a controller's d-pad bring it into view.
+// the achievements behind a row that says how many are unlocked; who the player played with, their
+// faces without a ring; loading and failing; and each part that takes the focus, so that Tab and a
+// controller's d-pad bring it into view.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import {
 	ACHIEVEMENTS,
@@ -120,6 +121,8 @@ function draw({
 			onMaintenance() {},
 			live,
 			links: { invite: COMMUNITY_INVITE, open: undefined },
+			claimBack: () => () => {},
+			onStep() {},
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -149,6 +152,17 @@ const communityLinkOf = (html: string) => {
 			hint: classText(link[2] ?? '', 'detail')[0],
 			// Discord's own symbol before its words, which a screen reader skips.
 			symbol: (link[2] ?? '').includes(`src="${DISCORD_SYMBOL}" alt=""`),
+		}
+	);
+};
+
+/** The row that opens the achievements, a button: its title and its value, or nothing. */
+const achievementsRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-achievements"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return (
+		row && {
+			title: classText(row[1] ?? '', 'title')[0],
+			value: classText(row[1] ?? '', 'value')[0],
 		}
 	);
 };
@@ -190,7 +204,20 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(gameRows(html).map(({ line }) => line)).toContain(
 			`${t('profile.played', { count: 9 })} · ${t('profile.won', { count: 2 })} · ${t('profile.best', { points: 2710 })}`,
 		);
-		expect(text).toContain(t('achievements.title', { done: 2, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)).toEqual({
+			title: t('achievements.label'),
+			value: t('achievements.count', { done: 2, total: ACHIEVEMENTS.length }),
+		});
+	});
+
+	it('keeps the achievements behind their row, none of them shown in the profile', () => {
+		const text = textOf(draw({ locale }));
+		for (const { id } of ACHIEVEMENTS) expect(text).not.toContain(t(`achievements.${id}.name`));
+		expect(text).not.toContain(t('achievements.group.pack'));
+		// After the games' numbers, before who the player played with.
+		const label = t('achievements.label');
+		expect(text.indexOf(label)).toBeGreaterThan(text.indexOf(t('profile.byGame')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.playedWith')));
 	});
 
 	it('shows how far from a founder a player who isn’t one is, while the server makes founders', () => {
@@ -268,9 +295,12 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 	});
 
 	it('shows a new player what it will show, and no sections of games they haven’t played', () => {
-		const text = textOf(draw({ locale, profile: NEW }));
+		const html = draw({ locale, profile: NEW });
+		const text = textOf(html);
 		expect(text).toContain(t('profile.empty'));
-		expect(text).toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)?.value).toBe(
+			t('achievements.count', { done: 0, total: ACHIEVEMENTS.length }),
+		);
 		expect(text).not.toContain(t('profile.byGame'));
 		expect(text).not.toContain(t('profile.playedWith'));
 		expect(text).not.toContain(t('profile.recent'));
@@ -345,6 +375,8 @@ describe('“Your profile”, while it loads', () => {
 				signInWith: undefined,
 				onMaintenance() {},
 				links: { invite: COMMUNITY_INVITE, open: undefined },
+				claimBack: () => () => {},
+				onStep() {},
 			},
 		}).body;
 		const text = textOf(html);
@@ -355,7 +387,7 @@ describe('“Your profile”, while it loads', () => {
 		expect(text).toContain(t('profile.edit'));
 		expect(text).toContain(t('profile.guestTitle'));
 		expect(text).toContain(t('profile.loading'));
-		expect(text).not.toContain(t('achievements.title', { done: 0, total: ACHIEVEMENTS.length }));
+		expect(achievementsRowOf(html)).toBeNull();
 	});
 });
 
@@ -388,20 +420,19 @@ describe('“Your profile”’s faces', () => {
 });
 
 describe('“Your profile”’s parts the d-pad reaches', () => {
-	it('lets each section, each group of achievements and each recent game take the focus', () => {
+	it('lets each section and each recent game take the focus, and the achievements’ row is a button', () => {
 		const html = draw();
 		const focusable = [...html.matchAll(/<(\w+)([^>]*)\stabindex="0"/g)].map(
 			([, tag = '', attributes = '']) => `${tag}.${/class="([^"\s]*)/.exec(attributes)?.[1]}`,
 		);
-		const groups = focusable.filter((part) => part === 'div.group').length;
-		expect(focusable.filter((part) => part !== 'div.group')).toEqual([
+		expect(focusable).toEqual([
 			'section.part',
 			'section.part',
 			'li.recent',
 			'li.recent',
 			'li.recent',
 		]);
-		expect(groups).toBeGreaterThan(5);
+		expect(achievementsRowOf(html)).not.toBeNull();
 		const empty = [
 			...draw({ profile: NEW }).matchAll(/<(\w+)[^>]*class="([^"\s]*)[^"]*"[^>]*tabindex="0"/g),
 		];

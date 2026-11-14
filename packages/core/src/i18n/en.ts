@@ -564,9 +564,8 @@ export const en = {
 	'table.name': 'Game table',
 	'table.sit': 'Sit at the game table',
 	'table.placeholder': 'The game will appear here.',
-	// Sitting at the table with no room to play in, or while the room the player gets into, as the one
-	// Play creates, is on its way.
-	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
+	// Sitting at the table until the room has the player, as while the one every way there creates
+	// out of a room is on its way.
 	'table.roomComing': 'Getting the room ready…',
 	// The table's games, a tile each: the host picks one, everyone else waits for the pick, and a
 	// tile shows whether its game is locked, and why, or is the one the room holds while the host
@@ -746,6 +745,12 @@ export const en = {
 	// groups, each game's under its name, then any this version doesn't know; each one's name, and
 	// whether it's unlocked, for screen readers; and how far along it is.
 	'achievements.title': 'Achievements · {done} of {total}',
+	// The row that opens them in the profile's or the card's place, with how many are unlocked, and
+	// Back from them.
+	'achievements.label': 'Achievements',
+	'achievements.count': '{done} of {total}',
+	'achievements.backToProfile': 'Back to your profile',
+	'achievements.backToCard': 'Back to their profile',
 	'achievements.group.pack': 'The whole pack',
 	'achievements.group.daily': 'Daily Trivia',
 	'achievements.group.more': 'More achievements',
