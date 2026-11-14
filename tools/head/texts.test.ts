@@ -40,6 +40,11 @@ describe('writePageTexts', () => {
 		expect(previewTagProblems(written)).toEqual([]);
 	});
 
+	it("names the splash's logo by the app's name, which every language says alike", () => {
+		expect(en['app.name']).toBe(es['app.name']);
+		expect(written).toContain(`alt="${en['app.name']}"`);
+	});
+
 	it('leaves no text of the client page unwritten', () => {
 		expect(written).not.toMatch(/%text:/);
 	});
@@ -52,6 +57,17 @@ describe('writePageTexts', () => {
 		];
 		expect(writePageTexts('<p>%text:a%</p><p>%text:b% %text:a%</p>', languages)).toBe(
 			'<p>A1 · A2 · A3</p><p>B1 · B2 · B3 A1 · A2 · A3</p>',
+		);
+	});
+
+	it('writes a text the languages say alike once', () => {
+		const languages = [
+			{ a: 'A', b: 'B1' },
+			{ a: 'A', b: 'B2' },
+			{ a: 'A', b: 'B1' },
+		];
+		expect(writePageTexts('<p>%text:a%</p><p>%text:b%</p>', languages)).toBe(
+			'<p>A</p><p>B1 · B2</p>',
 		);
 	});
 
