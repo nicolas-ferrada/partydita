@@ -1454,7 +1454,7 @@ One theme, Mango (`decisions.md`, 2026-11-12, "One theme: Mango"), from one sour
 6. **Characters' portraits:** nothing of their own. Once the plaza shows, they render in 3D with the plaza's chunk, already there, or flat (§ 3.10).
 7. **Profiles:** what "Your profile" shows loads as it first opens, as a chunk of its own, in the frame the entry carries (§ 3.20).
 8. **The Daily Trivia:** its screen loads as it first opens, as a chunk of its own, in the frame the entry carries; its card and today's status come with the entry (§ 3.23).
-9. **The test build's readout:** its watch of the load starts with the entry, and what it shows loads as the 3D plaza first draws, as a chunk of its own, with its own texts (§ 7.25). Whether a build has it is known as it builds (`VITE_PLAZA_READOUT`), so a build without it, as production's, carries none of its code or texts.
+9. **The readout:** its watch of the load starts with the entry, and what it shows loads as the 3D plaza first draws, as a chunk of its own, with its own texts (§ 7.25). Whether a build has it is known as it builds (`VITE_PLAZA_READOUT`), so a build without it, as the test build's and production's, carries none of its code or texts; a local build turns it on for a pass on a device.
 
 ### 4.1 A newer build
 
@@ -1513,7 +1513,7 @@ The page (`apps/client/index.html`) carries what search results and a shared lin
   - Off shows the 2D plaza and disposes of the 3D one, which then draws nothing, and turning it back on loads it again. With Off saved, a load never fetches the 3D plaza's code.
   - The device remembers it (`Platform.storage`, key `graphics`), and any other value found there counts as Automatic.
   - In the settings, from the gear (§ 3.11), its row says the choice, and opens the choices in the settings' place: a radio group that a finger, a mouse, the keyboard (Tab, the arrows, Space, Escape back) and a controller (the d-pad, A, B back) all pick from, each choice with a line that says what it does: Automatic "Adjusts itself to your device.", High "More detail, for more powerful devices.", Medium "Detail and smoothness in balance.", Low "Less detail, smoother on simpler devices." and Off "No 3D. The games work the same." (`GRAPHICS_LINES`).
-  - The test build's readout shows the tier and the pixel ratio.
+  - The readout, in a build that has it, shows the tier and the pixel ratio.
 - **A device that runs hot** (`Platform.thermal`, § 3.1) [P]:
   - While the thermal state is serious or critical, the client caps the plaza at the low tier (`Plaza.capTier`). It drops there at once, from any tier, and the governor keeps to the low tier's resolutions. A fixed High or Medium holds the low tier too while the cap lasts.
   - At nominal or fair, or with the state unknown, the cap lifts, and the plaza climbs back only as the governor's rule allows: at 45 fps or more for 15 s per rung.
@@ -2148,7 +2148,7 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
 
 ### 7.25 The device pass's readout, and a WebKit load (2026-11-11)
 
-A phone inside Discord has no developer tools, so for the pass on the reference devices the test build's readout (`apps/client/src/readout/`) says how the page loaded too, under how the plaza draws:
+Since 2026-11-14 the test build has no readout, which over a phone's screen hid the game: a local build turns it on for a pass on a device. A phone inside Discord has no developer tools, so for the pass on the reference devices the readout (`apps/client/src/readout/`) says how the page loaded too, under how the plaza draws:
 
 - **The first screen and the plaza's first frame:** the seconds from the navigation's start, each timed by the paint after it shows, as `npm run check:perf` times them. The readout shows once the 3D plaza has drawn, so a device on the 2D plaza shows none of it.
 - **Long tasks:** how many held the page for over 50 ms since the navigation, and the longest, where the browser reports them: Chromium does, so Chrome and Discord on Android and on a computer.
