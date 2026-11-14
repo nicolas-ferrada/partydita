@@ -1,10 +1,14 @@
-logo.webp is Partydita's brand: its name and its logo, which are reserved (LICENSE, at the
-repository's root). It is not under the code's license, whichever license the code takes.
+logo.webp and logo-splash.webp are Partydita's brand: its name and its logo, which are reserved
+(LICENSE, at the repository's root). They are not under the code's license, whichever license the
+code takes.
 
 - logo.webp: the logo the app's screens show where they name the app, 339x90, in white and the
   brand's colors on transparent. It is the brand's 724x192 file, the one the image of a shared result
   draws (../share/logo-share.png), scaled to three times the 30 px it shows at, so that it's sharp
   on a screen of two and three pixels to the CSS pixel, and stored as lossy WebP with a lossy alpha
   (libwebp 1.6.0, quality 70, the alpha's 70): 3.7 KB, where the same size as a PNG takes 13.9.
+- logo-splash.webp: the same logo as the banner the page's splash shows before the app's script
+  runs, 540x143: the same brand file, scaled to over twice the 234 px it shows at on a phone, and
+  stored the same way (libwebp 1.6.0, quality 70, the alpha's 70): 6.2 KB.
 
-It is the brand's own logo, never redrawn, recolored or stretched.
+Both are the brand's own logo, never redrawn, recolored or stretched.

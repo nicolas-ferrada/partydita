@@ -15,9 +15,10 @@
 	background-image: var(--ui-sky);
 }
 
-/* Never wider than the screen, its shape kept. */
+/* A banner: 60% of a phone's width, and no wider than 320 px on a wider screen, its shape kept.
+   Its file is 540 px wide, over twice a phone's 234 px, so that it stays sharp there. */
 .splash img {
 	display: block;
-	max-width: 100%;
+	width: min(60vw, 320px);
 	height: auto;
 }

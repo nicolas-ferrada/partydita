@@ -26,10 +26,15 @@
 		<link rel="stylesheet" href="/src/splash.css" />
 	</head>
 	<body>
-		<!-- The splash, until the script mounts the first screen in its place: the brand's logo, as the
-		     app's screens show it, 30 px tall from a file three times that, which they share. -->
+		<!-- The splash, until the script mounts the first screen in its place: the brand's logo as a
+		     banner, from a copy of its own, sized by its stylesheet. -->
 		<div id="splash" class="splash">
-			<img src="/src/logo/logo.webp?no-inline" alt="%text:app.name%" width="113" height="30" />
+			<img
+				src="/src/logo/logo-splash.webp?no-inline"
+				alt="%text:app.name%"
+				width="540"
+				height="143"
+			/>
 		</div>
 		<script type="module" src="/src/index.ts"></script>
 	</body>
