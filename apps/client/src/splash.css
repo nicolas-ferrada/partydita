@@ -26,7 +26,7 @@
 
 /* The bokeh: soft circles in its colors, at its strength, as behind a game, each drifting slowly
    back and forth, out of step with the others. */
-.bokeh {
+.splash .bokeh {
 	position: absolute;
 	top: 0;
 	right: 0;
@@ -34,14 +34,14 @@
 	left: 0;
 }
 
-.bokeh span {
+.splash .bokeh span {
 	position: absolute;
 	border-radius: 50%;
 	opacity: var(--ui-bokeh-strength);
-	animation: drift-a 19s ease-in-out infinite alternate;
+	animation: splash-drift-a 19s ease-in-out infinite alternate;
 }
 
-.bokeh span:nth-child(1) {
+.splash .bokeh span:nth-child(1) {
 	top: 9%;
 	left: 6%;
 	width: 128px;
@@ -49,29 +49,29 @@
 	background: var(--ui-bokeh-1);
 }
 
-.bokeh span:nth-child(2) {
+.splash .bokeh span:nth-child(2) {
 	top: 18%;
 	left: 72%;
 	width: 84px;
 	height: 84px;
 	background: var(--ui-bokeh-2);
-	animation-name: drift-b;
+	animation-name: splash-drift-b;
 	animation-duration: 23s;
 	animation-delay: -6s;
 }
 
-.bokeh span:nth-child(3) {
+.splash .bokeh span:nth-child(3) {
 	top: 34%;
 	left: 22%;
 	width: 48px;
 	height: 48px;
 	background: var(--ui-bokeh-3);
-	animation-name: drift-c;
+	animation-name: splash-drift-c;
 	animation-duration: 17s;
 	animation-delay: -11s;
 }
 
-.bokeh span:nth-child(4) {
+.splash .bokeh span:nth-child(4) {
 	top: 58%;
 	left: 64%;
 	width: 150px;
@@ -81,29 +81,29 @@
 	animation-delay: -4s;
 }
 
-.bokeh span:nth-child(5) {
+.splash .bokeh span:nth-child(5) {
 	top: 66%;
 	left: 8%;
 	width: 96px;
 	height: 96px;
 	background: var(--ui-bokeh-2);
-	animation-name: drift-c;
+	animation-name: splash-drift-c;
 	animation-duration: 21s;
 	animation-delay: -15s;
 }
 
-.bokeh span:nth-child(6) {
+.splash .bokeh span:nth-child(6) {
 	top: 82%;
 	left: 44%;
 	width: 64px;
 	height: 64px;
 	background: var(--ui-bokeh-1);
-	animation-name: drift-b;
+	animation-name: splash-drift-b;
 	animation-duration: 18s;
 	animation-delay: -9s;
 }
 
-.bokeh span:nth-child(7) {
+.splash .bokeh span:nth-child(7) {
 	top: 4%;
 	left: 46%;
 	width: 40px;
@@ -113,30 +113,30 @@
 	animation-delay: -2s;
 }
 
-.bokeh span:nth-child(8) {
+.splash .bokeh span:nth-child(8) {
 	top: 44%;
 	left: 86%;
 	width: 56px;
 	height: 56px;
 	background: var(--ui-bokeh-4);
-	animation-name: drift-c;
+	animation-name: splash-drift-c;
 	animation-duration: 20s;
 	animation-delay: -13s;
 }
 
-@keyframes drift-a {
+@keyframes splash-drift-a {
 	to {
 		transform: translate(28px, -36px);
 	}
 }
 
-@keyframes drift-b {
+@keyframes splash-drift-b {
 	to {
 		transform: translate(-32px, 24px);
 	}
 }
 
-@keyframes drift-c {
+@keyframes splash-drift-c {
 	to {
 		transform: translate(20px, 32px);
 	}
@@ -144,13 +144,13 @@
 
 /* The banner, its glow behind it, and the dots under it, out of its way, so that it stays in the
    middle of the screen. */
-.brand {
+.splash .brand {
 	position: relative;
 }
 
 /* 60% of a phone's width, and no wider than 320 px on a wider screen, its shape kept. Its file is
    540 px wide, over twice a phone's 234 px, so that it stays sharp there. */
-.brand img {
+.splash .brand img {
 	position: relative;
 	display: block;
 	width: min(60vw, 320px);
@@ -159,7 +159,7 @@
 
 /* The glow: a soft light behind the logo, from the primary's warmth at its heart through the tip's
    pink to nothing, breathing slowly. */
-.brand::before {
+.splash .brand::before {
 	content: '';
 	position: absolute;
 	top: 50%;
@@ -175,10 +175,10 @@
 		rgb(var(--ui-tip-rgb) / 0%)
 	);
 	transform: translate(-50%, -50%);
-	animation: breathe 4s ease-in-out infinite alternate;
+	animation: splash-breathe 4s ease-in-out infinite alternate;
 }
 
-@keyframes breathe {
+@keyframes splash-breathe {
 	from {
 		opacity: 0.7;
 		transform: translate(-50%, -50%) scale(0.92);
@@ -190,7 +190,7 @@
 }
 
 /* The sign that it loads: three dots under the banner, each lighting up in turn. */
-.dots {
+.splash .dots {
 	position: absolute;
 	top: 100%;
 	right: 0;
@@ -201,24 +201,24 @@
 	margin-top: var(--ui-space-7);
 }
 
-.dots span {
+.splash .dots span {
 	width: var(--ui-size-dot);
 	height: var(--ui-size-dot);
 	border-radius: 50%;
 	background: var(--ui-text);
 	opacity: 0.35;
-	animation: blink 1.2s ease-in-out infinite;
+	animation: splash-blink 1.2s ease-in-out infinite;
 }
 
-.dots span:nth-child(2) {
+.splash .dots span:nth-child(2) {
 	animation-delay: 0.2s;
 }
 
-.dots span:nth-child(3) {
+.splash .dots span:nth-child(3) {
 	animation-delay: 0.4s;
 }
 
-@keyframes blink {
+@keyframes splash-blink {
 	0%,
 	80%,
 	100% {
@@ -234,17 +234,17 @@
 /* With less motion, everything holds still: the dots, lit as an ellipsis fading out, still say
    that it loads. */
 @media (prefers-reduced-motion: reduce) {
-	.bokeh span,
-	.brand::before,
-	.dots span {
+	.splash .bokeh span,
+	.splash .brand::before,
+	.splash .dots span {
 		animation: none;
 	}
 
-	.dots span:nth-child(1) {
+	.splash .dots span:nth-child(1) {
 		opacity: 1;
 	}
 
-	.dots span:nth-child(2) {
+	.splash .dots span:nth-child(2) {
 		opacity: 0.7;
 	}
 }
