@@ -125,7 +125,7 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	own: impostor.PRIVATE.civilian(),
 };
 
-// --- The Daily Trivia, from its card over the plaza ------------------------------------------------
+// --- The Daily Trivia, from the plaza: a phone's chip, or a computer's card ----------------------
 
 const dailyStatus = (status: DailyStatus): Answer => ({
 	method: 'GET',
@@ -152,6 +152,12 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
+// What opens it in the plaza for a player in no room: a phone's chip at the top, or the button of a
+// computer's card at the top left. Found by its place: the two say different words, and a search by
+// role skips what's hidden, as the card under the screen it opened.
+const PLAZA_DAILY = '.daily button, button.daily-chip';
+const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
+// The card on the room's panel, in Friends.
 const OPEN_DAILY = press('daily.cardStart');
 // The screen's own "Play", and its "Close", rather than the card's.
 const PLAY_DAILY: Step = { press: '[role="dialog"] button[data-place="0"]' };
@@ -160,34 +166,33 @@ const ANSWER_DAILY: Step = { press: '[role="dialog"] button.tile[data-place="1"]
 
 const DAILY: readonly State[] = [
 	stateOf('daily/start', named('daily.intro', 'text', { count: DAILY_QUESTIONS }), {
-		steps: [OPEN_DAILY],
+		steps: [OPEN_PLAZA_DAILY],
 	}),
 	stateOf('daily/reading', named('daily.getReady', 'text'), {
 		answers: [DAILY_READING],
-		steps: [OPEN_DAILY, PLAY_DAILY],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
 	}),
 	stateOf('daily/question', '[role="dialog"] button.tile', {
 		answers: [DAILY_START],
-		steps: [OPEN_DAILY, PLAY_DAILY],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY],
 	}),
-	// Right after the play, with what it gave. The card that opened it, which hides with the bar under
-	// the screen, then opens its result: found by its place, since a search by role skips the hidden.
+	// Right after the play, with what it gave. What opened it then opens its result.
 	stateOf('daily/finished', named('daily.review'), {
 		answers: [DAILY_LAST, DAILY_FINISHED],
-		steps: [OPEN_DAILY, PLAY_DAILY, ANSWER_DAILY],
-		opener: '.daily button',
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, ANSWER_DAILY],
+		opener: PLAZA_DAILY,
 	}),
 	stateOf('daily/leave', named('daily.leaveTitle', 'alertdialog'), {
 		answers: [DAILY_START],
-		steps: [OPEN_DAILY, PLAY_DAILY, CLOSE_DAILY],
+		steps: [OPEN_PLAZA_DAILY, PLAY_DAILY, CLOSE_DAILY],
 	}),
 	stateOf('daily/unfinished', named('daily.resumeHint', 'text'), {
 		answers: [dailyStatus(dailyPlayed(2))],
-		steps: [press('daily.resume')],
+		steps: [OPEN_PLAZA_DAILY],
 	}),
 	stateOf('daily/result', named('daily.review'), {
 		answers: [dailyStatus(dailyPlayed(DAILY_QUESTIONS))],
-		steps: [press('daily.seeResult')],
+		steps: [OPEN_PLAZA_DAILY],
 	}),
 ];
 
@@ -279,7 +284,7 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	// The plaza with its bar, the first time on the device, with the tip over Play, and the Daily
-	// Trivia's card over the bar.
+	// Trivia's chip at the top on a phone, or its card at the top left on a computer.
 	stateOf('plaza', named('bar.playTip', 'text')),
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	...DAILY,
