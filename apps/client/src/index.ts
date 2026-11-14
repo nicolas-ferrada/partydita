@@ -364,8 +364,8 @@ openFriendsWhenNeeded(rooms, friends);
 views.subscribe(({ view }) => {
 	if (view.kind === 'table') friends.setOpen(false);
 });
-// Play sits the player at the table from anywhere in the plaza, creating a room first out of one,
-// and its tip shows until the player first sits on the device.
+// Play sits the player at the table from anywhere in the plaza, creating a room meanwhile out of
+// one, and its tip shows until the player first sits on the device.
 const play = createPlay({ rooms, views, table: TABLE, covered: plazaCovered });
 const playTip = createPlayTip(platform.storage, views);
 // A stay that's over leaves its panel showing the room as it last was, under why.

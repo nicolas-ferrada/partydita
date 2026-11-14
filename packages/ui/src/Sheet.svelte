@@ -11,7 +11,9 @@
 	// on it closes the sheet, unless its holder says a stray tap would cost the player something. It
 	// takes the focus as it opens, on itself unless what it holds took it first, and gives it back to
 	// what had it as it closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
-	// `onClose` as the veil does. While a question over it asks the player something, it's out of
+	// `onClose` as the veil does; and on a phone, a finger's swipe down from its handle or its head, or
+	// from anywhere in it while what it holds shows its top (`swipeDown`), which it follows, springing
+	// back short of closing. While a question over it asks the player something, it's out of
 	// reach. It tells its holder how tall it is, as that changes. Where it shows a step within itself,
 	// as one setting's choices within the settings, a round Back heads it in Close's place, which its
 	// holder wires as it wires Escape.
@@ -34,6 +36,7 @@
 	import { inertWhile } from './inert';
 	import { focusedNow, holdFocus } from './layer';
 	import { sheetRoomHere } from './sheetRoom.svelte';
+	import { swipeDown } from './swipeDown';
 	import { visiblePart, type VisiblePart } from './visiblePart';
 
 	let {
@@ -151,6 +154,10 @@
 		};
 	};
 
+	// Its head, which a swipe down that starts on it, or on the handle over it, moves however what it
+	// holds is scrolled.
+	let grip = $state<HTMLElement>();
+
 	const measured = (next: number): void => {
 		height = next;
 		onHeight?.(next);
@@ -191,11 +198,12 @@
 	{@attach open}
 	{@attach followVisible}
 	{@attach (opened || onHeight) && borderHeight(measured)}
+	{@attach onClose && swipeDown({ close: onClose, grip: () => grip })}
 >
 	{#if lead}
 		<div class="lead">{@render lead()}</div>
 	{/if}
-	<div class="head">
+	<div class="head" bind:this={grip}>
 		{#if back !== undefined && onBack}
 			<IconButton icon="back" label={back} onclick={onBack} />
 		{/if}
@@ -282,6 +290,8 @@
 		--sheet-enter: translateY(100%);
 		--sheet-enter-opacity: 1;
 		animation: enter 0.25s ease-out;
+		/* Back where it stands, as a swipe down that doesn't close it lets go. */
+		transition: transform 0.25s ease-out;
 	}
 
 	/* Under the screen's box: no taller than leaves the box its least height under the row of the
@@ -295,7 +305,8 @@
 		);
 	}
 
-	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it. */
+	/* Its handle, which says it's a sheet: nothing to press, since a tap outside or "Close" close it,
+	   and a swipe down from it too. */
 	.sheet::before {
 		content: '';
 		flex: none;
@@ -364,6 +375,10 @@
 		.veil,
 		.sheet {
 			animation: none;
+		}
+
+		.sheet {
+			transition: none;
 		}
 	}
 

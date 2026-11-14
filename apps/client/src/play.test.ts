@@ -62,6 +62,11 @@ function setUp(rooms: RoomsState, create: () => RoomsState = () => rooms) {
 				calls.push(`sit ${table}`);
 				view = { kind: 'table', table, plazaHidden: false, audience: false };
 			},
+			back: () => {
+				if (view.kind !== 'table') return;
+				calls.push('back');
+				view = { kind: 'plaza' };
+			},
 		},
 		table: 'games',
 		covered: () => covered,
@@ -73,8 +78,17 @@ function setUp(rooms: RoomsState, create: () => RoomsState = () => rooms) {
 		atTable: () =>
 			void (view = { kind: 'table', table: 'games', plazaHidden: false, audience: false }),
 		backToPlaza: () => void (view = { kind: 'plaza' }),
+		view: () => view.kind,
 	};
 }
+
+/** A room Play's creation answers with, whose stay `stay` drives. */
+const created = (stay: ReturnType<typeof fakeConnection>) => (): RoomsState => ({
+	kind: 'room',
+	room: ROOM,
+	way: 'create',
+	connection: stay.connection,
+});
 
 /** Lets the room's creation, and what follows it, settle. */
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -87,83 +101,100 @@ describe('createPlay', () => {
 		expect(calls).toEqual(['sit games']);
 	});
 
-	it('out of a room, creates one, and sits the player at its table once they are in', async () => {
+	it('out of a room, sits the player at once, as the room it creates is on its way', async () => {
 		const stay = fakeConnection();
-		const { play, calls } = setUp({ kind: 'none' }, () => ({
-			kind: 'room',
-			room: ROOM,
-			way: 'create',
-			connection: stay.connection,
-		}));
+		const { play, calls, view } = setUp({ kind: 'none' }, created(stay));
 		play.press();
-		expect(calls).toEqual(['create']);
+		// In the same press, the request first: the table's panel says the room is on its way.
+		expect(calls).toEqual(['create', 'sit games']);
 		await settle();
-		// Still getting in.
-		expect(calls).toEqual(['create']);
+		// Still getting in, at the table.
+		expect(view()).toBe('table');
 		expect(stay.following()).toBe(1);
 		stay.set(IN);
-		expect(calls).toEqual(['create', 'sit games']);
 		await settle();
-		// Once only: it no longer follows the stay.
+		// In: the table's panel shows the game choice, and nothing else happens.
+		expect(calls).toEqual(['create', 'sit games']);
+		expect(view()).toBe('table');
 		expect(stay.following()).toBe(0);
 	});
 
-	it('sits the player at once where the room it created lets them in as it answers', async () => {
+	it('keeps the player at the table where the room it created lets them in as it answers', async () => {
 		const stay = fakeConnection(IN);
-		const { play, calls } = setUp({ kind: 'none' }, () => ({
-			kind: 'room',
-			room: ROOM,
-			way: 'create',
-			connection: stay.connection,
-		}));
+		const { play, calls, view } = setUp({ kind: 'none' }, created(stay));
 		play.press();
 		await settle();
 		expect(calls).toEqual(['create', 'sit games']);
+		expect(view()).toBe('table');
 		expect(stay.following()).toBe(0);
 	});
 
-	it('never sits the player at a door, out of the room, or where a way in failed', async () => {
+	it('takes the player back to the plaza where the creation fails, for Friends to say why', async () => {
+		for (const end of [
+			{ kind: 'none', failure: 'room.tooManyRooms' },
+			// The server's maintenance, whose screen says so.
+			{ kind: 'none' },
+			// The session ended meanwhile.
+			{ kind: 'waiting' },
+		] as RoomsState[]) {
+			const { play, calls, view } = setUp({ kind: 'none' }, () => end);
+			play.press();
+			expect(view()).toBe('table');
+			await settle();
+			expect(calls, end.kind).toEqual(['create', 'sit games', 'back']);
+			expect(view()).toBe('plaza');
+		}
+	});
+
+	it('takes the player back to the plaza at a door, or out of the room it created', async () => {
 		for (const end of [
 			{ phase: 'door', streamers: ['Ana'] },
 			{ phase: 'out', exit: { why: 'gone' } },
 		] as RoomConnectionState[]) {
 			const stay = fakeConnection();
-			const { play, calls } = setUp({ kind: 'none' }, () => ({
-				kind: 'room',
-				room: ROOM,
-				way: 'create',
-				connection: stay.connection,
-			}));
+			const { play, calls, view } = setUp({ kind: 'none' }, created(stay));
 			play.press();
 			await settle();
 			stay.set(end);
 			stay.set(IN);
 			await settle();
-			expect(calls, end.phase).toEqual(['create']);
+			expect(calls, end.phase).toEqual(['create', 'sit games', 'back']);
+			expect(view()).toBe('plaza');
 			expect(stay.following()).toBe(0);
 		}
-		const failed = setUp({ kind: 'none' }, () => ({ kind: 'none', failure: 'room.tooManyRooms' }));
-		failed.play.press();
-		await settle();
-		expect(failed.calls).toEqual(['create']);
 	});
 
-	it('sits nobody whom something covers meanwhile, as the table does', async () => {
+	it('leaves a player who went back meanwhile in the plaza, whatever the room comes to', async () => {
 		const stay = fakeConnection();
-		const { play, calls, cover } = setUp({ kind: 'none' }, () => ({
-			kind: 'room',
-			room: ROOM,
-			way: 'create',
-			connection: stay.connection,
-		}));
-		play.press();
+		const inTime = setUp({ kind: 'none' }, created(stay));
+		inTime.play.press();
+		inTime.backToPlaza();
 		await settle();
-		cover(true);
 		stay.set(IN);
-		expect(calls).toEqual(['create']);
+		expect(inTime.calls).toEqual(['create', 'sit games']);
+		expect(inTime.view()).toBe('plaza');
+		const failed = setUp({ kind: 'none' }, () => ({ kind: 'none', failure: 'room.serversFull' }));
+		failed.play.press();
+		failed.backToPlaza();
+		await settle();
+		expect(failed.calls).toEqual(['create', 'sit games']);
 	});
 
-	it('does nothing at a table, under a cover, before the player may play, or on the way in', () => {
+	it('sits the player again while the room it creates is on its way, and creates it once', async () => {
+		const stay = fakeConnection();
+		const { play, calls, backToPlaza } = setUp({ kind: 'none' }, created(stay));
+		play.press();
+		// At the table already: nothing.
+		play.press();
+		backToPlaza();
+		play.press();
+		expect(calls).toEqual(['create', 'sit games', 'sit games']);
+		await settle();
+		stay.set(IN);
+		expect(calls).toEqual(['create', 'sit games', 'sit games']);
+	});
+
+	it('does nothing at a table, under a cover, before the player may play, or on another way in', () => {
 		const { connection } = fakeConnection(IN);
 		const inRoom = setUp({ kind: 'room', room: ROOM, way: 'code', connection });
 		inRoom.atTable();
@@ -175,6 +206,8 @@ describe('createPlay', () => {
 		for (const rooms of [
 			{ kind: 'waiting' },
 			{ kind: 'finding', way: 'code', code: 'KMRT' },
+			// "Create a room", from Friends: its own failure is Friends' to say.
+			{ kind: 'finding', way: 'create' },
 		] as RoomsState[]) {
 			const { play, calls } = setUp(rooms);
 			play.press();
@@ -184,20 +217,5 @@ describe('createPlay', () => {
 		covered.cover(true);
 		covered.play.press();
 		expect(covered.calls).toEqual([]);
-	});
-
-	it('creates one room for presses while it is on its way', async () => {
-		const stay = fakeConnection();
-		const { play, calls } = setUp({ kind: 'none' }, () => ({
-			kind: 'room',
-			room: ROOM,
-			way: 'create',
-			connection: stay.connection,
-		}));
-		play.press();
-		play.press();
-		await settle();
-		stay.set(IN);
-		expect(calls).toEqual(['create', 'sit games']);
 	});
 });

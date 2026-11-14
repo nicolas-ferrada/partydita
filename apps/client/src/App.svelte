@@ -15,9 +15,9 @@
 	// in view under a panel or a question, out of reach. Friends opens the ways into a room, or in
 	// one, the room's panel, in a sheet, and opens by itself where they say what the player has to
 	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
-	// creating a room the player hosts first out of one, with a tip over it until the player first
-	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
-	// does. For a player in no room, the Daily Trivia's chip at the top opens its screen, or on a
+	// creating a room the player hosts meanwhile out of one, which the table's panel says is on its
+	// way, with a tip over it until the player first sits on the device. Profile opens "Your
+	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily Trivia's chip at the top opens its screen, or on a
 	// computer its card at the top left under the chip, the screen covering everything as "Your
 	// profile" does, its code coming as it first opens. The 3D plaza's camera keeps the player
 	// between the controls at the top, with their notices and a computer's card, and the bar or the
@@ -96,6 +96,7 @@
 		Notice,
 		provideSheetRoom,
 		Sheet,
+		swipeDown,
 		type I18n,
 		type SheetBox,
 	} from '@partydita/ui';
@@ -764,6 +765,14 @@
 	// table, and nothing covers it, the end-of-round moment over the game included, so that A and
 	// Enter skip the moment rather than press a control under it.
 	const tableReached = $derived(atTable && !covered && !asking && moment === null);
+	// On a phone, a finger's swipe down on the table's panel takes the player back to the plaza, as its
+	// "Back to the plaza" does: at the game choice and a game's lobby, never while a game runs there,
+	// where a swipe must not take the player out of it.
+	const panelSwipes = $derived(
+		atTable && panelTable !== null && !gameShown && (stayRoom?.view.game ?? null) === null,
+	);
+	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
+	let tableBox = $state<HTMLElement>();
 	$effect(() => {
 		host.showGame(view.kind === 'table' && view.table === gameTable);
 	});
@@ -1181,8 +1190,11 @@
 
 <!-- Under the strip, or beside its band, or beside a computer's column, over the plaza, or the whole
      screen when there's no plaza to show. Out of reach while the end-of-round moment plays over it,
-     so that A and Enter skip the moment rather than press a control under it. -->
+     so that A and Enter skip the moment rather than press a control under it. A swipe down on the
+     table's panel, as tall as what shows of it, moves the whole table, whose own move takes it
+     back up, or on down to the plaza. -->
 <div
+	bind:this={tableBox}
 	class={{
 		table: true,
 		open: atTable,
@@ -1197,7 +1209,10 @@
 	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
-	<div class="region">
+	<div
+		class="region"
+		{@attach swipeDown({ close: views.back, can: () => panelSwipes, moves: () => tableBox })}
+	>
 		<GameScreen
 			{i18n}
 			{host}
@@ -1223,6 +1238,7 @@
 				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				finding={roomsNow.kind === 'finding'}
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}

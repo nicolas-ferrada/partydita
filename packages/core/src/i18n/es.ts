@@ -431,6 +431,7 @@ export const es: Messages = {
 	'table.sit': 'Sentarse a la mesa de juegos',
 	'table.placeholder': 'Aquí aparecerá el juego.',
 	'table.noRoom': 'Para jugar, primero entra a una sala: crea una o únete a una desde la plaza.',
+	'table.roomComing': 'Preparando la sala…',
 	'table.pick': 'Elige un juego',
 	'table.waitPick': 'Esperando a que {name} elija un juego',
 	'table.change': 'Cambiar juego',
