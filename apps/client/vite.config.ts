@@ -39,8 +39,8 @@ function writeVersionFile(build: number): Plugin {
 }
 
 // The splash's stylesheet, which the page links: the one that draws before the script writes the
-// theme on the page's root.
-const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css$/;
+// theme on the page's root. The dev server asks for it with a query (`?direct`), the build without.
+const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css(\?.*)?$/;
 
 /**
  * Writes the texts the page names by their keys, from the locale files, so that its Spanish stays
