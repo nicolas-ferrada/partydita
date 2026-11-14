@@ -833,6 +833,9 @@ export const en = {
 	'daily.play': 'Play',
 	// The card's way to the start, beside the plaza's own Play, so that the two never share a name.
 	'daily.cardStart': 'Answer',
+	// A phone's chip over the plaza, which shows only the title, once today's play is finished, as
+	// screen readers hear it: the title first, so that a voice saying it presses it.
+	'daily.chipPlayed': 'Daily Trivia: played today',
 	'daily.question': 'Question {index} of {total}',
 	'daily.getReady': 'Get ready…',
 	'daily.sent': 'Answer sent',

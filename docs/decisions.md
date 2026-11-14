@@ -1541,6 +1541,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The computer's way back as a round arrow,** as the boards drew it: the review found its words lost.
   - **The computer's layout from 1160 px,** the centered game's rule: it left windows from 1032 to 1159 px wide with a phone's strip, though the column and the game fit.
 
+## 2026-11-14 · On a phone, the Daily Trivia is a chip at the top
+
+- **Decision:** on a phone, for a player in no room, the Daily Trivia's card over the bar gives way to one chip at the top left, where the room's chip sits in a room, its size and look: the calendar and "Daily Trivia" / "Trivia del día", and a check once today's play is finished (`architecture.md` § 3.6, § 3.23). It opens the Daily Trivia's screen as the card's button did, which shows the start, a play left halfway or the result. The founder found the card covering too much of the plaza on a phone and asked for something very small there; the chip is the main agent's reading of that, which the founder may still change:
+  - **The top left,** which is empty out of a room, rather than a smaller card over the bar: the row at the top already covers that much of the plaza, so the plaza's camera and the 2D plaza keep only the bar's room at the foot, and nothing floats over the bar. The first-time tip stays over Play.
+  - **Its title in words,** rather than a round button with the calendar alone: the chip and the gear fit the row at 375 px wide in Spanish, and where streamer mode's chip doesn't fit beside it, it goes under it, as beside the room's chip.
+  - **Only whether today's is played:** the day's number, the streak, the grid and the hits stay on the screen it opens. Screen readers hear the check as "Daily Trivia: played today" / "Trivia del día: jugada hoy", the title first, so that a voice saying what the chip shows presses it. A play left halfway shows no mark, and its screen says so.
+  - **At any height:** a phone turned sideways, or a page zoomed to 200%, keeps the chip, where the card waited in Friends; a computer's card still does on a screen under 500 px tall.
+  - **The chip and the computer's card are both on the page,** the one the layout doesn't use unseen, rather than one swapped for the other: a page zoomed in from a computer's layout to a phone's and back, with the screen open, would otherwise lose the button the focus goes back to.
+  - **The computer's card at the top left and the card on the room's panel stay as they were.**
+- **Why:** the card over the bar raised what covers the plaza's foot from the bar's 114 px to 258 px on a phone (`architecture.md` § 3.4's measures), and the chip takes none of it: it sits in a row that's there anyway. It's the room's chip's twin, so the top of the plaza reads the same in a room and out of one.
+- **Rejected alternatives:**
+  - **A smaller card over the bar,** its title and button alone: still a band over the plaza's foot, beside Play's tip.
+  - **A round button with the calendar alone:** the row has room for the words, and a calendar alone doesn't say what it opens.
+  - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
+  - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
+
 ## Open
 
 - **The final license,** when the repo opens.
