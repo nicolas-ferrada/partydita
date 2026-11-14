@@ -313,6 +313,11 @@ const SHELL: readonly State[] = [
 		answers: [ROOM_CREATED_LATER],
 		steps: [SIT],
 	}),
+	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
+	stateOf('plaza/sit-coming', named('table.roomComing', 'text'), {
+		answers: [ROOM_CREATED_LATER],
+		steps: [press('table.sit')],
+	}),
 	...DAILY,
 ];
 

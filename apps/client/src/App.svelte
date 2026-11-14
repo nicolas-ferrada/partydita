@@ -340,7 +340,10 @@
 		blockedLink: BlockedLink;
 		/** Whether Friends is open: the ways into a room, or the room's panel in one. */
 		friends: Menu;
-		/** Play: it sits the player at the table, creating a room first out of one. */
+		/**
+		 * Play: it sits the player at the table, creating a room first out of one, as a tap on the
+		 * table and the 2D plaza's button do through it.
+		 */
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
@@ -855,7 +858,7 @@
 		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
 		// it's told again as the strip changes shape, or the game's width, above.
 		created.setStripShape(untrack(() => shape));
-		let disconnect: (() => void) | undefined = views.connect(created);
+		let disconnect: (() => void) | undefined = views.connect(created, play.sit);
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopHolding = stillWhileCovered(covering, created);
@@ -877,7 +880,7 @@
 			showAgain = () => {
 				showAgain = undefined;
 				tooSlow = false;
-				disconnect = views.connect(created);
+				disconnect = views.connect(created, play.sit);
 				created.start();
 			};
 		});
@@ -1150,7 +1153,7 @@
 			{why}
 			members={rosterState.current}
 			game={game && sayGame(i18n, game.name)}
-			onSit={views.sit}
+			onSit={play.sit}
 			onShow={why === 'off'
 				? () => graphics.set('auto')
 				: why === 'tooSlow'
@@ -1244,7 +1247,6 @@
 				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
-				finding={roomsNow.kind === 'finding'}
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}

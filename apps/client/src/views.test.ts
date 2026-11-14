@@ -60,7 +60,8 @@ function setUp(
 	let covered = false;
 	const views = createViews(() => covered, seatFor, watchesAt);
 	const fake = fakePlaza();
-	const disconnect = views.connect(fake.plaza);
+	// A tapped table sits the player there, as Play's way does in a room.
+	const disconnect = views.connect(fake.plaza, views.sit);
 	return { views, ...fake, disconnect, cover: (on: boolean) => void (covered = on) };
 }
 
@@ -79,6 +80,17 @@ describe('createViews', () => {
 			audience: false,
 		});
 		expect(calls).toEqual(['sitAt games']);
+	});
+
+	it('hands each table tapped to the way to a table it was given, which sits the player', () => {
+		const views = createViews(uncovered);
+		const { plaza, calls, tap } = fakePlaza();
+		const tapped: string[] = [];
+		views.connect(plaza, (table) => void tapped.push(table));
+		tap('games');
+		expect(tapped).toEqual(['games']);
+		expect(views.state).toEqual({ view: { kind: 'plaza' } });
+		expect(calls).toEqual([]);
 	});
 
 	it('ignores taps and other tables while at a table', () => {
@@ -171,7 +183,7 @@ describe('createViews', () => {
 			audience: false,
 		});
 		const { plaza, calls } = fakePlaza();
-		views.connect(plaza);
+		views.connect(plaza, views.sit);
 		expect(calls).toEqual(['sitAt games', 'stop']);
 	});
 
@@ -235,7 +247,7 @@ describe('createViews', () => {
 		const views = createViews(uncovered, () => 1);
 		views.seatAt('games', 1);
 		const { plaza, calls } = fakePlaza();
-		views.connect(plaza);
+		views.connect(plaza, views.sit);
 		expect(calls).toEqual(['sitAt games 1']);
 	});
 
@@ -310,7 +322,7 @@ describe('createViews', () => {
 			const views = createViews(uncovered);
 			views.watch('games');
 			const { plaza, calls } = fakePlaza();
-			views.connect(plaza);
+			views.connect(plaza, views.sit);
 			expect(calls).toEqual(['stop']);
 		});
 
