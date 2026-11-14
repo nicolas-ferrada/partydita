@@ -1,6 +1,8 @@
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import type { Crowd } from './avatars/crowd';
+import type { DragRing } from './dragRing';
+import { DRAG_REACH, type PagePoint } from './input/drag';
 import type { Marker } from './marker';
 import { OVERVIEW } from './overview';
 import { applyShot } from './shot';
@@ -33,6 +35,7 @@ function setUp(targets: readonly TapTarget[] = [], walks: () => boolean = () => 
 	});
 	const canvas = Object.assign(new EventTarget(), {
 		getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+		setPointerCapture: () => {},
 	});
 	const camera = new PerspectiveCamera();
 	applyShot(camera, OVERVIEW, 1);
@@ -47,27 +50,42 @@ function setUp(targets: readonly TapTarget[] = [], walks: () => boolean = () => 
 		steer: (_id: number, x: number, z: number) => steered.push([x, z]),
 	} as unknown as Crowd;
 	const marker: Marker = { show: (x, z) => marked.push([x, z]) };
+	// What the ring shows: the drag's ends while it does, and null once hidden.
+	const rings: ([PagePoint, PagePoint] | null)[] = [];
+	const ring: DragRing = {
+		show: (from, to) => rings.push([from, to]),
+		hide: () => {
+			if (rings.length > 0 && rings.at(-1) !== null) rings.push(null);
+		},
+		dispose: () => {},
+	};
 	const walking = createWalking({
 		window: window as unknown as Window,
 		canvas: canvas as unknown as HTMLElement,
 		camera,
 		crowd,
 		marker,
+		ring,
 		targets,
 		walks,
 	});
+	/** A finger's event at (x, y) on the canvas. */
+	const press = (type: string, x: number, y: number): void => {
+		const event = Object.assign(new Event(type), {
+			clientX: x,
+			clientY: y,
+			pointerId: 1,
+			pointerType: 'touch',
+			button: 0,
+			buttons: 1,
+			isPrimary: true,
+		});
+		canvas.dispatchEvent(Object.defineProperty(event, 'timeStamp', { value: 0 }));
+	};
 	/** A tap in the canvas's middle. */
 	const tap = (): void => {
-		for (const type of ['pointerdown', 'pointerup']) {
-			const event = Object.assign(new Event(type), {
-				clientX: 50,
-				clientY: 50,
-				pointerId: 1,
-				button: 0,
-				isPrimary: true,
-			});
-			canvas.dispatchEvent(Object.defineProperty(event, 'timeStamp', { value: 0 }));
-		}
+		press('pointerdown', 50, 50);
+		press('pointerup', 50, 50);
 	};
 	const key = (type: 'keydown' | 'keyup', code: string) => {
 		const event = Object.assign(new Event(type, { cancelable: true }), {
@@ -81,7 +99,12 @@ function setUp(targets: readonly TapTarget[] = [], walks: () => boolean = () => 
 		window.dispatchEvent(event);
 		return event;
 	};
-	return { walking, walked, steered, marked, button, tap, key };
+	/** A finger down at (x, y), dragged by (dx, dy). */
+	const drag = (x: number, y: number, dx: number, dy: number): void => {
+		press('pointerdown', x, y);
+		press('pointermove', x + dx, y + dy);
+	};
+	return { walking, window, walked, steered, marked, rings, button, press, tap, drag, key };
 }
 
 describe('createWalking', () => {
@@ -162,13 +185,81 @@ describe('createWalking', () => {
 		expect(steered.at(-1)?.[0]).toBeLessThan(-0.9);
 	});
 
+	it('steers the player the way a drag points on screen, shows its stick, and lets go with it', () => {
+		const { walking, walked, steered, rings, button, press, drag } = setUp();
+		drag(50, 80, 0, -DRAG_REACH);
+		expect(rings).toEqual([
+			[
+				{ x: 50, y: 80 },
+				{ x: 50, y: 80 - DRAG_REACH },
+			],
+		]);
+		walking.update();
+		const [x, z] = steered[0] ?? [0, 0];
+		// Up the screen is away from the camera, as with the keys.
+		expect(z).toBeLessThan(-0.9);
+		expect(Math.hypot(x, z)).toBeCloseTo(1);
+		expect(button.blurred).toBe(1);
+		press('pointerup', 50, 80 - DRAG_REACH);
+		expect(rings.at(-1)).toBeNull();
+		walking.update();
+		expect(steered.at(-1)).toEqual([0, 0]);
+		// It was no tap.
+		expect(walked).toEqual([]);
+	});
+
+	it('steers part of the way short of its reach, and takes over from a tapped walk', () => {
+		const { walking, walked, steered, tap, drag } = setUp();
+		tap();
+		expect(walked).toHaveLength(1);
+		drag(50, 50, DRAG_REACH / 2, 0);
+		walking.update();
+		const [x, z] = steered[0] ?? [0, 0];
+		expect(Math.hypot(x, z)).toBeGreaterThan(0.2);
+		expect(Math.hypot(x, z)).toBeLessThan(0.6);
+		// To the right on screen, which is across the camera's sight.
+		expect(x).toBeGreaterThan(0);
+	});
+
+	it('neither follows a drag nor shows it while the player doesn’t walk', () => {
+		let walks = false;
+		const { walking, steered, rings, press, drag } = setUp([], () => walks);
+		drag(50, 80, 0, -DRAG_REACH);
+		walking.update();
+		press('pointerup', 50, 80 - DRAG_REACH);
+		expect(steered).toEqual([]);
+		expect(rings).toEqual([]);
+		// One that began in the plaza stops, and hides its stick, once the player no longer walks.
+		walks = true;
+		drag(50, 80, 0, -DRAG_REACH);
+		walking.update();
+		walks = false;
+		walking.update();
+		expect(steered.at(-1)).toEqual([0, 0]);
+		expect(rings.at(-1)).toBeNull();
+		press('pointermove', 50, 80 - 2 * DRAG_REACH);
+		expect(rings.at(-1)).toBeNull();
+	});
+
+	it('lets go of a drag as the page loses the focus', () => {
+		const { walking, window, steered, rings, drag } = setUp();
+		drag(50, 80, -DRAG_REACH, 0);
+		walking.update();
+		window.dispatchEvent(new Event('blur'));
+		expect(rings.at(-1)).toBeNull();
+		walking.update();
+		expect(steered.at(-1)).toEqual([0, 0]);
+	});
+
 	it('stops listening once disposed', () => {
-		const { walking, walked, steered, tap, key } = setUp();
+		const { walking, walked, steered, rings, tap, drag, key } = setUp();
 		walking.dispose();
 		tap();
+		drag(50, 80, 0, -DRAG_REACH);
 		key('keydown', 'ArrowUp');
 		walking.update();
 		expect(walked).toEqual([]);
 		expect(steered).toEqual([]);
+		expect(rings).toEqual([]);
 	});
 });
