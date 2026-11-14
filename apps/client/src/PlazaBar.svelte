@@ -2,8 +2,8 @@
 	// The plaza's own controls at its foot: Friends, which opens the ways into a room, or the room's
 	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
 	// with their rank's ring, which opens "Your profile". Friends and Play wait while the player may
-	// not play yet. The first time on the device, a tip over Play says what it does, which screen
-	// readers hear with it. The plaza shows through around them.
+	// not play yet. The first time on the device, a tip over Play says to start there, which screen
+	// readers hear with it, and closes for good from its X. The plaza shows through around them.
 	// - On a phone, a bar along the foot, Play a big square in its middle rising over it.
 	// - On a computer, a dock at the bottom left with Friends and Profile, each its icon and word in
 	//   a row, and Play at the bottom right, its icon and word, with a key's hint while the keyboard
@@ -25,6 +25,7 @@
 		onFriends,
 		onPlay,
 		onProfile,
+		onCloseTip,
 	}: {
 		i18n: I18n;
 		/** What the page is laid out for: a phone's bar, or a computer's dock and Play. */
@@ -44,9 +45,21 @@
 		onFriends: () => void;
 		onPlay: () => void;
 		onProfile: () => void;
+		/** Closes the tip for good. */
+		onCloseTip: () => void;
 	} = $props();
 
 	const id = $props.id();
+	let tipElement: HTMLElement | undefined = $state();
+	let playElement: HTMLButtonElement | undefined = $state();
+
+	// A focus on the tip's X goes to Play as the X goes, so that Tab and the d-pad go on from what the
+	// tip was about rather than from the page's start.
+	const closeTip = () => {
+		const hadFocus = tipElement?.contains(document.activeElement) ?? false;
+		onCloseTip();
+		if (hadFocus) playElement?.focus();
+	};
 	const computer = $derived(layout === 'computer');
 	// Play between the two on a phone, and after them on a computer, at the screen's other end.
 	const order = $derived(
@@ -94,6 +107,7 @@
 	<button
 		type="button"
 		class="play"
+		bind:this={playElement}
 		aria-describedby={tip ? `${id}-tip` : undefined}
 		aria-busy={busy}
 		disabled={!canPlay}
@@ -123,8 +137,13 @@
 
 <div class={{ controls: true, computer }}>
 	{#if tip}
-		<div class="tip">
-			<TipBubble id="{id}-tip" text={i18n.t('bar.playTip')} />
+		<div class="tip" bind:this={tipElement}>
+			<TipBubble
+				id="{id}-tip"
+				text={i18n.t('bar.playTip')}
+				close={i18n.t('bar.playTipClose')}
+				onClose={closeTip}
+			/>
 		</div>
 	{/if}
 	<div class="bar">

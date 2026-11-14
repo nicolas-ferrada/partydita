@@ -1404,7 +1404,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The bar is for a player who's in,** and Friends and Play wait, faded, until they may play. Under a sheet or a dialog, it hides but stays, so that the focus goes back to what opened them, and the plaza's camera holds still under them.
   - **The Daily Trivia's card floats over the bar for a player in no room,** where it showed under the ways in; in a room, it stays on the room's panel, in Friends, while the room waits for players. On a screen under 500 px tall, as a phone turned sideways, it waits in Friends under the ways in, as before, and the first-time tip waits for a taller screen: with the bar, they would leave the plaza no room.
   - **The card's button says "Answer" / "Responder" before today's play,** the boards' word, where it said "Play": floating over the bar beside Play, the two would share a name, which a voice or a screen reader can't tell apart. The screen's own start keeps "Play", and the card's other words stay.
-  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit.
+  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit. (Or as the player closes it, since 2026-11-14: "The tip over Play is two words, and it closes".)
   - **Play rises 26 px over the bar,** centered on it with 36 px taken off its top, as the boards' styles draw it.
   - **Friends' and Profile's icons are muted at rest,** as every icon of the chrome, where the boards drew Friends' in peach, which is for links.
   - **The room's chip counts who's in the room as its panel does,** bots included, and shows the online dot while the room has the player.
@@ -1557,6 +1557,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
   - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
 
+## 2026-11-14 · A swipe down closes a sheet on a phone
+
+- **Decision:** on a phone's layout, a finger's swipe down closes every sheet, as its handle suggests, and takes the table's panel back to the plaza, as "Back to the plaza" does (`architecture.md` § 3.25, § 3.8). The founder found in the playtest that it felt like it should and didn't; how it swipes is the main agent's call, which the founder may still change:
+  - **Where it starts:** on a sheet's handle or head, or anywhere in it, or in the table's panel, while what the finger is on shows its top; elsewhere a finger moving down scrolls back up, as it did.
+  - **When it closes:** past a third of the height, or on a flick down of half a CSS pixel a millisecond, however short, but never under 16 px, so that a tap's wobble never closes anything, nor on a flick back up as the finger lets go. Short of that, it springs back.
+  - **The table moves whole,** its panel and the sky around it, and its own move takes it on down to the plaza or back up, rather than the panel's content sliding within a frame that stays.
+  - **Never during a game,** nor while the panel says one would appear there: a swipe there must not take the player out of it.
+  - **With less motion,** it closes, or not, as the finger lets go, with nothing following the finger.
+  - **Not on a computer's layout,** where the sheet is a panel at the right, nor with a mouse or a pen.
+- **Why:** the handle says a sheet comes down as it came up, and a phone's own sheets do. "Close", a tap outside, Escape and B stay, so the swipe is only quicker, never the one way (`AGENTS.md`, rule 14).
+- **Rejected alternatives:**
+  - **`touch-action` alone, panning only up at a sheet's top:** it's read as the finger lands, before it moves, and Safari has no direction in it, so an iPhone could swipe from the head alone. The touch's first move is cancelled instead, where it swipes.
+  - **Closing as the finger crosses the threshold with less motion:** the rest of the touch would fall to what's under it once the sheet had gone, as the page, which could refresh.
+  - **Closing on any downward drag at a sheet's top, however short:** a tap with a wobble would close it.
+
 ## 2026-11-14 · Play sits the player at once, and the table says the room is on its way
 
 - **Decision:** out of a room, Play sits the player at the table in the same press, as it sends the room's creation, rather than once the room has them (`architecture.md` § 3.8). The table's panel says "Getting the room ready…" (`table.roomComing`) in the game choice's place, in the muted line a game's lobby says it's loading in, until the room has the player, and the game choice then takes its place. The founder found a long wait between Play and the table in the playtest on a phone's browser; how the wait shows is the main agent's call, which the founder may still change:
@@ -1595,6 +1610,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The banner as the first screen's heading too:** the screens that name the app show the logo at 30 px, and the first screen keeps to them.
   - **The sky's colors written into the splash's stylesheet by hand:** a second source for the sky.
   - **The logo in the page as a data: URL:** the page is fetched anew on every visit, where the logo's file stays cached, and the screens after the splash would fetch it again.
+
+## 2026-11-14 · The tip over Play is two words, and it closes
+
+- **Decision:** the first-time tip over Play says "Start here" / "Empieza aquí", on one line, and a round X at its end hides it for good on the device, as sitting at a table already did (`architecture.md` § 3.6, § 3.25). The founder, in the playtest on a phone's browser, found the tip taking too much of the screen, with no way to close it. The words and the X's look are the main agent's calls, which the founder may still change:
+  - **Two words,** since Play right under them says what it does: one line on a 375 px phone in both languages, where the sentence took two.
+  - **The X a small disc,** 30 px in the ink's tint, with a finger's 44 px target around it reaching past the bubble's edge, so that the bubble stays one short line and still takes a thumb.
+  - **Closing it marks what sitting marks,** the one mark on the device: either way, the player knows where to start.
+  - **A focus on the X goes to Play as it closes,** so that Tab and the d-pad go on from what the tip was about, rather than from the page's start.
+- **Why:** the tip is there to point at Play once. A bubble of two lines over the plaza's foot covered more than it said, and a tip that can't be closed stays in the way of a player who already knows.
+- **Rejected alternatives:**
+  - **A shorter sentence,** as "Tap Play to play": still more words than the arrow and Play need.
+  - **A tap anywhere on the bubble closing it:** a tap meant for Play that lands on the bubble would close it unasked, and the bubble lets taps through to the plaza.
+  - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
+  - **The tip going by itself after a while:** a player who looked away would miss it.
 
 ## Open
 

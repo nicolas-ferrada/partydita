@@ -96,6 +96,7 @@
 		Notice,
 		provideSheetRoom,
 		Sheet,
+		swipeDown,
 		type I18n,
 		type SheetBox,
 	} from '@partydita/ui';
@@ -765,6 +766,14 @@
 	// table, and nothing covers it, the end-of-round moment over the game included, so that A and
 	// Enter skip the moment rather than press a control under it.
 	const tableReached = $derived(atTable && !covered && !asking && moment === null);
+	// On a phone, a finger's swipe down on the table's panel takes the player back to the plaza, as its
+	// "Back to the plaza" does: at the game choice and a game's lobby, never while a game runs there,
+	// where a swipe must not take the player out of it.
+	const panelSwipes = $derived(
+		atTable && panelTable !== null && !gameShown && (stayRoom?.view.game ?? null) === null,
+	);
+	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
+	let tableBox = $state<HTMLElement>();
 	$effect(() => {
 		host.showGame(view.kind === 'table' && view.table === gameTable);
 	});
@@ -1175,6 +1184,7 @@
 				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
+				onCloseTip={playTip.close}
 			/>
 		</div>
 	</div>
@@ -1182,8 +1192,11 @@
 
 <!-- Under the strip, or beside its band, or beside a computer's column, over the plaza, or the whole
      screen when there's no plaza to show. Out of reach while the end-of-round moment plays over it,
-     so that A and Enter skip the moment rather than press a control under it. -->
+     so that A and Enter skip the moment rather than press a control under it. A swipe down on the
+     table's panel, as tall as what shows of it, moves the whole table, whose own move takes it
+     back up, or on down to the plaza. -->
 <div
+	bind:this={tableBox}
 	class={{
 		table: true,
 		open: atTable,
@@ -1198,7 +1211,10 @@
 	{@attach inertWhile(!tableReached)}
 	{@attach giveUpFocus(!atTable || moment !== null)}
 >
-	<div class="region">
+	<div
+		class="region"
+		{@attach swipeDown({ close: views.back, can: () => panelSwipes, moves: () => tableBox })}
+	>
 		<GameScreen
 			{i18n}
 			{host}
