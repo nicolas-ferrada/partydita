@@ -705,19 +705,21 @@
 	const dailyState = $derived(fromStore(daily.status));
 	// The Daily Trivia for a player in no room, where it showed under the ways into a room, while the
 	// server has one for today: on a phone, its chip in the room's chip's place, at the top, which
-	// covers nothing more of the plaza; on a computer, its card at the top left.
+	// covers nothing more of the plaza; on a computer, its card at the top left. Both are there while
+	// it shows, the one the layout doesn't use unseen, so that a page that turns from one layout to
+	// the other, as zoomed in, keeps the button the focus goes back to as its screen closes.
 	const dailyShown = $derived(
 		barShown && roomsNow.kind === 'none' && dailyState.current.kind === 'today',
 	);
-	const dailyChip = $derived(dailyShown && layout === 'phone');
-	const dailyCard = $derived(dailyShown && layout === 'computer');
 	// On a computer, the card's height with the room over it, under the notices: the top's cover
 	// counts it.
 	let dailyHeight = $state(0);
 	// How much of the plaza's top the chip, the gear, the notices and a computer's card cover, which
 	// the 2D plaza leaves clear, and the 3D plaza's camera keeps the player below. The camera's is
 	// nothing at a table, where they rise out of the strip's way.
-	const topCover = $derived(barHeight + noticeHeight + (dailyCard ? dailyHeight : 0));
+	const topCover = $derived(
+		barHeight + noticeHeight + (layout === 'computer' && dailyShown ? dailyHeight : 0),
+	);
 	const coveredTop = $derived(atTable ? 0 : topCover);
 	// The height of the bar, or of a computer's dock and Play, which the plaza's camera keeps the
 	// player above, and the 2D plaza leaves clear.
@@ -992,13 +994,15 @@
 					onclick={() => friends.setOpen(true)}
 				/>
 			{/if}
-			{#if dailyChip}
-				<DailyChip
-					{i18n}
-					status={daily.status}
-					open={dailyOpen}
-					onPlay={() => daily.screen.setOpen(true)}
-				/>
+			{#if dailyShown}
+				<div class="phone-daily">
+					<DailyChip
+						{i18n}
+						status={daily.status}
+						open={dailyOpen}
+						onPlay={() => daily.screen.setOpen(true)}
+					/>
+				</div>
 			{/if}
 			{#if player && streaming}
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
@@ -1151,7 +1155,7 @@
 		{@attach inertWhile(covered)}
 		{@attach borderHeight((height) => (footHeight = height))}
 	>
-		{#if dailyCard}
+		{#if dailyShown}
 			<div class="daily" {@attach borderHeight((height) => (dailyHeight = height))}>
 				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
 			</div>
@@ -1339,7 +1343,7 @@
 				<!-- On a computer's screen too short for it at the top left, the Daily Trivia's card waits
 				     here, under the ways into a room, where it showed before the dock: a phone has its
 				     chip at the top. -->
-				{#if roomsNow.kind === 'none' && layout === 'computer'}
+				{#if roomsNow.kind === 'none'}
 					<div class="short-daily">
 						<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
 					</div>
@@ -1952,6 +1956,16 @@
 		pointer-events: none;
 	}
 
+	/* The Daily Trivia's chip, a chip among the others on a phone, and unseen on a computer, which has
+	   its card at the top left instead. */
+	.phone-daily {
+		display: contents;
+	}
+
+	:global([data-layout='computer']) .phone-daily {
+		display: none;
+	}
+
 	.chips > :global(*) {
 		pointer-events: auto;
 	}
@@ -2039,12 +2053,18 @@
 		visibility: visible;
 	}
 
+	/* The Daily Trivia's card, unseen on a phone, which has its chip at the top instead. */
+	.daily {
+		display: none;
+	}
+
 	/* On a computer, the card at the top left, under the row of the chip and the gear and their
 	   notices, in line with the chip, as wide as the boards draw it: what it measures from the
 	   notices' foot to its own counts in what covers the plaza's top. Taps around the card go
 	   through to the plaza. */
 	:global([data-layout='computer']) .daily {
 		position: fixed;
+		display: block;
 		top: var(--top);
 		left: calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
 		width: var(--ui-size-card-width);
@@ -2069,11 +2089,11 @@
 	}
 
 	@media (max-height: 500px) {
-		.daily {
+		:global([data-layout='computer']) .daily {
 			display: none;
 		}
 
-		.short-daily {
+		:global([data-layout='computer']) .short-daily {
 			display: block;
 		}
 	}
