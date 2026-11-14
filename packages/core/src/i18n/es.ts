@@ -649,6 +649,7 @@ export const es: Messages = {
 	'daily.streakOne': '🔥 Racha: 1 día',
 	'daily.play': 'Jugar',
 	'daily.cardStart': 'Responder',
+	'daily.chipPlayed': 'Trivia del día: jugada hoy',
 	'daily.question': 'Pregunta {index} de {total}',
 	'daily.getReady': 'Prepárate…',
 	'daily.sent': 'Respuesta enviada',
