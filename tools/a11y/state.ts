@@ -46,6 +46,8 @@ export interface Answer {
 	readonly status: number;
 	/** Its JSON body, or none. */
 	readonly body?: unknown;
+	/** Never sent while the state plays, as an answer still on its way: the state shows the wait. */
+	readonly held?: true;
 }
 
 /** The room the page opens in, by its code in the address. */

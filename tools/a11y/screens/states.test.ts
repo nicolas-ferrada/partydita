@@ -3,6 +3,7 @@
 import {
 	acceptConsent,
 	answerDaily,
+	createRoom,
 	findRoomByCode,
 	getDailyStatus,
 	getMe,
@@ -29,6 +30,7 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	getDailyStatus('en'),
 	startDaily('en'),
 	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
+	createRoom('en'),
 	findRoomByCode(CODE),
 	getRoomTicket(ROOM_ID),
 	...[ANA, BETO, CARO, DANI, ZOE].filter(hasCard).map(getProfileCard),

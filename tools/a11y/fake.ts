@@ -69,6 +69,8 @@ export async function fakeServer(context: BrowserContext, state: State): Promise
 			problems.push(`a call the state doesn't answer: ${request.method()} ${pathname}`);
 			return route.fulfill({ status: 404, json: { error: 'not_found' } });
 		}
+		// Left on its way until the page closes.
+		if (answer.held) return;
 		return route.fulfill({
 			status: answer.status,
 			...(answer.body === undefined ? {} : { json: answer.body }),

@@ -1,7 +1,8 @@
 <script lang="ts">
 	// What shows where games are launched from before one starts, a table in the plaza today, and
 	// any other place that launches games later. Out of a room, it says to get into one first, and
-	// while the room opens, that the player is getting in. While one of its games runs, it says the
+	// while a way into one is on its way and the room first opens, that the room is on its way, as
+	// Play has the player wait there for it. While one of its games runs, it says the
 	// game would appear there, and while another runs, nothing. Otherwise, a lone game's own lobby,
 	// which loads with the game, or for a lone game
 	// that's locked, that it is, and its lobby never loads; and among several, the host's pick and
@@ -19,6 +20,7 @@
 		games,
 		open,
 		connection,
+		finding = false,
 		launch,
 	}: {
 		i18n: I18n;
@@ -28,6 +30,8 @@
 		open: boolean;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
+		/** Whether a way into a room is on its way, out of one. */
+		finding?: boolean;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
 	} = $props();
@@ -43,10 +47,10 @@
 
 {#if only && !only.entry.available}
 	<p>{i18n.t('game.locked')}</p>
-{:else if connection === undefined}
+{:else if connection === undefined && !finding}
 	<p>{i18n.t('table.noRoom')}</p>
-{:else if room === undefined}
-	<p>{i18n.t('room.connecting')}</p>
+{:else if connection === undefined || room === undefined}
+	<p role="status">{i18n.t('table.roomComing')}</p>
 {:else if room.view.game !== null}
 	{@const running = room.view.game.id}
 	{#if games.some(({ id }) => id === running)}

@@ -15,9 +15,9 @@
 	// in view under a panel or a question, out of reach. Friends opens the ways into a room, or in
 	// one, the room's panel, in a sheet, and opens by itself where they say what the player has to
 	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
-	// creating a room the player hosts first out of one, with a tip over it until the player first
-	// sits on the device. Profile opens "Your profile", as the player's own row in the room's panel
-	// does. For a player in no room, the Daily Trivia's chip at the top opens its screen, or on a
+	// creating a room the player hosts meanwhile out of one, which the table's panel says is on its
+	// way, with a tip over it until the player first sits on the device. Profile opens "Your
+	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily Trivia's chip at the top opens its screen, or on a
 	// computer its card at the top left under the chip, the screen covering everything as "Your
 	// profile" does, its code coming as it first opens. The 3D plaza's camera keeps the player
 	// between the controls at the top, with their notices and a computer's card, and the bar or the
@@ -1224,6 +1224,7 @@
 				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				finding={roomsNow.kind === 'finding'}
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}
