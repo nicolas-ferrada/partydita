@@ -1,10 +1,12 @@
 <script lang="ts">
-	// The first screen: the app's name, that it connects to the platform while it gets ready there,
-	// or couldn't, and the settings' gear. The plaza loads behind it, and once it draws, it fills the
-	// screen with its controls over it, each on a surface of its own, with nothing else over it but
-	// the notices and the Daily Trivia's card. At the top, in a room, the room's chip, with its code
-	// and how many are in it, which opens Friends, or on a phone, for a player in no room, the Daily
-	// Trivia's chip in its place, and while streamer mode is on, its chip beside it,
+	// The first screen, the page's splash under it as its look, with nothing to press over it but
+	// the sign-in's way on where it stopped: screen readers hear the app's name, that it connects to
+	// the platform while it gets ready there, or couldn't, and that the plaza loads. The plaza loads
+	// behind it, and once it draws, it fills the screen with its controls over it, each on a surface
+	// of its own, with nothing else over it but the notices and the Daily Trivia's card. At the
+	// top, in a room, the room's chip, with its code and how many are in it, which opens Friends, or
+	// on a phone, for a player in no room, the Daily Trivia's chip in its place, and while streamer
+	// mode is on, its chip beside it,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
@@ -87,7 +89,6 @@
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
 	import {
-		Avatar,
 		borderHeight,
 		createSheetRoom,
 		FailureNote,
@@ -140,7 +141,6 @@
 	import type { LiveNote } from './liveNote';
 	import LiveNotice from './LiveNotice.svelte';
 	import { isLive, streamsHere } from './liveRoom';
-	import Logo from './logo/Logo.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { CommunityCards } from './communityCards';
@@ -226,6 +226,7 @@
 		maintenance,
 		platformFailure,
 		onLeaveFailed,
+		showSplash,
 		version,
 		session,
 		consent,
@@ -306,6 +307,8 @@
 		platformFailure: Readable<boolean>;
 		/** Takes the platform's way out of its error. */
 		onLeaveFailed: () => void;
+		/** Shows the page's splash under the first screen, as its look, or hides it. */
+		showSplash: (shown: boolean) => void;
 		/** Whether a newer version of the app is out. */
 		version: VersionWatch;
 		/** The signed-in player, or none, and their sign-in. */
@@ -651,6 +654,11 @@
 	// The plaza's controls over it, 3D or 2D, once it shows or the entry does: the chip and the gear
 	// at the top, and the notices under them.
 	const over = $derived(drawn || flat || asking);
+	// Until then, the splash is the first screen's look: from the page's first paint, and again
+	// while the 3D plaza loads once it's turned back on. It goes in the same frame as they show.
+	$effect(() => {
+		showSplash(!over);
+	});
 
 	const viewState = $derived(fromStore(views));
 	const view = $derived(viewState.current.view);
@@ -984,15 +992,16 @@
 ></div>
 
 <!-- Over the plaza, the row of the room's chip, or a phone's Daily Trivia chip, and the gear, which
-     the page's heading names, unseen; or before the plaza shows, the first screen, under the brand's
-     logo, as the splash before it shows it. -->
+     the page's heading names, unseen; or before the plaza shows, the first screen over the splash,
+     unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing that
+     can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it loads. -->
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
 	{@attach measureBar}
 	{@attach giveUpFocus(atTable)}
 >
-	<h1><Logo {i18n} /></h1>
+	<h1>{i18n.t('app.name')}</h1>
 	{#if over}
 		<div class="chips">
 			{#if chipRoom}
@@ -1019,32 +1028,21 @@
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
 			{/if}
 		</div>
+		<div class="settings">
+			<IconButton
+				icon="gear"
+				floating
+				label={i18n.t('settings.title')}
+				haspopup="dialog"
+				expanded={menuOpen}
+				onclick={() => menu.setOpen(true)}
+			/>
+		</div>
 	{:else}
-		{#if player}
-			<div class="player">
-				{#if streaming}
-					<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
-				{/if}
-				<!-- Named first by the nickname it shows, so that a voice saying it presses it. -->
-				<button
-					type="button"
-					aria-label={i18n.t('profile.open', { name: player.name })}
-					aria-haspopup="dialog"
-					aria-expanded={profileOpen}
-					onclick={() => myProfile.setOpen(true)}
-				>
-					<Avatar
-						id={player.id}
-						nickname={player.name}
-						avatar={player.avatar}
-						size={32}
-						label={i18n.t('avatar.label', { name: player.name })}
-					/>
-					<span class="name">{player.name}</span>
-				</button>
-			</div>
-		{:else if signingStatus}
-			<div class="signing">
+		<!-- The same notice as it changes, so that a screen reader reads each change: heard while it
+		     signs in, which the splash's dots show, and seen once it stopped. -->
+		{#if signingStatus}
+			<div class={{ signing: true, unseen: signingStatus.kind === 'signingIn' }}>
 				<SignInStatus {i18n} state={signingStatus} onRetry={() => void signIn?.retry()} />
 			</div>
 		{/if}
@@ -1064,16 +1062,6 @@
 			{/if}
 		</div>
 	{/if}
-	<div class="settings">
-		<IconButton
-			icon="gear"
-			floating
-			label={i18n.t('settings.title')}
-			haspopup="dialog"
-			expanded={menuOpen}
-			onclick={() => menu.setOpen(true)}
-		/>
-	</div>
 </main>
 
 <!-- There before the notice, so that a screen reader reads it as it shows, and the focus stays put.
@@ -1828,14 +1816,12 @@
 		visibility: hidden;
 	}
 
+	/* The first screen, over the splash: what it shows, at its top. */
 	main {
 		position: relative;
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 16px;
 		/* Safari before 15.4 has no dvh and keeps vh; dvh leaves out a phone's browser bars. */
 		min-height: 100vh;
 		min-height: 100dvh;
@@ -1845,77 +1831,16 @@
 		   goes under them. */
 		padding: calc(24px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
 			calc(24px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
-		text-align: center;
-	}
-
-	h1 {
-		margin: 0;
 	}
 
 	p {
 		margin: 0;
 	}
 
-	.about {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
 	/* "Your profile" while its code comes, where the profile will say it loads. */
 	.waiting {
 		font-size: 0.875rem;
 		text-align: center;
-	}
-
-	/* The signed-in player, which opens their profile: their avatar, and their nickname cut short
-	   where it doesn't fit, on a finger-sized pill no wider than they are. */
-	/* While streamer mode is on, its chip goes first, and the nickname is cut short before it is. */
-	.player {
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-2);
-		min-width: 0;
-	}
-
-	.player button {
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-2);
-		min-width: 0;
-		min-height: var(--ui-size-touch);
-		padding: 0 var(--ui-space-4) 0 var(--ui-space-2);
-		border: 0;
-		border-radius: var(--ui-radius-float);
-		background: var(--ui-surface);
-		color: var(--ui-text);
-		font: var(--ui-text-label);
-		cursor: pointer;
-		/* No double-tap zoom, so a tap opens it at once. */
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	@media (hover: hover) {
-		.player button:hover {
-			background: var(--ui-raised);
-		}
-	}
-
-	.player button:focus {
-		outline: var(--ui-size-ring) solid var(--ui-ring);
-		outline-offset: var(--ui-size-ring-offset);
-	}
-
-	/* A click or a tap shows no ring, and the keyboard and a gamepad do, as on every button. */
-	:global(html:not([data-gamepad])) .player button:focus:not(:focus-visible) {
-		outline: none;
-	}
-
-	.player .name {
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
 	/* Over the plaza: a row along the top, the room's chip and streamer mode's at its start, and the
@@ -1934,7 +1859,6 @@
 		padding: calc(var(--ui-size-inset-top) + env(safe-area-inset-top))
 			calc(var(--ui-size-inset-top) + env(safe-area-inset-right)) 0
 			calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
-		text-align: start;
 		pointer-events: none;
 		transition:
 			transform var(--move),
@@ -1953,9 +1877,13 @@
 			visibility 0s var(--move-time);
 	}
 
-	/* Kept for screen readers, which announce the page by it: the stage's sign shows the name. */
-	main.over h1 {
+	/* Kept for screen readers, which announce the page by it: the stage's sign shows the name, and the
+	   splash's logo before it. And on the first screen, how it loads, which the splash shows. */
+	h1,
+	.about,
+	.unseen {
 		position: absolute;
+		margin: 0;
 		width: 1px;
 		height: 1px;
 		overflow: hidden;

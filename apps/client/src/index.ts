@@ -9,7 +9,7 @@
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
 // game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
-// readout, the theme on the page's root, and mounts the first screen in the splash's place. Error
+// readout, the theme on the page's root, and mounts the first screen over the splash, its look. Error
 // reports start before it all, and the previous client's data is carried over before anything reads
 // the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
@@ -545,6 +545,11 @@ provideLevels(followLevels({ session, rooms }));
 const device =
 	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
 
+// The splash stays under the first screen as its look, which the first screen shows and hides. Screen
+// readers hear the first screen's heading from now on, rather than the splash's logo too.
+const splash = document.getElementById('splash');
+splash?.setAttribute('aria-hidden', 'true');
+
 mount(App, {
 	target: document.body,
 	props: {
@@ -577,6 +582,9 @@ mount(App, {
 		maintenance,
 		platformFailure,
 		onLeaveFailed: leaveFailed,
+		showSplash: (shown) => {
+			if (splash) splash.hidden = !shown;
+		},
 		version,
 		session,
 		consent,
@@ -605,6 +613,3 @@ mount(App, {
 		community,
 	},
 });
-
-// The first screen takes the splash's place in the task that mounts it, so that no frame shows both.
-document.getElementById('splash')?.remove();
