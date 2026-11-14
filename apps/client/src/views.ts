@@ -52,8 +52,11 @@ export interface Views {
 	 * audience, it's only kept for later: the plaza draws nothing there.
 	 */
 	setPlazaHidden(hidden: boolean): void;
-	/** Drives `plaza` from now on, and follows the tables tapped. Returns the function that lets it go. */
-	connect(plaza: Plaza): () => void;
+	/**
+	 * Drives `plaza` from now on, and hands each table tapped on it to `onTableTap`, the way to a
+	 * table that gets the player a room first out of one. Returns the function that lets it go.
+	 */
+	connect(plaza: Plaza, onTableTap: (table: TableId) => void): () => void;
 }
 
 const PLAZA: View = { kind: 'plaza' };
@@ -94,8 +97,8 @@ export function createViews(
 		});
 	};
 
-	// Whatever asks, a tap on the 3D plaza, a table's button or Play, so that none of them has to
-	// know what covers the plaza, nor count on a covered button being out of reach.
+	// Whatever way to the table asks, so that none of them has to know what covers the plaza, nor
+	// count on a covered button being out of reach.
 	const sit = (table: TableId): void => {
 		if (state.view.kind !== 'plaza' || covered()) return;
 		if (watchesAt(table)) {
@@ -148,7 +151,7 @@ export function createViews(
 			}
 			set({ view: { ...view, plazaHidden: hidden } });
 		},
-		connect(connected) {
+		connect(connected, onTableTap) {
 			plaza = connected;
 			// A table opened while no plaza was drawn is sat at now, unless the player watches the game
 			// there from the audience, where it draws nothing.
@@ -159,7 +162,7 @@ export function createViews(
 				connected.sitAt(view.table, seatFor(view.table));
 				if (view.plazaHidden) connected.stop();
 			}
-			const untap = connected.onTableTap(sit);
+			const untap = connected.onTableTap(onTableTap);
 			return () => {
 				untap();
 				if (plaza === connected) plaza = undefined;

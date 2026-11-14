@@ -1,10 +1,10 @@
 import type { RoomConnection, RoomConnectionState } from '@partydita/core';
 import type { RoomRef } from '@partydita/protocol';
-import type { TableId } from '@partydita/plaza';
+import type { Plaza, TableId } from '@partydita/plaza';
 import { describe, expect, it } from 'vitest';
 import { createPlay } from './play';
 import type { RoomsState } from './rooms';
-import type { View } from './views';
+import { createViews, type View } from './views';
 
 const ROOM: RoomRef = { roomId: 'r1', code: 'KMRT' };
 
@@ -180,6 +180,18 @@ describe('createPlay', () => {
 		expect(failed.calls).toEqual(['create', 'sit games']);
 	});
 
+	it('sits the player at a table the same way, out of a room in the room it creates', async () => {
+		const stay = fakeConnection();
+		const { play, calls, view } = setUp({ kind: 'none' }, created(stay));
+		play.sit('games');
+		expect(calls).toEqual(['create', 'sit games']);
+		await settle();
+		stay.set(IN);
+		await settle();
+		expect(calls).toEqual(['create', 'sit games']);
+		expect(view()).toBe('table');
+	});
+
 	it('sits the player again while the room it creates is on its way, and creates it once', async () => {
 		const stay = fakeConnection();
 		const { play, calls, backToPlaza } = setUp({ kind: 'none' }, created(stay));
@@ -217,5 +229,92 @@ describe('createPlay', () => {
 		covered.cover(true);
 		covered.play.press();
 		expect(covered.calls).toEqual([]);
+	});
+});
+
+describe('every way to the table out of a room', () => {
+	/**
+	 * Play over the views as the page has them, driving a plaza whose table the test taps, and rooms
+	 * whose creation answers with `created`. Each time the player sits, what the rooms hold then: what
+	 * the table's panel draws on its first frame.
+	 */
+	function onThePage(start: RoomsState, created: () => RoomsState) {
+		let state = start;
+		const rooms = {
+			get state() {
+				return state;
+			},
+			create: async () => {
+				if (state.kind !== 'none') return;
+				state = { kind: 'finding', way: 'create' };
+				await Promise.resolve();
+				state = created();
+			},
+		};
+		const views = createViews(() => false);
+		const play = createPlay({ rooms, views, table: 'games', covered: () => false });
+		let tap: (table: TableId) => void = () => {};
+		const plaza = {
+			sitAt() {},
+			standUp() {},
+			start() {},
+			stop() {},
+			onTableTap(listener: (table: TableId) => void) {
+				tap = listener;
+				return () => {};
+			},
+		} as unknown as Plaza;
+		views.connect(plaza, play.sit);
+		const sat: RoomsState['kind'][] = [];
+		views.subscribe(({ view }) => {
+			if (view.kind === 'table') sat.push(rooms.state.kind);
+		});
+		return { tap: (table: TableId) => tap(table), play, views, sat };
+	}
+
+	it('never opens the table with nothing on its way: a tap on it creates the room first', async () => {
+		const stay = fakeConnection();
+		const { tap, views, sat } = onThePage({ kind: 'none' }, created(stay));
+		tap('games');
+		// The room on its way from the first frame, rather than words with no way on.
+		expect(sat).toEqual(['finding']);
+		await settle();
+		stay.set(IN);
+		await settle();
+		expect(views.state.view.kind).toBe('table');
+		expect(sat).toEqual(['finding']);
+	});
+
+	it('takes every way the same: a tap on the table, the 2D plaza’s button, and Play', () => {
+		for (const way of ['tap', 'button', 'play'] as const) {
+			const { tap, play, sat } = onThePage({ kind: 'none' }, created(fakeConnection()));
+			if (way === 'tap') tap('games');
+			else if (way === 'button') play.sit('games');
+			else play.press();
+			expect(sat, way).toEqual(['finding']);
+		}
+	});
+
+	it('takes a tap back to the plaza where the creation fails, for Friends to say why', async () => {
+		const { tap, views } = onThePage({ kind: 'none' }, () => ({
+			kind: 'none',
+			failure: 'room.tooManyRooms',
+		}));
+		tap('games');
+		expect(views.state.view.kind).toBe('table');
+		await settle();
+		expect(views.state.view.kind).toBe('plaza');
+	});
+
+	it('opens no table on a tap before the player may play, nor while another way in is on its way', () => {
+		for (const start of [
+			{ kind: 'waiting' },
+			{ kind: 'finding', way: 'code', code: 'KMRT' },
+		] as RoomsState[]) {
+			const { tap, views, sat } = onThePage(start, () => start);
+			tap('games');
+			expect(views.state.view.kind, start.kind).toBe('plaza');
+			expect(sat).toEqual([]);
+		}
 	});
 });
