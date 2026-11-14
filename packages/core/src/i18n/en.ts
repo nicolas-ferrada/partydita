@@ -563,8 +563,10 @@ export const en = {
 	'table.name': 'Game table',
 	'table.sit': 'Sit at the game table',
 	'table.placeholder': 'The game will appear here.',
-	// Sitting at the table with no room to play in.
+	// Sitting at the table with no room to play in, or while the room the player gets into, as the one
+	// Play creates, is on its way.
 	'table.noRoom': 'To play, get into a room first: create one or join one from the plaza.',
+	'table.roomComing': 'Getting the room ready…',
 	// The table's games, a tile each: the host picks one, everyone else waits for the pick, and a
 	// tile shows whether its game is locked, and why, or is the one the room holds while the host
 	// changes it. A game this app has but can't play yet is coming soon.

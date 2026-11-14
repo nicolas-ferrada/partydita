@@ -17,6 +17,7 @@
 		open,
 		i18n,
 		connection,
+		finding = false,
 		launch,
 		canHide,
 		plazaHidden,
@@ -32,6 +33,8 @@
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
+		/** Whether a way into a room is on its way, out of one, which the panel says while it is. */
+		finding?: boolean;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
 		/** Whether there is a plaza to hide or show. */
@@ -51,7 +54,7 @@
 <section class="panel" aria-labelledby="{id}-name">
 	<h2 id="{id}-name" class="hidden">{i18n.t('table.name')}</h2>
 	{@render notice?.()}
-	<GameLobby {i18n} {games} {open} {connection} {launch} />
+	<GameLobby {i18n} {games} {open} {connection} {finding} {launch} />
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}

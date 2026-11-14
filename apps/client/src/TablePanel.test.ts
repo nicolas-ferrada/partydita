@@ -122,6 +122,7 @@ function draw(
 	connection: RoomConnection | undefined,
 	locale: Locale = 'en',
 	notice?: Snippet,
+	finding = false,
 ) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = Object.assign(
@@ -145,6 +146,7 @@ function draw(
 			open: true,
 			i18n: i18nIn(locale),
 			connection,
+			finding,
 			launch,
 			canHide: false,
 			plazaHidden: false,
@@ -212,19 +214,21 @@ describe('the table’s panel', () => {
 		expect(html).not.toContain(t('game.locked'));
 	});
 
-	it('asks to get into a room first, waits for it, and leaves a game that runs to its screen', () => {
+	it('asks to get into a room first, says it is on its way, and leaves a game that runs to its screen', () => {
 		const running = { id: 'quiz', phase: 'question', deadline: null, view: {} };
-		const cases: [RoomConnection | undefined, string][] = [
-			[undefined, t('table.noRoom')],
-			[stay({ phase: 'connecting' }), t('room.connecting')],
-			[inRoom({ game: running }), t('table.placeholder')],
+		const cases: [RoomConnection | undefined, boolean, string][] = [
+			[undefined, false, t('table.noRoom')],
+			// A way in on its way, as the room Play creates, and its room as it first opens.
+			[undefined, true, t('table.roomComing')],
+			[stay({ phase: 'connecting' }), false, t('table.roomComing')],
+			[inRoom({ game: running }), false, t('table.placeholder')],
 		];
 		for (const [games, registry] of [
 			['one game', registryWith(true).registry],
 			['several', WORDS],
 		] as const) {
-			for (const [connection, says] of cases) {
-				const { html, launches } = draw(registry, connection);
+			for (const [connection, finding, says] of cases) {
+				const { html, launches } = draw(registry, connection, 'en', undefined, finding);
 				expect(html, `${games}: ${says}`).toContain(says);
 				expect(html).not.toContain(t('table.pick'));
 				expect(launches).toEqual([]);
