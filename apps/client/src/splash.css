@@ -1,0 +1,24 @@
+/* The splash: the brand's logo in the middle of the theme's sky, over the whole screen, from the
+   page's first paint until the script mounts the first screen in its place. The page links it, so
+   that it draws before any script runs, and since only the script writes the theme on the page's
+   root, the build writes in the value of each of the theme's properties it reads. */
+.splash {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background-color: var(--ui-sky-bottom);
+	background-image: var(--ui-sky);
+}
+
+/* A banner: 60% of a phone's width, and no wider than 320 px on a wider screen, its shape kept.
+   Its file is 540 px wide, over twice a phone's 234 px, so that it stays sharp there. */
+.splash img {
+	display: block;
+	width: min(60vw, 320px);
+	height: auto;
+}

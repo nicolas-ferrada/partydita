@@ -23,8 +23,19 @@
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 		<link rel="icon" href="/favicon.png" type="image/png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="stylesheet" href="/src/splash.css" />
 	</head>
 	<body>
+		<!-- The splash, until the script mounts the first screen in its place: the brand's logo as a
+		     banner, from a copy of its own, sized by its stylesheet. -->
+		<div id="splash" class="splash">
+			<img
+				src="/src/logo/logo-splash.webp?no-inline"
+				alt="%text:app.name%"
+				width="540"
+				height="143"
+			/>
+		</div>
 		<script type="module" src="/src/index.ts"></script>
 	</body>
 </html>

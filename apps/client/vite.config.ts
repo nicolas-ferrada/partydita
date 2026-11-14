@@ -4,7 +4,7 @@ import { buildCommit } from '../../tools/commit/commit.ts';
 import { devPolicy, formatPolicy } from '../../tools/csp/policy.ts';
 import { readVersion } from '../../tools/version/version.ts';
 import { writePageTexts } from '../../tools/head/texts.ts';
-import { writePageTheme } from '../../tools/head/theme.ts';
+import { writePageTheme, writeStyleTheme } from '../../tools/head/theme.ts';
 // By its path, not through @partydita/core: Vite bundles a file it's given by its path into the
 // config, but leaves a package to Node, which can't load core's other files as they're written.
 // This one imports nothing.
@@ -38,15 +38,20 @@ function writeVersionFile(build: number): Plugin {
 	};
 }
 
+// The splash's stylesheet, which the page links: the one that draws before the script writes the
+// theme on the page's root. The dev server asks for it with a query (`?direct`), the build without.
+const SPLASH_STYLE = /\/apps\/client\/src\/splash\.css(\?.*)?$/;
+
 /**
- * Writes the texts the page's head names by their keys, from the locale files, so that its Spanish
- * stays in the Spanish one, and the colors it names by their roles, from the theme. The dev
- * server's page gets them too.
+ * Writes the texts the page names by their keys, from the locale files, so that its Spanish stays
+ * in the Spanish one, and the colors it names by their roles, from the theme, and the theme's values
+ * into the splash's stylesheet. The dev server's page gets them too.
  */
 function pageHead(): Plugin {
 	return {
 		name: 'partydita:page-head',
 		transformIndexHtml: (html) => writePageTheme(writePageTexts(html)),
+		transform: (code, id) => (SPLASH_STYLE.test(id) ? writeStyleTheme(code) : undefined),
 	};
 }
 

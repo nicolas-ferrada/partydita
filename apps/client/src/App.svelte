@@ -140,6 +140,7 @@
 	import type { LiveNote } from './liveNote';
 	import LiveNotice from './LiveNotice.svelte';
 	import { isLive, streamsHere } from './liveRoom';
+	import Logo from './logo/Logo.svelte';
 	import type { Maintenance } from './maintenance';
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { CommunityCards } from './communityCards';
@@ -983,14 +984,15 @@
 ></div>
 
 <!-- Over the plaza, the row of the room's chip, or a phone's Daily Trivia chip, and the gear, which
-     the page's heading names, unseen; or before the plaza shows, the first screen. -->
+     the page's heading names, unseen; or before the plaza shows, the first screen, under the brand's
+     logo, as the splash before it shows it. -->
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
 	{@attach measureBar}
 	{@attach giveUpFocus(atTable)}
 >
-	<h1>{i18n.t('app.name')}</h1>
+	<h1><Logo {i18n} /></h1>
 	{#if over}
 		<div class="chips">
 			{#if chipRoom}
@@ -1848,7 +1850,6 @@
 
 	h1 {
 		margin: 0;
-		font-size: 3rem;
 	}
 
 	p {
