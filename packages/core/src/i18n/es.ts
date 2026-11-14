@@ -572,6 +572,10 @@ export const es: Messages = {
 	'character.accessory.crown': 'Corona',
 
 	'achievements.title': 'Logros · {done} de {total}',
+	'achievements.label': 'Logros',
+	'achievements.count': '{done} de {total}',
+	'achievements.backToProfile': 'Volver a tu perfil',
+	'achievements.backToCard': 'Volver a su perfil',
 	'achievements.group.pack': 'Todo el pack',
 	'achievements.group.daily': 'Trivia del día',
 	'achievements.group.more': 'Más logros',

@@ -5,7 +5,8 @@
 	// says so, and a failure says why, with "Try again", or shows as the maintenance screen. A
 	// session_revoked forgets the session, and the screen closes. Each opening asks for its own, and
 	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
-	// it is logged or reported. A chunk of its own, which the entry never carries.
+	// it is logged or reported. A chunk of its own, which the entry never carries. Its achievements
+	// show in its place as a step of that frame, which says their count and goes back with Back.
 	import type { Session } from '@partydita/core';
 	import type { OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import type { I18n } from '@partydita/ui';
@@ -17,7 +18,7 @@
 	import type { Departure } from '../webSignIn';
 	import { loadMyProfile } from './myProfile';
 	import { createProfileLoad } from './profileLoad';
-	import ProfileView from './ProfileView.svelte';
+	import ProfileView, { type ProfileStep } from './ProfileView.svelte';
 
 	let {
 		i18n,
@@ -31,6 +32,8 @@
 		onLoading,
 		live,
 		links,
+		claimBack,
+		onStep,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with. */
@@ -54,6 +57,10 @@
 		live: boolean;
 		/** The ways to the community, the invite among them. */
 		links: Pick<CommunityLinks, 'invite' | 'open'>;
+		/** Lets a step in the profile's place take Back (Escape, B), until the function it returns. */
+		claimBack: (onBack: () => void) => () => void;
+		/** The step in the profile's place, its achievements, as it changes: none once it's back. */
+		onStep: (step: ProfileStep | undefined) => void;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -92,4 +99,6 @@
 	{onMaintenance}
 	{live}
 	{links}
+	{claimBack}
+	{onStep}
 />

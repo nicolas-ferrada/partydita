@@ -169,6 +169,7 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
+	import type { ProfileStep } from './profile/ProfileView.svelte';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
@@ -478,6 +479,9 @@
 	});
 	// Whether the profile is on its way, which its frame tells screen readers.
 	let profileLoading = $state(false);
+	// The step the profile shows in its place, its achievements, while it does: its frame's head
+	// says it, with a round Back in Close's place.
+	let profileStep = $state.raw<ProfileStep>();
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -1486,8 +1490,10 @@
 {#if profileOpen && player}
 	<div {@attach inertWhile(halted || accountOpen || blockedAddress !== undefined)}>
 		<Sheet
-			title={i18n.t('profile.title')}
+			title={profileStep?.title ?? i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
+			back={profileStep && i18n.t('achievements.backToProfile')}
+			onBack={profileStep?.back}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
 		>
@@ -1504,6 +1510,8 @@
 					onLoading={(loading) => (profileLoading = loading)}
 					live={youLive}
 					links={community.links}
+					claimBack={myProfile.claimBack}
+					onStep={(step) => (profileStep = step)}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote
