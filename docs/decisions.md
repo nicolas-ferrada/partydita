@@ -1350,7 +1350,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's pick wears the one picked look:** a ring in `selected` out of its edge and "Picked" with its check, where today's pink border was. The focus is every control's ring, and a tile no longer grows with it.
   - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
   - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
-  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call.
+  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call. (Amended on 2026-11-14: they go with the game's screen's buttons, over the plaza or at the panel's head, and the foot is Start's alone, "On a phone, a lobby's Start at the screen's foot".)
   - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are the settings' radio group of rows (`ui`'s `ChoiceRows`).
   - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
 - **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
@@ -1571,6 +1571,29 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **`touch-action` alone, panning only up at a sheet's top:** it's read as the finger lands, before it moves, and Safari has no direction in it, so an iPhone could swipe from the head alone. The touch's first move is cancelled instead, where it swipes.
   - **Closing as the finger crosses the threshold with less motion:** the rest of the touch would fall to what's under it once the sheet had gone, as the page, which could refresh.
   - **Closing on any downward drag at a sheet's top, however short:** a tap with a wobble would close it.
+
+## 2026-11-14 · Play sits the player at once, and the table says the room is on its way
+
+- **Decision:** out of a room, Play sits the player at the table in the same press, as it sends the room's creation, rather than once the room has them (`architecture.md` § 3.8). The table's panel says "Getting the room ready…" (`table.roomComing`) in the game choice's place, in the muted line a game's lobby says it's loading in, until the room has the player, and the game choice then takes its place. The founder found a long wait between Play and the table in the playtest on a phone's browser; how the wait shows is the main agent's call, which the founder may still change:
+  - **One line for the whole wait,** the room's creation and its first opening alike, rather than "Creating the room…" then "Getting in…": two lines in a second and a half read as a flicker.
+  - **A line, not a skeleton of the tiles:** the grid's shape changes with the screen and the games, and a skeleton that doesn't match it jumps as the tiles come.
+  - **A creation that fails takes the player back to the plaza,** where Friends opens and says why, as before; a player who went back meanwhile stays in the plaza when the room comes, and Play sits them again while it's still on its way.
+- **Why:** measured on a phone 4 times slower, with the server faked at a phone network's 150 ms each way, the room's creation, its ticket and its socket took about 1.3 s, and the table showed only after them, at about 1.5 s, fully up at 2.2 s. Sitting at once shows the table in about 0.1 s, fully up at 0.8 s, with the plaza's move done as the room comes; the game choice shows when it did, as soon as the room has the player.
+- **Rejected alternatives:**
+  - **Faster round trips:** the creation, the ticket and the socket follow each other by the API's contract, which the app doesn't change.
+  - **A room made ahead, before Play:** it would create rooms nobody plays in, and the server decides when one is made.
+
+## 2026-11-14 · On a phone, a lobby's Start at the screen's foot
+
+- **Decision:** on a phone, a game's lobby at the table takes the rest of the panel's height, so its Start bar sits flush at the screen's foot, within its safe area, however short the lobby is, and a longer one scrolls under it (`architecture.md` § 3.8). Nothing shows under it: the panel has no padding at its foot, and its buttons, the way back to the plaza and the eye that hides the plaza, go where the game's screen's go, the same buttons at the choice and in a lobby: round over a phone's strip, over a computer's column's top with the way back in its words, and in a row at the panel's head where no plaza shows beside it. The founder found Start sitting high on a phone, with the way back floating under it, and asked for Start at the foot; where the buttons go is the main agent's reading of that, which the founder may still change:
+  - **The game's screen's places for them,** rather than a place of the panel's own: the strip's round buttons are where the player finds the way back once the game starts, and the boards draw them there at the table's choice and its lobby too.
+  - **On a computer, the bar follows the lobby,** as the boards draw it, rather than at the panel's foot under an empty middle; it sticks flush at the panel's foot as a long lobby scrolls, with nothing showing under it there either.
+  - **The sound stays in the settings and on the game's screen,** where the boards also draw it over the strip at the table's choice and lobby: this moves the panel's own buttons, and adds none.
+- **Why:** a phone's Start sat wherever the lobby ended, and under it the panel's padding showed the lobby scrolling past, with the way back and "Hide plaza" floating under that. Start is the lobby's one primary, and its place is where a thumb rests.
+- **Rejected alternatives:**
+  - **The way back at the panel's foot, under Start:** it's what the playtest found floating there.
+  - **The bar fixed to the screen,** out of the lobby: it would leave the lobby's column, as wide as a game's, and the focus's clearance (`focusClear.ts`), which counts what scrolls, for one of its own.
+  - **Start at the panel's foot on a computer too:** a short lobby would leave Start far under it, where the boards draw it right after.
 
 ## Open
 
