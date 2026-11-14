@@ -1404,7 +1404,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The bar is for a player who's in,** and Friends and Play wait, faded, until they may play. Under a sheet or a dialog, it hides but stays, so that the focus goes back to what opened them, and the plaza's camera holds still under them.
   - **The Daily Trivia's card floats over the bar for a player in no room,** where it showed under the ways in; in a room, it stays on the room's panel, in Friends, while the room waits for players. On a screen under 500 px tall, as a phone turned sideways, it waits in Friends under the ways in, as before, and the first-time tip waits for a taller screen: with the bar, they would leave the plaza no room.
   - **The card's button says "Answer" / "Responder" before today's play,** the boards' word, where it said "Play": floating over the bar beside Play, the two would share a name, which a voice or a screen reader can't tell apart. The screen's own start keeps "Play", and the card's other words stay.
-  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit.
+  - **The first-time tip sits between the card and Play,** pointing at Play, where the boards' first visit moved the card under the chip: one place for the card, and the tip anchored to what it's about. It goes for good once the player first sits, however they sit. (Or as the player closes it, since 2026-11-14: "The tip over Play is two words, and it closes".)
   - **Play rises 26 px over the bar,** centered on it with 36 px taken off its top, as the boards' styles draw it.
   - **Friends' and Profile's icons are muted at rest,** as every icon of the chrome, where the boards drew Friends' in peach, which is for links.
   - **The room's chip counts who's in the room as its panel does,** bots included, and shows the online dot while the room has the player.
@@ -1556,6 +1556,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A round button with the calendar alone:** the row has room for the words, and a calendar alone doesn't say what it opens.
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
   - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
+
+## 2026-11-14 · The tip over Play is two words, and it closes
+
+- **Decision:** the first-time tip over Play says "Start here" / "Empieza aquí", on one line, and a round X at its end hides it for good on the device, as sitting at a table already did (`architecture.md` § 3.6, § 3.25). The founder, in the playtest on a phone's browser, found the tip taking too much of the screen, with no way to close it. The words and the X's look are the main agent's calls, which the founder may still change:
+  - **Two words,** since Play right under them says what it does: one line on a 375 px phone in both languages, where the sentence took two.
+  - **The X a small disc,** 30 px in the ink's tint, with a finger's 44 px target around it reaching past the bubble's edge, so that the bubble stays one short line and still takes a thumb.
+  - **Closing it marks what sitting marks,** the one mark on the device: either way, the player knows where to start.
+  - **A focus on the X goes to Play as it closes,** so that Tab and the d-pad go on from what the tip was about, rather than from the page's start.
+- **Why:** the tip is there to point at Play once. A bubble of two lines over the plaza's foot covered more than it said, and a tip that can't be closed stays in the way of a player who already knows.
+- **Rejected alternatives:**
+  - **A shorter sentence,** as "Tap Play to play": still more words than the arrow and Play need.
+  - **A tap anywhere on the bubble closing it:** a tap meant for Play that lands on the bubble would close it unasked, and the bubble lets taps through to the plaza.
+  - **A 44 px round button inside the bubble:** a bubble nearly as tall as the two lines it replaces.
+  - **The tip going by itself after a while:** a player who looked away would miss it.
 
 ## Open
 
