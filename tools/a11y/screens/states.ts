@@ -36,6 +36,7 @@ import {
 	dailyFinished,
 	dailyPlayed,
 	PEOPLE,
+	ROOM_ID,
 	stateOf,
 	ZOE,
 	type Person,
@@ -123,6 +124,15 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 		view: impostor.VIEWS.role_reveal,
 	},
 	own: impostor.PRIVATE.civilian(),
+};
+
+/** The room Play creates, whose answer is still on its way. */
+const ROOM_CREATED_LATER: Answer = {
+	method: 'POST',
+	path: '/api/rooms',
+	status: 200,
+	body: { roomId: ROOM_ID, code: CODE },
+	held: true,
 };
 
 // --- The Daily Trivia, from the plaza: a phone's chip, or a computer's card ----------------------
@@ -289,6 +299,11 @@ const SHELL: readonly State[] = [
 	// Trivia's chip at the top on a phone, or its card at the top left on a computer.
 	stateOf('plaza', named('bar.playTip', 'text')),
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
+	// Play out of a room: the table at once, saying the room is on its way while the server creates it.
+	stateOf('plaza/play-coming', named('table.roomComing', 'text'), {
+		answers: [ROOM_CREATED_LATER],
+		steps: [SIT],
+	}),
 	...DAILY,
 ];
 
