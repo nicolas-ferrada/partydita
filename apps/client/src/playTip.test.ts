@@ -67,4 +67,26 @@ describe('createPlayTip', () => {
 		go(TABLE);
 		expect(tip.shows).toBe(false);
 	});
+
+	it('goes for good on the device as the player closes it, as sitting does', () => {
+		const kept: Record<string, string> = {};
+		const { views, go } = fakeViews();
+		const tip = createPlayTip(memory(kept), views);
+		const seen: boolean[] = [];
+		tip.subscribe((shows) => seen.push(shows));
+		tip.close();
+		tip.close();
+		go(TABLE);
+		expect(tip.shows).toBe(false);
+		expect(seen).toEqual([true, false]);
+		// The next page on the device.
+		expect(createPlayTip(memory(kept), fakeViews().views).shows).toBe(false);
+	});
+
+	it('goes as the player closes it on a device that remembers nothing, for as long as the page', () => {
+		const tip = createPlayTip(UNAVAILABLE, fakeViews().views);
+		tip.close();
+		expect(tip.shows).toBe(false);
+		expect(createPlayTip(UNAVAILABLE, fakeViews().views).shows).toBe(true);
+	});
 });

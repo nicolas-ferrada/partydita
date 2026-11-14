@@ -552,7 +552,8 @@ export const en = {
 	'bar.friends': 'Friends',
 	'bar.play': 'Play',
 	'bar.profile': 'Profile',
-	'bar.playTip': 'Press Play to sit at the table',
+	'bar.playTip': 'Start here',
+	'bar.playTipClose': 'Close the tip',
 	// On a computer, the key that presses Play beside its word, while the keyboard is in use, and a
 	// controller's button, while one is.
 	'bar.keyEnter': 'Enter',
