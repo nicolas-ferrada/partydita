@@ -1,26 +1,43 @@
+<script module lang="ts">
+	/** A step "Your profile" shows in its place, as its achievements. */
+	export interface ProfileStep {
+		/** What heads the frame while it shows. */
+		readonly title: string;
+		/** Back to the profile, as the frame's round Back, Escape and B go. */
+		readonly back: () => void;
+	}
+</script>
+
 <script lang="ts">
 	// What "Your profile" shows, every number as the server sent it, none added up or worked out
 	// here: its head; for a guest, what that means, with the ways to sign in, then "Edit your
 	// account"; the way to the community's Discord server, which from the silver rank up, and for a
 	// founder, says their rank shows there; the beta's notice while the server still makes founders;
 	// for an account, "Edit your account" after them; then, once the profile is there, with no game
-	// played, what it will show, or each game's numbers; the achievements, by group; who the player
-	// played with, where there's anyone, but not while they're live in the room they're in, since its
-	// names are current and unfiltered; and their recent games, when each ended and their place in
-	// it, in yellow where they won, each list a group of rows. While it loads it says so, and a
-	// failure says why, with "Try again". It shows only on the player's own screen. Each section, and
-	// each recent game, takes the focus, so that Tab and a controller's d-pad bring it into view as
-	// the panel scrolls, down to the last.
+	// played, what it will show, or each game's numbers; a row for the achievements, with how many
+	// are unlocked; who the player played with, where there's anyone, but not while they're live in
+	// the room they're in, since its names are current and unfiltered; and their recent games, when
+	// each ended and their place in it, in yellow where they won, each list a group of rows. While it
+	// loads it says so, and a failure says why, with "Try again". It shows only on the player's own
+	// screen. Each section, and each recent game, takes the focus, so that Tab and a controller's
+	// d-pad bring it into view as the panel scrolls, down to the last.
+	//
+	// The achievements' row shows them, by group, in the profile's place, as a step of the frame it's
+	// in, which their count heads with a round Back: they take the focus as they show, on their first
+	// group, with the frame back at its top, and Back, Escape and B go back to the profile, the focus
+	// on their row again.
 	import type { Failure } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import type { MyProfile, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import { Avatar, Button, FailureNote, Row, Rows, type I18n } from '@partydita/ui';
+	import { tick } from 'svelte';
 	import { followLink, type CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
-	import { DISCORD_SYMBOL } from '../marks/marks';
+	import DiscordSymbol from '../marks/DiscordSymbol.svelte';
 	import type { Departure } from '../webSignIn';
 	import AchievementList from './AchievementList.svelte';
+	import { achievementCount } from './achievements';
 	import { communityLine } from './communityLine';
 	import { betaNotice } from './founders';
 	import GuestNotice from './GuestNotice.svelte';
@@ -41,6 +58,8 @@
 		onMaintenance,
 		live = false,
 		links,
+		claimBack,
+		onStep,
 	}: {
 		i18n: I18n;
 		/** The games this app has, which name the profile's. */
@@ -66,16 +85,44 @@
 		live?: boolean;
 		/** The ways to the community, the invite among them. */
 		links: Pick<CommunityLinks, 'invite' | 'open'>;
+		/** Lets the achievements take Back (Escape, B) while they show, until the function it returns. */
+		claimBack: (onBack: () => void) => () => void;
+		/** The step that shows in the profile's place, as it changes: none once it's back. */
+		onStep: (step: ProfileStep | undefined) => void;
 	} = $props();
 
 	const id = $props.id();
 	const beta = $derived(profile && betaNotice(i18n, profile));
 	const community = $derived(communityLine(profile));
+	// Whether the achievements show in the profile's place, from their row, until Back.
+	let showsAchievements = $state(false);
+	/** The id of the achievements' row, which takes the focus again as they go. */
+	const achievementsRow = `${id}-achievements`;
+
+	/** Back from the achievements to the profile, the focus on their row, which scrolls into view. */
+	const back = () => {
+		showsAchievements = false;
+		void tick().then(() => document.getElementById(achievementsRow)?.focus());
+	};
+
+	// The frame's head says the step, with its count, and its Back goes back, while it shows.
+	$effect(() => {
+		if (!showsAchievements || profile === undefined) return;
+		onStep({ title: i18n.t('achievements.title', achievementCount(profile.achievements)), back });
+		return () => onStep(undefined);
+	});
+
+	// The achievements show from the frame's top, its head with Back in view, the focus on their
+	// first group, and take Back from Escape and B while they show.
+	const achievementsShow = (shown: HTMLElement) => {
+		shown.closest('[role="dialog"]')?.scrollTo({ top: 0 });
+		shown.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+		return claimBack(back);
+	};
 </script>
 
 {#snippet discord()}
-	<!-- Discord's own symbol: the row's words say where it leads. -->
-	<img class="mark" src={DISCORD_SYMBOL} alt="" />
+	<DiscordSymbol />
 {/snippet}
 
 {#snippet communityRow()}
@@ -102,7 +149,14 @@
 	</div>
 {/snippet}
 
-<div class="view">
+{#if showsAchievements && profile}
+	<div class="step" {@attach achievementsShow}>
+		<AchievementList {i18n} {games} achievements={profile.achievements} />
+	</div>
+{/if}
+
+<!-- Kept while the achievements show in its place, so that their row is there to go back to. -->
+<div class="view" hidden={showsAchievements && profile !== undefined}>
 	<ProfileHead {i18n} {player} {profile} />
 	{#if player.kind === 'guest'}
 		<GuestNotice {i18n} {signInWith} {onMaintenance} />
@@ -141,7 +195,16 @@
 				</ul>
 			</section>
 		{/if}
-		<AchievementList {i18n} {games} achievements={profile.achievements} />
+		<Rows>
+			<Row
+				id={achievementsRow}
+				icon="trophy"
+				title={i18n.t('achievements.label')}
+				value={i18n.t('achievements.count', achievementCount(profile.achievements))}
+				opens
+				onclick={() => (showsAchievements = true)}
+			/>
+		</Rows>
 		{#if profile.playedWith.length > 0 && !live}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<section class="part reach" aria-labelledby="{id}-with" tabindex="0">
@@ -192,16 +255,12 @@
 		gap: var(--ui-space-4);
 	}
 
-	p {
-		margin: 0;
+	.view[hidden] {
+		display: none;
 	}
 
-	/* Discord's white symbol, as wide as a chrome icon, at its own 1.32:1. */
-	.mark {
-		flex: none;
-		width: var(--ui-size-icon);
-		height: var(--ui-size-icon);
-		object-fit: contain;
+	p {
+		margin: 0;
 	}
 
 	.beta {
