@@ -1350,7 +1350,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's pick wears the one picked look:** a ring in `selected` out of its edge and "Picked" with its check, where today's pink border was. The focus is every control's ring, and a tile no longer grows with it.
   - **"Locked" is taped in the primary's yellow,** in the type scale's least size, but on a phone turned sideways, where the tape keeps today's smaller letters so that it doesn't cover the tile.
   - **The rules' "?" stays in each game's lobby,** beside its line, where the boards draw it by the game's name: the table knows no game's rules, and moving it would take a new extension point of every game's lobby.
-  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call.
+  - **The way back to the plaza and "Hide plaza" stay at the panel's foot, both secondary,** so that a lobby's "Start" is its one primary. Where the strip draws its own buttons is the computer's and the phone's layout's call. (Amended on 2026-11-14: they go with the game's screen's buttons, over the plaza or at the panel's head, and the foot is Start's alone, "On a phone, a lobby's Start at the screen's foot".)
   - **The sound is a sheet,** `ui`'s, with its round "Close" alone, where the board drew a second "Close" at its foot; its levels are the settings' radio group of rows (`ui`'s `ChoiceRows`).
   - **Sharing's button is the sheet's primary, as wide as the sheet, with no icon:** its words say what the platform does, and no icon tells sharing from saving without asking which platform it is. While the image is drawn, "Getting the image ready…" sits in its place.
 - **Why:** one look for the table's pieces, from the theme, with every piece of information and every action the table had, and every pair of words at 4.5:1.
@@ -1556,6 +1556,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A round button with the calendar alone:** the row has room for the words, and a calendar alone doesn't say what it opens.
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
   - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
+
+## 2026-11-14 · On a phone, a lobby's Start at the screen's foot
+
+- **Decision:** on a phone, a game's lobby at the table takes the rest of the panel's height, so its Start bar sits flush at the screen's foot, within its safe area, however short the lobby is, and a longer one scrolls under it (`architecture.md` § 3.8). Nothing shows under it: the panel has no padding at its foot, and its buttons, the way back to the plaza and the eye that hides the plaza, go where the game's screen's go, the same buttons at the choice and in a lobby: round over a phone's strip, over a computer's column's top with the way back in its words, and in a row at the panel's head where no plaza shows beside it. The founder found Start sitting high on a phone, with the way back floating under it, and asked for Start at the foot; where the buttons go is the main agent's reading of that, which the founder may still change:
+  - **The game's screen's places for them,** rather than a place of the panel's own: the strip's round buttons are where the player finds the way back once the game starts, and the boards draw them there at the table's choice and its lobby too.
+  - **On a computer, the bar follows the lobby,** as the boards draw it, rather than at the panel's foot under an empty middle; it sticks flush at the panel's foot as a long lobby scrolls, with nothing showing under it there either.
+  - **The sound stays in the settings and on the game's screen,** where the boards also draw it over the strip at the table's choice and lobby: this moves the panel's own buttons, and adds none.
+- **Why:** a phone's Start sat wherever the lobby ended, and under it the panel's padding showed the lobby scrolling past, with the way back and "Hide plaza" floating under that. Start is the lobby's one primary, and its place is where a thumb rests.
+- **Rejected alternatives:**
+  - **The way back at the panel's foot, under Start:** it's what the playtest found floating there.
+  - **The bar fixed to the screen,** out of the lobby: it would leave the lobby's column, as wide as a game's, and the focus's clearance (`focusClear.ts`), which counts what scrolls, for one of its own.
+  - **Start at the panel's foot on a computer too:** a short lobby would leave Start far under it, where the boards draw it right after.
 
 ## 2026-11-14 · The tip over Play is two words, and it closes
 

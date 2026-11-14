@@ -220,6 +220,19 @@
 		--kit-column: 100%;
 	}
 
+	/* On a phone, the pick's lobby takes the rest of the place's height, down to the screen's foot,
+	   where its Start sits however short the lobby is (LobbyStage.svelte). */
+	:global(html[data-layout='phone']) .stage {
+		flex: 1 0 auto;
+	}
+
+	:global(html[data-layout='phone']) .column {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
+	}
+
+	/* Its own room at its foot, where the place leaves none, for a lobby's Start to sit flush. */
 	.choice {
 		display: flex;
 		flex-direction: column;
@@ -227,6 +240,7 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 820px;
+		padding-bottom: var(--ui-space-5);
 	}
 
 	/* That the host picks, on a card, by the host's face. */
