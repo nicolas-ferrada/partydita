@@ -1557,6 +1557,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
   - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
 
+## 2026-11-14 · A swipe down closes a sheet on a phone
+
+- **Decision:** on a phone's layout, a finger's swipe down closes every sheet, as its handle suggests, and takes the table's panel back to the plaza, as "Back to the plaza" does (`architecture.md` § 3.25, § 3.8). The founder found in the playtest that it felt like it should and didn't; how it swipes is the main agent's call, which the founder may still change:
+  - **Where it starts:** on a sheet's handle or head, or anywhere in it, or in the table's panel, while what the finger is on shows its top; elsewhere a finger moving down scrolls back up, as it did.
+  - **When it closes:** past a third of the height, or on a flick down of half a CSS pixel a millisecond, however short, but never under 16 px, so that a tap's wobble never closes anything, nor on a flick back up as the finger lets go. Short of that, it springs back.
+  - **The table moves whole,** its panel and the sky around it, and its own move takes it on down to the plaza or back up, rather than the panel's content sliding within a frame that stays.
+  - **Never during a game,** nor while the panel says one would appear there: a swipe there must not take the player out of it.
+  - **With less motion,** it closes, or not, as the finger lets go, with nothing following the finger.
+  - **Not on a computer's layout,** where the sheet is a panel at the right, nor with a mouse or a pen.
+- **Why:** the handle says a sheet comes down as it came up, and a phone's own sheets do. "Close", a tap outside, Escape and B stay, so the swipe is only quicker, never the one way (`AGENTS.md`, rule 14).
+- **Rejected alternatives:**
+  - **`touch-action` alone, panning only up at a sheet's top:** it's read as the finger lands, before it moves, and Safari has no direction in it, so an iPhone could swipe from the head alone. The touch's first move is cancelled instead, where it swipes.
+  - **Closing as the finger crosses the threshold with less motion:** the rest of the touch would fall to what's under it once the sheet had gone, as the page, which could refresh.
+  - **Closing on any downward drag at a sheet's top, however short:** a tap with a wobble would close it.
+
 ## 2026-11-14 · Play sits the player at once, and the table says the room is on its way
 
 - **Decision:** out of a room, Play sits the player at the table in the same press, as it sends the room's creation, rather than once the room has them (`architecture.md` § 3.8). The table's panel says "Getting the room ready…" (`table.roomComing`) in the game choice's place, in the muted line a game's lobby says it's loading in, until the room has the player, and the game choice then takes its place. The founder found a long wait between Play and the table in the playtest on a phone's browser; how the wait shows is the main agent's call, which the founder may still change:

@@ -3,7 +3,7 @@
 // and notices over it and a tip's bubble, the room the sheets stand in, the state it reads, the
 // gamepad and keys driving it and the mark of the one in use, a cover keeping what's behind it out
 // of their reach, how a layer over it takes the focus and gives it back, a part that scrolls within
-// their reach, and how tall a part is.
+// their reach, how tall a part is, and a finger's swipe down that closes a sheet.
 // And what an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
@@ -51,6 +51,7 @@ export {
 	type SheetRoom,
 	type SheetStand,
 } from './sheetRoom.svelte';
+export { swipeDown, type SwipeDownOptions } from './swipeDown';
 export { default as Switch } from './Switch.svelte';
 export { default as TipBubble } from './TipBubble.svelte';
 export { themeProperties, type Layout } from './theme';
