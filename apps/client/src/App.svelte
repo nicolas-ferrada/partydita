@@ -1182,6 +1182,7 @@
 				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
+				onCloseTip={playTip.close}
 			/>
 		</div>
 	</div>
