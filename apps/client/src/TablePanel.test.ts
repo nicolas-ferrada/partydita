@@ -1,5 +1,6 @@
-// The table's panel drawn to HTML, from the registry alone: a lone game that's locked says so and
-// never launches its lobby, and an available one launches its lobby in a room. Several games, fake
+// The table's panel drawn to HTML, from the registry alone: the way back and the plaza's eye come
+// first, before anything else, never at its foot; a lone game that's locked says so and never
+// launches its lobby, and an available one launches its lobby in a room. Several games, fake
 // ones, offer the host the pick among them as their tiles, a mode first, tell everyone else the host
 // picks, and launch the room's pick's lobby for everyone there. A game the room opens on its own once
 // the night has played enough, as the night's awards, is locked until then by the room's numbers,
@@ -117,12 +118,21 @@ const WORDS: GameRegistry = {
 	quiz: locked.entry,
 };
 
+/** The plaza, as the panel shows beside it or hidden, which its buttons follow. */
+interface Plaza {
+	readonly canHide?: boolean;
+	readonly plazaHidden?: boolean;
+	readonly beside?: boolean;
+	/** Whether a way into a room is on its way, out of one. */
+	readonly finding?: boolean;
+}
+
 function draw(
 	registry: GameRegistry,
 	connection: RoomConnection | undefined,
 	locale: Locale = 'en',
 	notice?: Snippet,
-	finding = false,
+	{ canHide = false, plazaHidden = false, beside = false, finding = false }: Plaza = {},
 ) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = Object.assign(
@@ -148,8 +158,9 @@ function draw(
 			connection,
 			finding,
 			launch,
-			canHide: false,
-			plazaHidden: false,
+			canHide,
+			plazaHidden,
+			beside,
 			onBack() {},
 			onTogglePlaza() {},
 			notice,
@@ -166,11 +177,14 @@ const heard = (html: string): string =>
 		.replace(/\s+/g, ' ')
 		.trim();
 
-/** The buttons drawn, each by what a screen reader hears of it, and whether it's disabled. */
+/**
+ * The buttons drawn, each by what a screen reader hears of it, its label or else its words, and
+ * whether it's disabled.
+ */
 function buttons(html: string): { text: string; disabled: boolean }[] {
 	return [...html.matchAll(/<button([^>]*)>([\s\S]*?)<\/button>/g)].map(
 		([, attributes, inner]) => ({
-			text: heard(inner ?? ''),
+			text: /\saria-label="([^"]*)"/.exec(attributes ?? '')?.[1] ?? heard(inner ?? ''),
 			disabled: /\sdisabled/.test(attributes ?? ''),
 		}),
 	);
@@ -228,7 +242,7 @@ describe('the table’s panel', () => {
 			['several', WORDS],
 		] as const) {
 			for (const [connection, finding, says] of cases) {
-				const { html, launches } = draw(registry, connection, 'en', undefined, finding);
+				const { html, launches } = draw(registry, connection, 'en', undefined, { finding });
 				expect(html, `${games}: ${says}`).toContain(says);
 				expect(html).not.toContain(t('table.pick'));
 				expect(launches).toEqual([]);
@@ -246,11 +260,41 @@ describe('the table’s panel', () => {
 		}
 	});
 
-	it('shows what the room needs the player to know first under its name, before its games', () => {
+	it('shows what the room needs the player to know first under its name and the way back, before its games', () => {
 		const notice = createRawSnippet(() => ({ render: () => '<p>A notice</p>' }));
 		const { html } = draw(WORDS, inRoom(), 'en', notice);
-		expect(heard(html)).toMatch(new RegExp(`^${t('table.name')} A notice ${t('table.pick')}`));
+		expect(heard(html)).toMatch(
+			new RegExp(`^${t('table.name')} ${t('table.back')} A notice ${t('table.pick')}`),
+		);
 		expect(draw(WORDS, inRoom()).html).not.toContain('A notice');
+	});
+
+	it('puts the way back and the plaza’s eye first, over the plaza or at its head, never at its foot', () => {
+		const selectedGame = { id: 'tutti_frutti', options: {} };
+		for (const connection of [inRoom(), inRoom({ selectedGame }), undefined]) {
+			for (const beside of [true, false]) {
+				const shown = draw(WORDS, connection, 'en', undefined, { canHide: true, beside });
+				expect(buttons(shown.html).slice(0, 2)).toEqual([
+					{ text: t('table.back'), disabled: false },
+					{ text: t('table.hidePlaza'), disabled: false },
+				]);
+				expect(shown.html.includes('class="panel beside'), `${beside}`).toBe(beside);
+			}
+			const hidden = draw(WORDS, connection, 'en', undefined, {
+				canHide: true,
+				plazaHidden: true,
+			});
+			expect(buttons(hidden.html).slice(0, 2)).toEqual([
+				{ text: t('table.back'), disabled: false },
+				{ text: t('table.showPlaza'), disabled: false },
+			]);
+			// With no plaza to hide, as the 2D plaza or the room's audience: the way back alone.
+			expect(buttons(draw(WORDS, connection).html)[0]).toEqual({
+				text: t('table.back'),
+				disabled: false,
+			});
+			expect(draw(WORDS, connection).html).not.toContain(t('table.hidePlaza'));
+		}
 	});
 });
 
@@ -274,10 +318,10 @@ describe('the table with several games', () => {
 		const { html, launches } = draw(WORDS, inRoom());
 		expect(html).toContain(t('table.pick'));
 		expect(buttons(html)).toEqual([
+			{ text: t('table.back'), disabled: false },
 			{ text: 'Fruit salad Pick a fruit', disabled: false },
 			{ text: 'Secret word Find it', disabled: false },
 			{ text: LOCKED, disabled: true },
-			{ text: t('table.back'), disabled: false },
 		]);
 		expect(launches).toEqual([]);
 		expect(fruit.loads() + secret.loads() + locked.loads()).toBe(0);
@@ -466,7 +510,7 @@ describe('the night’s awards at the table', () => {
 
 	it('are the host’s to open once it does, which loads nothing until the room starts them', () => {
 		const { html, launches } = draw(GAMES, inRoom(night(3)));
-		expect(buttons(html).at(-2)).toEqual({
+		expect(buttons(html).at(-1)).toEqual({
 			text: `${awards.name.en} ${t('table.nightPlayed', { count: 3 })}`,
 			disabled: false,
 		});

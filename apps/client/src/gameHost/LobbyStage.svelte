@@ -1,7 +1,7 @@
 <script lang="ts">
 	// A game's lobby for one stay in the room: the element the game draws it in, as wide as the place
-	// it shows in, and while the game's module loads, a line that says so, or, once it failed, why,
-	// with "Try again".
+	// it shows in, and on a phone as tall as what the place leaves it, and while the game's module
+	// loads, a line that says so, or, once it failed, why, with "Try again".
 	import type { RoomConnection } from '@partydita/core';
 	import { Button, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -50,12 +50,19 @@
 		gap: var(--ui-space-3);
 	}
 
-	/* The game's lobby takes the place's width, and sets its own. */
+	/* The game's lobby takes the place's width, and sets its own. On a phone, it takes the rest of the
+	   place's height too, whatever the game draws it in, so that its Start, which takes what the lobby
+	   leaves over it (game-kit's StartBar), sits at the screen's foot however short the lobby is. */
 	.lobby {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
 		width: 100%;
+	}
+
+	:global(html[data-layout='phone']) .lobby {
+		flex: 1 0 auto;
+		grid-template-rows: 1fr;
 	}
 
 	.lobby[hidden] {
