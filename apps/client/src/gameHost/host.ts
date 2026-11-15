@@ -10,8 +10,10 @@
 // height, until it lets go or ends. Its sounds play through the page's, until it ends, it keeps
 // what it needs on the device, and it's told the other games by name. Whether it started while the
 // player was in the room, the room's news says, and the game is told, as it's told whether the
-// player's streamer mode is on and they keep its secrets in the card, as they switch either. A
-// game this app doesn't have is only said to be missing, and the room goes on. The game the
+// player's streamer mode is on and they keep its secrets in the card, as they switch either. Its
+// header lends the screen places for the screen's own controls, which the screen moves there where
+// the page is laid out for it, and a round's header never does. A game this app doesn't have is
+// only said to be missing, and the room goes on. The game the
 // registry marks as playing rounds of the others, and it alone, is given the way to play one inside
 // its own screen: each round is given what a game is, for the round alone, its layers taking Back
 // first and its asks for the height counting with the game's, and all of it goes as the round does,
@@ -47,6 +49,7 @@ import type { StreamerMode } from '../streamerMode';
 import { TABLE } from '../tables';
 import { layCues, NO_CUES, sameCues } from './cues';
 import { exitThen } from './exit';
+import { createHeaderEnds, type HeaderEndsPlace } from './headerEnds';
 import type { GameMemories } from './memory';
 import { createMomentPlayer, type MomentShown } from './moment';
 import { otherGames } from './otherGames';
@@ -118,6 +121,12 @@ export interface GameHost {
 	 * plays, holds (`GameContext.claimHeight`). The screen decides what that means for its layout.
 	 */
 	readonly height: Readable<boolean>;
+	/**
+	 * The screen's own controls at the ends of the game's header row: the places the game running
+	 * lends for them, which the screen moves them into, and whether it wants them there
+	 * (`GameContext.headerEnds`).
+	 */
+	readonly headerEnds: Pick<HeaderEndsPlace, 'places' | 'want'>;
 	/**
 	 * Tells the host whether the player looks at the game's screen, at its table: a moment plays only
 	 * while they do, and one that plays ends as they look away.
@@ -265,6 +274,7 @@ export function createGameHost({
 }: GameHostOptions): GameHost {
 	const state = createStore<HostState>(NONE, sameState);
 	const height = createStore(false);
+	const headerEnds = createHeaderEnds();
 	const games = otherGames(registry, locale);
 	/** Whether the game the room names by `id` keeps its secrets in the secret card now. */
 	const streamed = (id: string): boolean => streamerMode.on && secretGames.hides(id);
@@ -397,16 +407,17 @@ export function createGameHost({
 		stage.append(target);
 		const scope = scopeFor(hosted, hosted.id, loaded.module.texts, hosted.room);
 		hosted.scope = scope;
-		// Sharing goes to the game running, and to none of its rounds: what one shares once it ended
-		// goes nowhere.
-		const own: GameContext = share
-			? {
-					...scope.context,
-					share: (result) => {
-						if (current === hosted) share({ game: hosted.id, result });
-					},
-				}
-			: scope.context;
+		// Sharing and a place for the screen's own controls go to the game running, and to none of its
+		// rounds: what one shares once it ended goes nowhere.
+		const own: GameContext = {
+			...scope.context,
+			headerEnds: { lend: headerEnds.lend },
+			...(share && {
+				share: (result) => {
+					if (current === hosted) share({ game: hosted.id, result });
+				},
+			}),
+		};
 		try {
 			if (loaded.playsRounds) {
 				// The way to play a round goes to the game marked as playing them, and to no other.
@@ -646,6 +657,7 @@ export function createGameHost({
 				return height.state;
 			},
 		},
+		headerEnds,
 		showGame(shown) {
 			gameShown = shown;
 			if (!shown) moments.end();

@@ -8,9 +8,11 @@
 	// its left and the sound and the eye at its right, the game taking the rest under it; at the
 	// sides of the strip's slim band, round, the way back on one and the other two stacked on the
 	// other; over the top of a computer's column at the left, the way back in words; and with no plaza
-	// to show, in a row over the game. On a phone, they're always round, named by their words for
-	// screen readers alone, and on a computer the way back says its words. They're the same buttons
-	// wherever they go, so that the focus stays on one as they move, and the game's place eases from
+	// to show, in a row over the game, or on a computer in the game's header row, in the places its
+	// header lends for them, the way back at its start and the rest at its end, with no row over the
+	// game. On a phone, they're always round, named by their words for screen readers alone, and on a
+	// computer the way back says its words. They're the same buttons wherever they go, moved rather
+	// than drawn again, so that the focus stays on one as they move, and the game's place eases from
 	// where it was as they change the room they take, never jumping. While the game's module loads,
 	// it says so, and one that failed to load says why, with "Try again". It stays on the page, hidden
 	// while the game isn't what the player looks at, so that the game stays mounted while they're
@@ -20,7 +22,8 @@
 	// the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, Chip, Icon, IconButton, type I18n } from '@partydita/ui';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
+	import { fromStore } from 'svelte/store';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
 
@@ -30,9 +33,10 @@
 	let {
 		i18n,
 		host,
-		state,
+		state: shows,
 		shown,
 		strip = null,
+		inHeader = false,
 		canHide,
 		plazaHidden,
 		tooSlow = false,
@@ -47,14 +51,22 @@
 		onSound,
 	}: {
 		i18n: I18n;
-		/** Mounts the game in the stage, and loads it again on "Try again". */
-		host: Pick<GameHost, 'attach' | 'retry'>;
+		/**
+		 * Mounts the game in the stage, and loads it again on "Try again"; and lends it the places the
+		 * game's header has for its buttons (`headerEnds`).
+		 */
+		host: Pick<GameHost, 'attach' | 'retry' | 'headerEnds'>;
 		/** What the host shows now. */
 		state: HostState;
 		/** Whether the player looks at the game's table, where the game shows. */
 		shown: boolean;
 		/** The plaza beside the game, by its shape, whose buttons go over or beside it; or none. */
 		strip?: Beside | null;
+		/**
+		 * Whether its buttons go in the game's header row, where the game's header lends places for
+		 * them, rather than in a row of their own over the game: on a computer, with no plaza beside it.
+		 */
+		inHeader?: boolean;
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
@@ -83,6 +95,60 @@
 
 	// Over the plaza, the round buttons are lifted, as everything over it is.
 	const over = $derived(strip === 'wide' || strip === 'column');
+
+	// The places the game's header lends for its buttons, while the page puts them there, or null for
+	// their own row, which goes meanwhile.
+	const lent = $derived(fromStore(host.headerEnds.places));
+	const places = $derived(lent.current);
+	$effect(() => {
+		const ends = host.headerEnds;
+		ends.want(inHeader);
+		return () => ends.want(false);
+	});
+
+	// What moves, as it's drawn: the way back; the room's mark and the audience's counter, while
+	// either shows; and the sound and the eye. Their own row is their home.
+	let home = $state<HTMLElement>();
+	let back = $state<HTMLElement>();
+	let chips = $state<HTMLElement>();
+	let tools = $state<HTMLElement>();
+	const part =
+		(set: (element: HTMLElement | undefined) => void) =>
+		(element: HTMLElement): (() => void) => {
+			set(element);
+			return () => set(undefined);
+		};
+	// Moved, not drawn again, into the header's places, the way back at the row's start and the rest
+	// at its end, or back home, in their order there, as the places come and go, or a part is drawn
+	// anew, as the mark as the room goes live. The same elements, so that a menu one of them opened
+	// gives the focus back to it, and the one that had the focus, which a move takes away, gets it
+	// back: at once in the header, and in their row once the screen shows it again, which it may do
+	// only after this.
+	$effect(() => {
+		const parts = { home, back, chips, tools };
+		const to = places;
+		untrack(() => {
+			if (!parts.home) return;
+			const focused = document.activeElement;
+			const start = to?.start ?? parts.home;
+			const end = to?.end ?? parts.home;
+			if (parts.back && parts.back.parentElement !== start) start.prepend(parts.back);
+			if (parts.tools && parts.tools.parentElement !== end) end.append(parts.tools);
+			if (
+				parts.chips &&
+				(parts.chips.parentElement !== end ||
+					parts.chips.nextElementSibling !== (parts.tools ?? null))
+			)
+				end.insertBefore(parts.chips, parts.tools ?? null);
+			if (!(focused instanceof HTMLElement) || focused === document.activeElement) return;
+			const regain = (): void => {
+				if (focused.isConnected && focused !== document.activeElement)
+					focused.focus({ preventScroll: true });
+			};
+			regain();
+			if (focused !== document.activeElement) void tick().then(regain);
+		});
+	});
 
 	// Whether the player types in the game, and whether the screen is cramped meanwhile, as game-kit
 	// tells it for the game's own frame, whatever game it is.
@@ -138,14 +204,22 @@
 	});
 </script>
 
-<div class={['screen', strip ?? 'full', { over, typing: cramped !== null }]} hidden={!shown}>
-	<div class="actions">
-		<button type="button" class="back" onclick={onBack}>
+<div
+	class={['screen', strip ?? 'full', { over, moved: places !== null, typing: cramped !== null }]}
+	hidden={!shown}
+>
+	<div class="actions" {@attach part((element) => (home = element))}>
+		<button
+			type="button"
+			class="back"
+			onclick={onBack}
+			{@attach part((element) => (back = element))}
+		>
 			<Icon name="back" />
 			<span class="words">{i18n.t('table.back')}</span>
 		</button>
 		{#if live || audience > 0}
-			<div class="chips">
+			<div class="chips" {@attach part((element) => (chips = element))}>
 				{#if live}
 					<span class="mark">
 						<Chip text={i18n.t('live.chip')} label={i18n.t('live.roomLabel')} live />
@@ -163,7 +237,7 @@
 				{/if}
 			</div>
 		{/if}
-		<div class="tools">
+		<div class="tools" {@attach part((element) => (tools = element))}>
 			<IconButton
 				icon={muted ? 'speakerOff' : 'speaker'}
 				label={i18n.t('sound.title')}
@@ -186,9 +260,9 @@
 	{#if canHide && plazaHidden && tooSlow}
 		<p class="note" role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
-	{#if state.kind === 'loading'}
+	{#if shows.kind === 'loading'}
 		<p class="note" role="status">{i18n.t('game.loading')}</p>
-	{:else if state.kind === 'failed'}
+	{:else if shows.kind === 'failed'}
 		<div class="note failed" role="alert">
 			<p>{i18n.t('game.loadFailed')}</p>
 			<Button variant="secondary" onclick={host.retry}>{i18n.t('failure.retry')}</Button>
@@ -214,7 +288,7 @@
 	/* With no plaza to show, a row over the game, in line with the game's column where the page sets
 	   its width (game-kit's --kit-column): the way back at its start, the sound and the eye at its
 	   end, and the room's mark and the audience's counter between, the mark after the way back and the
-	   counter before the sound. */
+	   counter before the sound. Moved into the game's header row, they leave it, which goes. */
 	.actions {
 		box-sizing: border-box;
 		display: flex;
@@ -438,6 +512,10 @@
 
 	/* Cramped while the player types, out of the game's way. */
 	.typing .actions {
+		display: none;
+	}
+
+	.moved .actions {
 		display: none;
 	}
 

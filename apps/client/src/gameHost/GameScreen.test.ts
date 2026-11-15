@@ -4,12 +4,16 @@
 // button, while anyone is. And the way back, the sound and the plaza's eye named by their words, the
 // eye crossed out to hide the plaza and open to show it; and where they go, as the plaza beside the
 // game says. Whether a computer shows the way back's words is the page's layout, which only a
-// browser can tell: the headless checks measure it.
+// browser can tell: the headless checks measure it. And its row hidden while the page puts its
+// buttons in the places the game's header lends, where only a browser moves them, so the headless
+// checks see them there.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import GameScreen from './GameScreen.svelte';
+import type { HeaderPlaces } from '@partydita/game-kit';
+import { createHeaderEnds } from './headerEnds';
 
 /** The LIVE chip, by its live form. */
 const LIVE = /class="chip live[\s"]/;
@@ -21,16 +25,29 @@ const STRIPS: readonly Strip[] = ['wide', 'band', 'column', null];
 
 function screenIn(
 	locale: Locale,
-	{ live = false, strip = 'wide' as Strip, audience = 0, plazaHidden = false, muted = false } = {},
+	{
+		live = false,
+		strip = 'wide' as Strip,
+		audience = 0,
+		plazaHidden = false,
+		muted = false,
+		inHeader = false,
+		lent = false,
+	} = {},
 ): string {
 	const i18n: I18n = { locale, t: translator(locale), setLocale() {} };
+	const headerEnds = createHeaderEnds();
+	// What the screen asks for as it's drawn, which a server render doesn't run.
+	headerEnds.want(inHeader);
+	if (lent) headerEnds.lend({ start: {}, end: {} } as unknown as HeaderPlaces, () => {});
 	return render(GameScreen, {
 		props: {
 			i18n,
-			host: { attach: () => () => {}, retry() {} },
+			host: { attach: () => () => {}, retry() {}, headerEnds },
 			state: { kind: 'playing', table: 'games' },
 			shown: true,
 			strip,
+			inHeader,
 			canHide: true,
 			plazaHidden,
 			live,
@@ -152,5 +169,31 @@ describe('a game’s screen’s buttons', () => {
 		for (const strip of ['band', null] as const)
 			for (const button of buttonsOf(toolsOf(screenIn('en', { strip }))))
 				expect(button, `${strip}`).not.toMatch(/floating/);
+	});
+});
+
+describe('a game’s screen’s buttons in the game’s header row', () => {
+	it('hides its own row while the game’s header lends places for them, keeping them all', () => {
+		for (const live of [false, true]) {
+			const html = screenIn('en', { strip: null, inHeader: true, lent: true, live, audience: 3 });
+			expect(html).toMatch(/class="screen full moved/);
+			expect(backOf(html)).toContain(`>${translator('en')('table.back')}</span>`);
+			expect(buttonsOf(toolsOf(html))).toHaveLength(2);
+			expect(chipsOf(html)).toContain('class="crowd');
+		}
+	});
+
+	it('keeps its own row while the game’s header lends no places, as while the game loads', () => {
+		const html = screenIn('en', { strip: null, inHeader: true, live: true, audience: 3 });
+		expect(html).toMatch(/class="screen full svelte-/);
+		expect(chipsOf(html)).toMatch(LIVE);
+		expect(buttonsOf(toolsOf(html))).toHaveLength(2);
+	});
+
+	it('keeps its own row where the page keeps them out of the header, whatever lends places', () => {
+		for (const strip of STRIPS) {
+			const html = screenIn('en', { strip, lent: true });
+			expect(html, `${strip}`).not.toMatch(/class="screen[^"]* moved/);
+		}
 	});
 });

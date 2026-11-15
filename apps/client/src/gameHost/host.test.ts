@@ -11,6 +11,7 @@ import type {
 	GameModule,
 	GameName,
 	GameSnapshot,
+	HeaderPlaces,
 	RoundsContext,
 	RoundsModule,
 	StripMoment,
@@ -1291,6 +1292,25 @@ describe('createGameHost: the game’s start and its memory', () => {
 		expect(shared).toHaveLength(1);
 	});
 
+	it('lets the game lend its header’s places for the screen’s own controls, which the screen uses', async () => {
+		const { host, game, enter, loaded } = setUp();
+		enter().in(roomWith());
+		await loaded();
+		const { headerEnds } = mountedOf({ game }).context;
+		const places = { start: {}, end: {} } as unknown as HeaderPlaces;
+		const told: boolean[] = [];
+		const takeBack = headerEnds?.lend(places, (on) => void told.push(on));
+		expect(host.headerEnds.places.state).toBeNull();
+		host.headerEnds.want(true);
+		expect(host.headerEnds.places.state).toBe(places);
+		expect(told).toEqual([true]);
+		takeBack?.();
+		expect(host.headerEnds.places.state).toBeNull();
+		host.headerEnds.want(false);
+		// The game lends its places alone, and never sees the screen's controls or where they go.
+		expect(Object.keys(headerEnds ?? {})).toEqual(['lend']);
+	});
+
 	it('tells the game the player’s streamer mode, as it’s on and at once as they switch it', async () => {
 		const { game, enter, loaded, streamerMode } = setUp();
 		streamerMode.set(true);
@@ -1429,6 +1449,13 @@ describe('createGameHost: rounds of other games', () => {
 		expect(shared).toEqual([{ game: 'shuffle', result }]);
 		await play('quiz');
 		expect('share' in roundOf(quiz).context).toBe(false);
+	});
+
+	it('gives the match a place for the screen’s own controls, and a round never', async () => {
+		const { context, quiz, play } = await aMatch();
+		expect(context.headerEnds).toBeDefined();
+		await play('quiz');
+		expect('headerEnds' in roundOf(quiz).context).toBe(false);
 	});
 
 	it('plays a round for someone in the audience with the audience’s room the match hands in, and sends their moves', async () => {
