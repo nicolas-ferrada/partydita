@@ -1887,6 +1887,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **21's other hands in one row with no words, as the boards draw it:** whom the player plays against and who sits at which table are lost.
   - **"Previous" for the host, as the boards draw it:** a step the API doesn't have.
 
+## 2026-11-15 · From 1600 px wide, the interface grows by a quarter, by the page's zoom
+
+- **Decision:** on a big computer's screen, the interface draws 1.25 times bigger, as "The computer's own look" decides (`architecture.md` § 3.25), by CSS `zoom` on the page's root, which lays the page out as a screen a quarter smaller: every piece grows in proportion from the same tokens, and the browser keeps every box, scroll and press in step with what it draws. How is the main agent's call, which the founder may still change:
+  - **From a page 1600×900 CSS pixels or bigger,** where it still lays out as 1280×720, the size a computer's screens are designed at: 1920×1080 lays out as 1536×864, as the founder's design boards draw it, and 2560×1440 as 2048×1152. The 900 is the main agent's, beside the founder's 1600 wide: a wide page too short for it, as a window docked under another, would lay out shorter than any computer's screen was designed for. The same quarter on every big screen.
+  - **The 3D plaza keeps the screen's own pixels:** its host undoes the zoom, so that its canvas draws at the screen's resolution and every tap, drag and camera framing works as before; its column grows as the interface does, and the client tells it what the interface covers in its pixels. Its names over the avatars keep their size, as the plaza draws them.
+  - **Only where the browser draws zoom as the standard says,** which the page asks once as it first gets that big; elsewhere it keeps the screen's own size, as before.
+  - **Three rules, each with its places listed in `architecture.md`:** a box or a pointer read off the screen is divided by the zoom before anything is placed from it; a canvas draws at the screen's pixels it covers; and a viewport unit is divided by the scale. A test keeps the last, and the media queries, from coming back.
+- **Why:** the boards draw a 1536×864 layout scaled up, which a zoom on the page draws exactly, with no size written twice. On the screens measured, the faked room's plaza, its panels, a lobby, a game, its end and the Daily Trivia showed at 1.25 times, the 3D plaza's canvas at the screen's own resolution, and taps, drags and the table's press landed where they pointed; with the zoom alone, the secret card stood off the screen and the d-pad counted a panel's last fifth out of sight, which the rules fixed.
+- **Where script reads it:** the page's layout decides the scale, as it decides the layout, and the client multiplies what covers the 3D plaza by it, where the interface's pixels meet the plaza's; nothing else reads it but the CSS that divides a viewport unit by it.
+- **Rejected alternatives:**
+  - **Every size times a scale in the theme's tokens:** some 470 sizes written in the components and the games, and the ones a game computes with in its script, would each need it, and one missed would draw out of proportion.
+  - **A transform scaling the page:** what's fixed to the screen would be fixed to the scaled page instead, and boxes and pointers would need the same rules.
+  - **The 3D plaza zoomed with the page, drawing at a higher pixel ratio:** its quality's ladder, its drag's ring and its pointer's slop would each need the scale, where the plaza undoing the zoom needs none.
+  - **The zoom on any browser:** Safari before the standard's zoom read a zoomed element's box unzoomed, and a browser without zoom would divide its viewport units for nothing.
+
 ## Open
 
 - **The final license,** when the repo opens.
