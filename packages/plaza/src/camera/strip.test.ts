@@ -50,10 +50,22 @@ const COLUMNS = [NARROW, WIDE].flatMap((width) =>
 	[520, 600, 720, 768, 800, 900, 1080, 1440].map((height) => [width, height] as const),
 );
 
+/** How many times bigger a big screen draws the interface: at 1920×1080, 2560×1440 and 3840×2160. */
+const SCALES = [1.5, 2, 3];
+
+/**
+ * A big screen's column, in the interface's CSS pixels: the widest, on a page laid out at least
+ * 1280×720, as tall as a screen of 16:9 and one of 16:10 lay it out.
+ */
+const BIG_COLUMNS = [
+	[WIDE, 720],
+	[WIDE, 800],
+] as const;
+
 /** The column's view of `seats` of `table`, all when left out, on a column `width` by `height`. */
 function column(table: Table, width: number, height: number, seats: readonly Seat[] = table.seats) {
 	const aspect = width / height;
-	return { shot: columnView(table, seats, () => height)(aspect), aspect };
+	return { shot: columnView(table, seats, () => ({ height }))(aspect), aspect };
 }
 
 describe('seatsFromLeft', () => {
@@ -208,6 +220,31 @@ describe('columnView', () => {
 			expect(tall.dist).toBeGreaterThan(short.dist);
 		}
 	});
+
+	it.each(TABLES)(
+		'frames $id in a big screen’s column as at the interface’s own size, the names grown with it',
+		(table) => {
+			for (const scale of SCALES)
+				for (const [width, height] of BIG_COLUMNS) {
+					const own = column(table, width, height).shot;
+					// The column and the names over the seats, in the canvas's pixels, that many times bigger.
+					const big = columnView(table, table.seats, () => ({ height: height * scale, scale }))(
+						width / height,
+					);
+					const at = `×${scale}, ${width}×${height}`;
+					expect(big.dist, at).toBeCloseTo(own.dist, 9);
+					expect(big.target.x, at).toBeCloseTo(own.target.x, 9);
+					expect(big.target.y, at).toBeCloseTo(own.target.y, 9);
+					expect(big.target.z, at).toBeCloseTo(own.target.z, 9);
+					expect([big.az, big.el, big.fov, big.shift], at).toEqual([
+						own.az,
+						own.el,
+						own.fov,
+						own.shift,
+					]);
+				}
+		},
+	);
 });
 
 // Bands the client shrinks the strip to on phones, in CSS pixels: as wide as the screen less a side
@@ -722,6 +759,70 @@ describe('the views of a party at the table', () => {
 						expect(placed.get(tag.key)?.width, `${at}, ${tag.key}`).toBe(tag.width);
 				}
 			}
+		},
+	);
+
+	it.each(TABLES)(
+		'frames every party at $id whole in a big screen’s column, the names over them grown with the interface whole, none covering another',
+		(table) => {
+			for (const scale of SCALES)
+				for (let count = 1; count <= table.seats.length; count++) {
+					const seats = party(table, count);
+					for (const [own, ownHeight] of BIG_COLUMNS) {
+						// In the canvas's pixels.
+						const width = own * scale;
+						const height = ownHeight * scale;
+						const aspect = width / height;
+						const shot = columnView(table, seats, () => ({ height, scale }))(aspect);
+						const at = `×${scale}, ${count} seated, ${width}×${height}`;
+						for (const seat of seats) {
+							const feet = onScreen(shot, aspect, { x: seat.x, y: seat.height, z: seat.z });
+							const name = onScreen(shot, aspect, {
+								x: seat.x,
+								y: seat.height + NAME_HEIGHT,
+								z: seat.z,
+							});
+							expect(feet.y, at).toBeGreaterThan(-0.9);
+							expect(name.y, at).toBeLessThan(0.85);
+						}
+						// The names of those seated, the player's own left out, set that many times bigger, and
+						// placed as the plaza places them: in the interface's own pixels.
+						const tags = table.seats.slice(0, count).flatMap((seat, key) => {
+							const named = (NAMES[key % NAMES.length] ?? 0) * scale;
+							if (named === 0) return [];
+							const { x, y } = onScreen(shot, aspect, {
+								x: seat.x,
+								y: seat.height + NAME_HEIGHT,
+								z: seat.z,
+							});
+							return [{ key, x: ((x + 1) / 2) * width, y: ((1 - y) / 2) * height, width: named }];
+						});
+						const placed = stackNames(
+							tags.map((tag) => ({
+								...tag,
+								x: tag.x / scale,
+								y: tag.y / scale,
+								width: tag.width / scale,
+							})),
+							{ left: 0, right: own, top: 0, height: nameTall(NAME_SIZE) },
+						);
+						for (const tag of tags) {
+							const name = placed.get(tag.key);
+							expect((name?.width ?? 0) * scale, `${at}, ${tag.key}`).toBeCloseTo(tag.width, 9);
+							// Under the column's top, the highest row too.
+							expect(
+								((name?.y ?? 0) - nameTall(NAME_SIZE)) * scale,
+								`${at}, ${tag.key}`,
+							).toBeGreaterThanOrEqual(0);
+						}
+						// With room over the highest name's foot for three rows of them, grown.
+						if (count === table.seats.length) {
+							const highest = Math.min(...tags.map(({ y }) => y));
+							const rows = BAND_ROWS * nameTall(NAME_SIZE) + (BAND_ROWS - 1) * 2;
+							expect(highest, at).toBeGreaterThan(rows * scale);
+						}
+					}
+				}
 		},
 	);
 });
