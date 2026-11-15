@@ -87,6 +87,13 @@ export interface Invite {
 	 * something, so it's called straight from the press, with nothing awaited before it.
 	 */
 	toRoom(room: RoomInvite): Promise<InviteOutcome>;
+	/**
+	 * Copying the room's link alone, beside the invite, where the platform invites by that link, as
+	 * a browser's share sheet or clipboard do, for the player to paste anywhere. Unavailable where
+	 * the platform's invite is its own, as Discord's dialog, which brings friends into the Activity
+	 * rather than to the link.
+	 */
+	readonly linkCopy: Capability<TextClipboard>;
 }
 
 /** Copying a text to the clipboard, for the player to paste anywhere. */
@@ -202,7 +209,7 @@ export interface Platform {
 	readonly activityRoom: Capability<ActivityRoom>;
 	/**
 	 * Inviting friends to a room: the platform's own dialog, or a share sheet or the clipboard, with
-	 * the room's line and its link.
+	 * the room's line and its link; and where it invites by the link, copying the link alone.
 	 */
 	readonly invite: Capability<Invite>;
 	/** Copying a text, such as a result, for the player to paste anywhere. */

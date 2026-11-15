@@ -1,15 +1,20 @@
 // Inviting friends from a browser: the system's share sheet where the browser has one, and
-// otherwise the room's line and its link copied to the clipboard.
-import type { Invite, InviteOutcome, RoomInvite } from '@partydita/core';
+// otherwise the room's line and its link copied to the clipboard. Either sends the room's link,
+// which the player may copy alone too.
+import type { Invite, InviteOutcome, RoomInvite, TextClipboard } from '@partydita/core';
 import { isAbort, type Sharing } from './sheet';
 
-/** The invite on the navigator that `navigator` returns, read only once it's used. */
-export function createWebInvite(navigator: () => Sharing): Invite {
+/**
+ * The invite on the navigator that `navigator` returns, read only once it's used, and the room's
+ * link copied alone with `clipboard`.
+ */
+export function createWebInvite(navigator: () => Sharing, clipboard: TextClipboard): Invite {
 	return {
 		async toRoom(room) {
 			const sharing = navigator();
 			return (await share(sharing, room)) ?? copy(sharing, room);
 		},
+		linkCopy: { available: true, copy: (link) => clipboard.copy(link) },
 	};
 }
 

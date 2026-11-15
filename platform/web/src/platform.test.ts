@@ -24,8 +24,11 @@ describe('the web platform', () => {
 	});
 
 	// Tests run without a window: it's read only once an invite is asked for.
-	it('invites through the browser', () => {
-		expect(createWebPlatform().invite).toMatchObject({ available: true });
+	it('invites through the browser, by the room’s link, which it copies alone too', () => {
+		expect(createWebPlatform().invite).toMatchObject({
+			available: true,
+			linkCopy: { available: true },
+		});
 	});
 
 	it('copies through the browser', () => {
