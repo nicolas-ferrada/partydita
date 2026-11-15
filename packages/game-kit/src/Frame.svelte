@@ -46,7 +46,7 @@
 	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
 	import { tellSecretPlace } from './secretPlace';
-	import { roomUnder } from './secretRoom';
+	import { placeOf, roomUnder } from './secretRoom';
 	import type { CardBox } from './secretSpot';
 	import { tellShare, type ShareResult } from './share';
 	import StartLine from './StartLine.svelte';
@@ -168,9 +168,10 @@
 	// Where the part that scrolls is in the place, from its top left, read only while a card shows, as
 	// it or what's around it changes size: the header, the foot or the place. Its padding, which the
 	// room below changes, is within its box, which stays. On a computer, a phase shorter than its
-	// place sits in its middle, and the room below would move it and grow it, and so its foot under
-	// the card: there it's read with the room over and under it that keeps it in the middle, the place
-	// it would take filling the height, which stays as the room changes.
+	// place sits in its middle, where it doesn't grow to fill the height, and the room below would
+	// grow it and move it, and so its foot under the card: there the place it would take filling the
+	// height is read instead, from the header's foot to the foot's top, which stays as the room
+	// changes (`placeOf`).
 	let head = $state<HTMLElement>();
 	let footing = $state<HTMLElement>();
 	let scrolls = $state.raw<CardBox | null>(null);
@@ -180,33 +181,30 @@
 		const lower = footing;
 		if (!carded || node === undefined) return;
 		const view = node.ownerDocument.defaultView;
-		const margin = (element: HTMLElement | undefined, side: 'marginTop' | 'marginBottom') =>
-			element === undefined
-				? 0
-				: Number.parseFloat(view?.getComputedStyle(element)[side] ?? '') || 0;
+		const column = node.parentElement;
 		const measure = (): void => {
-			const over = margin(node, 'marginTop');
-			const box = {
+			const part = {
 				left: node.offsetLeft,
-				top: node.offsetTop - over,
+				top: node.offsetTop,
 				width: node.offsetWidth,
-				height:
-					node.offsetHeight + over + margin(node, 'marginBottom') + margin(lower, 'marginBottom'),
+				height: node.offsetHeight,
 			};
-			const was = scrolls;
-			if (
-				was === null ||
-				was.left !== box.left ||
-				was.top !== box.top ||
-				was.width !== box.width ||
-				was.height !== box.height
-			)
-				scrolls = box;
+			// Where it sits in the middle, its styles don't let it grow to fill the height.
+			const middle = view?.getComputedStyle(node).flexGrow === '0';
+			scrolls = placeOf(
+				part,
+				middle && head !== undefined && column !== null
+					? {
+							top: head.offsetTop + head.offsetHeight,
+							bottom: column.offsetTop + column.offsetHeight - (lower?.offsetHeight ?? 0),
+						}
+					: null,
+			);
 		};
 		measure();
 		const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-		for (const part of [node, node.parentElement, head, lower])
-			if (part) sizes?.observe(part, { box: 'border-box' });
+		for (const watched of [node, column, head, lower])
+			if (watched) sizes?.observe(watched, { box: 'border-box' });
 		return () => sizes?.disconnect();
 	});
 

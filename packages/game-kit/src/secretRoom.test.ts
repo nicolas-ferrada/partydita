@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { roomUnder } from './secretRoom';
+import { placeOf, roomUnder } from './secretRoom';
 import { CARD_GAP } from './secretSpot';
 
 describe('roomUnder', () => {
@@ -44,5 +44,31 @@ describe('roomUnder', () => {
 
 	it('leaves whole pixels', () => {
 		expect(roomUnder({ left: 202, top: 380.4, ...card }, body)).toBe(Math.ceil(479 - 380.4) + 8);
+	});
+});
+
+describe('placeOf', () => {
+	// A computer's place 1440×900: under a header 150 px tall, a phase 200 px tall in the middle of the
+	// 750 px left.
+	const middle = { left: 352, top: 425, width: 736, height: 200 };
+	const between = { top: 150, bottom: 900 };
+
+	it('is the part itself where it fills the height, as on a phone', () => {
+		expect(placeOf(middle, null)).toEqual(middle);
+	});
+
+	it('is the place the part would take filling the height, where it sits in the middle', () => {
+		expect(placeOf(middle, between)).toEqual({ left: 352, top: 150, width: 736, height: 750 });
+	});
+
+	it('stays put as the room the card asks grows the part and moves it', () => {
+		const grown = { ...middle, top: 425 - 30, height: 200 + 60 };
+		expect(placeOf(grown, between)).toEqual(placeOf(middle, between));
+	});
+
+	it('leaves the same room under a part in the middle as under the part filling the height', () => {
+		const card = { left: 800, top: 900 - 8 - 132, width: 240, height: 132 };
+		const filling = { left: 352, top: 150, width: 736, height: 750 };
+		expect(roomUnder(card, placeOf(middle, between))).toBe(roomUnder(card, filling));
 	});
 });
