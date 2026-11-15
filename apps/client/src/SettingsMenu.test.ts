@@ -163,11 +163,11 @@ describe('the settings', () => {
 			expect(html).toContain(`href="/terms?lang=${locale}"`);
 			expect(html).toContain(`href="/privacy?lang=${locale}"`);
 			// After the links, a paragraph, which no focus stops at, and nothing after it but the
-			// sheet's own ends.
+			// sheet's own ends, its fade among them.
 			expect(html.indexOf(`/privacy?lang=${locale}`)).toBeLessThan(html.indexOf(label));
 			expect(html).toMatch(
 				new RegExp(
-					`<p[^>]*>${label.replace(/[.()]/g, '\\$&')}</p>\\s*</div>\\s*</div>\\s*</div>\\s*</div>\\s*$`,
+					`<p[^>]*>${label.replace(/[.()]/g, '\\$&')}</p>\\s*</div>\\s*</div>\\s*</div>\\s*<div class="more[^"]*"></div>\\s*</div>\\s*$`,
 				),
 			);
 		},

@@ -1,7 +1,8 @@
 // Inviting friends to the room from the app's screens: whether the player may, which the room's
 // panel and the plaza's Invite both go by; what an invite's outcome says, where the platform doesn't
-// say it itself; and the plaza's note of how its Invite went, which shows for a few seconds under
-// the chips, as the room's panel says it under its own Invite.
+// say it itself, and what copying the room's link alone says; and the plaza's note of how its
+// Invite went, which shows for a few seconds under the chips, as the room's panel says it under its
+// own Invite.
 import type { InviteOutcome, RoomConnectionState, RoomSnapshot, Timers } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { I18n } from '@partydita/ui';
@@ -36,6 +37,14 @@ export function inviteWords(
 	if (outcome === 'copied') return i18n.t('room.inviteCopied');
 	if (outcome === 'failed') return i18n.t('room.inviteFailed', { code });
 	return '';
+}
+
+/**
+ * What copying the room `code`'s link alone says once it went: that it did, or the code to tell
+ * friends where it couldn't.
+ */
+export function linkWords(i18n: Pick<I18n, 't'>, copied: boolean, code: string): string {
+	return copied ? i18n.t('room.linkCopied') : i18n.t('room.linkFailed', { code });
 }
 
 /** How an invite from the plaza went, while its note shows. */

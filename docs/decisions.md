@@ -1162,7 +1162,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Rejected alternatives:**
   - **The boards' sheet for leaving the room on a phone:** a question stops everything behind it, and a dialog says so on a phone and a computer alike.
   - **The focus on the dialog itself for every question:** today's questions start on their safe choice, where a press meant for something else only stays or cancels, and that holds; the dialog takes the focus on itself where it has none.
-  - **A sheet's head held while what it holds scrolls:** on a short screen, or zoomed in, the room left under it was too small for a group of tiles to show whole.
+  - **A sheet's head held while what it holds scrolls:** on a short screen, or zoomed in, the room left under it was too small for a group of tiles to show whole. (Amended on 2026-11-15: a computer's panel holds its head, where a computer's layout leaves it room, "A computer's panel shows there's more below, and Friends copies the room's link"; a phone's sheet, and a page zoomed in, still scroll it whole.)
 
 ## 2026-11-12 · game-kit's controls in the new look
 
@@ -1886,6 +1886,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **21's words in the header's line and no deck, as the boards draw it:** a phone's header changes, and the cards fly from nowhere.
   - **21's other hands in one row with no words, as the boards draw it:** whom the player plays against and who sits at which table are lost.
   - **"Previous" for the host, as the boards draw it:** a step the API doesn't have.
+
+## 2026-11-15 · A computer's panel shows there's more below, and Friends copies the room's link
+
+- **Decision:** on a computer, a panel at the right that holds more than it shows scrolls within itself and shows it, and Friends in a room offers "Copy link" beside "Invite", as "The computer's own look" decides (`architecture.md` § 3.1, § 3.6, § 3.25). These are the main agent's calls within it, which the founder may still change:
+  - **The panel's head stays put while what it holds scrolls under it,** where "One sheet, one dialog and one notice, in `ui`" (2026-11-12) scrolled it too: a computer's layout starts at 960×520, where the head still leaves 260 px under it, and a page zoomed in takes a phone's layout, whose sheet still scrolls whole. A title screen's card keeps its head with what it holds.
+  - **The panel itself scrolls, its head held to its top,** rather than what it holds in a part of its own: the keyboard's arrows, Page Down and End scroll the panel from the focus it takes as it opens, as they did, and the code that brings a step to its top keeps working.
+  - **The fade is 32 px, the panel's foot's own spacing,** from nothing to the panel's tone, held to its foot as it scrolls: once all of it shows, it rests after what the panel holds, over nothing, so that it shows only while there's more, with no script reading the scroll. A panel that fits ends 8 px lower than before.
+  - **The scroll bar is the browser's, thin, in the theme's outline color:** where the system hides scroll bars until the player scrolls, as macOS does by default, it hides there too, and the fade says there's more.
+  - **"Copy link" copies the link alone,** the one the QR code carries, not the invite's line, and says "Link copied!" under "Invite", where the invite says how it went, or where it can't, the room's code to tell friends, as the invite does: two new texts, besides the button's.
+  - **On a computer alone, by the layout, in CSS:** on a phone, Invite's share sheet, or its copy where there's none, carries the link already, and its line stays as it was.
+  - **Only where the platform invites by the room's link,** as a capability within the invite (`linkCopy`), never a check of which platform it is: on the web and the apps; in Discord, Invite is Discord's own dialog into the Activity, and the room's link would open the room in a browser, out of it.
+- **Why:** the founder's design boards draw a panel taller than its place with its head held, a visible scroll bar and a fade at its foot, and "Copy link" beside "Invite" in Friends; these fill in what the boards leave, keeping what each panel and the phone do today.
+- **Rejected alternatives:**
+  - **What the panel holds scrolling in a part of its own, under the head:** the scroll bar would start under the head, as the boards draw it, but the keyboard's arrows wouldn't scroll it from the panel as it opens, and each step that goes back to the panel's top would need to find that part.
+  - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
+  - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
+  - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
 
 ## 2026-11-15 · From 1600 px wide, the interface grows by a quarter, by the page's zoom
 

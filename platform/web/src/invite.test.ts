@@ -50,11 +50,21 @@ function navigatorWith({
 		}),
 	};
 	let reads = 0;
-	const invite = createWebInvite(() => {
-		reads += 1;
-		return sharing;
-	});
-	return { invite, shared, copied, reads: () => reads };
+	// The page's own copy, for the link alone, which records what it was given.
+	const linked: string[] = [];
+	const invite = createWebInvite(
+		() => {
+			reads += 1;
+			return sharing;
+		},
+		{
+			copy: (text) => {
+				linked.push(text);
+				return Promise.resolve(true);
+			},
+		},
+	);
+	return { invite, shared, copied, linked, reads: () => reads };
 }
 
 const done = () => Promise.resolve();
@@ -133,5 +143,19 @@ describe('the web invite', () => {
 		};
 		const { invite } = navigatorWith({ share: throws, writeText: throws });
 		await expect(invite.toRoom(ROOM)).resolves.toBe('failed');
+	});
+
+	// The share sheet and the clipboard send the room's link, so it's there to copy alone too.
+	it('copies the room’s link alone with the page’s copy, through neither the sheet nor the invite’s copy', async () => {
+		const { invite, shared, copied, linked, reads } = navigatorWith({
+			share: done,
+			writeText: done,
+		});
+		if (!invite.linkCopy.available) throw new Error('the web’s link copy should be available');
+		await expect(invite.linkCopy.copy(ROOM.link)).resolves.toBe(true);
+		expect(linked).toEqual([ROOM.link]);
+		expect(shared).toEqual([]);
+		expect(copied).toEqual([]);
+		expect(reads()).toBe(0);
 	});
 });

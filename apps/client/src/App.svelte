@@ -368,6 +368,8 @@
 			readonly qr: Menu;
 			/** Invites friends to a room by its code, where the platform can. */
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+			/** Copies a room's link alone, by its code, where the platform invites by that link. */
+			readonly copyLink: ((code: string) => Promise<boolean>) | undefined;
 			/** How the room's chip's Invite went, while its note shows. */
 			readonly invited: InviteNotes;
 			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
@@ -1383,6 +1385,7 @@
 					connection={roomsNow.connection}
 					{games}
 					invite={inRoom.invite}
+					copyLink={inRoom.copyLink}
 					profile={inRoom.profile}
 					lastRoom={inRoom.lastRoom}
 					{community}

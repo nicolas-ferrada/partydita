@@ -47,6 +47,13 @@ describe('Sheet', () => {
 		expect(html).toMatch(/<div class="body[^"]*"[^>]*><p class="held">/);
 	});
 
+	// A computer's panel draws it at its foot, while there's more below; it says nothing.
+	it('ends with its fade, empty, after what it holds', () => {
+		expect(draw()).toMatch(
+			/<p class="held">[^<]*<\/p><\/div>\s*<div class="more[^"]*"><\/div>\s*<\/div>/,
+		);
+	});
+
 	it('closes by its round button, named for screen readers, and a tap on the veil', () => {
 		const all = buttons(draw());
 		// The veil first, under the sheet, and out of the Tab order: Escape and B close it there.

@@ -420,8 +420,8 @@ const profile = followProfile({ session, rooms });
 const afterGame = followAfterGame({ rooms, session, timers: window });
 // Friends are invited the platform's own way, where it has one, with the site's link to the room
 // and the line that says what it is, in the language on screen as the player invites. The room's QR
-// code carries the same link.
-const { invite, linkTo } = roomInvites(
+// code carries the same link, which a platform that invites by it copies alone too.
+const { invite, copyLink, linkTo } = roomInvites(
 	platform.invite,
 	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
 	i18n,
@@ -620,7 +620,7 @@ mount(App, {
 		friends,
 		play,
 		playTip,
-		inRoom: { members, audience, qr, invite, invited, linkTo, profile, lastRoom },
+		inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
 		afterGame,
 		games: GAMES,
 		launchLobby,

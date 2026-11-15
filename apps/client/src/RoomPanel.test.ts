@@ -115,6 +115,7 @@ function panelIn(
 		cards = createCommunityCards(UNAVAILABLE),
 		installs = true,
 		invite,
+		copyLink,
 		daily = { kind: 'unknown' },
 		roster = [],
 	}: {
@@ -123,6 +124,8 @@ function panelIn(
 		/** Whether the build knows its Discord app, which the link that adds it to a server needs. */
 		readonly installs?: boolean;
 		readonly invite?: (code: string) => Promise<InviteOutcome>;
+		/** Copies the room's link alone, where the platform invites by it. */
+		readonly copyLink?: (code: string) => Promise<boolean>;
 		/** Today's Daily Trivia, as the server last said it. */
 		readonly daily?: DailyCard;
 		/** Who the plaza has, and at which table. */
@@ -139,6 +142,7 @@ function panelIn(
 			connection,
 			games: GAMES,
 			invite,
+			copyLink,
 			profile: { ...holding(undefined), note: undefined },
 			lastRoom: { of: () => undefined },
 			community: {
@@ -572,9 +576,42 @@ describe('the room’s panel’s "Invite" and QR code', () => {
 
 	it('shows neither to the room’s audience', () => {
 		const audience: RoomSnapshot = { ...room(), you: BETO, audience: { points: 0 } };
-		const html = panelIn('en', { phase: 'in', room: audience }, { invite: async () => 'copied' });
+		const html = panelIn(
+			'en',
+			{ phase: 'in', room: audience },
+			{ invite: async () => 'copied', copyLink: async () => true },
+		);
 		expect(html).not.toMatch(buttonOf('en'));
 		expect(html).not.toMatch(buttonSaying(translator('en')('room.invite')));
+		expect(html).not.toMatch(buttonSaying(translator('en')('room.copyLink')));
+	});
+
+	// A computer shows it, by its layout, in CSS: a phone keeps the line as it was.
+	it.each(LOCALES)(
+		'puts "Copy link" between "Invite" and the QR code where the platform invites by the link, in %s',
+		(locale) => {
+			const t = translator(locale);
+			const html = panelIn(
+				locale,
+				{ phase: 'in', room: room() },
+				{ invite: async () => 'shared', copyLink: async () => true },
+			);
+			const invite = html.search(buttonSaying(t('room.invite')));
+			const copy = html.search(/<div class="copy[^"]*">/);
+			expect(invite).toBeGreaterThan(-1);
+			expect(copy).toBeGreaterThan(invite);
+			expect(html.slice(copy)).toMatch(
+				new RegExp(`^<div class="copy[^"]*">\\s*${buttonSaying(t('room.copyLink')).source}`, 's'),
+			);
+			expect(html.search(buttonOf(locale))).toBeGreaterThan(copy);
+		},
+	);
+
+	it('shows no "Copy link" where the platform’s invite is its own', () => {
+		const html = lobbyIn('en', true);
+		expect(html).toMatch(buttonSaying(translator('en')('room.invite')));
+		expect(html).not.toMatch(buttonSaying(translator('en')('room.copyLink')));
+		expect(html).not.toContain('class="copy');
 	});
 });
 
