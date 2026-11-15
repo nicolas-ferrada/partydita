@@ -1737,6 +1737,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · A game's lobby on a computer keeps what a phone's says
+
+- **Decision:** on a computer, a game's lobby in two columns (2026-11-15, "The computer's own look") shows what a phone's lobby shows, laid out for the width (`architecture.md` § 3.2). These are the main agent's calls, which the founder may still change:
+  - **Every game's lobby is laid out by one piece of game-kit's** (`LobbyLayout`), into which each game puts its options, rather than each game laying out its own: one place for both layouts, and every lobby alike.
+  - **Everyone else reads what the host picked as today:** the pace and the words' language, on the options' card, rather than each option the boards list, which would take a reader of every option in every game.
+  - **The game's line stays,** under its picture at the left, with "How to play", which opens the rules the game already has; the boards' list of its rules under the line isn't drawn, since the rules are behind "How to play".
+  - **The row's far end counts who's in the room,** "Players (4)", for the host too, as the players' card's title did; the boards' line under the host's lobby, how many are at the table and the words' language, isn't drawn, since the row and the options say both.
+  - **Enter and a controller's A press the host's Start with nothing focused,** as the boards' hint on it says, as Play's do in the plaza, on a phone too, where no hint shows; not while its rules show over the lobby, nor while a layer over the table covers it.
+  - **The host takes a bot out by a small round "×" at its chip's end,** as the players' card's row does, since the boards draw no bot in the row.
+  - **The game's picture is as wide as a column beside the main one,** and never more than about a third of the lobby, 280 px at 1280×720 as the boards draw it, and shortens where the height runs short, as on a Discord window.
+- **Why:** no flow changes, and nothing a phone's lobby has is lost: who's in the room, their levels, the host's crown, adding and taking out bots, every option, and why the room refused an ask.
+- **Alternatives:**
+  - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
+  - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
+
 ## Open
 
 - **The final license,** when the repo opens.
