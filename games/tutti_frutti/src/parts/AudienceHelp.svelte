@@ -42,4 +42,13 @@
 		margin: 0;
 		text-align: center;
 	}
+
+	/* On a computer, as far from the sides and the foot as the frame keeps the rest there. */
+	:global(html[data-layout='computer']) .foot {
+		padding: var(--ui-space-2) var(--ui-space-7) var(--ui-space-6);
+	}
+
+	:global(html[data-layout='computer']) .column {
+		max-width: none;
+	}
 </style>

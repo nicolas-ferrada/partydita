@@ -5,7 +5,8 @@
 	// Then every vote falls in, one after another, each a row of one group, who voted for whom, the
 	// audience's seat with its crowd. No count of each one's votes. Under them, for everyone, whom the
 	// audience named and its share of the
-	// audience's votes, while the room's last vote is this ballot's.
+	// audience's votes, while the room's last vote is this ballot's. On a computer, the votes are a
+	// grid of cards as wide as the phase, two to a row.
 	import { AudienceLine, Enter, Face, Icon, lessMotion, namesList, Pop } from '@partydita/game-kit';
 	import { impostorBallotKey, type ImpostorPhaseViews } from '@partydita/protocol';
 	import { ballotOptionOf } from '../ballot';
@@ -250,5 +251,25 @@
 		flex: none;
 		margin: 0 var(--ui-space-3);
 		color: var(--ui-muted);
+	}
+
+	/* On a computer, a card each, two to a row, across the phase's width. */
+	:global(html[data-layout='computer']) .ballots {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-3);
+		max-width: none;
+		padding: 0;
+		background: none;
+	}
+
+	:global(html[data-layout='computer']) .ballots > li {
+		padding: var(--ui-space-1) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+	}
+
+	:global(html[data-layout='computer']) .ballots > li + li {
+		border-top: 0;
 	}
 </style>

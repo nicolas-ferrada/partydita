@@ -10,6 +10,7 @@
 	// every hand turned, then how it ended, with the points it scored, in place of the cheer's words.
 	// In the audience, it's the audience's seat's, "The audience's hand", whose Hit and Stand vote,
 	// under what the member votes: that the most voted is played, and once they voted, what.
+	// On a computer, its cards are bigger, and Hit and Stand taller, both still the same size.
 	import { Confetti, GameButton, Panel, Pop, Shake } from '@partydita/game-kit';
 	import {
 		TWENTY_ONE_BEST,
@@ -237,5 +238,17 @@
 		margin-top: 10px;
 		font-weight: 700;
 		text-align: center;
+	}
+
+	/* On a computer, the hand at the center of the screen, as the founder's design boards draw it:
+	   its cards bigger, and Hit and Stand taller, as an answer, in a subheading's words. */
+	:global(html[data-layout='computer']) .cards {
+		--card-grow: 1.5;
+		margin-top: var(--ui-space-3);
+	}
+
+	:global(html[data-layout='computer']) .actions {
+		--ui-size-control: var(--ui-size-option);
+		--ui-text-button: var(--ui-text-subheading);
 	}
 </style>

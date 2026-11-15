@@ -2,7 +2,7 @@
 // as the production client lays it out: each phase draws from the views alone, the word shows only
 // on a civilian's own screen until the round's result makes it public, and the points are the
 // server's, as they are.
-import type { GameSnapshot } from '@partydita/game-kit';
+import { pointsOf, type GameSnapshot } from '@partydita/game-kit';
 import {
 	AUDIENCE_SEAT,
 	IMPOSTOR_CLUE_WORDS,
@@ -180,14 +180,29 @@ describe('Game', () => {
 	it('lists every player in the room’s order, their clues at each row’s end, whose turn it is ringed', () => {
 		const html = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
 		expect(rowsOf(html, 'rows')).toEqual(['Ana', kit('kit.you', { name: 'Beto' }), 'Caro', 'Dani']);
-		// Each row says its clues once, as a whole, and shows them inline.
-		expect(html).toContain('aria-label="Ana, no clue"');
-		expect(html).toContain('aria-label="Caro, red"');
+		// Each row says its points and its clues once, as a whole, and shows the clues inline.
+		expect(html).toContain(`aria-label="Ana, ${pointsOf(kit, 1)}, no clue"`);
+		expect(html).toContain(`aria-label="Caro, ${pointsOf(kit, 0)}, red"`);
 		expect(html).toMatch(/class="clue missed[^"]*"[^>]*>\s*no clue/);
 		expect(html).toContain(t('clues.lap', { lap: 1, laps: 2 }));
-		// Beto's turn, and his row alone.
+		// Beto's turn, and his row alone, which says he's writing.
 		const turns = [...html.matchAll(/class="row turn[^"]*"[^>]*aria-label="([^",]*)/g)];
 		expect(turns.map(([, name]) => name)).toEqual([kit('kit.you', { name: 'Beto' })]);
+		expect(html).toContain(
+			`aria-label="${kit('kit.you', { name: 'Beto' })}, ${pointsOf(kit, 2)}, ${t('clues.writing')}"`,
+		);
+	});
+
+	it('says, of each one with no clue yet, that they wait for their turn, and their points', () => {
+		const first = { ...VIEWS.clues, clues: [], turn: 0, currentTurn: CARO };
+		const html = draw(snapshotOf('clues', { view: first, own: PRIVATE.civilian() }));
+		expect(html).toContain(`aria-label="Caro, ${pointsOf(kit, 0)}, ${t('clues.writing')}"`);
+		expect(html).toContain(`aria-label="Ana, ${pointsOf(kit, 1)}, ${t('clues.waiting')}"`);
+		expect(html).toContain(`>${pointsOf(kit, 1)}</span>`);
+		// As a round of a match, whose banner holds the points, the rows show none.
+		const round = draw({ ...snapshotOf('clues', { view: first }), asRound: true });
+		expect(round).toContain(`aria-label="Ana, ${t('clues.waiting')}"`);
+		expect(round).not.toContain(`>${pointsOf(kit, 1)}</span>`);
 	});
 
 	it('shows the clue’s field only on the player’s own turn, with the words a clue takes', () => {
@@ -207,10 +222,11 @@ describe('Game', () => {
 		expect(html).toContain(t('discussion.startsIn'));
 	});
 
-	it('offers a big choice for each player but the player, with their clues', () => {
+	it('offers a big choice for each player but the player, with their clues and who voted', () => {
 		const html = draw(snapshotOf('vote', { own: PRIVATE.civilian() }));
-		expect(html).toContain('aria-label="Ana: no clue · …"'.replace(' · …', ''));
-		expect(html).toContain('aria-label="Caro: red"');
+		expect(html).toContain(`aria-label="Ana: no clue, ${t('vote.voted')}"`);
+		expect(html).toContain(`aria-label="Caro: red, ${t('vote.voted')}"`);
+		expect(html).toContain('aria-label="Dani: crunchy"');
 		expect(html).not.toContain('aria-label="Beto');
 		expect(html).toContain(t('vote.count', { voted: 2, total: 4 }));
 		expect(html).toContain(t('vote.changeable'));
