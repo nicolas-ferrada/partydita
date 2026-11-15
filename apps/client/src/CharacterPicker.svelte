@@ -81,7 +81,12 @@
 	$effect(() => {
 		onTry(character);
 	});
-	$effect(() => () => onTry(null));
+	// Gone, a save still on its way takes no one back: its holder may show another step by then.
+	let gone = false;
+	$effect(() => () => {
+		gone = true;
+		onTry(null);
+	});
 
 	const save = async (): Promise<void> => {
 		if (busy) return;
@@ -95,7 +100,8 @@
 		busy = true;
 		refused = undefined;
 		failure = undefined;
-		const sent = character;
+		// The pick as it stood when sent, none for the starting character the player didn't touch.
+		const sent = picked;
 		const answer = await saveProfile(session, change);
 		busy = false;
 		if (answer.kind === 'saved') {
@@ -103,7 +109,7 @@
 			// it, for a "Save" of its own.
 			if (picked !== sent) return;
 			picked = undefined;
-			onSaved();
+			if (!gone) onSaved();
 		} else if (answer.kind === 'maintenance') onMaintenance(save);
 		else if (answer.kind === 'refused') refused = answer.text;
 		else if (answer.kind === 'note') failure = answer;
