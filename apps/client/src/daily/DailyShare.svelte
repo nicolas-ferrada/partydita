@@ -83,4 +83,15 @@
 		font-weight: 700;
 		text-align: center;
 	}
+
+	/* On a computer, at the start of a wider column, each as wide as its words, and never narrower
+	   than a phone's least. */
+	:global([data-layout='computer']) .one {
+		flex: none;
+		min-width: 10em;
+	}
+
+	:global([data-layout='computer']) .said {
+		text-align: start;
+	}
 </style>

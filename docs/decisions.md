@@ -1736,6 +1736,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The end as wide as the panel, past 800 px:** out of line with the header, and a row's name and its points too far apart.
   - **The steps as tall on every screen:** at 1000×600 the actions went under the screen's foot.
 
+## 2026-11-15 · The Daily Trivia's two columns show what it knows
+
+- **Decision:** on a computer, the Daily Trivia's two columns (2026-11-15, "The computer's own look") show what its screen shows today, and only what the API gives. These are the main agent's calls, which the founder may still change:
+  - **The time to answer stays with "Question 2 of 5",** on the card beside the question, rather than at the end of the screen's head.
+  - **The marks of the day's questions** beside a question say closed, on screen and still to play, never right or wrong.
+  - **The streak beside a question** is the one its start showed; the best streak is the stats', beside the result, as today.
+  - **The week's row of days and its tally,** which the founder's boards draw, aren't drawn: the API gives no day's history.
+  - **The result's questions stay on the screen,** under its two columns, as many side by side as the width takes, rather than behind a button.
+  - **The start and a play left halfway,** which the boards don't draw, go in the same two columns: what they say and their main action at the start, and beside it the day's questions and the streak, or the player's stats.
+- **Why:** no flow changes, and nothing a phone shows is lost; the Daily Trivia says right or wrong only in its result (`architecture.md` § 3.23); and the app never works out a number the server owns, as the streak today's play will make (`AGENTS.md`, rule 1).
+- **Alternatives:**
+  - **The timer at the end of the screen's head, as the boards draw it:** the head is the frame's, which comes with the entry, and the question is the screen's own chunk; the round "Close" is there too.
+  - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
+  - **A streak worked out for today's play:** the server's to say, once the play is done.
+
 ## Open
 
 - **The final license,** when the repo opens.

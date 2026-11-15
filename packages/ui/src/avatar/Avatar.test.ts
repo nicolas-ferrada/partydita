@@ -19,7 +19,11 @@ const levels = (byId: Readonly<Record<string, number>>): Levels => ({
 const LEVELS = levels({ 'p-ana': 4, 'p-beto': 5, 'p-caro': 10, 'p-dani': 15, 'p-eva': 20 });
 
 /** The avatar's outer element's style, by property. */
-function styleOf(props: { id: string; size?: number; framed?: boolean }): Map<string, string> {
+function styleOf(props: {
+	id: string;
+	size?: number | { phone: number; computer: number };
+	framed?: boolean;
+}): Map<string, string> {
 	const html = render(Avatar, {
 		props: { nickname: 'Someone', avatar: null, size: 32, ...props },
 	}).body.replace(/<!--.*?-->/gs, '');
@@ -59,6 +63,20 @@ describe('Avatar', () => {
 		provideLevels(LEVELS);
 		expect(styleOf({ id: 'p-eva', size: 22 }).get('--ring')).toBe('2px');
 		expect(styleOf({ id: 'p-eva', size: 72 }).get('--ring')).toBe('6px');
+	});
+
+	it('takes a phone’s size and a computer’s, each with its ring, for the layout to pick', () => {
+		provideLevels(LEVELS);
+		const style = styleOf({ id: 'p-eva', size: { phone: 22, computer: 72 } });
+		expect(style.get('--size-phone')).toBe('22px');
+		expect(style.get('--size-computer')).toBe('72px');
+		expect(style.get('--ring-phone')).toBe('2px');
+		expect(style.get('--ring-computer')).toBe('6px');
+		expect(style.has('--size')).toBe(false);
+		expect(style.has('--ring')).toBe(false);
+		const plain = styleOf({ id: 'p-ana', size: { phone: 22, computer: 28 } });
+		expect(plain.has('--ring-phone')).toBe(false);
+		expect(plain.has('--ring-computer')).toBe(false);
 	});
 
 	it('wears none for a player whose level isn’t known', () => {

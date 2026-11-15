@@ -638,6 +638,12 @@ export const en = {
 	'kit.gained': '+{points}',
 	'kit.you': '{name} (you)',
 	'kit.away': '{name} · away',
+	// The table's row under a game's header on a computer: a player's points at their chip's end, as
+	// the language writes a number, and its marks as a screen reader says them where the game doesn't:
+	// who did what the step asks, and whose turn it is.
+	'kit.tablePoints': '{points}',
+	'kit.tableDone': 'done',
+	'kit.tableTurn': 'their turn',
 	'kit.rules': 'How to play',
 	'kit.rulesClose': 'Got it',
 	'kit.pace': 'Pace',
