@@ -8,16 +8,17 @@
 	// its left and the sound and the eye at its right, the game taking the rest under it; at the
 	// sides of the strip's slim band, round, the way back on one and the other two stacked on the
 	// other; over the top of a computer's column at the left, the way back in words; and with no plaza
-	// to show, in a row over the game. On a phone, they're always round, named by their words for
-	// screen readers alone, and on a computer the way back says its words. They're the same buttons
-	// wherever they go, so that the focus stays on one as they move, and the game's place eases from
-	// where it was as they change the room they take, never jumping. While the game's module loads,
-	// it says so, and one that failed to load says why, with "Try again". It stays on the page, hidden
-	// while the game isn't what the player looks at, so that the game stays mounted while they're
-	// elsewhere. It tells whether the player types in the game, and while they type where the visible
-	// part of the page is too short for it all, as on a phone turned sideways with its keyboard open,
-	// its buttons step aside, and it says how far down the page that part starts, for the page to show
-	// the game from there.
+	// to show, in a row over the game, on a computer where they'd be over the column, so that the eye
+	// stays under the pointer that hides or shows the plaza. On a phone, they're always round, named
+	// by their words for screen readers alone, and on a computer the way back says its words. They're
+	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
+	// place eases from where it was as they change the room they take, never jumping. While the
+	// game's module loads, it says so, and one that failed to load says why, with "Try again". It
+	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
+	// mounted while they're elsewhere. It tells whether the player types in the game, and while they
+	// type where the visible part of the page is too short for it all, as on a phone turned sideways
+	// with its keyboard open, its buttons step aside, and it says how far down the page that part
+	// starts, for the page to show the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { Button, Chip, Icon, IconButton, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -211,23 +212,16 @@
 		display: none;
 	}
 
-	/* With no plaza to show, a row over the game, in line with the game's column where the page sets
-	   its width (game-kit's --kit-column): the way back at its start, the sound and the eye at its
-	   end, and the room's mark and the audience's counter between, the mark after the way back and the
-	   counter before the sound. */
+	/* With no plaza to show, a row over the game: the way back at its start, the sound and the eye at
+	   its end, and the room's mark and the audience's counter between, the mark after the way back and
+	   the counter before the sound; on a computer, as they are over the column (below). */
 	.actions {
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-2);
 		width: 100%;
-		max-width: var(--kit-column, none);
-		margin: 0 auto;
 		padding: var(--ui-space-2) var(--ui-space-3);
-	}
-
-	:global(html[data-layout='computer']) .full .actions {
-		padding: var(--ui-space-4) var(--ui-space-7) 0;
 	}
 
 	.chips {
@@ -254,7 +248,8 @@
 	}
 
 	/* The way back: round, as the sound and the eye are, its words for screen readers alone; and on a
-	   computer, its icon and its words, as tall. */
+	   computer, its icon and its words, as tall, close to its edges, so that its words fit beside the
+	   sound and the eye in the column's width (below). */
 	.back {
 		box-sizing: border-box;
 		display: inline-flex;
@@ -287,8 +282,10 @@
 	}
 
 	:global(html[data-layout='computer']) .back {
+		grid-area: back;
 		width: auto;
-		padding: 0 var(--ui-space-4) 0 var(--ui-space-3);
+		min-width: 0;
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
 		border-radius: var(--ui-radius-float);
 		color: var(--ui-text);
 	}
@@ -296,9 +293,10 @@
 	:global(html[data-layout='computer']) .words {
 		position: static;
 		width: auto;
+		min-width: 0;
 		height: auto;
-		overflow: visible;
 		clip: auto;
+		text-overflow: ellipsis;
 	}
 
 	@media (hover: hover) {
@@ -336,7 +334,6 @@
 		position: absolute;
 		top: calc(var(--ui-size-inset-top) + env(safe-area-inset-top));
 		left: calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
-		max-width: none;
 		padding: 0;
 		pointer-events: none;
 	}
@@ -358,48 +355,49 @@
 		pointer-events: none;
 	}
 
-	/* Over a computer's column, as wide as it within a closer inset, which leaves the narrowest column
-	   room for them all: the way back in its words, and the sound and the eye at the other end, with
-	   the room's mark and the audience's counter under them. Where the words are longer than that,
-	   as on a page zoomed in, they're cut short rather than leave the column. */
-	.column .actions {
-		top: calc(var(--ui-space-3) + env(safe-area-inset-top));
-		left: calc(var(--ui-space-3) + env(safe-area-inset-left));
+	/* On a computer, as wide as the plaza's column within a closer inset, which leaves the narrowest
+	   column room for them all: the way back in its words, and the sound and the eye at the other end,
+	   with the room's mark and the audience's counter under them. Over the column, and with no plaza
+	   beside the game, in a row over it where they'd be over the column, from the screen's left, so
+	   that the eye stays under the pointer that hides or shows the plaza, and the rest where they
+	   were. Where the words are longer than that, as on a page zoomed in, they're cut short rather
+	   than leave the column. The sound's and the eye's track is `auto`, never `max-content`, at
+	   which the mark and the counter under both tracks would widen it past them, cutting the way
+	   back's words short in the narrowest column. Not while the screen is cramped, where they step
+	   aside (below). */
+	:global(html[data-layout='computer']) .screen:not(.typing) .actions {
 		display: grid;
 		grid-template-areas:
 			'back tools'
 			'chips chips';
-		grid-template-columns: minmax(0, max-content) max-content;
+		grid-template-columns: minmax(0, max-content) auto;
 		justify-content: space-between;
-		row-gap: var(--ui-space-3);
+		row-gap: 0;
 		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-space-3));
+		padding: 0;
 	}
 
-	.column .back {
-		grid-area: back;
-		min-width: 0;
+	.column .actions {
+		top: calc(var(--ui-space-3) + env(safe-area-inset-top));
+		left: calc(var(--ui-space-3) + env(safe-area-inset-left));
 	}
 
-	/* Closer to its edges than elsewhere, so that its words fit beside the sound and the eye. */
-	:global(html[data-layout='computer']) .column .back {
-		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+	:global(html[data-layout='computer']) .full .actions {
+		margin: var(--ui-space-3) 0 0 var(--ui-space-3);
 	}
 
-	:global(html[data-layout='computer']) .column .words {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-	}
-
-	.column .chips {
+	/* The mark and the counter keep a gap of their own over them rather than the grid's, which an
+	   empty row keeps: with neither showing, it would push the game down under the row over it. */
+	:global(html[data-layout='computer']) .chips {
 		grid-area: chips;
+		margin-top: var(--ui-space-3);
 	}
 
-	.column .crowd {
+	:global(html[data-layout='computer']) .crowd {
 		margin-inline-start: 0;
 	}
 
-	.column .tools {
+	:global(html[data-layout='computer']) .tools {
 		grid-area: tools;
 	}
 
