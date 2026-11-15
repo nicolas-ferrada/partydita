@@ -1,9 +1,9 @@
 // The close-up of one avatar at a table, for the end-of-round moment: the camera moved in on them
-// square on to the row they sit in, turned around them and raised over those before them as little
-// as keeps everyone seated nearer the camera, and what stands at the table, off their face, framing
-// them as wide as they are, so that those seated beside them show no more than a sliver at its
-// sides, and their face in the upper part of the screen, so that what the page says over the
-// moment's lower part covers none of it.
+// square on to the row they sit in, so that those seated beside them stand apart at its sides,
+// turned around them and raised over those before them as little as keeps everyone seated nearer
+// the camera, and what stands at the table, off their face, framing them whole, their hat and the
+// name over them included, in the upper part of the screen, so that what the page says over the
+// moment's lower part covers none of their face.
 import { MathUtils } from 'three';
 import { BODY_PROFILE, BODY_RADIUS, SCALE } from '../avatars/body';
 import { LIFT, type Seat } from '../avatars/crowd';
@@ -11,26 +11,26 @@ import type { Point } from '../shot';
 import type { Blocker, Table } from '../tables';
 import type { View } from './director';
 import type { Spot } from './frame';
-import { BEFORE } from './player';
 
 /** The vertical field of view, in degrees: no wider than the plaza's views, so nothing bends. */
 const FOV = 30;
 /** Above the ground, in degrees: from about their eyes' height, a little over the table. */
 const EL = 10;
-/** How far over where they stand the camera aims at most, in metres: about their middle, seated. */
-const AIM = 0.7;
 /**
- * How wide the shot shows at their distance, in metres, on every screen: as wide as they are with an
- * arm out, so that those seated beside them, a seat apart, show no more than a sliver at its sides.
- * On a screen wider than tall, it shows less of them than their height, from their face up.
+ * How far over where they stand the camera aims at most, in metres: about the middle of them, their
+ * hat and the name over them, seated.
  */
-const WIDE = 1.6;
+const AIM = 0.8;
 /**
- * The least the shot shows over and under where it aims, in metres: their face whole over the
- * picture's lower third. Only a host far wider than any screen, as the strip or the band grows to
- * the whole screen for the moment, frames them this close.
+ * The least the shot shows at their distance, in metres: as tall as keeps them whole over the
+ * picture's lower third, from the foot of their mouth to the tallest hat anyone wears, a top hat,
+ * with the name over them under its top; and as wide as they are with their arms out, which on a
+ * narrow screen, as a phone in portrait, frames them from further back. Framed tighter, a screen as
+ * wide as a computer's would cut their hat and then their head; looser, it showed those beside them
+ * as big as they are in a row of four or five.
  */
-const SHORTEST = 0.6;
+const TALL = 2.05;
+const WIDE = 1.5;
 /**
  * How far above the middle of the picture where it aims shows, in screen units (-1 to 1): at 65% of
  * its height, leaving its lower third to the words over it.
@@ -91,7 +91,7 @@ const [, MOUTH_UP, MOUTH_FORWARD] = FACE.reduce((lowest, point) =>
 );
 
 /** How tall the shot shows at their distance, in metres, on a screen of `aspect`. */
-const tallOn = (aspect: number): number => Math.max(SHORTEST, WIDE / aspect);
+const tallOn = (aspect: number): number => Math.max(TALL, WIDE / aspect);
 
 /** How far the camera stands from where it aims, in metres, on a screen of `aspect`. */
 const distance = (aspect: number): number =>
@@ -99,10 +99,11 @@ const distance = (aspect: number): number =>
 
 /**
  * How far over where they stand the camera aims, in metres, looking down `el` degrees on a screen
- * of `aspect`: at about their middle, or where it shows less of them, as on a screen wider than
- * tall, as low as keeps the foot of their mouth over the lower third, the top of their head going
- * first. Their face stands forward of where it aims, toward the camera, which looks down on it, so
- * that the nearer the camera, the lower it shows: worked out from where the camera stands.
+ * of `aspect`: at about their middle, or where the shot is as short as it goes, as on a screen wider
+ * than tall, as low as keeps the foot of their mouth over the lower third, leaving the most room
+ * over them for their hat and their name. Their face stands forward of where it aims, toward the
+ * camera, which looks down on it, so that the nearer the camera, the lower it shows: worked out from
+ * where the camera stands.
  */
 function aimOn(aspect: number, el: number): number {
 	const e = MathUtils.degToRad(el);
@@ -281,14 +282,21 @@ function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly
 }
 
 /**
+ * How far before whom the close-up is on, toward the camera, someone stands from where they're in
+ * its way, in metres: so near, half a body before them covers them, and between the seats and the
+ * table, a passer-by can stand no further.
+ */
+const PASSING = 0.2;
+
+/**
  * Whether whoever stands at `other` stands before whom the close-up is on, at `at`, between them and
- * the camera at `eye`: more than BEFORE nearer it, as a passer-by the camera, in close, would show
+ * the camera at `eye`: more than PASSING nearer it, as a passer-by the camera, in close, would show
  * big before them.
  */
 export function inTheWay(at: Spot, other: Spot, eye: Spot): boolean {
 	const length = Math.hypot(eye.x - at.x, eye.z - at.z);
 	if (length === 0) return false;
-	return ((other.x - at.x) * (eye.x - at.x) + (other.z - at.z) * (eye.z - at.z)) / length > BEFORE;
+	return ((other.x - at.x) * (eye.x - at.x) + (other.z - at.z) * (eye.z - at.z)) / length > PASSING;
 }
 
 /**

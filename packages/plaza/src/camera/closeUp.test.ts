@@ -5,9 +5,10 @@ import { BODY_PROFILE, NAME_HEIGHT, SCALE } from '../avatars/body';
 import { createCrowd, LIFT, type Seat } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
+import { NAME_SIZE, nameTall } from '../labels';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
-import { tableOf, TABLES } from '../tables';
+import { tableOf, TABLES, type Table } from '../tables';
 import { createTableVisit } from '../tableVisit';
 import { closeUpView, inTheWay, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
@@ -135,101 +136,125 @@ function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel
 	];
 }
 
+/** Screens the moment takes whole, in CSS pixels. */
 const SCREENS = [
-	['a phone in portrait', 390 / 844],
-	['a phone turned sideways', 844 / 390],
-	['a 16:10 PC', 1440 / 900],
-	['a 16:9 PC', 1920 / 1080],
+	['a phone in portrait', 390, 844],
+	['a phone turned sideways', 844, 390],
+	['a Discord window on a laptop', 1000, 600],
+	['a 16:10 PC', 1440, 900],
+	['a 16:9 PC', 1920, 1080],
 ] as const;
 
-/** How tall a seated avatar's body is, without what it wears, in metres. */
-const BODY_TALL = Math.max(...BODY_PROFILE.map(([, y]) => y)) * SCALE;
+/** How high the crown of the tallest hat anyone wears, a top hat, stands over their feet, in metres. */
+const HAT_TOP = 0.98 * SCALE;
+
+/**
+ * Where `seat`'s body shows across a screen of `aspect` framed by `shot`, from its left to its
+ * right, `lift` metres over its seat, of what's before the camera: what's behind it shows nowhere.
+ */
+function bodyAcross(shot: Shot, aspect: number, seat: Seat, lift = 0): [number, number] | null {
+	const xs = BODY_PROFILE.flatMap(([radius, y]) =>
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
+			const point = {
+				x: seat.x + Math.cos(a) * radius * SCALE,
+				y: seat.height + lift + y * SCALE,
+				z: seat.z + Math.sin(a) * radius * SCALE,
+			};
+			return ahead(shot, aspect, point) ? [onScreen(shot, aspect, point).x] : [];
+		}),
+	);
+	return xs.length === 0 ? null : [Math.min(...xs), Math.max(...xs)];
+}
 
 /**
  * How much of `seat`'s body shows across a screen of `aspect` framed by `shot`, as a share of how
  * wide it shows: none when it's wholly off the screen's sides, 1 when wholly within them.
  */
 function shareShown(shot: Shot, aspect: number, seat: Seat): number {
-	const xs = BODY_PROFILE.flatMap(([radius, y]) =>
-		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
-			const point = {
-				x: seat.x + Math.cos(a) * radius * SCALE,
-				y: seat.height + y * SCALE,
-				z: seat.z + Math.sin(a) * radius * SCALE,
-			};
-			// Behind the camera, nothing shows.
-			return ahead(shot, aspect, point) ? [onScreen(shot, aspect, point).x] : [];
-		}),
-	);
-	if (xs.length === 0) return 0;
-	const left = Math.min(...xs);
-	const right = Math.max(...xs);
+	const across = bodyAcross(shot, aspect, seat);
+	if (!across) return 0;
+	const [left, right] = across;
 	return Math.max(0, Math.min(1, right) - Math.max(-1, left)) / (right - left);
 }
 
-/** At most this share of a neighbour's body shows at the close-up's sides: a sliver. */
-const SLIVER = 0.3;
+/** The two seats nearest `seat` among `table`'s others: those beside it. */
+const besideOf = (table: Table, seat: Seat): Seat[] =>
+	table.seats
+		.filter((other) => other !== seat)
+		.sort((a, b) => Math.hypot(a.x - seat.x, a.z - seat.z) - Math.hypot(b.x - seat.x, b.z - seat.z))
+		.slice(0, 2);
 
 describe('closeUpView', () => {
 	it.each(SCREENS)(
-		'frames someone seated at the table as wide as they are with an arm out, their face over the lower third, on %s',
-		(_, aspect) => {
-			const seat = TABLE.seats[0];
-			if (!seat) throw new Error('no seat');
-			// Risen in their seat, as they stand out.
-			const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
-			const shot = closeUpView(TABLE, () => at)(aspect);
-			// In the middle across, where it aims at 65% of the picture's height.
-			expect(onScreen(shot, aspect, { ...at, y: at.y + 0.5 }).x).toBeCloseTo(0, 5);
-			expect(onScreen(shot, aspect, shot.target).y).toBeCloseTo(RAISE, 5);
-			// Their face over the lower third, where the words go, and under the top.
-			for (const point of faceAt(shot, at)) {
-				const { y } = onScreen(shot, aspect, point);
-				expect(y).toBeGreaterThan(-1 / 3);
-				expect(y).toBeLessThan(1);
-			}
-			// On a phone in portrait, them whole: the top of their head and the name over them under its
-			// top, and their feet over the lower third. Wider, the top of their head goes first.
-			if (aspect < 1) {
-				expect(onScreen(shot, aspect, { ...at, y: at.y + BODY_TALL }).y).toBeLessThan(1);
-				expect(
-					onScreen(shot, aspect, { ...at, y: seat.height + NAME_HEIGHT + 0.1 }).y,
-				).toBeLessThan(0.95);
-				expect(onScreen(shot, aspect, at).y).toBeGreaterThan(-1 / 3);
-			}
-			// As wide as they are with an arm out, across the camera's view.
-			const across = {
-				x: Math.sin((shot.az * Math.PI) / 180),
-				z: -Math.cos((shot.az * Math.PI) / 180),
-			};
-			for (const side of [-0.75, 0.75]) {
-				const edge = { x: at.x + across.x * side, y: at.y + 0.5, z: at.z + across.z * side };
-				expect(Math.abs(onScreen(shot, aspect, edge).x)).toBeLessThan(1);
+		'frames someone seated at the table whole, their hat and their name included, their face over the lower third, on %s',
+		(_, width, height) => {
+			const aspect = width / height;
+			for (const seat of TABLE.seats) {
+				// Risen in their seat, as they stand out.
+				const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+				const shot = closeUpView(TABLE, () => at)(aspect);
+				// In the middle across, where it aims at 65% of the picture's height.
+				expect(onScreen(shot, aspect, { ...at, y: at.y + 0.5 }).x).toBeCloseTo(0, 5);
+				expect(onScreen(shot, aspect, shot.target).y).toBeCloseTo(RAISE, 5);
+				// Their face over the lower third, where the words go.
+				for (const point of faceAt(shot, at))
+					expect(onScreen(shot, aspect, point).y).toBeGreaterThan(-1 / 3);
+				// The crown of a top hat under the top, and over it the name over them whole, its foot as
+				// high over them as it hangs (labels place it), and its text over that.
+				const name = onScreen(shot, aspect, { ...at, y: at.y + NAME_HEIGHT }).y;
+				expect(onScreen(shot, aspect, { ...at, y: at.y + HAT_TOP }).y).toBeLessThan(name);
+				expect(name + (2 * nameTall(NAME_SIZE)) / height).toBeLessThan(1);
+				// As wide as they are with an arm out, across the camera's view.
+				const across = {
+					x: Math.sin((shot.az * Math.PI) / 180),
+					z: -Math.cos((shot.az * Math.PI) / 180),
+				};
+				for (const side of [-0.75, 0.75]) {
+					const edge = { x: at.x + across.x * side, y: at.y + 0.5, z: at.z + across.z * side };
+					expect(Math.abs(onScreen(shot, aspect, edge).x)).toBeLessThan(1);
+				}
 			}
 		},
 	);
 
 	it.each(SCREENS)(
-		'shows those seated beside them no more than a sliver at its sides, at every seat of the full table, on %s',
-		(_, aspect) => {
-			const shown: string[] = [];
-			let most = 0;
+		'shows those seated beside them apart from them, at every seat of the full table, on %s',
+		(_, width, height) => {
+			const aspect = width / height;
+			const merged: string[] = [];
 			for (const table of TABLES)
 				table.seats.forEach((seat, s) => {
 					const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
 					const shot = closeUpView(table, () => at)(aspect);
-					table.seats.forEach((other, o) => {
-						if (o === s) return;
-						const share = shareShown(shot, aspect, other);
-						most = Math.max(most, share);
-						if (share > SLIVER)
-							shown.push(`${table.id}, seat ${s}: ${Math.round(share * 100)}% of seat ${o}`);
-					});
+					const [left = 0, right = 0] = bodyAcross(shot, aspect, seat, LIFT) ?? [];
+					// Neither of those beside them reaches into their body across the picture: at its sides,
+					// a gap between, rather than before or behind them.
+					for (const other of besideOf(table, seat)) {
+						const across = bodyAcross(shot, aspect, other);
+						if (across && across[1] > left && across[0] < right)
+							merged.push(`${table.id}, seat ${s}, with seat ${table.seats.indexOf(other)}`);
+					}
 				});
-			console.log(aspect, most);
-			expect(shown).toEqual([]);
+			expect(merged).toEqual([]);
 		},
 	);
+
+	it('shows those seated beside them no more than a sliver at its sides on a phone in portrait, at every seat of the full table', () => {
+		// There the screen's width frames them, as wide as they are with their arms out.
+		const aspect = 390 / 844;
+		const shown: string[] = [];
+		for (const table of TABLES)
+			table.seats.forEach((seat, s) => {
+				const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+				const shot = closeUpView(table, () => at)(aspect);
+				table.seats.forEach((other, o) => {
+					const share = o === s ? 0 : shareShown(shot, aspect, other);
+					if (share > 0.3)
+						shown.push(`${table.id}, seat ${s}: ${Math.round(share * 100)}% of seat ${o}`);
+				});
+			});
+		expect(shown).toEqual([]);
+	});
 
 	// The moment takes the whole screen, grown from the strip on top on a phone, and from the column
 	// at the left on a computer, so it's framed for the screens themselves.
@@ -294,11 +319,11 @@ describe('closeUpView', () => {
 		const view = closeUpView(TABLE, () => at);
 		// On a phone in portrait, where it aims at their middle.
 		const aimedAt = (): Point => view(390 / 844).target;
-		expect(aimedAt()).toEqual({ x: TABLE.strip.target.x, y: 0.7, z: TABLE.strip.target.z });
+		expect(aimedAt()).toEqual({ x: TABLE.strip.target.x, y: 0.8, z: TABLE.strip.target.z });
 		at = { x: -6, y: 0.5, z: -1 };
-		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
+		expect(aimedAt()).toEqual({ x: -6, y: 1.3, z: -1 });
 		at = null;
-		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
+		expect(aimedAt()).toEqual({ x: -6, y: 1.3, z: -1 });
 	});
 
 	it('reads what stands at the table turned as it stands, along the curve of its top', () => {
@@ -338,11 +363,13 @@ describe('inTheWay', () => {
 	it('tells who stands before them, between them and the camera, from who stands beside or behind', () => {
 		const at = { x: 1, z: 1 };
 		const eye = { x: 1, z: 3 };
-		// A step before them, toward the camera: in the way, a little to the side or not.
+		// A step before them, toward the camera, or half a body, as between their seat and the table:
+		// in the way, a little to the side or not.
 		expect(inTheWay(at, { x: 1, z: 2 }, eye)).toBe(true);
 		expect(inTheWay(at, { x: 1.6, z: 1.8 }, eye)).toBe(true);
+		expect(inTheWay(at, { x: 1.4, z: 1.3 }, eye)).toBe(true);
 		// Beside them, as their neighbours sit, or behind them: not.
-		expect(inTheWay(at, { x: 2, z: 1.2 }, eye)).toBe(false);
+		expect(inTheWay(at, { x: 2, z: 1.1 }, eye)).toBe(false);
 		expect(inTheWay(at, { x: 1, z: 0 }, eye)).toBe(false);
 		// The same, whichever way the camera looks from.
 		expect(inTheWay(at, { x: 2, z: 1 }, { x: 3, z: 1 })).toBe(true);
