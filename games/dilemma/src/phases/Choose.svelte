@@ -3,7 +3,9 @@
 	// the question: to one who plays, how a match scores, then, once they picked, that they can
 	// change, unless the place is tight; to one who watches, first, that they play from the next
 	// dilemma, on a card, or in a quieter line where the place is tight; the two halves under them,
-	// taking the rest of the height; and who has picked, with their faces, never what.
+	// taking the rest of the height; and who has picked, with their faces, never what, in the table's
+	// row, which on a computer draws first, under the header, with everyone's points, and how a
+	// match scores goes under the halves.
 	// A press on a half picks it, as do the page's keys by its place (pick.ts) and a controller's A,
 	// and the side already the player's sends nothing. The pick shows at once, until the room says
 	// otherwise: one it refused or didn't answer shows the one it holds, as a newer private view does,
@@ -11,7 +13,7 @@
 	// Someone in the audience picks as its seat, each pick a vote, which shows as the screen keeps it.
 	// One who watches can't press a half, and their halves fade. As a new dilemma comes, the half in
 	// the place of the one that last had the focus takes it.
-	import { DoneRow, Panel, type ChoiceTap, type PlaceFocus } from '@partydita/game-kit';
+	import { Panel, TableRow, type ChoiceTap, type PlaceFocus } from '@partydita/game-kit';
 	import { DILEMMA_POINTS, type DilemmaPhaseViews, type DilemmaSide } from '@partydita/protocol';
 	import type { AskNote } from '../asks';
 	import { halfLabel } from '../duel';
@@ -21,6 +23,7 @@
 	import { pickKeys, pickLook, pickOf, shownPick } from '../pick';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
+	import { chooseTable } from '../table';
 
 	let {
 		view,
@@ -71,6 +74,7 @@
 	};
 
 	const yours = $derived(play.t('choose.yourPick'));
+	const table = $derived(chooseTable(view, { seatOf: play.seatOf, you: play.you }));
 	const labelOf = (side: DilemmaSide): string => {
 		const text = view.dilemma.options[side];
 		return shown === side && !screen.watching
@@ -111,11 +115,12 @@
 		{/snippet}
 	</Duel>
 	<div class="picked">
-		<DoneRow
-			players={view.players}
-			done={view.picked}
-			seatOf={play.seatOf}
-			words={(count) => play.t('choose.picked', count)}
+		<TableRow
+			kit={play.kit}
+			chips={table.chips}
+			words={play.t('choose.picked', table.count)}
+			points={(count) => play.t('points', { count })}
+			marks={{ done: play.t('table.picked') }}
 		/>
 	</div>
 </div>
@@ -154,5 +159,17 @@
 	.picked {
 		flex: none;
 		margin-top: var(--ui-space-1);
+	}
+
+	/* On a computer, the table's row draws first, under the header, and how a match scores goes under
+	   the halves, as far from them as the ring's room makes 10 px. */
+	:global(html[data-layout='computer']) .picked {
+		order: -1;
+		margin: 0 0 var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .hint {
+		order: 1;
+		margin: var(--ui-space-1) 0 0;
 	}
 </style>

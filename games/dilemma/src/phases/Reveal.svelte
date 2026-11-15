@@ -10,7 +10,9 @@
 	// audience's line and the player's share one row, so that the halves keep their height. One who
 	// watches has no line and nothing ringed. Someone in the audience sees their own vote ringed, as
 	// their screen kept it, never the seat's, and a line with no points. Every number is the view's.
-	import { AudienceLine, Face, Pop } from '@partydita/game-kit';
+	// On a computer, the table's row under the header holds everyone's points, with what the dilemma
+	// gave each.
+	import { AudienceLine, Face, Pop, TableRow } from '@partydita/game-kit';
 	import type { DilemmaPhaseViews } from '@partydita/protocol';
 	import { DILEMMA } from '../lobby/options';
 	import { halfLabel } from '../duel';
@@ -19,6 +21,7 @@
 	import Option from '../parts/Option.svelte';
 	import type { Play } from '../play';
 	import { revealOf, sayLine, votesOf, type Member } from '../reveal';
+	import { revealTable } from '../table';
 
 	let {
 		view,
@@ -38,6 +41,7 @@
 
 	const revealed = $derived(revealOf(view, play.you, watching, member));
 	const yours = $derived(play.t('choose.yourPick'));
+	const table = $derived(revealTable(view, { seatOf: play.seatOf, you: play.you }));
 </script>
 
 {#snippet line()}
@@ -52,6 +56,10 @@
 {/snippet}
 
 <div class="phase">
+	<!-- With no words and nobody marked, a phone shows nothing of it. -->
+	<div class="table">
+		<TableRow kit={play.kit} chips={table.chips} points={(count) => play.t('points', { count })} />
+	</div>
 	<Duel sideBySide={layout.sideBySide} or={play.t('or')}>
 		{#snippet half(place, compact)}
 			{@const side = revealed.sides[place]}
@@ -123,6 +131,15 @@
 		flex: 1;
 		flex-direction: column;
 		min-height: 0;
+	}
+
+	.table {
+		flex: none;
+	}
+
+	/* On a computer, the table's row under the header, as while the dilemma was picked. */
+	:global(html[data-layout='computer']) .table {
+		margin-bottom: var(--ui-space-2);
 	}
 
 	p {
