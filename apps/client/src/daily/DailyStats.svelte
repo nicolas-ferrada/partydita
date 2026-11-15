@@ -81,9 +81,12 @@
 		margin: 0;
 	}
 
+	/* Each number at the top, so that they stay in a row where a label takes two lines, as in a
+	   computer's column beside the result. */
 	.numbers div {
 		display: flex;
 		flex-direction: column-reverse;
+		justify-content: flex-end;
 		align-items: center;
 		text-align: center;
 	}
