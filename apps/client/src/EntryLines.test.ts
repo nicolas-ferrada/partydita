@@ -1,6 +1,8 @@
 // The entry drawn to HTML, in English and Spanish: on a page on its way to the account screen, the
-// line that says so over the providers' buttons, only where there are any; and once the player
-// deleted their account, the line that says it's done, under the heading. Drawing it sends nothing.
+// line that says so over the providers' buttons, only where there are any; once the player deleted
+// their account, the line that says it's done, under the heading; and the brand's logo over the
+// title, the same title card on a phone and a computer, marked where a phone shows it too.
+// Drawing it sends nothing.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import type { I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -29,7 +31,8 @@ function drawn(
 		providers = true,
 		toAccount = false,
 		deleted = false,
-	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean },
+		invited,
+	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean; invited?: string },
 ) {
 	const html = render(Entry, {
 		props: {
@@ -37,7 +40,7 @@ function drawn(
 			session: { replaceWith: unexpected },
 			openPage: undefined,
 			top: 0,
-			invited: undefined,
+			invited,
 			signInWith: providers ? leavingNever : undefined,
 			signInFailure: undefined,
 			pickUpAgain: undefined,
@@ -86,5 +89,17 @@ describe.each(LOCALES)('the entry in %s', (locale) => {
 		expect(entry.status).toEqual([t('entry.deleted')]);
 		expect(entry.afterHeading(t('entry.deleted'))).toBe(true);
 		expect(drawn(locale, {}).status).toEqual([]);
+	});
+
+	it('draws the brand’s logo over the title, which a phone shows only where a room’s link invites', () => {
+		for (const invited of [undefined, 'KMRT']) {
+			const { html } = drawn(locale, { invited });
+			const brand =
+				/<div class="brand([^"]*)"[^>]*><img class="logo title[^"]*"[^>]*alt="([^"]+)"/.exec(html);
+			expect(brand?.[2]).toBe(t('app.name'));
+			expect(brand?.[1].includes('invited')).toBe(invited !== undefined);
+			expect(html.indexOf('class="brand')).toBeLessThan(html.indexOf('<h2'));
+			expect(html).toMatch(/class="sheet[^"]* card/);
+		}
 	});
 });
