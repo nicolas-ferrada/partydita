@@ -471,8 +471,12 @@ describe('the views of a party at the table', () => {
 			// 41 px a metre, and at 58 in the 300 px beside a game that the plaza had before its column.
 			expect(px(stripView(table, seats)(390 / 253), 390, 253), `${count}`).toBeGreaterThan(41);
 			expect(px(stripView(table, seats)(844 / 117), 844, 117), `${count}`).toBeGreaterThan(44);
-			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(41);
-			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across: the
+			// On the band, six a metre apart, as the seats stand so that neighbours' arms clear each other,
+			// show a little smaller, at 39.
+			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(
+				count === 6 ? 39 : 41,
+			);
+			// Six in a row a metre apart, with room for an arm out at each end, are 6.2 m across: the
 			// column's widest shows them as big as the 300 px beside a game did.
 			expect(px(column(table, WIDE, 900, seats).shot, WIDE, 900), `${count}`).toBeGreaterThan(58);
 		}

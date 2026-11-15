@@ -62,7 +62,7 @@ const STEP = { swing: 0.08, hop: 0.05, arms: 0.15 } as const;
 /** How far forward a seated avatar puts its feet, in metres. */
 const SEATED_FEET = 0.12;
 /** The idle sway's roll, in radians. */
-const SWAY = 0.035;
+export const SWAY = 0.035;
 
 /**
  * Writes the avatar's pose at `time` into `out`. `idle` scales the idle life: 1 as it is, smaller
