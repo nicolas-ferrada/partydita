@@ -1737,6 +1737,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · The Impostor on a computer
+
+- **Decision:** on a computer, the Impostor's phases lie in the width as the founder's design boards draw the clues and the vote (2026-11-15, "The computer's own look"), with the same parts, texts and presses as a phone's, each part laying itself out by the page's layout (`architecture.md` § 3.9). These are the main agent's calls, which the founder may still change:
+  - **One press votes, as on a phone,** and no "Vote for …" button shows at the bottom right, as the boards draw one: a button that casts the vote picked would be a step a phone doesn't have. The pick is ringed; each card's check says who voted, never for whom.
+  - **The player has no card of their own in the vote,** where the boards draw it dimmed: it's no choice, and a phone's vote doesn't show it.
+  - **The clues' cards say "Writing…" on their turn and "Waiting for their turn" before it,** as the boards draw them, where a card would otherwise be empty: two new texts. A phone's rows don't show them, nor the points, as before.
+  - **The points show on the clues' cards,** as the boards draw them, and not as a round of a match, whose banner holds them. The header keeps the player's points, which open everyone's, where the boards draw none: nothing a phone has is lost.
+  - **The lap stays over the cards,** where the boards write it in the header's line: the header is game-kit's, the same for every game.
+  - **The phases the boards don't draw use the same cards:** the discussion's players three to a row, the votes of its result two to a row, the guess's options four to a row, and the round's result in two columns, the word at the left and the ranking at the right. The role's reveal stays one big card, centered.
+- **Why:** one app that adapts (2026-11-15, "The computer's own look"): no flow changes, and nothing a phone shows is lost.
+- **Alternatives:**
+  - **The vote's button, as the boards draw it:** a second step to vote, on a computer alone.
+  - **The points' chip out of the header, as the boards draw it:** everyone's points would be a press away only in the clues.
+
 ## Open
 
 - **The final license,** when the repo opens.
