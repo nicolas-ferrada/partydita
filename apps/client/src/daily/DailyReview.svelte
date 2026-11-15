@@ -4,7 +4,8 @@
 	// and a cross on its danger where they didn't, which screen readers hear as "Question 3: wrong";
 	// its category, its text and "Answer: …"; and, where it was wrong, "Your answer: …" where the pick
 	// is known, or "No answer" where the time ran out. A question answered before a resume says right
-	// or wrong alone, as does every one as the screen opens on the result again.
+	// or wrong alone, as does every one as the screen opens on the result again. One under the other
+	// on a phone, and on a computer as many side by side as the width takes.
 	import type { I18n } from '@partydita/ui';
 	import type { DailyReviewed } from './dailyFinished';
 	import { CHECK_ICON, CLOSE_ICON } from './dailyIcons';
@@ -52,10 +53,12 @@
 		font: var(--ui-text-subheading);
 	}
 
+	/* As many side by side as the width takes, each at least a column of cards' width: one on a
+	   phone, whose column is narrower than two. */
 	ol {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-4);
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ui-size-aside)), 1fr));
+		gap: var(--ui-space-4) var(--ui-space-6);
 		margin: var(--ui-space-3) 0 0;
 		padding: 0;
 		list-style: none;

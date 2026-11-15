@@ -253,6 +253,11 @@ export const SIZE = {
 	plazaColumn: 400,
 	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
 	cardWidth: 380,
+	/**
+	 * A computer's screen's column of cards beside its main one, as the Daily Trivia's steps and
+	 * streak beside its question, and the least a card takes in a grid of them, as its questions.
+	 */
+	aside: 320,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */
 	dialogWidth: 480,
 	dialogSide: 20,
