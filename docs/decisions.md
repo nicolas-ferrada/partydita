@@ -1116,7 +1116,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-12 · The plaza serves the table [D]
 
-- **Decision:** Partydita is a pack of party games with a plaza around them, not a social world with games in it. The table is the product, and the plaza its frame: where the group gathers, waits, reacts and shows its characters. What comes after the switch follows from that, in `plan.md`'s order, and the designs of 2026-11-10 and 2026-11-11 stand ("After the switch, the plaza has things of its own to do"; "After the switch, the plaza is made to be shared, and light on the server").
+- **Decision:** Partydita is a pack of party games with a plaza around them, not a social world with games in it. The table is the product, and the plaza its frame: where the group gathers, waits, reacts and shows its characters. What comes after the switch follows from that, in `plan.md`'s order, and the designs of 2026-11-10 and 2026-11-11 stand ("After the switch, the plaza has things of its own to do"; "After the switch, the plaza is made to be shared, and light on the server"). (Since 2026-11-15, most of these steps come before the switch, on `dev`, as Threshold 13: "After Threshold 12, the plaza's next steps come on dev before the switch".)
   - **Playing stays one press away,** as "The plaza comes first: a bar on a phone, a dock on a computer" set it, above all inside Discord: no walk to the table, and no wait on the 3D, since the games play without it (rule 9). The plaza fills the time that's already there: waiting for the group, between rounds, someone joining late, or watching a game one isn't in.
   - **First, what brings a group back to the table:** the weekly night with the night's awards on the stage, the postcard of the night with everything shared carrying a way back in, the table dressed for each game, the plaza dressed for each season's festivities, and new games and content at a steady pace.
   - **Kept small and cheap:** the two short checks in real Discord, gestures and quick phrases, and a ball and a piñata, the test of whether players stay in the plaza between games.
@@ -1984,6 +1984,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The avatar's choices left on the account screen:** a change the founder didn't ask for, and the portrait of the character away from the character.
   - **The rows with their chevrons, side by side:** both titles cut onto two lines on a computer.
   - **The board's words, "Colors and accessory":** the character in words says more, as the account's row did.
+
+## 2026-11-15 · After Threshold 12, the plaza's next steps come on dev before the switch [D]
+
+- **Decision:** the plaza's next steps, which "The plaza serves the table" (2026-11-12) set for after the switch, are built before it, on `dev`, as Threshold 13 (`plan.md`), at the founder's ask once Threshold 12 was built. It doesn't change when production moves: still at the founder's go, after a game night on dev (2026-11-11, "The switch is a plain deploy, after a game night on dev").
+  - **What comes,** each as its decision drew it (2026-11-10 and 2026-11-11): the table dressed for each game, the postcard of the night, the plaza dressed for the season, gestures and quick phrases, a ball and a piñata, and in Discord the player's status and sharing to the chat, with their checks in real Discord.
+  - **What waits:** the weekly night, for its hour, which the founder sets; the houses and the fair stalls, for what the ball and the piñata show; and public plazas open all day, for the weekly night filling, as 2026-11-12 set.
+  - **Each piece stays extra,** as 2026-11-10 set: nothing in it is needed to play, and without the 3D plaza the games play as before (`AGENTS.md`, rule 9).
+- **Why:** these steps were already drawn and decided, and the founder asked to go on past Threshold 12 rather than wait for the switch. On `dev`, the founder tries them before any player meets them, and production still moves only by a release at the founder's OK (2026-11-11, "The work gathers in dev, and main is production's"). The weekly night's hour is what makes it a meeting, and only the founder can set it; the houses and the stalls wait for what players do with the ball and the piñata, which they're built to show.
+- **Rejected alternatives:**
+  - **Waiting for the switch to start them,** as 2026-11-12 had it: the work would stand still for a switch that waits on the founder's go, not on the work.
+  - **Holding the switch for Threshold 13:** the switch waits for the polish and a game night, and pieces that are all extra shouldn't move it.
 
 ## 2026-11-15 · Seats a metre apart, arms at their sides, and the close-up square on and closer
 
