@@ -1766,6 +1766,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · The game screen's buttons in a computer's game header
+
+- **Decision:** on a computer, with no plaza beside the game, the game screen's buttons go in the game's header row, as the founder's design boards draw it with the plaza hidden (2026-11-15, "The computer's own look"; `architecture.md` § 3.2). How is the main agent's call, which the founder may still change:
+  - **Wherever there's no plaza beside the game,** with the plaza hidden, without the 3D plaza and from the room's audience alike, since the game takes the whole screen in all three.
+  - **The way back at the row's start, and the LIVE mark, the audience's counter, the sound and the eye at its end,** the mark and the counter together, as over the column.
+  - **The header grows as wide as a phase at its widest** (`WIDEST_COLUMN_WIDTH`) while it holds them, and the phase keeps its own width, centered under it: in the column's 800 px, the title had no room left beside them all for the host, in Spanish, with the room live and an audience.
+  - **The Zapping's banner lends its places,** between rounds and in a round, since it's the match's header row; a round's own header never does.
+  - **Under a layer of the game's own,** as its rules, they're out of reach with the rest of the header it covers, and Back closes the layer first.
+  - **Where the page puts them is read from its layout in its script,** an exception to "One app that adapts, not two": the header is in the game's own tree, which no CSS of the page reaches. The header lends the app two places through a game-kit extension point (`HeaderEnds`), and the app moves the same elements there and back, so that there's never a copy, and the focus and a menu one of them opened stay with them; the one that had the focus gets it back as it moves.
+- **Why:** the boards draw no row over the game, and a computer has room for one row; a game knows nothing of the app (`AGENTS.md`, rule 6), so the app fills places the header lends, rather than measure the header from outside.
+- **Alternatives:**
+  - **The page measuring the header and laying its row over it:** it couldn't follow a header that wraps, and the focus would go from the way back to the sound before the game's own controls.
+  - **The header kept at the column's width:** the title wrapped letter by letter beside them all.
+  - **The buttons drawn anew in the header,** from the same markup: a menu one of them opened lost the button to give the focus back to, as the page's layout changed under it, zoomed in.
+  - **The header as wide as the page:** past the widest a phase grows, the way back and the eye read too far apart on a big screen.
+
 ## Open
 
 - **The final license,** when the repo opens.
