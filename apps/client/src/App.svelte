@@ -24,11 +24,14 @@
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
 	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
-	// computer, clear of the entry's card at the left. On a phone held upright, a sheet over the plaza
-	// pushes it, 3D or 2D, into a framed box above it, the 3D one's camera on the table and who sits
-	// there, and it grows back as the sheet closes; the box steps out of sight while the phone's
-	// keyboard covers part of the page. At a table, the plaza shrinks to a strip along the top, and
-	// the table's panel takes the rest under it, its top corners rounded, and the strip further to a
+	// computer, clear of the entry's card at the left; and while "Your character" shows there, it
+	// comes in close on the player at the left of its panel, which then lets the plaza show unshaded,
+	// and the plaza dresses the player in each pick before it's saved, wherever it draws them. On a
+	// phone held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the
+	// 3D one's camera on the table and who sits there, and it grows back as the sheet closes; the box
+	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
+	// shrinks to a strip along the top, and the table's panel takes the rest under it, its top
+	// corners rounded, and the strip further to a
 	// slim band while the game there needs the screen's height or the player types in it; or on a
 	// computer, the plaza shrinks to a column at the left, and the table's panel takes the rest
 	// beside it; or the plaza hides, and the table's panel takes the screen. Where the 3D plaza
@@ -90,6 +93,7 @@
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
+	import type { Character } from '@partydita/protocol';
 	import {
 		borderHeight,
 		createSheetRoom,
@@ -108,6 +112,7 @@
 	import { fromStore, toStore } from 'svelte/store';
 	import type { AccountWay } from './accountReturn';
 	import AccountScreen from './AccountScreen.svelte';
+	import { characterCover } from './characterCamera';
 	// Only its type: the list's code comes in a chunk of its own, never in the entry.
 	import type AudienceListType from './AudienceList.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
@@ -490,6 +495,10 @@
 	// The step the profile shows in its place, its achievements, while it does: its frame's head
 	// says it, with a round Back in Close's place.
 	let profileStep = $state.raw<ProfileStep>();
+	// The character "Your character" shows the player in while it does, picked or as saved, which the
+	// 3D plaza dresses them in meanwhile; null while it doesn't show.
+	let wearing = $state.raw<Character | null>(null);
+	const tryingOn = toStore(() => wearing);
 	// The sign-in, or the signed-in session, waiting for the terms, which "Before you play" answers.
 	const asker = $derived(
 		signing?.kind === 'terms'
@@ -856,7 +865,12 @@
 	// sideways, where the sheet comes over its veil. While a phone's keyboard covers part of the
 	// page, as the player types in a sheet, the box steps out of sight, and what shows is the sheet's.
 	const upright = new MediaQuery('(orientation: portrait)');
-	const sheets = createSheetRoom(() => box);
+	// While the 3D plaza is in close on the player beside a computer's panel (below), the sheets let it
+	// show through their veil.
+	const sheets = createSheetRoom(
+		() => box,
+		() => characterSide !== null,
+	);
 	provideSheetRoom(sheets);
 	const sheetStand = $derived(sheets.stand);
 	const box: SheetBox = $derived(
@@ -890,7 +904,7 @@
 		// Hidden for being too slow too, so that it shows again capped while the device runs hot.
 		const stopCapping = capWhileHot(platform.thermal, created);
 		const stopHolding = stillWhileCovered(covering, created);
-		const stopDressing = dressPlayer(session, created);
+		const stopDressing = dressPlayer(session, tryingOn, created);
 		// Hidden too: the room's walks wait in it, and play aged once it shows again.
 		const stopFollowing = plazaRoom.attach(created);
 		const stopWatching = created.onTooSlow(() => {
@@ -976,6 +990,16 @@
 	// camera keeps the player clear of; on a phone, the box over the sheet clears it.
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setLeftInset(titleCardCover(layout, asking));
+	});
+
+	// While "Your character" shows on a computer, the 3D plaza's camera comes in close on the player,
+	// in the plaza, clear of the panel at the right, where they see each pick on their avatar; and it
+	// goes back as it closes. The layout is read here, where the camera does something else: on a
+	// phone, the box over the sheet frames the table, as for any sheet. Without the 3D plaza, the
+	// step's own preview is all there is.
+	const characterSide = $derived(characterCover(layout, wearing !== null && shown && !atTable));
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.lookAtPlayer(characterSide);
 	});
 
 	// Not before the plaza shows, which comes after the first screen. A plaza that draws on the CPU
@@ -1599,6 +1623,7 @@
 			pickUpAgain={webSignIn?.pickUpAgain}
 			claimBack={account.claimBack}
 			{openPage}
+			onTry={(character) => (wearing = character)}
 			onClose={() => account.setOpen(false)}
 			onDeleted={deletedNotice.deleted}
 			onMaintenance={(step) => maintenance.report(step)}

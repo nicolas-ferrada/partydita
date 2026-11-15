@@ -1840,6 +1840,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
   - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
 
+## 2026-11-15 · Your character on a computer: the camera in close
+
+- **Decision:** on a computer, while "Your character" shows, the 3D plaza's camera comes in close on the player at the left of the panel, as "The computer's own look" decides (`architecture.md` § 3.1, § 3.4, § 3.25). How is the main agent's call, which the founder may still change:
+  - **Straight in from the plaza view's angle,** the founder's boards' look, a zoomed plaza: the camera turns no way round, so it never swings toward a building or a tree the plaza view has behind it.
+  - **The player turns to face it,** so that what they wear shows from the front.
+  - **Whoever stands a step before them steps aside,** shrinking away where they stand, and comes back as they walk out of the way or the camera moves out. Who stands beside or behind them stays, so the plaza around them stays alive.
+  - **Each pick shows on their avatar as they make it,** before "Save", in their own plaza only: nothing goes to the server until they save, and the plaza draws them as saved again as the step goes.
+  - **The panel's veil lets the plaza show unshaded** meanwhile, as the boards draw it; it still closes the panel at a tap.
+  - **The panel keeps its preview,** which the boards leave out: the same panel on every layout, and the character still shows there where the 3D plaza can't draw it.
+- **Why:** the close-up is for the player to see their character change; in a room, its members start where the player does, and in the room the checks fake, one of them stood a step before the player, half over them, and a bot walking by showed as big as the picture; and under the two veils of "Your profile" and the account screen, the plaza showed at about a third of its light.
+- **Rejected alternatives:**
+  - **The camera turning round the player to a side nobody stands on,** as the end-of-round close-up does at a table: the plaza has no outline of its buildings, trees and stalls for it to keep off.
+  - **A higher camera, over whoever stands before them:** at 35°, someone a step before them still covered half of them.
+  - **The veil kept:** the close-up under it was too dark to see a color change.
+  - **The preview left out on a computer:** a different panel for one layout, and nothing showing the character with the 3D plaza off.
+
 ## 2026-11-15 · With the plaza hidden on a computer, its buttons keep their row [D]
 
 - **Decision:** with the plaza hidden on a computer, without the 3D plaza, or from the audience, the way back, the sound, the eye, the LIVE mark and the audience's counter keep their own row above the game, as they did before Threshold 12, rather than going into the game's header row as the founder's design boards draw them. It's an exception to "The computer's own look" (above), which the founder took on the main agent's recommendation: its rule that the simple, safe way wins where following the design would risk a bug.

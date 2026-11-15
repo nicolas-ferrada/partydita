@@ -1,7 +1,8 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the strip's cues on
-// them, the close-up on one of them and the table framed from the plaza, the loop that draws it and
-// the quality it draws at, the watch on its WebGL context, and freeing all of it again.
+// them, the close-up on one of them and the table framed from the plaza, the camera in close on the
+// player in the plaza, the loop that draws it and the quality it draws at, the watch on its WebGL
+// context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -13,6 +14,7 @@ import { createBufferHold } from './bufferHold';
 import { closeUpView } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
+import { playerView, standsBefore, TO_CAMERA } from './camera/player';
 import { seatsFromLeft, type StripShape } from './camera/strip';
 import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
@@ -273,6 +275,16 @@ export interface Plaza {
 	 * looked at from the plaza, frame the table as they always do.
 	 */
 	setLeftInset(pixels: number): void;
+	/**
+	 * In the plaza, moves the camera in close on the player, who turns to it, framing them whole in
+	 * the part of the host that what covers its top and its foot (setTopInset, setBottomInset) and
+	 * the `right` CSS pixels at its right leave, as a computer's panel does while the player changes
+	 * their character there; with null, back to the plaza view. It moves on the same blend as every
+	 * move, or with less motion, cuts, and follows the player, and what covers the host, as they
+	 * change. At a table, or looking at one from the plaza (frameTable), the camera stays, and moves
+	 * in once that ends.
+	 */
+	lookAtPlayer(right: number | null): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -388,6 +400,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const cover = (): number => topInset / height;
 		const foot = (): number => bottomInset / height;
 		const side = (): number => leftInset / width;
+		// Whether the camera is asked to be in close on the player, and how many pixels at the host's
+		// right it keeps them clear of: the last it was told, so that the move back sets off from where
+		// the close-up framed them.
+		let onPlayer = false;
+		let rightInset = 0;
 		// The plaza view: where the follow camera looks on this frame, framed for the canvas's shape
 		// now. The director moves from it and back to it while it goes on following the player, so
 		// a move starts and ends wherever that is.
@@ -395,6 +412,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const plazaView: View = (aspect) =>
 			(plazaShot ??= follow.update(0, player, aspect, cover(), foot(), side()));
 		const director = createDirector(plazaView, () => options.reducedMotion ?? motion.matches);
+		const playerClose = playerView(
+			() => ({ x: player.x, y: player.height.value, z: player.z }),
+			() => ({ top: cover(), bottom: foot(), right: rightInset / width }),
+		);
 		// The members, created below, are asked only once the player sits somewhere.
 		const visit = createTableVisit(
 			avatars.crowd,
@@ -505,6 +526,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let near: TableId | null = null;
 		// The avatars' detail is picked again for a new size, or for a camera that has arrived.
 		let reframe = true;
+		// Whether anyone may be set aside for the close-up on the player.
+		let settingAside = false;
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
 			plazaShot = follow.update(dt, player, width / height, cover(), foot(), side());
@@ -516,6 +539,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (next !== near) {
 				near = next;
 				nearTable.emit(near);
+			}
+			// While the camera is in close on the player, or on its way there, whoever stands before
+			// them steps aside, as they come and go; and all come back as it moves out.
+			const close = director.view === playerClose;
+			if (close || settingAside) {
+				settingAside = close;
+				for (const a of avatars.crowd.avatars)
+					avatars.setAside(a.id, close && standsBefore(player, a));
 			}
 		});
 
@@ -578,11 +609,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		};
 		/**
 		 * Tells the quality of a frame drawn by the loop. Only the plaza view, at full rate and with
-		 * the camera at rest, says how the device keeps up: a table framed is capped, and a view on its
-		 * way draws what it passes.
+		 * the camera at rest, says how the device keeps up: a table framed is capped, the close-up on
+		 * the player draws less of the plaza, and a view on its way draws what it passes.
 		 */
 		const judge = (now: number): void => {
-			if (atATable() || !director.settled) {
+			if (atATable() || onPlayer || !director.settled) {
 				quality.settle();
 				return;
 			}
@@ -734,6 +765,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			setLeftInset: (pixels) => {
 				leftInset = pixels;
+			},
+			lookAtPlayer: (right) => {
+				if (right !== null) rightInset = right;
+				const on = right !== null;
+				if (on === onPlayer) return;
+				onPlayer = on;
+				if (on) avatars.crowd.face(LOCAL_PLAYER, TO_CAMERA);
+				visit.closeUpAway(on ? playerClose : null);
 			},
 			dispose: () => {
 				if (disposed) return;

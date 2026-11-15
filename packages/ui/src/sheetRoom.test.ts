@@ -1,6 +1,6 @@
 // The room the open sheets take: how they stand, the tallest's height and whether a keyboard covers
-// part of the page, from what each tells until it closes; and the box the screen says shows over
-// them.
+// part of the page, from what each tells until it closes; the box the screen says shows over them;
+// and whether it shows through their veils.
 import { describe, expect, it } from 'vitest';
 import { createSheetRoom, type SheetBox } from './sheetRoom.svelte';
 
@@ -66,5 +66,17 @@ describe('createSheetRoom', () => {
 		expect(room.box).toBe('shown');
 		box = 'away';
 		expect(room.box).toBe('away');
+	});
+
+	it('says whether the screen shows through its sheets’ veils, which it doesn’t unless told', () => {
+		expect(createSheetRoom(() => 'none').clear).toBe(false);
+		let clear = true;
+		const room = createSheetRoom(
+			() => 'none',
+			() => clear,
+		);
+		expect(room.clear).toBe(true);
+		clear = false;
+		expect(room.clear).toBe(false);
 	});
 });
