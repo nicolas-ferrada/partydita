@@ -604,6 +604,13 @@ describe('the Discord platform’s invite', () => {
 		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
 		await expect(inviteOf(platform).toRoom(ROOM)).resolves.toBe('failed');
 	});
+
+	// The room's link opens it in a browser, out of the Activity, where Discord's invite brings
+	// friends into it.
+	it('offers no copy of the room’s link beside Discord’s own invite', () => {
+		const platform = createDiscordPlatform({ timers: STILL, clientId: undefined, query: QUERY });
+		expect(inviteOf(platform).linkCopy).toEqual({ available: false });
+	});
 });
 
 describe('the Discord platform’s text share', () => {

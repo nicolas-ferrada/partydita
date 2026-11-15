@@ -63,6 +63,8 @@ export const ICONS = {
 	help: [circle(12, 12, 10), 'M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3', 'M12 17h.01'],
 	/** Lucide's share. */
 	share: ['M12 2v13', 'm16 6-4-4-4 4', 'M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8'],
+	/** Lucide's copy: copying the room's link. */
+	copy: [rect(8, 8, 14, 14, 2), 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2'],
 	/** Lucide's qr-code. */
 	qr: [
 		rect(3, 3, 5, 5, 1),

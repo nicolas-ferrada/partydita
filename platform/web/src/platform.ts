@@ -7,6 +7,7 @@ import { createSignInRedirect } from './redirect';
 import { createWebTextShare } from './textShare';
 
 export function createWebPlatform(): Platform {
+	const clipboard = createWebClipboard(() => window);
 	return {
 		id: 'web',
 		name: 'platform.web',
@@ -29,8 +30,9 @@ export function createWebPlatform(): Platform {
 		},
 		// A browser runs in no Activity.
 		activityRoom: UNAVAILABLE,
-		invite: { available: true, ...createWebInvite(() => window.navigator) },
-		clipboard: { available: true, ...createWebClipboard(() => window) },
+		// The share sheet or the clipboard sends the room's link, which the player may copy alone too.
+		invite: { available: true, ...createWebInvite(() => window.navigator, clipboard) },
+		clipboard: { available: true, ...clipboard },
 		// The share sheet, where the browser has one. Where it hasn't, the caller offers copying.
 		textShare: createWebTextShare(() => window.navigator),
 		// The share sheet where it takes image files, and otherwise a download.

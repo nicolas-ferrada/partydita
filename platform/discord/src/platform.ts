@@ -167,7 +167,8 @@ export function createDiscordPlatform({
 			instanceId: () => started.then((discord) => discord.instanceId),
 		},
 		// Discord's dialog invites to this Activity, and so to its room: it needs neither the room's
-		// code, nor its link, nor its line, and Discord writes its own invite.
+		// code, nor its link, nor its line, and Discord writes its own invite. The room's link opens
+		// the room in a browser, out of the Activity, so it isn't offered to copy beside it.
 		invite: {
 			available: true,
 			toRoom: () =>
@@ -175,6 +176,7 @@ export function createDiscordPlatform({
 					(discord) => discord.invite(),
 					() => FAILED,
 				),
+			linkCopy: UNAVAILABLE,
 		},
 		// The frame blocks the browser's asynchronous clipboard: the older copy command goes first.
 		clipboard: { available: true, ...createDiscordClipboard(() => window) },
