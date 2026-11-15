@@ -1,9 +1,16 @@
+import { InstancedMesh, Line3, Matrix4, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from './avatars/avatars';
 import { BODY_RADIUS } from './avatars/body';
-import { createCrowd } from './avatars/crowd';
+import { createCrowd, type Seat } from './avatars/crowd';
 import { PLAYER } from './avatars/design';
+import { createAvatarMeshes } from './avatars/meshes';
+import { PARTS } from './avatars/parts';
+import { poseAt, restPose, SWAY } from './avatars/pose';
+import { seatsFromLeft } from './camera/strip';
+import { createMaterials } from './kit/materials';
 import { POUF } from './layout';
+import { createOutline } from './outline';
 import { createNavGrid } from './nav/grid';
 import { cameraPosition } from './shot';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
@@ -12,6 +19,96 @@ import { distanceTo, REACH } from './reach';
 import { SEATS, TABLES, tableOf } from './tables';
 
 const DT = 1 / 30;
+
+/** An arm as the meshes draw it: the two ends of its axis, and how thick it is around them. */
+interface Capsule {
+	readonly from: Vector3;
+	readonly to: Vector3;
+	readonly radius: number;
+}
+
+/**
+ * The arms of those seated in `seats`, listed from the left, as they rest once sat, as the crowd
+ * poses them and the meshes draw them, breathing in and out, and each swaying either way, as far as
+ * the idle sway takes them: every way two neighbours may lean, toward each other included. For each
+ * of those, each seat's two arms.
+ */
+function seatedArms(seats: readonly Seat[]): Capsule[][][] {
+	const crowd = createCrowd({
+		members: seats.map(({ x, z }) => ({
+			design: PLAYER,
+			x,
+			z,
+			facing: 0,
+			wanders: false,
+			gait: { speed: 2.6, cadence: 13 },
+		})),
+		grid: createPlazaGrid(),
+		ground: groundHeight,
+		random: createRandom(1),
+		wander: false,
+	});
+	seats.forEach((seat, i) => crowd.place(i, seat.x, seat.z, seat));
+	let time = 0;
+	for (let t = 0; t < 5; t += DT) crowd.step(DT, (time += DT));
+	const meshes = createAvatarMeshes(
+		{ materials: createMaterials(), outline: createOutline() },
+		'near',
+	);
+	meshes.assign(seats.map(() => ({ design: PLAYER, dimmed: false })));
+	// Each part's mesh is the first in a group of its own, the groups in the order of the parts.
+	const arm = meshes.group.children[PARTS.findIndex((p) => p.key === 'arm')]?.children[0];
+	if (!(arm instanceof InstancedMesh)) throw new Error('no arm');
+	arm.geometry.computeBoundingBox();
+	const box = arm.geometry.boundingBox;
+	if (!box) throw new Error('no arm');
+	// The arm hangs down its own y, as round as it's wide.
+	const radius = (box.max.x - box.min.x) / 2;
+	const ends = [new Vector3(0, box.max.y - radius, 0), new Vector3(0, box.min.y + radius, 0)];
+	const poses = crowd.avatars.map((avatar) => {
+		const pose = restPose();
+		poseAt(avatar, time, 1, pose);
+		return pose;
+	});
+	const frame = new Matrix4();
+	const scale = new Vector3();
+	const lean = [
+		() => SWAY,
+		() => -SWAY,
+		(i: number) => (i % 2 ? SWAY : -SWAY),
+		(i: number) => (i % 2 ? -SWAY : SWAY),
+	];
+	return lean.flatMap((sway) =>
+		[-1, 1].map((breath) => {
+			poses.forEach((pose, i) => {
+				pose.sway = sway(i);
+				pose.breath = breath;
+			});
+			meshes.update(poses);
+			return seats.map((_, i) =>
+				[0, 1].map((side) => {
+					arm.getMatrixAt(i * 2 + side, frame);
+					const [from = new Vector3(), to = new Vector3()] = ends.map((end) =>
+						end.clone().applyMatrix4(frame),
+					);
+					return { from, to, radius: radius * scale.setFromMatrixScale(frame).x };
+				}),
+			);
+		}),
+	);
+}
+
+/** How far apart two arms are, surface to surface, in metres: less than nothing where they overlap. */
+function gapBetween(a: Capsule, b: Capsule): number {
+	const line = new Line3(b.from, b.to);
+	const on = new Vector3();
+	let nearest = Number.POSITIVE_INFINITY;
+	for (let k = 0; k <= 100; k++) {
+		const point = a.from.clone().lerp(a.to, k / 100);
+		nearest = Math.min(nearest, point.distanceTo(line.closestPointToPoint(point, true, on)));
+	}
+	return nearest - a.radius - b.radius;
+}
 
 /** How far the way a seat faces turns from the strip's camera, in degrees. */
 function turnFromCamera(
@@ -49,6 +146,27 @@ describe('TABLES', () => {
 				}
 			});
 		});
+
+		it.each([3, 6, 12])(
+			'seats them far enough apart that, with %i seated, no two neighbours’ arms touch',
+			(count) => {
+				// A game seats them from the middle out: the first seats, side by side from the left.
+				const seats = seatsFromLeft(table)
+					.filter((place) => place < count)
+					.map((place) => {
+						const seat = table.seats[place];
+						if (!seat) throw new Error(`no seat ${place}`);
+						return seat;
+					});
+				let closest = Number.POSITIVE_INFINITY;
+				for (const arms of seatedArms(seats))
+					for (let i = 1; i < seats.length; i++)
+						for (const a of arms[i - 1] ?? [])
+							for (const b of arms[i] ?? []) closest = Math.min(closest, gapBetween(a, b));
+				// A centimetre apart at least, however they sway.
+				expect(closest).toBeGreaterThan(0.01);
+			},
+		);
 
 		it('seats them in one row, on their poufs, none behind another as the strip sees them', () => {
 			const camera = cameraPosition(table.strip);

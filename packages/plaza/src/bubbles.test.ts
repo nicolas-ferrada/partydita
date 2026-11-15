@@ -114,6 +114,17 @@ describe('createBubbles', () => {
 		expect(beto?.style.display).toBe('');
 	});
 
+	it('grows with the interface, as the names do, and sets its words smaller on a band', () => {
+		const { layer, bubbles, update } = setUp();
+		update();
+		const size = Number.parseFloat(layer?.style.fontSize ?? '');
+		bubbles.setScale(2);
+		update();
+		expect(Number.parseFloat(layer?.style.fontSize ?? '')).toBe(size * 2);
+		bubbles.update(new PerspectiveCamera(), WIDTH, HEIGHT, { ...AREA, band: true }, () => null);
+		expect(Number.parseFloat(layer?.style.fontSize ?? '')).toBeLessThan(size * 2);
+	});
+
 	it('takes every bubble off the page as it goes', () => {
 		const { host, bubbles } = setUp();
 		bubbles.say('ana', 'Hi');

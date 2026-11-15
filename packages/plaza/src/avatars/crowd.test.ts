@@ -493,7 +493,7 @@ describe('cues', () => {
 		expect(wrapAngle((last?.facing ?? 0) - aim.facing)).toBeCloseTo(0, 2);
 		expect(last?.arms[aim.arm]).toBeCloseTo(ARM.point, 2);
 		expect(last?.reach[aim.arm]).toBeCloseTo(aim.reach, 2);
-		expect(last?.arms[1 - aim.arm]).toBeCloseTo(ARM.down, 2);
+		expect(last?.arms[1 - aim.arm]).toBeCloseTo(ARM.seated, 2);
 		// Another target mid-way bends the motion from where it is, to the other side.
 		crowd.cue(0, { ...NO_CUE, pointAt: 1 });
 		film(crowd, 6, clock, poses);
@@ -504,10 +504,31 @@ describe('cues', () => {
 		expect(largestStep(poses, (p) => p.arms[1])).toBeLessThan(0.25);
 		expect(largestStep(poses, (p) => p.reach[0])).toBeLessThan(0.25);
 		expect(largestStep(poses, (p) => p.reach[1])).toBeLessThan(0.25);
-		// With no cue, the arms are down and it faces its seat's way again.
-		expect(poses.at(-1)?.arms).toEqual([expect.closeTo(ARM.down, 2), expect.closeTo(ARM.down, 2)]);
+		// With no cue, the arms are at its sides, as it sits, and it faces its seat's way again.
+		expect(poses.at(-1)?.arms).toEqual([
+			expect.closeTo(ARM.seated, 2),
+			expect.closeTo(ARM.seated, 2),
+		]);
 		expect(poses.at(-1)?.reach[1]).toBeCloseTo(0, 2);
 		expect(wrapAngle((poses.at(-1)?.facing ?? 0) - (seats[0]?.facing ?? 0))).toBeCloseTo(0, 2);
+	});
+
+	it('rests its arms at its sides as it sits, whatever its design holds, and as before once up', () => {
+		const waving: Design = { ...PLAYER, arms: [ARM.up, ARM.down] };
+		const crowd = crowdOf([member(1, 8, waving)]);
+		const clock = { time: 0 };
+		const poses = film(crowd, 30, clock);
+		expect(poses.at(-1)?.arms).toEqual([expect.closeTo(ARM.up, 2), expect.closeTo(ARM.down, 2)]);
+		crowd.sit(0, { x: 1, z: 6, facing: 0, height: 0 });
+		film(crowd, 200, clock, poses);
+		expect(poses.at(-1)?.arms).toEqual([
+			expect.closeTo(ARM.seated, 2),
+			expect.closeTo(ARM.seated, 2),
+		]);
+		crowd.stand(0);
+		film(crowd, 120, clock, poses);
+		expect(poses.at(-1)?.arms).toEqual([expect.closeTo(ARM.up, 2), expect.closeTo(ARM.down, 2)]);
+		expect(largestStep(poses, (p) => p.arms[0])).toBeLessThan(0.25);
 	});
 
 	it('stands out, rising and turning to where it is told, and sits back as it was', () => {
@@ -554,7 +575,7 @@ describe('cues', () => {
 		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.point, 2);
 		crowd.remove(1);
 		film(crowd, 120, clock, poses);
-		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.down, 2);
+		expect(poses.at(-1)?.arms[1]).toBeCloseTo(ARM.seated, 2);
 		expect(wrapAngle(poses.at(-1)?.facing ?? 1)).toBeCloseTo(0, 2);
 	});
 });

@@ -13,7 +13,7 @@ import { NAME_HEIGHT } from './avatars/body';
 import type { GestureName } from './avatars/gestures';
 import { createBufferHold } from './bufferHold';
 import { createBubbles, type BubbleAnchor } from './bubbles';
-import { closeUpView } from './camera/closeUp';
+import { closeUpView, inTheWay } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
@@ -292,6 +292,14 @@ export interface Plaza {
 	 */
 	setLeftInset(pixels: number): void;
 	/**
+	 * How many of the host's CSS pixels each of the interface's takes, as on a big screen, where the
+	 * page draws its interface bigger and the host keeps the screen's own pixels: the names over the
+	 * avatars are set that many times bigger, placed at a table as they would be at 1, and the views of
+	 * a table that leave them room in pixels, the column's and the box's, leave them that much more.
+	 * 1 until it's set.
+	 */
+	setInterfaceScale(scale: number): void;
+	/**
 	 * In the plaza, moves the camera in close on the player, who turns to it, framing them whole in
 	 * the part of the host that what covers its top and its foot (setTopInset, setBottomInset) and
 	 * the `right` CSS pixels at its right leave, as a computer's panel does while the player changes
@@ -418,6 +426,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const cover = (): number => topInset / height;
 		const foot = (): number => bottomInset / height;
 		const side = (): number => leftInset / width;
+		// How many of the host's pixels each of the interface's takes, which the names are set at.
+		let interfaceScale = 1;
 		// Whether the camera is asked to be in close on the player, and how many pixels at the host's
 		// right it keeps them clear of: the last it was told, so that the move back sets off from where
 		// the close-up framed them.
@@ -441,7 +451,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			TABLES,
 			plazaView,
 			(avatar) => members.givesUpSeat(avatar),
-			() => ({ height, top: topInset }),
+			() => ({ height, top: topInset, scale: interfaceScale }),
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
@@ -532,7 +542,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const named = members.avatarOf(id) !== undefined && (!inClose || id === closeUpOn);
 			const band = visit.table !== null && visit.shape.kind === 'band';
-			const under = named ? nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) : 0;
+			const under = named ? nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) * interfaceScale : 0;
 			const seat = a.seat && a.sit.value > 0.5 ? a.seat : null;
 			return seat
 				? { x: seat.x, y: seat.height + NAME_HEIGHT, z: seat.z, under }
@@ -576,12 +586,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				nearTable.emit(near);
 			}
 			// While the camera is in close on the player, or on its way there, whoever stands before
-			// them steps aside, as they come and go; and all come back as it moves out.
+			// them steps aside, as they come and go; and all come back as it moves out. So does whoever
+			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
-			if (close || settingAside) {
-				settingAside = close;
+			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
+			if (close || atTable || settingAside) {
+				settingAside = close || atTable !== null;
 				for (const a of avatars.crowd.avatars)
-					avatars.setAside(a.id, close && standsBefore(player, a));
+					avatars.setAside(
+						a.id,
+						close
+							? standsBefore(player, a)
+							: atTable !== null && a.sit.value < 0.5 && inTheWay(atTable, a, eye),
+					);
 			}
 		});
 
@@ -807,6 +824,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			setLeftInset: (pixels) => {
 				leftInset = pixels;
+			},
+			setInterfaceScale: (scale) => {
+				interfaceScale = scale;
+				labels.setScale(scale);
+				bubbles.setScale(scale);
 			},
 			lookAtPlayer: (right) => {
 				if (right !== null) rightInset = right;

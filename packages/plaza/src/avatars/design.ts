@@ -35,10 +35,11 @@ export interface Design {
 }
 
 /**
- * How far an arm rests from the body, raised straight out, raised to point, above level so that it
- * shows over a neighbour's shoulder, and raised up, in radians.
+ * How far an arm rests from the body, standing and seated, raised straight out, raised to point,
+ * above level so that it shows over a neighbour's shoulder, and raised up, in radians. Seated at a
+ * table, among others, it rests closer to the body, so that neighbours' arms clear each other.
  */
-export const ARM = { down: 0.45, out: 1.35, point: 2.1, up: 2.55 } as const;
+export const ARM = { down: 0.45, seated: 0.15, out: 1.35, point: 2.1, up: 2.55 } as const;
 
 /** The mouth each mood shows. */
 export const MOUTHS = ['smile', 'o', 'grin', 'flat'] as const;

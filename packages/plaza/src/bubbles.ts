@@ -28,8 +28,8 @@ export interface BubbleAnchor {
 
 /**
  * Where a bubble `width` × `height` CSS pixels goes, its foot's middle, over the spot `x`, `y` on
- * the canvas and the `under` pixels of a name there: as close over them as fits within `area`, and
- * never past its sides or its top.
+ * the canvas and the `under` pixels of a name there: `gap` over them, as close as fits within
+ * `area`, and never past its sides or its top.
  */
 export function bubbleSpot(
 	x: number,
@@ -38,19 +38,25 @@ export function bubbleSpot(
 	width: number,
 	height: number,
 	area: NameArea,
+	gap = GAP,
 ): ScreenSpot {
 	const half = width / 2;
-	const left = area.left + GAP + half;
-	const right = area.right - GAP - half;
+	const left = area.left + gap + half;
+	const right = area.right - gap - half;
 	return {
 		x: left > right ? (area.left + area.right) / 2 : Math.min(right, Math.max(left, x)),
-		y: Math.max(area.top + GAP + height, y - under - GAP),
+		y: Math.max(area.top + gap + height, y - under - gap),
 	};
 }
 
 export interface Bubbles {
 	/** Shows `text` over `key`, in place of what it showed, or with null, takes its bubble away. */
 	say(key: string, text: string | null): void;
+	/**
+	 * Sets the bubbles `scale` times as big, as the names are, on a screen bigger than the one the
+	 * interface is designed at. 1 until it's set.
+	 */
+	setScale(scale: number): void;
 	/**
 	 * Puts each bubble over its anchor as `camera` sees it on a canvas `width` × `height` CSS
 	 * pixels, within `area`, or hides it where `anchor` gives none, as for someone the plaza doesn't
@@ -98,6 +104,8 @@ export function createBubbles(host: HTMLElement, reducedMotion: boolean): Bubble
 	});
 	host.append(layer);
 	let band = false;
+	let scale = 1;
+	let askedScale = 1;
 	const bubbles = new Map<string, Bubble>();
 	const at = new Vector3();
 	const spot: ScreenSpot = { x: 0, y: 0 };
@@ -146,9 +154,10 @@ export function createBubbles(host: HTMLElement, reducedMotion: boolean): Bubble
 			if (text !== null) bubbles.set(key, make(text));
 		},
 		update(camera, width, height, area, anchor) {
-			if (area.band !== band) {
+			if (area.band !== band || askedScale !== scale) {
 				band = area.band;
-				layer.style.fontSize = `${band ? BAND_BUBBLE_SIZE : BUBBLE_SIZE}px`;
+				scale = askedScale;
+				layer.style.fontSize = `${(band ? BAND_BUBBLE_SIZE : BUBBLE_SIZE) * scale}px`;
 				for (const bubble of bubbles.values()) bubble.width = bubble.height = Number.NaN;
 			}
 			for (const [key, bubble] of bubbles) {
@@ -164,7 +173,15 @@ export function createBubbles(host: HTMLElement, reducedMotion: boolean): Bubble
 					bubble.height = bubble.element.offsetHeight;
 					if (Number.isNaN(bubble.x)) bubble.element.style.display = 'none';
 				}
-				const placed = bubbleSpot(spot.x, spot.y, where.under, bubble.width, bubble.height, area);
+				const placed = bubbleSpot(
+					spot.x,
+					spot.y,
+					where.under,
+					bubble.width,
+					bubble.height,
+					area,
+					GAP * scale,
+				);
 				// Whole pixels keep the words sharp, and a bubble standing still costs no style change.
 				const px = Math.round(placed.x);
 				const py = Math.round(placed.y);
@@ -174,6 +191,9 @@ export function createBubbles(host: HTMLElement, reducedMotion: boolean): Bubble
 				bubble.y = py;
 				bubble.element.style.transform = `translate(${px}px, ${py}px) translate(-50%, -100%)`;
 			}
+		},
+		setScale(next) {
+			askedScale = next;
 		},
 		dispose() {
 			layer.remove();
