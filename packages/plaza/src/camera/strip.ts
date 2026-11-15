@@ -164,7 +164,8 @@ export const LONG_NAME = 60;
 /**
  * The share of the band's height it leaves over the highest name's foot for `rows` of names, set
  * at the band's size, stacked so that none covers another (nameStack.ts). A share rather than
- * metres: a band of many seats shows them smaller, and the names take more of a metre there.
+ * metres: a band of many seats shows them smaller, and the names take more of a metre there. The
+ * band and its names grow alike with the interface's scale, so the share holds at any.
  */
 export const bandNameRoom = (rows: number): number =>
 	(rows * nameTall(BAND_NAME_SIZE) + (rows - 1) * NAME_GAP + 1) / BAND;
@@ -265,14 +266,24 @@ export function bandView(table: Table, seats: readonly Seat[] = table.seats): Vi
 }
 
 /**
- * How tall the room for the names stacked over the seats the column frames is, in CSS pixels: a row
- * of names for each, and BAND_ROWS at the most, which keep a table of twelve's whole across the
- * column's width.
+ * How tall the room for the names stacked over the seats the column frames is, in CSS pixels at the
+ * interface's own size: a row of names for each, and BAND_ROWS at the most, which keep a table of
+ * twelve's whole across the column's width.
  */
 const columnNameRoom = (seats: number): number => {
 	const rows = Math.min(BAND_ROWS, seats);
 	return rows * nameTall(NAME_SIZE) + (rows - 1) * NAME_GAP;
 };
+
+/**
+ * How tall the canvas a view frames for is, in CSS pixels, and how many of them each of the
+ * interface's takes, as on a big screen, where the names over the seats are set that many times
+ * bigger (labels.ts): 1 when left out.
+ */
+export interface CanvasSize {
+	readonly height: number;
+	readonly scale?: number;
+}
 
 /**
  * How tall a column the client lays out is, in CSS pixels, where the view isn't told: about a
@@ -346,15 +357,16 @@ function columnPoints(table: Table, seats: readonly Seat[], az: number, el: numb
  * round its far side showing over its top and over each other, and the names over each row of them
  * clear of the next; aimed across at the middle of their row, and as far back as keeps them all
  * across the column's width, with room for an arm out to point, and in its height, those seated
- * whole with the table's top before them and the room for their names over them, which `height`
- * says the column's height in CSS pixels to work out. It aims up or down its picture so that all of
+ * whole with the table's top before them and the room for their names over them, which `canvas`
+ * says the column's height in CSS pixels, and the names' scale, to work out: on a big screen, as
+ * big a share of it as at the interface's own size. It aims up or down its picture so that all of
  * that stands in its middle, rather than moving the picture, so that the move from the strip turns
  * the camera evenly.
  */
 export function columnView(
 	table: Table,
 	seats: readonly Seat[] = table.seats,
-	height: () => number = () => COLUMN_HEIGHT,
+	canvas: () => CanvasSize = () => ({ height: COLUMN_HEIGHT }),
 ): View {
 	const az = table.strip.az;
 	const el = COLUMN_EL;
@@ -388,7 +400,8 @@ export function columnView(
 		// picture frames, so that something further back always fits, however short the column, as
 		// one squeezed for a frame as the window turns short at a table, which would otherwise search
 		// forever for a distance that fits.
-		const nameRoom = Math.min((2 * room) / Math.max(1, height()), 1 - COLUMN_EDGE);
+		const { height, scale = 1 } = canvas();
+		const nameRoom = Math.min((2 * room * scale) / Math.max(1, height), 1 - COLUMN_EDGE);
 		/** As far back as it all fits, aimed `lift` up: further than `across` where it lacks height. */
 		const back = (lift: number): number => {
 			const fits = (dist: number): boolean => {
