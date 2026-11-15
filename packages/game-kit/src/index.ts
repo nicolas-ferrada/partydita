@@ -1,7 +1,8 @@
 // What every game builds on: the GameModule contract, the contexts the app gives a game's lobby, the
 // game while it runs and a game that plays rounds of the others, the types of its own texts, the
 // app's avatar and its way to keep a covered part of the screen out of reach where the browser has
-// no inert, which a game reaches only through here, a language's name, and the pieces the production client's games share, in its look,
+// no inert, and the zoom an element is drawn at, which a game reaches only through here, a language's
+// name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the lobby laid out around them on a
@@ -25,7 +26,7 @@
 // takes only those.
 export { localeName } from '@partydita/core';
 export type { ActionOutcome, ActOptions, ServerClock, Timers } from '@partydita/core';
-export { Avatar, inertWhile, reachWhileScrolling } from '@partydita/ui';
+export { Avatar, inertWhile, reachWhileScrolling, zoomOf } from '@partydita/ui';
 export { default as ActionNote } from './ActionNote.svelte';
 export { answerKeys, placeOfKey, type KeyPress } from './answerKeys';
 export { default as AnswerTile } from './AnswerTile.svelte';

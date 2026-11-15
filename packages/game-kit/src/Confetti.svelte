@@ -2,6 +2,7 @@
 	// Confetti over what's under it, once, as it first shows: one canvas over its positioned parent,
 	// drawn only while the burst lasts, that takes no tap, with the podium's pieces or as many as the
 	// game throws. None with less motion.
+	import { zoomOf } from '@partydita/ui/zoom';
 	import { untrack } from 'svelte';
 	import { CONFETTI_MS, confettiPieces, pieceAt } from './confetti';
 	import { lessMotion } from './motion';
@@ -21,9 +22,10 @@
 			shown = false;
 			return () => {};
 		}
-		// Read once, as the burst starts: a burst is thrown once, as it first shows.
+		// Read once, as the burst starts: a burst is thrown once, as it first shows. At the screen's
+		// pixels it covers, where the page's zoom grows its own.
 		const pieces = confettiPieces(untrack(() => count));
-		const ratio = window.devicePixelRatio || 1;
+		const ratio = (window.devicePixelRatio || 1) * zoomOf(canvas);
 		let frame = requestAnimationFrame(function draw(start) {
 			const paint = (now: number): void => {
 				const t = (now - start) / CONFETTI_MS;

@@ -1,4 +1,5 @@
 // Moves the focus among the page's controls the way a d-pad does.
+import { zoomOf } from '../zoom';
 import { firstInDirection, nearestInDirection, type Direction, type Rect } from './spatial';
 
 // The elements that can take the focus from the keyboard's Tab. Their tabIndex then rules out the
@@ -227,12 +228,21 @@ function scrollingParts(window: Window): ScrollingParts {
 	};
 }
 
-/** What a part shows: inside its borders, and short of its scrollbars. */
+/**
+ * What a part shows: inside its borders, and short of its scrollbars, on the screen, as its box is:
+ * its borders and its inner size are in its own pixels, which its zoom grows.
+ */
 function shownOf(element: Element): Rect {
 	const box = element.getBoundingClientRect();
-	const left = box.left + element.clientLeft;
-	const top = box.top + element.clientTop;
-	return { left, top, right: left + element.clientWidth, bottom: top + element.clientHeight };
+	const zoom = zoomOf(element);
+	const left = box.left + element.clientLeft * zoom;
+	const top = box.top + element.clientTop * zoom;
+	return {
+		left,
+		top,
+		right: left + element.clientWidth * zoom,
+		bottom: top + element.clientHeight * zoom,
+	};
 }
 
 function viewport(window: Window): Rect {

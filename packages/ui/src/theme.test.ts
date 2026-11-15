@@ -2,7 +2,7 @@
 // the tokens with WCAG 2.2's contrast, so that a token changed later can't break one quietly; and
 // the custom properties the page reads, a phone's and a computer's, written on its root.
 import { describe, expect, it } from 'vitest';
-import { applyTheme } from './applyTheme';
+import { applyScale, applyTheme } from './applyTheme';
 import {
 	ACCENT,
 	BOKEH,
@@ -215,8 +215,9 @@ describe('themeProperties', () => {
 
 	it('makes the plaza’s column a share of the page’s width, between its narrowest and widest', () => {
 		const { narrow, wide, share } = SIZE.plazaColumn;
+		// The page's width as the interface lays it out, which a big screen's zoom draws bigger.
 		expect(computer['--ui-size-plaza-column']).toBe(
-			`clamp(${narrow}px, ${share * 100}vw, ${wide}px)`,
+			`clamp(${narrow}px, calc(${share * 100}vw / var(--ui-scale)), ${wide}px)`,
 		);
 		expect(phone['--ui-size-plaza-column']).toBe(computer['--ui-size-plaza-column']);
 		// 300 px on a Discord window's 1000 px, and 360 from 1200 px, as on a 1280×720 screen.
@@ -234,6 +235,19 @@ describe('themeProperties', () => {
 
 	it('gives both layouts the same properties', () => {
 		expect(Object.keys(computer).sort()).toEqual(Object.keys(phone).sort());
+	});
+});
+
+describe('applyScale', () => {
+	it('writes how big the interface draws on the root alone, and switches it with the page', () => {
+		const written = new Map<string, string>();
+		const root = {
+			style: { setProperty: (name: string, value: string) => written.set(name, value) },
+		} as unknown as HTMLElement;
+		applyScale(root, 1.5);
+		expect(Object.fromEntries(written)).toEqual({ '--ui-scale': '1.5' });
+		applyScale(root, 1);
+		expect(written.get('--ui-scale')).toBe('1');
 	});
 });
 

@@ -6,9 +6,9 @@
 	// by its own step, and while one runs, the panel says the game will appear there. The table's
 	// name names it for screen readers. Its buttons go where a game's screen's go: over the plaza
 	// beside it, round over a phone's strip, and over a computer's column's top with the way back in
-	// its words; and with no plaza to show, in a row at its head. Never at its foot, which is a
-	// lobby's Start's alone. They're the same buttons wherever they go, so that the focus stays on one
-	// as the plaza hides or shows again.
+	// its words; and with no plaza to show, in a row at its head, on a computer where they'd be over
+	// the column. Never at its foot, which is a lobby's Start's alone. They're the same buttons
+	// wherever they go, so that the focus stays on one as the plaza hides or shows again.
 	import type { RoomConnection } from '@partydita/core';
 	import { Icon, IconButton, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
@@ -105,7 +105,9 @@
 	}
 
 	:global(html[data-layout='computer']) .panel {
-		padding: var(--ui-space-6) var(--ui-space-7) 0;
+		--panel-top: var(--ui-space-6);
+		--panel-side: var(--ui-space-7);
+		padding: var(--panel-top) var(--panel-side) 0;
 	}
 
 	/* For screen readers only. */
@@ -124,8 +126,7 @@
 		font: var(--ui-text-small);
 	}
 
-	/* With no plaza beside it, a row at its head, in line with a game's column where the page sets
-	   its width (game-kit's --kit-column): the way back at its start, and the eye at its end. */
+	/* With no plaza beside it, a row at its head: the way back at its start, and the eye at its end. */
 	.actions {
 		box-sizing: border-box;
 		display: flex;
@@ -134,7 +135,20 @@
 		justify-content: space-between;
 		gap: var(--ui-space-2);
 		width: 100%;
-		max-width: var(--kit-column, none);
+	}
+
+	/* On a computer, as wide as the plaza's column within a closer inset, as a game's screen's are:
+	   over the column (below), and with no plaza beside it, in that row where they'd be over the
+	   column, out of the panel's paddings to near the screen's top and left, so that the eye stays
+	   under the pointer that hides or shows the plaza. */
+	:global(html[data-layout='computer']) .actions {
+		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-space-3));
+	}
+
+	:global(html[data-layout='computer']) .panel:not(.beside) .actions {
+		align-self: flex-start;
+		margin: calc(var(--ui-space-3) - var(--panel-top)) 0 0
+			calc(var(--ui-space-3) - var(--panel-side));
 	}
 
 	/* Over the plaza, as a game's screen's are: lifted, along the top of a phone's strip, within the
@@ -147,7 +161,6 @@
 		right: calc(var(--ui-size-inset-top) + env(safe-area-inset-right));
 		left: calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
 		width: auto;
-		max-width: none;
 		pointer-events: none;
 	}
 
@@ -155,7 +168,6 @@
 		top: calc(var(--ui-space-3) + env(safe-area-inset-top));
 		right: auto;
 		left: calc(var(--ui-space-3) + env(safe-area-inset-left));
-		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-space-3));
 	}
 
 	.beside .actions > :global(*) {
@@ -163,7 +175,8 @@
 	}
 
 	/* The way back, as a game's screen's: round, as the eye is, its words for screen readers alone;
-	   and on a computer, its icon and its words, as tall. */
+	   and on a computer, its icon and its words, as tall, close to its edges, as in the game's
+	   screen's row. */
 	.back {
 		box-sizing: border-box;
 		display: inline-flex;
@@ -197,7 +210,7 @@
 
 	:global(html[data-layout='computer']) .back {
 		width: auto;
-		padding: 0 var(--ui-space-4) 0 var(--ui-space-3);
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
 		border-radius: var(--ui-radius-float);
 		color: var(--ui-text);
 	}
@@ -233,10 +246,5 @@
 
 	.beside .back {
 		box-shadow: var(--ui-lift-1);
-	}
-
-	/* Over a computer's column, as a game's screen's way back is there. */
-	:global(html[data-layout='computer']) .beside .back {
-		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
 	}
 </style>

@@ -19,7 +19,7 @@
 	import type { MessageKey } from '@partydita/core';
 	import { namesList } from '@partydita/game-kit/names';
 	import type { TableId } from '@partydita/plaza';
-	import { Button, Icon, MemberFace, type I18n } from '@partydita/ui';
+	import { Button, Icon, MemberFace, zoomOf, type I18n } from '@partydita/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import Logo from './logo/Logo.svelte';
 	import type { Roster, RosterEntry } from './roster';
@@ -70,15 +70,17 @@
 
 	// The drawing's side as it's laid out, and what the logo, the table and the note take besides the
 	// drawings, from the browser's resize observer, never measured as they mount: the faces round the
-	// table shrink with the drawing, which leaves room for the rest.
+	// table shrink with the drawing, which leaves room for the rest. In their own pixels, where the
+	// boxes read off the screen are in the screen's.
 	let side = $state(SIDE);
 	let rest = $state(0);
 	const measure: Attachment<HTMLElement> = (first) => {
 		const observer = new ResizeObserver(() => {
 			const drawings = [...first.querySelectorAll<HTMLElement>('[data-drawing]')];
-			const sides = drawings.map((drawing) => drawing.getBoundingClientRect().width);
+			const zoom = zoomOf(first);
+			const sides = drawings.map((drawing) => drawing.getBoundingClientRect().width / zoom);
 			const drawn = sides.reduce((sum, each) => sum + each, 0);
-			const besides = Math.round(first.getBoundingClientRect().height - drawn);
+			const besides = Math.round(first.getBoundingClientRect().height / zoom - drawn);
 			// Only on a whole pixel's change, so that a fraction never moves it back and forth.
 			if (Math.abs(besides - rest) >= 1) rest = besides;
 			const now = sides[0];
@@ -186,7 +188,10 @@
 	   where it has. */
 	.plaza {
 		--clear-foot: max(var(--foot), env(safe-area-inset-bottom));
-		--room: calc(100vh - var(--top) - var(--clear-foot) - var(--ui-space-4) - var(--ui-space-2));
+		--room: calc(
+			100vh / var(--ui-scale) - var(--top) - var(--clear-foot) - var(--ui-space-4) -
+				var(--ui-space-2)
+		);
 		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
@@ -200,7 +205,10 @@
 
 	@supports (height: 100dvh) {
 		.plaza {
-			--room: calc(100dvh - var(--top) - var(--clear-foot) - var(--ui-space-4) - var(--ui-space-2));
+			--room: calc(
+				100dvh / var(--ui-scale) - var(--top) - var(--clear-foot) - var(--ui-space-4) -
+					var(--ui-space-2)
+			);
 		}
 	}
 

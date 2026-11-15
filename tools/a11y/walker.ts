@@ -104,6 +104,7 @@ interface Style {
 	readonly outlineWidth: string;
 	readonly outlineColor: string;
 	readonly outlineOffset: string;
+	readonly zoom: string;
 	getPropertyValue(property: string): string;
 }
 
@@ -329,6 +330,19 @@ export function installWalker(): void {
 	const asControl = (element: El): Control => ({ key: keyOf(element), what: describe(element) });
 
 	/**
+	 * The zoom an element is drawn at, its ancestors' included, as the page's on a big screen: its
+	 * inner size is in its own pixels, and its box on the screen in the screen's.
+	 */
+	function zoomOf(element: El): number {
+		let zoom = 1;
+		for (let at: El | null = element; at; at = at.parentElement) {
+			const own = Number.parseFloat(style(at).zoom);
+			if (Number.isFinite(own) && own > 0) zoom *= own;
+		}
+		return zoom;
+	}
+
+	/**
 	 * What shows of an element: its box within the screen, unless `onScreen` is false, and within
 	 * each part around it that cuts what overflows it. A part cuts what lies in it only where the
 	 * element's place goes through it: one fixed to the screen lies in none, and one placed
@@ -347,11 +361,12 @@ export function installWalker(): void {
 			const placed = around.position !== 'static' || around.transform !== 'none';
 			if (position !== 'absolute' || placed) {
 				const edge = at.getBoundingClientRect();
+				const zoom = zoomOf(at);
 				const inner = {
-					left: edge.left + at.clientLeft,
-					top: edge.top + at.clientTop,
-					right: edge.left + at.clientLeft + at.clientWidth,
-					bottom: edge.top + at.clientTop + at.clientHeight,
+					left: edge.left + at.clientLeft * zoom,
+					top: edge.top + at.clientTop * zoom,
+					right: edge.left + (at.clientLeft + at.clientWidth) * zoom,
+					bottom: edge.top + (at.clientTop + at.clientHeight) * zoom,
 				};
 				if (around.overflowX !== 'visible') {
 					left = Math.max(left, inner.left);

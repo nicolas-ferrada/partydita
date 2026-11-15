@@ -88,13 +88,15 @@ function fakePage() {
 		},
 		/**
 		 * A part of the page in `rect`, which scrolls what overflows it, as `overflow: auto` does, or
-		 * lets it show, in `parent` where given.
+		 * lets it show, in `parent` where given; drawn at `zoom`, as the page on a big screen, its
+		 * box on the screen and its inner size in its own pixels.
 		 */
 		part(
 			rect: Rect,
 			overflow: 'auto' | 'visible',
 			parent: FakeParent | null = null,
 			position: 'static' | 'sticky' = 'static',
+			zoom = 1,
 		): FakeParent {
 			const part: FakeParent = {
 				parentElement: parent,
@@ -104,10 +106,11 @@ function fakePage() {
 				getBoundingClientRect: () => rect,
 				clientLeft: 0,
 				clientTop: 0,
-				clientWidth: rect.right - rect.left,
-				clientHeight: rect.bottom - rect.top,
+				clientWidth: (rect.right - rect.left) / zoom,
+				clientHeight: (rect.bottom - rect.top) / zoom,
 			};
-			return part;
+			const zoomed = (element: unknown) => ({ zoom: element === part ? String(zoom) : '1' });
+			return Object.assign(part, { ownerDocument: { defaultView: { getComputedStyle: zoomed } } });
 		},
 	};
 }
@@ -249,6 +252,18 @@ describe('moveFocus, with a part of the page that scrolls', () => {
 		choice.focus();
 		moveFocus(page.window, 'up');
 		expect(page.active()).toBe(hidden);
+	});
+
+	it('takes what a part drawn bigger shows at the screen’s size, as on a big screen', () => {
+		const page = fakePage();
+		const card = page.part(box(0, 0, 375, 500), 'auto', null, 'static', 1.25);
+		page.add(box(100, 100, 92, 60), card);
+		// Past the 400 own pixels the card's inner height is, but within the 500 it shows.
+		const low = page.add(box(100, 420, 92, 60), card);
+		const choice = page.add(box(0, 520, 300, 44));
+		choice.focus();
+		moveFocus(page.window, 'up');
+		expect(page.active()).toBe(low);
 	});
 
 	it('lands a first press on a control in sight, not on one scrolled out of it', () => {
