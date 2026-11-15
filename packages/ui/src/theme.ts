@@ -371,7 +371,7 @@ function forLayout(value: number | ByLayout<number>, layout: Layout): number {
 /** A size as CSS writes it: for `layout`, or following the page's width, either layout's. */
 function sizeOf(value: number | ByLayout<number> | ByWidth, layout: Layout): string {
 	if (typeof value === 'number' || !('share' in value)) return px(forLayout(value, layout));
-	return `clamp(${px(value.narrow)}, ${value.share * 100}vw, ${px(value.wide)})`;
+	return `clamp(${px(value.narrow)}, calc(${value.share * 100}vw / var(--ui-scale)), ${px(value.wide)})`;
 }
 
 /** A step of the type scale as the `font` shorthand. */

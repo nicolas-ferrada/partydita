@@ -215,8 +215,9 @@ describe('themeProperties', () => {
 
 	it('makes the plaza’s column a share of the page’s width, between its narrowest and widest', () => {
 		const { narrow, wide, share } = SIZE.plazaColumn;
+		// The page's width as the interface lays it out, which a big screen's zoom draws bigger.
 		expect(computer['--ui-size-plaza-column']).toBe(
-			`clamp(${narrow}px, ${share * 100}vw, ${wide}px)`,
+			`clamp(${narrow}px, calc(${share * 100}vw / var(--ui-scale)), ${wide}px)`,
 		);
 		expect(phone['--ui-size-plaza-column']).toBe(computer['--ui-size-plaza-column']);
 		// 300 px on a Discord window's 1000 px, and 360 from 1200 px, as on a 1280×720 screen.
@@ -249,11 +250,19 @@ describe('applyTheme', () => {
 		return { root: root as unknown as HTMLElement, written, dataset };
 	}
 
-	it('writes every property on the root, and its layout', () => {
+	it('writes every property on the root, and its layout, at the screen’s own size', () => {
 		const { root, written, dataset } = fakeRoot();
 		applyTheme(root, 'phone');
-		expect(Object.fromEntries(written)).toEqual(themeProperties('phone'));
+		expect(Object.fromEntries(written)).toEqual({ ...themeProperties('phone'), '--ui-scale': '1' });
 		expect(dataset['layout']).toBe('phone');
+	});
+
+	it('writes how big the interface draws, and switches it with the page', () => {
+		const { root, written } = fakeRoot();
+		applyTheme(root, 'computer', 1.25);
+		expect(written.get('--ui-scale')).toBe('1.25');
+		applyTheme(root, 'computer', 1);
+		expect(written.get('--ui-scale')).toBe('1');
 	});
 
 	it('switches a layout’s own values with the layout', () => {

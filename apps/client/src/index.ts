@@ -21,6 +21,7 @@ import {
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
+	drawsZoom,
 	markKeyboard,
 	provideLevels,
 	providePortraits,
@@ -137,11 +138,13 @@ const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 // What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
 // page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
-// strip along the top on a phone.
-const pageLayout = followLayout(window);
+// strip along the top on a phone. And on a big computer's screen, the interface a quarter bigger,
+// where the browser draws the page's zoom as the standard says.
+const pageLayout = followLayout(window, () => drawsZoom(document));
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
-// the values of the layout it's laid out for, which follow it as the page changes shape.
-pageLayout.subscribe((layout) => applyTheme(document.documentElement, layout));
+// the values of the layout it's laid out for, and the interface's scale, which follow it as the page
+// changes shape.
+pageLayout.subscribe(({ layout, scale }) => applyTheme(document.documentElement, layout, scale));
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
 // audio context for the page, which the player's first press starts. Nothing is fetched until a game
