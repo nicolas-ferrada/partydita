@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { disposeScene } from './dispose';
+import { disposePart, disposeScene } from './dispose';
 
 /** Counts the dispose events of each thing. */
 function watch(...things: THREE.EventDispatcher<{ dispose: object }>[]): Map<unknown, number> {
@@ -52,5 +52,39 @@ describe('disposeScene', () => {
 		scene.add(mesh);
 		disposeScene(scene);
 		expect(counts.get(mesh)).toBe(1);
+	});
+});
+
+describe('disposePart', () => {
+	it('frees what only the part holds, and leaves what the rest of the scene shares with it', () => {
+		const sharedGeometry = new THREE.BoxGeometry();
+		const sharedMap = new THREE.Texture();
+		const sharedMaterial = new THREE.MeshBasicMaterial({ map: sharedMap });
+		const ownGeometry = new THREE.SphereGeometry();
+		const ownMap = new THREE.Texture();
+		const ownMaterial = new THREE.PointsMaterial({ map: sharedMap, alphaMap: ownMap });
+		const scene = new THREE.Scene();
+		scene.add(new THREE.Mesh(sharedGeometry, sharedMaterial));
+		const part = new THREE.Group();
+		scene.add(part);
+		const nested = new THREE.Group();
+		part.add(nested);
+		nested.add(new THREE.Mesh(sharedGeometry, sharedMaterial));
+		nested.add(new THREE.Points(ownGeometry, ownMaterial));
+		const counts = watch(
+			sharedGeometry,
+			sharedMap,
+			sharedMaterial,
+			ownGeometry,
+			ownMap,
+			ownMaterial,
+		);
+		disposePart(part, scene);
+		expect(counts.get(ownGeometry)).toBe(1);
+		expect(counts.get(ownMaterial)).toBe(1);
+		expect(counts.get(ownMap)).toBe(1);
+		expect(counts.get(sharedGeometry)).toBe(0);
+		expect(counts.get(sharedMaterial)).toBe(0);
+		expect(counts.get(sharedMap)).toBe(0);
 	});
 });
