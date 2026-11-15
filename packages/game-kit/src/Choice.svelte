@@ -149,6 +149,12 @@
 		display: none;
 	}
 
+	/* A name too long for a card's narrow line goes on to the next rather than being cut. */
+	:global(html[data-layout='computer']) .name {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	:global(html[data-layout='computer']) .done {
 		display: inline-flex;
 	}

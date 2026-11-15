@@ -107,12 +107,13 @@
 	}
 
 	/* On a computer, a card of its own in the grid: the face, the name and the points on its first
-	   line, the points at its end; under them the clues, big, one after another with a dot between
-	   any two, and what it says while it has none to show, or while it's their turn, quieter. */
+	   line, the points at its end, or on a line of their own where a long name leaves them no room;
+	   under them the clues, big, one after another with a dot between any two, and what it says while
+	   it has none to show, or while it's their turn, quieter. A name longer than the whole line goes
+	   on to the next rather than being cut. */
 	:global(html[data-layout='computer']) .row {
-		display: grid;
-		grid-template-columns: auto minmax(0, 1fr) auto;
-		align-content: start;
+		flex-wrap: wrap;
+		align-content: flex-start;
 		gap: var(--ui-space-2);
 		height: 100%;
 		padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
@@ -120,8 +121,14 @@
 		background: var(--ui-surface);
 	}
 
+	:global(html[data-layout='computer']) .name {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
 	:global(html[data-layout='computer']) .points {
 		display: block;
+		margin-inline-start: auto;
 		color: var(--ui-muted);
 		font: var(--ui-text-label);
 		font-variant-numeric: tabular-nums;
@@ -129,7 +136,7 @@
 	}
 
 	:global(html[data-layout='computer']) .clues {
-		grid-column: 1 / -1;
+		flex-basis: 100%;
 		justify-content: flex-start;
 		max-width: none;
 		color: var(--ui-text);
@@ -151,7 +158,7 @@
 
 	:global(html[data-layout='computer']) .wait {
 		display: block;
-		grid-column: 1 / -1;
+		flex-basis: 100%;
 		color: var(--ui-muted);
 		font: var(--ui-text-body);
 	}
