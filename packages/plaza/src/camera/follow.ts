@@ -1,11 +1,11 @@
 // The plaza view's camera, following the player: it eases toward where it should look, so it never
-// jumps when the player starts or stops, or when what covers the top or the foot of the screen
-// changes, and it never moves faster than the player walks.
+// jumps when the player starts or stops, or when what covers the top, the foot or the left of the
+// screen changes, and it never moves faster than the player walks.
 import { PLAYER_GAIT } from '../avatars/gait';
 import { blendAt, stepBlend } from '../blend';
 import { OVERVIEW_ASPECT } from '../overview';
 import type { Shot } from '../shot';
-import { coversOf, followFraming, followShot, halfWidth, type Spot } from './frame';
+import { coversOf, followFraming, followShot, halfWidth, sideOf, type Spot } from './frame';
 
 /**
  * How quickly the camera catches up with where it should look, per second, where its view is as
@@ -29,13 +29,20 @@ export function followRate(aspect: number): number {
 export interface FollowCamera {
 	/**
 	 * The plaza view's shot `dt` seconds on, for the player at `player` on a screen of `aspect`,
-	 * width over height, whose top `cover` of its height, as a share, something covers, and whose
-	 * foot `foot` of it: none when left out. A screen of a new shape is framed at once: its canvas
-	 * is drawn anew anyway. A cover eases in and out, even on a screen of a new shape, so that a
-	 * notice that comes, a card over the screen's bar or the plaza growing back from a table's strip
-	 * never moves the camera at once.
+	 * width over height, whose top `cover` of its height, as a share, something covers, whose foot
+	 * `foot` of it, and whose left `side` of its width: none when left out. A screen of a new shape
+	 * is framed at once: its canvas is drawn anew anyway. A cover eases in and out, even on a screen
+	 * of a new shape, so that a notice that comes, a card over the screen's bar, the entry's card
+	 * going or the plaza growing back from a table's strip never moves the camera at once.
 	 */
-	update(dt: number, player: Spot, aspect: number, cover?: number, foot?: number): Shot;
+	update(
+		dt: number,
+		player: Spot,
+		aspect: number,
+		cover?: number,
+		foot?: number,
+		side?: number,
+	): Shot;
 }
 
 /** `from` moved toward `to` by `step` at most. */
@@ -58,6 +65,7 @@ export function createFollowCamera(): FollowCamera {
 	const restZ = blendAt(0);
 	let coveredTop = blendAt(0);
 	let coveredFoot = blendAt(0);
+	let coveredSide = blendAt(0);
 	let framedFor = Number.NaN;
 	// What the blends ease after: where the camera should look, or on its way there, for where it
 	// should look can move faster than the player walks. The view narrows toward the camera, so
@@ -79,26 +87,41 @@ export function createFollowCamera(): FollowCamera {
 		restZ.value -= shift.z;
 	};
 	return {
-		update(dt, player, aspect, cover = 0, foot = 0) {
+		update(dt, player, aspect, cover = 0, foot = 0, side = 0) {
 			const topBefore = coveredTop.value;
 			const footBefore = coveredFoot.value;
+			const sideBefore = coveredSide.value;
 			const covers = coversOf(cover, foot);
+			const left = sideOf(side);
 			// The first shot takes the covers as they are: there's no shot before it to ease from.
 			if (Number.isNaN(framedFor)) {
 				coveredTop = blendAt(covers.top);
 				coveredFoot = blendAt(covers.bottom);
+				coveredSide = blendAt(left);
 			} else {
 				coveredTop.goal = covers.top;
 				coveredFoot.goal = covers.bottom;
+				coveredSide.goal = left;
 				stepBlend(coveredTop, FOLLOW_RATE, dt);
 				stepBlend(coveredFoot, FOLLOW_RATE, dt);
+				stepBlend(coveredSide, FOLLOW_RATE, dt);
 			}
-			const goal = followShot(player, aspect, coveredTop.value, coveredFoot.value);
+			const goal = followShot(
+				player,
+				aspect,
+				coveredTop.value,
+				coveredFoot.value,
+				coveredSide.value,
+			);
 			if (aspect !== framedFor) aim = goal.target;
 			else {
 				// A cover easing in or out moves it as before, however fast: the player isn't walking it.
-				if (coveredTop.value !== topBefore || coveredFoot.value !== footBefore) {
-					const before = followShot(player, aspect, topBefore, footBefore).target;
+				if (
+					coveredTop.value !== topBefore ||
+					coveredFoot.value !== footBefore ||
+					coveredSide.value !== sideBefore
+				) {
+					const before = followShot(player, aspect, topBefore, footBefore, sideBefore).target;
 					moveAim({ x: aim.x + goal.target.x - before.x, z: aim.z + goal.target.z - before.z });
 				}
 				const pace = PLAYER_GAIT.speed * dt;
