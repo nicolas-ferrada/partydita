@@ -1365,7 +1365,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
   - **Whose turn it is, in the tip's pink:** "Your turn!" a pink chip with ink words, and the turn order's ring pink, as game-kit marks whose turn it is, where the boards drew them in the links' peach, and today in the primary's yellow, which is for a screen's main action.
   - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone.
-  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field.
+  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field. (Replaced on 2026-11-15 at the founder's test: a found letter in the primary's yellow and a missed one in danger, "Hidden Word in the games' colors, and its turn order sized for how many play".)
   - **On anyone else's turn, the keys at the one look of what can't be used** (40%), where the boards faded them to 55%.
   - **The balloon stays,** the production client's, smaller, in a row with how many mistakes and the last move, and the boards' dots, one for each mistake it takes. Its full color is the palette's coral, rather than a red of its own.
   - **"Risk the word" keeps its lightbulb,** the secondary, where the boards drew a pencil on a peach fill.
@@ -1903,6 +1903,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · Hidden Word in the games' colors, and its turn order sized for how many play
+
+- **Decision:** the founder, testing, found Hidden Word's mint out of place, and its turn order's faces too small. A letter found, on the board and on its key, is in the primary's yellow with ink words, and the line of a move that found one in it; a key asked that isn't in the word, and the line of a mistake, are in danger. The turn order's avatars are twice a full table's with up to four at the word, an eighth less for each one more, and a full table's from twelve, on a phone and a computer alike (`architecture.md` § 3.12). Within that, these are the main agent's calls, which the founder may still change:
+  - **A missed key filled in danger with ink words, struck out,** as a found one is filled in yellow: both read as asked, and the line says it where colors don't. The theme's danger is its red, a coral pink, which ink reads on at 9.7:1, and the primary at 11.4:1.
+  - **A mistake's line in the words danger reads in,** as a hand lost in 21 and a wrong answer in Trivia, where it was in the theme's quieter words.
+  - **The size steps down by the count alone,** an eighth for each one past four, with no breakpoint of its own; where that doesn't fit the row, the seats narrow with no arrows and their avatars and names follow the seat down to a full table's, before the row scrolls. On a phone, four are half as big again rather than twice, so that they fit with no scroll; three are twice.
+  - **The names grow a third as much as the avatars,** from 13 px to 17: twice the size would cut most names short in their seat.
+  - **The points won in the word's ranking stay in success,** game-kit's one look of points won in every game.
+- **Why:** the founder asked for the games' yellow and red, and for faces sized for how many play; the rest keeps the turn order's rules and every text at 4.5:1.
+- **Rejected alternatives:**
+  - **A missed key with only its edge in danger, as before but red:** a found key is filled, so the two asked looks would differ in more than their color, and a thin edge reads faintly as red.
+  - **The size from the row's width alone:** three would stay as small as twelve wherever twelve fit.
+  - **The points won in yellow in Hidden Word:** one game's points would read unlike every other's.
 
 ## Open
 
