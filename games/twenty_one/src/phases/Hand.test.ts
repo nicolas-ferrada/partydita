@@ -8,6 +8,7 @@ import {
 	namesList,
 	namesOf,
 	placeFocus,
+	pointsOf,
 	type GameSeat,
 	type GameSnapshot,
 	type GameTranslate,
@@ -33,6 +34,7 @@ import {
 import Game from '../Game.svelte';
 import { cardName, rowLabel } from '../labels';
 import type { Play } from '../play';
+import { pointsShown } from '../points';
 import { screenOf } from '../screen';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
@@ -84,6 +86,7 @@ function drawHand(
 		deciding,
 		focus: placeFocus('x'),
 		turned,
+		scores: pointsShown(game, turned).scores,
 	};
 	return bare(render(Hand, { props }).body);
 }
@@ -99,6 +102,14 @@ const rowsOf = (html: string): [string, string][] =>
 			/<span class="name[^"]*">([^<]*)<\/span>\s*<span class="status[^"]*">([^<]*)<\/span>/g,
 		),
 	].map(([, name, status]) => [name ?? '', status ?? '']);
+
+/** Everyone else's points, in their rows' order, as a computer shows them under what each reads. */
+const pointsIn = (html: string): string[] =>
+	[
+		...html.matchAll(
+			/<span class="status[^"]*">[^<]*<\/span>\s*<span class="points[^"]*">([^<]*)<\/span>/g,
+		),
+	].map(([, points]) => points ?? '');
 
 /** What each card row is worth, as the screen shows it, faint or not. */
 const totalsOf = (html: string): string[] =>
@@ -178,6 +189,16 @@ describe('the hand in play', () => {
 				rowLabel(texts, ['KD'], 1),
 				rowLabel(texts, ['AH'], 1),
 				rowLabel(texts, ['5C'], 2),
+			]);
+		}
+	});
+
+	it('gives everyone else’s row their points, in words, for a computer to show', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			expect(pointsIn(draw(snapshotOf('play'), texts)), language).toEqual([
+				pointsOf(kit, 2),
+				pointsOf(kit, 1),
+				pointsOf(kit, 0),
 			]);
 		}
 	});
@@ -334,6 +355,22 @@ describe('the hand in play', () => {
 		expect(html).toMatch(new RegExp(`class="state[^"]*">${t('state.stood')}<`));
 		expect(html).not.toContain(t('hand.hint'));
 		expect(actionsOf(html)).toEqual([]);
+	});
+});
+
+describe('everyone else’s points as the hand settles', () => {
+	it('stand where they were before the hand until every hand turns, then are the server’s', () => {
+		const room = snapshotOf('result');
+		expect(pointsIn(drawHand(room))).toEqual([
+			pointsOf(kit, 2),
+			pointsOf(kit, 1),
+			pointsOf(kit, 0),
+		]);
+		expect(pointsIn(drawHand(room, { turned: true }))).toEqual([
+			pointsOf(kit, 2),
+			pointsOf(kit, 2),
+			pointsOf(kit, 0),
+		]);
 	});
 });
 

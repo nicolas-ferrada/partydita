@@ -6,7 +6,8 @@
 	// sounds only while the player sees it turn: a screen that comes in after it landed shows the pick
 	// in place, silent. With less motion, the wheel stands on the pick and nothing pops; the landing
 	// still comes at its moment. The pick's game is fetched as the spin shows, for its round. Where the
-	// place is shorter than the spin, it scrolls on its own.
+	// place is shorter than the spin, it scrolls on its own. On a computer, the card is beside the
+	// wheel rather than under it.
 	import {
 		lessMotion,
 		Panel,
@@ -253,5 +254,37 @@
 		.fade {
 			animation: none;
 		}
+	}
+
+	/* On a computer, side by side in the column's width rather than one under the other: "Up next…"
+	   over the wheel at the left, and the card it lands on at the right, in the middle of the wheel's
+	   height; what the host skipped over both. */
+	:global(html[data-layout='computer']) .column {
+		display: grid;
+		grid-template-areas:
+			'skipped skipped'
+			'up landing'
+			'wheel landing';
+		grid-template-columns: auto minmax(0, 1fr);
+		column-gap: var(--ui-space-7);
+		align-items: center;
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .skipped {
+		grid-area: skipped;
+	}
+
+	:global(html[data-layout='computer']) .up {
+		grid-area: up;
+	}
+
+	:global(html[data-layout='computer']) .column > :global(.wheel) {
+		grid-area: wheel;
+	}
+
+	:global(html[data-layout='computer']) .landing {
+		grid-area: landing;
+		margin-top: 0;
 	}
 </style>

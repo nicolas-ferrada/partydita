@@ -54,6 +54,7 @@ import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { followHostChanges } from './hostNote';
+import { createInviteNotes } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
@@ -422,6 +423,8 @@ const { invite, linkTo } = roomInvites(
 	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
 	i18n,
 );
+// How an invite from the room's chip went, for a few seconds among the notices.
+const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord
 // server, opened through the platform where a plain link can't; and the room's cards, closed for
 // good on the device, each shown in one room per page.
@@ -614,7 +617,7 @@ mount(App, {
 		friends,
 		play,
 		playTip,
-		inRoom: { members, audience, qr, invite, linkTo, profile, lastRoom },
+		inRoom: { members, audience, qr, invite, invited, linkTo, profile, lastRoom },
 		afterGame,
 		games: GAMES,
 		launchLobby,

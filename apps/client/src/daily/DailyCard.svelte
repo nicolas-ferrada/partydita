@@ -1,13 +1,12 @@
 <script lang="ts">
-	// The Daily Trivia's card, over the plaza, or on the room's panel among its other cards, as the
-	// production client's home screen and lobby had it: its calendar and "Daily Trivia #14", then
+	// The Daily Trivia's card, on the room's panel among its other cards while the room waits for
+	// players, as the production client's lobby had it: its calendar and "Daily Trivia #14", then
 	// what it is, the player's streak where they have one, and "Answer", never "Play", the name of
 	// the plaza's own beside it; once today's play is finished, the grid, "4/5 · 3,870 pts" and the
 	// streak, and "See my result"; and for a play left halfway,
 	// the grid with the questions still to play, "Not finished · 2 of 5" and the streak, and
 	// "Continue". Each opens its screen, a lesser action beside the plaza's own. Nothing where the
-	// server has none. On the room's panel, on a short screen, only its title and its button, in
-	// one row.
+	// server has none. On a short screen, only its title and its button, in one row.
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
 	import { Button, Icon, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
@@ -18,14 +17,11 @@
 	let {
 		i18n,
 		status,
-		nested = false,
 		onPlay,
 	}: {
 		i18n: Pick<I18n, 't'>;
 		/** Today's Daily Trivia, as the server last said it. */
 		status: Pick<DailyStatusStore, 'subscribe' | 'state'>;
-		/** On the room's panel, as its other cards, rather than a card of its own over the plaza. */
-		nested?: boolean;
 		/** Opens the Daily Trivia's screen. */
 		onPlay: () => void;
 	} = $props();
@@ -38,15 +34,10 @@
 </script>
 
 {#if today}
-	<section class={{ card: true, nested }} aria-labelledby="{id}-title">
+	<section class="card" aria-labelledby="{id}-title">
 		<div class="head">
 			<span class="today"><Icon name="calendar" /></span>
-			<!-- Not a dynamic element, whose runtime would weigh on the entry. -->
-			{#if nested}
-				<h3 id="{id}-title" class="title">{dailyTitle(i18n, today.day)}</h3>
-			{:else}
-				<h2 id="{id}-title" class="title">{dailyTitle(i18n, today.day)}</h2>
-			{/if}
+			<h3 id="{id}-title" class="title">{dailyTitle(i18n, today.day)}</h3>
 		</div>
 		{#if today.played}
 			<div class="grid">
@@ -82,26 +73,14 @@
 {/if}
 
 <style>
-	/* A card, over the plaza under the ways into a room, opaque, so that no word sits on the
-	   plaza's picture, and lifted over it. */
+	/* On the room's panel, as its community card: the theme's words at 10% over the panel. */
 	.card {
 		box-sizing: border-box;
-		max-width: 560px;
-		margin: var(--ui-space-2) auto 0;
-		padding: var(--ui-space-3) var(--ui-space-4);
-		border-radius: var(--ui-radius-card);
-		background: var(--ui-surface);
-		color: var(--ui-text);
-		box-shadow: var(--ui-lift-1);
-	}
-
-	/* On the room's panel, as its community card: the theme's words at 10% over the panel. */
-	.card.nested {
-		max-width: none;
 		margin: var(--ui-space-2) 0 0;
 		padding: var(--ui-space-3) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
 		background: rgb(var(--ui-text-rgb) / 10%);
-		box-shadow: none;
+		color: var(--ui-text);
 	}
 
 	.head {
@@ -164,28 +143,27 @@
 	   what the button leaves, over two lines where it needs them, and the button goes under it
 	   only where even that doesn't fit. */
 	@media (max-height: 700px) {
-		.nested {
+		.card {
 			display: flex;
 			flex-wrap: wrap;
 			align-items: center;
 			justify-content: flex-end;
 			gap: var(--ui-space-2) var(--ui-space-3);
-			padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
 		}
 
-		.nested .head {
+		.head {
 			flex: 1 1 0;
 			min-width: 7em;
 		}
 
-		.nested .body,
-		.nested .grid,
-		.nested .played,
-		.nested .streak {
+		.body,
+		.grid,
+		.played,
+		.streak {
 			display: none;
 		}
 
-		.nested .foot {
+		.foot {
 			margin-top: 0;
 		}
 	}
