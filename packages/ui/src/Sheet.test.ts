@@ -184,4 +184,22 @@ describe('a sheet with nothing that closes it', () => {
 		// Alone, nothing marks its veil over another.
 		expect(buttons(inRoom('shown'))[0]).not.toContain('over');
 	});
+
+	it('lets the screen show through its veil while the screen says so, over another sheet too', () => {
+		const room = createSheetRoom(
+			() => 'none',
+			() => true,
+		);
+		const drawnIn = (title: string) =>
+			render(Sheet, {
+				props: { title, close: 'Close', onClose() {}, children: HELD },
+				context: new Map([[SHEET_ROOM, room]]),
+			}).body.replace(/<!--.*?-->/g, '');
+		// Still a button, which a tap outside closes the sheet with.
+		expect(buttons(drawnIn('Your profile'))[0]).toMatch(/class="veil[^"]*\bclear\b/);
+		expect(buttons(drawnIn('Your account'))[0]).toMatch(/class="veil over[^"]*\bclear\b/);
+		// Unless the screen says so, it shades it.
+		for (const html of [inRoom('none'), inRoom('shown'), draw()])
+			expect(buttons(html)[0]).not.toContain('clear');
+	});
 });
