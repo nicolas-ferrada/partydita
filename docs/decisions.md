@@ -1365,7 +1365,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** both games take the new look on game-kit's pieces (`architecture.md` § 3.12, § 3.15), as the design boards draw them, with everything today's screens show. Where the boards leave a choice open, or draw something the design system keeps for another role, these are the main agent's calls, which the founder may still change:
   - **Whose turn it is, in the tip's pink:** "Your turn!" a pink chip with ink words, and the turn order's ring pink, as game-kit marks whose turn it is, where the boards drew them in the links' peach, and today in the primary's yellow, which is for a screen's main action.
   - **Hidden Word's category on the header's own line,** as the boards draw it and as Trivia's, rather than over the board: the turn keeps more room for its keys on a phone.
-  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field.
+  - **A found letter in success:** a key asked and in the word filled in the mint, as the ticket asks, and an uncovered tile lined in it too, where the boards lined it in peach; one asked and not in it struck out in danger's words, only its edge drawn. A letter typed while the word is risked is drawn as a field. (Replaced on 2026-11-15 at the founder's test: a found letter in the primary's yellow and a missed one in danger, "Hidden Word in the games' colors, and its turn order sized for how many play".)
   - **On anyone else's turn, the keys at the one look of what can't be used** (40%), where the boards faded them to 55%.
   - **The balloon stays,** the production client's, smaller, in a row with how many mistakes and the last move, and the boards' dots, one for each mistake it takes. Its full color is the palette's coral, rather than a red of its own.
   - **"Risk the word" keeps its lightbulb,** the secondary, where the boards drew a pencil on a peach fill.
@@ -1473,7 +1473,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-12 · Your profile, your character and your account in the new look
 
 - **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
-  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save".
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save". (Amended on 2026-11-15: a step of "Your profile", which its own row opens, and "Save" goes back to it, "Your character opens from your profile".)
   - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
   - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
   - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
@@ -1657,7 +1657,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** "Your profile" shows one row for the achievements, the trophy, "Achievements" and how many are unlocked, "12 of 24", with a chevron, where it listed every one; the row shows them in the profile's place, as a step of its sheet with a round Back, as "Your character" is in the account (`architecture.md` § 3.20). A member's card, which showed every achievement as a tile, does the same. The founder, in the playtest on a phone's browser, found the profile crowded with the achievements in full, and asked for a button and a screen of their own. How the step reads is the main agent's call, which the founder may still change:
   - **The step is headed by their count,** "Achievements · 12 of 24", the list's own heading until now, so that everything the list showed still shows, and the groups' headings follow it as the sheet's next level.
   - **On a member's card, who they are stays at the head,** with Back in Close's place, and the count heads the tiles, as before: the step says whose achievements they are. The host's choices and anyone's "Report" wait while it shows, as the account's do while "Your character" shows.
-  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike.
+  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike. (Amended on 2026-11-15: on the profile, under the head, beside "Your character"'s, "Your character opens from your profile"; the card's stays.)
   - **The step takes the focus on its first group or tile, the sheet back at its top,** so that its head and Back show; Back, Escape and B go back, the focus on the row, which scrolls into view.
 - **Why:** the list ran the profile and the card several screens long on a phone, and pushed who the player played with and their recent games, and a host's way to "Report", far down; a row keeps what each holds within a screen, and the achievements a press away.
 - **Rejected alternatives:**
@@ -1678,7 +1678,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-14 · A drag on the plaza steers, as a floating stick [D]
 
-- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
+- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. (Amended on 2026-11-15: a mouse's drag raises no stick, and a mouse clicks to walk, "A mouse clicks to walk; the stick is for touch".) The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
   - **A tap's 9 px stray is the stick's dead zone,** and it steers all the way 50 px out: a press that stays within it is still a tap, and the player stops when the finger comes back to it, the drag going on.
   - **The ring sits where the press went down, as wide as that reach, with a knob under the finger** that stops at its rim, so the thumb sees how far it steers. It fades in and out, at once with less motion, and shows either way: it answers the player's own finger.
   - **One finger's touch moves are cancelled from the first,** so the page neither scrolls nor pulls to refresh, while the canvas keeps `touch-action: manipulation`; a second finger ends the drag and zooms the page, as before.
@@ -1903,6 +1903,49 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · Hidden Word in the games' colors, and its turn order sized for how many play
+
+- **Decision:** the founder, testing, found Hidden Word's mint out of place, and its turn order's faces too small. A letter found, on the board and on its key, is in the primary's yellow with ink words, and the line of a move that found one in it; a key asked that isn't in the word, and the line of a mistake, are in danger. The turn order's avatars are twice a full table's with up to four at the word, an eighth less for each one more, and a full table's from twelve, on a phone and a computer alike (`architecture.md` § 3.12). Within that, these are the main agent's calls, which the founder may still change:
+  - **A missed key filled in danger with ink words, struck out,** as a found one is filled in yellow: both read as asked, and the line says it where colors don't. The theme's danger is its red, a coral pink, which ink reads on at 9.7:1, and the primary at 11.4:1.
+  - **A mistake's line in the words danger reads in,** as a hand lost in 21 and a wrong answer in Trivia, where it was in the theme's quieter words.
+  - **The size steps down by the count alone,** an eighth for each one past four, with no breakpoint of its own; where that doesn't fit the row, the seats narrow with no arrows and their avatars and names follow the seat down to a full table's, before the row scrolls. On a phone, four are half as big again rather than twice, so that they fit with no scroll; three are twice.
+  - **The names grow a third as much as the avatars,** from 13 px to 17: twice the size would cut most names short in their seat.
+  - **The points won in the word's ranking stay in success,** game-kit's one look of points won in every game.
+- **Why:** the founder asked for the games' yellow and red, and for faces sized for how many play; the rest keeps the turn order's rules and every text at 4.5:1.
+- **Rejected alternatives:**
+  - **A missed key with only its edge in danger, as before but red:** a found key is filled, so the two asked looks would differ in more than their color, and a thin edge reads faintly as red.
+  - **The size from the row's width alone:** three would stay as small as twelve wherever twelve fit.
+  - **The points won in yellow in Hidden Word:** one game's points would read unlike every other's.
+
+## 2026-11-15 · A mouse clicks to walk; the stick is for touch [D]
+
+- **Decision:** a mouse's drag on the plaza raises no stick: with a mouse, a click walks to where it points, and the keys and a controller steer, as they did; a finger and a pen keep the floating stick, on a phone, a tablet and a touch laptop alike (`architecture.md` § 3.4). It amends "A drag on the plaza steers, as a floating stick" (2026-11-14), which took a mouse's drag for a finger's. The founder's call, testing Threshold 12 on a computer: the stick worked, but with a mouse it felt like a phone; the stick is for touch, and a mouse clicks to walk. How the pointers are told apart is the main agent's reading, which the founder may still change:
+  - **By the pointer event's own type** (`pointerType`), never by the platform, the layout or whether the device has a touch screen: a touch laptop's finger keeps the stick and its mouse clicks, and a pointer the browser can't name keeps the stick, as every pointer did.
+  - **A mouse's press that strays past a tap is nothing,** as it was before the stick: neither a drag nor a tap, so it neither steers nor sets off a walk to where it's let go, and, captured as any press is, it presses nothing it strays over.
+  - **A mouse's click is unchanged:** within a tap's 9 px and 700 ms, it walks there, or opens the table.
+- **Why:** on a computer, a player expects to click where to walk, and to steer with the keys or a controller's stick; a stick dragged with a mouse is a phone's way. The pointer, not the device, says which way the player is using, so a computer with a touch screen gets both.
+- **Rejected alternatives:**
+  - **The mouse's button held down walks toward the pointer,** as some computer games steer: a new way to walk the founder didn't ask for.
+  - **A mouse's drag walking to where it's let go:** a walk the player didn't aim, from a press that wobbled.
+  - **The stick off by the layout or the platform,** on a computer or outside a phone: a touch laptop, or a tablet in a computer's layout, would lose it, and platform checks stay in `platform/` (`AGENTS.md`, rule 5).
+
+## 2026-11-15 · Your character opens from your profile
+
+- **Decision:** "Your character" opens from "Your profile" itself, a row of its own beside the achievements', where it was a step of "Edit your account", and "Save" goes back to the profile once the server says it's saved (`architecture.md` § 3.1, § 3.20). The founder, testing, found it odd inside the account, and that saving left the player on the step. How is the main agent's call, which the founder may still change:
+  - **A step of the profile, as the achievements are,** in the profile's place, headed by its title and a round Back in Close's place, "Back to your profile", with the same camera close-up on a computer: one sheet, as the founder's design boards draw it, with Back.
+  - **The avatar's choices stay in it,** under its preview, as they were in the account's step and the phone's boards draw them: the account keeps the nickname, the linked accounts and the ways out. The step asks for them (`GET /api/me`) as it shows, and says it's loading meanwhile; a pick of the avatar is still saved at once, and stays on the step.
+  - **The two rows stand under the head,** the achievements' and the character's, side by side on a computer as the founder's design boards draw them, and one under the other on a phone, by the layout, in CSS: the achievements' row moves up from after the games' numbers. Each has its line under its title, the achievements' count included, and no chevron, as the boards draw them: with one, half a computer's panel cut "Your character" onto two lines.
+  - **The character's row keeps the character drawn flat,** at an icon's size, and what it is in words, "Orange · Beanie", where the boards draw a person and "Colors and accessory": what the account's row showed still shows.
+  - **"Save" with nothing changed goes back too,** sending nothing, since the profile has it; a pick made while a save was on its way stays, with the step, for its own "Save"; a refusal or a failure says why, and the step stays. The "Saved." line goes: the profile's row says the new character, and the plaza wears it.
+  - **Back, and saving, show the profile from its top,** the focus on the row, rather than where the step was scrolled.
+- **Why:** what's the player's character sits with the player's profile, a press away, and the account holds only what's the account's; a step keeps one sheet, as the achievements and the settings do; and going back once it's saved ends the task where it started, the change in view on the row and, on a computer, on the avatar as the camera eases back.
+- **Rejected alternatives:**
+  - **The account screen opened straight on the step from the profile:** a second sheet over the profile, and the step still the account's in the code.
+  - **A sheet of its own over the profile:** a second sheet over the first, as for the achievements (2026-11-14).
+  - **The avatar's choices left on the account screen:** a change the founder didn't ask for, and the portrait of the character away from the character.
+  - **The rows with their chevrons, side by side:** both titles cut onto two lines on a computer.
+  - **The board's words, "Colors and accessory":** the character in words says more, as the account's row did.
 
 ## 2026-11-15 · Seats a metre apart, arms at their sides, and the close-up square on and as wide as one
 
