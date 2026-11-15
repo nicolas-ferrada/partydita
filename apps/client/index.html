@@ -26,15 +26,29 @@
 		<link rel="stylesheet" href="/src/splash.css" />
 	</head>
 	<body>
-		<!-- The splash, until the script mounts the first screen in its place: the brand's logo as a
-		     banner, from a copy of its own, sized by its stylesheet. -->
+		<!-- The splash, the loading look, until the plaza or the entry shows: the brand's logo as a
+		     banner, from a copy of its own, in a soft glow, with the theme's bokeh drifting around it
+		     and a sign under it that the page loads, all drawn by its stylesheet. -->
 		<div id="splash" class="splash">
-			<img
-				src="/src/logo/logo-splash.webp?no-inline"
-				alt="%text:app.name%"
-				width="540"
-				height="143"
-			/>
+			<div class="bokeh" aria-hidden="true">
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+				<span></span>
+			</div>
+			<div class="brand">
+				<img
+					src="/src/logo/logo-splash.webp?no-inline"
+					alt="%text:app.name%"
+					width="540"
+					height="143"
+				/>
+				<div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+			</div>
 		</div>
 		<script type="module" src="/src/index.ts"></script>
 	</body>

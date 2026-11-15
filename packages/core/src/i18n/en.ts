@@ -217,12 +217,11 @@ export const en = {
 	'profile.anotherGame': 'Another game',
 
 	// "Your profile", which the player in the screen's bar opens, as the production client words it:
-	// the bar's button, naming whose profile it is; its title, its close and its loading; the way to
-	// the account screen; how far the player is from being a founder, and the beta's notice, while
-	// the server still makes founders; what playing as a guest means; with no game played, what it
-	// will show; its other sections; when a recent game ended, today, yesterday or on its date; and the
-	// player's place in it, or none where they scored nothing.
-	'profile.open': '{name}, your profile',
+	// its title, its close and its loading; the way to the account screen; how far the player is from
+	// being a founder, and the beta's notice, while the server still makes founders; what playing as
+	// a guest means; with no game played, what it will show; its other sections; when a recent game
+	// ended, today, yesterday or on its date; and the player's place in it, or none where they scored
+	// nothing.
 	'profile.title': 'Your profile',
 	'profile.close': 'Close',
 	'profile.loading': 'Loading your profile…',
