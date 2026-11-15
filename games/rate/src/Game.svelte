@@ -10,7 +10,9 @@
 	// but's author as it's revealed and reacts as the game goes, and as a round's result comes, its
 	// moment moves in on the clearest clue's author, which the ranking waits for. Its sounds play as
 	// the room's news comes. In streamer mode, the player's number shows only in the secret card, where
-	// they put it.
+	// they put it. On a computer, the table's row goes under the header while everyone writes, a but
+	// is guessed and it's revealed, with who wrote theirs or guessed it, and everyone's points; a
+	// phone keeps each phase's own count.
 	import {
 		ActionNote,
 		chipTotalOf,
@@ -28,6 +30,7 @@
 		SecretCard,
 		sheetOf,
 		standingsIn,
+		TableRow,
 		TICK_UNDER_SECONDS,
 		type GameContext,
 		type Timers,
@@ -51,6 +54,7 @@
 	import { screenOf } from './screen';
 	import { secretOf } from './secret';
 	import { rateSounds } from './sounds';
+	import { rowIn } from './table';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
@@ -112,6 +116,9 @@
 	};
 
 	const waiting = (kind: AskKind): boolean => asked.current.waiting.includes(kind);
+
+	// The table's row in the phase on screen, where it has one.
+	const row = $derived(game && rowIn(game, { seatOf: play.seatOf, you: screen.you }, t));
 
 	// While the round's moment plays over the screen, its result holds the ranking back, so that it
 	// moves into place as the moment gives the screen back. Asked before the screen draws the result,
@@ -247,6 +254,17 @@
 			{/if}
 		{/snippet}
 
+		{#if row !== null}
+			<div class="table">
+				<TableRow
+					{kit}
+					chips={row.table.chips}
+					words={row.words}
+					points={play.points}
+					marks={row.marks}
+				/>
+			</div>
+		{/if}
 		{#if game === null}
 			<p class="unknown">{t('unknown')}</p>
 		{:else if game.phase === 'writing'}
@@ -291,6 +309,16 @@
 		padding: var(--ui-space-6) 0;
 		color: var(--ui-muted);
 		text-align: center;
+	}
+
+	/* The table's row, on a computer alone: a phone says each phase's count in its own line. */
+	.table {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .table {
+		display: block;
+		margin-bottom: var(--ui-space-4);
 	}
 
 	/* In the secret card, as the writing's yellow box says it, big in the card's middle, each size a
