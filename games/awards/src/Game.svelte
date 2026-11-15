@@ -4,9 +4,10 @@
 	// and under it, the host's "End game", asked first, through the whole ceremony; the phase the room
 	// is in, drawn from its public view, coming in again as the phase or the award on screen changes,
 	// the title card and each award in the middle of the place's height, or, for a phase this version
-	// can't read, that it doesn't show here and goes on anyway; and at its foot, to the host who's
-	// seated, "Next", the same button from the title card through the last award, so that the focus
-	// stays on it, waiting through each award's drumroll. While the room opens again, a banner says
+	// can't read, that it doesn't show here and goes on anyway; and at its foot, at its right on a
+	// computer, to the host who's seated, "Next", the same button from the title card through the last
+	// award, so that the focus stays on it, waiting through each award's drumroll. While the room
+	// opens again, a banner says
 	// so and nothing goes out. A refusal says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
@@ -244,5 +245,20 @@
 	.next {
 		flex: none;
 		padding-top: var(--ui-space-4);
+	}
+
+	/* On a computer, at the foot's right, as wide as its words with room around them, taller, as an
+	   answer, in a subheading's words, as the founder's design boards draw the host's controls. */
+	:global(html[data-layout='computer']) .next {
+		--ui-size-control: var(--ui-size-option);
+		--ui-text-button: var(--ui-text-subheading);
+		display: flex;
+		justify-content: flex-end;
+	}
+
+	:global(html[data-layout='computer']) .next > :global(.button) {
+		width: auto;
+		margin-inline: 0;
+		padding-inline: var(--ui-space-7);
 	}
 </style>
