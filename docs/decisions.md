@@ -1985,6 +1985,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The rows with their chevrons, side by side:** both titles cut onto two lines on a computer.
   - **The board's words, "Colors and accessory":** the character in words says more, as the account's row did.
 
+## 2026-11-15 · The table dressed for each game
+
+- **Decision:** the plaza's table dresses for the game the room picks or plays, and stands plain at the choice, as 2026-11-10 set ("After the switch, the table dresses for the game it plays" [D]; `architecture.md` § 3.4). How is the main agent's call, which the founder may still change:
+  - **A cloth for most games,** under their props: the Impostor the purple velvet of its old table, Tutti Frutti the picnic's gingham, Tough Call its A's pink on the left and its B's yellow on the right, Rate Them its yellow, Hidden Word a teal board under its tiles, and the Zapping the wheel's six colors round the curve, as 21 its green felt. Props of a few centimetres read only up close, and not at all on a phone's band, where a cloth's edge still shows which game it is. Trivia keeps the stone, its bulbs and beams doing that, and so do the night's awards, the stage's lights.
+  - **The Impostor's lamp stands behind the row,** between the two middle seats, its arm over their heads: on the table's far edge, its post stood before a middle player on a phone's strip. It isn't an obstacle on the walking grid, so someone walking there passes through its post.
+  - **What's tall stands toward the open side,** the signpost, the big 10, the fruit bowl and the wheel, which lies tilted up rather than stand: anything on the top before the seats covers a face on the strip's low view, since a face sits just over the top.
+  - **The Zapping wears one look for its whole match,** as the ticket asks ("a little of each"), rather than one for each spin of its wheel, as 2026-11-10 said: the table would change every round, and the wheel already says which game plays.
+  - **No bounce and no sound** as the table changes: the mood eases there, and the props appear once built. Each dressing's props are merged, as the plaza's, so a bounce would mean drawing them apart.
+  - **A dressing shows nothing of the room's view yet:** no paddle up as a vote is revealed, nor a buzzer lit as its player answers, which 2026-11-10 left for later.
+  - **The plaza names no game:** its looks have names of their own (`dusk`, `quizShow`, `felt`, `papers`, `paddles`, `numbers`, `tiles`, `mix`, `stage`), and the client's registry says which game wears which. A new game adds its line there, and a new look a file in the plaza's `dressings/` and its line in their list, the dresser untouched.
+  - **The game running wins over the pick,** and the table stays dressed in the lobby after a game until the host goes back to the choice.
+  - **No light is added:** a lamp, beams and the mood are glows, cones that add their color, and the existing lights' intensities, since a new light compiles every lit program again as it comes and goes.
+  - **The lowest tier keeps a few,** each look's cloth and its main prop, without the beams, the seats' props or the extras.
+- **Why:** the group sees at once which game the table is set for, from the plaza, a computer's column and a phone's strip, and the look costs no weight before a game is picked: each look is a piece of its own, a few draws while it's on, and nothing once it's off.
+- **Rejected alternatives:**
+  - **Each game's look in its own folder, as data through game-kit:** a game can't import the plaza (`AGENTS.md`, rule 6), so the props' vocabulary would be a contract kept in two packages, and places in the plaza's metres would sit in a game's folder.
+  - **The props alone, as the plain table's bit of each:** in a computer's column the looks were told apart only up close, and on a phone's band not at all.
+  - **A real light for the lamp and the stage:** see above.
+
 ## Open
 
 - **The final license,** when the repo opens.
