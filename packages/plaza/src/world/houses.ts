@@ -263,19 +263,31 @@ function buildHouse(
 	return { spec, matrix: g.matrix.clone() };
 }
 
-/** The back row from x = -10.25 along z = -7, then the west row along x = -11.4. */
-export function buildHouses(kit: SceneKit, root: THREE.Object3D): House[] {
-	const houses: House[] = [];
+/** Where a house stands: the middle of its ground, and its turn round the vertical. */
+export interface HousePlace {
+	readonly spec: HouseSpec;
+	readonly x: number;
+	readonly z: number;
+	readonly ry: number;
+}
+
+/** The back row from x = -10.25 along z = -7, then the west row along x = -11.4, facing the plaza. */
+export function housePlaces(): HousePlace[] {
+	const places: HousePlace[] = [];
 	let x = -10.25;
 	for (const spec of HOUSES.filter((house) => house.side === 'back')) {
 		const W = spec.W / 100;
-		houses.push(buildHouse(kit, root, spec, x + W / 2, -7.0, 0));
+		places.push({ spec, x: x + W / 2, z: -7.0, ry: 0 });
 		x += W + 0.14;
 	}
 	const west = HOUSES.filter((house) => house.side === 'west');
 	[-3.75, -0.6, 2.35].forEach((z, i) => {
 		const spec = west[i];
-		if (spec) houses.push(buildHouse(kit, root, spec, -11.4, z, Math.PI / 2));
+		if (spec) places.push({ spec, x: -11.4, z, ry: Math.PI / 2 });
 	});
-	return houses;
+	return places;
+}
+
+export function buildHouses(kit: SceneKit, root: THREE.Object3D): House[] {
+	return housePlaces().map(({ spec, x, z, ry }) => buildHouse(kit, root, spec, x, z, ry));
 }

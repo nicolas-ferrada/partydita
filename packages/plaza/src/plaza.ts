@@ -39,6 +39,7 @@ import { firstTier, TIERS, warmsOtherTiers, type Tier } from './quality/tiers';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
+import { createSeason, type PlazaSeason } from './seasons/season';
 import { applyShot, type Shot } from './shot';
 import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
@@ -83,6 +84,11 @@ export interface PlazaOptions {
 	 * out.
 	 */
 	readonly quality?: QualitySetting;
+	/**
+	 * The wall clock, in milliseconds since the epoch, whose day and hour, in the device's time zone,
+	 * the plaza dresses for the season by. No season dresses it when left out.
+	 */
+	readonly now?: () => number;
 }
 
 /** Who the player is, for how the plaza draws them. */
@@ -322,6 +328,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let stopWalking: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
 	let removeRing: (() => void) | undefined;
+	let season: PlazaSeason | null = null;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -339,6 +346,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		stopWalking?.();
 		removeLabels?.();
 		removeRing?.();
+		season?.dispose();
 		// Before the context is let go below, which the watch would take for a loss.
 		stopWatching();
 		lost.clear();
@@ -374,7 +382,25 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		};
 		const world = await buildWorld(kit, scene, root, slices.pause);
 		await slices.pause();
-		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
+		// The season's pieces, which load once the plaza has drawn, and the ground they take up, which
+		// the avatars keep off from the start.
+		const now = options.now;
+		season = now
+			? createSeason({
+					now,
+					setGround: (ground) => avatars.grid.setExtra(ground),
+					load: async () =>
+						(await import('./seasons/dress')).createDress({
+							kit,
+							scene,
+							parent: root,
+							sky: world.sky,
+							pause: slices.pause,
+						}),
+					settle: () => quality.settle(),
+				})
+			: null;
+		const avatars = buildAvatars(kit, root, options.walkers ?? 0, season?.ground());
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
 		const quality = createQuality({
@@ -390,6 +416,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (quality.rung.tier === tier) return;
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
+			season?.setTier(tier);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
 			canvas.dataset.tier = tier;
 		};
@@ -538,6 +565,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let reframe = true;
 		// Whether anyone may be set aside for the close-up on the player.
 		let settingAside = false;
+		if (season) {
+			const dressed = season;
+			kit.onFrame((dt, time) => dressed.step(dt, time));
+		}
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
 			plazaShot = follow.update(dt, player, width / height, cover(), foot(), side());
@@ -691,6 +722,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					avatars.whileAllShown(() => void renderer.compileAsync(scene, camera).catch(() => {})),
 				);
 			quality.settle();
+			// Then the season's pieces, if it has any: the plaza and its own textures come first.
+			season?.start();
 		});
 
 		return {

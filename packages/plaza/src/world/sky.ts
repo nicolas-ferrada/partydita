@@ -1,5 +1,5 @@
-// The dusk sky: a gradient from warm orange to deep purple, with twinkling stars and a crescent moon,
-// drawn as a quad over the whole screen behind everything.
+// The dusk sky: a gradient from warm orange to deep purple, or in a season's colors, with twinkling
+// stars and a crescent moon, drawn as a quad over the whole screen behind everything.
 import * as THREE from 'three';
 import type { SceneKit } from '../sceneKit';
 
@@ -42,19 +42,32 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+/** The sky's colors, from its top down to the horizon, and how bright its stars and moon show. */
+export interface SkyColors {
+	readonly top: string;
+	readonly mid: string;
+	readonly bot: string;
+	readonly stars: number;
+}
+
+/** The plaza's own dusk. */
+const DUSK: SkyColors = { top: '#2A1A5C', mid: '#7A4290', bot: '#FFB27A', stars: 0.35 };
+
 export interface Sky {
 	readonly mesh: THREE.Mesh;
 	/** Sizes the stars for a canvas of w×h CSS pixels, so they stay round. */
 	resize(w: number, h: number): void;
+	/** Draws the sky in `colors` from now on, or with null, in its own dusk again. */
+	tint(colors: SkyColors | null): void;
 }
 
 /** The sky, its stars twinkling at the plaza's clock, or still with less motion. */
 export function buildSky({ onFrame, reducedMotion }: SceneKit): Sky {
 	const uniforms = {
-		top: { value: new THREE.Color('#2A1A5C') },
-		mid: { value: new THREE.Color('#7A4290') },
-		bot: { value: new THREE.Color('#FFB27A') },
-		stars: { value: 0.35 },
+		top: { value: new THREE.Color(DUSK.top) },
+		mid: { value: new THREE.Color(DUSK.mid) },
+		bot: { value: new THREE.Color(DUSK.bot) },
+		stars: { value: DUSK.stars },
 		res: { value: new THREE.Vector2(1, 1) },
 		time: { value: 0 },
 		moon: { value: new THREE.Vector2(0.12, 0.95) },
@@ -79,5 +92,12 @@ export function buildSky({ onFrame, reducedMotion }: SceneKit): Sky {
 	return {
 		mesh,
 		resize: (w, h) => uniforms.res.value.set(w, h),
+		tint: (colors) => {
+			const { top, mid, bot, stars } = colors ?? DUSK;
+			uniforms.top.value.set(top);
+			uniforms.mid.value.set(mid);
+			uniforms.bot.value.set(bot);
+			uniforms.stars.value = stars;
+		},
 	};
 }
