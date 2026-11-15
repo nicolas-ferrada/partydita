@@ -74,6 +74,25 @@ describe('boxView', () => {
 		expect(view(366 / 400)).toEqual(underCover(stripView(table, seats), 44 / 400)(366 / 400));
 	});
 
+	it('leaves the names, grown with the interface, as much of a box that many times bigger', () => {
+		for (const scale of [1.5, 2, 3])
+			for (const count of [1, 6, 12])
+				for (const height of [164, 220, 400]) {
+					const seats = party(count);
+					const aspect = 366 / height;
+					const own = boxView(table, seats, () => ({ height, top: 44 }))(aspect);
+					const big = boxView(table, seats, () => ({
+						height: height * scale,
+						top: 44 * scale,
+						scale,
+					}))(aspect);
+					const at = `×${scale}, ${count} seated, ${height} px`;
+					expect(big.fov, at).toBeCloseTo(own.fov, 6);
+					expect(big.shift[1], at).toBeCloseTo(own.shift[1], 6);
+					expect(big.dist, at).toBeCloseTo(own.dist, 6);
+				}
+	});
+
 	it('shrinks the picture toward the foot of a short box just enough to leave the names their room', () => {
 		let shrunk = 0;
 		for (let count = 1; count <= table.seats.length; count++)
