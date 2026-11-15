@@ -7,14 +7,18 @@
 	// them; the answers that didn't start with the letter, those with a word that isn't allowed, and
 	// who gave none. "Ready" is at the frame's foot (`ReadyBar`). One who watches sees it all, and
 	// can't object, nor can someone in the audience, who's told so where its seat played the round.
+	// On a computer, the table's row goes over it all, with who's ready, and the round's letter stands
+	// big at the left.
 	import { AudienceWait, Enter, Icon, namesList } from '@partydita/game-kit';
 	import {
 		tuttiFruttiSetObjection,
 		type TuttiFruttiGroup,
 		type TuttiFruttiPhaseViews,
 	} from '@partydita/protocol';
+	import type { Snippet } from 'svelte';
 	import { ownCategory } from '../categories';
 	import { ICONS } from '../icons';
+	import BesideLetter from '../parts/BesideLetter.svelte';
 	import GroupCard from '../parts/GroupCard.svelte';
 	import type { Play } from '../play';
 	import { canObject, marked, objectingOf, reviewAt, stepOf, type Marks } from '../review';
@@ -25,12 +29,15 @@
 		screen,
 		play,
 		objecting,
+		table,
 	}: {
 		view: TuttiFruttiPhaseViews['review'];
 		screen: Screen;
 		play: Play;
 		/** An objection of the player's is on its way. */
 		objecting: boolean;
+		/** The table's row, with who's ready. */
+		table?: Snippet | undefined;
 	} = $props();
 
 	const step = $derived(stepOf(view));
@@ -58,59 +65,63 @@
 		);
 </script>
 
-{#if step}
-	{@const category = step.category}
-	<div class="phase">
-		<div class="head">
-			<h3 class="name">
-				{#if own}<span class="own"><Icon icon={ICONS.person} size={20} /></span>{/if}{category.name}
-			</h3>
-			<span class="progress">
-				{play.t('review.progress', { position: step.position, count: step.count })}
-			</span>
+{@render table?.()}
+<BesideLetter letter={view.letter} {play}>
+	{#if step}
+		{@const category = step.category}
+		<div class="phase">
+			<div class="head">
+				<h3 class="name">
+					{#if own}<span class="own"><Icon icon={ICONS.person} size={20} /></span
+						>{/if}{category.name}
+				</h3>
+				<span class="progress">
+					{play.t('review.progress', { position: step.position, count: step.count })}
+				</span>
+			</div>
+			{#if votes}
+				<p class="muted">{play.t('review.tap')}</p>
+			{:else if screen.inAudience && !screen.watching}
+				<div class="wait"><AudienceWait text={play.t('audience.noObjection')} /></div>
+			{/if}
+			<ul class="cards">
+				{#each category.groups as group, i (group.id)}
+					<li>
+						<Enter offset={0.25} delay={60 * i}>
+							<GroupCard
+								{group}
+								letter={view.letter}
+								articles={view.articles}
+								players={view.players}
+								{play}
+								objecting={shown(group)}
+								{...canObject(group, screen.you, !votes)
+									? { onobject: () => object(group), disabled: !screen.live }
+									: {}}
+							/>
+						</Enter>
+					</li>
+				{/each}
+			</ul>
+			{#if category.wrongLetter.length > 0}
+				<p class="muted">
+					{play.t('review.wrongLetter', {
+						letter: view.letter,
+						answers: category.wrongLetter
+							.map(({ playerId, text }) => `${play.nameOf(playerId)} (${text})`)
+							.join(', '),
+					})}
+				</p>
+			{/if}
+			{#if category.blocked.length > 0}
+				<p class="muted">{play.t('review.blocked', { names: names(category.blocked) })}</p>
+			{/if}
+			{#if category.empty.length > 0}
+				<p class="muted">{play.t('review.empty', { names: names(category.empty) })}</p>
+			{/if}
 		</div>
-		{#if votes}
-			<p class="muted">{play.t('review.tap')}</p>
-		{:else if screen.inAudience && !screen.watching}
-			<div class="wait"><AudienceWait text={play.t('audience.noObjection')} /></div>
-		{/if}
-		<ul class="cards">
-			{#each category.groups as group, i (group.id)}
-				<li>
-					<Enter offset={0.25} delay={60 * i}>
-						<GroupCard
-							{group}
-							letter={view.letter}
-							articles={view.articles}
-							players={view.players}
-							{play}
-							objecting={shown(group)}
-							{...canObject(group, screen.you, !votes)
-								? { onobject: () => object(group), disabled: !screen.live }
-								: {}}
-						/>
-					</Enter>
-				</li>
-			{/each}
-		</ul>
-		{#if category.wrongLetter.length > 0}
-			<p class="muted">
-				{play.t('review.wrongLetter', {
-					letter: view.letter,
-					answers: category.wrongLetter
-						.map(({ playerId, text }) => `${play.nameOf(playerId)} (${text})`)
-						.join(', '),
-				})}
-			</p>
-		{/if}
-		{#if category.blocked.length > 0}
-			<p class="muted">{play.t('review.blocked', { names: names(category.blocked) })}</p>
-		{/if}
-		{#if category.empty.length > 0}
-			<p class="muted">{play.t('review.empty', { names: names(category.empty) })}</p>
-		{/if}
-	</div>
-{/if}
+	{/if}
+</BesideLetter>
 
 <style>
 	/* The production client's column, centered in a wider one. */

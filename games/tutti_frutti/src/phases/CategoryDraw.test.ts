@@ -96,8 +96,11 @@ describe('CategoryDraw', () => {
 
 	it('never says who wrote which', () => {
 		for (const left of [ROOM, 0]) {
+			// Past the table's row, which names everyone at the game, with nothing of the categories.
 			const html = draw(drawing(left));
-			for (const seat of SEATS) expect(html, `${left} ${seat.name}`).not.toContain(seat.name);
+			const drawn = html.slice(html.indexOf('<p class="help'));
+			for (const seat of SEATS) expect(drawn, `${left} ${seat.name}`).not.toContain(seat.name);
+			expect(html, String(left)).not.toContain('<span class="note');
 		}
 	});
 });
