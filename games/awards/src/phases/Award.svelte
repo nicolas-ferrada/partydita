@@ -6,7 +6,9 @@
 	// color under confetti, its icon beats bigger, and its winners show, with their faces and names,
 	// then what an award that quotes says was written, and where, and the award's line. A screen
 	// reader hears who takes it as it's revealed. Its place among the ceremony's is the header's.
-	// Where the place is shorter than the card, it scrolls on its own.
+	// Where the place is shorter than the card, it scrolls on its own. On a computer, the card is
+	// bigger, as the founder's design boards draw it: raised, with more room inside, its icon's disc
+	// and its title bigger.
 	import { Confetti, Face, Icon, Panel, Pop, reachWhileScrolling } from '@partydita/game-kit';
 	import type { AwardsPhaseViews } from '@partydita/protocol';
 	import type { Drumroll } from '../drumroll';
@@ -182,5 +184,35 @@
 		color: var(--ui-muted);
 		font-size: 16px;
 		line-height: 1.3;
+	}
+
+	/* On a computer, bigger in its place, as the founder's design boards draw it: more room inside the
+	   card, raised off the sky, its icon in a bigger disc, and its title bigger. */
+	:global(html[data-layout='computer']) .card {
+		border-radius: var(--ui-radius-card);
+		box-shadow: var(--ui-lift-3);
+	}
+
+	:global(html[data-layout='computer']) .card :global(.panel) {
+		padding: var(--ui-space-7);
+	}
+
+	:global(html[data-layout='computer']) .disc {
+		width: 96px;
+		height: 96px;
+	}
+
+	:global(html[data-layout='computer']) .disc :global(svg) {
+		width: 48px;
+		height: 48px;
+	}
+
+	:global(html[data-layout='computer']) .title {
+		margin-top: var(--ui-space-2);
+		font-size: 32px;
+	}
+
+	:global(html[data-layout='computer']) .who {
+		margin-top: var(--ui-space-5);
 	}
 </style>
