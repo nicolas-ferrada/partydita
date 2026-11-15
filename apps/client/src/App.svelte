@@ -742,9 +742,11 @@
 	const playing = $derived(roomsNow.kind === 'finding' && roomsNow.way === 'create');
 	const tipState = $derived(fromStore(playTip));
 	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
-	// the room has the player.
+	// the room has the player. Its faces, by the page's layout, as the plaza's camera reads it: the
+	// chip's markup is a phone's and a computer's alike, but a phone, which shows no faces, mounts
+	// none, so that a cheap phone never renders portraits or loads photos for faces it never shows.
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
-	const crowd = $derived(stayRoom && chipCrowd(stayRoom));
+	const crowd = $derived(stayRoom && chipCrowd(stayRoom, layout));
 	const online = $derived(stayState?.current.phase === 'in');
 	// Its Invite, a computer's, where the platform invites and the player may, as the room's panel's:
 	// called straight from the press, which a browser needs to share or copy, its note showing how it

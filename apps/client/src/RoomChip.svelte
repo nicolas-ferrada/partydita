@@ -5,7 +5,8 @@
 	// stand between its code and how many, in the dot's place between them. And beside it on a
 	// computer, where the player may invite friends, Invite, which does what the room's panel's does,
 	// the platform's own way. On the surface tone, lifted, a finger's height, as what floats over the
-	// plaza. A phone draws the same chips and words, and leaves the faces and Invite out (`data-layout`).
+	// plaza. A phone draws the same chips and words, and leaves the faces and Invite out (`data-layout`),
+	// and is given no faces to draw (`chipCrowd`).
 	import { Avatar, Icon, type I18n } from '@partydita/ui';
 	import { SIZE } from '@partydita/ui/theme';
 	import type { ChipCrowd } from './roomChip';
@@ -22,7 +23,7 @@
 		i18n: I18n;
 		/** The room's code. */
 		code: string;
-		/** Who's in the room, once the room has said. */
+		/** Who's in the room, once the room has said: with no faces on a phone. */
 		crowd: ChipCrowd | undefined;
 		/** Whether the room has the player now, rather than getting them in or back. */
 		online: boolean;
