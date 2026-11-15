@@ -174,6 +174,24 @@ describe('buildAvatars', () => {
 			expect(Math.abs((sizes[i] ?? 0) - (sizes[i - 1] ?? 0))).toBeLessThan(full * 0.5);
 	});
 
+	it('counts the next one as drawn once one set aside makes room under the limit', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(5, true, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		run(1 / 30);
+		avatars.drawAtMost(2);
+		const first = avatars.crowd.avatars.find((a) => a.wanders);
+		expect(first).toBeDefined();
+		expect(avatars.drawn(first?.id ?? -1)).toBe(false);
+		avatars.setAside(member, true);
+		run(1 / 30);
+		// The meshes draw the player and the first walker now: its name shows with its body.
+		expect(bodyOf(parent)?.count).toBe(2);
+		expect(avatars.drawn(member)).toBe(false);
+		expect(avatars.drawn(first?.id ?? -1)).toBe(true);
+	});
+
 	it('sets aside and brings back at once with less motion, and never the player', () => {
 		const parent = new THREE.Group();
 		const { avatars, run } = build(0, true, parent);

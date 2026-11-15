@@ -328,8 +328,11 @@ export function buildAvatars(
 			reassign();
 		},
 		drawn(id) {
-			const i = order.findIndex((e) => e.avatar.id === id);
-			const e = order[i];
+			// Counted in the order the meshes draw, the one `reassign` gives them, without whoever is
+			// all the way aside: one set aside makes room under the limit for the next.
+			const drawnNow = order.filter(shows);
+			const i = drawnNow.findIndex((e) => e.avatar.id === id);
+			const e = drawnNow[i];
 			return i >= 0 && i < limit && !e?.leaving && e?.aside.goal === 0;
 		},
 		whileAllShown(compile) {
