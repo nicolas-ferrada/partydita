@@ -22,7 +22,10 @@
 	// scroll where the player left it. Where it scrolls with no control in it, as in the audience,
 	// what it scrolls in takes the focus itself, for the keyboard and a gamepad to scroll it.
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
-	// the game's end, and whether the app offers sharing the game's result, as its "Share" there.
+	// the game's end, whether the app offers sharing the game's result, as its "Share" there, and the
+	// page's own controls, which the app moves into its header's places at its row's ends where the
+	// page is laid out for it: meanwhile, the header grows as wide as a phase grows at its widest, as the founder's design
+	// boards draw it across the page, and the phase keeps its own width.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
 	// at its foot to scroll its last controls out from under it, where the focus brings them too,
@@ -35,8 +38,9 @@
 	import Enter from './Enter.svelte';
 	import { watchVisible } from './keyboard';
 	import { phaseTop } from './phaseTop';
-	import type { GameCrowd } from './context';
+	import type { GameCrowd, HeaderEnds } from './context';
 	import { tellCrowd } from './crowd';
+	import { tellHeaderEnds } from './headerEnds.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import { tellSecretPlace } from './secretPlace';
 	import { roomUnder } from './secretRoom';
@@ -52,6 +56,7 @@
 		live,
 		crowd,
 		share,
+		headerEnds,
 		enter,
 		startLine = null,
 		covered = false,
@@ -80,6 +85,12 @@
 		 * "Share" where it's offered.
 		 */
 		share?: ShareResult | undefined;
+		/**
+		 * The page's own controls, as the app gives them in the game's context
+		 * (`GameContext.headerEnds`), or undefined where it doesn't: game-kit's header under the frame
+		 * lends its places for them, at its row's ends.
+		 */
+		headerEnds?: HeaderEnds | undefined;
 		/** What the phase comes in again on, as its phase, its round and its runoff. */
 		enter: string;
 		/** The game's line as it starts, while it shows, or null. */
@@ -124,6 +135,7 @@
 	returnFocus(() => covered);
 	tellCrowd(() => crowd);
 	tellShare(() => share);
+	const ends = tellHeaderEnds(() => headerEnds);
 
 	// Whether a piece of the phase holds its whole height, which only a computer's styles give it.
 	let whole = $state(false);
@@ -181,6 +193,10 @@
 	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
 	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
 	const wider = $derived(wide && !side);
+	// While the page's own controls are in the header's row, at its ends, it grows to the widest, and
+	// the phase and the foot keep their widths, as they do beside a phase that grows.
+	const headed = $derived(ends.used && !side);
+	const roomy = $derived(wider || headed);
 
 	// Beside the rest, the foot is as tall as the place, and what it holds, taller, is drawn smaller to
 	// fit, from its foot, as the production client fits its keys.
@@ -207,16 +223,16 @@
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
 			<div
-				class={{ column: true, side, wide: wider }}
-				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
+				class={{ column: true, side, wide: roomy }}
+				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : roomy ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
-				<header class="head" style:max-width={wider ? COLUMN : undefined}>
+				<header class="head" style:max-width={headed ? WIDEST : wider ? COLUMN : undefined}>
 					{@render header()}
 				</header>
 				<div
 					class={{ body: true, short, fill, whole }}
-					style:max-width={wider ? WIDEST : undefined}
+					style:max-width={wider ? WIDEST : roomy ? COLUMN : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
 					bind:this={body}
 					{@attach reachWhileScrolling}
@@ -227,7 +243,7 @@
 					{@render after?.()}
 				</div>
 				{#if foot}
-					<div class="foot" style:max-width={wider ? COLUMN : undefined} bind:clientHeight={room}>
+					<div class="foot" style:max-width={roomy ? COLUMN : undefined} bind:clientHeight={room}>
 						<div
 							class="fit"
 							bind:offsetHeight={natural}

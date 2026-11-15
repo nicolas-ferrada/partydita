@@ -7,9 +7,12 @@
 	// On a computer, the same pieces lie in one row: the title, with the category under it, at its
 	// start; at its end, the round's chip or what the game draws there, the timer, the points and the
 	// rules' "?", with what the game puts after it, as the host's "End game".
+	// It lends the app places at its row's very start and its very end, around all of the rest, which
+	// the app moves the page's own controls into, as the way back, where the page is laid out for it.
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { floatGainsBeside } from './gainFloat';
+	import { lendHeaderEnds } from './headerEnds.svelte';
 	import Icon from './Icon.svelte';
 	import type { IconShape } from './icons';
 	import { TICK_UNDER_SECONDS } from './sound';
@@ -55,9 +58,13 @@
 
 	// The title keeps the room over the points' row: what the chip gains floats beside it.
 	floatGainsBeside();
+
+	// Its places for the page's own controls, as the frame over it tells them.
+	const ends = lendHeaderEnds();
 </script>
 
-<div class="header">
+<div class={{ header: true, around: ends.used }}>
+	<div class="ends" {@attach ends.start}></div>
 	{#if lead}
 		<div class="lead">{@render lead()}</div>
 	{/if}
@@ -91,6 +98,7 @@
 			</div>
 		{/if}
 	</div>
+	<div class="ends" {@attach ends.end}></div>
 </div>
 
 <style>
@@ -104,6 +112,20 @@
 	.lead {
 		display: flex;
 		flex: none;
+	}
+
+	/* The places for the page's own controls, at either end, out of the way while the app keeps them
+	   elsewhere; with them, in the middle of the rows' height and never squeezed: the rest gives up
+	   its width first. */
+	.ends {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: var(--ui-space-2);
+	}
+
+	.ends:empty {
+		display: none;
 	}
 
 	.main {
@@ -203,6 +225,12 @@
 		grid-template-rows: 1fr auto auto 1fr;
 		align-items: center;
 		column-gap: var(--ui-space-2);
+	}
+
+	/* With the page's own controls around it, which take their whole width, the title keeps room for
+	   a word or two, as the Zapping's banner keeps its round's, and the tools wrap before it does. */
+	:global(html[data-layout='computer']) .around .main {
+		grid-template-columns: minmax(min(7.5rem, 100%), 1fr) auto auto;
 	}
 
 	:global(html[data-layout='computer']) .top {

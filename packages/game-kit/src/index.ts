@@ -7,7 +7,8 @@
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
 // the host's end of the game, the game's end, its ranking, who's ready and who's done, the table's
-// row of who's at the game, with their points and marks, under the header on a computer, the player's
+// row of who's at the game, with their points and marks, under the header on a computer, the places
+// a header row lends the app for the page's own controls, as a game's own banner does, the player's
 // choice as the screen shows it, its end-of-round moments, the word categories, what its screen
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
@@ -53,6 +54,8 @@ export type {
 	GameSeat,
 	GameSnapshot,
 	GameStrip,
+	HeaderEnds,
+	HeaderPlaces,
 	Readable,
 	StripCues,
 	StripMoment,
@@ -78,6 +81,7 @@ export { default as Frame } from './Frame.svelte';
 export { default as GameButton } from './GameButton.svelte';
 export { default as GameEnd } from './GameEnd.svelte';
 export { default as Header } from './Header.svelte';
+export { lendHeaderEnds, tellHeaderEnds, type HeaderEndsPlaces } from './headerEnds.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { ICONS, type IconShape, type KitIcon } from './icons';

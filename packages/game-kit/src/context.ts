@@ -1,9 +1,9 @@
 // What a game gets from the app while it runs: the room as far as the game needs it, its actions,
 // the server's clock, its texts and game-kit's, the plaza's strip over it, Back while a layer of
 // its own shows, the screen's height while it needs it, the page's sound, what it keeps on the
-// device, the other games by name, and sharing its result as an image. All of it is injected: a
-// game looks nothing up, and never sees the connection, the platform, the app's menus, the layout,
-// the gamepad, the plaza or the audio itself.
+// device, the other games by name, sharing its result as an image, and the page's own controls for
+// its header's row. All of it is injected: a game looks nothing up, and never sees the connection,
+// the platform, the app's menus, the layout, the gamepad, the plaza or the audio itself.
 import type { ActionOutcome, ActOptions, ServerClock } from '@partydita/core';
 import type { Action, AudienceLeader, AudienceVote } from '@partydita/protocol';
 import type { GameMemory } from './memory';
@@ -193,6 +193,27 @@ export interface GameStrip extends Readable<StripState>, StripCues {}
  */
 export type BackClaim = 'layer' | 'field';
 
+/** A header's places for the page's own controls (`HeaderEnds`): at its row's start and its end. */
+export interface HeaderPlaces {
+	readonly start: HTMLElement;
+	readonly end: HTMLElement;
+}
+
+/**
+ * The page's own controls around the game, as the way back, which the app moves into the game's
+ * header row where the page is laid out for it, rather than keep them in a row of their own over
+ * the game: the same controls, never a copy. A header lends its places for them while it shows; the
+ * game only hands this to its frame (`Frame`'s `headerEnds`), and knows nothing of what goes there.
+ */
+export interface HeaderEnds {
+	/**
+	 * Lends the app a header's places for as long as it's drawn: `used` is told whether the app's
+	 * controls are in them, now and as it changes. Of the headers that lend theirs, the last one's are
+	 * used. Returns the function that takes them back, as the header goes.
+	 */
+	lend(places: HeaderPlaces, used: (on: boolean) => void): () => void;
+}
+
 export interface GameContext<English extends GameTexts = GameTexts> {
 	/** The room as the game draws it, now and on every change. */
 	readonly room: Readable<GameSnapshot>;
@@ -248,4 +269,11 @@ export interface GameContext<English extends GameTexts = GameTexts> {
 	 * the app doesn't offer it, as for a round of a match.
 	 */
 	readonly share?: ShareResult;
+	/**
+	 * The page's own controls around the game, which the app moves into its header's row where the
+	 * page is laid out for it: the game hands this to its frame, whose header lends its places for
+	 * them. Left out where the app keeps them elsewhere, as for a round of a match, under the match's
+	 * banner.
+	 */
+	readonly headerEnds?: HeaderEnds;
 }
