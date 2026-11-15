@@ -28,7 +28,9 @@ export function nightShared(view: AwardsPhaseViews['table'], who: Who): SharedRe
 		avatarOf: (id) => person(id).avatar,
 		points: (count) => who.t('points', { count }),
 	});
-	const shared = (award: Award): SharedAward => {
+	// The postcard names every winner of a tie, as the ceremony does; the featured award's card, as
+	// many as the podium's places.
+	const shared = (award: Award, most = award.winners.length): SharedAward => {
 		const { icon, teases, title, line } = lookOf(who.t, award);
 		return {
 			icon,
@@ -36,16 +38,18 @@ export function nightShared(view: AwardsPhaseViews['table'], who: Who): SharedRe
 			game: gameOf(who.t, who.games, award.game),
 			title,
 			line,
-			winners: award.winners.slice(0, SHARED_PLACES).map(person),
+			winners: award.winners.slice(0, most).map(person),
 		};
 	};
 	const night = {
 		title: who.t('postcardTitle'),
 		since: view.since,
 		group: view.table.map(({ id }) => person(id)),
-		awards: view.awards.map(shared),
+		awards: view.awards.map((award) => shared(award)),
 	};
 	const featured =
 		view.highlight === null ? undefined : view.awards.find(({ id }) => id === view.highlight);
-	return featured === undefined ? { podium, night } : { podium, award: shared(featured), night };
+	return featured === undefined
+		? { podium, night }
+		: { podium, award: shared(featured, SHARED_PLACES), night };
 }

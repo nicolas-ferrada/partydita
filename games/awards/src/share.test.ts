@@ -133,6 +133,20 @@ describe('nightShared’s night, for the postcard', () => {
 		]);
 	});
 
+	it('names every winner of a tie, past the podium’s places, as the ceremony does', () => {
+		const tied = { ...disputed, id: 'tied', winners: [ANA, BETO, CARO, DANI] };
+		const view = { ...TABLE, awards: [tied], highlight: 'tied' };
+		const shared = nightShared(view, whoIn('en'));
+		expect(shared.night?.awards[0]?.winners.map(({ name }) => name)).toEqual([
+			'Ana',
+			'Beto',
+			'Caro',
+			'Dani',
+		]);
+		// The featured award's card keeps as many as the podium's places.
+		expect(shared.award?.winners.length).toBeLessThan(4);
+	});
+
 	it('holds every award, in the ceremony’s order, as the ceremony shows it, never what it quotes', () => {
 		for (const language of ['en', 'es'] as const) {
 			const who = whoIn(language);
