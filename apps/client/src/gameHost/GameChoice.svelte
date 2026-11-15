@@ -232,6 +232,20 @@
 		flex-direction: column;
 	}
 
+	/* On a computer, it takes the rest of the place's height and no more: what the lobby holds scrolls
+	   within it rather than the place (LobbyStage.svelte). */
+	:global(html[data-layout='computer']) .stage {
+		flex: 1 1 0;
+		min-height: 0;
+	}
+
+	:global(html[data-layout='computer']) .column {
+		display: flex;
+		flex: 1 1 0;
+		flex-direction: column;
+		min-height: 0;
+	}
+
 	/* Its own room at its foot, where the place leaves none, for a lobby's Start to sit flush. */
 	.choice {
 		display: flex;
