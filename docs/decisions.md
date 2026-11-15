@@ -1722,6 +1722,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A list of who's at the table under the column:** the founder's call, it takes room from the plaza.
   - **The Daily Trivia's card kept on a computer,** as "On a phone, the Daily Trivia is a chip at the top" (2026-11-14) kept it: too big there, as on a phone.
 
+## 2026-11-15 · The game over on a computer: what scrolls, its width, and its podium on a short screen
+
+- **Decision:** on a computer, game-kit's end lays its pieces out in two columns, as "The computer's own look" decides (`architecture.md` § 3.2). How it fits a computer's screens is the main agent's call, which the founder may still change:
+  - **The ranking's column scrolls, not the card alone:** the ranking, the audience's top and what the game adds under them, as Trivia's questions or Hidden Word's words, stay one under the other at the right, as on a phone, and scroll together within the column, where they don't fit, while the headline, the podium and the actions stay put. The card scrolls within the column with what follows it.
+  - **The end keeps the game's column's width,** up to 800 px (`WIDE_COLUMN_WIDTH`), so that it lines up with the header over it; the ranking takes a card's width, 380 px, up to 45% of it, and the podium the rest.
+  - **On a screen shorter than 720 px, the podium's steps give up height,** each in proportion to its own, down to a phone's heights, so that the actions stay in view in a Discord window; where even that isn't enough, the frame scrolls the end whole, so nothing is cut.
+  - **The steps in the theme's colors:** the first in the primary's yellow, the second in lilac, the third in orange, the accents nearest to the design boards' colors.
+  - **When the room goes back to the lobby** goes at the foot's start, across from the actions.
+- **Why:** what the game adds under the ranking may be long, as a game's questions, each with its report, unfolded; a card that scrolled within a column that scrolls too would nest one scroll in another. A wider end would leave its two columns out of line with the header over them. The steps are the podium's only part that can shrink without cutting a word.
+- **Rejected alternatives:**
+  - **The card alone scrolling, what the game adds under it in a place of its own:** a second scroll, or a place taken from the podium.
+  - **The end as wide as the panel, past 800 px:** out of line with the header, and a row's name and its points too far apart.
+  - **The steps as tall on every screen:** at 1000×600 the actions went under the screen's foot.
+
 ## 2026-11-15 · The Daily Trivia's two columns show what it knows
 
 - **Decision:** on a computer, the Daily Trivia's two columns (2026-11-15, "The computer's own look") show what its screen shows today, and only what the API gives. These are the main agent's calls, which the founder may still change:
