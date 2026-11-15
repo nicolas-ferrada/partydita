@@ -3,7 +3,8 @@
 	// computer, under the game's header: a chip for each one seated at the game, in the view's order,
 	// with their face, their name, what the game notes of them, that they host, their points or their
 	// level, what they gained, and its mark, a check for who did what the step asks and a ring around
-	// the face for whose turn it is, the player's own chip outlined; then what the game puts at its
+	// the face for whose turn it is, the player's own chip outlined, and at a chip's end what the game
+	// lets be done with it, as the host's "Remove" on a lobby's bot; then what the game puts at its
 	// end, as the lobby's "Add a bot", and the count in its words, as "3/4 answered", at the far end.
 	// It wraps, its chips never cut. On a phone, it's the who's-done row, as the production client's:
 	// its words, then the faces of who did it, in the order they did it, wrapping and centered, and
@@ -21,6 +22,7 @@
 		words,
 		points,
 		marks,
+		action,
 		end,
 	}: {
 		kit: KitTranslate;
@@ -32,6 +34,11 @@
 		points?: PointsFormat | undefined;
 		/** How the game says the marks, as "answered", where it does otherwise than game-kit. */
 		marks?: MarkWords | undefined;
+		/**
+		 * On a computer, at a chip's end: what the game lets be done with it, as the host's "Remove" on a
+		 * lobby's bot, or nothing for a chip it lets nothing be done with.
+		 */
+		action?: Snippet<[TableChip]> | undefined;
 		/** On a computer, after the chips: what the game puts there, as the host's "Add a bot". */
 		end?: Snippet | undefined;
 	} = $props();
@@ -85,6 +92,9 @@
 						<span class="check"><Icon name="check" small /></span>
 					{/if}
 				</span>
+				{#if action}
+					<span class="act">{@render action(chip)}</span>
+				{/if}
 			</li>
 		{/each}
 	</ul>
@@ -116,6 +126,7 @@
 	.value,
 	.gain,
 	.check,
+	.act,
 	.end {
 		display: none;
 	}
@@ -171,32 +182,44 @@
 		display: flex;
 	}
 
-	:global(html[data-layout='computer']) .chip {
-		position: relative;
-		display: inline-flex;
-		order: 0;
-		max-width: 100%;
-	}
-
 	/* A pill in the sheet's fill, its face at its start; the player's own, raised and outlined. A name
 	   longer than the whole row is cut short, so that the chip itself never is. */
-	:global(html[data-layout='computer']) .drawn {
+	:global(html[data-layout='computer']) .chip {
+		position: relative;
 		box-sizing: border-box;
+		display: inline-flex;
+		align-items: center;
+		order: 0;
+		max-width: 100%;
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-1);
+		border-radius: calc(var(--ui-size-control-small) / 2);
+		background: var(--ui-sheet);
+	}
+
+	:global(html[data-layout='computer']) .you {
+		background: var(--ui-surface);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
+	}
+
+	:global(html[data-layout='computer']) .drawn {
 		/* Shrinks within its chip, past the shared rule's none, so that the name's ellipsis gets a
 		   width to cut at. */
 		flex: 0 1 auto;
 		gap: var(--ui-space-2);
 		min-width: 0;
-		min-height: var(--ui-size-control-small);
-		padding: 0 var(--ui-space-3) 0 var(--ui-space-1);
-		border-radius: calc(var(--ui-size-control-small) / 2);
-		background: var(--ui-sheet);
 		white-space: nowrap;
 	}
 
-	:global(html[data-layout='computer']) .you .drawn {
-		background: var(--ui-surface);
-		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-border);
+	/* What the game lets be done with a chip, at its end inside it, where it lets anything be. */
+	:global(html[data-layout='computer']) .act {
+		display: inline-flex;
+		flex: none;
+		margin-inline: var(--ui-space-1) calc(-1 * var(--ui-space-2));
+	}
+
+	:global(html[data-layout='computer']) .act:empty {
+		display: none;
 	}
 
 	:global(html[data-layout='computer']) .turn .face {
