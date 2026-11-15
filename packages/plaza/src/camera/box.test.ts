@@ -123,7 +123,7 @@ describe('boxView', () => {
 						expect(onScreen(shot, aspect, { x, y: y + 0.3, z }).y, at).toBeGreaterThan(-1);
 				}
 			}
-		// The least height's box shrinks them all.
-		expect(shrunk).toBeGreaterThanOrEqual(2 * table.seats.length);
+		// The least height's box shrinks them all, but one or two, whom the strip shows small enough.
+		expect(shrunk).toBeGreaterThanOrEqual(2 * (table.seats.length - 2));
 	});
 });

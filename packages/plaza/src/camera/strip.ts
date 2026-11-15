@@ -176,7 +176,7 @@ export const bandNameRoom = (rows: number): number =>
  * more the closer they stand, so that a band growing to the whole screen and back, as for the round's
  * moment, never jumps from one room to the other.
  */
-const ROWS_EASE = 0.2;
+const ROWS_EASE = 0.3;
 
 /**
  * The band's view of `table`, framing `seats` of it, all of them when left out: the faces of those

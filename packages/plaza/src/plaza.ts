@@ -11,7 +11,7 @@ import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
 import { createBufferHold } from './bufferHold';
-import { closeUpView } from './camera/closeUp';
+import { closeUpView, inTheWay } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
 import { playerView, standsBefore, TO_CAMERA } from './camera/player';
@@ -551,12 +551,19 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				nearTable.emit(near);
 			}
 			// While the camera is in close on the player, or on its way there, whoever stands before
-			// them steps aside, as they come and go; and all come back as it moves out.
+			// them steps aside, as they come and go; and all come back as it moves out. So does whoever
+			// stands, not sat down, before whom it's in close on at a table, between them and the camera.
 			const close = director.view === playerClose;
-			if (close || settingAside) {
-				settingAside = close;
+			const atTable = visit.table !== null && closeUpOn !== null ? whereIs(closeUpOn) : null;
+			if (close || atTable || settingAside) {
+				settingAside = close || atTable !== null;
 				for (const a of avatars.crowd.avatars)
-					avatars.setAside(a.id, close && standsBefore(player, a));
+					avatars.setAside(
+						a.id,
+						close
+							? standsBefore(player, a)
+							: atTable !== null && a.sit.value < 0.5 && inTheWay(atTable, a, eye),
+					);
 			}
 		});
 
