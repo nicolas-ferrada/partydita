@@ -138,8 +138,9 @@
 	}
 
 	/* Over the plaza, as a game's screen's are: lifted, along the top of a phone's strip, within the
-	   screen's safe area, or of a computer's column, as wide as it within the same inset, in the
-	   gear's place across the plaza. Taps between them go through to the plaza. */
+	   screen's safe area, in the gear's place across the plaza; or of a computer's column, as wide as
+	   it within the closer inset a game's screen's take there. Taps between them go through to the
+	   plaza. */
 	.beside .actions {
 		position: absolute;
 		top: calc(var(--ui-size-inset-top) + env(safe-area-inset-top));
@@ -151,8 +152,10 @@
 	}
 
 	:global(html[data-layout='computer']) .beside .actions {
+		top: calc(var(--ui-space-3) + env(safe-area-inset-top));
 		right: auto;
-		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-size-inset-top));
+		left: calc(var(--ui-space-3) + env(safe-area-inset-left));
+		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-space-3));
 	}
 
 	.beside .actions > :global(*) {
