@@ -1877,7 +1877,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **21's rivals stand at the left, set apart from the other tables beside them under "Other tables",** each other table starting a row of its own, where the boards draw one row of three with no words: the tables and the words a phone shows stay.
   - **The points on 21's cards** have a line of their own under what the hand reads, as everyone's points stand on screen, before the hand until every hand turns; a phone keeps them in everyone's points.
   - **The player's cards grow by half, to 90 px,** where the boards draw 84: a card in whole pixels, where the boards' 84 makes it 117.6 px tall. Hit and Stand, and the awards' "Next", take an answer's height and a subheading's words, the theme's, rather than sizes of their own.
-  - **The awards' "Next" goes at the foot's right, as wide as its words,** as the game over's actions do. The boards' "Previous" and its Enter key aren't drawn: the API has no step back, and "Next" has no key on a phone either. The winner's face stays 64 px, where the boards draw 96: game-kit's face takes one size for both layouts.
+  - **The awards' "Next" goes at the foot's right, as wide as its words,** as the game over's actions do. (Amended on 2026-11-15: right under the award, at its right, "On a computer, a game's phase sits in the middle of the height".) The boards' "Previous" and its Enter key aren't drawn: the API has no step back, and "Next" has no key on a phone either. The winner's face stays 64 px, where the boards draw 96: game-kit's face takes one size for both layouts.
   - **Hidden Word's word result side by side,** the ranking at the right as the game over's, so that "Ready" stays in view however many play; its turn stays as it is, the keys at its foot across the width, and on a page under 644 px tall, as a Discord window at 1000×600, it's the production client's short turn, without the turn order.
   - **The Zapping's spin side by side,** the names' panel beside the wheel; its standings stay a list, whose rows slide.
 - **Why:** no flow changes and nothing a phone shows is lost; every size comes from a token or the game's own pieces; and nothing new is decided here (`AGENTS.md`, rule 1).
@@ -1903,6 +1903,26 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · On a computer, a game's phase sits in the middle of the height
+
+- **Decision:** on a computer, a phase shorter than its place sits in the middle of the height under the game's header, as much room over it as under it, with what closes it right under it, as the founder asked after testing on a computer: content held to the top and actions to the foot left a dead band in the middle of the screen. A taller phase scrolls as before, its actions in reach. A phone keeps the phase at the top and its actions at the foot, where a thumb is. The rule lives in game-kit's frame, in its styles alone, by the page's layout (`architecture.md` § 3.2), so that each game has it with no code of its own. Where the founder's ask leaves a choice, these are the main agent's calls, which the founder may still change:
+  - **The table's row comes with the phase,** right over what it shows, in the middle of the height with it, rather than held under the header: every game that has one draws it as a piece of its phases, and holding it apart would split each of them in two.
+  - **Hidden Word's keys stay at the foot,** as a keyboard does, the turn in the middle of what they leave (`Frame`'s `pinned`). Tutti Frutti's STOP! and Ready, the frame's foot too, come right under the phase.
+  - **A phase that holds the height keeps it:** Tough Call's two halves and the Zapping's spin fill it, as before. The night's awards' title card and awards, which filled it only to sit in its middle, sit there as any phase on a computer, the host's "Next" right under them (`fill` `'middle'`).
+  - **The Impostor's field, and the awards' "Next", right under what they close,** where the founder's design boards drew them at the foot: the boards' pieces filled the height, ours leave room.
+  - **The game over and a game's lobby are as tall as what they hold,** up to the height, in its middle: the ranking and a lobby's options scroll within their column and card only past it, and the actions and Start stay right under them, in view.
+  - **The Daily Trivia's result sits in the middle too,** as its start, a play left halfway and each question already did; a long one starts at the top.
+  - **The table's choice of games stays at the top:** nothing closes it from under it.
+  - **A phase that grows moves up by half of what it grows,** as when a line comes under it: centered, it can't hold its top still, and no script holds it.
+  - **The secret card's room is read against the place the phase would take filling the height,** so that the room it asks under a phase in the middle doesn't move what it's read against.
+- **Why:** on a computer, the pointer and the eyes go from what a phase shows to what closes it; at the screen's foot, that's a trip across an empty band on every screen. The browser's auto margins put a phase in the middle and come to nothing where it's taller, so its top never goes out of reach and nothing measures it.
+- **Rejected alternatives:**
+  - **The table's row held under the header,** the phase in the middle under it: each game's row taken out of its phases into a place of the frame's, in every game that has one, for a row that reads as well over what it counts.
+  - **Centering by `justify-content: center`:** a phase taller than its place would lose its top out of the scroll's reach.
+  - **A script that pads the phase into the middle:** a measure on every change, for what the styles do alone.
+  - **The foot moved into what scrolls on a computer, held to its foot:** another place for it on one layout, and the phone's keyboard follow and side foot built around where it is.
+  - **Every phase that fills put in the middle:** Tough Call's halves would shrink to their words.
 
 ## Open
 
