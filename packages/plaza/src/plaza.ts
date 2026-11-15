@@ -130,8 +130,8 @@ export interface Plaza {
 	/**
 	 * Frames the tables for a strip of `shape` from now on: wide, along the top of the screen; a slim
 	 * band there, which frames the faces of those seated; or a column the screen's height at its
-	 * left, beside the game, which frames the seats across its width from a little higher. At a
-	 * table, the camera moves from one to the other on the same blend as every move, unless it's in
+	 * left, beside the game, which frames the table in its middle from higher, the seats across its
+	 * width. At a table, the camera moves from one to the other on the same blend as every move, unless it's in
 	 * close for the end-of-round moment, which then comes back to the new one. Wide until it's told.
 	 */
 	setStripShape(shape: StripShape): void;

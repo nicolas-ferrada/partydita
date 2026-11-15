@@ -1,24 +1,25 @@
-// What the page is laid out for, from its shape alone: a computer's on a page in landscape as wide as
-// the computer's table needs, the plaza a column at its left and the game's panel beside it; and a
+// What the page is laid out for, from its shape alone: a computer's on a page in landscape as big as a
+// Discord window on a laptop, the plaza a column at its left and the game's panel beside it; and a
 // phone's anywhere else, turned sideways too, the strip along the top. The theme's sizes follow it,
 // and the screens' layouts with them. Told at once, before the first screen mounts, and again only
 // as it changes, not on every resize.
-import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 import type { Layout } from '@partydita/ui';
-import { SIZE } from '@partydita/ui/theme';
 
 /**
- * The narrowest page a computer's table fits, in CSS pixels: the plaza's column, the gap beside it,
- * the game's panel, as wide as a game's column with half a gap of room on each side, and the gap at
- * the screen's edge. 1032 px: computers' screens and windows from 1280 px wide take it, and tablets
- * turned sideways at 1024×768, and phones, turned sideways too, keep the phone's.
+ * The narrowest and the shortest page laid out as a computer's, in CSS pixels: a Discord window on a
+ * laptop, about 1000×600, takes it, and a phone turned sideways, up to about 932×430, doesn't. The
+ * design's own breakpoint rather than a sum of sizes, which would land on a phone's width: a
+ * computer's table fits within it, the plaza's column at its narrowest and a game's column beside
+ * it with room around it, as its tests check.
  */
-export const COMPUTER_FROM = SIZE.plazaColumn + COLUMN_WIDTH + 3 * SIZE.inset.computer;
+export const COMPUTER_FROM = { width: 960, height: 520 } as const;
 
 /** What a page `width` by `height` CSS pixels is laid out for. */
 export function layoutFor(width: number, height: number): Layout {
 	// Landscape as CSS has it: a square page is in portrait.
-	return width > height && width >= COMPUTER_FROM ? 'computer' : 'phone';
+	return width > height && width >= COMPUTER_FROM.width && height >= COMPUTER_FROM.height
+		? 'computer'
+		: 'phone';
 }
 
 /** The page's window, which says its size and when it changes. */

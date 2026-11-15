@@ -210,6 +210,17 @@ describe('themeProperties', () => {
 			expect(computer).toHaveProperty([`--ui-size-${kebab(name)}`]);
 	});
 
+	it('makes the plaza’s column a share of the page’s width, between its narrowest and widest', () => {
+		const { narrow, wide, share } = SIZE.plazaColumn;
+		expect(computer['--ui-size-plaza-column']).toBe(
+			`clamp(${narrow}px, ${share * 100}vw, ${wide}px)`,
+		);
+		expect(phone['--ui-size-plaza-column']).toBe(computer['--ui-size-plaza-column']);
+		// 300 px on a Discord window's 1000 px, and 360 from 1200 px, as on a 1280×720 screen.
+		expect(narrow / share).toBeCloseTo(1000);
+		expect(wide / share).toBeCloseTo(1200);
+	});
+
 	it('writes no type under 12 px', () => {
 		for (const { size } of Object.values(TYPE)) {
 			for (const each of typeof size === 'number' ? [size] : [size.phone, size.computer]) {

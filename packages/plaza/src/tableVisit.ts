@@ -90,7 +90,7 @@ export interface TableVisit {
  * `plazaView` and each table's strip. Those of the crowd's avatars `givesUp` names give their seat
  * up to the player who finds none free. A table it looks at from the plaza is framed in the box
  * `box` says, as tall as the canvas and with what covers its top now, or with none, as its wide
- * strip frames it.
+ * strip frames it; and the column leaves the names room over the table by the canvas's height there.
  */
 export function createTableVisit(
 	crowd: Crowd,
@@ -123,7 +123,7 @@ export function createTableVisit(
 			const views: Record<StripShape['kind'], View> = {
 				wide: view((seats) => stripView(table, seats)),
 				band: view((seats) => bandView(table, seats)),
-				column: view((seats) => columnView(table, seats)),
+				column: view((seats) => columnView(table, seats, box && (() => box().height))),
 			};
 			const boxed = boxNow ? view((seats) => boxView(table, seats, boxNow)) : views.wide;
 			return [table.id, { framing, views, boxed }];
