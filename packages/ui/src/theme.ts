@@ -14,6 +14,18 @@ export interface ByLayout<T> {
 	readonly computer: T;
 }
 
+/**
+ * A size that follows the page's width, in CSS pixels: `share` of it, but never under `narrow` nor
+ * over `wide`, so that it grows with the page by itself, with no breakpoint of its own. Its custom
+ * property is the `clamp()` of the three: `narrow` up to a page `narrow / share` wide, and `wide`
+ * from a page `wide / share` wide.
+ */
+export interface ByWidth {
+	readonly narrow: number;
+	readonly wide: number;
+	readonly share: number;
+}
+
 /** The theme's roles, each a color the page draws in for one purpose. */
 export const COLOR = {
 	/** The sky, from its top to its foot: the page's and a game's background (SKY). */
@@ -260,8 +272,13 @@ export const SIZE = {
 	box: 120,
 	/** A computer's panel at the right. */
 	sheetWidth: 440,
-	/** A computer's plaza at a table: a column the screen's height at its left, beside the game. */
-	plazaColumn: 400,
+	/**
+	 * A computer's plaza at a table: a column the screen's height at its left, beside the game. A
+	 * share of the page's width, at its narrowest on a page as narrow as a Discord window on a
+	 * laptop, where the game needs the rest, and at its widest from a page where wider would only
+	 * show more of the plaza around the table.
+	 */
+	plazaColumn: { narrow: 300, wide: 360, share: 0.3 },
 	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
 	cardWidth: 380,
 	/**
@@ -271,6 +288,11 @@ export const SIZE = {
 	titleCard: 400,
 	titleCardSide: 72,
 	titleLogo: 48,
+	/**
+	 * A computer's screen's column of cards beside its main one, as the Daily Trivia's steps and
+	 * streak beside its question, and the least a card takes in a grid of them, as its questions.
+	 */
+	aside: 320,
 	/** A dialog's width on a computer, and how far it keeps from a phone's sides. */
 	dialogWidth: 480,
 	dialogSide: 20,
@@ -302,7 +324,7 @@ export const SIZE = {
 	iconLarge: 28,
 	/** The dot before a chip's words that says someone is online. */
 	dot: 9,
-} as const satisfies Record<string, number | ByLayout<number>>;
+} as const satisfies Record<string, number | ByLayout<number> | ByWidth>;
 
 /** How faded a control is while it can't be used. */
 export const DISABLED = 0.4;
@@ -342,6 +364,12 @@ const px = (value: number): string => `${value}px`;
 /** A value for `layout`, from one either layout takes or one for each. */
 function forLayout(value: number | ByLayout<number>, layout: Layout): number {
 	return typeof value === 'number' ? value : value[layout];
+}
+
+/** A size as CSS writes it: for `layout`, or following the page's width, either layout's. */
+function sizeOf(value: number | ByLayout<number> | ByWidth, layout: Layout): string {
+	if (typeof value === 'number' || !('share' in value)) return px(forLayout(value, layout));
+	return `clamp(${px(value.narrow)}, ${value.share * 100}vw, ${px(value.wide)})`;
 }
 
 /** A step of the type scale as the `font` shorthand. */
@@ -400,7 +428,7 @@ export function themeProperties(layout: Layout): Readonly<Record<string, string>
 	}
 	for (const [i, space] of SPACE.entries()) properties[`--ui-space-${i + 1}`] = px(space);
 	for (const [name, size] of Object.entries(SIZE)) {
-		properties[`--ui-size-${kebab(name)}`] = px(forLayout(size, layout));
+		properties[`--ui-size-${kebab(name)}`] = sizeOf(size, layout);
 	}
 	const shadow = shadeOf(SHADE.shadow);
 	for (const [name, { y, blur }] of Object.entries(LIFT)) {

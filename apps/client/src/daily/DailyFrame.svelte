@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The Daily Trivia's screen, full screen on a phone and a computer alike, on the sky: a column
-	// as wide as a game's, centered, titled by the day, "Daily Trivia #14", beside a round "Close".
+	// as wide as a game's, centered, and on a computer as wide as a game's widest phase, for what it
+	// shows to go in two columns; titled by the day, "Daily Trivia #14", beside a round "Close".
 	// "Close", Escape and B close it, but during a question, which leaving costs: then they ask
 	// first, with the focus on "Stay". It takes the focus as it opens, and gives it back to what had
 	// it as it closes, as a sheet does. The frame comes with the entry, so that it opens at once, its
@@ -8,7 +9,7 @@
 	// opens, and meanwhile it says it's loading, or that the device couldn't connect, with "Try
 	// again", which fetches it again.
 	import type { Session } from '@partydita/core';
-	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import { COLUMN_WIDTH, WIDEST_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import {
 		FailureNote,
 		focusedNow,
@@ -112,7 +113,7 @@
 	{@attach inertWhile(asking)}
 	{@attach open}
 >
-	<div class="column" style:--column="{COLUMN_WIDTH}px">
+	<div class="column" style:--column="{COLUMN_WIDTH}px" style:--wide="{WIDEST_COLUMN_WIDTH}px">
 		<div class="head">
 			<h2 id="{id}-title">
 				{dailyTitle(i18n, card.kind === 'today' ? card.status.day : undefined)}
@@ -188,9 +189,14 @@
 			calc(var(--ui-space-4) + env(safe-area-inset-left));
 	}
 
+	/* On a computer, as wide as a game's widest phase, for what it shows and what stands beside it,
+	   and further from the screen's sides. */
 	:global([data-layout='computer']) .column {
-		padding-top: calc(var(--ui-space-6) + env(safe-area-inset-top));
-		padding-bottom: calc(var(--ui-space-6) + env(safe-area-inset-bottom));
+		max-width: calc(var(--wide) + 2 * var(--ui-space-7));
+		padding: calc(var(--ui-space-6) + env(safe-area-inset-top))
+			calc(var(--ui-space-7) + env(safe-area-inset-right))
+			calc(var(--ui-space-6) + env(safe-area-inset-bottom))
+			calc(var(--ui-space-7) + env(safe-area-inset-left));
 	}
 
 	.head {

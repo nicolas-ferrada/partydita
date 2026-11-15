@@ -4,6 +4,8 @@ import { stripShape } from './stripShape';
 
 describe('stripShape', () => {
 	it.each([
+		[1000, 600],
+		[1024, 768],
 		[1280, 720],
 		[1280, 800],
 		[1366, 768],
@@ -22,7 +24,7 @@ describe('stripShape', () => {
 		[360, 640],
 		[390, 844],
 		[844, 390],
-		[1024, 768],
+		[932, 430],
 	])(
 		'shrinks the strip along the top to the band at %i×%i while the game needs the height',
 		(width, height) => {

@@ -54,4 +54,4 @@ export {
 export { swipeDown, type SwipeDownOptions } from './swipeDown';
 export { default as Switch } from './Switch.svelte';
 export { default as TipBubble } from './TipBubble.svelte';
-export { themeProperties, type Layout } from './theme';
+export { themeProperties, type ByLayout, type Layout } from './theme';

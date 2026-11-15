@@ -28,8 +28,12 @@ describe('layoutFor', () => {
 		expect(layoutFor(1440, 900)).toBe('computer');
 		expect(layoutFor(1920, 1080)).toBe('computer');
 		expect(layoutFor(2560, 1440)).toBe('computer');
-		// A window resized short and wide.
-		expect(layoutFor(1600, 500)).toBe('computer');
+	});
+
+	it('lays a Discord window on a laptop, and a tablet turned sideways, out as a computer', () => {
+		expect(layoutFor(1000, 600)).toBe('computer');
+		expect(layoutFor(1000, 700)).toBe('computer');
+		expect(layoutFor(1024, 768)).toBe('computer');
 	});
 
 	it('lays a phone out as a phone, in portrait or turned sideways', () => {
@@ -40,9 +44,9 @@ describe('layoutFor', () => {
 		expect(layoutFor(932, 430)).toBe('phone');
 	});
 
-	it('lays a tablet turned sideways, and a narrow window, out as a phone', () => {
-		expect(layoutFor(1024, 768)).toBe('phone');
-		expect(layoutFor(1000, 700)).toBe('phone');
+	it('lays a window too narrow or too short for a computer’s table out as a phone', () => {
+		expect(layoutFor(940, 600)).toBe('phone');
+		expect(layoutFor(1600, 500)).toBe('phone');
 	});
 
 	it('lays a screen in portrait out as a phone, however wide', () => {
@@ -52,12 +56,20 @@ describe('layoutFor', () => {
 		expect(layoutFor(1400, 1400)).toBe('phone');
 	});
 
-	it('takes a computer’s from the column, a game’s column and the gaps around them, and not under', () => {
+	it('takes a computer’s from its breakpoint, both ways, and not under', () => {
+		const { width, height } = COMPUTER_FROM;
+		expect(layoutFor(width, height)).toBe('computer');
+		expect(layoutFor(width - 1, height)).toBe('phone');
+		expect(layoutFor(width, height - 1)).toBe('phone');
+	});
+
+	it('leaves a computer’s table room at its breakpoint: the narrowest column and a game’s beside it', () => {
+		// The column at its narrowest, and the game's panel beside it: a game's column, with half a gap
+		// of room on each side, as the panel leaves it (--kit-room), and more to spare.
 		const gap = SIZE.inset.computer;
-		expect(COMPUTER_FROM).toBe(SIZE.plazaColumn + gap + (COLUMN_WIDTH + gap) + gap);
-		expect(COMPUTER_FROM).toBe(1032);
-		expect(layoutFor(COMPUTER_FROM, 700)).toBe('computer');
-		expect(layoutFor(COMPUTER_FROM - 1, 700)).toBe('phone');
+		const column = Math.max(SIZE.plazaColumn.narrow, COMPUTER_FROM.width * SIZE.plazaColumn.share);
+		expect(column).toBe(SIZE.plazaColumn.narrow);
+		expect(column + COLUMN_WIDTH + gap).toBeLessThan(COMPUTER_FROM.width);
 	});
 });
 
@@ -65,7 +77,7 @@ describe('followLayout', () => {
 	it('tells a computer’s layout at once on a computer’s screen, and a phone’s elsewhere', () => {
 		expect(setUp(1280, 800).told).toEqual(['computer']);
 		expect(setUp(390, 844).told).toEqual(['phone']);
-		expect(setUp(1024, 768).told).toEqual(['phone']);
+		expect(setUp(932, 430).told).toEqual(['phone']);
 	});
 
 	it('tells it again only as it changes, not as a wide page resizes', () => {
@@ -73,7 +85,7 @@ describe('followLayout', () => {
 		resize(1440, 900);
 		resize(1600, 900);
 		expect(told).toEqual(['computer']);
-		resize(1000, 900);
+		resize(940, 900);
 		resize(700, 900);
 		expect(told).toEqual(['computer', 'phone']);
 		expect(layout.current).toBe('phone');

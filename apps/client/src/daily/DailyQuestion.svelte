@@ -4,11 +4,14 @@
 	// options and no timer; once they open, the four options in the server's order for this player,
 	// each in the gradient and with the letter of its place on screen, and the time to answer, counted
 	// on the device, filled in its last seconds. On a phone, the options keep to the screen's foot,
-	// where a thumb is; on a computer, everything sits together in the screen's middle. A tap, a
-	// click, 1 to 4 or A to D, or the d-pad and A pick one, once: it shows ringed as picked and the
-	// rest faded, with "Answer sent", and no right or wrong until the end. The options stay buttons
-	// once spent, so that the d-pad keeps its place. The focus is never taken: the screen gives it
-	// back to the place it had as the next question's options open.
+	// where a thumb is. On a computer, everything sits together in the screen's middle, in two
+	// columns: the question and its options two by two; and beside them, on a card, where it stands,
+	// its time, a mark for each of the day's questions and that they're the same for everyone, and
+	// under it the streak, which a phone leaves out. A tap, a click, 1 to 4 or A to D, or the d-pad
+	// and A pick one, once: it shows ringed as picked and the rest faded, with "Answer sent", and no
+	// right or wrong until the end. The options stay buttons once spent, so that the d-pad keeps its
+	// place. The focus is never taken: the screen gives it back to the place it had as the next
+	// question's options open.
 	import AnswerTile from '@partydita/game-kit/AnswerTile';
 	import { answerKeys } from '@partydita/game-kit/answerKeys';
 	import Timer from '@partydita/game-kit/Timer';
@@ -18,11 +21,13 @@
 	import type { Attachment } from 'svelte/attachments';
 	import type { DailyAsking } from './dailyPlay';
 	import { questionLine } from './dailyScreenTexts';
+	import { marksOf } from './dailySide';
 
 	let {
 		i18n,
 		asking,
 		clock,
+		streak = null,
 		restore,
 		onPick,
 	}: {
@@ -31,14 +36,20 @@
 		asking: DailyAsking;
 		/** The device's clock, which its time to answer is counted on. */
 		clock: ServerClock;
+		/** The streak the player stands on, as its line says it, or null without one. */
+		streak?: string | null;
 		/** Gives the focus back to the place it had, as the options are drawn. */
 		restore: Attachment<HTMLElement>;
 		/** Picks the option at a place on screen, and says whether it took it. */
 		onPick: (place: number) => boolean;
 	} = $props();
 
+	// On a computer, the options go two by two.
+	const BESIDE = 2;
+
 	const options = $derived(asking.question.question.options);
 	const category = $derived(asking.question.question.catName);
+	const marks = $derived(marksOf(asking.question.index, asking.question.total));
 	/** How each place stands: open, or once picked or timed out, the pick ringed and the rest faded. */
 	const lookOf = (place: number): TileLook =>
 		!asking.closed ? 'open' : asking.picked === place ? 'mine' : 'dimmed';
@@ -46,45 +57,67 @@
 
 <div
 	class="question"
+	style:--count={options.length}
+	style:--beside={BESIDE}
+	style:--rows={Math.ceil(options.length / BESIDE)}
 	{@attach answerKeys(
 		() => (asking.open ? options.length : 0),
 		(place) => onPick(place),
 	)}
 >
-	<div class="top">
-		<p class="where">{questionLine(i18n, asking.question)}</p>
-		{#if asking.open}
-			<Timer kit={i18n.t} deadline={asking.closesAt} {clock} />
+	<!-- On a computer, the column beside the question; first, as a phone says its place first. -->
+	<div class="side">
+		<div class="step">
+			<div class="top">
+				<p class="where">{questionLine(i18n, asking.question)}</p>
+				{#if asking.open}
+					<Timer kit={i18n.t} deadline={asking.closesAt} {clock} />
+				{/if}
+			</div>
+			<!-- Its line says it: the marks are for the eyes. -->
+			<div class="marks" aria-hidden="true">
+				{#each marks as mark, index (index)}
+					<span class={mark}></span>
+				{/each}
+			</div>
+			<p class="same">{i18n.t('daily.intro', { count: asking.question.total })}</p>
+		</div>
+		{#if streak}
+			<div class="streak">
+				<Chip text={streak} />
+			</div>
 		{/if}
 	</div>
-	<div class="card">
-		{#if category !== ''}
-			<Chip text={category} />
+	<div class="main">
+		<div class="card">
+			{#if category !== ''}
+				<Chip text={category} />
+			{/if}
+			<p class="text">{asking.question.question.text}</p>
+		</div>
+		<div class="push"></div>
+		<!-- While it's read, the options' room is kept, so that nothing moves as they come. -->
+		{#if !asking.open}
+			<p class="ready">{i18n.t('daily.getReady')}</p>
+		{:else}
+			<ul class="options" {@attach restore}>
+				{#each options as text, place (place)}
+					<li>
+						<AnswerTile
+							kit={i18n.t}
+							{place}
+							{text}
+							look={lookOf(place)}
+							onpick={() => void onPick(place)}
+						/>
+					</li>
+				{/each}
+			</ul>
 		{/if}
-		<p class="text">{asking.question.question.text}</p>
+		<!-- There, a line tall, before it says anything, so that screen readers hear it as it comes and
+		     nothing moves. -->
+		<p class="sent" role="status">{asking.picked === null ? '' : i18n.t('daily.sent')}</p>
 	</div>
-	<div class="push"></div>
-	<!-- While it's read, the options' room is kept, so that nothing moves as they come. -->
-	{#if !asking.open}
-		<p class="ready" style:--count={options.length}>{i18n.t('daily.getReady')}</p>
-	{:else}
-		<ul class="options" {@attach restore}>
-			{#each options as text, place (place)}
-				<li>
-					<AnswerTile
-						kit={i18n.t}
-						{place}
-						{text}
-						look={lookOf(place)}
-						onpick={() => void onPick(place)}
-					/>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	<!-- There, a line tall, before it says anything, so that screen readers hear it as it comes and
-	     nothing moves. -->
-	<p class="sent" role="status">{asking.picked === null ? '' : i18n.t('daily.sent')}</p>
 </div>
 
 <style>
@@ -93,7 +126,7 @@
 	}
 
 	/* On a phone, the whole height, its push taking what's left, so that the options keep to the
-	   foot; on a computer, as tall as it is, in the middle. */
+	   foot, in one column, where the column beside the question gives only its place and time. */
 	.question {
 		display: flex;
 		flex: 1 0 auto;
@@ -101,17 +134,94 @@
 		gap: var(--ui-space-3);
 	}
 
+	.side,
+	.step,
+	.main {
+		display: contents;
+	}
+
+	.marks,
+	.same,
+	.streak {
+		display: none;
+	}
+
 	.push {
 		flex: 1 0 0;
 	}
 
+	/* On a computer, as tall as it is, in the screen's middle: the question and its options at the
+	   start, and the column beside them at the end, each in its own middle. */
 	:global([data-layout='computer']) .question {
+		display: grid;
 		flex: none;
+		grid-template-columns: minmax(0, 1fr) var(--ui-size-aside);
+		align-items: center;
+		gap: var(--ui-space-7);
 		margin: auto 0;
+	}
+
+	:global([data-layout='computer']) .main {
+		display: flex;
+		flex-direction: column;
+		grid-row: 1;
+		grid-column: 1;
+		gap: var(--ui-space-4);
+	}
+
+	:global([data-layout='computer']) .side {
+		display: flex;
+		flex-direction: column;
+		grid-row: 1;
+		grid-column: 2;
+		gap: var(--ui-space-3);
+	}
+
+	/* Where it stands, on a card: its place and time, the day's marks, and that they're everyone's. */
+	:global([data-layout='computer']) .step {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
 	}
 
 	:global([data-layout='computer']) .push {
 		display: none;
+	}
+
+	/* A bar for each of the day's questions, side by side: the closed ones in the Daily Trivia's
+	   accent, the one on screen in a progress's fill, and the rest a well. */
+	:global([data-layout='computer']) .marks {
+		display: grid;
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		gap: var(--ui-space-2);
+	}
+
+	.marks span {
+		height: var(--ui-space-3);
+		border-radius: calc(var(--ui-space-3) / 2);
+		background: var(--ui-sunken);
+	}
+
+	.marks .closed {
+		background: var(--ui-tip);
+	}
+
+	.marks .now {
+		background: var(--ui-primary);
+	}
+
+	:global([data-layout='computer']) .same {
+		display: block;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	:global([data-layout='computer']) .streak {
+		display: flex;
 	}
 
 	/* As tall as the timer, so that nothing moves as it shows. */
@@ -143,6 +253,15 @@
 		text-align: center;
 	}
 
+	/* On a computer, as tall as its words, at their start, as the options under it read. */
+	:global([data-layout='computer']) .card {
+		align-items: flex-start;
+		gap: var(--ui-space-3);
+		min-height: 0;
+		padding: var(--ui-space-5) var(--ui-space-6);
+		text-align: start;
+	}
+
 	.text {
 		font: var(--ui-text-title);
 		overflow-wrap: anywhere;
@@ -154,16 +273,22 @@
 		text-align: center;
 	}
 
-	/* In the middle of where the options come: as many as the question has, each an option's least
-	   height with its ring's room above and below, and the spacing between them. */
+	/* In the middle of where the options come: a row for each, as many as the question has, or on a
+	   computer as many rows as they take two by two, each an option's least height with its ring's
+	   room above and below, and the spacing between them. */
 	.ready {
+		--lines: var(--count);
 		display: grid;
 		place-items: center;
 		min-height: calc(
-			var(--count) * (var(--ui-size-option) + 2 * var(--ui-size-ring-offset)) + (var(--count) - 1) *
+			var(--lines) * (var(--ui-size-option) + 2 * var(--ui-size-ring-offset)) + (var(--lines) - 1) *
 				var(--ui-space-1)
 		);
 		font: var(--ui-text-subheading);
+	}
+
+	:global([data-layout='computer']) .ready {
+		--lines: var(--rows);
 	}
 
 	/* The body's line, a line tall while empty. */
@@ -179,5 +304,12 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* On a computer, two by two, with their rings' room between them side by side too. */
+	:global([data-layout='computer']) .options {
+		display: grid;
+		grid-template-columns: repeat(var(--beside), minmax(0, 1fr));
+		gap: var(--ui-space-1) var(--ui-space-3);
 	}
 </style>

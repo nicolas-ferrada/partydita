@@ -81,6 +81,40 @@ describe('DailyQuestion', () => {
 		expect(html).not.toContain('Answer sent');
 	});
 
+	it('draws beside it, for a computer, a mark for each of the day’s questions, their line and the streak', () => {
+		const html = render(DailyQuestion, {
+			props: {
+				i18n: i18nIn('en'),
+				asking: {
+					kind: 'question',
+					question: question(1),
+					open: true,
+					closesAt: NOW + 20_000,
+					picked: null,
+					closed: false,
+				},
+				clock: { now: () => NOW },
+				streak: '🔥 Streak: 3 days',
+				restore: () => {},
+				onPick: () => true,
+			},
+		}).body.replace(/<!--.*?-->/g, '');
+		const marks = /<div class="marks[^"]*" aria-hidden="true">(.*?)<\/div>/s.exec(html)?.[1] ?? '';
+		expect([...marks.matchAll(/class="(\w+)/g)].map(([, look]) => look)).toEqual([
+			'closed',
+			'now',
+			'toPlay',
+			'toPlay',
+			'toPlay',
+		]);
+		expect(html).toContain('5 questions, the same for everyone, once a day.');
+		expect(html).toContain('🔥 Streak: 3 days');
+	});
+
+	it('draws no streak without one', () => {
+		expect(draw({ open: true })).not.toContain('class="streak');
+	});
+
 	it('says it in Spanish', () => {
 		expect(draw({ open: false }, 'es')).toContain(es('daily.getReady'));
 		expect(draw({ open: false }, 'es')).toContain(

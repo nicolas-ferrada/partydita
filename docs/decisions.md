@@ -1525,7 +1525,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-12 · The plaza's column beside a computer's game, and the game screen's buttons
 
 - **Decision:** at a table on a computer, the plaza is a column at the left and the game's panel takes the rest, as the founder decided ("On a computer, the plaza is a column beside the game", above), and the game screen's buttons go over the plaza (`architecture.md` § 3.2, § 3.4). These are the main agent's calls within it, which the founder may still change:
-  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game.
+  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game. (Replaced on 2026-11-15, with the founder's design, "The computer's own look": a computer's layout from 960×520, written as the design's breakpoint, which no sum of the sizes gives, and the column 30% of the page's width, from 300 to 360 px; `architecture.md` § 3.2.)
   - **The table goes over the plaza** wherever the 3D plaza shows beside it, clear but for its panel, which is drawn on top of the canvas: on a phone, the panel's top a radius over the strip's foot, so that its rounded corners show the strip behind them, and the buttons over the strip, in the panel's layer, take their presses over the plaza.
   - **The round's moment pushes the panel out of the plaza's way** as the plaza grows to the whole screen, down under a phone's strip and to the right beside a computer's column, its edge along the plaza's, rather than the plaza growing over it: the panel's rounded top would jump by its radius as the plaza went over it and back under it. It moves by its margin, never a transform, and the buttons over the plaza fade out of its way meanwhile.
   - **With the plaza hidden, without the 3D plaza or from the audience, the panel takes the whole screen,** flush to its edges on a computer too, rather than keeping its gaps on the sky: the game gets all of it, and the secret card goes within it at the bottom right, as on a phone.
@@ -1736,6 +1736,35 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The language switch in the gear's place, the gear gone from the entry:** the settings would be out of reach until the player is in.
   - **The card in the middle of the whole height, over the row of the gear:** a notice under the row would cover its top.
   - **The camera's cover measured from the card's box:** a measure on every resize, of a place the theme's sizes already fix.
+
+## 2026-11-15 · The game over on a computer: what scrolls, its width, and its podium on a short screen
+
+- **Decision:** on a computer, game-kit's end lays its pieces out in two columns, as "The computer's own look" decides (`architecture.md` § 3.2). How it fits a computer's screens is the main agent's call, which the founder may still change:
+  - **The ranking's column scrolls, not the card alone:** the ranking, the audience's top and what the game adds under them, as Trivia's questions or Hidden Word's words, stay one under the other at the right, as on a phone, and scroll together within the column, where they don't fit, while the headline, the podium and the actions stay put. The card scrolls within the column with what follows it.
+  - **The end keeps the game's column's width,** up to 800 px (`WIDE_COLUMN_WIDTH`), so that it lines up with the header over it; the ranking takes a card's width, 380 px, up to 45% of it, and the podium the rest.
+  - **On a screen shorter than 720 px, the podium's steps give up height,** each in proportion to its own, down to a phone's heights, so that the actions stay in view in a Discord window; where even that isn't enough, the frame scrolls the end whole, so nothing is cut.
+  - **The steps in the theme's colors:** the first in the primary's yellow, the second in lilac, the third in orange, the accents nearest to the design boards' colors.
+  - **When the room goes back to the lobby** goes at the foot's start, across from the actions.
+- **Why:** what the game adds under the ranking may be long, as a game's questions, each with its report, unfolded; a card that scrolled within a column that scrolls too would nest one scroll in another. A wider end would leave its two columns out of line with the header over them. The steps are the podium's only part that can shrink without cutting a word.
+- **Rejected alternatives:**
+  - **The card alone scrolling, what the game adds under it in a place of its own:** a second scroll, or a place taken from the podium.
+  - **The end as wide as the panel, past 800 px:** out of line with the header, and a row's name and its points too far apart.
+  - **The steps as tall on every screen:** at 1000×600 the actions went under the screen's foot.
+
+## 2026-11-15 · The Daily Trivia's two columns show what it knows
+
+- **Decision:** on a computer, the Daily Trivia's two columns (2026-11-15, "The computer's own look") show what its screen shows today, and only what the API gives. These are the main agent's calls, which the founder may still change:
+  - **The time to answer stays with "Question 2 of 5",** on the card beside the question, rather than at the end of the screen's head.
+  - **The marks of the day's questions** beside a question say closed, on screen and still to play, never right or wrong.
+  - **The streak beside a question** is the one its start showed; the best streak is the stats', beside the result, as today.
+  - **The week's row of days and its tally,** which the founder's boards draw, aren't drawn: the API gives no day's history.
+  - **The result's questions stay on the screen,** under its two columns, as many side by side as the width takes, rather than behind a button.
+  - **The start and a play left halfway,** which the boards don't draw, go in the same two columns: what they say and their main action at the start, and beside it the day's questions and the streak, or the player's stats.
+- **Why:** no flow changes, and nothing a phone shows is lost; the Daily Trivia says right or wrong only in its result (`architecture.md` § 3.23); and the app never works out a number the server owns, as the streak today's play will make (`AGENTS.md`, rule 1).
+- **Alternatives:**
+  - **The timer at the end of the screen's head, as the boards draw it:** the head is the frame's, which comes with the entry, and the question is the screen's own chunk; the round "Close" is there too.
+  - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
+  - **A streak worked out for today's play:** the server's to say, once the play is done.
 
 ## Open
 
