@@ -20,9 +20,18 @@ export function duskLights(): {
 	return { sky, sun };
 }
 
-/** Lights the plaza, and returns the sun, whose shadow the quality turns off and on. */
-export function buildLight(scene: THREE.Scene, root: THREE.Object3D): THREE.DirectionalLight {
-	scene.fog = new THREE.Fog('#B4708C', 40, 95);
+/** The plaza's lights: the sky's, and the sun, whose shadow the quality turns off and on. */
+export interface Lights {
+	readonly sky: THREE.HemisphereLight;
+	readonly sun: THREE.DirectionalLight;
+	/** The haze in the distance. */
+	readonly fog: THREE.Fog;
+}
+
+/** Lights the plaza. */
+export function buildLight(scene: THREE.Scene, root: THREE.Object3D): Lights {
+	const fog = new THREE.Fog('#B4708C', 40, 95);
+	scene.fog = fog;
 	const { sky, sun } = duskLights();
 	root.add(sky);
 	sun.castShadow = true;
@@ -38,5 +47,5 @@ export function buildLight(scene: THREE.Scene, root: THREE.Object3D): THREE.Dire
 	sun.shadow.bias = -0.0005;
 	sun.shadow.normalBias = 0.03;
 	root.add(sun, sun.target);
-	return sun;
+	return { sky, sun, fog };
 }

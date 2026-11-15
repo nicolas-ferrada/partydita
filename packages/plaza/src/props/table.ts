@@ -1,6 +1,6 @@
 // The table every game is played at: a horseshoe counter, a cream stone top on a wooden edge over a
-// peach body on a deep orange base, a clay pot on each arm, a bit of each game on its top, and a
-// pouf of its own color at each seat.
+// peach body on a deep orange base, a clay pot on each arm, a pouf of its own color at each seat,
+// and, apart, the bit of each game that stands on its top while no dressing is on.
 import * as THREE from 'three';
 import { shade } from '../kit/color';
 import { P } from '../kit/palette';
@@ -9,7 +9,7 @@ import { ON_TABLE, onArm, onTable, POUF, TABLE, type OnTable } from '../layout';
 import type { SceneKit } from '../sceneKit';
 import { tableOf } from '../tables';
 import { buildEnvelope, buildMask } from './impostor';
-import { buildTile } from './tutti';
+import { buildTile, GLYPHS } from './tutti';
 import { buildBuzzer } from './trivia';
 import { buildChips, cardDealer } from './twentyOne';
 
@@ -48,7 +48,7 @@ const LIP = 0.015;
 /** How many steps its half circles are drawn in. */
 const STEPS = 48;
 
-type Points = readonly (readonly [number, number])[];
+export type Points = readonly (readonly [number, number])[];
 
 /** Points (x, z) along the half circle `r` round the table's centre, from `from` to `to` degrees. */
 function arc(r: number, from: number, to: number): [number, number][] {
@@ -64,24 +64,38 @@ const band = (inner: number, outer: number): Points => [
 	...arc(inner, TABLE.sweep, -TABLE.sweep),
 ];
 
-/** The horseshoe seen from above, grown by `d` all round: its curve and its arms, square ended. */
-function horseshoe(d: number): Points {
+/**
+ * The horseshoe seen from above, grown by `d` all round: its curve and its arms, square ended; or
+ * the part of it from `from` to `to` degrees round its middle, an arm with it where it reaches
+ * that end of the curve.
+ */
+export function horseshoe(
+	d: number,
+	from: number = -TABLE.sweep,
+	to: number = TABLE.sweep,
+): Points {
 	const inner = TABLE.radius - TABLE.half - d;
 	const outer = TABLE.radius + TABLE.half + d;
 	const end = TABLE.centre.z + TABLE.arm + d;
 	const { x } = TABLE.centre;
+	const left = from <= -TABLE.sweep;
+	const right = to >= TABLE.sweep;
 	return [
-		[x - outer, end],
-		...arc(outer, -TABLE.sweep, TABLE.sweep),
-		[x + outer, end],
-		[x + inner, end],
-		...arc(inner, TABLE.sweep, -TABLE.sweep),
-		[x - inner, end],
+		...(left ? ([[x - outer, end]] as const) : []),
+		...arc(outer, from, to),
+		...(right
+			? ([
+					[x + outer, end],
+					[x + inner, end],
+				] as const)
+			: []),
+		...arc(inner, to, from),
+		...(left ? ([[x - inner, end]] as const) : []),
 	];
 }
 
 /** A slab of the flat shape `points` on the ground, from `low` to `high`. */
-function slab(points: Points, low: number, high: number): THREE.ExtrudeGeometry {
+export function slab(points: Points, low: number, high: number): THREE.ExtrudeGeometry {
 	// Drawn in (x, -z), then turned flat.
 	const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, -z)));
 	const g = new THREE.ExtrudeGeometry(shape, {
@@ -176,7 +190,7 @@ function buildGames(kit: SceneKit, parent: THREE.Object3D): void {
 
 	// The word games' tiles: an A and an Ñ.
 	ON_TABLE.tiles.forEach((tile, i) =>
-		onTop(parent, buildTile(materials, i === 0 ? 'A' : 'N'), tile, tile.turn),
+		onTop(parent, buildTile(materials, i === 0 ? GLYPHS.A : GLYPHS.N), tile, tile.turn),
 	);
 
 	onTop(parent, buildBuzzer(kit), ON_TABLE.buzzer);
@@ -202,10 +216,11 @@ function buildGames(kit: SceneKit, parent: THREE.Object3D): void {
 	ON_TABLE.chips.forEach((stack, k) => onTop(parent, buildChips(materials, stack.count, k), stack));
 }
 
-export function buildTable(kit: SceneKit, parent: THREE.Object3D): void {
+/** Builds the table in `parent`, and the bit of each game on its top in `plain`. */
+export function buildTable(kit: SceneKit, parent: THREE.Object3D, plain: THREE.Object3D): void {
 	buildCounter(kit, parent);
 	for (const { side, along, plant } of ON_TABLE.pots)
 		buildTablePot(kit, parent, side, along, plant);
 	buildPoufs(kit, parent);
-	buildGames(kit, parent);
+	buildGames(kit, plain);
 }

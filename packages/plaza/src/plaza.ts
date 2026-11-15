@@ -1,8 +1,8 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the strip's cues on
 // them, the close-up on one of them and the table framed from the plaza, the camera in close on the
-// player in the plaza, the loop that draws it and the quality it draws at, the watch on its WebGL
-// context, and freeing all of it again.
+// player in the plaza, the table dressed for the game the room plays, the loop that draws it and the
+// quality it draws at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -20,6 +20,9 @@ import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
+import { buildDressing, dropDressing, fitDressing, showDressing } from './dressing/build';
+import { createDresser, type Dresser } from './dressing/dresser';
+import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
@@ -285,6 +288,14 @@ export interface Plaza {
 	 * in once that ends.
 	 */
 	lookAtPlayer(right: number | null): void;
+	/**
+	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
+	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
+	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
+	 * null, back to the plain table, a bit of each game on it. On the lowest tier, only a dressing's
+	 * few props show.
+	 */
+	dress(id: DressingId | null): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -314,6 +325,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let stopWalking: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
 	let removeRing: (() => void) | undefined;
+	let dresser: Dresser<DressingId> | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -328,6 +340,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let disposed = false;
 	const free = (): void => {
 		disposed = true;
+		// Before the scene, so that what it has on is freed apart from what the scene shares.
+		dresser?.dispose();
 		stopWalking?.();
 		removeLabels?.();
 		removeRing?.();
@@ -374,7 +388,25 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setting: options.quality ?? 'auto',
 			screenRatio: window.devicePixelRatio || 1,
 		});
-		const tiers = createTierSwitch({ scene, sun: world.sun, avatars });
+		const table = tableOf('games');
+		const dressing = createDresser({
+			load: (id: DressingId) => DRESSINGS[id](),
+			build: (data) => buildDressing(data, kit, table.seats, slices.pause),
+			show: (dressed) => showDressing(dressed, root),
+			drop: (dressed) => dropDressing(dressed, scene),
+			fit: fitDressing,
+			showPlain: (shown) => {
+				world.plain.visible = shown;
+			},
+			setMood: world.setMood,
+			tier: TIERS[quality.rung.tier],
+			reducedMotion,
+			// Why, for whoever tests on a device: it holds nothing about the player.
+			warn: (message, error) => console.warn(message, error),
+		});
+		dresser = dressing;
+		kit.onFrame((dt, time) => dressing.step(dt, time));
+		const tiers = createTierSwitch({ scene, sun: world.sun, avatars, dressing });
 		const tooSlow = createListeners<void>();
 		let tier: Tier | undefined;
 		/** Puts the quality's tier on the scene, if it changed. Its resolution goes with a resize. */
@@ -766,6 +798,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setLeftInset: (pixels) => {
 				leftInset = pixels;
 			},
+			dress: (id) => dressing.dress(id),
 			lookAtPlayer: (right) => {
 				if (right !== null) rightInset = right;
 				const on = right !== null;

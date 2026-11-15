@@ -1,5 +1,6 @@
-// Puts a tier's settings on one plaza's scene: the sun's shadow, the ink outlines and how many
-// avatars are drawn. Each is switched in place, so nothing is rebuilt and nothing moves.
+// Puts a tier's settings on one plaza's scene: the sun's shadow, the ink outlines, how many
+// avatars are drawn and how much of a dressing of the table. Each is switched in place, so nothing
+// is rebuilt and nothing moves.
 import type * as THREE from 'three';
 import { isHull } from '../kit/marks';
 import type { TierSettings } from './tiers';
@@ -10,6 +11,8 @@ export interface TierTargets {
 	/** The light that casts the plaza's one shadow. */
 	readonly sun: THREE.Light;
 	readonly avatars: { drawAtMost(count: number): void };
+	/** The table's dressing, which draws its own ink outlines, and all of its props or a few. */
+	readonly dressing: { fit(tier: TierSettings): void };
 }
 
 export interface TierSwitch {
@@ -23,7 +26,7 @@ export interface TierSwitch {
 	warm(compile: () => void): void;
 }
 
-export function createTierSwitch({ scene, sun, avatars }: TierTargets): TierSwitch {
+export function createTierSwitch({ scene, sun, avatars, dressing }: TierTargets): TierSwitch {
 	const hulls: THREE.Object3D[] = [];
 	scene.traverse((object) => {
 		if (isHull(object)) hulls.push(object);
@@ -36,6 +39,7 @@ export function createTierSwitch({ scene, sun, avatars }: TierTargets): TierSwit
 			// Hidden rather than taken out: their materials stay compiled, for when they're back.
 			for (const hull of hulls) hull.visible = tier.outlines;
 			avatars.drawAtMost(tier.avatars);
+			dressing.fit(tier);
 		},
 		warm(compile) {
 			const shadows = sun.castShadow;
