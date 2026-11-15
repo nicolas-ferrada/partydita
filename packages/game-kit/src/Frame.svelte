@@ -11,11 +11,17 @@
 	// it, as the production client's short screen does. While the player types where the visible part
 	// of the page is too short for it all, as on a phone turned sideways with its keyboard open, the
 	// header steps aside, and the phase and the foot have what the keyboard leaves.
+	// On a computer, a phase shorter than its place sits in the middle of the height under the header,
+	// with its foot right under it, so that what closes it is never a screen away from what it closes,
+	// unless the game keeps the foot at the place's foot, as keys; a phone keeps the foot where a
+	// thumb is, and the phase at the top.
 	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
-	// and grow wider than the column, up to the production client's widest, within the place, as two
-	// choices side by side, while the header and the foot keep the column's width; on a computer, the
-	// header grows with it, as the founder's design boards draw two choices under it. A piece of the
-	// phase may ask for its whole height on a computer, as the game's end, which lays itself out in it
+	// or only on a phone, where it fills to sit in the middle of the height, as a card, which a
+	// computer gives every phase; and it may grow wider than the column, up to the production
+	// client's widest, within the place, as two choices side by side, while the header and the foot
+	// keep the column's width; on a computer, the header grows with it, as the founder's design boards
+	// draw two choices under it. A piece of the phase may ask for its whole height on a computer, as
+	// the game's end, which lays itself out in it, as tall as what it holds up to the place's height,
 	// and scrolls within itself, the body scrolling it only where it needs more.
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
 	// never comes in again with it, so that the focus stays on it as the phase changes.
@@ -58,6 +64,7 @@
 		covered = false,
 		header,
 		foot,
+		pinned = false,
 		side = false,
 		short = false,
 		fill = false,
@@ -91,6 +98,11 @@
 		/** Under the phase, fixed as it scrolls, as a keyboard or a bar, in the phases that have one. */
 		foot?: Snippet | undefined;
 		/**
+		 * The foot keeps to the place's foot on a computer too, as keys do, the phase in the middle of
+		 * what it leaves, rather than coming right under a phase shorter than the place.
+		 */
+		pinned?: boolean;
+		/**
 		 * The foot goes beside the header and the phase rather than under them, half the place wide up
 		 * to `SIDE_WIDTH`, and the column grows by as much.
 		 */
@@ -99,9 +111,11 @@
 		short?: boolean;
 		/**
 		 * The phase fills the body's height and never scrolls, with no room over it and less under it:
-		 * what it holds is a column whose items can take the height (`flex: 1`).
+		 * what it holds is a column whose items can take the height (`flex: 1`). In the middle
+		 * (`'middle'`), it fills only on a phone, where it does so to sit in the middle of the height,
+		 * as a card: a computer puts every phase there, with what stays under it right under it.
 		 */
-		fill?: boolean;
+		fill?: boolean | 'middle';
 		/**
 		 * The phase grows wider than the column, up to `WIDEST_COLUMN_WIDTH` within the place, while
 		 * the header and the foot keep the column's width, but on a computer, where the header grows
@@ -152,24 +166,47 @@
 	$effect.pre(() => toTop(enter, body));
 
 	// Where the part that scrolls is in the place, from its top left, read only while a card shows, as
-	// it changes size: the header, the foot or the place changing changes it too. Its padding, which
-	// the room below changes, is within its box, which stays.
+	// it or what's around it changes size: the header, the foot or the place. Its padding, which the
+	// room below changes, is within its box, which stays. On a computer, a phase shorter than its
+	// place sits in its middle, and the room below would move it and grow it, and so its foot under
+	// the card: there it's read with the room over and under it that keeps it in the middle, the place
+	// it would take filling the height, which stays as the room changes.
+	let head = $state<HTMLElement>();
+	let footing = $state<HTMLElement>();
 	let scrolls = $state.raw<CardBox | null>(null);
 	const carded = $derived(card !== null);
 	$effect(() => {
 		const node = body;
+		const lower = footing;
 		if (!carded || node === undefined) return;
+		const view = node.ownerDocument.defaultView;
+		const margin = (element: HTMLElement | undefined, side: 'marginTop' | 'marginBottom') =>
+			element === undefined
+				? 0
+				: Number.parseFloat(view?.getComputedStyle(element)[side] ?? '') || 0;
 		const measure = (): void => {
-			scrolls = {
+			const over = margin(node, 'marginTop');
+			const box = {
 				left: node.offsetLeft,
-				top: node.offsetTop,
+				top: node.offsetTop - over,
 				width: node.offsetWidth,
-				height: node.offsetHeight,
+				height:
+					node.offsetHeight + over + margin(node, 'marginBottom') + margin(lower, 'marginBottom'),
 			};
+			const was = scrolls;
+			if (
+				was === null ||
+				was.left !== box.left ||
+				was.top !== box.top ||
+				was.width !== box.width ||
+				was.height !== box.height
+			)
+				scrolls = box;
 		};
 		measure();
 		const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-		sizes?.observe(node, { box: 'border-box' });
+		for (const part of [node, node.parentElement, head, lower])
+			if (part) sizes?.observe(part, { box: 'border-box' });
 		return () => sizes?.disconnect();
 	});
 
@@ -183,6 +220,7 @@
 	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
 	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
 	const wider = $derived(wide && !side);
+	const filling = $derived(fill !== false);
 
 	// Beside the rest, the foot is as tall as the place, and what it holds, taller, is drawn smaller to
 	// fit, from its foot, as the production client fits its keys.
@@ -209,7 +247,7 @@
 				<p class="banner" role="status">{kit('kit.reconnecting')}</p>
 			{/if}
 			<div
-				class={{ column: true, side, wide: wider }}
+				class={{ column: true, side, wide: wider, follows: foot !== undefined && !pinned }}
 				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
@@ -217,23 +255,29 @@
 					class="head"
 					style:--narrow={wider ? COLUMN : undefined}
 					style:--widest={wider ? WIDEST : undefined}
+					bind:this={head}
 				>
 					{@render header()}
 				</header>
 				<div
-					class={{ body: true, short, fill, whole }}
+					class={{ body: true, short, fill: filling, middle: fill === 'middle', whole }}
 					style:max-width={wider ? WIDEST : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
 					bind:this={body}
 					{@attach reachWhileScrolling}
 				>
 					{#key enter}
-						<Enter {fill}>{@render children()}</Enter>
+						<Enter fill={filling}>{@render children()}</Enter>
 					{/key}
 					{@render after?.()}
 				</div>
 				{#if foot}
-					<div class="foot" style:max-width={wider ? COLUMN : undefined} bind:clientHeight={room}>
+					<div
+						class="foot"
+						style:max-width={wider ? COLUMN : undefined}
+						bind:clientHeight={room}
+						bind:this={footing}
+					>
 						<div
 							class="fit"
 							bind:offsetHeight={natural}
@@ -367,9 +411,41 @@
 		padding-bottom: var(--ui-space-2);
 	}
 
-	/* A phase whose piece asks for its whole height (wholeHeight.ts), as the game's end, takes the
-	   body's on a computer, and more where what it holds needs it, which the body then scrolls: a
-	   column whose items can take the height in their turn. On a phone, it scrolls as any phase. */
+	/* On a computer, a phase shorter than its place sits in the middle of the height under the header,
+	   as much room over it as under it, and its foot right under it, the room under the foot then;
+	   taller, it takes what the header and the foot leave, and scrolls, as on a phone. A pinned foot
+	   keeps to the place's foot, the phase in the middle of what it leaves. A phase that fills takes
+	   the height as on a phone, but for one that fills only to sit in the middle, which gets it here
+	   as any other. Beside a side foot, and while the player types on a cramped screen, as on a
+	   phone. Its auto margins come to nothing where it's taller, so that its top never goes out of
+	   reach. */
+	:global(html[data-layout='computer']) .frame:not(.cramped) .column:not(.side) > .body:not(.fill),
+	:global(html[data-layout='computer']) .frame:not(.cramped) .column:not(.side) > .body.middle {
+		flex: 0 1 auto;
+		margin-block: auto;
+	}
+
+	:global(html[data-layout='computer']) .frame:not(.cramped) .column.follows:not(.side) > .body {
+		margin-bottom: 0;
+	}
+
+	:global(html[data-layout='computer']) .frame:not(.cramped) .column.follows:not(.side) > .foot {
+		margin-bottom: auto;
+	}
+
+	/* Filling only to sit in the middle, on a computer it scrolls and is padded as any phase. */
+	:global(html[data-layout='computer']) .body.fill.middle {
+		display: block;
+		padding: var(--ui-space-1) var(--pad-side) max(var(--pad-foot), var(--under, 0px));
+		overflow-x: visible;
+		overflow-y: auto;
+	}
+
+	/* A phase whose piece asks for its whole height (wholeHeight.ts), as the game's end, takes on a
+	   computer as much of the body's as what it holds needs, and no more than the body has: a column
+	   whose items take the height in their turn and scroll within themselves where it runs short.
+	   Shorter than even what it can't scroll within, it goes past the body's foot, which scrolls it.
+	   On a phone, it scrolls as any phase. */
 	:global(html[data-layout='computer']) .body.whole {
 		display: flex;
 		flex-direction: column;
@@ -377,8 +453,9 @@
 
 	:global(html[data-layout='computer']) .body.whole > :global(.enter) {
 		display: flex;
-		flex: 1 0 auto;
+		flex: 1 1 auto;
 		flex-direction: column;
+		min-height: 0;
 	}
 
 	/* Wider, the column takes the place's width, and each of its parts its own, centered. */
