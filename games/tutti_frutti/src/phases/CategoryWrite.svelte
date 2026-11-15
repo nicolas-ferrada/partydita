@@ -2,8 +2,9 @@
 	// Before round 1, where each player writes a category for everyone to play, as the production
 	// client's: what to write, the field, which holds a category's longest name, and "Done", which
 	// turns "Change" once the category is in, with what the player wrote under it, and how many are
-	// done, with their faces. Enter sends it too. Only who's done shows: nobody learns whose was whose
-	// until the end.
+	// done, with their faces, in the table's row. Enter sends it too. Only who's done shows: nobody
+	// learns whose was whose until the end. On a computer, the table's row comes first, under the
+	// header, for everyone, and the field and "Done" lie side by side, as wide as the phase.
 	// A refused category gives the field the focus back, its words selected to fix, with why under
 	// it; the field, "Done" and what the room said stay in sight while the phone's keyboard is open.
 	// After the room opens again, an empty field takes back what the player wrote. B or Escape first
@@ -11,7 +12,6 @@
 	// audience that it writes no category.
 	import {
 		AudienceWait,
-		DoneRow,
 		followKeyboard,
 		GameButton,
 		leaveOnBack,
@@ -36,6 +36,7 @@
 		sending,
 		said,
 		note,
+		table,
 	}: {
 		view: TuttiFruttiPhaseViews['category_write'];
 		screen: Screen;
@@ -46,6 +47,8 @@
 		said: AskNote | undefined;
 		/** What the room said, drawn where it shows. */
 		note: Snippet;
+		/** The table's row, with who's done. */
+		table?: Snippet | undefined;
 	} = $props();
 
 	const id = $props.id();
@@ -91,12 +94,14 @@
 
 <div class="phase">
 	{#if screen.inAudience}
+		{@render table?.()}
 		<p class="help">{play.t('category.help')}</p>
 		<div class="audience">
 			<AudienceWait text={play.t('audience.noCategory')} />
 		</div>
 		{@render note()}
 	{:else if screen.watching}
+		{@render table?.()}
 		<p class="help">{play.t('category.help')}</p>
 		<div class="watching">
 			<Panel><p>{play.t('watching')}</p></Panel>
@@ -126,14 +131,7 @@
 			{#if done && screen.category !== null}
 				<p class="yours">{play.t('category.yours', { name: screen.category })}</p>
 			{/if}
-			<div class="progress">
-				<DoneRow
-					players={view.players}
-					done={view.ready}
-					seatOf={play.seatOf}
-					words={({ ready, total }) => play.t('category.progress', { done: ready, total })}
-				/>
-			</div>
+			<div class="progress">{@render table?.()}</div>
 			{@render note()}
 		</div>
 	{/if}
@@ -229,5 +227,39 @@
 	.entry:global([data-keyboard]) .yours,
 	.entry:global([data-keyboard]) .progress {
 		display: none;
+	}
+
+	/* On a computer, as wide as the phase, the table's row first, under the header, then what to
+	   write, and the field and "Done" side by side, "Done" as wide as its words. The entry lays out
+	   its parts in the phase, but over a keyboard, as a tablet's, which it sits right above. */
+	:global(html[data-layout='computer']) .phase {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .entry:not([data-keyboard]) {
+		display: contents;
+	}
+
+	:global(html[data-layout='computer']) .entry:not([data-keyboard]) .row {
+		margin-top: var(--ui-space-3);
+	}
+
+	:global(html[data-layout='computer']) .progress {
+		order: -1;
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	:global(html[data-layout='computer']) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	:global(html[data-layout='computer']) .send {
+		flex: none;
 	}
 </style>
