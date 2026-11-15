@@ -6,7 +6,8 @@
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
 // tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
 // to the room, what they say, and who's in the room, and a game's: its asks and what they say,
-// the host's end of the game, the game's end, its ranking, who's ready and who's done, the player's
+// the host's end of the game, the game's end, its ranking, who's ready and who's done, the table's
+// row of who's at the game, with their points and marks, under the header on a computer, the player's
 // choice as the screen shows it, its end-of-round moments, the word categories, what its screen
 // reads of the room, a moment on the server's clock, and the focus that comes back to its place.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
@@ -173,6 +174,18 @@ export { default as StartBar } from './StartBar.svelte';
 export { default as Stepper } from './Stepper.svelte';
 export { default as SummaryLine } from './SummaryLine.svelte';
 export { default as Switch } from './Switch.svelte';
+export {
+	chipOf,
+	chipWords,
+	tableOf,
+	valueWords,
+	type MarkWords,
+	type Table,
+	type TableChip,
+	type TableMark,
+	type TableValue,
+} from './table';
+export { default as TableRow } from './TableRow.svelte';
 export type {
 	GameLocales,
 	GameName,
