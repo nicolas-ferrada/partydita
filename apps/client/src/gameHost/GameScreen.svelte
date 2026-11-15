@@ -20,7 +20,7 @@
 	// with its keyboard open, its buttons step aside, and it says how far down the page that part
 	// starts, for the page to show the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { Button, Chip, Icon, IconButton, type I18n } from '@partydita/ui';
+	import { Button, Chip, Icon, IconButton, zoomOf, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import type { GameHost, HostState } from './host';
@@ -109,9 +109,11 @@
 	// transform, which would move whatever the game fixes to the screen, such as a field over the
 	// phone's keyboard. Only while the screen shows: one that shows as the strip comes, as the player
 	// sits at the table, had no place. With less motion, the plaza changes at once, and so does the
-	// game's place.
-	const topOf = (element: HTMLElement | undefined): number | undefined =>
-		element?.getClientRects()[0]?.top;
+	// game's place. Its top, read off the screen, in its own pixels, which its margin moves by.
+	const topOf = (element: HTMLElement | undefined): number | undefined => {
+		const top = element?.getClientRects()[0]?.top;
+		return element && top !== undefined ? top / zoomOf(element) : undefined;
+	};
 	$effect.pre(() => {
 		void strip;
 		untrack(() => {

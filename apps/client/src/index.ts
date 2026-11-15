@@ -17,13 +17,16 @@ import { errorReports } from './errors/early';
 import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 import {
+	applyScale,
 	applyTheme,
 	createGamepadNavigation,
 	createI18n,
 	createKeyActions,
+	drawsZoom,
 	markKeyboard,
 	provideLevels,
 	providePortraits,
+	type Layout,
 } from '@partydita/ui';
 import { mount, unmount } from 'svelte';
 import { wayToAccount } from './accountReturn';
@@ -137,11 +140,18 @@ const graphics = createGraphicsSetting(platform.storage);
 const views = createViews(plazaCovered, gameSeatAt, watchesGameAt);
 // What the page is laid out for, a computer or a phone, by its shape, which moves between them as the
 // page changes shape: at a table, the plaza goes in a column beside the game on a computer, and in a
-// strip along the top on a phone.
-const pageLayout = followLayout(window);
+// strip along the top on a phone. And on a computer's screen bigger than the one it's designed at,
+// the interface scaled to it, where the browser draws the page's zoom as the standard says.
+const pageLayout = followLayout(window, () => drawsZoom(document));
 // The theme on the page's root, before the first screen mounts, so that the page lays out once, with
-// the values of the layout it's laid out for, which follow it as the page changes shape.
-pageLayout.subscribe((layout) => applyTheme(document.documentElement, layout));
+// the values of the layout it's laid out for, and the interface's scale, which follow it as the page
+// changes shape: the theme's values as the layout changes, and the scale alone as the page resizes.
+let themed: Layout | undefined;
+pageLayout.subscribe(({ layout, scale }) => {
+	if (layout !== themed) applyTheme(document.documentElement, layout);
+	themed = layout;
+	applyScale(document.documentElement, scale);
+});
 const menu = createMenu();
 // The sounds, at the volume the player picks from the settings or the game's sound menu, through one
 // audio context for the page, which the player's first press starts. Nothing is fetched until a game

@@ -14,7 +14,7 @@
 	// last controls out from under it (`secretRoom.ts`).
 	import { untrack, type Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { PAD_PRESS, type PadButton } from '@partydita/ui';
+	import { PAD_PRESS, zoomOf, type PadButton } from '@partydita/ui';
 	import Icon from './Icon.svelte';
 	import { ICONS } from './icons';
 	import { FORGETFUL, type GameMemory } from './memory';
@@ -84,21 +84,33 @@
 
 	$effect(() => stopTurning);
 
+	// How many of the screen's pixels each of the card's own takes, as the page grows on a big screen:
+	// the screen, the game's place and a drag are read in the screen's, and the card placed in its own.
+	const zoomNow = (): number => untrack(() => zoomOf(face ?? document.documentElement));
 	// The screen and the game's place, as they are now: where the card can go, and its size, follow
 	// them. Drawn to HTML, there's no screen, and the card takes its smallest size.
-	const screenNow = (): CardSize =>
-		typeof document === 'undefined'
-			? { width: 0, height: 0 }
-			: {
-					width: document.documentElement.clientWidth,
-					height: document.documentElement.clientHeight,
-				};
+	const screenNow = (): CardSize => {
+		if (typeof document === 'undefined') return { width: 0, height: 0 };
+		const zoom = zoomNow();
+		return {
+			width: document.documentElement.clientWidth / zoom,
+			height: document.documentElement.clientHeight / zoom,
+		};
+	};
 	let screen = $state.raw<CardSize>(screenNow());
 	let placed = $state.raw<CardBox | null>(null);
 	const measure = (): void => {
 		screen = screenNow();
 		const box = where.place()?.getBoundingClientRect();
-		placed = box ? { left: box.left, top: box.top, width: box.width, height: box.height } : null;
+		const zoom = zoomNow();
+		placed = box
+			? {
+					left: box.left / zoom,
+					top: box.top / zoom,
+					width: box.width / zoom,
+					height: box.height / zoom,
+				}
+			: null;
 	};
 	// The place moves without changing size as the app slides it in, as to a table on a computer: it's
 	// read again once whatever holds it ends a move, where its spot is the one it stays at.
@@ -298,8 +310,9 @@
 	// it.
 	const move = (event: PointerEvent): void => {
 		if (press === null || event.pointerId !== press.id) return;
-		const x = event.clientX - press.x;
-		const y = event.clientY - press.y;
+		const zoom = zoomNow();
+		const x = (event.clientX - press.x) / zoom;
+		const y = (event.clientY - press.y) / zoom;
 		if (!press.dragging) {
 			if (Math.hypot(x, y) < DRAG_PX) return;
 			press.dragging = true;

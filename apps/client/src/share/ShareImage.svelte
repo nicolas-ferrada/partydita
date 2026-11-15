@@ -102,8 +102,8 @@
 		--chrome: calc(280px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
 		grid-area: 1 / 1;
 		/* Safari before 15.4 has no dvh, and keeps the first. */
-		width: min(100%, 360px, max(160px, (100vh - var(--chrome)) * 9 / 16));
-		width: min(100%, 360px, max(160px, (100dvh - var(--chrome)) * 9 / 16));
+		width: min(100%, 360px, max(160px, (100vh / var(--ui-scale) - var(--chrome)) * 9 / 16));
+		width: min(100%, 360px, max(160px, (100dvh / var(--ui-scale) - var(--chrome)) * 9 / 16));
 		aspect-ratio: 9 / 16;
 		overflow: hidden;
 		border-radius: var(--ui-radius-card);

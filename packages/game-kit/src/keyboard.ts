@@ -7,6 +7,7 @@
 // and the app makes some while the player types at all.
 // Its own module, with nothing else of game-kit, so that the app watches it without loading any of
 // game-kit's components into the entry.
+import { zoomOf } from '@partydita/ui/zoom';
 
 /** The page's height and the visible part of it, in CSS pixels. */
 export interface Viewports {
@@ -86,9 +87,12 @@ export function watchVisible(node: HTMLElement, onSee: (visible: Visible) => voi
 		frame = undefined;
 		const active = document.activeElement;
 		const focused = active !== null && node.contains(active);
-		const layoutHeight = document.documentElement.clientHeight;
-		const visibleTop = visible?.offsetTop ?? 0;
-		const visibleHeight = visible?.height ?? layoutHeight;
+		// The viewports are the screen's, which the page's zoom on a big screen makes more than the
+		// node's own pixels, as a big tablet's.
+		const zoom = zoomOf(node);
+		const layoutHeight = document.documentElement.clientHeight / zoom;
+		const visibleTop = (visible?.offsetTop ?? 0) / zoom;
+		const visibleHeight = visible ? visible.height / zoom : layoutHeight;
 		const typing = focused && typesIn(active);
 		onSee({
 			focused,
