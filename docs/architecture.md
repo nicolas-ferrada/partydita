@@ -2296,6 +2296,17 @@ The test build, served under Discord's CSP, in headless Chromium on the PC of §
 - **Starting and ending each game,** on the phone 4× slower: on the CPU, the longest task 103 to 239 ms as each started and 82 to 157 ms as each ended, within the 250 ms budget, in the run with the machine otherwise quiet; two runs while other checks and browsers ran on it, its processor at 91%, took up to 327 and 601 ms, the Impostor's start the longest; on the graphics card, 71 ms at most. No leak over the soak.
 - **Not tested:** Discord on a computer, and the reference devices.
 
+### 7.28 The table dressed (2026-11-15)
+
+The production build, served under Discord's CSP, in headless Chromium on the PC of § 7.2 drawing through Direct3D 11, with the room faked in the page as `npm run check:perf` fakes it, its host picking each game in turn and then going back to the choice, and the machine's own controller hidden [M]:
+
+- **Each look shows which game is picked,** in a phone's strip at 390×844, a computer's column at 1280×720 and, by its cloth's edge, the band a game asks for on a phone; the strip's and the column's framing as before, and nothing before a face. Back at the choice, the plain table.
+- **Draws:** the plain table 50 draws on the phone and 48 on the computer, its bit of each game three of them; a look adds 1 to 6 while it's on (the Impostor 6, Tutti Frutti 6, Trivia 4, the Zapping 4, the awards 5 on the phone and 1 on the computer, which sees few of the stage's beams, the others 2 or 3), and 0 to 3 on the low tier, its few props. The programs stay 42 with every look on, and back at the choice the draws and the geometries are as before the first pick.
+- **How soon:** from the room's pick to the first frame that draws the look, its piece fetched the first time, 12 to 50 ms on a computer; 34 to 294 ms on a phone 4× slower, its longest task 114 ms; 38 to 563 ms 6× slower, its longest task 218 ms, the machine busy with other work. Back to the plain table, within 54 ms.
+- **Weight:** each look's chunk 0.22 to 0.98 KB brotli, and the pieces two looks share, as the beams, the cloths and the paddles, 0.28 to 0.66 KB each. The plaza grows 207.71 to 213.35 KB brotli: the dresser, the plain table merged apart, and its split, as the build puts what the looks share with it, three.js and the plaza's kit, in chunks of their own that load with it. The entry grows 0.50 KB, 245.50 to 246.00 KB: each game's look in the registry, the effect that tells the plaza, and the plaza's new chunks among those it preloads [M: `npm run check:size`, against `dev` at 04272661].
+- **No leak** over the performance check's soak, which starts and ends every game five times, each start dressing the table and each end taking its look off: the same programs, textures and geometries after it as before [M: `npm run check:perf`].
+- **Not tested:** Discord, and the reference devices.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
