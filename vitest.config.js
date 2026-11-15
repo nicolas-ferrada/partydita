@@ -7,5 +7,9 @@ export default defineConfig({
 	plugins: [svelte()],
 	test: {
 		include: ['{apps,platform,packages,games}/*/src/**/*.test.ts', 'tools/**/*.test.ts'],
+		// The plaza's camera checks every seat of every table at several screens, a few seconds of work
+		// each: on a machine busy with other checks they ran past vitest's 5 s and failed with nothing
+		// wrong. A test that hangs still fails, later.
+		testTimeout: 20_000,
 	},
 });
