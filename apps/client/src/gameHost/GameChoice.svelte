@@ -232,16 +232,18 @@
 		flex-direction: column;
 	}
 
-	/* On a computer, it takes the rest of the place's height and no more: what the lobby holds scrolls
-	   within it rather than the place (LobbyStage.svelte). */
+	/* On a computer, as tall as what the lobby holds, up to the rest of the place's height and no
+	   more, in its middle: past that, what the lobby holds scrolls within it rather than the place
+	   (LobbyStage.svelte). */
 	:global(html[data-layout='computer']) .stage {
-		flex: 1 1 0;
+		flex: 0 1 auto;
 		min-height: 0;
+		margin-block: auto;
 	}
 
 	:global(html[data-layout='computer']) .column {
 		display: flex;
-		flex: 1 1 0;
+		flex: 0 1 auto;
 		flex-direction: column;
 		min-height: 0;
 	}

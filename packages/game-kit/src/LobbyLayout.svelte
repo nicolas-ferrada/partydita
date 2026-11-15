@@ -7,7 +7,8 @@
 	// - On a computer, in two columns under who's in the room, drawn as the table's row, with the
 	//   host's "Remove" in each bot's chip and "Add a bot" at its end: at the left, the game's
 	//   picture as its tile draws it, its line and "How to play"; at the right, its options on their
-	//   card, which scroll within it, why an ask didn't go through, and the start at the bottom right.
+	//   card, which scroll within it where they run past the place, why an ask didn't go through, and
+	//   the start at the bottom right, right under them.
 	// Its rules show over it, and Back closes them. It decides nothing: the game hands it the room's
 	// lobby, its own words and its options, and every press is the game's to send.
 	import { inertWhile, zoomOf } from '@partydita/ui';
@@ -283,12 +284,13 @@
 		font: var(--ui-text-small);
 	}
 
-	/* On a computer, as tall as the place leaves it, under who's in the room: the game at the left, as
-	   wide as a column beside the main one and never more than about a third, and its options at the
-	   right, taking the rest of the height and scrolling within their card, with why an ask didn't
-	   go through and the start under them. The game's card and the cards' row give their pieces to
-	   this grid, and the players' card gives way to the row. Its pieces keep apart by their margins,
-	   so that a piece that isn't there leaves no gap. */
+	/* On a computer, as tall as what it holds, up to what the place leaves it, under who's in the room:
+	   the game at the left, as wide as a column beside the main one and never more than about a
+	   third, and its options at the right, as tall as they are up to the rest of the height, and
+	   scrolling within their card past it, with why an ask didn't go through and the start under
+	   them. The game's card and the cards' row give their pieces to this grid, and the players' card
+	   gives way to the row. Its pieces keep apart by their margins, so that a piece that isn't there
+	   leaves no gap. */
 	:global(html[data-layout='computer']) .lobby {
 		display: grid;
 		grid-template-columns: min(var(--ui-size-aside), 35%) minmax(0, 1fr);

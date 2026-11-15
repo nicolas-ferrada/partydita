@@ -4,7 +4,8 @@
 	// starts it. A control of the lobby that the focus moves to scrolls clear of it. Where the lobby
 	// lets it, Enter and a controller's A press "Start" too with nothing focused, as Play's do in the
 	// plaza, and on a computer it shows their hint while the keyboard or a controller is in use. On a
-	// computer, it sits at the lobby's bottom right, as wide as a column beside the main one.
+	// computer, it sits at the lobby's bottom right, right under its options, as wide as a column
+	// beside the main one.
 	import type { Snippet } from 'svelte';
 	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';

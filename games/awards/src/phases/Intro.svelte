@@ -3,7 +3,8 @@
 	// a disc, beating once as it shows; "Tonight's Awards!"; how many games the night played and for
 	// how long, from the view's count and its start to now on the server's clock; and, where the
 	// ceremony has no award, that there are none this time, before the night's table. Where the place
-	// is shorter than the card, it scrolls on its own.
+	// is shorter than the card, it scrolls on its own, or on a computer, where the frame puts the card
+	// in the middle of the height with what's under it, the frame scrolls them.
 	import { Icon, ICONS, Pop, reachWhileScrolling, serverNow } from '@partydita/game-kit';
 	import type { AwardsPhaseViews } from '@partydita/protocol';
 	import { nightLength, nightSummary } from '../night';
@@ -31,7 +32,8 @@
 </div>
 
 <style>
-	/* The phase's whole height, the card in its middle, scrolling where it's taller. */
+	/* The phase's whole height, the card in its middle, scrolling where it's taller: on a computer,
+	   as tall as the card, which the frame puts in the middle (Frame's fill 'middle'). */
 	.intro {
 		display: flex;
 		flex: 1;
