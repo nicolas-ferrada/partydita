@@ -416,7 +416,6 @@ export const es: Messages = {
 	'streamer.close': 'Cerrar',
 
 	'bar.room': 'Sala {code}',
-	'bar.roomCount': 'Sala {code} · {count}',
 	'bar.friends': 'Amigos',
 	'bar.play': 'Jugar',
 	'bar.profile': 'Perfil',

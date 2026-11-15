@@ -46,6 +46,8 @@ export const es: GameTranslation<typeof en> = {
 	'rating.own': 'Es tu pero (tu número: {number}): a ver si te leen…',
 	'rating.ownInCard': 'Es tu pero (tu número está en tu carta secreta): a ver si te leen…',
 	'rating.count': '{guessed} de {guessers} ya adivinaron',
+	'table.wrote': 'ya escribió',
+	'table.guessed': 'ya adivinó',
 	'reveal.wasA': 'Era un',
 	'reveal.average': 'La mesa le puso {average} en promedio',
 	'reveal.nobody': 'Nadie adivinó',

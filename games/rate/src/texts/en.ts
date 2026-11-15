@@ -59,6 +59,10 @@ export const en = {
 	'rating.ownInCard':
 		'It’s your but (your number is in your secret card): let’s see if they read you…',
 	'rating.count': '{guessed} of {guessers} have guessed',
+	// One who wrote their but, and one who guessed the but on screen, as a screen reader hears their
+	// chip in the table's row.
+	'table.wrote': 'wrote theirs',
+	'table.guessed': 'guessed',
 	// A but's reveal: its number, what the table said, who wrote it, and everyone's guess, the
 	// player's own as "you".
 	'reveal.wasA': 'It was a',

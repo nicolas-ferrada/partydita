@@ -299,6 +299,7 @@
 				{play}
 				sending={waiting('clue')}
 				said={asked.current.note}
+				{asRound}
 				{note}
 			/>
 		{:else if game.phase === 'discussion'}

@@ -23,6 +23,8 @@ export const en = {
 	'question.double': 'Double points!',
 	'question.sent': 'Answer sent',
 	'question.answered': '{ready}/{total} answered',
+	// One who answered, as a screen reader hears their chip in the table's row.
+	'table.answered': 'answered',
 	// Someone in the audience, once they voted: the room keeps their last vote.
 	'question.change': 'You can change until the time runs out',
 	// One who has no seat this question.

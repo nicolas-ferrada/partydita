@@ -25,8 +25,10 @@ export const en = {
 	// One who has no seat this round.
 	watching: 'You’re watching: you’ll play from the next round',
 
-	// The writing: the round's letter as it opens, each category's field, and STOP!'s bar.
+	// The writing: the round's letter as it opens, and beside the round on a computer, each
+	// category's field, and STOP!'s bar.
 	'writing.letterIs': 'The letter is',
+	'writing.allWith': 'Everything with {letter}',
 	'writing.hint': '{letter}…',
 	'writing.wrong': 'Doesn’t start with {letter}',
 	'writing.article': 'Only the article starts with {letter}: it goes to a vote',

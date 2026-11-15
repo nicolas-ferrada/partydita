@@ -6,7 +6,7 @@
 	// stand now while the points count up, each with their clues and what they gained. The ranking
 	// and the impostor's beat wait for the round's moment to give the screen back. The host who plays
 	// moves on to the next round; as a round of a match, which plays just the one, to the match's
-	// results.
+	// results. On a computer, the word and the host's press sit at the left, the ranking beside them.
 	import {
 		AudienceLine,
 		Face,
@@ -118,7 +118,7 @@
 			</GameButton>
 		</div>
 	{/if}
-	{@render note()}
+	<div class="said">{@render note()}</div>
 </div>
 
 <style>
@@ -204,5 +204,43 @@
 
 	.next {
 		margin-top: var(--ui-space-4);
+	}
+
+	/* On a computer, two columns under how it went: the word, the host's press and what the room said
+	   of it at the left, and the ranking at the right, from the same height. */
+	:global(html[data-layout='computer']) .phase {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-rows: auto auto auto auto 1fr;
+		grid-template-areas:
+			'outcome outcome'
+			'reveal board'
+			'next board'
+			'said board'
+			'. board';
+		align-items: start;
+		column-gap: var(--ui-space-4);
+	}
+
+	:global(html[data-layout='computer']) .outcome {
+		grid-area: outcome;
+	}
+
+	:global(html[data-layout='computer']) .reveal {
+		grid-area: reveal;
+		margin-bottom: 0;
+	}
+
+	:global(html[data-layout='computer']) .board {
+		grid-area: board;
+		margin-top: var(--ui-space-3);
+	}
+
+	:global(html[data-layout='computer']) .next {
+		grid-area: next;
+	}
+
+	:global(html[data-layout='computer']) .said {
+		grid-area: said;
 	}
 </style>

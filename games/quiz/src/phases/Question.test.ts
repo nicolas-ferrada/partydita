@@ -228,14 +228,24 @@ describe('who answered', () => {
 		answered,
 	});
 
-	/** The row's words and the faces it shows, by their initials. */
+	/**
+	 * The table's row's words and the faces a phone shows, by their initials: those marked as done,
+	 * in the order they did it.
+	 */
 	function rowOf(html: string): { words: string; faces: string[] } {
-		const row = /<div class="done[^"]*">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '';
-		return {
-			words: (/<span class="words[^"]*">([^<]*)<\/span>/.exec(row)?.[1] ?? '').trim(),
-			faces: [...row.matchAll(/<span class="face[^"]*"[^>]*>([\s\S]*?)<\/span>\s*<\/span>/g)].map(
-				([, face]) => /data-initial="([^"]*)"/.exec(face ?? '')?.[1] ?? '',
+		const row =
+			/<div class="table[^"]*">([\s\S]*?)<\/ul>\s*(<span class="words[\s\S]*?<\/span>)?/.exec(html);
+		const done = [
+			...(row?.[1] ?? '').matchAll(
+				/<li class="chip[^"]*\bdone\b[^"]*" style="--done-at: (\d+);">([\s\S]*?)<\/li>/g,
 			),
+		].map(([, at, chip]) => ({
+			at: Number(at),
+			initial: /data-initial="([^"]*)"/.exec(chip ?? '')?.[1] ?? '',
+		}));
+		return {
+			words: (/<span class="words[^"]*">([^<]*)<\/span>/.exec(row?.[2] ?? '')?.[1] ?? '').trim(),
+			faces: done.sort((a, b) => a.at - b.at).map(({ initial }) => initial),
 		};
 	}
 

@@ -5,6 +5,8 @@
 	// guess and what it scored, the closest first, one that hit the number ringed in success: the
 	// player's own as "you", edged, and for someone in the audience, whose seat is all of it, the
 	// seat's as "The audience (you)", whole, on two lines, with its crowd. Every number is the view's.
+	// On a computer, the guesses lie centered under the rest, each as wide as it needs from the
+	// production client's tile up.
 	import { Face, Pop, Ring } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT, type RatePhaseViews } from '@partydita/protocol';
 	import ButCard from '../parts/ButCard.svelte';
@@ -140,12 +142,19 @@
 	/* Everyone's guess, each on a card at least as wide as the production client's tile, as many to
 	   a line as fit, with room between them for a ring out of each one's edge. */
 	.guesses {
+		--tile: 96px;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
 		gap: var(--ui-space-3);
 		margin: var(--ui-space-4) 0 0;
 		padding: 0;
 		list-style: none;
+	}
+
+	/* On a computer, as many to a line as fit, centered under the rest rather than from its start. */
+	:global(html[data-layout='computer']) .guesses {
+		grid-template-columns: repeat(auto-fit, minmax(var(--tile), max-content));
+		justify-content: center;
 	}
 
 	.tile {
