@@ -1,8 +1,8 @@
 // What the image of a game's result shows, before it's laid out: the game's name in the language on
 // screen, its best three and the award it features, as the game handed them over, and the app's line
 // under them. Nothing else: never the room's code, nor anything a player wrote but their name. A
-// layout draws it (story.ts), so that another image, as a card of the whole night, is another
-// layout of the same.
+// layout draws it (story.ts); the night's postcard is another card (nightCard.ts) and another layout
+// (postcard.ts), drawn the same way.
 import {
 	SHARED_PLACES,
 	type SharedAward,
