@@ -7,20 +7,21 @@
 	// a keyboard: the pick shows at once, ringed and the rest faded, then as the room holds it, and
 	// "Answer sent", by a check in the mint of what's done, once the room has it. The options stay
 	// reachable once spent, so that the d-pad keeps its place.
-	// Who answered shows under them, never what. Someone in the audience answers as its seat, each
-	// answer a vote: theirs shows at once, as the screen keeps it, the rest stay open, and another
-	// press changes it until answering closes, which the line under "Answer sent" says. One who
-	// watches reads that they play from the next question, over dimmed options they can't press. No
-	// question takes the focus.
+	// Who answered shows under them, never what, in the table's row, which on a computer draws first,
+	// under the header, with everyone's points, while the options lie two by two, larger. Someone in
+	// the audience answers as its seat, each answer a vote: theirs shows at once, as the screen keeps
+	// it, the rest stay open, and another press changes it until answering closes, which the line
+	// under "Answer sent" says. One who watches reads that they play from the next question, over
+	// dimmed options they can't press. No question takes the focus.
 	import {
 		AnswerTile,
 		answerKeys,
-		DoneRow,
 		Enter,
 		Icon,
 		ICONS,
 		Panel,
 		Pop,
+		TableRow,
 		type ChoiceTap,
 	} from '@partydita/game-kit';
 	import { quizAnswer, type QuizPhaseViews } from '@partydita/protocol';
@@ -29,6 +30,7 @@
 	import { canAnswer, looksOf, shownAnswer } from '../pick';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
+	import { questionTable } from '../table';
 
 	let {
 		view,
@@ -61,6 +63,7 @@
 	const options = $derived(view.question.options);
 	const order = $derived(optionOrder(screen.you, view.index, options.length));
 	const playing = $derived(!screen.watching);
+	const table = $derived(questionTable(view, { seatOf: play.seatOf, you: screen.you }));
 
 	// Raw, so that the private view it holds stays the one that came, to tell a newer one by.
 	let tapped = $state.raw<ChoiceTap<number> | null>(null);
@@ -147,15 +150,18 @@
 		{#if screen.inAudience && picked !== null}
 			<p class="change">{play.t('question.change')}</p>
 		{/if}
-		<div class="answered">
-			<DoneRow
-				players={view.players}
-				done={view.answered}
-				seatOf={play.seatOf}
-				words={(count) => play.t('question.answered', count)}
-			/>
-		</div>
 	{/if}
+	<!-- Read alone, it has no words, so that a phone shows nothing of it until the options open, as
+	     before, while a computer keeps the table under the header. -->
+	<div class={{ answered: true, reading }}>
+		<TableRow
+			kit={play.kit}
+			chips={table.chips}
+			words={reading ? undefined : play.t('question.answered', table.count)}
+			points={(count) => play.t('points', { count })}
+			marks={{ done: play.t('table.answered') }}
+		/>
+	</div>
 </div>
 
 <style>
@@ -239,7 +245,28 @@
 	}
 
 	.sent + .answered,
-	.change + .answered {
+	.change + .answered,
+	.answered.reading {
 		margin-top: 0;
+	}
+
+	/* On a computer, the options two by two, with their rings' room between them side by side too,
+	   and larger: twice an option's least height, their words in the heading's type. */
+	:global(html[data-layout='computer']) .question {
+		--large: calc(2 * var(--ui-size-option));
+	}
+
+	:global(html[data-layout='computer']) .options {
+		--ui-size-option: var(--large);
+		--ui-text-option: var(--ui-text-heading);
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-2) var(--ui-space-4);
+	}
+
+	/* On a computer, the table's row draws first, under the header, the question under it. */
+	:global(html[data-layout='computer']) .answered {
+		order: -1;
+		margin: 0 0 var(--ui-space-4);
 	}
 </style>

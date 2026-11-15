@@ -124,6 +124,17 @@ export const SHADE = {
 	letter: { color: '#FFFFFF', alpha: 0.82 },
 } as const satisfies Record<string, Shade>;
 
+/**
+ * The shade behind a title screen's card on a computer, as the entry's, from the screen's left edge
+ * to the right, in the veil's color: each alpha with where it stands, as a share of the width. It
+ * leaves the plaza bright at the right.
+ */
+export const TITLE_SHADE: readonly (readonly [number, number])[] = [
+	[0.78, 0],
+	[0.45, 0.38],
+	[0, 0.6],
+];
+
 /** The sky, top to foot, each color with where it stands, as a share of the height. */
 export const SKY: readonly (readonly [string, number])[] = [
 	[COLOR.skyTop, 0],
@@ -271,6 +282,13 @@ export const SIZE = {
 	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
 	cardWidth: 380,
 	/**
+	 * A title screen's card on a computer, as the entry's: its width, how far it keeps from the
+	 * screen's left, and the brand's logo atop it.
+	 */
+	titleCard: 400,
+	titleCardSide: 72,
+	titleLogo: 48,
+	/**
 	 * A computer's screen's column of cards beside its main one, as the Daily Trivia's steps and
 	 * streak beside its question, and the least a card takes in a grid of them, as its questions.
 	 */
@@ -370,7 +388,7 @@ const stops = (colors: readonly (readonly [string, number])[]): string =>
  *   `--ui-prop-<name>`, with its `-rgb` triplet for an alpha over it, and each shade as
  *   `--ui-<name>`;
  * - the sky as `--ui-sky`, the options as `--ui-option-1` to `-4`, the bokeh as `--ui-bokeh-1` to
- *   `-4` and `--ui-bokeh-strength`;
+ *   `-4` and `--ui-bokeh-strength`, and the title screen's shade as `--ui-title-shade`;
  * - the radii as `--ui-radius-<piece>`, the sizes as `--ui-size-<piece>`, the spacing as
  *   `--ui-space-1` to `-7`, the elevations as `--ui-lift-<n>` and `--ui-disabled`;
  * - each step of the type scale as a `font` shorthand, `--ui-text-<step>`, and the font as
@@ -393,6 +411,9 @@ export function themeProperties(layout: Layout): Readonly<Record<string, string>
 	for (const [name, shade] of Object.entries(SHADE))
 		properties[`--ui-${kebab(name)}`] = shadeOf(shade);
 	properties['--ui-sky'] = `linear-gradient(180deg, ${stops(SKY)})`;
+	properties['--ui-title-shade'] = `linear-gradient(90deg, ${stops(
+		TITLE_SHADE.map(([alpha, at]) => [shadeOf({ color: SHADE.veil.color, alpha }), at] as const),
+	)})`;
 	for (const [i, [from, to]] of OPTIONS.entries()) {
 		properties[`--ui-option-${i + 1}`] = `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
 	}

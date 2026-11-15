@@ -94,13 +94,18 @@ function halvesOf(html: string) {
 	);
 }
 
-/** Who-has-picked's words, and how many faces it shows. */
+/**
+ * Who-has-picked's words, in the table's row, and how many faces a phone shows of it: those marked
+ * as done.
+ */
 function pickedOf(html: string): { words: string; faces: number } | null {
-	const row = /<div class="done[^"]*">([\s\S]*?)<\/div>\s*<\/div>/.exec(html)?.[1];
+	const row = /<div class="picked[^"]*"><div class="table[^"]*">([\s\S]*?)<\/div>\s*<\/div>/.exec(
+		html,
+	)?.[1];
 	if (row === undefined) return null;
 	return {
 		words: /<span class="words[^"]*">([^<]*)<\/span>/.exec(row)?.[1] ?? '',
-		faces: [...row.matchAll(/class="face/g)].length,
+		faces: [...row.matchAll(/<li class="chip[^"]*\bdone\b/g)].length,
 	};
 }
 

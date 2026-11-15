@@ -84,6 +84,13 @@ const entryOf = (html: string): string => {
 	return at < 0 ? '' : divAt(html, at);
 };
 
+/**
+ * The phase's own line of how many have written, as a phone shows it, or nothing: a computer's
+ * table's row says it too.
+ */
+const progressOf = (html: string): string =>
+	/<p class="progress[^"]*">([^<]*)<\/p>/.exec(html)?.[1] ?? '';
+
 /** How many places say what the room said of the player's last action. */
 const notesIn = (html: string): number => html.match(/role="alert"/g)?.length ?? 0;
 
@@ -176,7 +183,7 @@ describe('Writing', () => {
 	it('says how many have written, in each language', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
-			expect(draw(writing(), language), language).toContain(
+			expect(progressOf(draw(writing(), language)), language).toBe(
 				t('writing.progress', { ready: 2, total: 4 }),
 			);
 		}
@@ -188,9 +195,11 @@ describe('Writing', () => {
 			seats: SEATS.map((seat) => (ids.includes(seat.id) ? { ...seat, away: true } : seat)),
 		});
 		// Ana is away and hasn't written: the writing doesn't wait on her.
-		expect(draw(away([ANA]))).toContain(LANGUAGES.en('writing.progress', { ready: 2, total: 3 }));
+		expect(progressOf(draw(away([ANA])))).toBe(
+			LANGUAGES.en('writing.progress', { ready: 2, total: 3 }),
+		);
 		// Caro and Dani wrote and went: they still count.
-		expect(draw(away([CARO, DANI]))).toContain(
+		expect(progressOf(draw(away([CARO, DANI])))).toBe(
 			LANGUAGES.en('writing.progress', { ready: 2, total: 4 }),
 		);
 	});
@@ -198,7 +207,7 @@ describe('Writing', () => {
 	it('never reads more who wrote than who it waits on', () => {
 		// The view lists one who wrote and then left the table, and Zoe, who never sat.
 		const view = { ...VIEWS.writing, players: [ANA, BETO, CARO], ready: [CARO, DANI, ZOE] };
-		expect(draw(writing({ view }))).toContain(
+		expect(progressOf(draw(writing({ view })))).toBe(
 			LANGUAGES.en('writing.progress', { ready: 1, total: 3 }),
 		);
 	});
@@ -217,7 +226,8 @@ describe('Writing', () => {
 				expect(inputOf(html), language).toBe('');
 				expect(html, language).not.toMatch(TIP);
 				expect(html, language).not.toContain(t('writing.number'));
-				expect(html, language).not.toContain(t('writing.progress', { ready: 2, total: 4 }));
+				// The phase's own count, which a computer's table's row says for everyone instead.
+				expect(progressOf(html), language).toBe('');
 			}
 		}
 	});
