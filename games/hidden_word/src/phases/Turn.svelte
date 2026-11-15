@@ -2,9 +2,10 @@
 	// A turn's phase, under the header, whose own line holds the word's category, and the turn order,
 	// as the production client's: the word's board, with the letters the player types into it while
 	// risking it; then in a row, the balloon, how many mistakes of how many pop it, what just
-	// happened under it, coming in with each turn, in the mint of what's found for a letter that's
-	// there, and a dot for each mistake the balloon takes, those made filled; under the one the
-	// audience's seat asked for, how much of the audience voted it, and the words already risked.
+	// happened under it, coming in with each turn, in the primary's yellow for a letter that's there
+	// and in danger's words for a mistake, and a dot for each mistake the balloon takes, those made
+	// filled; under the one the audience's seat asked for, how much of the audience voted it, and the
+	// words already risked.
 	// Under them, to the player whose turn it is, how each move scores, in one line on a short place,
 	// or while they risk the word, how many letters it still needs; on the seat's turn, to someone in
 	// the audience, that their letter is a vote, or which one they voted for; to one who watches, that
@@ -172,16 +173,16 @@
 		font: var(--ui-text-subheading);
 	}
 
-	/* What just happened: a letter that's there in the mint of what's found, heavy, and any mistake
-	   in the theme's quieter words. */
+	/* What just happened: a letter that's there in the primary's yellow, heavy, as its tiles and its
+	   key, and any mistake in the words danger reads in, as a missed key's fill. */
 	.last {
-		color: var(--ui-success);
+		color: var(--ui-primary);
 		font: var(--ui-text-small);
 		font-weight: 700;
 	}
 
 	.last.missed {
-		color: var(--ui-muted);
+		color: var(--ui-danger-words);
 		font-weight: 400;
 	}
 
