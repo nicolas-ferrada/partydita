@@ -1,14 +1,15 @@
 // The strip: a table's seats, all of them or those a party sits in, framed for the strip's shape.
 // Along the top of the screen, it's low, long and narrow. Shrunk to a slim band there, while a game
 // needs the screen's height, it frames the faces of those seated, as big as the band lets them show.
-// As a column at the left of a computer's screen, beside the game, it's tall, and frames the seats
-// across its width from a little higher, so that the seats further back show over those in front.
+// As a column at the left of a computer's screen, beside the game, it's tall, and frames the table
+// in its middle from higher, those seated across its width, so that the table's curve opens up down
+// it and the seats further back show over those in front.
 import { MathUtils } from 'three';
 import { NAME_HEIGHT } from '../avatars/body';
 import type { Seat } from '../avatars/crowd';
-import { BAND_NAME_SIZE, nameTall } from '../labels';
+import { BAND_NAME_SIZE, NAME_SIZE, nameTall } from '../labels';
 import { NAME_GAP } from '../nameStack';
-import { cameraPosition, fit, type Shot } from '../shot';
+import { cameraPosition, fit, type Point, type Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
 
@@ -42,11 +43,18 @@ const TALL_FOV = MAX_FOV;
 const TALL_HALF_HEIGHT = 1.5;
 
 /**
- * How much higher the column looks from than the table's strip, in degrees: a tall column has
- * height to spare, and from higher, the seats further back show over those in front, and over
- * what stands on the table.
+ * How high the column looks from, in degrees: well over the strip, as a tall column has height to
+ * spare. From there, the table's curve opens up down the picture, those at its ends lower than those
+ * round its middle, so that their names stack less over each other; and those further back show over
+ * those in front, and over what stands on the table.
  */
-const TALL_LIFT = 8;
+const COLUMN_EL = 34;
+
+/**
+ * How much of the column's height, as a share of half of it, the column keeps clear at its top and
+ * foot past what it frames, where the column is short for it.
+ */
+const COLUMN_EDGE = 0.06;
 
 /**
  * How far past the outermost seats the band and the column show, to each side, in metres: half an
@@ -257,30 +265,164 @@ export function bandView(table: Table, seats: readonly Seat[] = table.seats): Vi
 }
 
 /**
- * The column's view of `table`, framing `seats` of it, all of them when left out: from the side its
- * strip looks from, a little higher, aimed at the middle of their row, and as far back as keeps them
- * all across the column's width, with room for an arm out to point, and those seated there whole in
- * its height.
+ * How tall the room for the names stacked over the seats the column frames is, in CSS pixels: a row
+ * of names for each, and BAND_ROWS at the most, which keep a table of twelve's whole across the
+ * column's width.
  */
-export function columnView(table: Table, seats: readonly Seat[] = table.seats): View {
-	const el = table.strip.el + TALL_LIFT;
-	const tanHalf = Math.tan(MathUtils.degToRad(TALL_FOV) / 2);
-	const row = rowOf(seats, table.strip.az, el);
-	const shot: Shot = {
-		az: table.strip.az,
-		el,
-		dist: 0,
-		fov: TALL_FOV,
-		target: { x: row.middle.x, y: TALL_AIM, z: row.middle.z },
-		shift: [0, 0],
+const columnNameRoom = (seats: number): number => {
+	const rows = Math.min(BAND_ROWS, seats);
+	return rows * nameTall(NAME_SIZE) + (rows - 1) * NAME_GAP;
+};
+
+/**
+ * How tall a column the client lays out is, in CSS pixels, where the view isn't told: about a
+ * laptop's screen's, where a share of it is the room for the names.
+ */
+const COLUMN_HEIGHT = 720;
+
+/** How many times it halves the distances it looks for the least one in: under a millimetre. */
+const COLUMN_STEPS = 24;
+
+/** How many times it aims again at the middle of what it frames, each closer than the last. */
+const COLUMN_AIMS = 4;
+
+/**
+ * How sharply the column takes the further of the distances its width and its height need: the
+ * higher, the closer to the further alone, but for a softer corner where they meet, a little
+ * further back there.
+ */
+const COLUMN_EASE = 8;
+
+/**
+ * Where `seats` of `table`, and the part of its top before them, show in the column's picture,
+ * looking from `az` degrees round and `el` up at `target`: for each point, how far up its picture and
+ * across it from where it aims, and how much nearer the camera, in metres.
+ */
+function columnPoints(table: Table, seats: readonly Seat[], az: number, el: number, target: Point) {
+	const a = MathUtils.degToRad(az);
+	const e = MathUtils.degToRad(el);
+	const right = { x: Math.sin(a), z: -Math.cos(a) };
+	const toward = { x: Math.cos(e) * Math.cos(a), y: Math.sin(e), z: Math.cos(e) * Math.sin(a) };
+	const up = { x: -Math.sin(e) * Math.cos(a), y: Math.cos(e), z: -Math.sin(e) * Math.sin(a) };
+	const place = (x: number, y: number, z: number) => {
+		const p = { x: x - target.x, y: y - target.y, z: z - target.z };
+		return {
+			across: p.x * right.x + p.z * right.z,
+			up: p.x * up.x + p.y * up.y + p.z * up.z,
+			nearer: p.x * toward.x + p.y * toward.y + p.z * toward.z,
+		};
 	};
-	return (aspect) => ({
-		...shot,
-		dist: Math.max(
+	// The seats' feet, and the foot of the names over them, which stack up from there.
+	const feet = seats.map(({ x, z }) => place(x, 0, z));
+	const names = seats.map(({ x, height, z }) => place(x, height + NAME_HEIGHT, z));
+	// The table's top before them, as far across as they sit, to the ground: its ends come round
+	// toward the camera, and show under them.
+	const span = feet.map(({ across }) => across);
+	const lo = Math.min(...span) - TALL_MARGIN;
+	const hi = Math.max(...span) + TALL_MARGIN;
+	const before = table.blockers.flatMap(({ x, z, hx, hz, turn = 0 }) => {
+		const corners = [-1, 1].flatMap((sx) =>
+			[-1, 1].map((sz) => {
+				// A box's own x and z, turned `turn` round the vertical, as an object's rotation turns it.
+				const dx = sx * hx;
+				const dz = sz * hz;
+				return place(
+					x + dx * Math.cos(turn) + dz * Math.sin(turn),
+					0,
+					z - dx * Math.sin(turn) + dz * Math.cos(turn),
+				);
+			}),
+		);
+		return corners.filter(({ across }) => across >= lo && across <= hi);
+	});
+	return { feet, names, before, up };
+}
+
+/**
+ * The column's view of `table`, framing `seats` of it, all of them when left out: from the side its
+ * strip looks from, higher, so that the table's curve opens up in the column's height, those seated
+ * round its far side showing over its top and over each other, and the names over each row of them
+ * clear of the next; aimed across at the middle of their row, and as far back as keeps them all
+ * across the column's width, with room for an arm out to point, and in its height, those seated
+ * whole with the table's top before them and the room for their names over them, which `height`
+ * says the column's height in CSS pixels to work out. It aims up or down its picture so that all of
+ * that stands in its middle, rather than moving the picture, so that the move from the strip turns
+ * the camera evenly.
+ */
+export function columnView(
+	table: Table,
+	seats: readonly Seat[] = table.seats,
+	height: () => number = () => COLUMN_HEIGHT,
+): View {
+	const az = table.strip.az;
+	const el = COLUMN_EL;
+	const tanHalf = Math.tan(MathUtils.degToRad(TALL_FOV) / 2);
+	const row = rowOf(seats, az, el);
+	const middle = { x: row.middle.x, y: TALL_AIM, z: row.middle.z };
+	const { feet, names, before, up } = columnPoints(table, seats, az, el, middle);
+	const lows = [...feet, ...before];
+	// Just behind the nearest of them: no nearer than that frames them all.
+	const nearest = Math.max(...[...names, ...lows].map(({ nearer }) => nearer)) + 0.1;
+	const room = columnNameRoom(seats.length);
+	/**
+	 * How far up the picture a point shows from `dist` back, aimed `lift` metres up the picture from
+	 * the middle of their row, from -1 at its foot to 1 at its top.
+	 */
+	const upAt = (dist: number, lift: number, p: { up: number; nearer: number }): number =>
+		(p.up - lift) / ((dist - p.nearer) * tanHalf);
+	/** How far up the picture the highest name's foot and the lowest foot show. */
+	const reach = (dist: number, lift: number) => ({
+		top: Math.max(...names.map((p) => upAt(dist, lift, p))),
+		foot: Math.min(...lows.map((p) => upAt(dist, lift, p))),
+	});
+	/** Across the column's width, with room for an arm out to point beside the outermost. */
+	const across = (aspect: number): number =>
+		Math.max(
 			TALL_HALF_HEIGHT / tanHalf,
 			...row.seats.map(({ side, nearer }) => (side + TALL_MARGIN) / (tanHalf * aspect) + nearer),
-		),
-	});
+		);
+	return (aspect) => {
+		// The names' room as a share of the picture's height, from -1 to 1.
+		const nameRoom = (2 * room) / Math.max(1, height());
+		/** As far back as it all fits, aimed `lift` up: further than `across` where it lacks height. */
+		const back = (lift: number): number => {
+			const fits = (dist: number): boolean => {
+				const { top, foot } = reach(dist, lift);
+				return top - foot + nameRoom <= 2 * (1 - COLUMN_EDGE);
+			};
+			// The least distance its height takes, found by halving, from just behind the nearest.
+			let near = nearest;
+			let far = nearest + 1;
+			while (!fits(far)) far *= 2;
+			for (let i = 0; i < COLUMN_STEPS; i++) {
+				const half = (near + far) / 2;
+				if (fits(half)) far = half;
+				else near = half;
+			}
+			// Whichever needs it further back, its width or its height, with no corner where one
+			// takes over from the other as the column changes shape, as it grows to the whole screen
+			// for the round's moment: a corner would jolt the camera's move.
+			const width = across(aspect);
+			return (width ** COLUMN_EASE + far ** COLUMN_EASE) ** (1 / COLUMN_EASE);
+		};
+		// Aimed as far up as stands what it frames in the middle: each step aims where the last one
+		// left its middle, and a few settle it well under a pixel.
+		let lift = 0;
+		let dist = back(lift);
+		for (let i = 0; i < COLUMN_AIMS; i++) {
+			const { top, foot } = reach(dist, lift);
+			lift += ((top + nameRoom + foot) / 2) * dist * tanHalf;
+			dist = back(lift);
+		}
+		return {
+			az,
+			el,
+			dist,
+			fov: TALL_FOV,
+			target: { x: middle.x + up.x * lift, y: middle.y + up.y * lift, z: middle.z + up.z * lift },
+			shift: [0, 0],
+		};
+	};
 }
 
 /**

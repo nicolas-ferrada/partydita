@@ -35,19 +35,25 @@ const acrossOf = (table: Table) => {
 	return { x: Math.sin(az), z: -Math.cos(az) };
 };
 
-/** How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it. */
-const COLUMN = 400;
+/**
+ * How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it:
+ * at its narrowest, on a page as narrow as a Discord window on a laptop, and at its widest.
+ */
+const NARROW = 300;
+const WIDE = 360;
 
 /**
- * Columns at the left of a computer's screen, in CSS pixels: 400 px wide, as tall as the screen,
- * from a window resized short to a tall screen's.
+ * Columns at the left of a computer's screen, in CSS pixels: as wide as the client lays them, and as
+ * tall as the screen, from the shortest page laid out as a computer's to a tall screen's.
  */
-const COLUMNS = [600, 720, 768, 800, 900, 1080, 1440].map((height) => [COLUMN, height] as const);
+const COLUMNS = [NARROW, WIDE].flatMap((width) =>
+	[520, 600, 720, 768, 800, 900, 1080, 1440].map((height) => [width, height] as const),
+);
 
-/** The column's view of `table` on a column `width` by `height`. */
-function column(table: Table, width: number, height: number) {
+/** The column's view of `seats` of `table`, all when left out, on a column `width` by `height`. */
+function column(table: Table, width: number, height: number, seats: readonly Seat[] = table.seats) {
 	const aspect = width / height;
-	return { shot: columnView(table)(aspect), aspect };
+	return { shot: columnView(table, seats, () => height)(aspect), aspect };
 }
 
 describe('seatsFromLeft', () => {
@@ -126,22 +132,74 @@ describe('columnView', () => {
 		}
 	});
 
-	it.each(TABLES)('looks at $id from the side its strip does, a little higher', (table) => {
+	it.each(TABLES)('looks at $id from the side its strip does, higher', (table) => {
 		for (const [width, height] of COLUMNS) {
 			const { shot } = column(table, width, height);
 			expect(shot.az).toBe(table.strip.az);
-			expect(shot.el).toBeGreaterThan(table.strip.el);
-			expect(shot.el).toBeLessThan(40);
+			expect(shot.el).toBeGreaterThan(table.strip.el + 10);
+			expect(shot.el).toBeLessThan(45);
 			expect(shot.fov).toBeLessThanOrEqual(30);
 			expect(shot.shift).toEqual([0, 0]);
 		}
 	});
 
+	it.each(TABLES)('shows $id’s top whole, its ends included, under those seated', (table) => {
+		for (const [width, height] of COLUMNS) {
+			const { shot, aspect } = column(table, width, height);
+			const at = `${width}×${height}`;
+			for (const { x, z, hx, hz, high, turn = 0 } of table.blockers) {
+				for (const [sx, sz, y] of [
+					[-1, -1, 0],
+					[-1, 1, 0],
+					[1, -1, 0],
+					[1, 1, 0],
+					[0, 0, high],
+				] as const) {
+					const dx = sx * hx;
+					const dz = sz * hz;
+					const point = onScreen(shot, aspect, {
+						x: x + dx * Math.cos(turn) + dz * Math.sin(turn),
+						y,
+						z: z - dx * Math.sin(turn) + dz * Math.cos(turn),
+					});
+					expect(Math.abs(point.x), at).toBeLessThan(1);
+					expect(Math.abs(point.y), at).toBeLessThan(1);
+				}
+			}
+		}
+	});
+
+	it.each(TABLES)(
+		'stands $id in the middle of the column, up and down, with room over it for the names',
+		(table) => {
+			for (const [width, height] of COLUMNS) {
+				const { shot, aspect } = column(table, width, height);
+				const at = `${width}×${height}`;
+				// The highest name's foot with three rows of names over it, and the lowest of the seats'
+				// feet and the ground under the table's ends.
+				const names = Math.max(
+					...table.seats.map(
+						({ x, height: sat, z }) => onScreen(shot, aspect, { x, y: sat + NAME_HEIGHT, z }).y,
+					),
+				);
+				const rows = (2 * (BAND_ROWS * nameTall(NAME_SIZE) + (BAND_ROWS - 1) * 2)) / height;
+				const foot = Math.min(
+					...table.seats.map(({ x, z }) => onScreen(shot, aspect, { x, y: 0, z }).y),
+					...table.blockers.map(({ x, z }) => onScreen(shot, aspect, { x, y: 0, z }).y),
+				);
+				expect(names + rows, at).toBeLessThan(1);
+				expect(Math.abs(names + rows + foot), at).toBeLessThan(0.1);
+			}
+		},
+	);
+
 	it.each(TABLES)('frames $id from further back on a taller column', (table) => {
-		const short = column(table, COLUMN, 600).shot;
-		const tall = column(table, COLUMN, 1440).shot;
-		// The seats fill its width, which takes a smaller share of a taller column.
-		expect(tall.dist).toBeGreaterThan(short.dist);
+		for (const width of [NARROW, WIDE]) {
+			const short = column(table, width, 600).shot;
+			const tall = column(table, width, 1440).shot;
+			// The seats fill its width, which takes a smaller share of a taller column.
+			expect(tall.dist).toBeGreaterThan(short.dist);
+		}
 	});
 });
 
@@ -408,10 +466,8 @@ describe('the views of a party at the table', () => {
 			expect(px(stripView(table, seats)(844 / 117), 844, 117), `${count}`).toBeGreaterThan(44);
 			expect(px(bandView(table, seats)(2.7), 270, 100), `${count}`).toBeGreaterThan(41);
 			// Six in a row 0.86 m apart, with room for an arm out at each end, are 5.4 m across: the
-			// column's 400 px show them bigger than the 300 px beside a game did.
-			expect(px(columnView(table, seats)(COLUMN / 900), COLUMN, 900), `${count}`).toBeGreaterThan(
-				58,
-			);
+			// column's widest shows them as big as the 300 px beside a game did.
+			expect(px(column(table, WIDE, 900, seats).shot, WIDE, 900), `${count}`).toBeGreaterThan(58);
 		}
 	});
 
@@ -611,8 +667,7 @@ describe('the views of a party at the table', () => {
 			for (let count = 1; count <= table.seats.length; count++) {
 				const seats = party(table, count);
 				for (const [width, height] of COLUMNS) {
-					const aspect = width / height;
-					const shot = columnView(table, seats)(aspect);
+					const { shot, aspect } = column(table, width, height, seats);
 					const at = `${count} seated, ${width}×${height}`;
 					const xs: number[] = [];
 					for (const seat of seats) {
