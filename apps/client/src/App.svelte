@@ -1037,6 +1037,11 @@
 		if (plaza.kind === 'drawn') plaza.plaza.setLeftInset(inPlaza(titleCardCover(layout, asking)));
 	});
 
+	// The names over the avatars grow with the interface, though the plaza keeps the screen's pixels.
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setInterfaceScale(scale);
+	});
+
 	// While "Your character" shows on a computer, the 3D plaza's camera comes in close on the player,
 	// in the plaza, clear of the panel at the right, where they see each pick on their avatar; and it
 	// goes back as it closes. The layout is read here, where the camera does something else: on a
