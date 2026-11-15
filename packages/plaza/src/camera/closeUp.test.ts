@@ -299,7 +299,7 @@ describe.each(
 			['a 16:10 computer, with the column', 1280, 800, 'column'],
 			['a 16:9 computer, with the column', 1366, 768, 'column'],
 			['a big 16:9 computer, with the column', 1920, 1080, 'column'],
-			['the narrowest computer, with the column', 1032, 600, 'column'],
+			['a Discord window on a laptop, with the column', 1000, 600, 'column'],
 		] as const)(
 			'moves in and back out without a jump or a lurch on %s',
 			(_, width, height, shape) => {
@@ -342,14 +342,14 @@ describe.each(
 				const visit = createTableVisit(crowd, director, [TABLE], plazaView);
 				visit.setShape({ kind: shape });
 				// The strip along the top, 30% of the height; the band there, 100 px tall, with a side
-				// for the screen's buttons on each; or the column at the left, 400 px wide and the
-				// screen's height: each grows to the whole screen and back.
+				// for the screen's buttons on each; or the column at the left, 30% of the screen's width
+				// from 300 to 360 px, and the screen's height: each grows to the whole screen and back.
 				const strip: Size =
 					shape === 'wide'
 						? { w: width, h: height * 0.3 }
 						: shape === 'band'
 							? { w: width - 120, h: 100 }
-							: { w: 400, h: height };
+							: { w: Math.min(360, Math.max(300, width * 0.3)), h: height };
 				const full: Size = { w: width, h: height };
 				let aspect = strip.w / strip.h;
 				let time = 0;

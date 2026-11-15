@@ -58,8 +58,11 @@ function partySeats(count: number) {
 /** The strip's shape of `kind`. */
 const shapeOf = (kind: StripShape['kind']): StripShape => ({ kind });
 
-/** How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it. */
-const COLUMN = 400;
+/**
+ * How wide a computer's column at the left of the screen is, in CSS pixels, as the client lays it on
+ * a screen from 1200 px wide.
+ */
+const COLUMN = 360;
 
 /** The plaza's host, in CSS pixels. */
 interface Size {

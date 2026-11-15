@@ -330,8 +330,8 @@
 	}
 
 	/* Over the plaza, lifted, as everything over it is, and squarer on a computer, as the chips there:
-	   along the top of a phone's strip, within the screen's safe area, or of a computer's column, in
-	   the gear's place across the plaza. Taps between them go through to the plaza. */
+	   along the top of a phone's strip, within the screen's safe area, in the gear's place across the
+	   plaza, or of a computer's column (below). Taps between them go through to the plaza. */
 	.over .actions {
 		position: absolute;
 		top: calc(var(--ui-size-inset-top) + env(safe-area-inset-top));
@@ -358,20 +358,37 @@
 		pointer-events: none;
 	}
 
-	/* Over a computer's column, as wide as it within the same inset: the way back, and the sound and
-	   the eye at the other end, with the room's mark and the audience's counter under them. */
+	/* Over a computer's column, as wide as it within a closer inset, which leaves the narrowest column
+	   room for them all: the way back in its words, and the sound and the eye at the other end, with
+	   the room's mark and the audience's counter under them. Where the words are longer than that,
+	   as on a page zoomed in, they're cut short rather than leave the column. */
 	.column .actions {
+		top: calc(var(--ui-space-3) + env(safe-area-inset-top));
+		left: calc(var(--ui-space-3) + env(safe-area-inset-left));
 		display: grid;
 		grid-template-areas:
-			'back . tools'
-			'chips chips chips';
-		grid-template-columns: auto 1fr auto;
+			'back tools'
+			'chips chips';
+		grid-template-columns: minmax(0, max-content) max-content;
+		justify-content: space-between;
 		row-gap: var(--ui-space-3);
-		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-size-inset-top));
+		width: calc(var(--ui-size-plaza-column) - 2 * var(--ui-space-3));
 	}
 
 	.column .back {
 		grid-area: back;
+		min-width: 0;
+	}
+
+	/* Closer to its edges than elsewhere, so that its words fit beside the sound and the eye. */
+	:global(html[data-layout='computer']) .column .back {
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .column .words {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.column .chips {
