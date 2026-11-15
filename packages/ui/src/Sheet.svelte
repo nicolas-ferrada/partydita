@@ -44,6 +44,7 @@
 	import { sheetRoomHere } from './sheetRoom.svelte';
 	import { swipeDown } from './swipeDown';
 	import { visiblePart, type VisiblePart } from './visiblePart';
+	import { zoomOf } from './zoom';
 
 	let {
 		title,
@@ -133,8 +134,9 @@
 		if (!stays) {
 			const giveBack = holdFocus(sheet, before);
 			// Taking the focus lays the page out already: measured now, the screen's box takes its
-			// size over it in the frame it first shows in, rather than in the next.
-			if (opened) height = sheet.getBoundingClientRect().height;
+			// size over it in the frame it first shows in, rather than in the next. In its own pixels,
+			// as the resize observer measures it from then on.
+			if (opened) height = sheet.getBoundingClientRect().height / zoomOf(sheet);
 			return giveBack;
 		}
 		let giveBack: (() => void) | undefined;
@@ -149,13 +151,16 @@
 
 	// What shows of the page where a phone's keyboard covers part of it: measured first in the frame
 	// it first shows in, which lays the page out anyway, and again as the visible part or the page's
-	// own viewport changes.
+	// own viewport changes. In the sheet's own pixels, where the viewports are the screen's, which the
+	// page's zoom on a big screen makes more, as a big tablet's.
 	let visible = $state.raw<VisiblePart>();
-	const followVisible = () => {
+	const followVisible = (sheet: HTMLElement) => {
 		const viewport = window.visualViewport;
 		if (!viewport) return;
 		const fit = () => {
-			visible = visiblePart(viewport, document.documentElement.clientHeight);
+			const part = visiblePart(viewport, document.documentElement.clientHeight);
+			const zoom = zoomOf(sheet);
+			visible = part && { foot: part.foot / zoom, height: part.height / zoom };
 		};
 		const first = requestAnimationFrame(fit);
 		viewport.addEventListener('resize', fit);

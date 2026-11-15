@@ -2,6 +2,7 @@
 // alone on a small canvas of its own, turned a little to show what it wears. It draws a frame only
 // when the character or the canvas's size changes, and nothing in between.
 import type { Character } from '@partydita/protocol';
+import { zoomOf } from '@partydita/ui/zoom';
 import * as THREE from 'three';
 import { designFor } from './avatars/character';
 import { ARM } from './avatars/design';
@@ -39,7 +40,7 @@ const FOV = 30;
 const FRAME = { bottom: -0.04, top: 1.34, halfWidth: 0.62 } as const;
 /** How far above the middle of the frame the camera looks down from, in metres. */
 const RISE = 0.35;
-/** The sharpest the canvas draws at, in pixels per CSS pixel, as the plaza's high tier. */
+/** The sharpest the canvas draws at, in pixels per CSS pixel of the screen, as the plaza's high tier. */
 const MAX_PIXEL_RATIO = 2;
 
 /**
@@ -82,7 +83,9 @@ export function createCharacterPreview(
 			if (!shown || lost) return;
 			const width = Math.max(1, host.clientWidth);
 			const height = Math.max(1, host.clientHeight);
-			renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO));
+			// At the screen's pixels it covers, where the page's zoom grows its own.
+			const ratio = Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO);
+			renderer.setPixelRatio(ratio * zoomOf(host));
 			renderer.setSize(width, height, false);
 			// Far enough for the whole frame to fit the canvas's shape, whichever way it's longer.
 			const aspect = width / height;

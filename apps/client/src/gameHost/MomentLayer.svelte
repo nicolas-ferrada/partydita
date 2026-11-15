@@ -122,13 +122,13 @@
 
 	.title {
 		font: var(--ui-text-title);
-		font-size: clamp(1.25rem, min(6vw, 6vh), 2.5rem);
+		font-size: clamp(1.25rem, min(6vw, 6vh) / var(--ui-scale), 2.5rem);
 	}
 
 	.detail {
 		color: var(--ui-muted);
 		font: var(--ui-text-subheading);
-		font-size: clamp(1rem, min(3.5vw, 4vh), 1.375rem);
+		font-size: clamp(1rem, min(3.5vw, 4vh) / var(--ui-scale), 1.375rem);
 	}
 
 	/* Once the plaza has mostly grown, the words rise into place. */

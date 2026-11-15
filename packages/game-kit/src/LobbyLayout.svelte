@@ -10,7 +10,7 @@
 	//   card, which scroll within it, why an ask didn't go through, and the start at the bottom right.
 	// Its rules show over it, and Back closes them. It decides nothing: the game hands it the room's
 	// lobby, its own words and its options, and every press is the game's to send.
-	import { inertWhile } from '@partydita/ui';
+	import { inertWhile, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import Card from './Card.svelte';
 	import GameButton from './GameButton.svelte';
@@ -86,7 +86,8 @@
 	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
 	const practice = $derived(wouldBePractice(lobby.members, lobby.bots));
 
-	// The rules over the lobby, by the line that opened them: where they sit from the lobby's top.
+	// The rules over the lobby, by the line that opened them: where they sit from the lobby's top, in
+	// its own pixels, where the boxes read off the screen are in the screen's.
 	let shown = $state<number | null>(null);
 	let place: HTMLElement | undefined;
 	const hold = (node: HTMLElement): (() => void) => {
@@ -96,7 +97,8 @@
 	returnFocus(() => shown !== null);
 	const openRules = (event: MouseEvent): void => {
 		const from = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect().top ?? 0;
-		shown = Math.max(0, from - (place?.getBoundingClientRect().top ?? 0));
+		const top = place?.getBoundingClientRect().top ?? 0;
+		shown = Math.max(0, (from - top) / (place ? zoomOf(place) : 1));
 	};
 
 	// Start's keys, which do nothing while its rules show over it.
