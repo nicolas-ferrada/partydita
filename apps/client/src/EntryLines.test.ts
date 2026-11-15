@@ -32,7 +32,7 @@ function drawn(
 		toAccount = false,
 		deleted = false,
 		invited,
-	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean; invited?: string },
+	}: { providers?: boolean; toAccount?: boolean; deleted?: boolean; invited?: string | undefined },
 ) {
 	const html = render(Entry, {
 		props: {
@@ -97,7 +97,7 @@ describe.each(LOCALES)('the entry in %s', (locale) => {
 			const brand =
 				/<div class="brand([^"]*)"[^>]*><img class="logo title[^"]*"[^>]*alt="([^"]+)"/.exec(html);
 			expect(brand?.[2]).toBe(t('app.name'));
-			expect(brand?.[1].includes('invited')).toBe(invited !== undefined);
+			expect(brand?.[1]?.includes('invited')).toBe(invited !== undefined);
 			expect(html.indexOf('class="brand')).toBeLessThan(html.indexOf('<h2'));
 			expect(html).toMatch(/class="sheet[^"]* card/);
 		}
