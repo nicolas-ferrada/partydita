@@ -1525,7 +1525,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-12 · The plaza's column beside a computer's game, and the game screen's buttons
 
 - **Decision:** at a table on a computer, the plaza is a column at the left and the game's panel takes the rest, as the founder decided ("On a computer, the plaza is a column beside the game", above), and the game screen's buttons go over the plaza (`architecture.md` § 3.2, § 3.4). These are the main agent's calls within it, which the founder may still change:
-  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game.
+  - **A computer's layout from 1032 px wide, in landscape,** worked out from the constants rather than written as a number: the column, 400 px, the gap beside it and at the screen's edge, 24 px, and a game's column, 560 px, with half a gap of room on each side within its panel. Narrower windows, tablets turned sideways at 1024×768 and phones get the phone's, with the strip on top. The one rule decides the page's layout everywhere, so the dock and the panels at the right start there too, where they started at 1160 px with the centered game. (Replaced on 2026-11-15, with the founder's design, "The computer's own look": a computer's layout from 960×520, written as the design's breakpoint, which no sum of the sizes gives, and the column 30% of the page's width, from 300 to 360 px; `architecture.md` § 3.2.)
   - **The table goes over the plaza** wherever the 3D plaza shows beside it, clear but for its panel, which is drawn on top of the canvas: on a phone, the panel's top a radius over the strip's foot, so that its rounded corners show the strip behind them, and the buttons over the strip, in the panel's layer, take their presses over the plaza.
   - **The round's moment pushes the panel out of the plaza's way** as the plaza grows to the whole screen, down under a phone's strip and to the right beside a computer's column, its edge along the plaza's, rather than the plaza growing over it: the panel's rounded top would jump by its radius as the plaza went over it and back under it. It moves by its margin, never a transform, and the buttons over the plaza fade out of its way meanwhile.
   - **With the plaza hidden, without the 3D plaza or from the audience, the panel takes the whole screen,** flush to its edges on a computer too, rather than keeping its gaps on the sky: the game gets all of it, and the secret card goes within it at the bottom right, as on a phone.
@@ -1721,6 +1721,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The computer's screens as the phone's adapted,** as since 2026-11-12: they leave half the screen empty, and a Discord window gets a phone's.
   - **A list of who's at the table under the column:** the founder's call, it takes room from the plaza.
   - **The Daily Trivia's card kept on a computer,** as "On a phone, the Daily Trivia is a chip at the top" (2026-11-14) kept it: too big there, as on a phone.
+
+## 2026-11-15 · The game over on a computer: what scrolls, its width, and its podium on a short screen
+
+- **Decision:** on a computer, game-kit's end lays its pieces out in two columns, as "The computer's own look" decides (`architecture.md` § 3.2). How it fits a computer's screens is the main agent's call, which the founder may still change:
+  - **The ranking's column scrolls, not the card alone:** the ranking, the audience's top and what the game adds under them, as Trivia's questions or Hidden Word's words, stay one under the other at the right, as on a phone, and scroll together within the column, where they don't fit, while the headline, the podium and the actions stay put. The card scrolls within the column with what follows it.
+  - **The end keeps the game's column's width,** up to 800 px (`WIDE_COLUMN_WIDTH`), so that it lines up with the header over it; the ranking takes a card's width, 380 px, up to 45% of it, and the podium the rest.
+  - **On a screen shorter than 720 px, the podium's steps give up height,** each in proportion to its own, down to a phone's heights, so that the actions stay in view in a Discord window; where even that isn't enough, the frame scrolls the end whole, so nothing is cut.
+  - **The steps in the theme's colors:** the first in the primary's yellow, the second in lilac, the third in orange, the accents nearest to the design boards' colors.
+  - **When the room goes back to the lobby** goes at the foot's start, across from the actions.
+- **Why:** what the game adds under the ranking may be long, as a game's questions, each with its report, unfolded; a card that scrolled within a column that scrolls too would nest one scroll in another. A wider end would leave its two columns out of line with the header over them. The steps are the podium's only part that can shrink without cutting a word.
+- **Rejected alternatives:**
+  - **The card alone scrolling, what the game adds under it in a place of its own:** a second scroll, or a place taken from the podium.
+  - **The end as wide as the panel, past 800 px:** out of line with the header, and a row's name and its points too far apart.
+  - **The steps as tall on every screen:** at 1000×600 the actions went under the screen's foot.
 
 ## 2026-11-15 · The Daily Trivia's two columns show what it knows
 
