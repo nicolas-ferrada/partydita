@@ -9,6 +9,8 @@
 	// who is told they play from the next. How many of those who may guess it did shows for everyone,
 	// as the view counts them: the author is secret, so it's never counted here. Someone in the
 	// audience guesses as a player does, once the view seats it, their tap staying theirs.
+	// On a computer, the numbers lie in one row, as wide as the column, and how many guessed is the
+	// table's row's to say, under the header.
 	import { Panel, type AskNote, type ChoiceTap } from '@partydita/game-kit';
 	import { RATE_GUESS_POINTS, rateGuess, type RatePhaseViews } from '@partydita/protocol';
 	import type { AskKind } from '../asks';
@@ -130,5 +132,15 @@
 	.count {
 		margin-top: var(--ui-space-3);
 		font: var(--ui-text-small);
+	}
+
+	/* On a computer, as wide as the column, for the numbers' one row, its card still the production
+	   client's width; how many guessed is in the table's row under the header. */
+	:global(html[data-layout='computer']) .phase {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .count {
+		display: none;
 	}
 </style>
