@@ -3,7 +3,7 @@
 import type * as THREE from 'three';
 import { blendAt, stepBlend, type Blend } from '../blend';
 import { TABLE } from '../layout';
-import type { NavGrid, Point } from '../nav/grid';
+import type { NavGrid, Obstacle, Point } from '../nav/grid';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { between, createRandom, type Random } from '../random';
 import type { SceneKit } from '../sceneKit';
@@ -133,14 +133,19 @@ function startSpot(grid: NavGrid, random: Random, taken: readonly Point[]): Poin
 	return free ?? grid.nearestFree((x0 + x1) / 2, (z0 + z1) / 2);
 }
 
-/** Builds the avatars into `parent`: the local player, and `walkers` strolling about. */
+/**
+ * Builds the avatars into `parent`: the local player, and `walkers` strolling about, none of them on
+ * `ground` either, besides the plaza's own obstacles, as a season's pieces take it.
+ */
 export function buildAvatars(
 	kit: Pick<SceneKit, 'materials' | 'outline' | 'onFrame' | 'reducedMotion'>,
 	parent: THREE.Object3D,
 	walkers: number,
+	ground: readonly Obstacle[] = [],
 ): Avatars {
 	const random = createRandom(SEED);
 	const grid = createPlazaGrid();
+	grid.setExtra(ground);
 	const members: Member[] = [
 		{ design: PLAYER, ...PLAYER_START, wanders: false, gait: PLAYER_GAIT },
 	];
