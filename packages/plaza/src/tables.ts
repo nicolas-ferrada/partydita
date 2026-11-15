@@ -60,18 +60,30 @@ const DEG = Math.PI / 180;
 export const SEATS = 12;
 
 /**
- * How far apart its seats stand along its row, in metres: an avatar's width and a little more, so
- * that one pointing raises an arm over a neighbour's shoulder.
+ * How far apart its seats stand along its row, in metres: an avatar's width and enough more that
+ * the arms of neighbours, at their sides as they sit (ARM.seated), never touch, as they sway and
+ * breathe; and one pointing raises an arm over a neighbour's shoulder. The two in the middle, who
+ * face the same way, are the closest: further round, the row's curve turns neighbours from each
+ * other, and their arms pass one before the other.
  */
-const SPACING = 0.86;
+const SPACING = 1;
 
 /** How far out from the edge of its top each seat stands, in metres: an avatar sitting up to it. */
 const SEAT_ROOM = 0.55;
 
 /**
- * How much further out the seats at the row's two ends stand, in metres. There the row has come
- * round toward the camera, and from nearer and higher, as in a computer's column or on a wide band,
- * one sat there would cover an eye of the one beside them.
+ * How much further out the row eases round the table's sides, in metres, at its last seats, and less
+ * the nearer its middle, as the square of how far along. Round there, the row comes toward the
+ * camera, so that from high, as in a tall column, or from near, as in a box over a sheet, one sat
+ * there would cover the face of the next one in: further out, they stand further apart across the
+ * camera's view.
+ */
+const SIDE_ROOM = 0.2;
+
+/**
+ * How much further out still the seats at the row's two ends stand, in metres. There the row has
+ * come furthest round toward the camera, and from nearer and higher, as in a computer's column or
+ * on a wide band, one sat there would cover an eye of the one beside them.
  */
 const END_ROOM = 0.2;
 
@@ -83,7 +95,8 @@ function middleOut(count: number): number[] {
 
 /**
  * The seats round the table's curve, SPACING apart, the middle first, each a pouf facing SEATS_FACE:
- * on its open side, toward the strip's camera. The two at its ends stand a little further out.
+ * on its open side, toward the strip's camera. Round its sides they ease out from the table, and
+ * the two at its ends stand a little further out still.
  */
 function row(): Seat[] {
 	const along = TABLE.radius + TABLE.half + SEAT_ROOM;
@@ -91,7 +104,9 @@ function row(): Seat[] {
 	const end = (SEATS - 1) / 2;
 	return middleOut(SEATS).map((offset) => {
 		const angle = (TABLE.middle + offset * step) * DEG;
-		const r = along + (Math.abs(offset) === end ? END_ROOM : 0);
+		// From 0 beside the middle to 1 at the ends.
+		const round = (Math.abs(offset) - 0.5) / (end - 0.5);
+		const r = along + SIDE_ROOM * round ** 2 + (Math.abs(offset) === end ? END_ROOM : 0);
 		const x = TABLE.centre.x + Math.cos(angle) * r;
 		const z = TABLE.centre.z + Math.sin(angle) * r;
 		return { x, z, facing: facing(x, z, SEATS_FACE.x, SEATS_FACE.z), height: POUF.sit };
@@ -171,7 +186,7 @@ function stripShot(seats: readonly Seat[]): Shot {
 		y: 0.8,
 		z: (Math.min(...zs) + Math.max(...zs)) / 2,
 	};
-	return { az: 90, el: 16, dist: 9.9, fov: 17.8, target, shift: [0, -0.42] };
+	return { az: 90, el: 16, dist: 10.9, fov: 17.8, target, shift: [0, -0.42] };
 }
 
 const seats = row();
