@@ -4,7 +4,9 @@
 	// in its place until it's there and if it fails. Around it, the ring of the player's rank, by the
 	// level the app provides, inside the same size: the face shrinks within it. Its words come from
 	// whoever draws it, so that a game, which has only its own texts, draws the same avatar as the app.
+	// Its size may be a phone's and a computer's, which the page's layout picks, as the theme's are.
 	import { fromStore } from 'svelte/store';
+	import type { ByLayout } from '../theme';
 	import { PRESET_ICONS } from './icons';
 	import { providedLevels } from './levels';
 	import { avatarLook, INK } from './look';
@@ -24,8 +26,11 @@
 		nickname: string;
 		/** The avatar key, as the server sends it. */
 		avatar: string | null;
-		/** Its width and height, in CSS pixels. */
-		size: number;
+		/**
+		 * Its width and height, in CSS pixels, or a phone's and a computer's, which the page's layout
+		 * picks (`data-layout`), as one piece drawn smaller on a phone.
+		 */
+		size: number | ByLayout<number>;
 		/**
 		 * Whose avatar it is, for screen readers and for a photo that can't show. Without it, it's only
 		 * a look, which screen readers skip, beside a name that says who it is.
@@ -41,7 +46,12 @@
 	// Provided once, before anything draws.
 	const provided = providedLevels();
 	const levels = provided && fromStore(provided);
-	const ring = $derived(framed ? ringOf(levels?.current.get(id), size) : undefined);
+	const level = $derived(levels?.current.get(id));
+	// One size, or each layout's, each with its ring's width, from the same rank.
+	const laid = $derived(typeof size !== 'number');
+	const sizes = $derived(typeof size === 'number' ? { phone: size, computer: size } : size);
+	const ring = $derived(framed ? ringOf(level, sizes.phone) : undefined);
+	const computerRing = $derived(framed && laid ? ringOf(level, sizes.computer) : undefined);
 	const look = $derived(avatarLook(id, nickname, avatar));
 	// The portrait's image, by its character's key, once the app has rendered it.
 	let portrait = $state.raw<{ readonly key: string; readonly src: string | null }>();
@@ -67,13 +77,17 @@
 </script>
 
 <span
-	class="avatar"
+	class={{ avatar: true, laid }}
 	role={label === undefined ? undefined : 'img'}
 	aria-label={label}
 	aria-hidden={label === undefined ? 'true' : undefined}
-	style:--size="{size}px"
+	style:--size={laid ? undefined : `${sizes.phone}px`}
+	style:--size-phone={laid ? `${sizes.phone}px` : undefined}
+	style:--size-computer={laid ? `${sizes.computer}px` : undefined}
 	style:--color={look.color}
-	style:--ring={ring && `${ring.width}px`}
+	style:--ring={!laid && ring ? `${ring.width}px` : undefined}
+	style:--ring-phone={laid && ring ? `${ring.width}px` : undefined}
+	style:--ring-computer={computerRing && `${computerRing.width}px`}
 	style:--ring-colors={ring && `conic-gradient(from 90deg, ${ring.colors.join(', ')})`}
 	style:color={look.kind === 'preset' ? look.ink : INK}
 >
@@ -125,6 +139,17 @@
 		font-weight: 700;
 		line-height: 1;
 		vertical-align: middle;
+	}
+
+	/* A size and a ring for each layout, where it has a size for each. */
+	.laid {
+		--size: var(--size-phone);
+		--ring: var(--ring-phone, 0px);
+	}
+
+	:global(html[data-layout='computer']) .laid {
+		--size: var(--size-computer);
+		--ring: var(--ring-computer, 0px);
 	}
 
 	.initial::before {

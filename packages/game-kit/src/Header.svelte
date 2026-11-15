@@ -4,6 +4,9 @@
 	// its icon; and a row with the player's points at its start, and the phase's timer and the rules'
 	// "?" at its end, where the game has any of them. A lead may stand before it all, beside its rows,
 	// as the round's letter.
+	// On a computer, the same pieces lie in one row: the title, with the category under it, at its
+	// start; at its end, the round's chip or what the game draws there, the timer, the points and the
+	// rules' "?", with what the game puts after it, as the host's "End game".
 	import type { ServerClock } from '@partydita/core';
 	import type { Snippet } from 'svelte';
 	import { floatGainsBeside } from './gainFloat';
@@ -186,5 +189,52 @@
 		flex: 1 0 auto;
 		max-width: 100%;
 		min-width: 0;
+	}
+
+	/* On a computer, one row of three columns: the title over the category, taking what the others
+	   leave; the round's chip or what the game draws there; and the tools, the timer first, then the
+	   points, the rules' "?" and what the game puts after it. The title and the category stand in the
+	   middle of the row's height, between two rows that share what's left of it, and the others take
+	   all of it, each in its middle. Squeezed, the title wraps, even within a word, and the tools wrap
+	   from their end, so that nothing is cut. */
+	:global(html[data-layout='computer']) .main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-rows: 1fr auto auto 1fr;
+		align-items: center;
+		column-gap: var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .top {
+		display: contents;
+	}
+
+	:global(html[data-layout='computer']) .title {
+		grid-area: 2 / 1;
+		overflow-wrap: anywhere;
+	}
+
+	:global(html[data-layout='computer']) .category {
+		grid-area: 3 / 1;
+	}
+
+	:global(html[data-layout='computer']) .round,
+	:global(html[data-layout='computer']) .drawn {
+		grid-area: 1 / 2 / -1;
+	}
+
+	:global(html[data-layout='computer']) .tools {
+		grid-area: 1 / 3 / -1;
+		justify-content: flex-end;
+		gap: var(--ui-space-1) var(--ui-space-2);
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .tools > :global(.timer) {
+		order: -1;
+	}
+
+	:global(html[data-layout='computer']) .score {
+		flex: none;
 	}
 </style>
