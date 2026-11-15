@@ -43,8 +43,9 @@ export type Place =
 
 export interface DressingProp {
 	/**
-	 * Builds the prop with its foot at the origin, or for a prop placed `at` somewhere, as it stands
-	 * there from the origin. A prop at each seat is given the seat's place among the table's seats.
+	 * Builds the prop round the origin, which goes where it's placed: its foot, or what it hangs or
+	 * shines from. The height it sets on what it returns is kept, over where it's placed, and its
+	 * place across is not. A prop at each seat is given the seat's place among the table's seats.
 	 * What it builds that moves goes on `kit.onFrame`, and is marked as moving (`dynamic`).
 	 */
 	readonly build: (kit: SceneKit, seat: number) => THREE.Object3D;
