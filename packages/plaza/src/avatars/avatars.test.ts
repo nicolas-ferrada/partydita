@@ -311,6 +311,26 @@ describe('buildAvatars', () => {
 		expect(matrixOf(parent, 1).elements[13]).toBeCloseTo(before.elements[13] ?? 0);
 	});
 
+	it('ends every gesture under way at once, its own face back, as the plaza stops', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const ana = designFor('ana');
+		const member = avatars.join(ana, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const mouth = (): number => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === 'mouth')];
+			const mesh = holder?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) return -1;
+			return Number(mesh.geometry.getAttribute('iVariant').array[1]);
+		};
+		avatars.gesture(member, 'cheer');
+		run(0.1);
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(gestureMood('cheer'))));
+		avatars.endGestures();
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(ana.mood)));
+	});
+
 	it('always draws the local player, however few avatars it may draw', () => {
 		const parent = new THREE.Group();
 		const { avatars } = build(30, false, parent);

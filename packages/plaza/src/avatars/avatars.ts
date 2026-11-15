@@ -92,6 +92,8 @@ export interface Avatars {
 	 * the gesture's shape still.
 	 */
 	gesture(id: number, gesture: GestureName): void;
+	/** Ends every gesture under way, as the plaza stops. */
+	endGestures(): void;
 	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
 	 * colors and what it wears change.
@@ -348,6 +350,15 @@ export function buildAvatars(
 			const was = e.gesture?.name;
 			e.gesture = { name: gesture, age: 0 };
 			if (was !== gesture) reassign();
+		},
+		endGestures() {
+			let ended = false;
+			for (const e of order) {
+				if (e.gesture === null) continue;
+				e.gesture = null;
+				ended = true;
+			}
+			if (ended) reassign();
 		},
 		redress(id, design) {
 			const e = entry(id);

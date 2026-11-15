@@ -754,6 +754,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				loop.stop();
 				clock.pause();
 				quality.settle();
+				// Nor does one under way go on where it was, once the plaza shows again.
+				avatars.endGestures();
 			},
 			sitAt: (table, seat) => visit.sitAt(table, seat),
 			setStripShape: (shape) => visit.setShape(shape),
@@ -778,6 +780,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			react: (ids, reaction) => cues.react(ids, reaction),
 			gesture: (id, gesture) => {
+				// A gesture is of its moment: while the plaza is stopped, as hidden, its clock stands
+				// still, and one played then would show minutes later as if new.
+				if (!loop.running) return;
 				const avatar = avatarOf(id);
 				if (avatar !== undefined) avatars.gesture(avatar, gesture);
 			},
