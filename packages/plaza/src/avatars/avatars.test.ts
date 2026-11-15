@@ -137,6 +137,64 @@ describe('buildAvatars', () => {
 		expect(avatars.crowd.find(member)).toBeUndefined();
 	});
 
+	it('sets a member aside where they stand, with no jump, and grows them back', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		run(1);
+		const size = new THREE.Vector3();
+		const sizeNow = (): number => size.setFromMatrixScale(matrixOf(parent, 1)).x;
+		const full = sizeNow();
+		const sizes: number[] = [];
+		const measure = (seconds: number): void => {
+			for (let t = 0; t < seconds; t += 1 / 30) {
+				run(1 / 30);
+				sizes.push(sizeNow());
+			}
+		};
+		avatars.setAside(member, true);
+		expect(avatars.drawn(member)).toBe(false);
+		measure(0.2);
+		// Shrinking, and once all the way aside, drawn no more: not even as a dot of its ink line.
+		expect(sizeNow()).toBeLessThan(full * 0.3);
+		expect(bodyOf(parent)?.count).toBe(2);
+		measure(0.8);
+		expect(bodyOf(parent)?.count).toBe(1);
+		// Still there, where it stood.
+		expect(avatars.crowd.find(member)?.x).toBeCloseTo(6, 1);
+		avatars.setAside(member, false);
+		expect(avatars.drawn(member)).toBe(true);
+		expect(bodyOf(parent)?.count).toBe(2);
+		sizes.length = 0;
+		measure(1);
+		// As big as it was, but for how it breathes.
+		expect(sizeNow()).toBeGreaterThan(full * 0.95);
+		for (let i = 1; i < sizes.length; i++)
+			expect(Math.abs((sizes[i] ?? 0) - (sizes[i - 1] ?? 0))).toBeLessThan(full * 0.5);
+	});
+
+	it('sets aside and brings back at once with less motion, and never the player', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, true, parent);
+		const member = avatars.join(designFor('ana'), 6, -1);
+		avatars.appear(member);
+		run(1 / 30);
+		const size = new THREE.Vector3();
+		const full = size.setFromMatrixScale(matrixOf(parent, 1)).x;
+		avatars.setAside(member, true);
+		expect(bodyOf(parent)?.count).toBe(1);
+		avatars.setAside(member, false);
+		expect(bodyOf(parent)?.count).toBe(2);
+		run(1 / 30);
+		expect(size.setFromMatrixScale(matrixOf(parent, 1)).x).toBeGreaterThan(full * 0.95);
+		avatars.setAside(LOCAL_PLAYER, true);
+		run(1 / 30);
+		expect(avatars.drawn(LOCAL_PLAYER)).toBe(true);
+		expect(bodyOf(parent)?.count).toBe(2);
+		expect(size.setFromMatrixScale(matrixOf(parent, 0)).x).toBeGreaterThan(full * 0.9);
+	});
+
 	it('dims a member who is away, and brings them back', () => {
 		const parent = new THREE.Group();
 		const { avatars } = build(0, false, parent);

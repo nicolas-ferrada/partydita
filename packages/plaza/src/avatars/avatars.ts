@@ -76,6 +76,11 @@ export interface Avatars {
 	/** Dims avatar `id`, as one who's away, or brings it back. */
 	dim(id: number, dimmed: boolean): void;
 	/**
+	 * Shrinks avatar `id` away where it is, as one in the way of the camera in close on the player,
+	 * or with false grows it back: it goes on walking meanwhile, and isn't drawn while it's away.
+	 */
+	setAside(id: number, aside: boolean): void;
+	/**
 	 * Gives each of avatars `ids` `mood` in place of its own, or with null its own back, from the
 	 * next frame on: only its face changes. A new look keeps the mood it was given.
 	 */
@@ -103,6 +108,8 @@ interface Entry {
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
 	readonly presence: Blend;
 	leaving: boolean;
+	/** How much of it the close-up on the player sets aside, from 0 to 1 (setAside). */
+	readonly aside: Blend;
 }
 
 /** Whether two designs draw the same. */
@@ -161,6 +168,7 @@ export function buildAvatars(
 		pose: restPose(),
 		presence: blendAt(1),
 		leaving: false,
+		aside: blendAt(0),
 	});
 	// In the order they're drawn: by rank, and within one, in the order they came.
 	const order: Entry[] = crowd.avatars.map((a) =>
@@ -168,15 +176,21 @@ export function buildAvatars(
 	);
 	let poses: Pose[] = [];
 	let limit = Number.POSITIVE_INFINITY;
-	/** Gives the meshes who's drawn now, after anyone came, went or changed. */
+	/**
+	 * Whether it's drawn: not once it's all the way aside, where the smallest it's drawn would still
+	 * leave a dot of its ink line, which is as thick however small what it outlines.
+	 */
+	const shows = (e: Entry): boolean => e.aside.goal === 0 || e.aside.value < 1;
+	/** Gives the meshes who's drawn now, after anyone came, went, changed, or went aside or back. */
 	const reassign = (): void => {
+		const drawnNow = order.filter(shows);
 		meshes.assign(
-			order.map((e) => ({
+			drawnNow.map((e) => ({
 				design: e.mood === null ? e.design : { ...e.design, mood: e.mood },
 				dimmed: e.dimmed,
 			})),
 		);
-		poses = order.map((e) => e.pose);
+		poses = drawnNow.map((e) => e.pose);
 	};
 	const entry = (id: number): Entry | undefined => order.find((e) => e.avatar.id === id);
 
@@ -184,25 +198,36 @@ export function buildAvatars(
 	const place = (time: number): void => {
 		for (const e of order) {
 			poseAt(e.avatar, time, idle, e.pose);
-			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value));
+			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value * (1 - e.aside.value)));
 		}
 		meshes.update(poses);
 	};
-	/** Grows and shrinks those appearing and leaving, and takes out those gone. */
+	/**
+	 * Grows and shrinks those appearing and leaving, and those set aside and back, takes out those
+	 * gone, and draws no more those all the way aside.
+	 */
 	const pop = (dt: number): void => {
 		let gone = false;
+		let away = false;
 		for (const e of order) {
 			stepBlend(e.presence, POP_RATE, dt);
 			if (e.leaving && e.presence.value < GONE) gone = true;
+			const { aside } = e;
+			if (aside.value === aside.goal) continue;
+			stepBlend(aside, POP_RATE, dt);
+			if (Math.abs(aside.value - aside.goal) < GONE) {
+				aside.value = aside.goal;
+				aside.velocity = 0;
+				away ||= aside.goal === 1;
+			}
 		}
-		if (!gone) return;
-		for (let i = order.length - 1; i >= 0; i--) {
+		for (let i = order.length - 1; gone && i >= 0; i--) {
 			const e = order[i];
 			if (!e?.leaving || e.presence.value >= GONE) continue;
 			order.splice(i, 1);
 			crowd.remove(e.avatar.id);
 		}
-		reassign();
+		if (gone || away) reassign();
 	};
 	reassign();
 	place(0);
@@ -265,6 +290,19 @@ export function buildAvatars(
 			e.presence.value = kit.reducedMotion ? 1 : 0;
 			e.presence.velocity = 0;
 		},
+		setAside(id, aside) {
+			const e = entry(id);
+			const goal = aside ? 1 : 0;
+			if (!e || id === LOCAL_PLAYER || e.aside.goal === goal) return;
+			const was = shows(e);
+			e.aside.goal = goal;
+			// What moves only for show stays still: it goes and comes back at once.
+			if (kit.reducedMotion) {
+				e.aside.value = goal;
+				e.aside.velocity = 0;
+			}
+			if (shows(e) !== was) reassign();
+		},
 		dim(id, dimmed) {
 			const e = entry(id);
 			if (!e || e.dimmed === dimmed) return;
@@ -291,7 +329,8 @@ export function buildAvatars(
 		},
 		drawn(id) {
 			const i = order.findIndex((e) => e.avatar.id === id);
-			return i >= 0 && i < limit && !order[i]?.leaving;
+			const e = order[i];
+			return i >= 0 && i < limit && !e?.leaving && e?.aside.goal === 0;
 		},
 		whileAllShown(compile) {
 			meshes.whileAllShown(compile);

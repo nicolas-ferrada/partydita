@@ -4,8 +4,8 @@
 // the strip, moving to the other shape's view as the strip changes shape, the views framing the
 // seats taken as people sit down and get up, and standing up while the camera moves back to the
 // plaza view. And from the plaza, the camera looking at a table, as the client's box over a sheet
-// shows it, clear of what covers the box's top, and back. Its parts are the crowd's, the framing's
-// and the director's: this only says when.
+// shows it, clear of what covers the box's top, or in close, as on the player, and back. Its parts
+// are the crowd's, the framing's and the director's: this only says when.
 import { LOCAL_PLAYER } from './avatars/avatars';
 import type { Crowd, Seat } from './avatars/crowd';
 import { blendAt, stepBlend } from './blend';
@@ -77,6 +77,13 @@ export interface TableVisit {
 	 * moves to the table this says, or to the plaza view.
 	 */
 	frameTable(table: TableId | null): void;
+	/**
+	 * From the plaza, moves the camera to `view`, as in close on the player, or with null back to
+	 * the plaza view. A table it looks at from the plaza (frameTable) comes first, and the camera
+	 * moves there once that ends. At a table, the camera stays on its strip, and once the player
+	 * stands up, it moves there.
+	 */
+	closeUpAway(view: View | null): void;
 	/**
 	 * Moves on by `dt` seconds: at a table, or looking at one from the plaza, its views ease to frame
 	 * the seats taken there now, by anyone, and its middle (camera/framing.ts), as people sit down
@@ -162,8 +169,13 @@ export function createTableVisit(
 	};
 	let at: TableId | null = null;
 	let framed: TableId | null = null;
-	/** What the camera frames away from a table: the table it looks at, or the plaza view. */
-	const away = (): View => (framed === null ? undefined : atTables.get(framed)?.boxed) ?? plazaView;
+	let close: View | null = null;
+	/**
+	 * What the camera frames away from a table: the table it looks at, or the close-up there, or the
+	 * plaza view.
+	 */
+	const away = (): View =>
+		(framed === null ? undefined : atTables.get(framed)?.boxed) ?? close ?? plazaView;
 	/**
 	 * Frames those who sit at `table` now, the player included, easing there from where the framing
 	 * is, unless the camera is settled on a view that doesn't read it, or isn't `looking` at it: then
@@ -242,6 +254,11 @@ export function createTableVisit(
 			if (at !== null) return;
 			if (table) frameNow(table, false);
 			director.go(away());
+		},
+		closeUpAway(view) {
+			if (view === close) return;
+			close = view;
+			if (at === null) director.go(away());
 		},
 		step(dt) {
 			// Taken as it is as the camera sets off to look at a table from the plaza, which it moves

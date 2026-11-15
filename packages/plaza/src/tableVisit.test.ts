@@ -686,4 +686,72 @@ describe('createTableVisit', () => {
 		expect(director.settled).toBe(true);
 		expect(director.shot(1.6)).toEqual(plazaView(1.6));
 	});
+
+	/** A close-up away from a table, as on the player. */
+	const close: View = () => ({
+		az: 90,
+		el: 30,
+		dist: 5,
+		fov: 30,
+		target: { x: 1, y: 0.6, z: 1 },
+		shift: [-0.3, 0],
+	});
+
+	it('moves the camera in close from the plaza, the player staying, and back to the plaza', () => {
+		const { director, visit, run, player } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.closeUpAway(close);
+		expect(director.view).toBe(close);
+		expect(director.settled).toBe(false);
+		run(10);
+		expect(director.shot(16 / 9)).toEqual(close(16 / 9));
+		// Told again, it moves nothing.
+		visit.closeUpAway(close);
+		expect(director.settled).toBe(true);
+		visit.closeUpAway(null);
+		expect(director.view).toBe(plazaView);
+		run(10);
+		expect(director.shot(16 / 9)).toEqual(plazaView(16 / 9));
+		expect(player?.seat).toBeNull();
+		expect(player?.x).toBeCloseTo(PLAYER_START.x, 6);
+		expect(player?.z).toBeCloseTo(PLAYER_START.z, 6);
+	});
+
+	it('keeps the strip at a table, and moves in close once the player stands up', () => {
+		const { director, visit, run } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.sitAt('games');
+		run(10);
+		const strip = director.view;
+		visit.closeUpAway(close);
+		expect(director.view).toBe(strip);
+		visit.standUp();
+		expect(director.view).toBe(close);
+		// Sitting down again moves it to the strip, and standing up back in close.
+		visit.sitAt('games');
+		expect(director.view).toBe(strip);
+		visit.closeUpAway(null);
+		visit.standUp();
+		expect(director.view).toBe(plazaView);
+	});
+
+	it('looks at the table from the plaza first, and moves in close once that ends', () => {
+		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)]);
+		visit.frameTable('games');
+		const table = director.view;
+		visit.closeUpAway(close);
+		expect(director.view).toBe(table);
+		visit.frameTable(null);
+		expect(director.view).toBe(close);
+		visit.closeUpAway(null);
+		expect(director.view).toBe(plazaView);
+	});
+
+	it('with less motion, moves in close and back at once', () => {
+		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
+		visit.closeUpAway(close);
+		expect(director.settled).toBe(true);
+		expect(director.shot(16 / 9)).toEqual(close(16 / 9));
+		visit.closeUpAway(null);
+		expect(director.settled).toBe(true);
+		expect(director.shot(16 / 9)).toEqual(plazaView(16 / 9));
+	});
 });
