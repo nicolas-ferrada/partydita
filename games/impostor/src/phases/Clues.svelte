@@ -4,8 +4,16 @@
 	// room's order in one group, their clues so far at each row's end, whose turn it is ringed in
 	// pink, and under them the player's field on their own turn, or whose turn it is. The host who
 	// plays may skip someone else's turn.
+	// On a computer, the players are a grid of cards, three to a row, each with their points where
+	// the game shows them, and the field, or whose turn it is, sits at the phase's foot.
 	// Someone in the audience, whose seat gives no clue, reads in the card's place that it only votes.
-	import { AudienceWait, GameButton, hostSeated, Panel } from '@partydita/game-kit';
+	import {
+		AudienceWait,
+		GameButton,
+		hostSeated,
+		Panel,
+		wholeHeightUnder,
+	} from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
 		impostorSubmitClue,
@@ -25,6 +33,7 @@
 		play,
 		sending,
 		said,
+		asRound = false,
 		note,
 	}: {
 		view: ImpostorPhaseViews['clues'];
@@ -34,6 +43,8 @@
 		sending: boolean;
 		/** What the room said of the player's last action. */
 		said: AskNote | undefined;
+		/** Whether the game plays as a round of a match, whose banner holds the points. */
+		asRound?: boolean;
 		note: Snippet;
 	} = $props();
 
@@ -41,6 +52,10 @@
 	const refused = $derived(
 		said?.kind === 'refused' && said.ask === 'clue' && said.step === screen.step ? said : undefined,
 	);
+
+	// The phase's whole height, at whose foot a computer lays what closes it, for as long as it shows.
+	const askWholeHeight = wholeHeightUnder();
+	$effect(() => askWholeHeight());
 </script>
 
 <div class="phase">
@@ -61,40 +76,42 @@
 	</p>
 	<ul class="rows">
 		{#each view.players as id (id)}
-			<li><TurnRow {id} {view} {play} turn={id === view.currentTurn} /></li>
+			<li><TurnRow {id} {view} {play} points={asRound ? null : (view.scores[id] ?? 0)} /></li>
 		{/each}
 	</ul>
-	{#if mine}
-		{#key `${view.round}:${view.turn}`}
-			<Composer
-				round={view.round}
-				turn={view.turn}
-				step={screen.step}
-				deadline={screen.deadline}
-				live={screen.live}
-				{sending}
-				{refused}
-				{play}
-				onsend={(text) => play.send('clue', impostorSubmitClue(view.round, view.turn, text))}
-			>
-				{@render note()}
-			</Composer>
-		{/key}
-	{:else}
-		<p class="turn">{play.t('clues.theirTurn', { name: play.nameOf(view.currentTurn) })}</p>
-		{@render note()}
-		{#if hostSeated(screen)}
-			<div class="skip">
-				<GameButton
-					look="secondary"
-					disabled={!screen.live}
-					onclick={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
+	<div class="foot">
+		{#if mine}
+			{#key `${view.round}:${view.turn}`}
+				<Composer
+					round={view.round}
+					turn={view.turn}
+					step={screen.step}
+					deadline={screen.deadline}
+					live={screen.live}
+					{sending}
+					{refused}
+					{play}
+					onsend={(text) => play.send('clue', impostorSubmitClue(view.round, view.turn, text))}
 				>
-					{play.t('clues.skip')}
-				</GameButton>
-			</div>
+					{@render note()}
+				</Composer>
+			{/key}
+		{:else}
+			<p class="turn">{play.t('clues.theirTurn', { name: play.nameOf(view.currentTurn) })}</p>
+			{@render note()}
+			{#if hostSeated(screen)}
+				<div class="skip">
+					<GameButton
+						look="secondary"
+						disabled={!screen.live}
+						onclick={() => play.send('skip', impostorSkipTurn(view.round, view.turn))}
+					>
+						{play.t('clues.skip')}
+					</GameButton>
+				</div>
+			{/if}
 		{/if}
-	{/if}
+	</div>
 </div>
 
 <style>
@@ -131,6 +148,12 @@
 		border-top: var(--ui-size-divider) solid var(--ui-raised);
 	}
 
+	/* What closes the phase, its items laid out as the phase's own. */
+	.foot {
+		display: flex;
+		flex-direction: column;
+	}
+
 	.turn {
 		font: var(--ui-text-subheading);
 		text-align: center;
@@ -138,5 +161,27 @@
 
 	.skip {
 		margin-top: var(--ui-space-2);
+	}
+
+	/* On a computer, a card each, three to a row, as wide as one another, and what closes the phase
+	   at its foot, in the whole height the frame gives the phase, or under the cards where they need
+	   more. */
+	:global(html[data-layout='computer']) .phase {
+		flex: 1 0 auto;
+	}
+
+	:global(html[data-layout='computer']) .rows {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--ui-space-3);
+		background: none;
+	}
+
+	:global(html[data-layout='computer']) .rows > li + li {
+		border-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .foot {
+		margin-top: auto;
 	}
 </style>

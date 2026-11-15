@@ -55,6 +55,9 @@ export const en = {
 	'clues.send': 'Send',
 	'clues.theirTurn': '{name}’s turn',
 	'clues.skip': 'Skip turn',
+	// On a computer's card of a player with no clue to show yet: it's their turn, or theirs is to come.
+	'clues.writing': 'Writing…',
+	'clues.waiting': 'Waiting for their turn',
 	'tip.clue': 'Give a clue without saying the word. Impostor? Improvise.',
 
 	// The discussion, when the options have one.
@@ -70,6 +73,8 @@ export const en = {
 	'vote.runoff': 'Runoff between {names}',
 	'vote.count': '{voted}/{total} voted',
 	'vote.changeable': 'You can change your vote until time runs out',
+	// What a computer's card of a player who voted says to screen readers, by its check.
+	'vote.voted': 'voted',
 	'tip.vote': 'Vote for whoever doesn’t seem to know the word.',
 
 	// The vote's result: who got the most votes, and after a moment, whether they were the impostor.

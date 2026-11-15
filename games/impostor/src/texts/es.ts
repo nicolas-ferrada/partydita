@@ -44,6 +44,8 @@ export const es: GameTranslation<typeof en> = {
 	'clues.send': 'Enviar',
 	'clues.theirTurn': 'Turno de {name}',
 	'clues.skip': 'Saltar turno',
+	'clues.writing': 'Escribiendo…',
+	'clues.waiting': 'Espera su turno',
 	'tip.clue': 'Da una pista sin decir la palabra. ¿Impostor? Improvisa.',
 
 	'discussion.startsIn': 'La votación empieza en',
@@ -57,6 +59,7 @@ export const es: GameTranslation<typeof en> = {
 	'vote.runoff': 'Desempate entre {names}',
 	'vote.count': '{voted}/{total} votaron',
 	'vote.changeable': 'Puedes cambiar tu voto hasta que termine el tiempo',
+	'vote.voted': 'votó',
 	'tip.vote': 'Vota a quien no parezca saber la palabra.',
 
 	'result.accused': '{name} fue el más votado…',
