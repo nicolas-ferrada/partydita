@@ -820,9 +820,9 @@
 	// over it, and lets the rest of the screen show it.
 	const beside = $derived(shown && !plazaHidden && !watching);
 	const column = $derived(beside && layout === 'computer');
-	// With no plaza beside the game on a computer, its screen's buttons go in the game's header row
-	// rather than in a row of their own over it: a place in the game's own tree, which only the
-	// screen's markup can reach, so the layout is read here, as it is for the column.
+	// With no plaza beside the game on a computer, its screen's buttons move into the game's header
+	// row rather than keep a row of their own over it: places in the game's own tree, which no CSS of
+	// the page reaches, so the layout is read here, as it is for the column.
 	const buttonsInHeader = $derived(layout === 'computer' && !gameStrip);
 	// While the player types in the game where the visible part of the page is cramped, as on a phone
 	// turned sideways with its keyboard open, how far down the page that part starts, or null. There,
