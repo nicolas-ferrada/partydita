@@ -2,14 +2,14 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { PLAYER_START } from '../avatars/avatars';
 import { BODY_PROFILE, NAME_HEIGHT, SCALE } from '../avatars/body';
-import { createCrowd, LIFT } from '../avatars/crowd';
+import { createCrowd, LIFT, type Seat } from '../avatars/crowd';
 import { PLAYER } from '../avatars/design';
 import { createPlazaGrid, groundHeight } from '../nav/walkable';
 import { createRandom } from '../random';
 import { applyShot, cameraPosition, type Point, type Shot } from '../shot';
 import { tableOf, TABLES } from '../tables';
 import { createTableVisit } from '../tableVisit';
-import { closeUpView, RAISE } from './closeUp';
+import { closeUpView, inTheWay, RAISE } from './closeUp';
 import { createDirector, type View } from './director';
 import { framedRun, framedSeats } from './framing';
 import { bandView, columnView, stripView } from './strip';
@@ -30,6 +30,13 @@ function onScreen(shot: Shot, aspect: number, point: Point): { x: number; y: num
 	applyShot(camera, shot, aspect);
 	const { x, y } = new Vector3(point.x, point.y, point.z).project(camera);
 	return { x, y };
+}
+
+/** Whether `point` is before the camera framed by `shot`, rather than behind it. */
+function ahead(shot: Shot, aspect: number, point: Point): boolean {
+	const camera = new PerspectiveCamera();
+	applyShot(camera, shot, aspect);
+	return new Vector3(point.x, point.y, point.z).applyMatrix4(camera.matrixWorldInverse).z < 0;
 }
 
 /** A point on the screen, in CSS pixels from its top left corner. */
@@ -99,10 +106,13 @@ function hull(points: readonly Pixel[]): Pixel[] {
 
 /** Whether `point` is inside the convex outline `shape`. */
 function inside(shape: readonly Pixel[], point: Pixel): boolean {
-	return shape.every((a, i) => {
-		const b = shape[(i + 1) % shape.length]!;
-		return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
-	});
+	return (
+		shape.length > 2 &&
+		shape.every((a, i) => {
+			const b = shape[(i + 1) % shape.length]!;
+			return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) > 0;
+		})
+	);
 }
 
 /**
@@ -112,10 +122,12 @@ function inside(shape: readonly Pixel[], point: Pixel): boolean {
  */
 function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel[][] {
 	const toPixels = pixelsOf(shot, width, height);
+	// Of what's before the camera only: what's behind it shows nowhere.
 	const ring = (radius: number, y: number): Pixel[] =>
-		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).map((a) =>
-			toPixels(at.x + Math.cos(a) * radius, at.y + y, at.z + Math.sin(a) * radius),
-		);
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
+			const point = { x: at.x + Math.cos(a) * radius, y: at.y + y, z: at.z + Math.sin(a) * radius };
+			return ahead(shot, width / height, point) ? [toPixels(point.x, point.y, point.z)] : [];
+		});
 	return [
 		hull(BODY_PROFILE.flatMap(([radius, y]) => ring(radius * SCALE, y * SCALE))),
 		hull([0.615, 0.645].flatMap((y) => ring(0.3 * SCALE, y * SCALE))),
@@ -126,25 +138,66 @@ function silhouette(shot: Shot, width: number, height: number, at: Point): Pixel
 const SCREENS = [
 	['a phone in portrait', 390 / 844],
 	['a phone turned sideways', 844 / 390],
-	['a PC', 1440 / 900],
+	['a 16:10 PC', 1440 / 900],
+	['a 16:9 PC', 1920 / 1080],
 ] as const;
+
+/** How tall a seated avatar's body is, without what it wears, in metres. */
+const BODY_TALL = Math.max(...BODY_PROFILE.map(([, y]) => y)) * SCALE;
+
+/**
+ * How much of `seat`'s body shows across a screen of `aspect` framed by `shot`, as a share of how
+ * wide it shows: none when it's wholly off the screen's sides, 1 when wholly within them.
+ */
+function shareShown(shot: Shot, aspect: number, seat: Seat): number {
+	const xs = BODY_PROFILE.flatMap(([radius, y]) =>
+		Array.from({ length: 32 }, (_, i) => (i / 32) * 2 * Math.PI).flatMap((a) => {
+			const point = {
+				x: seat.x + Math.cos(a) * radius * SCALE,
+				y: seat.height + y * SCALE,
+				z: seat.z + Math.sin(a) * radius * SCALE,
+			};
+			// Behind the camera, nothing shows.
+			return ahead(shot, aspect, point) ? [onScreen(shot, aspect, point).x] : [];
+		}),
+	);
+	if (xs.length === 0) return 0;
+	const left = Math.min(...xs);
+	const right = Math.max(...xs);
+	return Math.max(0, Math.min(1, right) - Math.max(-1, left)) / (right - left);
+}
+
+/** At most this share of a neighbour's body shows at the close-up's sides: a sliver. */
+const SLIVER = 0.3;
 
 describe('closeUpView', () => {
 	it.each(SCREENS)(
-		'frames someone seated at the table whole, with their name, above the lower third, on %s',
+		'frames someone seated at the table as wide as they are with an arm out, their face over the lower third, on %s',
 		(_, aspect) => {
 			const seat = TABLE.seats[0];
 			if (!seat) throw new Error('no seat');
-			const at = { x: seat.x, y: seat.height, z: seat.z };
+			// Risen in their seat, as they stand out.
+			const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
 			const shot = closeUpView(TABLE, () => at)(aspect);
-			const middle = onScreen(shot, aspect, { ...at, y: at.y + 0.7 });
-			expect(middle.x).toBeCloseTo(0, 5);
-			expect(middle.y).toBeCloseTo(RAISE, 5);
-			// Their name over them shows under the top, and their feet over the lower third, where the
-			// words go.
-			expect(onScreen(shot, aspect, { ...at, y: at.y + NAME_HEIGHT + 0.1 }).y).toBeLessThan(0.95);
-			expect(onScreen(shot, aspect, at).y).toBeGreaterThan(-1 / 3);
-			// As wide as they are with their arms out, across the camera's view.
+			// In the middle across, where it aims at 65% of the picture's height.
+			expect(onScreen(shot, aspect, { ...at, y: at.y + 0.5 }).x).toBeCloseTo(0, 5);
+			expect(onScreen(shot, aspect, shot.target).y).toBeCloseTo(RAISE, 5);
+			// Their face over the lower third, where the words go, and under the top.
+			for (const point of faceAt(shot, at)) {
+				const { y } = onScreen(shot, aspect, point);
+				expect(y).toBeGreaterThan(-1 / 3);
+				expect(y).toBeLessThan(1);
+			}
+			// On a phone in portrait, them whole: the top of their head and the name over them under its
+			// top, and their feet over the lower third. Wider, the top of their head goes first.
+			if (aspect < 1) {
+				expect(onScreen(shot, aspect, { ...at, y: at.y + BODY_TALL }).y).toBeLessThan(1);
+				expect(
+					onScreen(shot, aspect, { ...at, y: seat.height + NAME_HEIGHT + 0.1 }).y,
+				).toBeLessThan(0.95);
+				expect(onScreen(shot, aspect, at).y).toBeGreaterThan(-1 / 3);
+			}
+			// As wide as they are with an arm out, across the camera's view.
 			const across = {
 				x: Math.sin((shot.az * Math.PI) / 180),
 				z: -Math.cos((shot.az * Math.PI) / 180),
@@ -153,6 +206,28 @@ describe('closeUpView', () => {
 				const edge = { x: at.x + across.x * side, y: at.y + 0.5, z: at.z + across.z * side };
 				expect(Math.abs(onScreen(shot, aspect, edge).x)).toBeLessThan(1);
 			}
+		},
+	);
+
+	it.each(SCREENS)(
+		'shows those seated beside them no more than a sliver at its sides, at every seat of the full table, on %s',
+		(_, aspect) => {
+			const shown: string[] = [];
+			let most = 0;
+			for (const table of TABLES)
+				table.seats.forEach((seat, s) => {
+					const at = { x: seat.x, y: seat.height + LIFT, z: seat.z };
+					const shot = closeUpView(table, () => at)(aspect);
+					table.seats.forEach((other, o) => {
+						if (o === s) return;
+						const share = shareShown(shot, aspect, other);
+						most = Math.max(most, share);
+						if (share > SLIVER)
+							shown.push(`${table.id}, seat ${s}: ${Math.round(share * 100)}% of seat ${o}`);
+					});
+				});
+			console.log(aspect, most);
+			expect(shown).toEqual([]);
 		},
 	);
 
@@ -217,7 +292,8 @@ describe('closeUpView', () => {
 	it('follows them as they move, holds where they were last once they go, and with nobody, the table', () => {
 		let at: Point | null = null;
 		const view = closeUpView(TABLE, () => at);
-		const aimedAt = (): Point => view(1.6).target;
+		// On a phone in portrait, where it aims at their middle.
+		const aimedAt = (): Point => view(390 / 844).target;
 		expect(aimedAt()).toEqual({ x: TABLE.strip.target.x, y: 0.7, z: TABLE.strip.target.z });
 		at = { x: -6, y: 0.5, z: -1 };
 		expect(aimedAt()).toEqual({ x: -6, y: 1.2, z: -1 });
@@ -243,20 +319,34 @@ describe('closeUpView', () => {
 	it('keeps the angles it looks from where they were first found, as they move to another seat', () => {
 		const angles = (seat: { x: number; z: number }) =>
 			closeUpView(TABLE, () => ({ x: seat.x, y: 0, z: seat.z }))(1.6);
-		// The best framed seat, which it looks at straight from the strip's side, and one where it
-		// turns or rises round those seated nearer the camera, or what stands on the table.
+		// The best framed seat, and one it looks at from elsewhere: square on to the row round the
+		// table's side, and turned or risen there round those seated nearer the camera.
 		const [middle] = TABLE.seats;
-		const turned = TABLE.seats.find((seat) => {
-			const { az, el } = angles(seat);
-			return az !== TABLE.strip.az || el !== 10;
-		});
+		const turned = TABLE.seats.at(-1);
 		if (!middle || !turned) throw new Error('no seat');
-		expect(angles(middle)).toMatchObject({ az: TABLE.strip.az, el: 10 });
+		const { az, el } = angles(middle);
+		expect(angles(turned).az !== az || angles(turned).el !== el).toBe(true);
 		let at: Point = { x: turned.x, y: 0, z: turned.z };
 		const view = closeUpView(TABLE, () => at);
 		const first = view(1.6);
 		at = { x: middle.x, y: 0, z: middle.z };
 		expect(view(1.6)).toMatchObject({ az: first.az, el: first.el });
+	});
+});
+
+describe('inTheWay', () => {
+	it('tells who stands before them, between them and the camera, from who stands beside or behind', () => {
+		const at = { x: 1, z: 1 };
+		const eye = { x: 1, z: 3 };
+		// A step before them, toward the camera: in the way, a little to the side or not.
+		expect(inTheWay(at, { x: 1, z: 2 }, eye)).toBe(true);
+		expect(inTheWay(at, { x: 1.6, z: 1.8 }, eye)).toBe(true);
+		// Beside them, as their neighbours sit, or behind them: not.
+		expect(inTheWay(at, { x: 2, z: 1.2 }, eye)).toBe(false);
+		expect(inTheWay(at, { x: 1, z: 0 }, eye)).toBe(false);
+		// The same, whichever way the camera looks from.
+		expect(inTheWay(at, { x: 2, z: 1 }, { x: 3, z: 1 })).toBe(true);
+		expect(inTheWay(at, { x: 1, z: 2 }, { x: 3, z: 1 })).toBe(false);
 	});
 });
 
