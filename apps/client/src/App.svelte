@@ -690,7 +690,13 @@
 	const layoutState = $derived(fromStore(pageLayout));
 	// A phone's bar at the plaza's foot, or a computer's dock and Play; and at a table, the plaza in a
 	// strip along the top, or a column at the left.
-	const layout = $derived(layoutState.current);
+	const layout = $derived(layoutState.current.layout);
+	// How many of the screen's CSS pixels each of the interface's takes: on a computer's screen bigger
+	// than the one it's designed at, the page draws scaled to it, but the 3D plaza's host doesn't, so
+	// that its canvas keeps the screen's own resolution. What the interface covers of it, the plaza is
+	// told in its own pixels.
+	const scale = $derived(layoutState.current.scale);
+	const inPlaza = (pixels: number): number => pixels * scale;
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	// The player watches the game from the room's audience, with no seat at its table: the game takes
 	// the screen as with the plaza hidden, which draws nothing meanwhile, and has no strip.
@@ -982,17 +988,17 @@
 
 	// Of the host's top: the screen's, or the box's while it's boxed.
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(boxed ? boxCover : coveredTop);
+		if (plaza.kind === 'drawn') plaza.plaza.setTopInset(inPlaza(boxed ? boxCover : coveredTop));
 	});
 
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(coveredFoot);
+		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(inPlaza(coveredFoot));
 	});
 
 	// On a computer, the entry and "Before you play" are a title card at the screen's left, which the
 	// camera keeps the player clear of; on a phone, the box over the sheet clears it.
 	$effect(() => {
-		if (plaza.kind === 'drawn') plaza.plaza.setLeftInset(titleCardCover(layout, asking));
+		if (plaza.kind === 'drawn') plaza.plaza.setLeftInset(inPlaza(titleCardCover(layout, asking)));
 	});
 
 	// While "Your character" shows on a computer, the 3D plaza's camera comes in close on the player,
@@ -1000,7 +1006,10 @@
 	// goes back as it closes. The layout is read here, where the camera does something else: on a
 	// phone, the box over the sheet frames the table, as for any sheet. Without the 3D plaza, the
 	// step's own preview is all there is.
-	const characterSide = $derived(characterCover(layout, wearing !== null && shown && !atTable));
+	const characterSide = $derived.by(() => {
+		const side = characterCover(layout, wearing !== null && shown && !atTable);
+		return side === null ? null : inPlaza(side);
+	});
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.lookAtPlayer(characterSide);
 	});
@@ -1671,8 +1680,13 @@
 	/* The theme's sky behind everything, at least as tall as the screen, its foot's color going on
 	   under a page longer than that, and its words. One theme, a dark one, for the browser's own
 	   controls too. Roboto, the app's own, as every game's theme draws in: the system's font only
-	   while it comes, or for a character it lacks. */
+	   while it comes, or for a character it lacks. On a computer's screen bigger than the one it's
+	   designed at, the whole interface drawn scaled to it, by the page's zoom: laid out, it's the
+	   designed screen's, so that every piece keeps its proportions and every measure and press agrees
+	   with what's drawn; but the screen's viewport units are the screen's, which the interface
+	   divides by it. The 3D plaza and the splash keep the screen's own pixels (below). */
 	:global(html) {
+		zoom: var(--ui-scale);
 		min-height: 100%;
 		background-color: var(--ui-sky-bottom);
 		background-image: var(--ui-sky);
@@ -1690,7 +1704,7 @@
 		/* The strip's height at a table: the same share of every screen's height. It's a height in
 		   viewport units because the panel's padding reads it too, and a padding's percentage is of
 		   the width. Safari before 15.4 has no dvh and keeps vh. */
-		--strip: 30vh;
+		--strip: calc(30vh / var(--ui-scale));
 		/* How the views move into each other: the strip and the panel share it, and it's about as
 		   long as the plaza's camera takes to move. Its length, --move-length, and its easing,
 		   --move-ease, are set from the script. --move-time is how long it takes now: none with less
@@ -1704,9 +1718,14 @@
 		--band-side: 60px;
 	}
 
+	/* The splash keeps the screen's own pixels too, as it drew before the page's zoom came. */
+	:global(.splash) {
+		zoom: calc(1 / var(--ui-scale));
+	}
+
 	@supports (height: 1dvh) {
 		:global(body) {
-			--strip: 30dvh;
+			--strip: calc(30dvh / var(--ui-scale));
 		}
 	}
 
@@ -1728,6 +1747,10 @@
 	   panel's rounded corners over a phone's strip. While its WebGL context is lost, the canvas is
 	   clear, and the sky's top shows through it rather than a blank page. */
 	.plaza {
+		/* The screen's own pixels, which the page's zoom on a big screen would grow: its canvas draws
+		   at the screen's resolution, and its names, its drag's ring and its camera all measure in
+		   them. Its column and what covers it, laid out in the interface's pixels, are told it grown. */
+		zoom: calc(1 / var(--ui-scale));
 		position: fixed;
 		z-index: 1;
 		top: 0;
@@ -1835,8 +1858,8 @@
 	/* On a computer, a column at the left, the screen's height, as wide as one constant says, beside
 	   the table's panel: it shrinks from the plaza's whole screen with its left edge in place. */
 	.plaza.strip.column {
-		right: calc(100% - var(--ui-size-plaza-column));
-		width: var(--ui-size-plaza-column);
+		right: calc(100% - var(--ui-size-plaza-column) * var(--ui-scale));
+		width: calc(var(--ui-size-plaza-column) * var(--ui-scale));
 		height: 100%;
 	}
 
@@ -1876,8 +1899,8 @@
 		display: flex;
 		flex-direction: column;
 		/* Safari before 15.4 has no dvh and keeps vh; dvh leaves out a phone's browser bars. */
-		min-height: 100vh;
-		min-height: 100dvh;
+		min-height: calc(100vh / var(--ui-scale));
+		min-height: calc(100dvh / var(--ui-scale));
 		/* Within the screen's safe area, clear of a notch, its rounded corners and the home
 		   indicator, which the page reaches under (viewport-fit=cover), as everything with controls
 		   or words near the screen's edges is. Only what's drawn, as the plaza and the backdrops,
@@ -2194,11 +2217,11 @@
 	   the strip's foot all the way, or going on from the band's, out of sight at the screen's foot;
 	   or its left from the column's right edge past the screen's, its shadow too. */
 	.table.moment .region {
-		margin-top: calc(100vh - var(--strip) + var(--ui-radius-panel));
+		margin-top: calc(100vh / var(--ui-scale) - var(--strip) + var(--ui-radius-panel));
 	}
 
 	.table.band.moment .region {
-		margin-top: 100vh;
+		margin-top: calc(100vh / var(--ui-scale));
 	}
 
 	.table.column.moment .region {

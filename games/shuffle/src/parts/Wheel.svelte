@@ -94,7 +94,7 @@
 		width: var(--wheel-side);
 		height: var(--wheel-side);
 		margin: 0 auto;
-		--wheel-side: clamp(96px, 28vh, 232px);
+		--wheel-side: clamp(96px, 28vh / var(--ui-scale), 232px);
 	}
 
 	svg {

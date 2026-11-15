@@ -246,7 +246,7 @@
 		align-items: center;
 		justify-content: center;
 		gap: var(--ui-space-4);
-		min-height: 30vh;
+		min-height: calc(30vh / var(--ui-scale));
 		padding: var(--ui-space-6) var(--ui-space-5);
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-surface);

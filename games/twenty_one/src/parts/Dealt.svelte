@@ -2,7 +2,7 @@
 	// A card in a row, as the production client deals it: as it shows, it waits its turn, then flies
 	// in from the deck, or shows in place where it's there already; and as a card face down becomes
 	// known, it turns over. With less motion, neither: it's there, face up or down.
-	import { lessMotion } from '@partydita/game-kit';
+	import { lessMotion, zoomOf } from '@partydita/game-kit';
 	import type { TwentyOneCard } from '@partydita/protocol';
 	import { untrack } from 'svelte';
 	import { flightOf, flipOf, turnsOver } from '../cardMotion';
@@ -26,15 +26,17 @@
 	// What it shows: the card, but the back through the first half of its flip.
 	let shown = $state(untrack(() => card));
 
-	// Once, as it shows: where the deck and its place are is only known once both are laid out.
+	// Once, as it shows: where the deck and its place are is only known once both are laid out. Read
+	// off the screen, in its pixels, and flown in the card's own, which the page's zoom grows.
 	const fly = (node: HTMLElement): (() => void) | undefined =>
 		untrack(() => {
 			const from = deck()?.getBoundingClientRect();
 			const to = node.getBoundingClientRect();
+			const zoom = zoomOf(node);
 			const flight = flightOf({
-				from: from === undefined ? null : { x: from.left, y: from.top },
-				to: { x: to.left, y: to.top },
-				size: { width: to.width, height: to.height },
+				from: from === undefined ? null : { x: from.left / zoom, y: from.top / zoom },
+				to: { x: to.left / zoom, y: to.top / zoom },
+				size: { width: to.width / zoom, height: to.height / zoom },
 				delay,
 				still: lessMotion(),
 			});

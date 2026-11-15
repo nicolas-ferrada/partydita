@@ -147,7 +147,7 @@
 	   taller, and give up a share of every pixel a shorter one lacks (--short), each in proportion to
 	   its height, down to a phone's heights, so that the actions under them stay in view. */
 	:global(html[data-layout='computer']) .podium {
-		--short: max(0px, 720px - 100vh);
+		--short: max(0px, 720px - 100vh / var(--ui-scale));
 		gap: var(--ui-space-3);
 		max-width: none;
 	}
