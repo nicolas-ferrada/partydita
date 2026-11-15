@@ -11,7 +11,12 @@
 	// when the room goes back to the lobby by itself, by the phase's deadline; and what the game's
 	// asks say. The host's way back is the screen's main action, and "Share" everyone else's. The game
 	// hands it only its words, its data and what it shows besides, as the words played.
+	// On a phone, all of it one under the other, in the column that scrolls. On a computer, the same
+	// pieces in two columns, in the phase's whole height, as the design boards draw it: the headline
+	// over the podium at the left; the ranking, the audience's top and what the game adds at the right,
+	// scrolling within their column; and the actions at the foot, at the right, always in view.
 	import type { ServerClock } from '@partydita/core';
+	import { reachWhileScrolling } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import AudienceTop from './AudienceTop.svelte';
 	import Confetti from './Confetti.svelte';
@@ -31,6 +36,7 @@
 	import { sharedPodium, shareUnder, type SharedResult } from './share';
 	import type { Standing } from './standings';
 	import type { KitTranslate } from './texts';
+	import { wholeHeightUnder } from './wholeHeight';
 
 	let {
 		kit,
@@ -121,20 +127,26 @@
 			points,
 		}),
 	});
+
+	// The phase's whole height, which a computer lays the two columns out in, for as long as it shows.
+	const askWholeHeight = wholeHeightUnder();
+	$effect(() => askWholeHeight());
 </script>
 
 <div class="end">
 	<Confetti />
 	{#if podium.length > 0}
-		<Podium
-			top={podium.map(({ id, total, place }) => ({
-				id,
-				name: nameOf(id),
-				seat: seatOf(id),
-				points: points(total),
-				place,
-			}))}
-		/>
+		<div class="stage">
+			<Podium
+				top={podium.map(({ id, total, place }) => ({
+					id,
+					name: nameOf(id),
+					seat: seatOf(id),
+					points: points(total),
+					place,
+				}))}
+			/>
+		</div>
 	{/if}
 	{#if title !== null}
 		<p class={{ headline: true, top: podium.length === 0 }} role="status">{title}</p>
@@ -142,51 +154,61 @@
 	{#if line !== null}
 		<p class="detail">{line}</p>
 	{/if}
-	<ol class="rows">
-		{#each standings as standing, i (standing.id)}
-			<li>
-				<Enter delay={ROW_DELAY_MS * i}>
-					<ScoreRow
-						place={standing.place}
-						seat={seatOf(standing.id)}
-						id={standing.id}
-						left={{ id: standing.id, name: nameOf(standing.id) }}
-						name={labelOf(standing.id)}
-						detail={detailOf?.(standing.id) ?? ''}
-						points={points(standing.total)}
-					>
-						{@render more?.(standing)}
-					</ScoreRow>
-				</Enter>
-			</li>
-		{/each}
-	</ol>
-	{#if audienceTop.length > 0}
-		<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
-	{/if}
-	{@render children?.()}
-	{#if (shareable && sharing) || back}
-		<div class="actions">
-			{#if shareable && sharing}
-				<GameButton
-					look={back ? 'secondary' : 'primary'}
-					icon={ICONS.share}
-					onclick={() => sharing((shared ?? podiumResult)())}
-				>
-					{kit('share.share')}
-				</GameButton>
+	<!-- On a computer, a column of its own, which scrolls: where it does with nothing in it to press,
+	     it takes the focus itself, for the keyboard and a controller to scroll it. -->
+	<div class="side" {@attach reachWhileScrolling}>
+		<ol class="rows">
+			{#each standings as standing, i (standing.id)}
+				<li>
+					<Enter delay={ROW_DELAY_MS * i}>
+						<ScoreRow
+							place={standing.place}
+							seat={seatOf(standing.id)}
+							id={standing.id}
+							left={{ id: standing.id, name: nameOf(standing.id) }}
+							name={labelOf(standing.id)}
+							detail={detailOf?.(standing.id) ?? ''}
+							points={points(standing.total)}
+						>
+							{@render more?.(standing)}
+						</ScoreRow>
+					</Enter>
+				</li>
+			{/each}
+		</ol>
+		{#if audienceTop.length > 0}
+			<div class="audience"><AudienceTop {kit} top={audienceTop} /></div>
+		{/if}
+		{@render children?.()}
+	</div>
+	{#if (shareable && sharing) || back || seconds !== null}
+		<div class="foot">
+			{#if (shareable && sharing) || back}
+				<div class="actions">
+					{#if shareable && sharing}
+						<GameButton
+							look={back ? 'secondary' : 'primary'}
+							icon={ICONS.share}
+							onclick={() => sharing((shared ?? podiumResult)())}
+						>
+							{kit('share.share')}
+						</GameButton>
+					{/if}
+					{#if back}
+						<GameButton {disabled} onclick={onback}>
+							{kit('kit.toLobby')}
+						</GameButton>
+					{/if}
+				</div>
 			{/if}
-			{#if back}
-				<GameButton {disabled} onclick={onback}>
-					{kit('kit.toLobby')}
-				</GameButton>
+			{#if seconds !== null}
+				<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
 			{/if}
 		</div>
 	{/if}
-	{#if seconds !== null}
-		<p class="lobby">{kit('kit.lobbyIn', { seconds })}</p>
+	{#if note}
+		<div class="note">{@render note()}</div>
 	{/if}
-	{@render note?.()}
 </div>
 
 <style>
@@ -266,5 +288,99 @@
 		color: var(--ui-text);
 		font: var(--ui-text-small);
 		text-align: center;
+	}
+
+	/* Where the ranking's column takes the focus itself, ringed inside, since it cuts what goes past
+	   its edges. */
+	.side:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: calc(-1 * var(--ui-size-ring));
+	}
+
+	:global(html:not([data-gamepad])) .side:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	/* On a computer, in two columns, in the phase's whole height, which the frame gives it, as the
+	   design boards draw it: the headline and the line under it over the podium, at the foot of what
+	   the column leaves it, at the left; the ranking at the right, as wide as a card up to a little
+	   under half; the actions at the foot, at the right, with when the room goes back at their left,
+	   and what the asks say under them. Taller than the phase's height, as the podium on a short
+	   screen, the frame scrolls it whole. */
+	:global(html[data-layout='computer']) .end {
+		display: grid;
+		flex: 1 0 auto;
+		grid-template:
+			'headline side' auto
+			'detail side' auto
+			'stage side' minmax(auto, 1fr)
+			'foot foot' auto
+			'note note' auto
+			/ minmax(0, 1fr) min(var(--ui-size-card-width), 45%);
+		column-gap: var(--ui-space-6);
+	}
+
+	:global(html[data-layout='computer']) .headline {
+		grid-area: headline;
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .detail {
+		grid-area: detail;
+	}
+
+	:global(html[data-layout='computer']) .stage {
+		grid-area: stage;
+		align-self: end;
+		margin-top: var(--ui-space-3);
+	}
+
+	/* As tall as the rows it spans, whatever it holds, which scrolls within it: never taller, with a
+	   step of room inside for a ring, taken back outside, so that the card keeps to its column. */
+	:global(html[data-layout='computer']) .side {
+		grid-area: side;
+		height: 0;
+		min-height: 100%;
+		margin: calc(-1 * var(--ui-space-2));
+		padding: var(--ui-space-2);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	:global(html[data-layout='computer']) .rows {
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3) var(--ui-space-6);
+		align-items: center;
+		justify-content: flex-end;
+		grid-area: foot;
+		margin-top: var(--ui-space-4);
+	}
+
+	/* Each as wide as its words, the main action at the end. */
+	:global(html[data-layout='computer']) .actions {
+		justify-content: flex-end;
+		width: auto;
+		max-width: 100%;
+		margin: 0;
+	}
+
+	:global(html[data-layout='computer']) .end .actions > :global(*) {
+		flex: 0 1 auto;
+		width: auto;
+		margin-inline: 0;
+	}
+
+	:global(html[data-layout='computer']) .lobby {
+		order: -1;
+		margin: 0 auto 0 0;
+	}
+
+	:global(html[data-layout='computer']) .note {
+		grid-area: note;
 	}
 </style>
