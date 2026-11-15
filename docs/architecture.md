@@ -2296,6 +2296,31 @@ The test build, served under Discord's CSP, in headless Chromium on the PC of §
 - **Starting and ending each game,** on the phone 4× slower: on the CPU, the longest task 103 to 239 ms as each started and 82 to 157 ms as each ended, within the 250 ms budget, in the run with the machine otherwise quiet; two runs while other checks and browsers ran on it, its processor at 91%, took up to 327 and 601 ms, the Impostor's start the longest; on the graphics card, 71 ms at most. No leak over the soak.
 - **Not tested:** Discord on a computer, and the reference devices.
 
+### 7.28 The entry's weight (2026-11-15)
+
+What the entry held, from a production build with source maps, each built chunk's bytes laid back on the modules they came from, and `npm run check:size` on `dev` at 0427266 and on the change, brotli at its highest quality [M]:
+
+- **What it held that the first screen never used:** `protocol`'s modules for every game, their views', options' and actions' readers, 15.08 KB in a chunk of their own that the entry loaded, which came because the client imports `protocol`'s barrel and the bundler took each reader built at load, as `object(…)` makes one, for a side effect it had to keep; the room's panel and a member's card, which show only in a room; and, still in it, the two languages' texts, about 6.7 KB each, the account screen, about 3.2 KB, and the table's choice, about 1.6 KB.
+- **The entry's files,** before and after:
+
+| Loaded before the first screen | Before | After |
+|---|---|---|
+| The entry's module | 94.08 KB | 98.47 KB |
+| `core`'s modules, a chunk of their own | 5.42 KB | in the entry's module |
+| `protocol`'s modules, a chunk of their own | 15.08 KB | in the entry's module, but for the readers' helpers the games share, 0.52 KB |
+| Svelte's runtime and the theme | 21.65 KB | 21.86 KB |
+| Four small chunks shared with lazy ones (the audience's actions, the zoom, a game's store, a character's design) | 2.07 KB | in the entry's module |
+| The stylesheet | 12.86 KB | 11.89 KB |
+| The page | 0.88 KB | 0.81 KB |
+| The fonts, the images and the sound of joining | 93.45 KB | 93.45 KB |
+| **The entry** | **245.35 KB** | **227.02 KB** |
+
+- **Its code to parse before the first screen,** uncompressed, went from 497.7 to 428.9 KB.
+- **Where it went:** each game's first load adds 1.6 to 4.0 KB brotli more than before, its own readers and those the games share, the Impostor's 66.31 to 68.80 KB and Tutti Frutti's 70.36 to 74.35 KB with everything it loads beyond the entry; the room's panel and a member's card are 10.58 KB with what they load beyond it, 7.58 KB of it their own and 1.57 KB of style. Every lazy chunk together grew 22.1 KB, 270.2 to 292.3 KB, the 18.3 KB the entry dropped and what splitting it costs.
+- **The room's panel as it comes,** on the production build under Discord's CSP, the room faked as `npm run check:perf` fakes it, the 3D plaza on the graphics card, at 1280×720 and at 390×844 with touch, in English and Spanish: in a room from the start, its chunk was asked for as the stay started, and Friends showed the panel at once, a member's card opening from its row and closing back to it; held back, Friends said "Loading the room…" / "Cargando la sala…", busy, until it came; refused, it said the device couldn't connect, with "Try again", which brought the panel. No uncaught exception, and no console error but the fake server's answer that there's no Daily and the refused requests.
+- **`npm run check:perf`,** on the PC of § 7.2 while other checks and headless browsers ran on it: two runs of each, before on `dev` at 0427266 and at b2157e8, after on the change. The first screen came in 1.53 and 1.57 s at 4×, and 1.46 and 1.74 s at 6×, before; and in 1.52 and 1.65 s, and 1.54 and 1.64 s, after, within the 2.5 s budget, the runs differing among themselves as much as the change; what the page fetched ahead of its first screen was 161.5 KB before the change, and 141.6 to 153.7 KB after it. The entry's own task to its first screen at 4× was 104 and 184 ms before, and 120 and 191 ms after. The longest task at load, 195 to 504 ms at 4× and 269 to 415 ms at 6×, was the plaza's at 4× in every run, as it loads and draws, which this change leaves as it was; the check doesn't break the 6× phone's down. No leak: the heap grew 2.3 to 2.9 MB over the soak, and the WebGL programs, textures and geometries held at 18, 8 and 34.
+- **Not tested:** the reference devices, and Discord on any device.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
