@@ -6,9 +6,10 @@
 	// color under confetti, its icon beats bigger, and its winners show, with their faces and names,
 	// then what an award that quotes says was written, and where, and the award's line. A screen
 	// reader hears who takes it as it's revealed. Its place among the ceremony's is the header's.
-	// Where the place is shorter than the card, it scrolls on its own. On a computer, the card is
-	// bigger, as the founder's design boards draw it: raised, with more room inside, its icon's disc
-	// and its title bigger.
+	// Where the place is shorter than the card, it scrolls on its own, or on a computer, where the
+	// frame puts the card in the middle of the height with what's under it, the frame scrolls them.
+	// On a computer, the card is bigger, as the founder's design boards draw it: raised, with more
+	// room inside, its icon's disc and its title bigger.
 	import { Confetti, Face, Icon, Panel, Pop, reachWhileScrolling } from '@partydita/game-kit';
 	import type { AwardsPhaseViews } from '@partydita/protocol';
 	import type { Drumroll } from '../drumroll';
@@ -70,7 +71,8 @@
 </div>
 
 <style>
-	/* The phase's whole height, the card in its middle, scrolling where it's taller. */
+	/* The phase's whole height, the card in its middle, scrolling where it's taller: on a computer,
+	   as tall as the card, which the frame puts in the middle (Frame's fill 'middle'). */
 	.award {
 		display: flex;
 		flex: 1;

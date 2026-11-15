@@ -1,8 +1,10 @@
-// A piece of a phase that lays itself out in the phase's whole height where the page is laid out for
-// a computer, as the game's end, its podium beside its ranking, which scrolls within itself: it asks
-// the frame it's drawn in, which then gives the phase its body's height on a computer, and lets it
-// grow taller, for the body to scroll, where what it holds needs more. The frame's styles say it for
-// a computer alone (`data-layout`): on a phone, the phase scrolls in the column as any other.
+// A piece of a phase that lays itself out in up to the phase's whole height where the page is laid
+// out for a computer, as the game's end, its podium beside its ranking, which scrolls within itself:
+// it asks the frame it's drawn in, which then gives the phase as much of its body's height as what
+// it holds needs, and no more than the body has, the piece scrolling within itself past that; and
+// where even what it can't scroll within doesn't fit, lets it go past, for the body to scroll. The
+// frame's styles say it for a computer alone (`data-layout`): on a phone, the phase scrolls in the
+// column as any other.
 import { getContext, setContext } from 'svelte';
 
 /** Asks for the phase's whole height, until the call it returns lets go. */

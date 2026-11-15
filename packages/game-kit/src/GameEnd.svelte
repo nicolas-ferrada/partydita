@@ -12,9 +12,10 @@
 	// asks say. The host's way back is the screen's main action, and "Share" everyone else's. The game
 	// hands it only its words, its data and what it shows besides, as the words played.
 	// On a phone, all of it one under the other, in the column that scrolls. On a computer, the same
-	// pieces in two columns, in the phase's whole height, as the design boards draw it: the headline
-	// over the podium at the left; the ranking, the audience's top and what the game adds at the right,
-	// scrolling within their column; and the actions at the foot, at the right, always in view.
+	// pieces in two columns, as the design boards draw it, as tall as what they hold up to the phase's
+	// whole height, in its middle where they're shorter: the headline over the podium at the left; the
+	// ranking, the audience's top and what the game adds at the right, scrolling within their column
+	// where they run past it; and the actions right under them, at the right, always in view.
 	import type { ServerClock } from '@partydita/core';
 	import { reachWhileScrolling } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
@@ -128,7 +129,8 @@
 		}),
 	});
 
-	// The phase's whole height, which a computer lays the two columns out in, for as long as it shows.
+	// The phase's whole height, up to which a computer lays the two columns out, for as long as it
+	// shows.
 	const askWholeHeight = wholeHeightUnder();
 	$effect(() => askWholeHeight());
 </script>
@@ -301,15 +303,16 @@
 		outline: none;
 	}
 
-	/* On a computer, in two columns, in the phase's whole height, which the frame gives it, as the
-	   design boards draw it: the headline and the line under it over the podium, at the foot of what
-	   the column leaves it, at the left; the ranking at the right, as wide as a card up to a little
-	   under half; the actions at the foot, at the right, with when the room goes back at their left,
-	   and what the asks say under them. Taller than the phase's height, as the podium on a short
-	   screen, the frame scrolls it whole. */
+	/* On a computer, in two columns, as tall as what they hold up to the phase's whole height, which
+	   the frame gives it, as the design boards draw it: the headline and the line under it over the
+	   podium, at the foot of what the column leaves it, at the left; the ranking at the right, as wide
+	   as a card up to a little under half; the actions under them, at the right, with when the room
+	   goes back at their left, and what the asks say under them. Taller than the phase's height, as the
+	   podium on a short screen, it goes past it, and the frame scrolls it whole. */
 	:global(html[data-layout='computer']) .end {
 		display: grid;
-		flex: 1 0 auto;
+		flex: 1 1 auto;
+		min-height: 0;
 		grid-template:
 			'headline side' auto
 			'detail side' auto
@@ -335,12 +338,12 @@
 		margin-top: var(--ui-space-3);
 	}
 
-	/* As tall as the rows it spans, whatever it holds, which scrolls within it: never taller, with a
-	   step of room inside for a ring, taken back outside, so that the card keeps to its column. */
+	/* As tall as the rows it spans, which what it holds makes taller up to the phase's height, and
+	   past that scrolls within it, with a step of room inside for a ring, taken back outside, so that
+	   the card keeps to its column. */
 	:global(html[data-layout='computer']) .side {
 		grid-area: side;
-		height: 0;
-		min-height: 100%;
+		min-height: 0;
 		margin: calc(-1 * var(--ui-space-2));
 		padding: var(--ui-space-2);
 		overflow-y: auto;
