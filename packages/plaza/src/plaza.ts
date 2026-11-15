@@ -266,6 +266,13 @@ export interface Plaza {
 	 * changes. None until it's set. A table's strip frames the table as it always does.
 	 */
 	setBottomInset(pixels: number): void;
+	/**
+	 * How many CSS pixels at the left of the host something covers, such as a title screen's card on
+	 * a computer: the plaza view keeps the player clear of it, at the right, as within the top's and
+	 * the foot's, and eases there as it changes. None until it's set. A table's strip, and the table
+	 * looked at from the plaza, frame the table as they always do.
+	 */
+	setLeftInset(pixels: number): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -372,18 +379,21 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const meter = createFrameMeter();
 		const follow = createFollowCamera();
 		// How many pixels at the top and at the foot of the host the page covers, which the plaza view
-		// keeps the player between, and the box over a sheet the table and its names under. Taken as
-		// shares of the host's height on each frame, as the host resizes.
+		// keeps the player between, and the box over a sheet the table and its names under; and at its
+		// left, which the plaza view keeps the player clear of. Taken as shares of the host's height,
+		// or its width, on each frame, as the host resizes.
 		let topInset = 0;
 		let bottomInset = 0;
+		let leftInset = 0;
 		const cover = (): number => topInset / height;
 		const foot = (): number => bottomInset / height;
+		const side = (): number => leftInset / width;
 		// The plaza view: where the follow camera looks on this frame, framed for the canvas's shape
 		// now. The director moves from it and back to it while it goes on following the player, so
 		// a move starts and ends wherever that is.
 		let plazaShot: Shot | undefined;
 		const plazaView: View = (aspect) =>
-			(plazaShot ??= follow.update(0, player, aspect, cover(), foot()));
+			(plazaShot ??= follow.update(0, player, aspect, cover(), foot(), side()));
 		const director = createDirector(plazaView, () => options.reducedMotion ?? motion.matches);
 		// The members, created below, are asked only once the player sits somewhere.
 		const visit = createTableVisit(
@@ -497,7 +507,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let reframe = true;
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
-			plazaShot = follow.update(dt, player, width / height, cover(), foot());
+			plazaShot = follow.update(dt, player, width / height, cover(), foot(), side());
 			const moving = !director.settled || !visit.settled;
 			visit.step(dt);
 			director.step(dt);
@@ -721,6 +731,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			},
 			setBottomInset: (pixels) => {
 				bottomInset = pixels;
+			},
+			setLeftInset: (pixels) => {
+				leftInset = pixels;
 			},
 			dispose: () => {
 				if (disposed) return;
