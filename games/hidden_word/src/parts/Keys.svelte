@@ -1,17 +1,17 @@
 <script lang="ts">
 	// The turn's foot, as the production client's, shown to everyone: on the player's turn, "Risk the
 	// word", or while they risk it, Cancel and Send, which waits for every hidden tile; and the game's
-	// own keys, a phone's QWERTY in the view's alphabet, the letters asked filled in the mint of what's
-	// found where they're in the word and struck out where they aren't. Only the player whose turn it
-	// is presses a letter, which asks for it, or while they risk the word, types it into the next
-	// hidden tile, with a key to erase the last; on anyone else's turn, the keys are faded as what
-	// can't be used. Every other key is off, but keeps the focus, so that the keyboard and a gamepad
-	// never lose their place, and a control that goes as the turn changes gives the focus to the
-	// nearest that stays. While the word is risked, a physical keyboard types it too, Backspace
-	// erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The phone's keyboard
-	// never opens. A press that asks, types or sends taps. On the audience's seat's turn, someone in
-	// the audience presses a letter as a player would, which is their vote, as often as they change
-	// it, and never risks the word.
+	// own keys, a phone's QWERTY in the view's alphabet, the letters asked filled with ink words: in the
+	// primary's yellow where they're in the word, and in danger, struck out, where they aren't. Only
+	// the player whose turn it is presses a letter, which asks for it, or while they risk the word,
+	// types it into the next hidden tile, with a key to erase the last; on anyone else's turn, the
+	// keys are faded as what can't be used. Every other key is off, but keeps the focus, so that the
+	// keyboard and a gamepad never lose their place, and a control that goes as the turn changes
+	// gives the focus to the nearest that stays. While the word is risked, a physical keyboard types
+	// it too, Backspace erasing and Enter sending, and Back (Escape, a controller's B) cancels it. The
+	// phone's keyboard never opens. A press that asks, types or sends taps. On the audience's seat's
+	// turn, someone in the audience presses a letter as a player would, which is their vote, as often
+	// as they change it, and never risks the word.
 	import { GameButton, Icon, ICONS as KIT_ICONS, pageKeys } from '@partydita/game-kit';
 	import {
 		hiddenWordGuess,
@@ -243,16 +243,17 @@
 		cursor: pointer;
 	}
 
+	/* A letter asked, filled with ink words: in the primary's yellow where it's in the word, as its
+	   tiles on the board, and in danger, struck out, where it isn't, so that the line says it where
+	   colors don't. */
 	.key.hit {
-		background: var(--ui-success);
+		background: var(--ui-primary);
 		color: var(--ui-ink);
 	}
 
-	/* Struck out, only its edge, in the words danger reads in. */
 	.key.miss {
-		background: transparent;
-		box-shadow: inset 0 0 0 var(--ui-size-edge-thin) var(--ui-raised);
-		color: var(--ui-danger-words);
+		background: var(--ui-danger);
+		color: var(--ui-ink);
 		text-decoration-line: line-through;
 		text-decoration-thickness: 2px;
 	}

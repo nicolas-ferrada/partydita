@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The word on its board, as the production client's: its words in a centered wrap, none ever
 	// broken, its tiles as big as the longest word lets them be. A hidden tile is empty and raised over
-	// a line in the theme's edge, an uncovered one shows its letter over a line in the mint of what's
-	// found, beating once as it shows, and a letter the player types while risking the word sits in its
-	// tile drawn as a field. A separator, as a hyphen, shows with no tile. Drawn whole, as in the word's
+	// a line in the theme's edge, an uncovered one shows its letter in ink on the primary's yellow,
+	// beating once as it shows, and a letter the player types while risking the word sits in its tile
+	// drawn as a field. A separator, as a hyphen, shows with no tile. Drawn whole, as in the word's
 	// result, every letter beats at once.
 	import { Pop } from '@partydita/game-kit';
 	import { boardWords, TILE_GAP, tileSize } from '../board';
@@ -83,8 +83,8 @@
 	}
 
 	.shown {
-		background: var(--ui-surface);
-		box-shadow: inset 0 -3px 0 var(--ui-success);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 
 	/* As a field: sunk, inside its edge. */
