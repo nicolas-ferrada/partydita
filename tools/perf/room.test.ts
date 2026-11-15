@@ -14,7 +14,16 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from './games.ts';
-import { API_OFF, apiAnswer, MEMBERS, ROOM_PATH, sessionToken, welcome } from './room.ts';
+import {
+	API_OFF,
+	apiAnswer,
+	MEMBERS,
+	relayMoment,
+	ROOM_PATH,
+	sessionToken,
+	welcome,
+	type FakeToys,
+} from './room.ts';
 
 const NOW = 1_762_520_000_000;
 
@@ -67,6 +76,56 @@ describe('the faked room', () => {
 		]);
 		expect(message.online).toEqual(MEMBERS);
 		expect(message.view.game).toBeNull();
+	});
+
+	it('signs the other person in too, and welcomes them to the same room as themselves', () => {
+		expect(readSessionClaims(sessionToken(NOW, 1))?.sub).toBe(MEMBERS[1]);
+		expect(parseMe(apiAnswer('/api/me', NOW, 1)).user.id).toBe(MEMBERS[1]);
+		const message = readServerMessage(JSON.stringify(welcome(null, 10, NOW, 1)));
+		if (message?.t !== 'welcome') throw new Error('not a welcome');
+		expect(message.you).toBe(MEMBERS[1]);
+		expect(message.view.hostId).toBe(MEMBERS[0]);
+		expect(message.toys?.pinata).toEqual({ hits: 0, of: expect.any(Number) });
+	});
+
+	it('passes the plaza moments on as the contract shapes them, to whom it says', () => {
+		const toys: FakeToys = { hits: 0, next: null };
+		const from = MEMBERS[1] ?? '';
+		const relay = (sent: Readonly<Record<string, unknown>>) => {
+			const relayed = relayMoment(from, sent, toys, NOW);
+			return (
+				relayed && { to: relayed.to, message: readServerMessage(JSON.stringify(relayed.message)) }
+			);
+		};
+		expect(relay({ t: 'plaza', cid: 'c1', kind: 'phrase', phrase: 'hello' })).toEqual({
+			to: 'others',
+			message: { t: 'plaza', id: from, kind: 'phrase', phrase: 'hello' },
+		});
+		expect(relay({ t: 'plaza', kind: 'gesture', gesture: 'wave' })?.to).toBe('others');
+		const kick = { kind: 'kick', ball: [1, 2], dir: 90, power: 0.5 };
+		expect(relay({ t: 'plaza', ...kick })).toEqual({
+			to: 'all',
+			message: { t: 'plaza', id: from, ...kick },
+		});
+		expect(relay({ t: 'plaza', kind: 'chat', text: 'hi' })).toBeNull();
+	});
+
+	it('counts the piñata’s hits until one breaks it, and refuses a hit until the next hangs', () => {
+		const toys: FakeToys = { hits: 0, next: null };
+		const hit = (now = NOW) =>
+			relayMoment(MEMBERS[0] ?? '', { t: 'plaza', cid: 'h', kind: 'hit' }, toys, now);
+		const first = hit();
+		expect(readServerMessage(JSON.stringify(first?.message))).toMatchObject({
+			kind: 'hit',
+			hits: 1,
+		});
+		let last = first;
+		while (last?.message && (last.message as { kind?: string }).kind === 'hit') last = hit();
+		const broke = readServerMessage(JSON.stringify(last?.message));
+		expect(broke).toMatchObject({ t: 'plaza', kind: 'break' });
+		expect(hit()).toEqual({ to: 'sender', message: { t: 'err', cid: 'h', code: 'no_pinata' } });
+		const next = broke?.t === 'plaza' && broke.kind === 'break' ? broke.next : NOW;
+		expect(readServerMessage(JSON.stringify(hit(next)?.message))).toMatchObject({ hits: 1 });
 	});
 
 	it('welcomes them to a game running, with their own view of it', () => {
