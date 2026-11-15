@@ -12,7 +12,9 @@
 	// result, right after the play or as the screen opens on it again; that today's play is already
 	// finished, where the server says so before today's status does; a day with none; and why a call
 	// failed, with "Try again". On a phone, the main action keeps to the screen's foot, where a thumb
-	// is; on a computer, everything sits together in the screen's middle. The focus goes back to the
+	// is. On a computer, everything sits together in the screen's middle, in two columns, as each
+	// question does: what it says, big, with the main action under it, at the start; and beside it, on
+	// cards, the day's questions, the streak and the player's stats. The focus goes back to the
 	// option at the place it had as each question's options open, "Play" and "Continue" counting as
 	// the first's, so that A answers five in a row. It tells the frame whether leaving now would cost
 	// a question. No sounds, and nothing special in streamer mode. A chunk of its own, which the
@@ -33,6 +35,7 @@
 	import DailyQuestion from './DailyQuestion.svelte';
 	import DailyResultView from './DailyResultView.svelte';
 	import type { DailyShareWays } from './dailySharing';
+	import { playingStreak } from './dailySide';
 	import DailyStats from './DailyStats.svelte';
 	import type { DailyStatusStore } from './dailyStatus';
 	import { streakLine, unfinishedLine } from './dailyTexts';
@@ -87,6 +90,9 @@
 		onTerms: () => onTerms(),
 	});
 	const shown = fromStore(play);
+	const card = $derived(fromStore(status));
+	// The streak a question's column shows on a computer: the one the start showed.
+	const playing = $derived(streakLine(i18n, playingStreak(card.current)));
 	onMount(() => play.open());
 	onDestroy(() => play.stop());
 
@@ -108,19 +114,27 @@
 				{@const streak = streakLine(i18n, day.streak)}
 				<div class="view">
 					<div class="push"></div>
-					<div class="lead">
-						<span class="today"><Icon name="calendar" /></span>
-						<h3 class="big">{i18n.t('daily.howMany')}</h3>
-						<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
-						<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
-						{#if streak}
-							<Chip text={streak} />
-						{/if}
+					<div class="lead split">
+						<div class="headline">
+							<span class="today"><Icon name="calendar" /></span>
+							<h3 class="big">{i18n.t('daily.howMany')}</h3>
+						</div>
+						<div class="side">
+							<div class="day">
+								<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
+								<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+							</div>
+							{#if streak}
+								<Chip text={streak} />
+							{/if}
+						</div>
 					</div>
 					<div class="push"></div>
-					<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
-						{i18n.t('daily.play')}
-					</GameButton>
+					<div class="go">
+						<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
+							{i18n.t('daily.play')}
+						</GameButton>
+					</div>
 				</div>
 			{:else}
 				{@const streak = streakLine(i18n, day.played.streak)}
@@ -138,18 +152,22 @@
 							<Chip text={streak} />
 						{/if}
 					</div>
-					<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
+					<div class="side stats">
+						<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
+					</div>
 					<div class="push"></div>
-					<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
-					<GameButton
-						icon={PLAY}
-						place="0"
-						waiting={starting}
-						describedby="{id}-hint"
-						onclick={() => play.play()}
-					>
-						{i18n.t('daily.resume')}
-					</GameButton>
+					<div class="go">
+						<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
+						<GameButton
+							icon={PLAY}
+							place="0"
+							waiting={starting}
+							describedby="{id}-hint"
+							onclick={() => play.play()}
+						>
+							{i18n.t('daily.resume')}
+						</GameButton>
+					</div>
 				</div>
 			{/if}
 		{:else if shown.current.kind === 'question'}
@@ -157,6 +175,7 @@
 				{i18n}
 				asking={shown.current}
 				{clock}
+				streak={playing}
 				restore={focus.restore}
 				onPick={(place) => play.pick(place)}
 			/>
@@ -202,7 +221,8 @@
 	}
 
 	/* On a phone, the whole height, its pushes taking what's left, so that the main action keeps to
-	   the foot; on a computer, as tall as it is, in the middle. */
+	   the foot, in one column, as one with the rest: what goes beside it on a computer, and what
+	   holds the main action. */
 	.view {
 		display: flex;
 		flex: 1 0 auto;
@@ -210,17 +230,15 @@
 		gap: var(--ui-space-4);
 	}
 
+	.headline,
+	.side,
+	.day,
+	.go {
+		display: contents;
+	}
+
 	.push {
 		flex: 1 0 0;
-	}
-
-	:global([data-layout='computer']) .view {
-		flex: none;
-		margin: auto 0;
-	}
-
-	:global([data-layout='computer']) .push {
-		display: none;
 	}
 
 	.lead {
@@ -229,6 +247,79 @@
 		align-items: center;
 		gap: var(--ui-space-3);
 		text-align: center;
+	}
+
+	/* On a computer, as tall as it is, in the screen's middle, in two columns: what it says, big, over
+	   the main action, together at the start; and beside them, in its own middle, the day's
+	   questions and the streak, or the player's stats. */
+	:global([data-layout='computer']) .view {
+		display: grid;
+		flex: none;
+		grid-template-columns: minmax(0, 1fr) var(--ui-size-aside);
+		grid-template-areas:
+			'lead side'
+			'go side';
+		align-content: center;
+		gap: var(--ui-space-5) var(--ui-space-7);
+		margin: auto 0;
+	}
+
+	:global([data-layout='computer']) .push {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .lead,
+	:global([data-layout='computer']) .headline {
+		display: flex;
+		flex-direction: column;
+		grid-area: lead;
+		align-self: end;
+		align-items: flex-start;
+		gap: var(--ui-space-3);
+		text-align: start;
+	}
+
+	/* Its parts go each to its own column. */
+	:global([data-layout='computer']) .split {
+		display: contents;
+	}
+
+	:global([data-layout='computer']) .side {
+		display: flex;
+		flex-direction: column;
+		grid-area: side;
+		align-self: center;
+		align-items: flex-start;
+		gap: var(--ui-space-3);
+		text-align: start;
+	}
+
+	/* The day's questions, on a card, under what they are. */
+	:global([data-layout='computer']) .day {
+		display: flex;
+		flex-direction: column;
+		align-self: stretch;
+		align-items: flex-start;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+	}
+
+	/* The player's stats, on their card, as wide as the column. */
+	:global([data-layout='computer']) .stats {
+		align-items: stretch;
+	}
+
+	/* The main action, as wide as the column beside it, its hint over it. */
+	:global([data-layout='computer']) .go {
+		display: flex;
+		flex-direction: column;
+		grid-area: go;
+		align-self: start;
+		gap: var(--ui-space-2);
+		width: var(--ui-size-aside);
+		max-width: 100%;
 	}
 
 	/* The day's calendar, in the Daily Trivia's own accent, on a disc of the surface tone, twice a
@@ -264,6 +355,10 @@
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 		text-align: center;
+	}
+
+	:global([data-layout='computer']) .hint {
+		text-align: start;
 	}
 
 	/* What it says alone, in the middle. */

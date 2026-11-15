@@ -1,7 +1,8 @@
 <script lang="ts">
 	// The head of a finished Daily Trivia's result, as the production client's: the grid of the day's
 	// questions, right and wrong; "4/5 · 3,870 pts"; the streak, on a chip; and, right after the
-	// play, what it gave. Every number is the server's, as it came.
+	// play, what it gave. In the middle on a phone, and at the start on a computer. Every number is
+	// the server's, as it came.
 	import { Chip, type I18n } from '@partydita/ui';
 	import type { DailyFinished } from './dailyFinished';
 	import DailyGains from './DailyGains.svelte';
@@ -33,6 +34,12 @@
 		align-items: center;
 		gap: var(--ui-space-3);
 		text-align: center;
+	}
+
+	/* On a computer, at the start of its column, as the buttons under it. */
+	:global([data-layout='computer']) .head {
+		align-items: flex-start;
+		text-align: start;
 	}
 
 	.score {
