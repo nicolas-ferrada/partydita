@@ -41,7 +41,6 @@
 	import { fade } from 'svelte/transition';
 	import { createRateAsks, type AskKind } from './asks';
 	import { cueStrip } from './cues';
-	import { rowIn } from './table';
 	import { enterOf, headerOf } from './header';
 	import { needsHeight } from './height';
 	import { momentWords, roundMomentBetween } from './moment';
@@ -55,6 +54,7 @@
 	import { screenOf } from './screen';
 	import { secretOf } from './secret';
 	import { rateSounds } from './sounds';
+	import { rowIn } from './table';
 	import type { en } from './texts/en';
 
 	let { context }: { context: GameContext<typeof en> } = $props();
