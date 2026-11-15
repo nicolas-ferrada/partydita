@@ -11,6 +11,9 @@
 	// theirs, as their screen kept it, never the seat's, with no points, since the seat's aren't
 	// theirs, and has no report, which the room takes only from a seat. It moves on at its deadline:
 	// nobody says they're ready.
+	// On a computer, the table's row under the header holds everyone at the table by their points,
+	// with what the question gave each, in place of the ranking's card; the question is as big as
+	// while it was asked, over its options two by two, larger.
 	import {
 		AnswerTile,
 		AudienceLine,
@@ -18,6 +21,7 @@
 		RankedList,
 		ScoreRow,
 		Shake,
+		TableRow,
 		totalsBefore,
 	} from '@partydita/game-kit';
 	import type { QuizPhaseViews } from '@partydita/protocol';
@@ -27,6 +31,7 @@
 	import type { Reporting } from '../report';
 	import { outcomeOf, revealedOptions } from '../reveal';
 	import type { Screen } from '../screen';
+	import { revealTable } from '../table';
 
 	let {
 		view,
@@ -47,12 +52,17 @@
 	const wordsOf = (option: number): string => view.question.options[option] ?? '';
 	const before = $derived(totalsBefore(view.players, view, view.result));
 	const last = $derived(view.index + 1 >= view.total);
+	const table = $derived(revealTable(view, { seatOf: play.seatOf, you: screen.you }));
 
 	/** Each row's height on the card, in CSS pixels, which the lines between them follow. */
 	const ROW = 40;
 </script>
 
 <div class="phase">
+	<!-- With no words and nobody marked, a phone shows nothing of it. -->
+	<div class="table">
+		<TableRow kit={play.kit} chips={table.chips} points={(count) => play.t('points', { count })} />
+	</div>
 	<p class="text">{view.question.text}</p>
 	<div class="options">
 		{#each options as { place, option, look, pickers } (place)}
@@ -181,5 +191,33 @@
 
 	.thanks {
 		text-align: end;
+	}
+
+	/* On a computer, the table's row under the header, which holds the ranking, and the question as
+	   big as while it was asked, over its options two by two, as large as while they were open. */
+	:global(html[data-layout='computer']) .phase {
+		--large: calc(2 * var(--ui-size-option));
+	}
+
+	:global(html[data-layout='computer']) .table {
+		margin-bottom: var(--ui-space-4);
+	}
+
+	:global(html[data-layout='computer']) .text {
+		font: var(--ui-text-title);
+		text-align: center;
+	}
+
+	:global(html[data-layout='computer']) .options {
+		--ui-size-option: var(--large);
+		--ui-text-option: var(--ui-text-heading);
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-2) var(--ui-space-4);
+		margin: var(--ui-space-4) 0 var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .ranked {
+		display: none;
 	}
 </style>
