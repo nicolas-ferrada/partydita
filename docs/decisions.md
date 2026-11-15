@@ -1751,6 +1751,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · Trivia, Tough Call and Rate Them on a computer: what the table's row holds
+
+- **Decision:** on a computer, the three games put the table's row under their header and use the width, as "The computer's own look" decides (`architecture.md` § 3.14–3.16). Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
+  - **Trivia's reveal:** the table's row holds the ranking, everyone at the table by their points, most first, with what the question gave each, in place of the ranking's card, as the boards draw it. The audience's seat, which the row never shows, keeps its total in everyone's points, behind the header's chip.
+  - **Trivia's options, larger:** twice an option's least height, their words in the heading's type, rather than a size of their own.
+  - **Tough Call's header grows with its two halves,** as the phase grows past the column, so that the header, the table's row and the halves line up, as the boards draw them.
+  - **Rate Them's row shows on a computer alone,** while everyone writes, a but is guessed and it's revealed; a phone keeps each phase's own count line, which has no faces. The round's result and the game's end have none: they show everyone already.
+  - **No note on who wrote the but being guessed,** which the boards draw on its author's chip: the view keeps the author secret until the reveal.
+  - **Rate Them's writing keeps its card's width,** the field and Send in one row, rather than spreading its pieces over the column, where the tip's arrow points at the field under it.
+- **Why:** no flow changes and no phone changes; the row says what the view says and no more (`AGENTS.md`, rules 1 and 3); every size comes from a token.
+- **Alternatives:**
+  - **The ranking's card under the reveal too:** each one's points and gains twice on one screen.
+  - **The table's row on a phone in Rate Them,** in the count lines' place: a phone would gain faces it doesn't show today.
+  - **The author's note while a but is guessed, as the boards draw it:** the game's secret, which the view doesn't hold.
+
 ## Open
 
 - **The final license,** when the repo opens.
