@@ -13,6 +13,7 @@ import {
 	string,
 	type Reader,
 } from './parse';
+import { plazaMessage, toys, type PlazaMessage, type Toys } from './plazaMoments';
 import { readProgress, type Progress } from './progress';
 import { roomEvent, type RoomEvent } from './roomEvents';
 import { roomView, type RoomView } from './roomView';
@@ -44,6 +45,8 @@ export interface Welcome {
 	 * member missing from it hasn't walked since connecting.
 	 */
 	readonly walks?: Readonly<Record<string, TimedWalk>>;
+	/** The plaza's piñata as the room has it, and the ball's last kick: only in a member's. */
+	readonly toys?: Toys;
 }
 
 /** A change the room keeps, to everyone, with the next `seq`. */
@@ -180,7 +183,8 @@ export type ServerMessage =
 	| CrowdMessage
 	| AudienceMeMessage
 	| ViewMessage
-	| WalkMessage;
+	| WalkMessage
+	| PlazaMessage;
 
 const ids = arrayOf(string);
 const events = arrayOf(roomEvent);
@@ -199,6 +203,7 @@ const welcome: Reader<Welcome> = object((message) => ({
 		object((audience) => ({ points: audience.required('points', number) })),
 	),
 	...message.optional('walks', recordOf(timedWalk)),
+	...message.optional('toys', toys),
 }));
 
 const state: Reader<StateMessage> = object((message) => ({
@@ -283,7 +288,10 @@ const walkMessage: Reader<WalkMessage> = (value, at) => ({
 	...walk(value, at),
 });
 
-const READERS: { readonly [T in ServerMessage['t']]: Reader<Extract<ServerMessage, { t: T }>> } = {
+// Null for a message of a kind this app doesn't know, as a plaza moment's may be.
+const READERS: {
+	readonly [T in ServerMessage['t']]: Reader<Extract<ServerMessage, { t: T }> | null>;
+} = {
 	welcome,
 	state,
 	fx,
@@ -299,14 +307,15 @@ const READERS: { readonly [T in ServerMessage['t']]: Reader<Extract<ServerMessag
 	audience_me: audienceMe,
 	view,
 	walk: walkMessage,
+	plaza: plazaMessage,
 };
 
 const envelope = object((message) => ({ t: message.required('t', string) }));
 
 /**
- * Reads a text frame from the room's socket. Null for a message of a type this app doesn't know,
- * which it ignores. Throws a ProtocolError when the frame isn't JSON, or a message is off-shape:
- * its message names where, never the value.
+ * Reads a text frame from the room's socket. Null for a message of a type this app doesn't know, or
+ * of a kind it doesn't know, as a plaza moment's, which it ignores. Throws a ProtocolError when the
+ * frame isn't JSON, or a message is off-shape: its message names where, never the value.
  */
 export function readServerMessage(frame: string): ServerMessage | null {
 	let value: unknown;
@@ -318,5 +327,5 @@ export function readServerMessage(frame: string): ServerMessage | null {
 	const { t } = envelope(value, 'message');
 	// Only its own keys: a `constructor` message mustn't find Object's.
 	if (!Object.prototype.hasOwnProperty.call(READERS, t)) return null;
-	return (READERS[t as ServerMessage['t']] as Reader<ServerMessage>)(value, 'message');
+	return (READERS[t as ServerMessage['t']] as Reader<ServerMessage | null>)(value, 'message');
 }
