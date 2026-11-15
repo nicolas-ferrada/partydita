@@ -46,7 +46,7 @@
 	import { tellCrowd } from './crowd';
 	import { returnFocus } from './returnFocus.svelte';
 	import { tellSecretPlace } from './secretPlace';
-	import { placeOf, roomUnder } from './secretRoom';
+	import { roomUnder } from './secretRoom';
 	import type { CardBox } from './secretSpot';
 	import { tellShare, type ShareResult } from './share';
 	import StartLine from './StartLine.svelte';
@@ -166,45 +166,25 @@
 	$effect.pre(() => toTop(enter, body));
 
 	// Where the part that scrolls is in the place, from its top left, read only while a card shows, as
-	// it or what's around it changes size: the header, the foot or the place. Its padding, which the
-	// room below changes, is within its box, which stays. On a computer, a phase shorter than its
-	// place sits in its middle, where it doesn't grow to fill the height, and the room below would
-	// grow it and move it, and so its foot under the card: there the place it would take filling the
-	// height is read instead, from the header's foot to the foot's top, which stays as the room
-	// changes (`placeOf`).
-	let head = $state<HTMLElement>();
-	let footing = $state<HTMLElement>();
+	// it changes size: the header, the foot or the place changing changes it too. Its padding, which
+	// the room below changes, is within its box, which stays. While the card shows, a computer's phase
+	// fills the height rather than sitting in its middle (below), so the box stays put as the room grows.
 	let scrolls = $state.raw<CardBox | null>(null);
 	const carded = $derived(card !== null);
 	$effect(() => {
 		const node = body;
-		const lower = footing;
 		if (!carded || node === undefined) return;
-		const view = node.ownerDocument.defaultView;
-		const column = node.parentElement;
 		const measure = (): void => {
-			const part = {
+			scrolls = {
 				left: node.offsetLeft,
 				top: node.offsetTop,
 				width: node.offsetWidth,
 				height: node.offsetHeight,
 			};
-			// Where it sits in the middle, its styles don't let it grow to fill the height.
-			const middle = view?.getComputedStyle(node).flexGrow === '0';
-			scrolls = placeOf(
-				part,
-				middle && head !== undefined && column !== null
-					? {
-							top: head.offsetTop + head.offsetHeight,
-							bottom: column.offsetTop + column.offsetHeight - (lower?.offsetHeight ?? 0),
-						}
-					: null,
-			);
 		};
 		measure();
 		const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
-		for (const watched of [node, column, head, lower])
-			if (watched) sizes?.observe(watched, { box: 'border-box' });
+		sizes?.observe(node, { box: 'border-box' });
 		return () => sizes?.disconnect();
 	});
 
@@ -253,12 +233,11 @@
 					class="head"
 					style:--narrow={wider ? COLUMN : undefined}
 					style:--widest={wider ? WIDEST : undefined}
-					bind:this={head}
 				>
 					{@render header()}
 				</header>
 				<div
-					class={{ body: true, short, fill: filling, middle: fill === 'middle', whole }}
+					class={{ body: true, short, fill: filling, middle: fill === 'middle', whole, carded }}
 					style:max-width={wider ? WIDEST : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
 					bind:this={body}
@@ -270,12 +249,7 @@
 					{@render after?.()}
 				</div>
 				{#if foot}
-					<div
-						class="foot"
-						style:max-width={wider ? COLUMN : undefined}
-						bind:clientHeight={room}
-						bind:this={footing}
-					>
+					<div class="foot" style:max-width={wider ? COLUMN : undefined} bind:clientHeight={room}>
 						<div
 							class="fit"
 							bind:offsetHeight={natural}
@@ -416,9 +390,17 @@
 	   the height as on a phone, but for one that fills only to sit in the middle, which gets it here
 	   as any other. Beside a side foot, and while the player types on a cramped screen, as on a
 	   phone. Its auto margins come to nothing where it's taller, so that its top never goes out of
-	   reach. */
-	:global(html[data-layout='computer']) .frame:not(.cramped) .column:not(.side) > .body:not(.fill),
-	:global(html[data-layout='computer']) .frame:not(.cramped) .column:not(.side) > .body.middle {
+	   reach. While streamer mode's secret card shows, the phase fills the height as on a phone: in the
+	   middle, a short phase's last controls could sit under the card with nothing to scroll them out
+	   from under it, and making room where it sits would move it. */
+	:global(html[data-layout='computer'])
+		.frame:not(.cramped)
+		.column:not(.side)
+		> .body:not(.fill):not(.carded),
+	:global(html[data-layout='computer'])
+		.frame:not(.cramped)
+		.column:not(.side)
+		> .body.middle:not(.carded) {
 		flex: 0 1 auto;
 		margin-block: auto;
 	}

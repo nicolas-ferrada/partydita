@@ -1941,7 +1941,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The Daily Trivia's result sits in the middle too,** as its start, a play left halfway and each question already did; a long one starts at the top.
   - **The table's choice of games stays at the top:** nothing closes it from under it.
   - **A phase that grows moves up by half of what it grows,** as when a line comes under it: centered, it can't hold its top still, and no script holds it.
-  - **The secret card's room is read against the place the phase would take filling the height,** so that the room it asks under a phase in the middle doesn't move what it's read against.
+  - **While streamer mode's secret card shows, the phase fills the height,** as on a phone, rather than sitting in the middle: there, a short phase's last controls could sit under the card with nothing to scroll them out from under it, and the room the card asks would grow the phase and move it under the card again. Codex found it on the review; reading the room against the place the phase would fill, first built, left those controls covered.
 - **Why:** on a computer, the pointer and the eyes go from what a phase shows to what closes it; at the screen's foot, that's a trip across an empty band on every screen. The browser's auto margins put a phase in the middle and come to nothing where it's taller, so its top never goes out of reach and nothing measures it.
 - **Rejected alternatives:**
   - **The table's row held under the header,** the phase in the middle under it: each game's row taken out of its phases into a place of the frame's, in every game that has one, for a row that reads as well over what it counts.

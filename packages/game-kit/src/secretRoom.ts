@@ -17,22 +17,3 @@ export function roomUnder(card: CardBox, body: CardBox): number {
 	if (!across || !covers) return 0;
 	return Math.min(body.height, Math.ceil(foot - card.top) + CARD_GAP);
 }
-
-/**
- * What the card's room is read against: the part that scrolls, or where it sits in the middle of
- * the height, as on a computer, the place it would take filling it, from `top` to `bottom` of the
- * game's place, between the header and the foot. The room the card asks grows a part in the middle
- * and moves it, and so its foot under the card again, as it grows; the place it would fill stays.
- */
-export function placeOf(
-	part: CardBox,
-	between: { readonly top: number; readonly bottom: number } | null,
-): CardBox {
-	if (between === null) return part;
-	return {
-		left: part.left,
-		top: between.top,
-		width: part.width,
-		height: between.bottom - between.top,
-	};
-}
