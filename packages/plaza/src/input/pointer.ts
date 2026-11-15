@@ -1,12 +1,13 @@
 // The presses on an element, from its pointers, a mouse's main button, a finger or a pen alike: a
-// tap, or a drag from where it went down, held until it's let go. One press at a time: a second
+// tap, or a finger's or a pen's drag from where it went down, held until it's let go. A mouse's
+// press that strays is neither, as `dragSteers` says: a mouse clicks. One press at a time: a second
 // finger gives it up, and is the browser's, to zoom the page.
 //
 // While it follows a finger, the touch's moves are cancelled from the first, which the browser
 // waits on before it scrolls, so that a drag neither scrolls the page nor pulls it to refresh.
 // `touch-action: none` would say so as the finger lands, but would take the browser's pinch zoom
 // away with it.
-import { isDrag, type PagePoint } from './drag';
+import { dragSteers, isDrag, type PagePoint } from './drag';
 import { createTapTracker } from './tap';
 
 export interface PressHandlers {
@@ -16,7 +17,8 @@ export interface PressHandlers {
 	readonly onTap: (at: PagePoint) => void;
 	/**
 	 * A drag, from where it went down to where it is now: once it strays further than a tap, and on
-	 * every move after, wherever it goes, as over what lies over the element, until it ends.
+	 * every move after, wherever it goes, as over what lies over the element, until it ends. Never a
+	 * mouse's.
 	 */
 	readonly onDrag: (from: PagePoint, to: PagePoint) => void;
 	/** The drag is over: let go, taken over by the browser, given up for a second finger, or cancelled. */
@@ -34,6 +36,8 @@ export interface Presses {
 interface Press {
 	readonly id: number;
 	readonly from: PagePoint;
+	/** Whether it's a drag once it strays: a mouse's isn't. */
+	readonly steers: boolean;
 	dragging: boolean;
 }
 
@@ -53,7 +57,12 @@ export function watchPresses(element: HTMLElement, handlers: PressHandlers): Pre
 		if (press !== null) end();
 		// One at a time: a second finger is a pinch, and a mouse's other buttons aren't a press.
 		if (!event.isPrimary || event.button !== 0 || !handlers.takes()) return;
-		press = { id: event.pointerId, from: { x: event.clientX, y: event.clientY }, dragging: false };
+		press = {
+			id: event.pointerId,
+			from: { x: event.clientX, y: event.clientY },
+			steers: dragSteers(event.pointerType),
+			dragging: false,
+		};
 		taps.down(event.pointerId, event.clientX, event.clientY, event.timeStamp);
 		// Followed wherever it goes, as over the page's bar, and let go here: a mouse's too, as a
 		// finger's always is. A press given up stays here, unheeded, until it's let go.
@@ -68,7 +77,7 @@ export function watchPresses(element: HTMLElement, handlers: PressHandlers): Pre
 		}
 		const to = { x: event.clientX, y: event.clientY };
 		taps.move(event.pointerId, to.x, to.y);
-		if (!press.dragging && !isDrag(press.from, to)) return;
+		if (!press.steers || (!press.dragging && !isDrag(press.from, to))) return;
 		press.dragging = true;
 		handlers.onDrag(press.from, to);
 	};

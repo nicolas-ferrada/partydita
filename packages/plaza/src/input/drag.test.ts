@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { DRAG_REACH, dragDirection, isDrag, knobAt } from './drag';
+import { DRAG_REACH, dragDirection, dragSteers, isDrag, knobAt } from './drag';
 import { STILL } from './screen';
 import { TAP } from './tap';
 
 const FROM = { x: 200, y: 400 };
 const length = ({ x, y }: { x: number; y: number }): number => Math.hypot(x, y);
+
+describe('dragSteers', () => {
+	it('lets a finger’s or a pen’s drag steer, and one the browser can’t name, but not a mouse’s', () => {
+		expect(dragSteers('touch')).toBe(true);
+		expect(dragSteers('pen')).toBe(true);
+		expect(dragSteers('')).toBe(true);
+		expect(dragSteers('mouse')).toBe(false);
+	});
+});
 
 describe('isDrag', () => {
 	it('takes a press past a tap’s stray for a drag, and none within it', () => {
