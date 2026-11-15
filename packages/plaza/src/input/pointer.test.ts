@@ -150,14 +150,43 @@ describe('watchPresses', () => {
 		expect(drags).toHaveLength(3);
 	});
 
-	it('ends a mouse’s drag once its button is found let go', () => {
-		const { drags, ends, send } = setUp();
+	it('reports a pen’s drag as a finger’s, but neither a drag nor a tap of a mouse’s', () => {
+		const { taps, drags, ends, captured, send } = setUp();
+		const pen = { pointerType: 'pen' } as const;
+		send('pointerdown', { x: 100, y: 300, time: 0, ...pen });
+		send('pointermove', { x: 100, y: 250, time: 20, ...pen });
+		send('pointerup', { x: 100, y: 250, time: 40, ...pen });
+		expect(drags).toEqual([
+			[
+				{ x: 100, y: 300 },
+				{ x: 100, y: 250 },
+			],
+		]);
+		expect(ends).toEqual([1]);
 		const mouse = { pointerType: 'mouse' } as const;
-		send('pointerdown', { x: 100, y: 300, time: 0, ...mouse });
-		send('pointermove', { x: 100, y: 250, time: 20, ...mouse });
-		send('pointermove', { x: 100, y: 240, time: 40, buttons: 0, ...mouse });
+		send('pointerdown', { x: 100, y: 300, time: 100, ...mouse });
+		send('pointermove', { x: 100, y: 250, time: 120, ...mouse });
+		send('pointermove', { x: 100 + DRAG_REACH * 3, y: 250, time: 140, ...mouse });
+		send('pointerup', { x: 100 + DRAG_REACH * 3, y: 250, time: 160, ...mouse });
 		expect(drags).toHaveLength(1);
 		expect(ends).toEqual([1]);
+		expect(taps).toEqual([]);
+		// Still followed, so that it lets go here, pressing nothing it strays over.
+		expect(captured).toHaveLength(2);
+		// A mouse's click is a tap, as a finger's.
+		send('pointerdown', { x: 50, y: 60, time: 200, ...mouse });
+		send('pointermove', { x: 51, y: 60, time: 220, ...mouse });
+		send('pointerup', { x: 51, y: 60, time: 240, ...mouse });
+		expect(taps).toEqual([{ x: 51, y: 60 }]);
+	});
+
+	it('gives up a mouse’s press once its button is found let go', () => {
+		const { taps, send } = setUp();
+		const mouse = { pointerType: 'mouse' } as const;
+		send('pointerdown', { x: 100, y: 300, time: 0, ...mouse });
+		send('pointermove', { x: 100, y: 300, time: 20, buttons: 0, ...mouse });
+		send('pointerup', { x: 100, y: 300, time: 40, buttons: 0, ...mouse });
+		expect(taps).toEqual([]);
 	});
 
 	it('keeps one finger’s moves from scrolling the page while it follows it, but not two', () => {

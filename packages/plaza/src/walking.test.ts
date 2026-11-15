@@ -69,13 +69,13 @@ function setUp(targets: readonly TapTarget[] = [], walks: () => boolean = () => 
 		targets,
 		walks,
 	});
-	/** A finger's event at (x, y) on the canvas. */
-	const press = (type: string, x: number, y: number): void => {
+	/** A finger's event at (x, y) on the canvas, or another pointer's. */
+	const press = (type: string, x: number, y: number, pointerType = 'touch'): void => {
 		const event = Object.assign(new Event(type), {
 			clientX: x,
 			clientY: y,
 			pointerId: 1,
-			pointerType: 'touch',
+			pointerType,
 			button: 0,
 			buttons: 1,
 			isPrimary: true,
@@ -219,6 +219,21 @@ describe('createWalking', () => {
 		expect(Math.hypot(x, z)).toBeLessThan(0.6);
 		// To the right on screen, which is across the camera's sight.
 		expect(x).toBeGreaterThan(0);
+	});
+
+	it('neither steers nor shows a stick for a mouse’s drag, which walks nowhere, but walks to its click', () => {
+		const { walking, walked, steered, rings, press } = setUp();
+		press('pointerdown', 50, 80, 'mouse');
+		press('pointermove', 50, 80 - DRAG_REACH, 'mouse');
+		walking.update();
+		press('pointerup', 50, 80 - DRAG_REACH, 'mouse');
+		walking.update();
+		expect(steered).toEqual([]);
+		expect(rings).toEqual([]);
+		expect(walked).toEqual([]);
+		press('pointerdown', 50, 50, 'mouse');
+		press('pointerup', 50, 50, 'mouse');
+		expect(walked).toHaveLength(1);
 	});
 
 	it('neither follows a drag nor shows it while the player doesn’t walk', () => {

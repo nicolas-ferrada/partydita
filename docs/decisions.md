@@ -1678,7 +1678,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-14 · A drag on the plaza steers, as a floating stick [D]
 
-- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
+- **Decision:** pressing anywhere on the plaza and dragging steers the player that way, measured from where the press went down, until it's let go, with a small ring under the thumb meanwhile; a tap still walks to where it lands, and one on the table still opens it (`architecture.md` § 3.4). It's one path for every pointer, so a mouse drags as a finger does, and the keys and a controller keep their ways. (Amended on 2026-11-15: a mouse's drag raises no stick, and a mouse clicks to walk, "A mouse clicks to walk; the stick is for touch".) The plaza view's camera stays automatic, at its one angle, with no turning and no zoom of its own. The founder's call, after the playtest on a phone's browser found tapping the only way to walk. How it steers is the main agent's reading of it, which the founder may still change:
   - **A tap's 9 px stray is the stick's dead zone,** and it steers all the way 50 px out: a press that stays within it is still a tap, and the player stops when the finger comes back to it, the drag going on.
   - **The ring sits where the press went down, as wide as that reach, with a knob under the finger** that stops at its rim, so the thumb sees how far it steers. It fades in and out, at once with less motion, and shows either way: it answers the player's own finger.
   - **One finger's touch moves are cancelled from the first,** so the page neither scrolls nor pulls to refresh, while the canvas keeps `touch-action: manipulation`; a second finger ends the drag and zooms the page, as before.
@@ -1903,6 +1903,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · A mouse clicks to walk; the stick is for touch [D]
+
+- **Decision:** a mouse's drag on the plaza raises no stick: with a mouse, a click walks to where it points, and the keys and a controller steer, as they did; a finger and a pen keep the floating stick, on a phone, a tablet and a touch laptop alike (`architecture.md` § 3.4). It amends "A drag on the plaza steers, as a floating stick" (2026-11-14), which took a mouse's drag for a finger's. The founder's call, testing Threshold 12 on a computer: the stick worked, but with a mouse it felt like a phone; the stick is for touch, and a mouse clicks to walk. How the pointers are told apart is the main agent's reading, which the founder may still change:
+  - **By the pointer event's own type** (`pointerType`), never by the platform, the layout or whether the device has a touch screen: a touch laptop's finger keeps the stick and its mouse clicks, and a pointer the browser can't name keeps the stick, as every pointer did.
+  - **A mouse's press that strays past a tap is nothing,** as it was before the stick: neither a drag nor a tap, so it neither steers nor sets off a walk to where it's let go, and, captured as any press is, it presses nothing it strays over.
+  - **A mouse's click is unchanged:** within a tap's 9 px and 700 ms, it walks there, or opens the table.
+- **Why:** on a computer, a player expects to click where to walk, and to steer with the keys or a controller's stick; a stick dragged with a mouse is a phone's way. The pointer, not the device, says which way the player is using, so a computer with a touch screen gets both.
+- **Rejected alternatives:**
+  - **The mouse's button held down walks toward the pointer,** as some computer games steer: a new way to walk the founder didn't ask for.
+  - **A mouse's drag walking to where it's let go:** a walk the player didn't aim, from a press that wobbled.
+  - **The stick off by the layout or the platform,** on a computer or outside a phone: a touch laptop, or a tablet in a computer's layout, would lose it, and platform checks stay in `platform/` (`AGENTS.md`, rule 5).
 
 ## 2026-11-15 · On a computer, a game's phase sits in the middle of the height
 
