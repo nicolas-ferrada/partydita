@@ -14,10 +14,14 @@
 	// audience, the player's hand is the audience's seat's, whose decisions they vote on, their vote
 	// kept until the decision is another; and once every hand turned, under the player's hand, for
 	// everyone, the audience's last decision of the hand, once the room shows it.
+	// On a computer, the same pieces in the width, as the founder's design boards draw them: the
+	// player's hand at the center with bigger cards, and under it, every other hand a card of its own
+	// in a grid, with their points, the rivals beside the other tables.
 	import {
 		AudienceLine,
 		namesList,
 		Panel,
+		pointsOf,
 		Pop,
 		type ChoiceTap,
 		type PlaceFocus,
@@ -54,6 +58,7 @@
 		failed = false,
 		focus,
 		turned,
+		scores,
 	}: {
 		play: Play;
 		game: Exclude<TwentyOneGame, { readonly phase: 'game_over' }>;
@@ -70,6 +75,8 @@
 		focus: PlaceFocus;
 		/** Every hand of the result turned face up, on the server's clock. */
 		turned: boolean;
+		/** Everyone's points as the screen shows them: before the hand, until every hand turned. */
+		scores: Readonly<Record<string, number>>;
 	} = $props();
 
 	// The deck's own element, once it shows, which every card flies from.
@@ -152,6 +159,7 @@
 			hidden={face.hidden}
 			status={status.text}
 			tone={status.tone}
+			points={pointsOf(play.kit, scores[id] ?? 0)}
 			settled={settled !== null}
 			place={place(id)}
 			deck={fromDeck}
@@ -209,9 +217,9 @@
 		/>
 	</div>
 {/if}
-<div class="rows">
+<div class={{ rows: true, both: rows.rivals.length > 0 && others.length > 0 }}>
 	{#if rows.rivals.length > 0}
-		<div class="group">
+		<div class="group rivals">
 			{#each rows.rivals as id (id)}
 				{@render row(id)}
 			{/each}
@@ -219,7 +227,7 @@
 	{/if}
 	{#if others.length > 0}
 		<p class="others">{play.t('table.others')}</p>
-		<div class="group">
+		<div class="group tables">
 			{#each others as other (other.id)}
 				{#if other.divided}
 					<hr class="divider" />
@@ -313,5 +321,44 @@
 		margin: var(--ui-space-1) calc(-1 * var(--ui-space-3));
 		border: 0;
 		border-top: var(--ui-size-divider) solid var(--ui-raised);
+	}
+
+	/* On a computer, the hands under the player's are a row of cards, as the founder's design boards
+	   draw them: each group a grid of them, as many to a row as fit, each table after another from a
+	   row of its own, under the line between them. */
+	:global(html[data-layout='computer']) .group {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.5rem), 1fr));
+		gap: var(--ui-space-3);
+		padding: 0;
+		border-radius: 0;
+		background: none;
+	}
+
+	:global(html[data-layout='computer']) .divider {
+		grid-column: 1 / -1;
+		margin: 0;
+	}
+
+	/* With rivals and other tables both, the rivals at the left, set apart from the other tables
+	   beside them under their words, their first cards in one row. */
+	:global(html[data-layout='computer']) .both {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+		column-gap: var(--ui-space-6);
+		align-items: start;
+	}
+
+	:global(html[data-layout='computer']) .both > .rivals {
+		grid-area: 2 / 1;
+	}
+
+	:global(html[data-layout='computer']) .both > .others {
+		grid-area: 1 / 2;
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .both > .tables {
+		grid-area: 2 / 2;
 	}
 </style>

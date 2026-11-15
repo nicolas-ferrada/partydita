@@ -78,8 +78,8 @@ describe('a row of cards', () => {
 
 	it('lays its cards side by side, those face up first, then those face down', () => {
 		const html = row({ cards: ['9S'], hidden: 2, width: 60, label: '' });
-		expect(html).toContain('width: 192px; height: 84px;');
-		const lefts = [...html.matchAll(/class="at"[^>]*style="left: ([\d.]+)px;/g)].map(([, left]) =>
+		expect(html).toContain('--row-width: 192px; --row-height: 84px;');
+		const lefts = [...html.matchAll(/class="at"[^>]*style="--left: ([\d.]+)px;/g)].map(([, left]) =>
 			Number(left),
 		);
 		expect(lefts).toEqual([0, 66, 132]);
@@ -90,8 +90,8 @@ describe('a row of cards', () => {
 
 	it('overlaps them where it says', () => {
 		const html = row({ cards: ['KD'], hidden: 3, width: 30, overlap: true, label: '' });
-		expect(html).toContain('width: 79.5px; height: 42px;');
-		const lefts = [...html.matchAll(/class="at"[^>]*style="left: ([\d.]+)px;/g)].map(([, left]) =>
+		expect(html).toContain('--row-width: 79.5px; --row-height: 42px;');
+		const lefts = [...html.matchAll(/class="at"[^>]*style="--left: ([\d.]+)px;/g)].map(([, left]) =>
 			Number(left),
 		);
 		expect(lefts).toEqual([0, 16.5, 33, 49.5]);
