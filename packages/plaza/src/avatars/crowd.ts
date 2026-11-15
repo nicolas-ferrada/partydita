@@ -457,7 +457,10 @@ export function createCrowd({ members, grid, ground, random, wander }: CrowdOpti
 		a.stride += dt * a.cadence * Math.max(0, a.speed.value / a.cruise);
 		const walking = isWalking(a) || isSteered(a);
 		const { gesture, standOut } = a.cue;
-		const rest = gesture?.arms ?? a.design.arms ?? [ARM.down, ARM.down];
+		// Seated, at a table among others, both arms rest at its sides, whatever its design holds.
+		const rest =
+			gesture?.arms ??
+			(isSeated(a) ? [ARM.seated, ARM.seated] : (a.design.arms ?? [ARM.down, ARM.down]));
 		a.arms[0].goal = walking ? ARM.down : rest[0];
 		a.arms[1].goal = walking ? ARM.down : rest[1];
 		a.reach[0].goal = 0;
