@@ -26,7 +26,7 @@ When something flashy clashes with running on more devices, running wins. The fl
 - **The plaza comes first.** It fills the screen, and Play sits the player at the table, with Friends and their profile beside it: in a bar at the foot on a phone, at the screen's bottom corners on a computer. The settings sit behind a gear in a corner (`decisions.md`, 2026-11-12, "The plaza comes first").
 - **It has a table and a stage.** The table, in the middle of the plaza, launches every game, and the stage is for live events.
 - **The plaza serves the table.** Partydita is a pack of party games with a plaza around them, not a social world with games in it: the plaza is where the group gathers, waits, reacts and shows its characters, and playing stays one press away (`decisions.md`, 2026-11-12, "The plaza serves the table").
-- **Later,** after the switch, first what brings a group back to the table (`decisions.md`, 2026-11-10, 2026-11-11 and 2026-11-12):
+- **Next,** first what brings a group back to the table (`decisions.md`, 2026-11-10, 2026-11-11 and 2026-11-12), much of it on `dev` before the switch, as Threshold 13 (`plan.md`):
   - the night's awards on the stage, and a weekly night there, open to everyone;
   - a postcard of the night, and everything shared carrying a way back in;
   - the table dresses for the game it plays, and nobody moves to change games;
@@ -51,7 +51,7 @@ When something flashy clashes with running on more devices, running wins. The fl
   - if the device draws without its graphics card, the plaza switches to a lighter quality, and a one-time notice says how to turn hardware acceleration on.
 - **At the end of a round,** the plaza grows to full screen for the result and shrinks back with the scoreboard. It can be skipped.
 - **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
-- **A game's podium, and the night's table, can be shared as an image:** a phone's story with the game's name, its best three and, for the night, the award it features, drawn on the device. In a browser it goes to the share sheet or downloads; inside Discord, it shows for a screenshot. A "postcard of the night" can grow from it after the switch.
+- **A game's podium, and the night's table, can be shared as an image:** a phone's story with the game's name, its best three and, for the night, the award it features, drawn on the device. In a browser it goes to the share sheet or downloads; inside Discord, it shows for a screenshot. A "postcard of the night" can grow from it, in Threshold 13 (`plan.md`).
 - **The rules are the same on every platform.**
 - **The UI is in English and Spanish.**
   - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.

@@ -677,6 +677,44 @@ describe('createTableVisit', () => {
 		expect(visit.covered).toBe(0);
 	});
 
+	it('leaves the names room in the column and the box at the names’ scale the box says', () => {
+		const table = tableOf('games');
+		const seats = framedSeats(
+			table,
+			framedRun(table, () => false),
+		);
+		for (const scale of [1, 2]) {
+			// A big screen's column, as tall as the canvas, and a box under the chip's row.
+			const column = { height: 720 * scale, top: 0, scale };
+			const box = { height: 400 * scale, top: 44 * scale, scale };
+			let cover = column;
+			const crowd = createCrowd({
+				members: [playerAt(PLAYER_START.x, PLAYER_START.z)],
+				grid: createPlazaGrid(),
+				ground: groundHeight,
+				random: createRandom(1),
+				wander: false,
+			});
+			const director = createDirector(plazaView, () => true);
+			const visit = createTableVisit(crowd, director, TABLES, plazaView, undefined, () => cover);
+			visit.setShape(COLUMN);
+			visit.sitAt('games');
+			for (let t = 0; t < 10; t += DT) visit.step(DT);
+			const sat = framedSeats(
+				table,
+				framedRun(table, (seat) => seat === table.seats[0]),
+			);
+			expect(director.shot(0.5), `×${scale}`).toEqual(columnView(table, sat, () => column)(0.5));
+			visit.standUp();
+			cover = box;
+			visit.frameTable('games');
+			for (let t = 0; t < 10; t += DT) visit.step(DT);
+			expect(director.shot(366 / 400), `×${scale}`).toEqual(
+				boxView(table, seats, () => box)(366 / 400),
+			);
+		}
+	});
+
 	it('with less motion, looks at the table and back at the plaza at once', () => {
 		const { director, visit } = visitOf([playerAt(PLAYER_START.x, PLAYER_START.z)], [], true);
 		visit.frameTable('games');

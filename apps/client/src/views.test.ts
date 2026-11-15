@@ -42,6 +42,7 @@ function fakePlaza() {
 		setTopInset: () => {},
 		setBottomInset: () => {},
 		setLeftInset: () => {},
+		setInterfaceScale: () => {},
 		lookAtPlayer: () => {},
 		dress: () => {},
 		dispose: () => void calls.push('dispose'),

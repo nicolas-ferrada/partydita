@@ -3,7 +3,9 @@
 // any screen, in the player's own font, and a name costs the GPU nothing: a texture of it would
 // cost a draw each, blur when the camera comes close and need drawing again for each density. The
 // names of those at a table are placed so that none covers another (nameStack.ts), and each glides
-// to a new place rather than jump there.
+// to a new place rather than jump there. On a big screen, where the page draws its interface bigger
+// but the canvas keeps the screen's own pixels, they're set as much bigger, and placed as they would
+// be at the interface's own size.
 import { Vector3, type Camera } from 'three';
 import { stackNames, type NameTag, type Placed } from './nameStack';
 
@@ -63,10 +65,14 @@ export interface NameArea {
 export const NAME_SIZE = 13;
 export const BAND_NAME_SIZE = 11;
 
-/** How a name's line is spaced, and how far its text keeps from its top and foot, its sides. */
+/**
+ * How a name's line is spaced, how far its text keeps from its top and foot, its sides, and how round
+ * its corners are, in CSS pixels at the interface's own size.
+ */
 const LINE = 1.3;
 const PAD_Y = 1;
 const PAD = 7;
+const RADIUS = 8;
 
 /** How tall a name set `size` CSS pixels big is, in CSS pixels. */
 export const nameTall = (size: number): number => size * LINE + 2 * PAD_Y;
@@ -78,6 +84,13 @@ export interface Labels {
 	 * when left out. `dt` is the frame's step, in seconds, by which a name glides to a new place.
 	 */
 	update(camera: Camera, width: number, height: number, dt: number, area?: NameArea): void;
+	/**
+	 * Sets the names `scale` times as big as NAME_SIZE says, with their padding, their corners and
+	 * how far apart and how fast they're placed: how many of the canvas's CSS pixels each of the
+	 * interface's takes, as on a big screen, where the page draws its interface bigger and the canvas
+	 * keeps the screen's own pixels. 1 until it's set; it shows from the next update.
+	 */
+	setScale(scale: number): void;
 	/** Takes the names off the page. */
 	dispose(): void;
 }
@@ -143,6 +156,10 @@ export function createLabels(
 		fontSize: `${NAME_SIZE}px`,
 	});
 	let band = false;
+	// How many of the canvas's pixels each of the interface's takes, which the names are set at; and
+	// the one asked for, from the next update.
+	let scale = 1;
+	let askedScale = 1;
 	host.append(layer);
 
 	const tags = new Map<number, Tag>();
@@ -154,6 +171,12 @@ export function createLabels(
 	let stacked = new Map<number, Placed>();
 	// What they were placed by last, to the pixel.
 	let placedBy = '';
+
+	/** Sizes the box round `element`'s text at the names' scale. */
+	const pad = (element: HTMLElement): void => {
+		element.style.padding = `${PAD_Y * scale}px ${PAD * scale}px`;
+		element.style.borderRadius = `${RADIUS * scale}px`;
+	};
 
 	const tagFor = (key: number): Tag => {
 		let tag = tags.get(key);
@@ -167,8 +190,6 @@ export function createLabels(
 			top: '0',
 			display: 'none',
 			maxWidth: WIDEST,
-			padding: `${PAD_Y}px ${PAD}px`,
-			borderRadius: '8px',
 			background: 'rgba(29, 20, 64, 0.72)',
 			color: '#fff',
 			fontSize: '1em',
@@ -179,6 +200,7 @@ export function createLabels(
 			textOverflow: 'ellipsis',
 			willChange: 'transform',
 		});
+		pad(element);
 		layer.append(element);
 		tag = {
 			element,
@@ -217,22 +239,22 @@ export function createLabels(
 		const cut = width < tag.width ? Math.floor(width) : Number.NaN;
 		if (cut === tag.cut || (Number.isNaN(cut) && Number.isNaN(tag.cut))) return;
 		tag.cut = cut;
-		tag.element.style.maxWidth = Number.isNaN(cut) ? WIDEST : `${cut - 2 * PAD}px`;
+		tag.element.style.maxWidth = Number.isNaN(cut) ? WIDEST : `${cut - 2 * PAD * scale}px`;
 	};
 
 	/**
 	 * Moves where `tag` shows toward where it's placed, `to`, and puts it there: at once where it
-	 * shows anew, as after being hidden, or with less motion; else by GLIDE a second, besides as far
-	 * as both its spot, now (`x`, `y`), and its place moved, so that it keeps up with them as they
-	 * move on, as with someone walking by or a name held at the space's side, but never jumps with
-	 * its place.
+	 * shows anew, as after being hidden, or with less motion; else by GLIDE a second at the names'
+	 * scale, besides as far as both its spot, now (`x`, `y`), and its place moved, so that it keeps up
+	 * with them as they move on, as with someone walking by or a name held at the space's side, but
+	 * never jumps with its place.
 	 */
-	const glide = (tag: Tag, to: Placed, x: number, y: number, dt: number): void => {
+	const glide = (tag: Tag, to: ScreenSpot, x: number, y: number, dt: number): void => {
 		const along = Math.min(
 			Math.hypot(x - tag.spotX, y - tag.spotY),
 			Math.hypot(to.x - tag.toX, to.y - tag.toY),
 		);
-		const by = GLIDE * dt + along;
+		const by = GLIDE * scale * dt + along;
 		const off = Math.hypot(to.x - tag.shownX, to.y - tag.shownY);
 		if (!(off > by) || Number.isNaN(tag.x) || reducedMotion) {
 			tag.shownX = to.x;
@@ -251,11 +273,15 @@ export function createLabels(
 	return {
 		update(camera, width, height, dt, area = { left: 0, right: width, top: 0, band: false }) {
 			updates++;
-			if (area.band !== band) {
+			if (area.band !== band || askedScale !== scale) {
 				band = area.band;
-				layer.style.fontSize = `${band ? BAND_NAME_SIZE : NAME_SIZE}px`;
+				scale = askedScale;
+				layer.style.fontSize = `${(band ? BAND_NAME_SIZE : NAME_SIZE) * scale}px`;
 				// Every name is measured again at its new size.
-				for (const tag of tags.values()) tag.width = Number.NaN;
+				for (const tag of tags.values()) {
+					pad(tag.element);
+					tag.width = Number.NaN;
+				}
 			}
 			const atTable: (NameTag & { readonly tag: Tag })[] = [];
 			each((key, name, away, x, y, z, stack) => {
@@ -296,23 +322,37 @@ export function createLabels(
 				}
 				// Placed again only once something they're placed by has moved a pixel: at a table, the
 				// seats they hang from hold still while the camera rests.
-				const by = [area.left, area.right, area.top, Number(band)]
+				// The scale counts to a thousandth, as the page rounds it.
+				const by = [area.left, area.right, area.top, Number(band), scale * 1000]
 					.concat(atTable.flatMap(({ key, x, y, tag }) => [key, x, y, tag.width]))
 					.map(Math.round)
 					.join(' ');
 				if (by !== placedBy) {
 					placedBy = by;
+					// In the interface's own pixels, as at its own size: the names, the gaps between them
+					// and the space they show in all grow alike, and they keep where they were as it
+					// changes.
 					stacked = stackNames(
-						atTable.map(({ key, x, y, tag }) => ({ key, x, y, width: tag.width })),
-						{ ...area, height: nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) },
+						atTable.map(({ key, x, y, tag }) => ({
+							key,
+							x: x / scale,
+							y: y / scale,
+							width: tag.width / scale,
+						})),
+						{
+							left: area.left / scale,
+							right: area.right / scale,
+							top: area.top / scale,
+							height: nameTall(band ? BAND_NAME_SIZE : NAME_SIZE),
+						},
 						stacked,
 					);
 				}
 				for (const { key, x, y, tag } of atTable) {
 					const placed = stacked.get(key);
 					if (!placed) continue;
-					cutTo(tag, placed.width);
-					glide(tag, placed, x, y, dt);
+					cutTo(tag, placed.width * scale);
+					glide(tag, { x: placed.x * scale, y: placed.y * scale }, x, y, dt);
 				}
 			}
 			for (const [key, tag] of tags) {
@@ -320,6 +360,9 @@ export function createLabels(
 				tag.element.remove();
 				tags.delete(key);
 			}
+		},
+		setScale(next) {
+			askedScale = next;
 		},
 		dispose() {
 			layer.remove();

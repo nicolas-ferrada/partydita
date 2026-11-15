@@ -98,6 +98,7 @@ export interface TableVisit {
  * up to the player who finds none free. A table it looks at from the plaza is framed in the box
  * `box` says, as tall as the canvas and with what covers its top now, or with none, as its wide
  * strip frames it; and the column leaves the names room over the table by the canvas's height there.
+ * Both leave it at the names' scale `box` says.
  */
 export function createTableVisit(
 	crowd: Crowd,
@@ -116,7 +117,7 @@ export function createTableVisit(
 	// may not be set up yet as the visit is made.
 	let covered = blendAt(0);
 	let looking = false;
-	const boxNow = box && ((): BoxCover => ({ height: box().height, top: covered.value }));
+	const boxNow = box && ((): BoxCover => ({ ...box(), top: covered.value }));
 	// Each table's framing, the run of its seats its views frame as people sit down and get up
 	// there, and its view of each shape, one each, so that the director knows a view it's already at.
 	const atTables = new Map(
@@ -130,7 +131,7 @@ export function createTableVisit(
 			const views: Record<StripShape['kind'], View> = {
 				wide: view((seats) => stripView(table, seats)),
 				band: view((seats) => bandView(table, seats)),
-				column: view((seats) => columnView(table, seats, box && (() => box().height))),
+				column: view((seats) => columnView(table, seats, box)),
 			};
 			const boxed = boxNow ? view((seats) => boxView(table, seats, boxNow)) : views.wide;
 			return [table.id, { framing, views, boxed }];

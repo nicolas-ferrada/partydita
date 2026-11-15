@@ -10,19 +10,21 @@ import type { Point, Shot } from '../shot';
 import type { Table } from '../tables';
 import type { View } from './director';
 import { MAX_COVER } from './frame';
-import { BAND_ROWS, stripView } from './strip';
+import { BAND_ROWS, stripView, type CanvasSize } from './strip';
 
-/** How tall the box is, and how much of its top something covers, in CSS pixels. */
-export interface BoxCover {
-	readonly height: number;
+/**
+ * How tall the box is, and how much of its top something covers, in CSS pixels, and the names' scale
+ * (CanvasSize).
+ */
+export interface BoxCover extends CanvasSize {
 	readonly top: number;
 }
 
 /**
  * The room the box keeps between what covers its top and the foot of the highest name over `seats`
- * seats it frames, in CSS pixels: a row of names for each, and three at the most, as many as the
- * band stacks, which keep the names of a room of twelve whole across a phone's box. The strip's own
- * room for them is a share of its height, too little in a short box.
+ * seats it frames, in CSS pixels at the interface's own size: a row of names for each, and three at
+ * the most, as many as the band stacks, which keep the names of a room of twelve whole across a
+ * phone's box. The strip's own room for them is a share of its height, too little in a short box.
  */
 export function boxNameRoom(seats: number): number {
 	const rows = Math.min(BAND_ROWS, seats);
@@ -69,18 +71,18 @@ function upPicture(shot: Shot, point: Point): number {
 /**
  * The box's view of `table`, framing `seats` of it: its wide strip view of them (stripView), in the
  * part of the box under what `cover` says covers its top, and where that leaves the names stacked
- * over them less than their room under it (boxNameRoom), shrunk toward the box's foot as little as
- * gives it to them, so that every face stays in and no name goes under the cover. What covers the top
- * takes MAX_COVER of the box at the most, as for the plaza view.
+ * over them less than their room under it (boxNameRoom, grown with the names' scale), shrunk toward
+ * the box's foot as little as gives it to them, so that every face stays in and no name goes under
+ * the cover. What covers the top takes MAX_COVER of the box at the most, as for the plaza view.
  */
 export function boxView(table: Table, seats: readonly Seat[], cover: () => BoxCover): View {
 	const strip = stripView(table, seats);
 	const feet = seats.map(({ x, height, z }) => ({ x, y: height + NAME_HEIGHT, z }));
 	const names = boxNameRoom(seats.length);
 	return (aspect) => {
-		const { height, top } = cover();
+		const { height, top, scale = 1 } = cover();
 		const least = Math.min(MAX_COVER, Math.max(0, top / height));
-		const room = (top + names) / height;
+		const room = (top + names * scale) / height;
 		/** How far down the box, as a share of its height, the highest name's foot shows. */
 		const highest = (share: number): number => {
 			const shot = underCover(strip, share)(aspect);
