@@ -4,8 +4,9 @@
 	// as a text, and copy it; when the next day's comes, counted on the device's clock to the day's
 	// end the server gave, as it shows, without ticking; the player's stats, today's bar marked; and
 	// the day's questions with their answers. From the top of the screen, which scrolls it. On a
-	// computer, in two columns: the head and the buttons at the start, the stats beside them, and the
-	// questions under both, as many side by side as the width takes.
+	// computer, in two columns, in the screen's middle where it's shorter, as the rest of the screen's
+	// views are: the head and the buttons at the start, the stats beside them, and the questions under
+	// both, as many side by side as the width takes.
 	import type { I18n } from '@partydita/ui';
 	import type { DailyFinished } from './dailyFinished';
 	import DailyResultHead from './DailyResultHead.svelte';
@@ -65,10 +66,11 @@
 		display: contents;
 	}
 
-	/* On a computer, the head and the buttons at the start and the stats beside them, each in its
-	   own middle, and the questions under both. */
+	/* On a computer, in the screen's middle where it's shorter: the head and the buttons at the start
+	   and the stats beside them, each in its own middle, and the questions under both. */
 	:global([data-layout='computer']) .result {
 		display: grid;
+		margin: auto 0;
 		grid-template-columns: minmax(0, 1fr) var(--ui-size-aside);
 		align-items: center;
 		gap: var(--ui-space-6) var(--ui-space-7);
