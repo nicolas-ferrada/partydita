@@ -423,7 +423,7 @@ describe('createTableVisit', () => {
 	it.each([
 		['the strip', WIDE, 390 / 253],
 		['the band', BAND, 270 / 100],
-		['the column', COLUMN, 400 / 900],
+		['the column', COLUMN, 360 / 900],
 	] as const)(
 		'eases %s to frame whoever sits down, and back as they get up',
 		(_, shape, aspect) => {

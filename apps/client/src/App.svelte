@@ -977,7 +977,7 @@
 </script>
 
 <!-- At a table, the sky under everything, which shows where the plaza moves away from the table's
-     panel over it, and around a computer's panel; and around the plaza's box over a sheet. -->
+     panel over it; and around the plaza's box over a sheet. -->
 <div class={{ backdrop: true, open: atTable || boxed }}></div>
 
 <!-- data-plaza says how the plaza is going: loading, drawn, or 2d once the 2D plaza shows. -->
@@ -2056,9 +2056,9 @@
 	}
 
 	/* At a table, the sky's top, under everything: it shows wherever the plaza moves away from the
-	   table's panel over it, as it hides or shrinks to the strip; and on a computer, the sky around
-	   the panel, beside the column. And around the plaza's box over a sheet, in one color, which its
-	   corners are drawn in. It goes once the move back to the plaza is over. */
+	   table's panel over it, as it hides or shrinks to the strip or the column, the sky on a computer.
+	   And around the plaza's box over a sheet, in one color, which its corners are drawn in. It goes
+	   once the move back to the plaza is over. */
 	.backdrop {
 		position: fixed;
 		inset: 0;
@@ -2079,8 +2079,8 @@
 	/* The table's panel, which rises from below as the plaza shrinks to the strip or the column. Over
 	   the 3D plaza, after it in the page, it's clear but for the panel, so that the plaza shows
 	   around it and takes the taps there: under a phone's strip, the panel's top corners rounded over
-	   the strip's foot; and beside a computer's column, the gap's width from it and from the screen's
-	   edges. With no plaza to show, it takes the whole screen in the sky's top, over the 2D plaza. As
+	   the strip's foot; and beside a computer's column, from its edge to the screen's, lifted over
+	   it. With no plaza to show, it takes the whole screen in the sky's top, over the 2D plaza. As
 	   the plaza hides, or the player leaves, it goes back under the plaza and takes its sky only once
 	   the views' move is over, so that the plaza slides away under nothing but the panel. Its content
 	   keeps within the screen's safe area. Each of its changes takes the views' move, but those the
@@ -2130,14 +2130,12 @@
 		padding-top: env(safe-area-inset-top);
 	}
 
-	/* Beside a computer's column, the gap's width from it and from the screen's edges, within the
-	   screen's safe area, as it rises and once it's there. */
+	/* Beside a computer's column, from its edge to the screen's, its content within the screen's safe
+	   area, as it rises and once it's there. */
 	.table.column,
 	.table.open.column {
-		padding: calc(var(--ui-size-inset) + env(safe-area-inset-top))
-			calc(var(--ui-size-inset) + env(safe-area-inset-right))
-			calc(var(--ui-size-inset) + env(safe-area-inset-bottom))
-			calc(var(--ui-size-plaza-column) + var(--ui-size-inset));
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+			var(--ui-size-plaza-column);
 	}
 
 	/* While the player types where the visible part is cramped, from that part's top, at once, and
@@ -2186,9 +2184,9 @@
 		background: none;
 	}
 
-	/* Beside a computer's column, rounded and lifted. */
+	/* Beside a computer's column, lifted over the plaza's edge. */
 	.table.column .region {
-		border-radius: var(--ui-radius-panel);
+		border-radius: 0;
 		box-shadow: var(--ui-lift-3);
 	}
 
@@ -2202,7 +2200,7 @@
 
 	/* Out of the plaza's way for the moment, as far as the plaza grows: its top a panel's radius over
 	   the strip's foot all the way, or going on from the band's, out of sight at the screen's foot;
-	   or its left the gap's width from the column's right edge, past the screen's. */
+	   or its left from the column's right edge past the screen's, its shadow too. */
 	.table.moment .region {
 		margin-top: calc(100vh - var(--strip) + var(--ui-radius-panel));
 	}
