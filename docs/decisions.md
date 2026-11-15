@@ -1751,6 +1751,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · 21, Hidden Word, the Zapping and the night's awards on a computer
+
+- **Decision:** on a computer, the four games use the width, as "The computer's own look" decides (`architecture.md` § 3.12, § 3.17–3.19), by each phase's styles alone. Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
+  - **No table's row in any of the four:** 21 and the awards show everyone already, Hidden Word's turn order shows who plays when and its result ranks everyone, and the Zapping's standings rank everyone after each round, its spin a few seconds where nobody does anything; in a round, the round's game brings its own.
+  - **21's table top stays over the player's hand,** with whom they play against and the deck, where the boards put whom in the header's line: every card flies from the deck, and the header's line would change a phone's header.
+  - **21's rivals stand at the left, set apart from the other tables beside them under "Other tables",** each other table starting a row of its own, where the boards draw one row of three with no words: the tables and the words a phone shows stay.
+  - **The points on 21's cards** have a line of their own under what the hand reads, as everyone's points stand on screen, before the hand until every hand turns; a phone keeps them in everyone's points.
+  - **The player's cards grow by half, to 90 px,** where the boards draw 84: a card in whole pixels, where the boards' 84 makes it 117.6 px tall. Hit and Stand, and the awards' "Next", take an answer's height and a subheading's words, the theme's, rather than sizes of their own.
+  - **The awards' "Next" goes at the foot's right, as wide as its words,** as the game over's actions do. The boards' "Previous" and its Enter key aren't drawn: the API has no step back, and "Next" has no key on a phone either. The winner's face stays 64 px, where the boards draw 96: game-kit's face takes one size for both layouts.
+  - **Hidden Word's word result side by side,** the ranking at the right as the game over's, so that "Ready" stays in view however many play; its turn stays as it is, the keys at its foot across the width, and on a page under 644 px tall, as a Discord window at 1000×600, it's the production client's short turn, without the turn order.
+  - **The Zapping's spin side by side,** the names' panel beside the wheel; its standings stay a list, whose rows slide.
+- **Why:** no flow changes and nothing a phone shows is lost; every size comes from a token or the game's own pieces; and nothing new is decided here (`AGENTS.md`, rule 1).
+- **Alternatives:**
+  - **The table's row in Hidden Word and the Zapping:** everyone twice on one screen, or a row over a spin where nobody acts.
+  - **21's words in the header's line and no deck, as the boards draw it:** a phone's header changes, and the cards fly from nowhere.
+  - **21's other hands in one row with no words, as the boards draw it:** whom the player plays against and who sits at which table are lost.
+  - **"Previous" for the host, as the boards draw it:** a step the API doesn't have.
+
 ## Open
 
 - **The final license,** when the repo opens.
