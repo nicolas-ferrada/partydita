@@ -142,7 +142,7 @@ Neither commits nor PRs carry attribution to an AI. `.claude/settings.json` turn
   - It stops at the end for the founder's manual test, in a browser and inside Discord.
   - The next threshold starts only when the test passes.
 - **Why:** each step is small enough to test by hand on real devices, and the first game proves the whole path (entry, room, plaza, game) before the rest are built on it.
-- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev"). (Threshold 11, the new look, joined on 2026-11-12, before production moves: "One theme: Mango".)
+- **Production** keeps the current client until after Threshold 10, which makes this one ready for it (2026-11-11, "The switch is a plain deploy, after a game night on dev"). (Threshold 11, the new look, joined on 2026-11-12, before production moves: "One theme: Mango". Threshold 12, the computer's look, joined on 2026-11-15: "The computer's own look".)
 
 ## 2026-11-08 · The games play as they do in the production client [D]
 
@@ -729,7 +729,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-11 · The switch is a plain deploy, after a game night on dev [D]
 
 - **Decision:** production moves to this client by a plain deploy, at the founder's go, and not within Threshold 10. In order:
-  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`). (Then Threshold 11, the new look, since 2026-11-12: "One theme: Mango".)
+  1. Threshold 10 is built and tested: it makes the client ready for production (`plan.md`). (Then Threshold 11, the new look, since 2026-11-12: "One theme: Mango"; and Threshold 12, the computer's look, since 2026-11-15: "The computer's own look".)
   2. Dev is polished.
   3. A game night is played on dev.
   4. What it finds is fixed.
@@ -1068,10 +1068,10 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-12 · On a computer, the plaza is a column beside the game [D]
 
-- **Decision:** at a table on a computer, the plaza is a column about 400 px wide at the left, the screen's height, framing the table, and the game fills the rest of the screen, its column centered in it.
+- **Decision:** at a table on a computer, the plaza is a column about 400 px wide at the left, the screen's height, framing the table, and the game fills the rest of the screen, its column centered in it. (Amended on 2026-11-15: the column is the plaza alone, and narrows on a narrow page, "The computer's own look".)
   - **It replaces** "On a wide screen, the game is centered over the plaza" (2026-11-08) and its table's rim: the game no longer sits in the middle with the plaza around it.
-  - **From which width it applies,** and what a narrower screen gets, is recorded with the layout as it's built.
-  - **The computer's own layouts,** drawn by hand screen by screen, come after the game night on dev. Until then, a computer shows the phone's screens adapted to it: sheets as panels at the right, questions as dialogs, the dock, and the game beside the column.
+  - **From which width it applies,** and what a narrower screen gets, is recorded with the layout as it's built. (Replaced on 2026-11-15: a page in landscape from about 960×520 CSS pixels takes a computer's layout, so that a Discord window on a laptop does, "The computer's own look".)
+  - **The computer's own layouts,** drawn by hand screen by screen, come after the game night on dev. Until then, a computer shows the phone's screens adapted to it: sheets as panels at the right, questions as dialogs, the dock, and the game beside the column. (Amended on 2026-11-15: drawn on the founder's design boards and decided, they're "The computer's own look", built as Threshold 12 before production moves.)
 - **Why:** with the game centered, the space at its right showed the plaza with nothing of the table in it, and read as dead space. A column frames the table whole, and the game takes everything else, so it has more room than in the middle with its rim, and its column still sits centered in its own place, where the side strip first built on 2026-11-08 pushed the game off-center. The computer and the phone already part ways in the plaza, with the dock and the bar, so the layout no longer has to be the same on both (2026-11-06, "How the games look from the plaza").
 - **Rejected alternatives:**
   - **The game centered with the plaza around it,** as since 2026-11-08: the space at the game's right says nothing.
@@ -1549,13 +1549,13 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Only whether today's is played:** the day's number, the streak, the grid and the hits stay on the screen it opens. Screen readers hear the check as "Daily Trivia: played today" / "Trivia del día: jugada hoy", the title first, so that a voice saying what the chip shows presses it. A play left halfway shows no mark, and its screen says so.
   - **At any height:** a phone turned sideways, or a page zoomed to 200%, keeps the chip, where the card waited in Friends; a computer's card still does on a screen under 500 px tall.
   - **The chip and the computer's card are both on the page,** the one the layout doesn't use unseen, rather than one swapped for the other: a page zoomed in from a computer's layout to a phone's and back, with the screen open, would otherwise lose the button the focus goes back to.
-  - **The computer's card at the top left and the card on the room's panel stay as they were.**
+  - **The computer's card at the top left and the card on the room's panel stay as they were.** (Amended on 2026-11-15: on a computer too, the chip takes the card's place at the top left, "The computer's own look".)
 - **Why:** the card over the bar raised what covers the plaza's foot from the bar's 114 px to 258 px on a phone (`architecture.md` § 3.4's measures), and the chip takes none of it: it sits in a row that's there anyway. It's the room's chip's twin, so the top of the plaza reads the same in a room and out of one.
 - **Rejected alternatives:**
   - **A smaller card over the bar,** its title and button alone: still a band over the plaza's foot, beside Play's tip.
   - **A round button with the calendar alone:** the row has room for the words, and a calendar alone doesn't say what it opens.
   - **The Daily Trivia in Friends alone:** the founder asked for it small, not gone.
-  - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone.
+  - **The chip on a computer too:** the computer's card has room at the top left, and the playtest found the phone's alone. (Taken on 2026-11-15: the founder found the card too big on a computer too, "The computer's own look".)
 
 ## 2026-11-14 · A swipe down closes a sheet on a phone
 
@@ -1688,6 +1688,39 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A fixed joystick** in a corner of the screen: it covers the plaza all the time, and a thumb that lands off its centre misses it or sets off at once.
   - **Turning the camera with two fingers:** it would show the plaza's unbuilt sides, and it needs `touch-action: none` on the plaza, which takes the browser's pinch zoom from the page.
   - **Zooming the camera with a pinch:** the pinch is the page's zoom, which a player who needs it keeps.
+
+## 2026-11-15 · The computer's own look [D]
+
+- **Decision:** a computer gets screens of its own, as "On a computer, the plaza is a column beside the game" (2026-11-12) planned. The founder tested Threshold 11's look on a phone and approved it, then designed the computer's screens on the founder's design boards, at a computer's sizes, a Discord window's and a big screen's among them, and approved them on 2026-11-15, after one round of changes. They come before production moves, as Threshold 12 (`plan.md`):
+  - **One app that adapts, not two** **[D]**: the computer's look is built responsive and adaptive: the same components, markup, flows and texts on every platform and size. A computer's shape comes from CSS that adapts by itself, as grids that fit what they hold, rows that wrap and sizes that clamp, and where a real switch is needed, from the one layout signal the page already has (`data-layout`, `architecture.md` § 3.25), never from separate components or a separate tree per layout or per platform. JavaScript reads the layout only where behavior truly differs, as the plaza's camera does. Container queries come only as a progressive enhancement, since iOS 15's Safari, a reference device (`AGENTS.md` § Verifying), lacks them. The logic never mixes with the screens: what to show, and every rule, lives in pure modules with tests, and a component only draws what it's given and adapts (`AGENTS.md` § Design principles, "Pure logic stays pure"). It's a principle, not a dogma: where following it would risk a bug, the simple, safe way wins, and the exception is named in its PR and told to the founder.
+  - **The same screens and flows as a phone, in a computer's shape:** side by side where a phone stacks, grids where a phone lists, one row where a phone wraps. Nothing a phone has is lost, and no flow changes.
+  - **A computer's layout from a Discord window's size:** a page in landscape from about 960×520 CSS pixels takes it, so Discord's Activity in its window on a laptop gets a computer's screens, not a phone's. The plaza's column narrows on a narrow page.
+  - **At a table, the column is the plaza alone,** framing the table with whoever sits at it, with nothing over it but its buttons. The founder set aside a list of who's at the table under it: it took room from the plaza.
+  - **Who has done what the step asks, and the points, go in a row under the game's header,** a chip for each player at the table, in the games that don't already show everyone: Trivia, Tough Call, Rate Them, Tutti Frutti and a game's lobby. The Impostor, 21 and the game over already show everyone, with their points.
+  - **A game's header is one row on a computer:** the title and its line at its start; the round, the timer, the points, the rules and "End game" at its end.
+  - **Games use the width:** Trivia's answers two by two; the Impostor's clues and votes as a grid of cards; Tutti Frutti's letter big beside its categories in two columns; Tough Call's two choices side by side; Rate Them's ten numbers in one row; 21's hand at the center with the other tables in a row.
+  - **A game's lobby in two columns:** the game's picture and how it's played at the left, its options at the right, and Start at the bottom right; who's at the table in the row above them.
+  - **The game over in two columns:** the podium at the left, everyone ranked at the right, its actions at the bottom right.
+  - **The Daily Trivia, still full screen, in two columns:** the question and its answers at the left, the steps and the streak at the right.
+  - **The Daily Trivia's chip is the computer's too,** in place of its card: the founder found the card too big on a computer as on a phone.
+  - **The entry is a title screen:** the card at the left with the logo, the plaza alive at its right.
+  - **The room's chip shows its faces, with Invite beside it,** on a computer.
+  - **A panel's content scrolls within it, and shows that it does.**
+  - **Editing your character on a computer, the plaza's camera comes close to you.**
+  - **From 1600 px wide, the interface grows by a quarter,** so a big screen shows a game, not a small page in a violet sea.
+  - **The exact sizes each rule switches at,** as the column's widths, and how each screen is built, are recorded with each as it's built, as the main agent's calls within the founder's design.
+- **Why:**
+  - Keeping two programs in step, a phone's and a computer's, is double the work, and they drift apart. One that adapts also works on the sizes nobody drew: a Discord window, a tablet, a TV.
+  - A computer showed the phone's screens adapted to it, as planned until its own were drawn, and they left half its screen empty: a phone's single column in a wide panel, a header in three rows where a computer has room for one, a game over whose ranking ran under the screen's edge, the Daily Trivia as a phone's column in the middle of a full screen, and the entry as a phone's card over the plaza.
+  - A computer's layout started at 1032 px wide, so Discord's Activity in its window on a laptop got a phone's screens: the bar in the middle of the foot, and at a table, a phone's strip over a phone's column. Most matches are played inside Discord (2026-11-12, "The plaza serves the table").
+  - Beside a game, the column showed more sky and floor than table, and the names over the table's far side piled up at its edge. Framing the table with whoever sits at it, it shows the group, and the row under the header says how each of them stands, where some games said only who had done the step, at their foot.
+  - On a computer, the Daily Trivia's card covered the plaza's top left, inviting took opening Friends, a panel taller than the screen was cut at its foot with nothing saying there was more, and editing your character, the camera stayed where it was, so the player didn't see their character change in 3D.
+  - On a big screen, the interface kept a 1280 px screen's sizes, and read as a small page in a big sky.
+- **Rejected alternatives:**
+  - **A computer's own components beside the phone's:** two programs to keep in step, which drift apart.
+  - **The computer's screens as the phone's adapted,** as since 2026-11-12: they leave half the screen empty, and a Discord window gets a phone's.
+  - **A list of who's at the table under the column:** the founder's call, it takes room from the plaza.
+  - **The Daily Trivia's card kept on a computer,** as "On a phone, the Daily Trivia is a chip at the top" (2026-11-14) kept it: too big there, as on a phone.
 
 ## Open
 
