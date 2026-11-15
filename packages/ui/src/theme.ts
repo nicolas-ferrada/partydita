@@ -244,6 +244,8 @@ export const SIZE = {
 	chip: 30,
 	/** A chip over the plaza. */
 	float: 44,
+	/** A face in a chip over the plaza, as in the room's on a computer. */
+	floatFace: 28,
 	/** A row's least height. */
 	row: 54,
 	/** An answer option's least height. */
@@ -279,7 +281,7 @@ export const SIZE = {
 	 * show more of the plaza around the table.
 	 */
 	plazaColumn: { narrow: 300, wide: 360, share: 0.3 },
-	/** A card over a computer's plaza, at its top left, as the Daily Trivia's. */
+	/** A card's width on a computer, as the game over's ranking beside its podium. */
 	cardWidth: 380,
 	/**
 	 * A title screen's card on a computer, as the entry's: its width, how far it keeps from the

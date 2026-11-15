@@ -1,10 +1,10 @@
 <script lang="ts">
-	// The Daily Trivia's chip, at the top of a phone's plaza for a player in no room, in the room's
-	// chip's place, where its card over the bar covered too much of the plaza: its calendar and
-	// "Daily Trivia", and once today's play is finished, a check, which screen readers hear as
-	// "played today". It opens the Daily Trivia's screen as the card's button does, which shows the
-	// rest. Nothing where the server has none. On the surface tone, lifted, a finger's height, as what
-	// floats over the plaza.
+	// The Daily Trivia's chip, at the top of the plaza for a player in no room, on a phone and a
+	// computer alike, in the room's chip's place, where a card covered too much of the plaza: its
+	// calendar and "Daily Trivia", and once today's play is finished, a check, which screen readers
+	// hear as "played today". It opens the Daily Trivia's screen as the card's button does, which shows
+	// the rest. Nothing where the server has none. On the surface tone, lifted, a finger's height, as
+	// what floats over the plaza.
 	import { Icon, type I18n } from '@partydita/ui';
 	import { fromStore } from 'svelte/store';
 	import { isFinished, type DailyStatusStore } from './dailyStatus';

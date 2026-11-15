@@ -140,7 +140,7 @@ const ROOM_CREATED_LATER: Answer = {
 	held: true,
 };
 
-// --- The Daily Trivia, from the plaza: a phone's chip, or a computer's card ----------------------
+// --- The Daily Trivia, from the plaza's chip -----------------------------------------------------
 
 const dailyStatus = (status: DailyStatus): Answer => ({
 	method: 'GET',
@@ -167,12 +167,10 @@ const DAILY_FINISHED: Answer = {
 	status: 200,
 	body: dailyFinished(),
 };
-// What opens it in the plaza for a player in no room: a phone's chip at the top, or the button of a
-// computer's card at the top left, each there in both layouts and unseen in the other. Found by its
-// place: the two say different words, and a search by role skips what's hidden, as the card under
-// the screen it opened.
-const PLAZA_DAILY =
-	"[data-layout='phone'] button.daily-chip, [data-layout='computer'] .daily button";
+// What opens it in the plaza for a player in no room: its chip at the top, on a phone and a computer
+// alike. Found by its place: a search by role skips what's hidden, as the chip under the screen it
+// opened.
+const PLAZA_DAILY = 'button.daily-chip';
 const OPEN_PLAZA_DAILY: Step = { press: PLAZA_DAILY };
 // The card on the room's panel, in Friends.
 const OPEN_DAILY = press('daily.cardStart');
@@ -305,7 +303,7 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.unlink', { provider: 'Google' })],
 	}),
 	// The plaza with its bar, the first time on the device, with the tip over Play, and the Daily
-	// Trivia's chip at the top on a phone, or its card at the top left on a computer.
+	// Trivia's chip at the top.
 	stateOf('plaza', named('bar.playTip', 'text')),
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	// Play out of a room: the table at once, saying the room is on its way while the server creates it.
