@@ -92,6 +92,13 @@ describe('seatsFromLeft', () => {
 });
 
 describe('columnView', () => {
+	it.each(TABLES)('settles at $id on a column only a few pixels tall', (table) => {
+		for (const height of [1, 20, 40, 64]) {
+			const { shot } = column(table, NARROW, height);
+			expect(Number.isFinite(shot.dist), `${height} px`).toBe(true);
+		}
+	});
+
 	it.each(TABLES)(
 		'frames everyone seated at $id whole, their names included, across the column',
 		(table) => {

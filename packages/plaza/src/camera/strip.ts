@@ -282,6 +282,8 @@ const COLUMN_HEIGHT = 720;
 
 /** How many times it halves the distances it looks for the least one in: under a millimetre. */
 const COLUMN_STEPS = 24;
+/** The most times the search doubles its far end, a guard: a few reach any table's distance. */
+const COLUMN_DOUBLINGS = 32;
 
 /** How many times it aims again at the middle of what it frames, each closer than the last. */
 const COLUMN_AIMS = 4;
@@ -382,8 +384,11 @@ export function columnView(
 			...row.seats.map(({ side, nearer }) => (side + TALL_MARGIN) / (tanHalf * aspect) + nearer),
 		);
 	return (aspect) => {
-		// The names' room as a share of the picture's height, from -1 to 1.
-		const nameRoom = (2 * room) / Math.max(1, height());
+		// The names' room as a share of the picture's height, from -1 to 1: at most half of what the
+		// picture frames, so that something further back always fits, however short the column, as
+		// one squeezed for a frame as the window turns short at a table, which would otherwise search
+		// forever for a distance that fits.
+		const nameRoom = Math.min((2 * room) / Math.max(1, height()), 1 - COLUMN_EDGE);
 		/** As far back as it all fits, aimed `lift` up: further than `across` where it lacks height. */
 		const back = (lift: number): number => {
 			const fits = (dist: number): boolean => {
@@ -393,7 +398,7 @@ export function columnView(
 			// The least distance its height takes, found by halving, from just behind the nearest.
 			let near = nearest;
 			let far = nearest + 1;
-			while (!fits(far)) far *= 2;
+			for (let i = 0; i < COLUMN_DOUBLINGS && !fits(far); i++) far *= 2;
 			for (let i = 0; i < COLUMN_STEPS; i++) {
 				const half = (near + far) / 2;
 				if (fits(half)) far = half;
