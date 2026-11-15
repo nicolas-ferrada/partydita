@@ -13,7 +13,8 @@
 	// nobody says they're ready.
 	// On a computer, the table's row under the header holds everyone at the table by their points,
 	// with what the question gave each, in place of the ranking's card; the question is as big as
-	// while it was asked, over its options two by two, larger.
+	// while it was asked, over its options two by two, as tall as while they were open, in the
+	// option's own type, which leaves room in each for the faces of who picked it.
 	import {
 		AnswerTile,
 		AudienceLine,
@@ -194,7 +195,9 @@
 	}
 
 	/* On a computer, the table's row under the header, which holds the ranking, and the question as
-	   big as while it was asked, over its options two by two, as large as while they were open. */
+	   big as while it was asked, over its options two by two, as tall as while they were open: their
+	   words keep the option's type, which leaves a narrow screen's tile room for the faces of who
+	   picked it and its mark, rather than cutting a word. */
 	:global(html[data-layout='computer']) .phase {
 		--large: calc(2 * var(--ui-size-option));
 	}
@@ -210,7 +213,6 @@
 
 	:global(html[data-layout='computer']) .options {
 		--ui-size-option: var(--large);
-		--ui-text-option: var(--ui-text-heading);
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--ui-space-2) var(--ui-space-4);
