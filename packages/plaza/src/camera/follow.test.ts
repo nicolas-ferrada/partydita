@@ -87,6 +87,39 @@ describe('createFollowCamera', () => {
 		}
 	});
 
+	it("eases to a cover at the left and back without a jump, as the entry's card comes and goes", () => {
+		// Where the plaza starts the player, which the card at a computer's left would cover.
+		const player = { x: PLAYER_START.x, z: PLAYER_START.z };
+		const [aspect, top, card] = [1000 / 600, 64 / 600, 472 / 1000];
+		const open = followShot(player, aspect, top).target;
+		const aside = followShot(player, aspect, top, 0, card).target;
+		const whole = Math.hypot(aside.x - open.x, aside.z - open.z);
+		expect(whole).toBeGreaterThan(1);
+		const follow = createFollowCamera();
+		let last = follow.update(DT, player, aspect, top).target;
+		let largestMove = 0;
+		for (const [side, to] of [
+			[card, aside],
+			[0, open],
+		] as const) {
+			for (let frame = 0; frame < 2 / DT; frame++) {
+				const target = follow.update(DT, player, aspect, top, 0, side).target;
+				largestMove = Math.max(largestMove, Math.hypot(target.x - last.x, target.z - last.z));
+				last = target;
+			}
+			expect(last.x).toBeCloseTo(to.x, 2);
+			expect(last.z).toBeCloseTo(to.z, 2);
+		}
+		expect(largestMove).toBeLessThan(0.1 * whole);
+	});
+
+	it('frames the player clear of what covers its left at once on its first frame', () => {
+		const player = { x: PLAYER_START.x, z: PLAYER_START.z };
+		expect(createFollowCamera().update(DT, player, PC, 0.1, 0, 0.4).target).toEqual(
+			followShot(player, PC, 0.1, 0, 0.4).target,
+		);
+	});
+
 	it('eases to a new cover at the foot without a jump, as a card comes over the bar', () => {
 		// At the front of the plaza, where a card over the bar moves where it looks the most.
 		const player = { x: 0, z: BOUNDS.z1 - 0.2 };
