@@ -12,6 +12,7 @@ import { createCrowd, type AvatarView, type Crowd, type Member } from './crowd';
 import { PLAYER, walkerDesigns, type Design, type Mood } from './design';
 import { detailFor, type Detail } from './detail';
 import { PLAYER_GAIT, WALKER_GAIT } from './gait';
+import { GESTURE_SECONDS, gestureMood, gesturePose, type GestureName } from './gestures';
 import { createAvatarMeshes } from './meshes';
 import { poseAt, restPose, type Pose } from './pose';
 
@@ -86,6 +87,12 @@ export interface Avatars {
 	 */
 	feel(ids: readonly number[], mood: Mood | null): void;
 	/**
+	 * Plays `gesture` on avatar `id` for a moment, over its own pose, with the gesture's face unless
+	 * a mood it was given shows: a new one takes over from one under way. With less motion, it holds
+	 * the gesture's shape still.
+	 */
+	gesture(id: number, gesture: GestureName): void;
+	/**
 	 * Draws avatar `id` in `design` from the next frame on, where it is and as it moves: only its
 	 * colors and what it wears change.
 	 */
@@ -103,6 +110,8 @@ interface Entry {
 	design: Design;
 	/** A mood in place of its design's, for a moment, or null. */
 	mood: Mood | null;
+	/** The gesture it plays, and how far in it is, in seconds, or null. */
+	gesture: { readonly name: GestureName; age: number } | null;
 	dimmed: boolean;
 	readonly pose: Pose;
 	/** How much of it shows, from 0 to 1, as it appears or leaves. */
@@ -164,6 +173,7 @@ export function buildAvatars(
 		rank,
 		design: avatar.design,
 		mood: null,
+		gesture: null,
 		dimmed: false,
 		pose: restPose(),
 		presence: blendAt(1),
@@ -185,10 +195,11 @@ export function buildAvatars(
 	const reassign = (): void => {
 		const drawnNow = order.filter(shows);
 		meshes.assign(
-			drawnNow.map((e) => ({
-				design: e.mood === null ? e.design : { ...e.design, mood: e.mood },
-				dimmed: e.dimmed,
-			})),
+			drawnNow.map((e) => {
+				// A mood it was given shows over its gesture's.
+				const mood = e.mood ?? (e.gesture === null ? null : gestureMood(e.gesture.name));
+				return { design: mood === null ? e.design : { ...e.design, mood }, dimmed: e.dimmed };
+			}),
 		);
 		poses = drawnNow.map((e) => e.pose);
 	};
@@ -198,18 +209,30 @@ export function buildAvatars(
 	const place = (time: number): void => {
 		for (const e of order) {
 			poseAt(e.avatar, time, idle, e.pose);
+			if (e.gesture) {
+				const { name, age } = e.gesture;
+				gesturePose(name, age, kit.reducedMotion, e.pose, e.avatar.sit.value);
+			}
 			e.pose.scale = Math.min(1, Math.max(GONE, e.presence.value * (1 - e.aside.value)));
 		}
 		meshes.update(poses);
 	};
 	/**
 	 * Grows and shrinks those appearing and leaving, and those set aside and back, takes out those
-	 * gone, and draws no more those all the way aside.
+	 * gone, and draws no more those all the way aside; and ages the gestures, ending those played.
 	 */
 	const pop = (dt: number): void => {
 		let gone = false;
 		let away = false;
+		let ended = false;
 		for (const e of order) {
+			if (e.gesture) {
+				e.gesture.age += dt;
+				if (e.gesture.age >= GESTURE_SECONDS) {
+					e.gesture = null;
+					ended = true;
+				}
+			}
 			stepBlend(e.presence, POP_RATE, dt);
 			if (e.leaving && e.presence.value < GONE) gone = true;
 			const { aside } = e;
@@ -227,7 +250,7 @@ export function buildAvatars(
 			order.splice(i, 1);
 			crowd.remove(e.avatar.id);
 		}
-		if (gone || away) reassign();
+		if (gone || away || ended) reassign();
 	};
 	reassign();
 	place(0);
@@ -318,6 +341,13 @@ export function buildAvatars(
 				changed = true;
 			}
 			if (changed) reassign();
+		},
+		gesture(id, gesture) {
+			const e = entry(id);
+			if (!e || e.leaving) return;
+			const was = e.gesture?.name;
+			e.gesture = { name: gesture, age: 0 };
+			if (was !== gesture) reassign();
 		},
 		redress(id, design) {
 			const e = entry(id);
