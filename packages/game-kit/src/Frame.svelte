@@ -13,7 +13,9 @@
 	// header steps aside, and the phase and the foot have what the keyboard leaves.
 	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
 	// and grow wider than the column, up to the production client's widest, within the place, as two
-	// choices side by side, while the header and the foot keep the column's width.
+	// choices side by side, while the header and the foot keep the column's width. A piece of the
+	// phase may ask for its whole height on a computer, as the game's end, which lays itself out in it
+	// and scrolls within itself, the body scrolling it only where it needs more.
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
 	// never comes in again with it, so that the focus stays on it as the phase changes.
 	// Each phase opens at the top of what it scrolls in, and a fresh view of the same one keeps the
@@ -43,6 +45,7 @@
 	import StartLine from './StartLine.svelte';
 	import type { KitTranslate } from './texts';
 	import Theme from './Theme.svelte';
+	import { tellWholeHeight, wholeHeightAsks } from './wholeHeight';
 
 	let {
 		kit,
@@ -121,6 +124,14 @@
 	returnFocus(() => covered);
 	tellCrowd(() => crowd);
 	tellShare(() => share);
+
+	// Whether a piece of the phase holds its whole height, which only a computer's styles give it.
+	let whole = $state(false);
+	tellWholeHeight(
+		wholeHeightAsks((holding) => {
+			whole = holding;
+		}),
+	);
 
 	// The secret card's place, and where the card sits over it, which it tells.
 	let place = $state<HTMLElement>();
@@ -204,7 +215,7 @@
 					{@render header()}
 				</header>
 				<div
-					class={{ body: true, short, fill }}
+					class={{ body: true, short, fill, whole }}
 					style:max-width={wider ? WIDEST : undefined}
 					style:--under={under > 0 ? `${under}px` : undefined}
 					bind:this={body}
@@ -348,6 +359,20 @@
 	.body.fill.short,
 	.cramped .body.fill {
 		padding-bottom: var(--ui-space-2);
+	}
+
+	/* A phase whose piece asks for its whole height (wholeHeight.ts), as the game's end, takes the
+	   body's on a computer, and more where what it holds needs it, which the body then scrolls: a
+	   column whose items can take the height in their turn. On a phone, it scrolls as any phase. */
+	:global(html[data-layout='computer']) .body.whole {
+		display: flex;
+		flex-direction: column;
+	}
+
+	:global(html[data-layout='computer']) .body.whole > :global(.enter) {
+		display: flex;
+		flex: 1 0 auto;
+		flex-direction: column;
 	}
 
 	/* Wider, the column takes the place's width, and each of its parts its own, centered. */
