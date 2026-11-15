@@ -25,7 +25,9 @@
 	// plaza's on a phone held upright, its veil lets the box show, and it keeps the box's least height
 	// clear under the screen's top, besides what its holder says covers it. Opened over another sheet
 	// there, as the account screen over "Your profile", its veil shades that sheet, and the box too,
-	// so that the one under it, taller, never shows unshaded around it.
+	// so that the one under it, taller, never shows unshaded around it. While the screen says it
+	// shows through, as the plaza in close on the player beside a computer's panel, its veil, over
+	// another or not, shades nothing, and still takes a tap outside.
 	//
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
@@ -121,6 +123,8 @@
 	const room = sheetRoomHere();
 	const opened = room?.open();
 	const box = $derived(room?.box ?? 'none');
+	// Whether the screen shows through its veil now.
+	const clear = $derived(room?.clear ?? false);
 	// Whether it opened over another sheet, whose veil it shades, over the screen's box too.
 	const over = opened?.over ?? false;
 	// Its height, as it lays out and on every change, for the room.
@@ -190,13 +194,13 @@
 {#if onClose && outsideCloses}
 	<button
 		type="button"
-		class={{ veil: true, boxed: box !== 'none' && !over, over }}
+		class={{ veil: true, boxed: box !== 'none' && !over, over, clear }}
 		tabindex="-1"
 		aria-label={close}
 		onclick={onClose}
 	></button>
 {:else if onClose}
-	<div class={{ veil: true, boxed: box !== 'none' && !over, over }}></div>
+	<div class={{ veil: true, boxed: box !== 'none' && !over, over, clear }}></div>
 {/if}
 
 <!-- Behind a title card on a computer, the shade from the screen's left. -->
@@ -264,6 +268,7 @@
 		cursor: default;
 		-webkit-tap-highlight-color: transparent;
 		animation: fade 0.2s ease-out;
+		transition: background-color 0.25s ease-out;
 	}
 
 	/* Under the screen's box, which shows over the sheet rather than under a shade: still a tap
@@ -276,6 +281,12 @@
 	   order they open, so that the one under it never shows unshaded around it. */
 	.veil.over {
 		z-index: 6;
+	}
+
+	/* While the screen shows through, as the plaza in close on the player: its shade fades away, and
+	   back as it ends. */
+	.veil.clear {
+		background: transparent;
 	}
 
 	/* A phone's: along the foot of what shows of the screen, on a phone's keyboard while one covers
@@ -467,6 +478,7 @@
 			animation: none;
 		}
 
+		.veil,
 		.sheet {
 			transition: none;
 		}
