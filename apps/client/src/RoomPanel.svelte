@@ -1,8 +1,10 @@
 <script lang="ts">
 	// The room the player is in, in Friends' sheet, under its head, which says the room's code and
 	// holds "Leave" (Friends.svelte). Where the platform can invite, "Invite", the panel's main
-	// action, and the room's QR code beside it. While a game runs, which one, telling a player who
-	// only watches it that the game lets them in; back in the lobby, which game was last and who won,
+	// action, and the room's QR code beside it; between them on a computer, where the platform
+	// invites by the room's link, "Copy link", which copies it alone. While a game runs, which one,
+	// telling a player who only watches it that the game lets them in; back in the lobby, which game
+	// was last and who won,
 	// as its podium named them. "In the room": each member in the room's order, on a row with their
 	// avatar and their rank's ring, their name, the host's crown, whether they stream, and under it,
 	// in words, whether they're the player, host the room or are a bot, and how they are: away, only
@@ -21,9 +23,10 @@
 	// once. A room that put them in its audience shows who's in it with nothing to open, and over
 	// them, the audience's card; while a game runs, "Watch the game". A stay that's over, and won't
 	// open the room again by itself, says why, with "Play here" where another tab or device took
-	// over, or "Try again", and the room as it last was. An invite says when it copied the room's
-	// link, and shows the code to tell when it couldn't. A nickname or avatar the room didn't take
-	// says so, with "Try again" where that can work. A screen reader reads each of them as it changes.
+	// over, or "Try again", and the room as it last was. An invite, or a copy of the link alone, says
+	// when it copied, and shows the code to tell when it couldn't. A nickname or avatar the room
+	// didn't take says so, with "Try again" where that can work. A screen reader reads each of them
+	// as it changes.
 	import type { InviteOutcome, RoomConnection } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
@@ -38,7 +41,7 @@
 	import DailyCard from './daily/DailyCard.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
-	import { inviteWords, offersInvite } from './invites';
+	import { inviteWords, linkWords, offersInvite } from './invites';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
@@ -56,6 +59,7 @@
 		connection,
 		games,
 		invite,
+		copyLink,
 		profile,
 		lastRoom,
 		community,
@@ -80,6 +84,11 @@
 		 * straight from the press, which a browser needs to share or copy.
 		 */
 		invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+		/**
+		 * Copies the room's link alone, by its code, where the platform invites by that link, and
+		 * settles with whether it did. Called straight from the press, as the invite is.
+		 */
+		copyLink: ((code: string) => Promise<boolean>) | undefined;
 		/** Whether the room took the player's own nickname and avatar, saved meanwhile. */
 		profile: RoomProfile;
 		/** The room as the stay last had it, for once it's over. */
@@ -158,15 +167,33 @@
 	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
 	// Whether the player may invite friends, as the room's chip's Invite goes by too.
 	const invites = $derived(offersInvite(stay.current.phase, snapshot));
-	// How the last invite went, until the next one: the platform's dialog and the share sheet say
-	// it themselves.
-	let invited = $state<InviteOutcome>();
-	const invitedText = $derived(inviteWords(i18n, invited, room.code));
-
+	// How the last invite, or copy of the room's link, went, until the next press of either: the
+	// platform's dialog and the share sheet say it themselves. An earlier press that settles
+	// meanwhile says nothing.
+	let invited = $state<
+		| { readonly by: 'invite'; readonly outcome: InviteOutcome }
+		| { readonly by: 'link'; readonly copied: boolean }
+	>();
+	const invitedText = $derived(
+		invited?.by === 'link'
+			? linkWords(i18n, invited.copied, room.code)
+			: inviteWords(i18n, invited?.outcome, room.code),
+	);
+	let presses = 0;
+	// Nothing awaited before either, so that the browser still counts the press.
 	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
+		const press = ++presses;
 		invited = undefined;
-		// Nothing awaited before it, so that the browser still counts the press.
-		void send(room.code).then((outcome) => (invited = outcome));
+		void send(room.code).then((outcome) => {
+			if (press === presses) invited = { by: 'invite', outcome };
+		});
+	};
+	const copyWith = (copy: (code: string) => Promise<boolean>) => {
+		const press = ++presses;
+		invited = undefined;
+		void copy(room.code).then((copied) => {
+			if (press === presses) invited = { by: 'link', copied };
+		});
 	};
 
 	// The one card whose moment came, while the stay has the room: the Daily Trivia's, or an
@@ -207,6 +234,13 @@
 	{#if invite && invites}
 		<div class="invite">
 			<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
+			{#if copyLink}
+				<div class="copy">
+					<Button variant="secondary" icon="copy" onclick={() => copyWith(copyLink)}>
+						{i18n.t('room.copyLink')}
+					</Button>
+				</div>
+			{/if}
 			<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
 		</div>
 	{/if}
@@ -417,11 +451,23 @@
 		font: var(--ui-text-body);
 	}
 
-	/* "Invite" taking the line, and the QR code's round button at its end. */
+	/* "Invite" taking the line, then on a computer "Copy link", and the QR code's round button at its
+	   end. */
 	.invite {
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-3);
+	}
+
+	/* "Copy link", on a computer alone: a phone keeps the line as it was, where Invite's share sheet,
+	   or its copy where there's none, carries the link already. */
+	.copy {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .copy {
+		display: flex;
+		flex: none;
 	}
 
 	/* The game running or the last one, in a disc, beside what it is and how it went. */

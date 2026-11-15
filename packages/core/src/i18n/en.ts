@@ -340,6 +340,11 @@ export const en = {
 	'room.inviteMessage': 'Join my Partydita room: {code} · free, no download',
 	'room.inviteCopied': 'Invitation copied!',
 	'room.inviteFailed': 'Couldn’t open the invite. Tell your friends the code: {code}',
+	// Beside "Invite" on a computer, where the platform invites by the room's link: copying the link
+	// alone, which says when it copied it, or, when it can't, the room's code to tell.
+	'room.copyLink': 'Copy link',
+	'room.linkCopied': 'Link copied!',
+	'room.linkFailed': 'Couldn’t copy the link. Tell your friends the code: {code}',
 	// The room's link as a QR code, which a phone's camera opens: the button beside "Invite", as
 	// screen readers name it, and its dialog.
 	'room.qr': 'QR code',

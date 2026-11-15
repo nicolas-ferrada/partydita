@@ -35,17 +35,30 @@ describe('roomLinker', () => {
 describe('roomInvites', () => {
 	const SITE = 'https://partydita.com';
 
-	/** A platform's invite that records each room it's asked to invite to. */
-	function recording() {
+	/**
+	 * A platform's invite that records each room it's asked to invite to, and where it invites by
+	 * the room's link, each link it copies alone.
+	 */
+	function recording({ byLink = true }: { byLink?: boolean } = {}) {
 		const rooms: RoomInvite[] = [];
+		const links: string[] = [];
 		const invite: Capability<Invite> = {
 			available: true,
 			toRoom: (room) => {
 				rooms.push(room);
 				return Promise.resolve('shared');
 			},
+			linkCopy: byLink
+				? {
+						available: true,
+						copy: (link) => {
+							links.push(link);
+							return Promise.resolve(true);
+						},
+					}
+				: UNAVAILABLE,
 		};
-		return { invite, rooms };
+		return { invite, rooms, links };
 	}
 
 	/** The translations in `locale`, which the test switches as a player would. */
@@ -96,8 +109,31 @@ describe('roomInvites', () => {
 	});
 
 	it('has no invite where the platform has none, and still the room’s link', () => {
-		const { invite, linkTo } = roomInvites(UNAVAILABLE, roomLinker(SITE, PROXY), i18nIn('en'));
+		const { invite, copyLink, linkTo } = roomInvites(
+			UNAVAILABLE,
+			roomLinker(SITE, PROXY),
+			i18nIn('en'),
+		);
 		expect(invite).toBeUndefined();
+		expect(copyLink).toBeUndefined();
 		expect(linkTo('KMRT')).toBe(`${SITE}/?room=KMRT&lang=en`);
+	});
+
+	it('copies the link the invite sends alone, in the language on screen, and nothing else', async () => {
+		const { invite, rooms, links } = recording();
+		const i18n = i18nIn('en');
+		const { copyLink, linkTo } = roomInvites(invite, roomLinker(SITE, PROXY), i18n);
+		i18n.setLocale('es');
+		await expect(copyLink?.('KMRT')).resolves.toBe(true);
+		expect(links).toEqual([`${SITE}/?room=KMRT&lang=es`]);
+		expect(links[0]).toBe(linkTo('KMRT'));
+		expect(rooms).toEqual([]);
+	});
+
+	it('has no copy of the link where the platform’s invite is its own', () => {
+		const { invite } = recording({ byLink: false });
+		const ways = roomInvites(invite, roomLinker(SITE, PROXY), i18nIn('en'));
+		expect(ways.invite).toBeDefined();
+		expect(ways.copyLink).toBeUndefined();
 	});
 });

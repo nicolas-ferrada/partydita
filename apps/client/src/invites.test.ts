@@ -11,6 +11,7 @@ import {
 	createInviteNotes,
 	INVITE_NOTE_MS,
 	inviteWords,
+	linkWords,
 	offersInvite,
 	type InviteNote,
 } from './invites';
@@ -80,6 +81,17 @@ describe.each(LOCALES)('inviteWords in %s', (locale) => {
 	it('says nothing where the platform says it itself, or nothing went yet', () => {
 		for (const outcome of ['dialog', 'shared', 'cancelled', undefined] as const)
 			expect(inviteWords({ t }, outcome, 'KMRT')).toBe('');
+	});
+});
+
+describe.each(LOCALES)('linkWords in %s', (locale) => {
+	const t = translator(locale);
+
+	it('says the link was copied, in words of its own, or the code to tell where it couldn’t', () => {
+		expect(linkWords({ t }, true, 'KMRT')).toBe(t('room.linkCopied'));
+		expect(linkWords({ t }, true, 'KMRT')).not.toBe(t('room.inviteCopied'));
+		expect(linkWords({ t }, false, 'KMRT')).toBe(t('room.linkFailed', { code: 'KMRT' }));
+		expect(linkWords({ t }, false, 'KMRT')).toContain('KMRT');
 	});
 });
 
