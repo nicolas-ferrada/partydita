@@ -180,6 +180,9 @@ describe('themeProperties', () => {
 			'linear-gradient(180deg, #4B3A85 0%, #643F86 55%, #7E4782 100%)',
 		);
 		expect(SKY).toHaveLength(3);
+		expect(phone['--ui-title-shade']).toBe(
+			'linear-gradient(90deg, rgb(30 15 60 / 78%) 0%, rgb(30 15 60 / 45%) 38%, rgb(30 15 60 / 0%) 60%)',
+		);
 		expect(phone['--ui-option-3']).toBe(
 			`linear-gradient(135deg, ${COLOR.success} 0%, ${ACCENT.teal} 100%)`,
 		);

@@ -1722,6 +1722,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A list of who's at the table under the column:** the founder's call, it takes room from the plaza.
   - **The Daily Trivia's card kept on a computer,** as "On a phone, the Daily Trivia is a chip at the top" (2026-11-14) kept it: too big there, as on a phone.
 
+## 2026-11-15 · The entry as a title screen on a computer
+
+- **Decision:** on a computer, the entry, and "Before you play" and "We updated the terms" with it, is a title screen, as the founder's design boards draw it (2026-11-15, "The computer's own look"): the same sheet as a phone's, with the same pieces, which CSS places as a card at the screen's left, the brand's logo atop it, over a shade from that side, with the plaza alive at its right; and the plaza's camera keeps the player clear of the card (`architecture.md` § 3.1, § 3.4, § 3.25). On a phone, nothing changes. The details are the main agent's calls within the founder's design, which the founder may still change:
+  - **The boards' sizes,** as the theme's: the card 400 px wide, 72 px from the screen's left and 32 px inside, its title in the title's type; the logo 48 px tall, a little under the boards' 53, where its file stays sharp on a screen of two pixels to the CSS pixel; and the shade at the boards' 78%, 45% and none, at 0, 38% and 60% of the width, in the veil's color, as the theme doesn't hold the boards' own.
+  - **The gear stays, with the language switch beside it** at the top right, where the boards draw the switch alone: the gear's settings, the sound and the graphics among them, are there on the entry today.
+  - **In the middle of the height under the row of the gear and its notices,** never over them: a notice, as the one that says the 3D plaza draws without the graphics card, shows in the middle of the screen's top, where the card's top would reach.
+  - **"Before you play" and "We updated the terms" with the logo atop them too,** the entry's title card: the boards draw the entry alone, and one title screen in the same place and look serves every way in.
+  - **What the card covers of the plaza, for the camera, is worked out from the theme's sizes that place it,** in one pure function, rather than measured from the card on every resize.
+  - **A card taller than its place scrolls within it,** as every sheet does, as on a computer's shortest pages: the providers' buttons stay one under the other, as their words don't fit side by side in the card in either language.
+- **Why:** the boards draw one screen, the entry at 1280×720; these say what goes around it, at the other sizes, while keeping everything the entry has today.
+- **Rejected alternatives:**
+  - **The language switch in the gear's place, the gear gone from the entry:** the settings would be out of reach until the player is in.
+  - **The card in the middle of the whole height, over the row of the gear:** a notice under the row would cover its top.
+  - **The camera's cover measured from the card's box:** a measure on every resize, of a place the theme's sizes already fix.
+
 ## 2026-11-15 · The game over on a computer: what scrolls, its width, and its podium on a short screen
 
 - **Decision:** on a computer, game-kit's end lays its pieces out in two columns, as "The computer's own look" decides (`architecture.md` § 3.2). How it fits a computer's screens is the main agent's call, which the founder may still change:
@@ -1765,6 +1780,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The ranking's card under the reveal too:** each one's points and gains twice on one screen.
   - **The table's row on a phone in Rate Them,** in the count lines' place: a phone would gain faces it doesn't show today.
   - **The author's note while a but is guessed, as the boards draw it:** the game's secret, which the view doesn't hold.
+
+## 2026-11-15 · A game's lobby on a computer keeps what a phone's says
+
+- **Decision:** on a computer, a game's lobby in two columns (2026-11-15, "The computer's own look") shows what a phone's lobby shows, laid out for the width (`architecture.md` § 3.2). These are the main agent's calls, which the founder may still change:
+  - **Every game's lobby is laid out by one piece of game-kit's** (`LobbyLayout`), into which each game puts its options, rather than each game laying out its own: one place for both layouts, and every lobby alike.
+  - **Everyone else reads what the host picked as today:** the pace and the words' language, on the options' card, rather than each option the boards list, which would take a reader of every option in every game.
+  - **The game's line stays,** under its picture at the left, with "How to play", which opens the rules the game already has; the boards' list of its rules under the line isn't drawn, since the rules are behind "How to play".
+  - **The row's far end counts who's in the room,** "Players (4)", for the host too, as the players' card's title did; the boards' line under the host's lobby, how many are at the table and the words' language, isn't drawn, since the row and the options say both.
+  - **Enter and a controller's A press the host's Start with nothing focused,** as the boards' hint on it says, as Play's do in the plaza, on a phone too, where no hint shows; not while its rules show over the lobby, nor while a layer over the table covers it.
+  - **The host takes a bot out by a small round "×" at its chip's end,** as the players' card's row does, since the boards draw no bot in the row.
+  - **The game's picture is as wide as a column beside the main one,** and never more than about a third of the lobby, 280 px at 1280×720 as the boards draw it, and shortens where the height runs short, as on a Discord window.
+- **Why:** no flow changes, and nothing a phone's lobby has is lost: who's in the room, their levels, the host's crown, adding and taking out bots, every option, and why the room refused an ask.
+- **Alternatives:**
+  - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
+  - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
 
 ## Open
 

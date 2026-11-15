@@ -28,6 +28,10 @@
 	// One with nothing that closes it, as the entry, stays until what it holds is done: no "Close"
 	// and no veil, so that what's around it, as the screen's bar, stays within reach, and it takes the
 	// focus in the frame it first shows in, so that a first screen measures nothing as it mounts.
+	//
+	// A title screen's card, as the entry, is the same sheet on a phone; on a computer, it's a card
+	// at the screen's left, in the middle of its height, over a shade from that side that leaves the
+	// plaza bright at its right, and it fades in where a panel slides.
 	import type { Snippet } from 'svelte';
 	import { borderHeight } from './borderHeight';
 	import Icon from './Icon.svelte';
@@ -50,6 +54,7 @@
 		outsideCloses = true,
 		covered = false,
 		top,
+		titleCard = false,
 		onClose,
 		onHeight,
 		lead,
@@ -92,9 +97,15 @@
 		 * its notices over the entry: it stays under that too.
 		 */
 		top?: number | undefined;
+		/** Whether it's a title screen's card, as the entry: at the screen's left on a computer. */
+		titleCard?: boolean;
 		/** Its height in CSS pixels, as it first lays out and on every change. */
 		onHeight?: ((height: number) => void) | undefined;
-		/** What goes over its head, as the logo over the entry a room's link opens. */
+		/**
+		 * What goes over its head, as the brand's logo over the entry, which lays itself out there: it
+		 * stands as the sheet's own piece, so that one that shows nothing, as where only a computer
+		 * shows it, takes no room.
+		 */
 		lead?: Snippet | undefined;
 		/** What goes at its head's end, as the entry's language switch. */
 		end?: Snippet | undefined;
@@ -183,8 +194,13 @@
 	<div class={{ veil: true, boxed: box !== 'none' && !over, over }}></div>
 {/if}
 
+<!-- Behind a title card on a computer, the shade from the screen's left. -->
+{#if titleCard}
+	<div class="shade"></div>
+{/if}
+
 <div
-	class={{ sheet: true, stays, boxed: box === 'shown' }}
+	class={{ sheet: true, stays, boxed: box === 'shown', card: titleCard }}
 	role={stays ? 'region' : 'dialog'}
 	aria-modal={stays ? undefined : 'true'}
 	aria-labelledby={head ? undefined : `${id}-title`}
@@ -355,6 +371,47 @@
 		z-index: 4;
 	}
 
+	/* A title card's on a computer: at the screen's left, as wide as a title card, a gap from the
+	   screen's top, and from what its holder says covers it, and from its foot, and in the middle of
+	   the height between them, as tall as what it holds and scrolling past that. Where the browser
+	   can't size it to what it holds, it's as tall as that height. It fades in, rather than slide:
+	   nothing moves it, so that what its holder pins to the screen within it stays there. */
+	:global([data-layout='computer']) .sheet.card {
+		--side: var(--ui-space-7);
+		--sheet-from: max(
+			env(safe-area-inset-top) + var(--ui-size-inset),
+			var(--sheet-top, 0px) + var(--ui-space-4)
+		);
+		--sheet-to: calc(env(safe-area-inset-bottom) + var(--ui-size-inset));
+		top: var(--sheet-from);
+		right: auto;
+		bottom: var(--sheet-to);
+		left: calc(env(safe-area-inset-left) + var(--ui-size-title-card-side));
+		width: var(--ui-size-title-card);
+		height: max-content;
+		max-height: calc(100% - var(--sheet-from) - var(--sheet-to));
+		margin: auto 0;
+		padding: var(--side);
+		animation-name: fade;
+	}
+
+	/* Behind a title card, on a computer alone: over the plaza, 3D or 2D, which shows through it and
+	   takes the presses there, and under the row of the gear and its notices, in the theme's shade
+	   from the screen's left, which leaves the plaza bright at the right. */
+	.shade {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .shade {
+		position: fixed;
+		z-index: 1;
+		inset: 0;
+		display: block;
+		background: var(--ui-title-shade);
+		pointer-events: none;
+		animation: fade 0.25s ease-out;
+	}
+
 	@keyframes fade {
 		from {
 			opacity: 0;
@@ -373,7 +430,8 @@
 
 	@media (prefers-reduced-motion: reduce) {
 		.veil,
-		.sheet {
+		.sheet,
+		:global([data-layout='computer']) .shade {
 			animation: none;
 		}
 
@@ -387,10 +445,9 @@
 		outline: none;
 	}
 
-	/* What its holder puts over its head, at its start. */
+	/* What its holder puts over its head, which lays itself out as one of the sheet's pieces. */
 	.lead {
-		display: flex;
-		flex: none;
+		display: contents;
 	}
 
 	/* Its title, with Close at its end, or Back at its start. */
@@ -419,6 +476,11 @@
 		margin: 0;
 		font: var(--ui-text-heading);
 		overflow-wrap: anywhere;
+	}
+
+	/* A title card's title, on a computer, in the title's type. */
+	:global([data-layout='computer']) .card h2 {
+		font: var(--ui-text-title);
 	}
 
 	.title {

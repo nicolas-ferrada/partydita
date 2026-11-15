@@ -47,7 +47,8 @@ import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
 import { gameMemories, kitMemory } from './gameHost/memory';
-import { lobbyBack, lobbyLauncher } from './gameHost/lobby';
+import GameTile from './gameHost/GameTile.svelte';
+import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
 import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
@@ -334,14 +335,21 @@ const host = createGameHost({
 	onMissingRound: () => version.checkNow(),
 	share: sharing.open,
 });
-// A game's lobby, where it's launched from, in the language on screen, its layers taking Back.
+// A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
+// Start Enter and A, and its picture drawn as the game's tile at the table's choice.
 const lobbyLayers = lobbyBack();
+const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
 	registry: GAMES,
 	locale: () => i18n.locale,
 	report: reportGame,
 	memory,
 	back: lobbyLayers,
+	start: lobbyStarts,
+	picture: (game, target) => {
+		const tile = mount(GameTile, { target, props: { i18n, game } });
+		return () => void unmount(tile);
+	},
 });
 seatAtGames(rooms, GAMES, views);
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
@@ -481,7 +489,9 @@ function plazaCovered(): boolean {
 // screen or the audience's list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
 // and then a layer of the game's own that claimed Back, such as a question, takes B and Escape
-// before the table does, as a layer of a game's lobby does. Over the maintenance screen, B and Escape do nothing, and A and Enter try
+// before the table does, as a layer of a game's lobby does; with no control focused there, A and
+// Enter press the host's Start in the game's lobby, unless one of the layers above covers it, as
+// Play's do in the plaza. Over the maintenance screen, B and Escape do nothing, and A and Enter try
 // again; over the platform's error, B and Escape do nothing, and A and Enter take its way out. Over
 // the entry and "Before you play", A and Enter only press what has the focus. The dialog with a
 // link's address that a controller pressed comes over all of these, and B and Escape close it first.
@@ -511,7 +521,9 @@ const back = (): void => {
 const action = (): void => {
 	if (platformFailure.state) leaveFailed();
 	else if (maintenance.state.shown) void maintenance.retry();
-	else if (!host.skipMoment()) play.press();
+	else if (host.skipMoment()) return;
+	else if (views.state.view.kind !== 'table') play.press();
+	else if (!plazaCovered()) lobbyStarts.press();
 };
 // A controller's A on a link to a new tab that the browser won't open from it shows its address.
 createGamepadNavigation({

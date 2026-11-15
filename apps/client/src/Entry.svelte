@@ -17,6 +17,10 @@
 	// it. After the player deleted their account, a line under the heading says it's done. The
 	// language's small switch sits at its top's end. It opens with the focus on the field, the
 	// nickname selected, and keeps "Play" in view under it while a phone's keyboard is open.
+	//
+	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
+	// atop it, with the plaza alive at its right, and its language switch pinned at the screen's top
+	// right, beside the gear: the same pieces, which CSS places.
 	import type { Failure, Session } from '@partydita/core';
 	import {
 		NICKNAME_MAX_LENGTH,
@@ -189,11 +193,15 @@
 </script>
 
 {#snippet language()}
-	<LanguageSwitch {i18n} small />
+	<div class="language">
+		<LanguageSwitch {i18n} small />
+	</div>
 {/snippet}
 
 {#snippet logo()}
-	<Logo {i18n} />
+	<div class={{ brand: true, invited: invited !== undefined }}>
+		<Logo {i18n} title />
+	</div>
 {/snippet}
 
 <div class="entry">
@@ -203,7 +211,8 @@
 			: i18n.t('entry.invited', { code: invited })}
 		{top}
 		{busy}
-		lead={invited === undefined ? undefined : logo}
+		titleCard
+		lead={logo}
 		end={language}
 	>
 		{#if deleted}
@@ -280,6 +289,33 @@
 <style>
 	p {
 		margin: 0;
+	}
+
+	/* The brand's logo over the title: on a phone, only over the entry a room's link opens, where it
+	   says which app the link opened; on a computer, always, atop the title card. */
+	.brand {
+		display: none;
+	}
+
+	.brand.invited,
+	:global([data-layout='computer']) .brand {
+		display: flex;
+		flex: none;
+	}
+
+	/* On a computer, pinned at the screen's top right, beside the gear, in the middle of its row:
+	   the row keeps the inset at the top from the screen's top and side, and the gear is a chip's
+	   size, a gap from it. */
+	:global([data-layout='computer']) .language {
+		position: fixed;
+		top: calc(env(safe-area-inset-top) + var(--ui-size-inset-top));
+		right: calc(
+			env(safe-area-inset-right) + var(--ui-size-inset-top) + var(--ui-size-float) +
+				var(--ui-space-2)
+		);
+		display: flex;
+		align-items: center;
+		height: var(--ui-size-float);
 	}
 
 	/* Something that went well, in success's words. */
