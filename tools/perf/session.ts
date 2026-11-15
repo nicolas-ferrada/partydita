@@ -3,6 +3,7 @@
 // plaza's frames, the long tasks and the memory. The controls are found by their English names and
 // the app's marks, and pressed with Enter, which no overlay can take, as a tap could.
 import type { Browser, BrowserContextOptions, CDPSession, Page } from 'playwright-core';
+import { PLAZA_DATE_PARAM } from '../../apps/client/src/plazaDate.ts';
 import { GAME_OVERS, GAMES } from './games.ts';
 import {
 	hideGamepads,
@@ -50,6 +51,11 @@ export interface SessionOptions {
 	readonly device: BrowserContextOptions;
 	/** The graphics setting the device has saved, or none for automatic. */
 	readonly graphics?: string;
+	/**
+	 * The day and hour the plaza dresses for the season by, such as `2026-12-31T22:00`, as the test
+	 * build's address sets it, or the machine's own when left out.
+	 */
+	readonly date?: string | undefined;
 }
 
 /**
@@ -58,7 +64,7 @@ export interface SessionOptions {
 export async function openSession(
 	browser: Browser,
 	origin: string,
-	{ device, graphics }: SessionOptions,
+	{ device, graphics, date }: SessionOptions,
 ): Promise<Session> {
 	const context = await browser.newContext(device);
 	try {
@@ -79,7 +85,8 @@ export async function openSession(
 		await room.install(context);
 		const page = await context.newPage();
 		const cdp = await context.newCDPSession(page);
-		await page.goto(new URL(ROOM_PATH, origin).href);
+		const dated = date === undefined ? '' : `&${PLAZA_DATE_PARAM}=${encodeURIComponent(date)}`;
+		await page.goto(new URL(`${ROOM_PATH}${dated}`, origin).href);
 		await page.locator(PLAZA_DRAWN).waitFor({ state: 'attached', timeout: TIMEOUT_MS });
 		return { page, cdp, room, close: () => context.close() };
 	} catch (error) {
