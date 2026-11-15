@@ -38,6 +38,7 @@
 	import DailyCard from './daily/DailyCard.svelte';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import type { GameRegistry } from './gameHost/registry';
+	import { inviteWords, offersInvite } from './invites';
 	import { choicesFor } from './memberMenu';
 	import { lastResultOf, sayOutcome } from './lastResult';
 	import type { LastRoom } from './lastRoom';
@@ -155,16 +156,12 @@
 	const crowd = $derived(snapshot?.view.audience);
 	const hosting = $derived(host?.you === true);
 	const crowdShown = $derived(crowd !== undefined && (hosting || crowd.count > 0));
+	// Whether the player may invite friends, as the room's chip's Invite goes by too.
+	const invites = $derived(offersInvite(stay.current.phase, snapshot));
 	// How the last invite went, until the next one: the platform's dialog and the share sheet say
 	// it themselves.
 	let invited = $state<InviteOutcome>();
-	const invitedText = $derived(
-		invited === 'copied'
-			? i18n.t('room.inviteCopied')
-			: invited === 'failed'
-				? i18n.t('room.inviteFailed', { code: room.code })
-				: '',
-	);
+	const invitedText = $derived(inviteWords(i18n, invited, room.code));
 
 	const inviteWith = (send: (code: string) => Promise<InviteOutcome>) => {
 		invited = undefined;
@@ -207,7 +204,7 @@
 	{#if door}
 		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
 	{/if}
-	{#if invite && !audience && !door}
+	{#if invite && invites}
 		<div class="invite">
 			<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
 			<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
@@ -300,7 +297,7 @@
 		{@render invitation(card)}
 	{/if}
 	{#if showing === 'daily'}
-		<DailyCard {i18n} status={daily} nested onPlay={onDaily} />
+		<DailyCard {i18n} status={daily} onPlay={onDaily} />
 	{/if}
 	{#if botNote}
 		<div class="note" role="alert">

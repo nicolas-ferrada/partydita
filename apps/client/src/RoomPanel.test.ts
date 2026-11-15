@@ -770,7 +770,7 @@ describe('the room’s panel and the Daily Trivia', () => {
 		expect(card).toMatch(
 			new RegExp(`<button type="button"[^>]*>\\s*${t('daily.cardStart')}\\s*</button>`),
 		);
-		expect(html).toMatch(/<section class="card nested[^"]*"/);
+		expect(html).toMatch(/<section class="card[^"]*" aria-labelledby="[^"]+-title">/);
 		// Under who's in the room, in the place of the community's card that waits with it.
 		expect(html.indexOf('class="members')).toBeLessThan(html.indexOf(t('daily.cardStart')));
 		expect(html).not.toContain(t('community.waitingTitle'));

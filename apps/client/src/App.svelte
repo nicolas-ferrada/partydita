@@ -3,10 +3,11 @@
 	// the sign-in's way on where it stopped: screen readers hear the app's name, that it connects to
 	// the platform while it gets ready there, or couldn't, and that the plaza loads. The plaza loads
 	// behind it, and once it draws, it fills the screen with its controls over it, each on a surface
-	// of its own, with nothing else over it but the notices and the Daily Trivia's card. At the
-	// top, in a room, the room's chip, with its code and how many are in it, which opens Friends, or
-	// on a phone, for a player in no room, the Daily Trivia's chip in its place, and while streamer
-	// mode is on, its chip beside it,
+	// of its own, with nothing else over it but the notices. At the top, in a room, the room's chip,
+	// with its code and how many are in it, and on a computer the faces of the first few, which
+	// opens Friends, and on a computer Invite beside it, where the player may invite, whose note
+	// among the notices says how it went where the platform doesn't; or for a player in no room, the
+	// Daily Trivia's chip in its place; and while streamer mode is on, its chip beside them,
 	// which opens its sheet, the mode's switch and the games' for the secret card; and the gear,
 	// alone at the other end, which opens the settings menu, with the language, the sound, the
 	// graphics and, wherever the player is signed in, streamer mode, and at its foot the build's
@@ -19,17 +20,17 @@
 	// see. Play sits the player at the table from anywhere in the plaza, as a tap on it does,
 	// creating a room the player hosts meanwhile out of one, which the table's panel says is on its
 	// way, with a tip over it until the player first sits on the device. Profile opens "Your
-	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily Trivia's chip at the top opens its screen, or on a
-	// computer its card at the top left under the chip, the screen covering everything as "Your
-	// profile" does, its code coming as it first opens. The 3D plaza's camera keeps the player
-	// between the controls at the top, with their notices and a computer's card, and the bar or the
-	// dock at the foot, as they change. On a phone held upright, a sheet over the plaza pushes it, 3D
-	// or 2D, into a framed box above it, the 3D one's camera on the table and who sits there, and
-	// it grows back as the sheet closes; the box steps out of sight while the phone's keyboard
-	// covers part of the page. At a table, the plaza shrinks to a strip along the top, and the
-	// table's panel takes the rest under it, its top corners rounded, and the strip further to a
-	// slim band while the game there needs the screen's height or the player types in it; or on a
-	// computer, the plaza shrinks to a column at the left, and the table's panel takes the rest
+	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
+	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
+	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
+	// the top, with their notices, and the bar or the dock at the foot, as they change. On a phone
+	// held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the 3D
+	// one's camera on the table and who sits there, and it grows back as the sheet closes; the box
+	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
+	// shrinks to a strip along the top, and the table's panel takes the rest under it, its top
+	// corners rounded, and the strip further to a slim band while the game there needs the screen's
+	// height or the player types in it; or on a computer, the plaza shrinks to a column at the left,
+	// and the table's panel takes the rest
 	// beside it; or the plaza hides, and the table's panel takes the screen. Where the 3D plaza
 	// can't draw, is turned off or hid itself for being too slow, the 2D one fills the screen
 	// instead, with the same controls over it, and a table's panel all of it. The settings and
@@ -135,6 +136,7 @@
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
 	import type { NewHost } from './hostNote';
+	import { inviteWords, offersInvite, type InviteNotes } from './invites';
 	import JoinRoom from './JoinRoom.svelte';
 	import type { LastRoom } from './lastRoom';
 	import LeaveRoom from './LeaveRoom.svelte';
@@ -145,7 +147,6 @@
 	import MaintenanceScreen from './MaintenanceScreen.svelte';
 	import type { CommunityCards } from './communityCards';
 	import type { CommunityLinks } from './communityLinks';
-	import DailyCard from './daily/DailyCard.svelte';
 	import DailyChip from './daily/DailyChip.svelte';
 	import DailyFrame from './daily/DailyFrame.svelte';
 	import type { DailyShareWays } from './daily/dailySharing';
@@ -173,8 +174,8 @@
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
+	import { chipCrowd } from './roomChip';
 	import RoomChip from './RoomChip.svelte';
-	import { membersOf } from './roomMembers';
 	import RoomPanel from './RoomPanel.svelte';
 	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
@@ -350,7 +351,7 @@
 		play: Play;
 		/** Whether the first-time tip over Play shows. */
 		playTip: PlayTip;
-		/** What the room's panel needs besides the stay. */
+		/** What the room's panel and the room's chip need besides the stay. */
 		inRoom: {
 			/** Whether a member's menu is open. */
 			readonly members: Menu;
@@ -360,6 +361,8 @@
 			readonly qr: Menu;
 			/** Invites friends to a room by its code, where the platform can. */
 			readonly invite: ((code: string) => Promise<InviteOutcome>) | undefined;
+			/** How the room's chip's Invite went, while its note shows. */
+			readonly invited: InviteNotes;
 			/** A room's link, by its code, which its QR code carries: the one an invite sends. */
 			readonly linkTo: (code: string) => string;
 			/** Whether the room took the player's own nickname and avatar. */
@@ -671,8 +674,8 @@
 	const view = $derived(viewState.current.view);
 	const atTable = $derived(view.kind === 'table');
 	const layoutState = $derived(fromStore(pageLayout));
-	// A phone's bar at the plaza's foot, or a computer's dock and Play, with the Daily Trivia's card
-	// at the top left; and at a table, the plaza in a strip along the top, or a column at the left.
+	// A phone's bar at the plaza's foot, or a computer's dock and Play; and at a table, the plaza in a
+	// strip along the top, or a column at the left.
 	const layout = $derived(layoutState.current);
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
 	// The player watches the game from the room's audience, with no seat at its table: the game takes
@@ -721,22 +724,15 @@
 	const barShown = $derived(over && player !== undefined && !atTable && !asking);
 	const dailyState = $derived(fromStore(daily.status));
 	// The Daily Trivia for a player in no room, where it showed under the ways into a room, while the
-	// server has one for today: on a phone, its chip in the room's chip's place, at the top, which
-	// covers nothing more of the plaza; on a computer, its card at the top left. Both are there while
-	// it shows, the one the layout doesn't use unseen, so that a page that turns from one layout to
-	// the other, as zoomed in, keeps the button the focus goes back to as its screen closes.
+	// server has one for today: its chip in the room's chip's place, at the top, which covers nothing
+	// more of the plaza.
 	const dailyShown = $derived(
 		barShown && roomsNow.kind === 'none' && dailyState.current.kind === 'today',
 	);
-	// On a computer, the card's height with the room over it, under the notices: the top's cover
-	// counts it.
-	let dailyHeight = $state(0);
-	// How much of the plaza's top the chip, the gear, the notices and a computer's card cover, which
-	// the 2D plaza leaves clear, and the 3D plaza's camera keeps the player below. The camera's is
-	// nothing at a table, where they rise out of the strip's way.
-	const topCover = $derived(
-		barHeight + noticeHeight + (layout === 'computer' && dailyShown ? dailyHeight : 0),
-	);
+	// How much of the plaza's top the chip, the gear and the notices cover, which the 2D plaza leaves
+	// clear, and the 3D plaza's camera keeps the player below. The camera's is nothing at a table,
+	// where they rise out of the strip's way.
+	const topCover = $derived(barHeight + noticeHeight);
 	const coveredTop = $derived(atTable ? 0 : topCover);
 	// The height of the bar, or of a computer's dock and Play, which the plaza's camera keeps the
 	// player above, and the 2D plaza leaves clear.
@@ -745,11 +741,31 @@
 	// A room Play, or "Create a room", asked for, on its way.
 	const playing = $derived(roomsNow.kind === 'finding' && roomsNow.way === 'create');
 	const tipState = $derived(fromStore(playTip));
-	// The room's chip: its code, and how many are in it once the stay has the room, with the online
-	// dot while the room has the player.
+	// The room's chip: its code, and who's in it once the stay has the room, with the online dot while
+	// the room has the player.
 	const chipRoom = $derived(roomsNow.kind === 'room' ? roomsNow.room : undefined);
-	const chipCount = $derived(stayRoom ? membersOf(stayRoom).length : undefined);
+	const crowd = $derived(stayRoom && chipCrowd(stayRoom));
 	const online = $derived(stayState?.current.phase === 'in');
+	// Its Invite, a computer's, where the platform invites and the player may, as the room's panel's:
+	// called straight from the press, which a browser needs to share or copy, its note showing how it
+	// went.
+	const inviteFromChip = $derived.by(() => {
+		const { invite, invited, lastRoom } = inRoom;
+		if (roomsNow.kind !== 'room' || !stayState || !invite) return undefined;
+		const room = stayRoom ?? lastRoom.of(roomsNow.connection);
+		if (!offersInvite(stayState.current.phase, room)) return undefined;
+		const { code } = roomsNow.room;
+		return () => invited.follow(code, invite(code));
+	});
+	const invitedState = $derived(fromStore(inRoom.invited));
+	// How it went, among the notices, while the player is in the room it invited to, and not at a
+	// table, where the notices hide.
+	const invitedNote = $derived.by(() => {
+		const note = invitedState.current;
+		return note && !atTable && note.code === chipRoom?.code
+			? inviteWords(i18n, note.outcome, note.code)
+			: '';
+	});
 	const dismissSoftware = () => {
 		softwareDismissed = true;
 		dismissNotice(platform.storage);
@@ -998,10 +1014,11 @@
 	{@attach attachPlaza}
 ></div>
 
-<!-- Over the plaza, the row of the room's chip, or a phone's Daily Trivia chip, and the gear, which
-     the page's heading names, unseen; or before the plaza shows, the first screen over the splash,
-     unseen but for the sign-in's way on where it stopped, at its top, as over the plaza: nothing that
-     can't be pressed yet, or that would go as the plaza comes. Screen readers hear how it loads. -->
+<!-- Over the plaza, the row of the room's chip and a computer's Invite, or the Daily Trivia's chip,
+     and the gear, which the page's heading names, unseen; or before the plaza shows, the first screen
+     over the splash, unseen but for the sign-in's way on where it stopped, at its top, as over the
+     plaza: nothing that can't be pressed yet, or that would go as the plaza comes. Screen readers
+     hear how it loads. -->
 <main
 	class={{ over, away: atTable }}
 	{@attach inertWhile(atTable || covered)}
@@ -1015,21 +1032,20 @@
 				<RoomChip
 					{i18n}
 					code={chipRoom.code}
-					count={chipCount}
+					{crowd}
 					{online}
 					open={friendsOpen}
 					onclick={() => friends.setOpen(true)}
+					onInvite={inviteFromChip}
 				/>
 			{/if}
 			{#if dailyShown}
-				<div class="phone-daily">
-					<DailyChip
-						{i18n}
-						status={daily.status}
-						open={dailyOpen}
-						onPlay={() => daily.screen.setOpen(true)}
-					/>
-				</div>
+				<DailyChip
+					{i18n}
+					status={daily.status}
+					open={dailyOpen}
+					onPlay={() => daily.screen.setOpen(true)}
+				/>
 			{/if}
 			{#if player && streaming}
 				<StreamerChip {i18n} open={streamerOpen} onclick={() => streamerSheet.setOpen(true)} />
@@ -1111,6 +1127,9 @@
 	{#if newHost && !atTable}
 		<HostNotice text={newHost} />
 	{/if}
+	{#if invitedNote}
+		<Notice icon="share" title={invitedNote} />
+	{/if}
 	{#if missingGame && !atTable && !asking}
 		<MissingGame {i18n} relaunch={platform.relaunch} reached={!covered} />
 	{/if}
@@ -1121,9 +1140,9 @@
 <p class="spoken" role="status">{newHost}</p>
 
 {#if flat}
-	<!-- What the chips, the gear, their notices, a computer's card and the bar at the foot cover is left
-	     out of where the focus, or a scroll into view, brings a control of the plaza, so that it never
-	     lands under them. -->
+	<!-- What the chips, the gear, their notices and the bar at the foot cover is left out of where the
+	     focus, or a scroll into view, brings a control of the plaza, so that it never lands under
+	     them. -->
 	<div
 		class={{ flat: true, boxed, aside: box === 'away' }}
 		style:--sheet-stand="{sheetStand?.height ?? 0}px"
@@ -1132,8 +1151,8 @@
 		{@attach inertWhile(atTable || covered || asking)}
 		{@attach giveUpFocus(atTable)}
 	>
-		<!-- Clear of the chip and the gear, and of the notices under them while they show, of a
-		     computer's card, and of the bar at the foot, which hides under the sheet that boxes it. -->
+		<!-- Clear of the chip and the gear, and of the notices under them while they show, and of the
+		     bar at the foot, which hides under the sheet that boxes it. -->
 		<Plaza2D
 			{i18n}
 			bar={topCover}
@@ -1151,21 +1170,14 @@
 	</div>
 {/if}
 
-<!-- At the plaza's foot, over the plaza, 3D or 2D: the bar; or on a computer, the Daily Trivia's card,
-     for a player in no room, at the top left, under the chip, and the dock and Play. Only they take
-     presses: around them, the plaza does. -->
+<!-- At the plaza's foot, over the plaza, 3D or 2D: the bar; or on a computer, the dock and Play. Only
+     they take presses: around them, the plaza does. -->
 {#if barShown && player}
 	<div
 		class={{ 'plaza-foot': true, under: covered }}
-		style:--top="{barHeight + noticeHeight}px"
 		{@attach inertWhile(covered)}
 		{@attach borderHeight((height) => (footHeight = height))}
 	>
-		{#if dailyShown}
-			<div class="daily" {@attach borderHeight((height) => (dailyHeight = height))}>
-				<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
-			</div>
-		{/if}
 		<div class="dock">
 			<PlazaBar
 				{i18n}
@@ -1354,14 +1366,6 @@
 					onJoin={rooms.join}
 					onActivity={() => void rooms.joinActivity()}
 				/>
-				<!-- On a computer's screen too short for it at the top left, the Daily Trivia's card waits
-				     here, under the ways into a room, where it showed before the dock: a phone has its
-				     chip at the top. -->
-				{#if roomsNow.kind === 'none'}
-					<div class="short-daily">
-						<DailyCard {i18n} status={daily.status} onPlay={() => daily.screen.setOpen(true)} />
-					</div>
-				{/if}
 			{/if}
 		</div>
 	</Friends>
@@ -1913,16 +1917,6 @@
 		pointer-events: none;
 	}
 
-	/* The Daily Trivia's chip, a chip among the others on a phone, and unseen on a computer, which has
-	   its card at the top left instead. */
-	.phone-daily {
-		display: contents;
-	}
-
-	:global([data-layout='computer']) .phone-daily {
-		display: none;
-	}
-
 	.chips > :global(*) {
 		pointer-events: auto;
 	}
@@ -2010,49 +2004,8 @@
 		visibility: visible;
 	}
 
-	/* The Daily Trivia's card, unseen on a phone, which has its chip at the top instead. */
-	.daily {
-		display: none;
-	}
-
-	/* On a computer, the card at the top left, under the row of the chip and the gear and their
-	   notices, in line with the chip, as wide as the boards draw it: what it measures from the
-	   notices' foot to its own counts in what covers the plaza's top. Taps around the card go
-	   through to the plaza. */
-	:global([data-layout='computer']) .daily {
-		position: fixed;
-		display: block;
-		top: var(--top);
-		left: calc(var(--ui-size-inset-top) + env(safe-area-inset-left));
-		width: var(--ui-size-card-width);
-		margin: 0;
-		padding-top: var(--ui-space-2);
-		overflow: visible;
-		pointer-events: none;
-	}
-
-	:global([data-layout='computer']) .daily > :global(*) {
-		pointer-events: auto;
-	}
-
 	.dock {
 		flex: none;
-	}
-
-	/* On a computer's screen too short for it beside the plaza, as a wide window only a few hundred
-	   pixels tall, the card waits in Friends instead, under the ways into a room. */
-	.short-daily {
-		display: none;
-	}
-
-	@media (max-height: 500px) {
-		:global([data-layout='computer']) .daily {
-			display: none;
-		}
-
-		:global([data-layout='computer']) .short-daily {
-			display: block;
-		}
 	}
 
 	/* At a table, the sky's top, under everything: it shows wherever the plaza moves away from the
