@@ -1697,7 +1697,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A computer's layout from a Discord window's size:** a page in landscape from about 960×520 CSS pixels takes it, so Discord's Activity in its window on a laptop gets a computer's screens, not a phone's. The plaza's column narrows on a narrow page.
   - **At a table, the column is the plaza alone,** framing the table with whoever sits at it, with nothing over it but its buttons. The founder set aside a list of who's at the table under it: it took room from the plaza.
   - **Who has done what the step asks, and the points, go in a row under the game's header,** a chip for each player at the table, in the games that don't already show everyone: Trivia, Tough Call, Rate Them, Tutti Frutti and a game's lobby. The Impostor, 21 and the game over already show everyone, with their points.
-  - **A game's header is one row on a computer:** the title and its line at its start; the round, the timer, the points, the rules and "End game" at its end.
+  - **A game's header is one row on a computer:** the title and its line at its start; the round, the timer, the points, the rules and "End game" at its end. (Amended on 2026-11-15: with the plaza hidden, the way back, the sound and the eye keep their own row above the game, where the boards draw them in the header's row, "With the plaza hidden on a computer, its buttons keep their row".)
   - **Games use the width:** Trivia's answers two by two; the Impostor's clues and votes as a grid of cards; Tutti Frutti's letter big beside its categories in two columns; Tough Call's two choices side by side; Rate Them's ten numbers in one row; 21's hand at the center with the other tables in a row.
   - **A game's lobby in two columns:** the game's picture and how it's played at the left, its options at the right, and Start at the bottom right; who's at the table in the row above them.
   - **The game over in two columns:** the podium at the left, everyone ranked at the right, its actions at the bottom right.
@@ -1825,6 +1825,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Alternatives:**
   - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
   - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
+
+## 2026-11-15 · With the plaza hidden on a computer, its buttons keep their row [D]
+
+- **Decision:** with the plaza hidden on a computer, without the 3D plaza, or from the audience, the way back, the sound, the eye, the LIVE mark and the audience's counter keep their own row above the game, as they did before Threshold 12, rather than going into the game's header row as the founder's design boards draw them. It's an exception to "The computer's own look" (above), which the founder took on the main agent's recommendation: its rule that the simple, safe way wins where following the design would risk a bug.
+- **Why:**
+  - **The header is the game's own,** drawn by game-kit inside the game's tree, which the page's styles can't reach: a game knows nothing of the app (`AGENTS.md`, rule 6), and the app's buttons belong to the app. Putting them in that row takes either a second copy of each, drawn by the header, or the app's own elements moved into the game's tree and back.
+  - **A second copy** lost the focus when the page turned from one layout to the other with the sound's menu open: Escape left it on nothing.
+  - **Moving the app's elements into the game's tree** worked and passed every check, but elements that move between two components' trees, and must be given back before either goes, are where rare bugs come from, as a game ending or changing while they're lent.
+  - **The header had to grow past the phase** to hold them beside the game's own controls, so the table's row under it and the game over no longer lined up with it.
+  - **What it saves is small:** one row, about 60 px, and only with the plaza hidden.
+- **Rejected alternatives:**
+  - **The app's buttons moved into the game's header while the plaza is hidden,** built and set aside: fragile, and out of line with what's under it.
+  - **The header drawing its own copy of the app's buttons:** two copies of each, and the focus lost as the layout flips.
 
 ## Open
 
