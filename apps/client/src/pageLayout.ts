@@ -1,9 +1,9 @@
 // What the page is laid out for, from its shape alone: a computer's on a page in landscape as big as a
 // Discord window on a laptop, the plaza a column at its left and the game's panel beside it; and a
 // phone's anywhere else, turned sideways too, the strip along the top. The theme's sizes follow it,
-// and the screens' layouts with them. And how big the interface draws: a quarter bigger on a big
-// computer's screen. Told at once, before the first screen mounts, and again only as either changes,
-// not on every resize.
+// and the screens' layouts with them. And how big the interface draws: on a computer's screen bigger
+// than the one it's designed at, as that one scaled to the page. Told at once, before the first
+// screen mounts, and again only as either changes.
 import type { Layout } from '@partydita/ui/theme';
 
 /**
@@ -16,13 +16,16 @@ import type { Layout } from '@partydita/ui/theme';
 export const COMPUTER_FROM = { width: 960, height: 520 } as const;
 
 /**
- * How much bigger the interface draws on a big computer's screen, and the least it then lays out as,
- * in CSS pixels: the size a computer's screens are designed at. So it grows from a 1600×900 page,
- * and a 1920×1080 screen lays out as 1536×864, as the founder's design draws it: a big screen shows
- * a game rather than a small page in a big sky.
+ * The size a computer's screens are designed at, in CSS pixels, which a bigger page draws scaled to
+ * fit it: never laid out smaller than this. A 1920×1080 screen lays out as 1280×720 drawn 1.5 times
+ * bigger, so that a big screen shows a game rather than a small page in a big sky.
  */
-export const BIG_SCALE = 1.25;
-export const BIG_LAYOUT = { width: 1280, height: 720 } as const;
+export const DESIGNED_AT = { width: 1280, height: 720 } as const;
+/** The most the interface grows: three times, on a 3840×2160 screen. */
+export const MOST_SCALE = 3;
+// The scale, rounded down to this step, so that the page never lays out a fraction under the design's
+// size, and the root says it in a few digits.
+const SCALE_STEP = 1000;
 
 /** What the page is laid out for, and how many of its CSS pixels each of the interface's takes. */
 export interface PageShape {
@@ -45,12 +48,10 @@ export function layoutFor(width: number, height: number): Layout {
  */
 export function shapeFor(width: number, height: number, zooms = true): PageShape {
 	const layout = layoutFor(width, height);
-	const big =
-		zooms &&
-		layout === 'computer' &&
-		width / BIG_SCALE >= BIG_LAYOUT.width &&
-		height / BIG_SCALE >= BIG_LAYOUT.height;
-	return { layout, scale: big ? BIG_SCALE : 1 };
+	if (!zooms || layout !== 'computer') return { layout, scale: 1 };
+	const fits = Math.min(width / DESIGNED_AT.width, height / DESIGNED_AT.height);
+	const scale = Math.floor(fits * SCALE_STEP) / SCALE_STEP;
+	return { layout, scale: Math.min(MOST_SCALE, Math.max(1, scale)) };
 }
 
 /** The page's window, which says its size and when it changes. */

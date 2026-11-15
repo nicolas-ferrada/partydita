@@ -3,7 +3,7 @@
 // and its media queries stay under the least a big screen lays out as.
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BIG_LAYOUT } from '../../apps/client/src/pageLayout.ts';
+import { DESIGNED_AT } from '../../apps/client/src/pageLayout.ts';
 import { readWorkspace } from '../layers/workspace.ts';
 import { queriesPast, unscaledViewportUnits } from './screen.ts';
 
@@ -78,7 +78,7 @@ describe('the components', () => {
 
 	it('query no width or height a big screen’s interface lays out at', () => {
 		const found = components.flatMap(({ path, source }) =>
-			queriesPast(source, BIG_LAYOUT).map(({ line, text }) => `${path}:${line}: ${text}`),
+			queriesPast(source, DESIGNED_AT).map(({ line, text }) => `${path}:${line}: ${text}`),
 		);
 		expect(found).toEqual([]);
 	});

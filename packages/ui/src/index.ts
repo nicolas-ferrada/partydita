@@ -7,7 +7,7 @@
 // is drawn at and whether the browser draws zoom as the standard says (`./zoom` alone, for a module
 // that needs only them).
 // And what an avatar draws, for a picture drawn on a canvas to draw it the same.
-export { applyTheme } from './applyTheme';
+export { applyScale, applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
 export { PRESET_ICONS } from './avatar/icons';
 export { provideLevels, type Levels } from './avatar/levels';

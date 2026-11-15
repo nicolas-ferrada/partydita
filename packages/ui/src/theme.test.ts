@@ -2,7 +2,7 @@
 // the tokens with WCAG 2.2's contrast, so that a token changed later can't break one quietly; and
 // the custom properties the page reads, a phone's and a computer's, written on its root.
 import { describe, expect, it } from 'vitest';
-import { applyTheme } from './applyTheme';
+import { applyScale, applyTheme } from './applyTheme';
 import {
 	ACCENT,
 	BOKEH,
@@ -238,6 +238,19 @@ describe('themeProperties', () => {
 	});
 });
 
+describe('applyScale', () => {
+	it('writes how big the interface draws on the root alone, and switches it with the page', () => {
+		const written = new Map<string, string>();
+		const root = {
+			style: { setProperty: (name: string, value: string) => written.set(name, value) },
+		} as unknown as HTMLElement;
+		applyScale(root, 1.5);
+		expect(Object.fromEntries(written)).toEqual({ '--ui-scale': '1.5' });
+		applyScale(root, 1);
+		expect(written.get('--ui-scale')).toBe('1');
+	});
+});
+
 describe('applyTheme', () => {
 	/** A root with no DOM: what its style object and its dataset are given. */
 	function fakeRoot() {
@@ -250,19 +263,11 @@ describe('applyTheme', () => {
 		return { root: root as unknown as HTMLElement, written, dataset };
 	}
 
-	it('writes every property on the root, and its layout, at the screen’s own size', () => {
+	it('writes every property on the root, and its layout', () => {
 		const { root, written, dataset } = fakeRoot();
 		applyTheme(root, 'phone');
-		expect(Object.fromEntries(written)).toEqual({ ...themeProperties('phone'), '--ui-scale': '1' });
+		expect(Object.fromEntries(written)).toEqual(themeProperties('phone'));
 		expect(dataset['layout']).toBe('phone');
-	});
-
-	it('writes how big the interface draws, and switches it with the page', () => {
-		const { root, written } = fakeRoot();
-		applyTheme(root, 'computer', 1.25);
-		expect(written.get('--ui-scale')).toBe('1.25');
-		applyTheme(root, 'computer', 1);
-		expect(written.get('--ui-scale')).toBe('1');
 	});
 
 	it('switches a layout’s own values with the layout', () => {

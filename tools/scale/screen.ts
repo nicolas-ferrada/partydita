@@ -1,5 +1,5 @@
 // Finds what in a component's styles reads the screen's size where the interface's is meant. On a big
-// computer's screen, the page's zoom draws the interface a quarter bigger (`apps/client/src/
+// computer's screen, the page's zoom draws the interface scaled to it (`apps/client/src/
 // pageLayout.ts`), and lays it out as a smaller screen's, but two things still read the screen's own:
 // - a length in the viewport's units, which the zoom grows with the rest, so that `100vh` reaches
 //   past the screen's foot: the interface divides it by the page's scale (`/ var(--ui-scale)`) on

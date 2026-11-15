@@ -690,9 +690,10 @@
 	// A phone's bar at the plaza's foot, or a computer's dock and Play; and at a table, the plaza in a
 	// strip along the top, or a column at the left.
 	const layout = $derived(layoutState.current.layout);
-	// How many of the screen's CSS pixels each of the interface's takes: on a big computer's screen,
-	// the page draws a quarter bigger, but the 3D plaza's host doesn't, so that its canvas keeps the
-	// screen's own resolution. What the interface covers of it, the plaza is told in its own pixels.
+	// How many of the screen's CSS pixels each of the interface's takes: on a computer's screen bigger
+	// than the one it's designed at, the page draws scaled to it, but the 3D plaza's host doesn't, so
+	// that its canvas keeps the screen's own resolution. What the interface covers of it, the plaza is
+	// told in its own pixels.
 	const scale = $derived(layoutState.current.scale);
 	const inPlaza = (pixels: number): number => pixels * scale;
 	const plazaHidden = $derived(view.kind === 'table' && view.plazaHidden);
@@ -1678,11 +1679,11 @@
 	/* The theme's sky behind everything, at least as tall as the screen, its foot's color going on
 	   under a page longer than that, and its words. One theme, a dark one, for the browser's own
 	   controls too. Roboto, the app's own, as every game's theme draws in: the system's font only
-	   while it comes, or for a character it lacks. On a big computer's screen, the whole interface
-	   drawn a quarter bigger, by the page's zoom: laid out, it's a smaller screen's, so that every
-	   piece keeps its proportions and every measure and press agrees with what's drawn; but the
-	   screen's viewport units are the screen's, which the interface divides by it. The 3D plaza and
-	   the splash keep the screen's own pixels (below). */
+	   while it comes, or for a character it lacks. On a computer's screen bigger than the one it's
+	   designed at, the whole interface drawn scaled to it, by the page's zoom: laid out, it's the
+	   designed screen's, so that every piece keeps its proportions and every measure and press agrees
+	   with what's drawn; but the screen's viewport units are the screen's, which the interface
+	   divides by it. The 3D plaza and the splash keep the screen's own pixels (below). */
 	:global(html) {
 		zoom: var(--ui-scale);
 		min-height: 100%;
