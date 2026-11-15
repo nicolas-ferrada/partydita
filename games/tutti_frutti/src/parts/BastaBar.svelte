@@ -3,6 +3,7 @@
 	// player's last ask over it, how many categories are filled, in a chip, and the big yellow button,
 	// which says how many are left to fill before it can be pressed, or that nobody may call it in
 	// this game. With the phone's keyboard open over the page's foot, it sits right above the keyboard.
+	// On a computer, the count at the bar's start and the button at its end.
 	import { GameButton } from '@partydita/game-kit';
 	import type { Snippet } from 'svelte';
 	import type { BastaSay } from '../fields';
@@ -93,5 +94,20 @@
 	.go {
 		flex: 1;
 		min-width: 0;
+	}
+
+	/* On a computer, as wide as the phase over it and as far from the sides and the foot as the frame
+	   keeps the rest there: the count at the start, the button at the end, as wide as half a card. */
+	:global(html[data-layout='computer']) .bar {
+		padding: 0 var(--ui-space-7) var(--ui-space-6);
+	}
+
+	:global(html[data-layout='computer']) .column {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .go {
+		flex: 0 1 calc(var(--kit-piece) / 2);
+		margin-inline-start: auto;
 	}
 </style>

@@ -15,6 +15,7 @@ import {
 	MAX_COVER,
 	MAX_FOV,
 	reachToward,
+	sideOf,
 	SLACK,
 	type Spot,
 } from './frame';
@@ -417,6 +418,97 @@ describe('followShot over a cover at the foot', () => {
 		}
 		const spot = { x: 0, z: BOUNDS.z1 - 0.2 };
 		expect(followShot(spot, PHONE, 0.5, 0.5)).toEqual(followShot(spot, PHONE, 0.3, 0.3));
+	});
+});
+
+describe('followShot beside a cover at the left', () => {
+	// A title screen's card on a computer, 72 px in and 400 px wide, as the entry's, under the gear's
+	// row, 20 px in and 44 px tall, at the sizes a computer's layout takes, down to its least.
+	const SCREENS = [
+		{ name: '1920×1080', width: 1920, height: 1080 },
+		{ name: '1280×720', width: 1280, height: 720 },
+		{ name: '1000×600', width: 1000, height: 600 },
+		{ name: '960×520', width: 960, height: 520 },
+	] as const;
+	const CARD = 72 + 400;
+	const TOP = 20 + 44;
+	const covers = (screen: (typeof SCREENS)[number]) => ({
+		aspect: screen.width / screen.height,
+		top: TOP / screen.height,
+		side: CARD / screen.width,
+	});
+	// Where the card's right edge lies on screen, from -1 at the screen's left to 1 at its right.
+	const edge = (side: number): number => -1 + 2 * side;
+
+	it('keeps the player whole at its right, anywhere on the plaza', () => {
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			const middle = side;
+			const half = 1 - side;
+			for (const spot of walkableSpots()) {
+				const shot = followShot(spot, aspect, top, 0, side);
+				const feet = onScreen(shot, aspect, spot.x, 0, spot.z);
+				const head = onScreen(shot, aspect, spot.x, AVATAR, spot.z);
+				const where = `${screen.name} at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`;
+				expect(feet.x, where).toBeGreaterThanOrEqual(middle - KEEP.across * half - 1e-6);
+				expect(feet.x, where).toBeLessThanOrEqual(middle + KEEP.across * half + 1e-6);
+				// Clear of the card by more than a tenth of what it leaves, their body's side too.
+				expect(feet.x - edge(side), where).toBeGreaterThan(0.2 * half);
+				expect(head.y, where).toBeLessThan(1 - 2 * top);
+			}
+		}
+	});
+
+	it('moves the player standing where the plaza starts them only as far as the slack of what it leaves', () => {
+		let moved = 0;
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			const start = { x: PLAYER_START.x, z: PLAYER_START.z };
+			const open = onScreen(followShot(start, aspect, top), aspect, start.x, 0, start.z);
+			const feet = onScreen(followShot(start, aspect, top, 0, side), aspect, start.x, 0, start.z);
+			// Uncovered, they stand near the screen's middle: on a wide screen within the slack of
+			// what the card leaves already, and on a narrower one, by the card's edge or under it,
+			// where it moves only as far as that slack.
+			const slack = side - SLACK.across * (1 - side);
+			expect(feet.x, screen.name).toBeGreaterThanOrEqual(slack - 1e-6);
+			if (open.x >= slack) continue;
+			expect(feet.x, screen.name).toBeCloseTo(slack, 6);
+			moved++;
+		}
+		expect(moved).toBe(SCREENS.length - 1);
+	});
+
+	it('frames the same, from the same angle, only looking elsewhere', () => {
+		for (const screen of SCREENS) {
+			const { aspect, top, side } = covers(screen);
+			for (const spot of walkableSpots()) {
+				const open = followShot(spot, aspect, top);
+				const shot = followShot(spot, aspect, top, 0, side);
+				expect({ ...shot, target: open.target }).toEqual(open);
+			}
+		}
+	});
+
+	it('frames as uncovered with nothing at its left, and no further aside than the most', () => {
+		for (const aspect of [PHONE, PC]) {
+			for (const spot of [
+				{ x: -1, z: BOUNDS.z0 + 0.2 },
+				{ x: 9, z: 6 },
+			]) {
+				const open = followShot(spot, aspect, 0.1);
+				for (const nothing of [0, -0.3, Number.NaN]) {
+					expect(followShot(spot, aspect, 0.1, 0, nothing)).toEqual(open);
+				}
+				for (const past of [0.8, 1.5, Number.POSITIVE_INFINITY]) {
+					expect(followShot(spot, aspect, 0.1, 0, past)).toEqual(
+						followShot(spot, aspect, 0.1, 0, MAX_COVER),
+					);
+				}
+			}
+		}
+		expect(sideOf(0.37)).toBe(0.37);
+		expect(sideOf(2)).toBe(MAX_COVER);
+		for (const nothing of [0, -0.2, Number.NaN]) expect(sideOf(nothing)).toBe(0);
 	});
 });
 

@@ -23,6 +23,7 @@ export const es: GameTranslation<typeof en> = {
 	watching: 'Estás mirando: juegas desde la próxima ronda',
 
 	'writing.letterIs': 'La letra es',
+	'writing.allWith': 'Todo con {letter}',
 	'writing.hint': '{letter}…',
 	'writing.wrong': 'No empieza con {letter}',
 	'writing.article': 'Solo el artículo empieza con {letter}: se vota',

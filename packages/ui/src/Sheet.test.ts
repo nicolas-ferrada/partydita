@@ -138,6 +138,17 @@ describe('a sheet with nothing that closes it', () => {
 		expect(sheet(staying())).not.toContain('--sheet-top');
 	});
 
+	it('is the same sheet as a title screen’s card, with the shade a computer draws behind it', () => {
+		const html = staying({ titleCard: true });
+		expect(sheet(html)).toMatch(/class="sheet[^"]* card/);
+		expect(sheet(html)).toContain('role="region"');
+		// Before the sheet, so that it lies under it; and nothing to press.
+		expect(html.indexOf('class="shade')).toBeLessThan(html.indexOf('class="sheet'));
+		expect(buttons(html)).toEqual([]);
+		expect(staying()).not.toContain('class="shade');
+		expect(sheet(staying())).not.toMatch(/ card/);
+	});
+
 	/** The sheet drawn in a screen's room, whose box `box` says what shows over it. */
 	const inRoom = (box: SheetBox) =>
 		render(Sheet, {

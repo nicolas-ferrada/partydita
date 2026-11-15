@@ -52,7 +52,9 @@
 
 	/* The game's lobby takes the place's width, and sets its own. On a phone, it takes the rest of the
 	   place's height too, whatever the game draws it in, so that its Start, which takes what the lobby
-	   leaves over it (game-kit's StartBar), sits at the screen's foot however short the lobby is. */
+	   leaves over it (game-kit's StartBar), sits at the screen's foot however short the lobby is. On a
+	   computer, it takes the rest of the place's height and no more, so that what the lobby holds
+	   scrolls within it rather than the place (game-kit's LobbyLayout). */
 	.lobby {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
@@ -63,6 +65,12 @@
 	:global(html[data-layout='phone']) .lobby {
 		flex: 1 0 auto;
 		grid-template-rows: 1fr;
+	}
+
+	:global(html[data-layout='computer']) .lobby {
+		flex: 1 1 0;
+		min-height: 0;
+		grid-template-rows: minmax(0, 1fr);
 	}
 
 	.lobby[hidden] {
