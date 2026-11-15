@@ -28,6 +28,8 @@ export const en = {
 	'choose.score': 'Score {points} for everyone who picks the same as you',
 	'choose.change': 'You can change until the time runs out',
 	'choose.picked': 'Picked {ready}/{total}',
+	// One who picked, as a screen reader hears their chip in the table's row.
+	'table.picked': 'picked',
 	'choose.yourPick': 'Your pick',
 
 	// The reveal: each option's share and how many picked it, the player's own line, and what's next.

@@ -23,6 +23,7 @@ export const es: GameTranslation<typeof en> = {
 	'choose.score': 'Sumas {points} por cada uno que elija lo mismo que tú',
 	'choose.change': 'Puedes cambiar hasta que se acabe el tiempo',
 	'choose.picked': 'Eligieron {ready}/{total}',
+	'table.picked': 'eligió',
 	'choose.yourPick': 'Tu elección',
 
 	'reveal.share': '{share}%',

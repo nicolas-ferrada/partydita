@@ -133,9 +133,12 @@ describe('Game', () => {
 	});
 
 	it('shows one who watches “Points” rather than a total', () => {
-		const html = draw(snapshotOf('question', { you: ZOE }));
-		expect(html).toContain(kit('kit.scores'));
-		expect(html).not.toContain(t('points', { count: 0 }));
+		// In the header, since the table's row says everyone's points to a screen reader.
+		const header = /<header[\s\S]*?<\/header>/.exec(
+			draw(snapshotOf('question', { you: ZOE })),
+		)?.[0];
+		expect(header).toContain(kit('kit.scores'));
+		expect(header).not.toContain(t('points', { count: 0 }));
 	});
 
 	it('says a part it can’t draw doesn’t show in this version, in each language', () => {

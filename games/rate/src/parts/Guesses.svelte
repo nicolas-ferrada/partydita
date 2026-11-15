@@ -1,8 +1,8 @@
 <script lang="ts">
-	// The numbers a guess may be, as the production client draws them: two rows of five, each a
-	// button on the design system's surface, the one the player picked filled in the primary's yellow
-	// with ink words and ringed as anything picked among choices is. A press guesses it, and another
-	// changes the guess. They wait, faded, while the room opens again.
+	// The numbers a guess may be, as the production client draws them: two rows of five, or one row
+	// of ten on a computer, each a button on the design system's surface, the one the player picked
+	// filled in the primary's yellow with ink words and ringed as anything picked among choices is. A
+	// press guesses it, and another changes the guess. They wait, faded, while the room opens again.
 	import { Ring } from '@partydita/game-kit';
 	import { GUESSES } from '../rating';
 
@@ -35,15 +35,21 @@
 </div>
 
 <style>
-	/* Five in a row, each an equal share of it, so that they lie in two rows of five; each keeps the
-	   room its ring takes out of its edge from the next. */
+	/* Five in a row, each an equal share of it, so that they lie in two rows of five, or on a computer
+	   all ten in one row; each keeps the room its ring takes out of its edge from the next, and none
+	   is wider than the production client's. */
 	.guesses {
+		--across: 5;
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--across), minmax(0, 1fr));
 		gap: var(--ui-space-3);
 		width: 100%;
-		max-width: calc(5 * 64px + 4 * var(--ui-space-3));
+		max-width: calc(var(--across) * 64px + (var(--across) - 1) * var(--ui-space-3));
 		margin-inline: auto;
+	}
+
+	:global(html[data-layout='computer']) .guesses {
+		--across: 10;
 	}
 
 	.guess {

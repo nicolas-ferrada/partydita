@@ -17,6 +17,8 @@
 	// secret card: a line in its box's place says so, the tip asks for a but for "your number", and
 	// the line over the keyboard has none. Someone in the audience, whose seat has no number and
 	// writes no but, reads under the card that it only votes.
+	// On a computer, the field and Send lie in one row, and how many have written is the table's row's
+	// to say, under the header.
 	import {
 		AudienceWait,
 		followKeyboard,
@@ -542,5 +544,25 @@
 	.progress {
 		margin-top: var(--ui-space-3);
 		text-align: center;
+	}
+
+	/* On a computer, the field and Send in one row, Send as wide as its words, and how many have
+	   written in the table's row under the header. */
+	:global(html[data-layout='computer']) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	:global(html[data-layout='computer']) .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	:global(html[data-layout='computer']) .send {
+		flex: none;
+	}
+
+	:global(html[data-layout='computer']) .progress {
+		display: none;
 	}
 </style>
