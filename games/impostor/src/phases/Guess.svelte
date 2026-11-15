@@ -4,7 +4,8 @@
 	// ringed as a wrong answer and dimmed. Someone in the audience guesses too, over the same options,
 	// those tried struck out: their pick is ringed as anything picked, with a check, at once, and
 	// stays theirs, since no private view says it, and another tap changes it. Everyone else reads,
-	// under the impostor's face, that they're guessing, and sees the options dimmed.
+	// under the impostor's face, that they're guessing, and sees the options dimmed. On a computer,
+	// the options go four to a row, across the phase's width.
 	import { Face, Icon, ICONS, Ring, shownChoice, type ChoiceTap } from '@partydita/game-kit';
 	import { impostorGuessWord, type ImpostorPhaseViews } from '@partydita/protocol';
 	import type { Snippet } from 'svelte';
@@ -218,5 +219,10 @@
 
 	:global(html:not([data-gamepad])) .option:focus:not(:focus-visible) {
 		outline: none;
+	}
+
+	:global(html[data-layout='computer']) .options {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		max-width: none;
 	}
 </style>

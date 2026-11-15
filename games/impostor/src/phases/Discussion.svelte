@@ -6,7 +6,7 @@
 	// the same one takes it back. "Ready to vote" says how many are; the host who plays may open the
 	// vote at once. Someone in the audience, whose seat
 	// neither points nor says it's ready, reads in the card's place that it only votes, and has the
-	// rows as one who watches does.
+	// rows as one who watches does. On a computer, the players are a grid of cards, three to a row.
 	import { AudienceWait, BigCountdown, GameButton, hostSeated } from '@partydita/game-kit';
 	import {
 		impostorMarkSuspect,
@@ -138,5 +138,12 @@
 
 	.now {
 		margin-top: var(--ui-space-2);
+	}
+
+	/* On a computer, a card each, three to a row, as tall as one another. */
+	:global(html[data-layout='computer']) .rows {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--ui-space-3);
 	}
 </style>

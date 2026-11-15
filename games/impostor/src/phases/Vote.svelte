@@ -9,6 +9,8 @@
 	// among every seated player, their tap staying theirs, since no private view says it, and kept on
 	// their device, which brings it back after a reload. The count is of the players at the table
 	// alone, never the audience's seat.
+	// On a computer, the choices are a grid of cards, three to a row, each marking whether that
+	// player has voted, never for whom.
 	import {
 		Choice,
 		namesList,
@@ -111,6 +113,7 @@
 						seat={play.seatOf(id)}
 						name={play.nameOf(id)}
 						detail={cluesLine(view, id, play.t('noClue'))}
+						done={view.voted.includes(id) ? play.t('vote.voted') : ''}
 						picked={picked === id}
 						disabled={!screen.live}
 						onpick={() => vote(id)}
@@ -167,5 +170,11 @@
 
 	.count {
 		margin-top: var(--ui-space-2);
+	}
+
+	/* On a computer, a card each, three to a row, as tall as one another. */
+	:global(html[data-layout='computer']) .choices {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 </style>

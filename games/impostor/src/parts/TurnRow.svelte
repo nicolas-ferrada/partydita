@@ -1,28 +1,34 @@
 <script lang="ts">
-	// A player as the clues list them, a row of the clues' group: their avatar, their name, and their
-	// clues this round at its end, quieter, a missed turn as "no clue", ringed inside its edge in the
-	// tip's pink while it's their turn. Its words say it as a whole to screen readers.
-	import { Face } from '@partydita/game-kit';
+	// A player as the clues show them: their avatar, their name, and their clues this round, a missed
+	// turn as "no clue", ringed inside its edge in the tip's pink while it's their turn. Its words say
+	// it as a whole to screen readers. On a phone, a row of the clues' group, the clues at its end,
+	// quieter. On a computer, a card of the clues' grid: the name with their points at its end, and
+	// under it the clues, big, or that they're writing one, or wait for their turn.
+	import { Face, pointsOf } from '@partydita/game-kit';
 	import type { ImpostorView } from '@partydita/protocol';
 	import type { Play } from '../play';
-	import { cluesLine, cluesOf } from '../words';
+	import { clueWaitOf, cluesLine, cluesOf } from '../words';
 
 	let {
 		id,
 		view,
 		play,
-		turn = false,
+		points,
 	}: {
 		id: string;
-		view: Pick<ImpostorView, 'clues'>;
+		view: Pick<ImpostorView, 'clues' | 'currentTurn' | 'order'>;
 		play: Play;
-		/** It's their turn. */
-		turn?: boolean;
+		/** Their points, which a computer's card shows, or null where the game shows none. */
+		points: number | null;
 	} = $props();
 
 	const clues = $derived(cluesOf(view, id));
+	const wait = $derived(clueWaitOf(view, id));
+	const turn = $derived(wait === 'writing');
+	const scored = $derived(points === null ? '' : pointsOf(play.kit, points));
+	const waits = $derived(wait === null ? '' : play.t(`clues.${wait}`));
 	const label = $derived(
-		[play.labelOf(id), cluesLine(view, id, play.t('noClue'))]
+		[play.labelOf(id), scored, cluesLine(view, id, play.t('noClue')), waits]
 			.filter((part) => part !== '')
 			.join(', '),
 	);
@@ -31,6 +37,9 @@
 <div class={{ row: true, turn }} role="group" aria-label={label}>
 	<Face seat={play.seatOf(id)} />
 	<span class="name">{play.labelOf(id)}</span>
+	{#if scored !== ''}
+		<span class="points" aria-hidden="true">{scored}</span>
+	{/if}
 	{#if clues.length > 0}
 		<span class="clues">
 			{#each clues as clue, i (i)}
@@ -39,6 +48,9 @@
 				</span>
 			{/each}
 		</span>
+	{/if}
+	{#if waits !== ''}
+		<span class="wait" aria-hidden="true">{waits}</span>
 	{/if}
 </div>
 
@@ -69,6 +81,12 @@
 		white-space: nowrap;
 	}
 
+	/* A phone's row has neither the points nor the wait: the computer's card shows them. */
+	.points,
+	.wait {
+		display: none;
+	}
+
 	/* At the row's end, each clue apart from the next, wrapping under one another where they don't
 	   fit beside the name, which keeps a few letters. */
 	.clues {
@@ -86,5 +104,55 @@
 
 	.missed {
 		font-style: italic;
+	}
+
+	/* On a computer, a card of its own in the grid: the face, the name and the points on its first
+	   line, the points at its end; under them the clues, big, one after another with a dot between
+	   any two, and what it says while it has none to show, or while it's their turn, quieter. */
+	:global(html[data-layout='computer']) .row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-content: start;
+		gap: var(--ui-space-2);
+		height: 100%;
+		padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-surface);
+	}
+
+	:global(html[data-layout='computer']) .points {
+		display: block;
+		color: var(--ui-muted);
+		font: var(--ui-text-label);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	:global(html[data-layout='computer']) .clues {
+		grid-column: 1 / -1;
+		justify-content: flex-start;
+		max-width: none;
+		color: var(--ui-text);
+		font: var(--ui-text-heading);
+		text-align: start;
+	}
+
+	:global(html[data-layout='computer']) .clue + .clue::before {
+		content: '· ';
+		color: var(--ui-muted);
+	}
+
+	:global(html[data-layout='computer']) .missed {
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
+		font-style: italic;
+		line-height: inherit;
+	}
+
+	:global(html[data-layout='computer']) .wait {
+		display: block;
+		grid-column: 1 / -1;
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 </style>
