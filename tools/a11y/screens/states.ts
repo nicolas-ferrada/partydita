@@ -557,6 +557,19 @@ const IMPOSTOR = Object.keys(impostor.VIEWS).flatMap((name) => {
 	];
 });
 
+// A full table of twelve, Beto on his turn to give a clue, in the phases where how many sit there
+// changes the screen most.
+const IMPOSTOR_TWELVE = Object.entries(impostor.TWELVE_VIEWS).map(([name, view]) =>
+	phase('impostor', name, {
+		view,
+		own: (impostor.SEATED_PHASES as readonly string[]).includes(name)
+			? impostor.PRIVATE.civilian()
+			: null,
+		people: impostor.TWELVE_SEATS,
+		variant: 'twelve',
+	}),
+);
+
 // The second round's writing, twenty seconds in.
 const TUTTI_FRUTTI_CLOCK = tuttiFrutti.INPUT_OPENS_AT + 20_000;
 const TUTTI_FRUTTI_OWN: Readonly<Record<string, unknown>> = {
@@ -898,6 +911,7 @@ const GAMES: readonly State[] = [
 	}),
 	advancedLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
+	...IMPOSTOR_TWELVE,
 	phase('impostor', 'role_reveal', {
 		view: impostor.VIEWS.role_reveal,
 		own: impostor.PRIVATE.impostor(),

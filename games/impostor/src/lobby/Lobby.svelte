@@ -7,27 +7,19 @@
 	// decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for one
 	// that got no answer.
 	import {
-		Card,
 		categoryIcon,
 		createLobbyRequests,
 		Dropdown,
 		Fold,
 		Icon,
-		IconButton,
 		ICONS,
-		inertWhile,
-		LobbyPlayers,
+		LobbyLayout,
 		localeName,
 		PacePicker,
 		paceSummary,
-		RequestNote,
-		returnFocus,
-		RulesDialog,
 		Segmented,
-		StartBar,
 		SummaryLine,
 		Switch,
-		Theme,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
@@ -86,18 +78,6 @@
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
 	const starting = $derived(asked.current.waiting.includes('start'));
-	// The rules over the lobby, by the line that opened them: where they sit from the lobby's top.
-	let rules = $state<number | null>(null);
-	let place: HTMLElement | undefined;
-	const hold = (node: HTMLElement): (() => void) => {
-		place = node;
-		return () => (place = undefined);
-	};
-	returnFocus(() => rules !== null);
-	const openRules = (event: MouseEvent): void => {
-		const from = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect().top ?? 0;
-		rules = Math.max(0, from - (place?.getBoundingClientRect().top ?? 0));
-	};
 
 	// What the last pace this device set left the room holding, so that a change of one of the
 	// options it sets reads as "Custom". It's taken once the room has answered the pace.
@@ -147,218 +127,135 @@
 	const seconds = (value: number): string => t('option.seconds', { seconds: value });
 </script>
 
-<Theme>
-	<div class="place" {@attach hold}>
-		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
-		<div
-			class="lobby"
-			aria-busy={asked.current.waiting.length > 0}
-			{@attach inertWhile(rules !== null)}
-		>
-			<div class="cards">
-				<LobbyPlayers
+<LobbyLayout
+	context={given}
+	lobby={lobby.current}
+	busy={asked.current.waiting.length > 0}
+	description={t('description')}
+	rules={[t('rule1'), t('rule2'), t('rule3')]}
+	flush
+	{note}
+	onRetry={requests.retry}
+	onAddBot={() => requests.send('bots', addBot)}
+	onRemoveBot={(bot) => requests.send('bots', () => removeBot(bot))}
+	startDisabled={!picked || starting}
+	onstart={start}
+>
+	{#snippet settings()}
+		{#if hosting}
+			<div class="host">
+				<PacePicker
 					{kit}
-					members={lobby.current.members}
-					bots={lobby.current.bots}
-					onAddBot={() => requests.send('bots', addBot)}
-					onRemoveBot={(bot) => requests.send('bots', () => removeBot(bot))}
+					minutes={PACE_MINUTES}
+					current={picked ? (pace ?? null) : undefined}
+					onpick={setPace}
 				/>
-
-				<Card>
-					<div class="tile">
-						<p class="description">{t('description')}</p>
-						<IconButton
-							icon={ICONS.help}
-							label={kit('kit.rules')}
-							size={16}
-							haspopup="dialog"
-							onclick={openRules}
+				{#if options && region !== undefined}
+					<div class="row">
+						<span class="label" aria-hidden="true">{t('lobby.wordsFrom')}</span>
+						<Dropdown
+							label={t('lobby.wordsFrom')}
+							choices={withHeld(regionsOf(locale), region)}
+							current={region}
+							name={(choice) => t(regionName(choice, locale))}
+							onpick={(choice) => change({ region: choice })}
 						/>
 					</div>
-					{#if hosting}
-						<div class="host">
-							<PacePicker
-								{kit}
-								minutes={PACE_MINUTES}
-								current={picked ? (pace ?? null) : undefined}
-								onpick={setPace}
-							/>
-							{#if options && region !== undefined}
-								<div class="row">
-									<span class="label" aria-hidden="true">{t('lobby.wordsFrom')}</span>
-									<Dropdown
-										label={t('lobby.wordsFrom')}
-										choices={withHeld(regionsOf(locale), region)}
-										current={region}
-										name={(choice) => t(regionName(choice, locale))}
-										onpick={(choice) => change({ region: choice })}
-									/>
-								</div>
-								<Switch
-									title={t('lobby.gamer')}
-									subtitle={t('lobby.gamerHint')}
-									on={options.gamer}
-									onpick={(on) => change({ gamer: on })}
-								/>
-							{/if}
-							<div class="language">
-								<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-								<Segmented
-									label={kit('kit.gameLanguage')}
-									choices={CONTENT_LOCALES}
-									current={locale}
-									name={localeName}
-									lang={(choice) => choice}
-									onpick={changeLocale}
-								/>
-							</div>
-							{#if options}
-								<Fold title={kit('kit.advanced')}>
-									<span class="label" aria-hidden="true">{t('option.category')}</span>
-									<Dropdown
-										label={t('option.category')}
-										choices={withHeld(CATEGORY_CHOICES, options.category)}
-										current={options.category}
-										name={(choice) => t(categoryName(choice))}
-										onpick={(choice) => change({ category: choice })}
-									>
-										{#snippet item(choice)}
-											<span class="category">
-												{#if choice !== 'mix'}
-													<Icon icon={categoryIcon(choice)} size={18} />
-												{/if}
-												<span>{t(categoryName(choice))}</span>
-											</span>
-										{/snippet}
-									</Dropdown>
-									<div class="gap"></div>
-									<Rounds
-										{t}
-										{kit}
-										rounds={options.rounds}
-										onpick={(rounds) => change({ rounds })}
-									/>
-									<span class="label" aria-hidden="true">{t('option.discussion')}</span>
-									<Segmented
-										label={t('option.discussion')}
-										choices={DISCUSSION_CHOICES}
-										current={options.discussionSec}
-										name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
-										tight
-										onpick={(discussionSec) => change({ discussionSec })}
-									/>
-									<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
-									<Segmented
-										label={t('option.vote')}
-										choices={VOTE_CHOICES}
-										current={options.voteSec}
-										name={seconds}
-										onpick={(voteSec) => change({ voteSec })}
-									/>
-									<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
-									<Segmented
-										label={t('option.timers')}
-										choices={SCALE_CHOICES}
-										current={options.timeScale}
-										name={(scale) => {
-											const key = SCALE_NAMES[scale];
-											return key === undefined ? String(scale) : t(key);
-										}}
-										onpick={(timeScale) => change({ timeScale })}
-									/>
-								</Fold>
-							{/if}
-						</div>
-					{:else}
-						<div class="summary">
-							{#if options}
-								<SummaryLine
-									icon={ICONS.schedule}
-									text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
-								/>
-							{/if}
-							<SummaryLine
-								icon={ICONS.translate}
-								text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
-							/>
-						</div>
-					{/if}
-				</Card>
-
-				{#if note}
-					<RequestNote {kit} {note} onRetry={requests.retry} />
+					<Switch
+						title={t('lobby.gamer')}
+						subtitle={t('lobby.gamerHint')}
+						on={options.gamer}
+						onpick={(on) => change({ gamer: on })}
+					/>
+				{/if}
+				<div class="language">
+					<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
+					<Segmented
+						label={kit('kit.gameLanguage')}
+						choices={CONTENT_LOCALES}
+						current={locale}
+						name={localeName}
+						lang={(choice) => choice}
+						onpick={changeLocale}
+					/>
+				</div>
+				{#if options}
+					<Fold title={kit('kit.advanced')}>
+						<span class="label" aria-hidden="true">{t('option.category')}</span>
+						<Dropdown
+							label={t('option.category')}
+							choices={withHeld(CATEGORY_CHOICES, options.category)}
+							current={options.category}
+							name={(choice) => t(categoryName(choice))}
+							onpick={(choice) => change({ category: choice })}
+						>
+							{#snippet item(choice)}
+								<span class="category">
+									{#if choice !== 'mix'}
+										<Icon icon={categoryIcon(choice)} size={18} />
+									{/if}
+									<span>{t(categoryName(choice))}</span>
+								</span>
+							{/snippet}
+						</Dropdown>
+						<div class="gap"></div>
+						<Rounds {t} {kit} rounds={options.rounds} onpick={(rounds) => change({ rounds })} />
+						<span class="label" aria-hidden="true">{t('option.discussion')}</span>
+						<Segmented
+							label={t('option.discussion')}
+							choices={DISCUSSION_CHOICES}
+							current={options.discussionSec}
+							name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
+							tight
+							onpick={(discussionSec) => change({ discussionSec })}
+						/>
+						<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
+						<Segmented
+							label={t('option.vote')}
+							choices={VOTE_CHOICES}
+							current={options.voteSec}
+							name={seconds}
+							onpick={(voteSec) => change({ voteSec })}
+						/>
+						<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
+						<Segmented
+							label={t('option.timers')}
+							choices={SCALE_CHOICES}
+							current={options.timeScale}
+							name={(scale) => {
+								const key = SCALE_NAMES[scale];
+								return key === undefined ? String(scale) : t(key);
+							}}
+							onpick={(timeScale) => change({ timeScale })}
+						/>
+					</Fold>
 				{/if}
 			</div>
-
-			<StartBar {kit} {hosting} host={host?.name} disabled={!picked || starting} onstart={start}>
-				{#snippet reason()}
-					{#if !picked}
-						<p class="reason">{t('lobby.pickGame')}</p>
-					{/if}
-				{/snippet}
-			</StartBar>
-		</div>
-		{#if rules !== null}
-			<RulesDialog
-				{kit}
-				rules={[t('rule1'), t('rule2'), t('rule3')]}
-				top={rules}
-				claimBack={given.claimBack}
-				onclose={() => (rules = null)}
-			/>
+		{:else}
+			<div class="summary">
+				{#if options}
+					<SummaryLine
+						icon={ICONS.schedule}
+						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
+					/>
+				{/if}
+				<SummaryLine
+					icon={ICONS.translate}
+					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
+				/>
+			</div>
 		{/if}
-	</div>
-</Theme>
+	{/snippet}
+	{#snippet reason()}
+		{#if !picked}
+			<p class="reason">{t('lobby.pickGame')}</p>
+		{/if}
+	{/snippet}
+</LobbyLayout>
 
 <style>
-	/* What the rules show over, as far down as the lobby goes. */
-	.place {
-		position: relative;
-		display: flex;
-		justify-content: center;
-		width: 100%;
-	}
-
-	/* As wide as the production client's lobby, its cards each under the one before, and its start
-	   at the foot. Where the page gives a game's column more room (game-kit's --kit-column), as a
-	   table on a wide screen does, it's as wide as that column, and its cards sit side by side where
-	   two fit, each about as wide as a phone. */
-	.lobby {
-		display: flex;
-		flex-direction: column;
-		box-sizing: border-box;
-		width: 100%;
-		max-width: var(--kit-column, 460px);
-		text-align: start;
-	}
-
-	.cards {
-		display: flex;
-		flex-flow: row wrap;
-		gap: var(--ui-space-4);
-		padding-bottom: var(--ui-space-4);
-	}
-
-	.cards > :global(*) {
-		flex: 1 1 340px;
-		min-width: 0;
-	}
-
 	p {
 		margin: 0;
-	}
-
-	.tile {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--ui-space-2);
-	}
-
-	.description {
-		flex: 1;
-		align-self: center;
-		color: var(--ui-muted);
-		font: var(--ui-text-small);
 	}
 
 	.host {

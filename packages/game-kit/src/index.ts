@@ -4,12 +4,14 @@
 // no inert, which a game reaches only through here, a language's name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
-// tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
-// to the room, what they say, and who's in the room, and a game's: its asks and what they say,
+// tips and questions, its lobby's controls, cards and start, the lobby laid out around them on a
+// phone and a computer, the sound effects, the lobby's asks to the room, what they say, and who's
+// in the room, and a game's: its asks and what they say,
 // the host's end of the game, the game's end, its ranking, who's ready and who's done, the table's
 // row of who's at the game, with their points and marks, under the header on a computer, the player's
 // choice as the screen shows it, its end-of-round moments, the word categories, what its screen
-// reads of the room, a moment on the server's clock, and the focus that comes back to its place.
+// reads of the room, a moment on the server's clock, the focus that comes back to its place, and a
+// phase's whole height, which a computer lays a piece of it out in.
 // Its text field too, the way a field stays in sight over a phone's keyboard and Back leaves it,
 // the game's own keys on a physical keyboard, its palette, for what a game paints in its colors, and
 // the theme's sizes, for what a game computes with them.
@@ -89,7 +91,9 @@ export type {
 	LobbySnapshot,
 	MountedLobby,
 } from './lobby';
+export { default as LobbyLayout } from './LobbyLayout.svelte';
 export { default as LobbyPlayers } from './LobbyPlayers.svelte';
+export { lobbyChips } from './lobbyRow';
 export {
 	createLobbyRequests,
 	refusalOf,
@@ -202,3 +206,4 @@ export { default as Theme } from './Theme.svelte';
 export { default as Timer } from './Timer.svelte';
 export { takeTip } from './tips';
 export { default as Tip } from './Tip.svelte';
+export { wholeHeightUnder, type AskWholeHeight } from './wholeHeight';

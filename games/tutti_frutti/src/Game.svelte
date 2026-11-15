@@ -43,6 +43,7 @@
 	import { keptSheets } from './keptSheet';
 	import { momentWords, roundMomentBetween } from './moment';
 	import LetterBox from './parts/LetterBox.svelte';
+	import PhaseTable from './parts/PhaseTable.svelte';
 	import ReadyBar from './parts/ReadyBar.svelte';
 	import CategoryDraw from './phases/CategoryDraw.svelte';
 	import CategoryWrite from './phases/CategoryWrite.svelte';
@@ -57,6 +58,7 @@
 	import { stepOf } from './review';
 	import { screenOf } from './screen';
 	import { tuttiFruttiSounds } from './sounds';
+	import { tableIn } from './table';
 	import type { en } from './texts/en';
 
 	/**
@@ -167,6 +169,18 @@
 	);
 	$effect.pre(() => moments(game, screen.deadline));
 
+	// The table's row over the phase, with the points from before the round while its moment plays.
+	const atTable = $derived(
+		game &&
+			tableIn(game, {
+				seatOf: play.seatOf,
+				you: screen.you,
+				writes: !screen.watching && !screen.inAudience,
+				asRound,
+				held,
+			}),
+	);
+
 	// The game's line as it starts, where the room said it started while the player was in it: it
 	// shows once, for its few seconds, and the game stays mounted for the rest of it.
 	const startLine = $derived(room.current.started);
@@ -230,6 +244,12 @@
 	{/if}
 {/snippet}
 
+{#snippet table()}
+	{#if atTable}
+		<PhaseTable shown={atTable} {play} />
+	{/if}
+{/snippet}
+
 {#snippet readyFoot()}
 	<div class="foot">{@render readyBar()}</div>
 {/snippet}
@@ -260,10 +280,16 @@
 				clock={play.clock}
 			>
 				{#snippet score()}
-					<!-- The round's letter at the start of the row, before the points. -->
+					<!-- The round's letter at the start of the row, before the points; on a computer, big
+					     beside the round's phase instead (`BesideLetter`). -->
 					<span class="score">
 						{#if heading?.letter}
-							<LetterBox letter={heading.letter} label="{t('writing.letterIs')} {heading.letter}" />
+							<span class="letter">
+								<LetterBox
+									letter={heading.letter}
+									label="{t('writing.letterIs')} {heading.letter}"
+								/>
+							</span>
 						{/if}
 						{#if game && !asRound}
 							<ScoreChip
@@ -331,9 +357,10 @@
 				sending={waiting('category')}
 				said={asked.current.note}
 				{note}
+				{table}
 			/>
 		{:else if game.phase === 'category_draw'}
-			<CategoryDraw view={game.view} {screen} {play} onstep={sounds.step} />
+			<CategoryDraw view={game.view} {screen} {play} onstep={sounds.step} {table} />
 		{:else if game.phase === 'writing' || game.phase === 'closing'}
 			<Writing
 				view={game.view}
@@ -343,12 +370,13 @@
 				{kept}
 				sending={waiting('basta')}
 				{note}
+				{table}
 				onwaiting={(waits) => (sheetWaits = waits)}
 			/>
 		{:else if game.phase === 'review'}
-			<Review view={game.view} {screen} {play} objecting={waiting('objection')} />
+			<Review view={game.view} {screen} {play} objecting={waiting('objection')} {table} />
 		{:else if game.phase === 'round_result'}
-			<RoundResult view={game.view} {screen} {play} board={!held} />
+			<RoundResult view={game.view} {screen} {play} board={!held} {table} />
 		{:else}
 			<GameOver view={game.view} {screen} {play} sending={waiting('finish')} />
 		{/if}
@@ -382,9 +410,22 @@
 		min-width: 0;
 	}
 
-	/* Ready at the frame's foot, as STOP!'s bar, or under the phase. */
+	.letter {
+		display: contents;
+	}
+
+	:global(html[data-layout='computer']) .letter {
+		display: none;
+	}
+
+	/* Ready at the frame's foot, as STOP!'s bar, or under the phase: on a computer, as far from the
+	   sides and the foot as the frame keeps the rest there. */
 	.foot {
 		padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-3);
+	}
+
+	:global(html[data-layout='computer']) .foot {
+		padding: var(--ui-space-2) var(--ui-space-7) var(--ui-space-6);
 	}
 
 	.ready {

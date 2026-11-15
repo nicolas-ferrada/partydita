@@ -163,6 +163,135 @@ export const SEATS: readonly GameSeat[] = [
 	seat(DANI, 'Dani'),
 ];
 
+/** A full table of twelve: the four, then eight more, names short and long among them. */
+export const TWELVE_SEATS: readonly GameSeat[] = [
+	...SEATS,
+	seat('p-eli', 'Eli'),
+	seat('p-fede', 'Fede'),
+	seat('p-gabi', 'Gabriela'),
+	seat('p-hugo', 'Hugo'),
+	seat('p-isa', 'Isa'),
+	seat('p-juan', 'Juan Bautista'),
+	seat('p-kika', 'Kika'),
+	seat('p-maxi', 'Maximiliano'),
+];
+
+const TWELVE = TWELVE_SEATS.map(({ id }) => id);
+// Turns from Caro on, Beto's the seventh.
+const TWELVE_ORDER = [
+	CARO,
+	DANI,
+	'p-eli',
+	'p-fede',
+	'p-gabi',
+	'p-hugo',
+	BETO,
+	'p-isa',
+	'p-juan',
+	'p-kika',
+	'p-maxi',
+	ANA,
+];
+const TWELVE_WORDS = [
+	'red',
+	'crunchy',
+	null,
+	'pie filling',
+	'tree',
+	'orchard',
+	'round',
+	'green or red',
+	'juice',
+	'teacher’s gift',
+	'cider',
+	'core',
+];
+/** Each one's clue in the first lap, in their turn's order, one of them missed. */
+const twelveClues = (count: number): readonly ImpostorClue[] =>
+	TWELVE_ORDER.slice(0, count).map((by, turn) => {
+		const text = TWELVE_WORDS[turn] ?? null;
+		return { by, lap: 1, turn, text, ...(text === null ? { missed: 'timeout' as const } : {}) };
+	});
+const twelveScores = Object.fromEntries(TWELVE.map((id, i) => [id, (i * 7) % 5]));
+
+/** A table of twelve, in the phases where how many sit there changes the screen most. */
+export const TWELVE_VIEWS = {
+	clues: {
+		...start,
+		players: TWELVE,
+		scores: twelveScores,
+		order: TWELVE_ORDER,
+		laps: 1,
+		acks: TWELVE,
+		clues: twelveClues(TWELVE_ORDER.indexOf(BETO)),
+		turn: TWELVE_ORDER.indexOf(BETO),
+		currentTurn: BETO,
+	},
+	discussion: {
+		...start,
+		players: TWELVE,
+		scores: twelveScores,
+		order: TWELVE_ORDER,
+		laps: 1,
+		acks: TWELVE,
+		clues: twelveClues(TWELVE.length),
+		turn: TWELVE.length,
+		lap: 2,
+		ready: TWELVE.slice(5),
+		suspicions: { [ANA]: DANI, [CARO]: DANI, 'p-eli': 'p-maxi', 'p-kika': ANA },
+	},
+	vote: {
+		...start,
+		players: TWELVE,
+		scores: twelveScores,
+		order: TWELVE_ORDER,
+		laps: 1,
+		acks: TWELVE,
+		clues: twelveClues(TWELVE.length),
+		turn: TWELVE.length,
+		lap: 2,
+		voted: TWELVE.filter((_, i) => i % 3 !== 1),
+	},
+	vote_result: {
+		...start,
+		players: TWELVE,
+		scores: twelveScores,
+		order: TWELVE_ORDER,
+		laps: 1,
+		acks: TWELVE,
+		clues: twelveClues(TWELVE.length),
+		turn: TWELVE.length,
+		lap: 2,
+		reveal: {
+			runoff: false,
+			votes: Object.fromEntries(
+				TWELVE.map((id, i) => [id, id === DANI ? ANA : i % 4 ? DANI : 'p-maxi']),
+			),
+			tally: { [DANI]: 8, 'p-maxi': 3, [ANA]: 1 },
+			accusedId: DANI,
+			tiedIds: [],
+			accusedIsImpostor: true,
+		},
+	},
+	round_result: {
+		...start,
+		players: TWELVE,
+		scores: Object.fromEntries(
+			TWELVE.map((id) => [id, (twelveScores[id] ?? 0) + Number(id !== DANI)]),
+		),
+		order: TWELVE_ORDER,
+		laps: 1,
+		acks: TWELVE,
+		clues: twelveClues(TWELVE.length),
+		turn: TWELVE.length,
+		lap: 2,
+		result: {
+			...result,
+			points: Object.fromEntries(TWELVE.filter((id) => id !== DANI).map((id) => [id, 1])),
+		},
+	},
+} as const satisfies { readonly [Phase in ImpostorPhase]?: object };
+
 /** The room as the game gets it: Beto's screen in `phase`, unless told otherwise. */
 export function snapshotOf(
 	phase: string,

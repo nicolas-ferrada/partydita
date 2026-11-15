@@ -77,6 +77,18 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 */
 	claimBack(onBack: () => void): () => void;
 	/**
+	 * Lets the host's Start take Enter and a controller's A while nothing has the focus, as Play takes
+	 * them in the plaza, until the function returned, which the lobby calls as Start can't be pressed
+	 * or goes. The app always gives it.
+	 */
+	readonly claimStart?: (onStart: () => void) => () => void;
+	/**
+	 * Draws the game's picture in `target`, as the game's tile at the table's choice draws it, with
+	 * its name and its line, until the function returned: an attachment, for the lobby's computer
+	 * layout to show beside its options. The app always gives it.
+	 */
+	readonly picture?: (target: HTMLElement) => () => void;
+	/**
 	 * The other games this app has, by name, the same as while the game runs, for a lobby that names
 	 * them, as the games a match may play a round of. The app always gives them, as to a game.
 	 */
