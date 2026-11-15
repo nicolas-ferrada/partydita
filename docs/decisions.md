@@ -1473,7 +1473,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 ## 2026-11-12 · Your profile, your character and your account in the new look
 
 - **Decision:** "Your profile", the account screen and the player's character take the design system's look (`architecture.md` § 3.1, § 3.20), as the design boards draw them, with everything today's screens show: every achievement, the rank's ring, every body and accessory color, the providers' own marks, who the player played with and their recent games. These are the main agent's calls within the founder's design, which the founder may still change:
-  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save".
+  - **"Your character" is a step of the account screen,** which a row opens, headed by Back, as the boards draw it, with the avatar's choices under its preview. A pick of the avatar is still saved at once, and the character's wait for "Save". (Amended on 2026-11-15: a step of "Your profile", which its own row opens, and "Save" goes back to it, "Your character opens from your profile".)
   - **The account screen over "Your profile" is headed by Back alone,** "Back to your profile", in Close's place, where the boards draw both: a Close there would close two screens in one press, which Escape and B never do, and a tap outside closes it as Back does. Opened alone, as after a sign-in that comes back to it, it has Close.
   - **The character's row says what it is under its title,** "Orange · Beanie", where the boards put it at the row's end: on a phone, in Spanish, it pushed the title onto two lines.
   - **The level line in the primary's yellow,** as the XP bar's fill, and an achievement done in a disc of it, where the boards drew both in the links' peach.
@@ -1657,7 +1657,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Decision:** "Your profile" shows one row for the achievements, the trophy, "Achievements" and how many are unlocked, "12 of 24", with a chevron, where it listed every one; the row shows them in the profile's place, as a step of its sheet with a round Back, as "Your character" is in the account (`architecture.md` § 3.20). A member's card, which showed every achievement as a tile, does the same. The founder, in the playtest on a phone's browser, found the profile crowded with the achievements in full, and asked for a button and a screen of their own. How the step reads is the main agent's call, which the founder may still change:
   - **The step is headed by their count,** "Achievements · 12 of 24", the list's own heading until now, so that everything the list showed still shows, and the groups' headings follow it as the sheet's next level.
   - **On a member's card, who they are stays at the head,** with Back in Close's place, and the count heads the tiles, as before: the step says whose achievements they are. The host's choices and anyone's "Report" wait while it shows, as the account's do while "Your character" shows.
-  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike.
+  - **The row stands where the list stood,** after the games' numbers, on the profile and the card alike. (Amended on 2026-11-15: on the profile, under the head, beside "Your character"'s, "Your character opens from your profile"; the card's stays.)
   - **The step takes the focus on its first group or tile, the sheet back at its top,** so that its head and Back show; Back, Escape and B go back, the focus on the row, which scrolls into view.
 - **Why:** the list ran the profile and the card several screens long on a phone, and pushed who the player played with and their recent games, and a host's way to "Report", far down; a row keeps what each holds within a screen, and the achievements a press away.
 - **Rejected alternatives:**
@@ -1903,6 +1903,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The boards' 56 px fade over what the panel holds, shown by a script that reads the scroll:** more code in the entry for every panel, and a fade that could lag behind the scroll.
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
+
+## 2026-11-15 · Your character opens from your profile
+
+- **Decision:** "Your character" opens from "Your profile" itself, a row of its own beside the achievements', where it was a step of "Edit your account", and "Save" goes back to the profile once the server says it's saved (`architecture.md` § 3.1, § 3.20). The founder, testing, found it odd inside the account, and that saving left the player on the step. How is the main agent's call, which the founder may still change:
+  - **A step of the profile, as the achievements are,** in the profile's place, headed by its title and a round Back in Close's place, "Back to your profile", with the same camera close-up on a computer: one sheet, as the founder's design boards draw it, with Back.
+  - **The avatar's choices stay in it,** under its preview, as they were in the account's step and the phone's boards draw them: the account keeps the nickname, the linked accounts and the ways out. The step asks for them (`GET /api/me`) as it shows, and says it's loading meanwhile; a pick of the avatar is still saved at once, and stays on the step.
+  - **The two rows stand under the head,** the achievements' and the character's, side by side on a computer as the founder's design boards draw them, and one under the other on a phone, by the layout, in CSS: the achievements' row moves up from after the games' numbers. Each has its line under its title, the achievements' count included, and no chevron, as the boards draw them: with one, half a computer's panel cut "Your character" onto two lines.
+  - **The character's row keeps the character drawn flat,** at an icon's size, and what it is in words, "Orange · Beanie", where the boards draw a person and "Colors and accessory": what the account's row showed still shows.
+  - **"Save" with nothing changed goes back too,** sending nothing, since the profile has it; a pick made while a save was on its way stays, with the step, for its own "Save"; a refusal or a failure says why, and the step stays. The "Saved." line goes: the profile's row says the new character, and the plaza wears it.
+  - **Back, and saving, show the profile from its top,** the focus on the row, rather than where the step was scrolled.
+- **Why:** what's the player's character sits with the player's profile, a press away, and the account holds only what's the account's; a step keeps one sheet, as the achievements and the settings do; and going back once it's saved ends the task where it started, the change in view on the row and, on a computer, on the avatar as the camera eases back.
+- **Rejected alternatives:**
+  - **The account screen opened straight on the step from the profile:** a second sheet over the profile, and the step still the account's in the code.
+  - **A sheet of its own over the profile:** a second sheet over the first, as for the achievements (2026-11-14).
+  - **The avatar's choices left on the account screen:** a change the founder didn't ask for, and the portrait of the character away from the character.
+  - **The rows with their chevrons, side by side:** both titles cut onto two lines on a computer.
+  - **The board's words, "Colors and accessory":** the character in words says more, as the account's row did.
 
 ## Open
 
