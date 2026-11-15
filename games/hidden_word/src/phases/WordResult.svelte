@@ -6,7 +6,7 @@
 	// where they stand now while the points count up, with what the word gave each, once the word's
 	// moment gives the screen back. Everyone who plays says they're ready for the next word, never the
 	// audience, which the room doesn't wait for; the server moves on once all those here are, or when
-	// the phase ends.
+	// the phase ends. On a computer, the ranking is beside the rest, at its right.
 	import {
 		GameButton,
 		Pop,
@@ -58,9 +58,11 @@
 </script>
 
 <div class="phase">
-	<Pop trigger={view.round} to={1.2}>
-		<p class="headline" role="status">{headline}</p>
-	</Pop>
+	<div class="said">
+		<Pop trigger={view.round} to={1.2}>
+			<p class="headline" role="status">{headline}</p>
+		</Pop>
+	</div>
 	<div class="board">
 		<Board board={view.board} round={view.round} />
 	</div>
@@ -137,5 +139,42 @@
 
 	.ready {
 		margin-top: var(--ui-space-4);
+	}
+
+	/* On a computer, side by side rather than one under the other, as a game's end lays its pieces
+	   out: how it ended, the word, its burst and "Ready" at the left, at the top, and everyone ranked
+	   at the right, as tall as it needs, so that "Ready" stays in view however many play. */
+	:global(html[data-layout='computer']) .phase {
+		display: grid;
+		grid-template-areas:
+			'said ranked'
+			'board ranked'
+			'balloon ranked'
+			'ready ranked';
+		grid-template-rows: auto auto auto 1fr;
+		grid-template-columns: minmax(0, 1fr) min(var(--ui-size-card-width), 45%);
+		column-gap: var(--ui-space-6);
+		align-items: start;
+	}
+
+	:global(html[data-layout='computer']) .said {
+		grid-area: said;
+	}
+
+	:global(html[data-layout='computer']) .board {
+		grid-area: board;
+	}
+
+	:global(html[data-layout='computer']) .balloon {
+		grid-area: balloon;
+	}
+
+	:global(html[data-layout='computer']) .ranked {
+		grid-area: ranked;
+		margin-top: 0;
+	}
+
+	:global(html[data-layout='computer']) .ready {
+		grid-area: ready;
 	}
 </style>
