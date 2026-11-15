@@ -363,13 +363,13 @@ describe('inTheWay', () => {
 	it('tells who stands before them, between them and the camera, from who stands beside or behind', () => {
 		const at = { x: 1, z: 1 };
 		const eye = { x: 1, z: 3 };
-		// A step before them, toward the camera, or half a body, as between their seat and the table:
+		// Before them, toward the camera, a step or half a body, as between their seat and the table:
 		// in the way, a little to the side or not.
 		expect(inTheWay(at, { x: 1, z: 2 }, eye)).toBe(true);
 		expect(inTheWay(at, { x: 1.6, z: 1.8 }, eye)).toBe(true);
-		expect(inTheWay(at, { x: 1.4, z: 1.3 }, eye)).toBe(true);
-		// Beside them, as their neighbours sit, or behind them: not.
-		expect(inTheWay(at, { x: 2, z: 1.1 }, eye)).toBe(false);
+		expect(inTheWay(at, { x: 1.4, z: 1.2 }, eye)).toBe(true);
+		// Beside them, or behind them: not.
+		expect(inTheWay(at, { x: 2, z: 1 }, eye)).toBe(false);
 		expect(inTheWay(at, { x: 1, z: 0 }, eye)).toBe(false);
 		// The same, whichever way the camera looks from.
 		expect(inTheWay(at, { x: 2, z: 1 }, { x: 3, z: 1 })).toBe(true);

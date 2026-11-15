@@ -282,21 +282,12 @@ function closeUpAngles(table: Table, at: Point): { readonly az: number; readonly
 }
 
 /**
- * How far before whom the close-up is on, toward the camera, someone stands from where they're in
- * its way, in metres: so near, half a body before them covers them, and between the seats and the
- * table, a passer-by can stand no further.
- */
-const PASSING = 0.2;
-
-/**
  * Whether whoever stands at `other` stands before whom the close-up is on, at `at`, between them and
- * the camera at `eye`: more than PASSING nearer it, as a passer-by the camera, in close, would show
- * big before them.
+ * the camera at `eye`: nearer it at all, as a passer-by the camera, in close, would show over them,
+ * even half a body before them, as between their seat and the table.
  */
 export function inTheWay(at: Spot, other: Spot, eye: Spot): boolean {
-	const length = Math.hypot(eye.x - at.x, eye.z - at.z);
-	if (length === 0) return false;
-	return ((other.x - at.x) * (eye.x - at.x) + (other.z - at.z) * (eye.z - at.z)) / length > PASSING;
+	return (other.x - at.x) * (eye.x - at.x) + (other.z - at.z) * (eye.z - at.z) > 0;
 }
 
 /**
