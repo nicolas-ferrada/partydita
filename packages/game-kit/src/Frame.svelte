@@ -13,7 +13,8 @@
 	// header steps aside, and the phase and the foot have what the keyboard leaves.
 	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
 	// and grow wider than the column, up to the production client's widest, within the place, as two
-	// choices side by side, while the header and the foot keep the column's width. A piece of the
+	// choices side by side, while the header and the foot keep the column's width; on a computer, the
+	// header grows with it, as the founder's design boards draw two choices under it. A piece of the
 	// phase may ask for its whole height on a computer, as the game's end, which lays itself out in it
 	// and scrolls within itself, the body scrolling it only where it needs more.
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
@@ -103,7 +104,8 @@
 		fill?: boolean;
 		/**
 		 * The phase grows wider than the column, up to `WIDEST_COLUMN_WIDTH` within the place, while
-		 * the header and the foot keep the column's width. Beside a side foot, the column is the side's.
+		 * the header and the foot keep the column's width, but on a computer, where the header grows
+		 * with it. Beside a side foot, the column is the side's.
 		 */
 		wide?: boolean;
 		/** The game's own layers, over the screen. */
@@ -211,7 +213,11 @@
 				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : wider ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
-				<header class="head" style:max-width={wider ? COLUMN : undefined}>
+				<header
+					class="head"
+					style:--narrow={wider ? COLUMN : undefined}
+					style:--widest={wider ? WIDEST : undefined}
+				>
 					{@render header()}
 				</header>
 				<div
@@ -382,6 +388,16 @@
 		box-sizing: border-box;
 		width: 100%;
 		margin-inline: auto;
+	}
+
+	/* The header keeps the column's width, or on a computer grows with the phase, so that what the
+	   phase draws first, as the table's row, lines up under it. */
+	.wide > .head {
+		max-width: var(--narrow);
+	}
+
+	:global(html[data-layout='computer']) .wide > .head {
+		max-width: var(--widest);
 	}
 
 	/* As tall as what the game puts in it, with its own padding: the body gives up the height. */
