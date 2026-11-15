@@ -203,8 +203,8 @@
 	}
 
 	/* The pick's name over its lobby, as wide as a game's column, which the page widens where it
-	   gives a game more room (game-kit's --kit-column), so that the name and the way back line up
-	   with the lobby under them. */
+	   gives a game more room (game-kit's --kit-column), so that the name lines up with the lobby
+	   under it. */
 	.stage {
 		display: flex;
 		flex-direction: column;

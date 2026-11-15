@@ -50,7 +50,8 @@
 	// terms, and the entry shows why it failed; where the page goes on to the account screen once
 	// the player is in, the entry says so over the providers' buttons, and after the player deleted
 	// their account, it says it's done. "Your profile" covers everything under the maintenance
-	// screen, as the settings menu does, its code coming as it first opens; its "Edit your account"
+	// screen, as the settings menu does, its code coming as it first opens; "Your character" shows in
+	// its place, and its "Edit your account"
 	// opens the account screen over it, which covers everything under the maintenance screen the
 	// same way, and shows why a sign-in that came back to it failed, and closing that comes back to
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
@@ -1530,7 +1531,7 @@
 		<Sheet
 			title={profileStep?.title ?? i18n.t('profile.title')}
 			close={i18n.t('profile.close')}
-			back={profileStep && i18n.t('achievements.backToProfile')}
+			back={profileStep && i18n.t('profile.backToProfile')}
 			onBack={profileStep?.back}
 			busy={(ProfileScreen === undefined && !profileCodeFailed) || profileLoading}
 			onClose={() => myProfile.setOpen(false)}
@@ -1541,6 +1542,7 @@
 					{session}
 					{player}
 					{games}
+					threeD={plaza.kind !== '2d'}
 					{signInWith}
 					editing={accountOpen}
 					onEdit={() => account.setOpen(true)}
@@ -1550,6 +1552,7 @@
 					links={community.links}
 					claimBack={myProfile.claimBack}
 					onStep={(step) => (profileStep = step)}
+					onTry={(character) => (wearing = character)}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote
@@ -1626,7 +1629,6 @@
 			{i18n}
 			{session}
 			entry={hasEntry(platform.identity)}
-			threeD={plaza.kind !== '2d'}
 			fromProfile={profileOpen}
 			{signInWith}
 			signInFailure={back?.kind === 'failed' && webSignIn?.destination.open === 'account'
@@ -1635,7 +1637,6 @@
 			pickUpAgain={webSignIn?.pickUpAgain}
 			claimBack={account.claimBack}
 			{openPage}
-			onTry={(character) => (wearing = character)}
 			onClose={() => account.setOpen(false)}
 			onDeleted={deletedNotice.deleted}
 			onMaintenance={(step) => maintenance.report(step)}

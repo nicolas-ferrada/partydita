@@ -62,13 +62,18 @@ const settingRow = (page: Page, which: string) => page.locator(`${LAYERS} [id$="
 
 /**
  * Opens a step from its row, in its sheet's place, as a setting's choices, waits until it shows,
- * and goes back with Escape, until its row shows again.
+ * and what `shows` finds in it where it says, and goes back with Escape, until its row shows
+ * again. A sheet may keep the row hidden meanwhile, as "Your profile" does.
  */
-async function stepInAndBack(page: Page, which: string): Promise<void> {
-	await settingRow(page, which).press('Enter');
-	await until(async () => (await settingRow(page, which).count()) === 0, `the ${which} step`);
+async function stepInAndBack(page: Page, which: string, shows?: string): Promise<void> {
+	const row = settingRow(page, which);
+	await row.press('Enter');
+	await until(async () => !(await row.isVisible()), `the ${which} step`);
+	if (shows !== undefined) {
+		await until(async () => (await page.locator(shows).count()) > 0, `the ${which} step's content`);
+	}
 	await page.keyboard.press('Escape');
-	await until(async () => (await settingRow(page, which).count()) === 1, `the ${which} row again`);
+	await until(() => row.isVisible(), `the ${which} row again`);
 }
 
 /** Every menu and dialog the player opens from the plaza in the room. */
@@ -87,6 +92,8 @@ export const MENUS: readonly Menu[] = [
 		name: 'Your profile',
 		run: async (page) => {
 			await openLayer(page, pressingNamed(page, 'Profile'), 'your profile');
+			// "Your character", whose preview draws the character in 3D once its choices came.
+			await stepInAndBack(page, 'character', `${LAYERS} input:checked`);
 			await closeLayer(page, 'your profile');
 		},
 	},
@@ -99,8 +106,6 @@ export const MENUS: readonly Menu[] = [
 				() => page.getByRole('button', { name: 'Edit your account' }).press('Enter'),
 				'your account',
 			);
-			// "Your character", whose preview draws the character in 3D.
-			await stepInAndBack(page, 'character');
 			await closeLayer(page, 'your account');
 			await closeLayer(page, 'your profile');
 		},

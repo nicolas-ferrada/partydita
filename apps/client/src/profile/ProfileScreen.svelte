@@ -6,9 +6,10 @@
 	// session_revoked forgets the session, and the screen closes. Each opening asks for its own, and
 	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
 	// it is logged or reported. A chunk of its own, which the entry never carries. Its achievements
-	// show in its place as a step of that frame, which says their count and goes back with Back.
+	// and "Your character" show in its place as steps of that frame, which says each one's title and
+	// goes back with Back.
 	import type { Session } from '@partydita/core';
-	import type { OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import type { Character, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
 	import type { I18n } from '@partydita/ui';
 	import { onDestroy, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -25,6 +26,7 @@
 		session,
 		player,
 		games,
+		threeD,
 		signInWith,
 		editing,
 		onEdit,
@@ -34,14 +36,17 @@
 		links,
 		claimBack,
 		onStep,
+		onTry,
 	}: {
 		i18n: I18n;
-		/** The signed-in player's session, which the profile is asked for with. */
-		session: Pick<Session, 'send'>;
+		/** The signed-in player's session, which the profile is asked for with, and the character saved. */
+		session: Pick<Session, 'send' | 'replaceWith'>;
 		/** The signed-in player, as their session has them now. */
 		player: PublicUser;
 		/** The games this app has, which name the profile's. */
 		games: GameRegistry;
+		/** Whether the character's preview may draw in 3D: not with the plaza off or fallen back to 2D. */
+		threeD: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
@@ -59,8 +64,13 @@
 		links: Pick<CommunityLinks, 'invite' | 'open'>;
 		/** Lets a step in the profile's place take Back (Escape, B), until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
-		/** The step in the profile's place, its achievements, as it changes: none once it's back. */
+		/** The step in the profile's place, as it changes: none once it's back. */
 		onStep: (step: ProfileStep | undefined) => void;
+		/**
+		 * The character "Your character" shows the player in, picked or as saved, on each change, and
+		 * null as it goes.
+		 */
+		onTry: (character: Character | null) => void;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -88,8 +98,10 @@
 
 <ProfileView
 	{i18n}
+	{session}
 	{games}
 	{player}
+	{threeD}
 	profile={shown.current.profile}
 	now={shown.current.at}
 	failure={shown.current.failure}
@@ -101,4 +113,5 @@
 	{links}
 	{claimBack}
 	{onStep}
+	{onTry}
 />

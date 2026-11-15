@@ -4,10 +4,11 @@
 // community, which from the silver rank up, and for a founder, shows off the rank; the beta's
 // notice for everyone then; a guest's notice, with the sign-in buttons where the platform has them;
 // what a new player sees; each section, each recent game with when and where, in yellow for a win;
-// the achievements behind a row that says how many are unlocked; who the player played with, their
-// faces without a ring; loading and failing; and each part that takes the focus, so that Tab and a
-// controller's d-pad bring it into view.
-import { LOCALES, translator, type Locale } from '@partydita/core';
+// the achievements behind a row that says how many are unlocked, and "Your character" behind one
+// that says what it is, right under the head; who the player played with, their faces without a
+// ring; loading and failing; and each part that takes the focus, so that Tab and a controller's
+// d-pad bring it into view.
+import { LOCALES, translator, type Locale, type Session } from '@partydita/core';
 import {
 	ACHIEVEMENTS,
 	FOUNDERS_LEVEL,
@@ -19,12 +20,22 @@ import {
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
+import { characterLine, startingCharacter } from '../characterChoices';
 import { COMMUNITY_INVITE } from '../communityLinks';
 import { gameNameOf, GAMES } from '../gameHost/registry';
 import { DISCORD_SYMBOL } from '../marks/marks';
 import ProfileView from './ProfileView.svelte';
 
 const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLocale() {} });
+
+const unexpected = (): never => {
+	throw new Error('drawing the profile sends nothing');
+};
+/** A session that drawing the profile never uses. */
+const SESSION: Pick<Session, 'send' | 'replaceWith'> = {
+	send: unexpected,
+	replaceWith: unexpected,
+};
 
 /** A moment on the device's own clock, in milliseconds since the epoch. */
 const at = (day: number, hour: number, minute: number): number =>
@@ -110,8 +121,10 @@ function draw({
 	return render(ProfileView, {
 		props: {
 			i18n: i18nIn(locale),
+			session: SESSION,
 			games: GAMES,
 			player,
+			threeD: false,
 			profile: failure ? undefined : profile,
 			now: NOW,
 			failure: failure ? { kind: 'note', text: 'failure.offline', retry: true } : undefined,
@@ -123,6 +136,7 @@ function draw({
 			links: { invite: COMMUNITY_INVITE, open: undefined },
 			claimBack: () => () => {},
 			onStep() {},
+			onTry: unexpected,
 		},
 	}).body.replace(/<!--.*?-->/gs, '');
 }
@@ -156,13 +170,24 @@ const communityLinkOf = (html: string) => {
 	);
 };
 
-/** The row that opens the achievements, a button: its title and its value, or nothing. */
+/** The row that opens the achievements, a button: its title and the line under it, or nothing. */
 const achievementsRowOf = (html: string) => {
 	const row = /<button[^>]*id="[^"]*-achievements"[^>]*>([\s\S]*?)<\/button>/.exec(html);
 	return (
 		row && {
 			title: classText(row[1] ?? '', 'title')[0],
-			value: classText(row[1] ?? '', 'value')[0],
+			detail: classText(row[1] ?? '', 'detail')[0],
+		}
+	);
+};
+
+/** The row that opens "Your character", a button: its title and the line under it, or nothing. */
+const characterRowOf = (html: string) => {
+	const row = /<button[^>]*id="[^"]*-character"[^>]*>([\s\S]*?)<\/button>/.exec(html);
+	return (
+		row && {
+			title: classText(row[1] ?? '', 'title')[0],
+			detail: classText(row[1] ?? '', 'detail')[0],
 		}
 	);
 };
@@ -206,7 +231,7 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		);
 		expect(achievementsRowOf(html)).toEqual({
 			title: t('achievements.label'),
-			value: t('achievements.count', { done: 2, total: ACHIEVEMENTS.length }),
+			detail: t('achievements.count', { done: 2, total: ACHIEVEMENTS.length }),
 		});
 	});
 
@@ -214,10 +239,31 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		const text = textOf(draw({ locale }));
 		for (const { id } of ACHIEVEMENTS) expect(text).not.toContain(t(`achievements.${id}.name`));
 		expect(text).not.toContain(t('achievements.group.pack'));
-		// After the games' numbers, before who the player played with.
+		// Right under the head, before the character's row, the way to the community and the numbers.
 		const label = t('achievements.label');
-		expect(text.indexOf(label)).toBeGreaterThan(text.indexOf(t('profile.byGame')));
-		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.playedWith')));
+		expect(text.indexOf(label)).toBeGreaterThan(text.indexOf('Luna'));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('account.character')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('community.join')));
+		expect(text.indexOf(label)).toBeLessThan(text.indexOf(t('profile.byGame')));
+	});
+
+	it('opens “Your character” from a row of its own, which says what it is, for an account and a guest', () => {
+		const line = characterLine({ t }, startingCharacter(LUNA), false);
+		for (const player of [LUNA, GUEST]) {
+			const html = draw({ locale, player });
+			expect(characterRowOf(html)).toEqual({ title: t('account.character'), detail: line });
+			// Beside the achievements' row, before the way to the account and the numbers.
+			const text = textOf(html);
+			const title = t('account.character');
+			expect(text.indexOf(title)).toBeGreaterThan(text.indexOf(t('achievements.label')));
+			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.edit')));
+			expect(text.indexOf(title)).toBeLessThan(text.indexOf(t('profile.byGame')));
+		}
+		// A character the player picked, as the session has it.
+		const crowned = draw({ locale, player: { ...LUNA, character: 'lilac.crown.yellow' } });
+		expect(characterRowOf(crowned)?.detail).toBe(
+			characterLine({ t }, { body: 'lilac', accessory: 'crown', accent: 'yellow' }, false),
+		);
 	});
 
 	it('shows how far from a founder a player who isn’t one is, while the server makes founders', () => {
@@ -298,7 +344,7 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		const html = draw({ locale, profile: NEW });
 		const text = textOf(html);
 		expect(text).toContain(t('profile.empty'));
-		expect(achievementsRowOf(html)?.value).toBe(
+		expect(achievementsRowOf(html)?.detail).toBe(
 			t('achievements.count', { done: 0, total: ACHIEVEMENTS.length }),
 		);
 		expect(text).not.toContain(t('profile.byGame'));
@@ -365,8 +411,10 @@ describe('“Your profile”, while it loads', () => {
 		const html = render(ProfileView, {
 			props: {
 				i18n: i18nIn('en'),
+				session: SESSION,
 				games: GAMES,
 				player: GUEST,
+				threeD: false,
 				profile: undefined,
 				now: NOW,
 				failure: undefined,
@@ -377,6 +425,7 @@ describe('“Your profile”, while it loads', () => {
 				links: { invite: COMMUNITY_INVITE, open: undefined },
 				claimBack: () => () => {},
 				onStep() {},
+				onTry: unexpected,
 			},
 		}).body;
 		const text = textOf(html);
@@ -388,6 +437,8 @@ describe('“Your profile”, while it loads', () => {
 		expect(text).toContain(t('profile.guestTitle'));
 		expect(text).toContain(t('profile.loading'));
 		expect(achievementsRowOf(html)).toBeNull();
+		// "Your character" needs no profile: the session says it.
+		expect(characterRowOf(html)?.title).toBe(t('account.character'));
 	});
 });
 
@@ -420,7 +471,7 @@ describe('“Your profile”’s faces', () => {
 });
 
 describe('“Your profile”’s parts the d-pad reaches', () => {
-	it('lets each section and each recent game take the focus, and the achievements’ row is a button', () => {
+	it('lets each section and each recent game take the focus, and the two rows are buttons', () => {
 		const html = draw();
 		const focusable = [...html.matchAll(/<(\w+)([^>]*)\stabindex="0"/g)].map(
 			([, tag = '', attributes = '']) => `${tag}.${/class="([^"\s]*)/.exec(attributes)?.[1]}`,
@@ -433,6 +484,7 @@ describe('“Your profile”’s parts the d-pad reaches', () => {
 			'li.recent',
 		]);
 		expect(achievementsRowOf(html)).not.toBeNull();
+		expect(characterRowOf(html)).not.toBeNull();
 		const empty = [
 			...draw({ profile: NEW }).matchAll(/<(\w+)[^>]*class="([^"\s]*)[^"]*"[^>]*tabindex="0"/g),
 		];

@@ -1,5 +1,5 @@
 <script module lang="ts">
-	/** A step "Your profile" shows in its place, as its achievements. */
+	/** A step "Your profile" shows in its place, as its achievements or "Your character". */
 	export interface ProfileStep {
 		/** What heads the frame while it shows. */
 		readonly title: string;
@@ -10,27 +10,39 @@
 
 <script lang="ts">
 	// What "Your profile" shows, every number as the server sent it, none added up or worked out
-	// here: its head; for a guest, what that means, with the ways to sign in, then "Edit your
-	// account"; the way to the community's Discord server, which from the silver rank up, and for a
-	// founder, says their rank shows there; the beta's notice while the server still makes founders;
-	// for an account, "Edit your account" after them; then, once the profile is there, with no game
-	// played, what it will show, or each game's numbers; a row for the achievements, with how many
-	// are unlocked; who the player played with, where there's anyone, but not while they're live in
-	// the room they're in, since its names are current and unfiltered; and their recent games, when
-	// each ended and their place in it, in yellow where they won, each list a group of rows. While it
-	// loads it says so, and a failure says why, with "Try again". It shows only on the player's own
-	// screen. Each section, and each recent game, takes the focus, so that Tab and a controller's
-	// d-pad bring it into view as the panel scrolls, down to the last.
+	// here: its head; a row for the achievements, once the profile is there, with how many are
+	// unlocked, and one for "Your character", with what it is in words, side by side on a computer
+	// and one under the other on a phone; for a guest, what that means, with the ways to sign in,
+	// then "Edit your account"; the way to the community's Discord server, which from the silver rank
+	// up, and for a founder, says their rank shows there; the beta's notice while the server still
+	// makes founders; for an account, "Edit your account" after them; then, once the profile is
+	// there, with no game played, what it will show, or each game's numbers; who the player played
+	// with, where there's anyone, but not while they're live in the room they're in, since its names
+	// are current and unfiltered; and their recent games, when each ended and their place in it, in
+	// yellow where they won, each list a group of rows. While it loads it says so, and a failure says
+	// why, with "Try again". It shows only on the player's own screen. Each section, and each recent
+	// game, takes the focus, so that Tab and a controller's d-pad bring it into view as the panel
+	// scrolls, down to the last.
 	//
-	// The achievements' row shows them, by group, in the profile's place, as a step of the frame it's
-	// in, which their count heads with a round Back: they take the focus as they show, on their first
-	// group, with the frame back at its top, and Back, Escape and B go back to the profile, the focus
-	// on their row again.
-	import type { Failure } from '@partydita/core';
+	// Each of the two rows shows a step in the profile's place, a step of the frame it's in, which its
+	// title heads with a round Back: the achievements, by group, which their count heads, and "Your
+	// character", which saving leaves. Each takes the focus as it shows, with the frame back at its
+	// top, the achievements on their first group and "Your character" on the frame until its choices
+	// show; and Back, Escape and B go back to the profile, the focus on its row again, as saving the
+	// character does.
+	import type { Failure, Session } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
-	import type { MyProfile, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import type {
+		Character,
+		MyProfile,
+		OAuthStart,
+		PublicUser,
+		WebSignInProvider,
+	} from '@partydita/protocol';
 	import { Avatar, Button, FailureNote, Row, Rows, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
+	import CharacterFlat from '../CharacterFlat.svelte';
+	import { characterLine, startingCharacter } from '../characterChoices';
 	import { followLink, type CommunityLinks } from '../communityLinks';
 	import type { GameRegistry } from '../gameHost/registry';
 	import type { Step } from '../maintenance';
@@ -38,6 +50,7 @@
 	import type { Departure } from '../webSignIn';
 	import AchievementList from './AchievementList.svelte';
 	import { achievementCount } from './achievements';
+	import CharacterStep from './CharacterStep.svelte';
 	import { communityLine } from './communityLine';
 	import { betaNotice } from './founders';
 	import GuestNotice from './GuestNotice.svelte';
@@ -47,8 +60,10 @@
 
 	let {
 		i18n,
+		session,
 		games,
 		player,
+		threeD,
 		profile,
 		now,
 		failure,
@@ -60,12 +75,17 @@
 		links,
 		claimBack,
 		onStep,
+		onTry,
 	}: {
 		i18n: I18n;
+		/** The signed-in player's session, which "Your character" loads and saves with. */
+		session: Pick<Session, 'send' | 'replaceWith'>;
 		/** The games this app has, which name the profile's. */
 		games: GameRegistry;
 		/** The signed-in player, as their session has them now. */
 		player: PublicUser;
+		/** Whether the character's preview may draw in 3D: not with the plaza off or fallen back to 2D. */
+		threeD: boolean;
 		/** The profile as the server sent it, once it's there. */
 		profile: MyProfile | undefined;
 		/** When it came, in milliseconds since the epoch, which tells today's games from older ones. */
@@ -85,44 +105,90 @@
 		live?: boolean;
 		/** The ways to the community, the invite among them. */
 		links: Pick<CommunityLinks, 'invite' | 'open'>;
-		/** Lets the achievements take Back (Escape, B) while they show, until the function it returns. */
+		/** Lets a step take Back (Escape, B) while it shows, until the function it returns. */
 		claimBack: (onBack: () => void) => () => void;
 		/** The step that shows in the profile's place, as it changes: none once it's back. */
 		onStep: (step: ProfileStep | undefined) => void;
+		/**
+		 * The character "Your character" shows the player in, picked or as saved, on each change, and
+		 * null as it goes.
+		 */
+		onTry: (character: Character | null) => void;
 	} = $props();
 
 	const id = $props.id();
 	const beta = $derived(profile && betaNotice(i18n, profile));
 	const community = $derived(communityLine(profile));
-	// Whether the achievements show in the profile's place, from their row, until Back.
-	let showsAchievements = $state(false);
-	/** The id of the achievements' row, which takes the focus again as they go. */
-	const achievementsRow = `${id}-achievements`;
+	const character = $derived(startingCharacter(player));
+	// The step that shows in the profile's place, from its row, until Back: the achievements only
+	// once the profile is there.
+	let step = $state<'achievements' | 'character'>();
+	const stepShows = $derived(
+		step === 'character' || (step === 'achievements' && profile !== undefined),
+	);
+	/** The id of each step's row, which takes the focus again as it goes. */
+	const rowOf = { achievements: `${id}-achievements`, character: `${id}-character` } as const;
 
-	/** Back from the achievements to the profile, the focus on their row, which scrolls into view. */
+	/**
+	 * Back from a step to the profile, from the frame's top, where its rows stand under the head,
+	 * whatever the step scrolled; the focus on its row, which scrolls into view where the top doesn't
+	 * hold it, as zoomed in.
+	 */
 	const back = () => {
-		showsAchievements = false;
-		void tick().then(() => document.getElementById(achievementsRow)?.focus());
+		const from = step;
+		step = undefined;
+		if (from === undefined) return;
+		void tick().then(() => {
+			const row = document.getElementById(rowOf[from]);
+			row?.closest('[role="dialog"]')?.scrollTo({ top: 0 });
+			row?.focus();
+		});
 	};
 
-	// The frame's head says the step, with its count, and its Back goes back, while it shows.
+	// The frame's head says the step, the achievements with their count, and its Back goes back,
+	// while it shows.
 	$effect(() => {
-		if (!showsAchievements || profile === undefined) return;
-		onStep({ title: i18n.t('achievements.title', achievementCount(profile.achievements)), back });
+		const title =
+			step === 'character'
+				? i18n.t('account.character')
+				: step === 'achievements' && profile !== undefined
+					? i18n.t('achievements.title', achievementCount(profile.achievements))
+					: undefined;
+		if (title === undefined) return;
+		onStep({ title, back });
 		return () => onStep(undefined);
 	});
 
-	// The achievements show from the frame's top, its head with Back in view, the focus on their
-	// first group, and take Back from Escape and B while they show.
+	/** A step shows from the frame's top, its head with Back in view: the frame it's in, if any. */
+	const frameTop = (shown: HTMLElement): HTMLElement | null => {
+		const frame = shown.closest<HTMLElement>('[role="dialog"]');
+		frame?.scrollTo({ top: 0 });
+		return frame;
+	};
+
+	// The achievements take the focus on their first group, and Back from Escape and B while they
+	// show.
 	const achievementsShow = (shown: HTMLElement) => {
-		shown.closest('[role="dialog"]')?.scrollTo({ top: 0 });
+		frameTop(shown);
 		shown.querySelector<HTMLElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+		return claimBack(back);
+	};
+
+	// "Your character" holds the focus on the frame until its choices show and take it, and Back
+	// from Escape and B while it shows.
+	const characterShows = (shown: HTMLElement) => {
+		frameTop(shown)?.focus({ preventScroll: true });
 		return claimBack(back);
 	};
 </script>
 
 {#snippet discord()}
 	<DiscordSymbol />
+{/snippet}
+
+{#snippet face()}
+	<!-- The character as it's saved, drawn flat, at an icon's size: the row's words say what it is. -->
+	<span class="face" aria-hidden="true"><CharacterFlat {character} /></span>
 {/snippet}
 
 {#snippet communityRow()}
@@ -149,15 +215,47 @@
 	</div>
 {/snippet}
 
-{#if showsAchievements && profile}
+{#if step === 'achievements' && profile}
 	<div class="step" {@attach achievementsShow}>
 		<AchievementList {i18n} {games} achievements={profile.achievements} />
 	</div>
+{:else if step === 'character'}
+	<div class="step" {@attach characterShows}>
+		<CharacterStep {i18n} {session} {player} {threeD} onSaved={back} {onTry} {onMaintenance} />
+	</div>
 {/if}
 
-<!-- Kept while the achievements show in its place, so that their row is there to go back to. -->
-<div class="view" hidden={showsAchievements && profile !== undefined}>
+<!-- Kept while a step shows in its place, so that its row is there to go back to. -->
+<div class="view" hidden={stepShows}>
 	<ProfileHead {i18n} {player} {profile} />
+	<!-- Two tiles, as the founder's design boards draw them: each line under its title, and no
+	     chevron, which a computer's half of the panel has no room for. The achievements' in the first
+	     column on a computer, as it comes with the profile, so that the character's stands where it
+	     stays. -->
+	<div class="pair">
+		{#if profile}
+			<Rows>
+				<Row
+					id={rowOf.achievements}
+					icon="trophy"
+					title={i18n.t('achievements.label')}
+					detail={i18n.t('achievements.count', achievementCount(profile.achievements))}
+					onclick={() => (step = 'achievements')}
+				/>
+			</Rows>
+		{/if}
+		<div class="character">
+			<Rows>
+				<Row
+					id={rowOf.character}
+					title={i18n.t('account.character')}
+					detail={characterLine(i18n, character, false)}
+					mark={face}
+					onclick={() => (step = 'character')}
+				/>
+			</Rows>
+		</div>
+	</div>
 	{#if player.kind === 'guest'}
 		<GuestNotice {i18n} {signInWith} {onMaintenance} />
 		{@render edit()}
@@ -195,16 +293,6 @@
 				</ul>
 			</section>
 		{/if}
-		<Rows>
-			<Row
-				id={achievementsRow}
-				icon="trophy"
-				title={i18n.t('achievements.label')}
-				value={i18n.t('achievements.count', achievementCount(profile.achievements))}
-				opens
-				onclick={() => (showsAchievements = true)}
-			/>
-		</Rows>
 		{#if profile.playedWith.length > 0 && !live}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<section class="part reach" aria-labelledby="{id}-with" tabindex="0">
@@ -270,6 +358,39 @@
 
 	.edit {
 		display: flex;
+	}
+
+	/* The achievements' row and the character's, one under the other a step of the spacing apart;
+	   on a computer, side by side, the character's in the second column. */
+	.pair {
+		display: grid;
+		gap: var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .pair {
+		grid-template-columns: 1fr 1fr;
+	}
+
+	:global(html[data-layout='computer']) .character {
+		grid-column: 2;
+	}
+
+	/* The character in a disc of the raised tone, an icon's size, from its head down. */
+	.face {
+		display: block;
+		flex: none;
+		width: var(--ui-size-icon-large);
+		height: var(--ui-size-icon-large);
+		overflow: hidden;
+		border-radius: 50%;
+		background: var(--ui-raised);
+	}
+
+	.face :global(svg) {
+		display: block;
+		width: 100%;
+		height: auto;
+		margin-top: 10%;
 	}
 
 	.loading {
