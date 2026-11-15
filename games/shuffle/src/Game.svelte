@@ -31,12 +31,13 @@
 		ScoreSheet,
 		sheetOf,
 		standingsIn,
+		tellHeaderEnds,
 		Theme,
 		type RoundsContext,
 		type Timers,
 		type Who,
 	} from '@partydita/game-kit';
-	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
+	import { COLUMN_WIDTH, WIDEST_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { watchVisible } from '@partydita/game-kit/keyboard';
 	import { endGame, shuffleFinish, shuffleSkip, type Action } from '@partydita/protocol';
 	import { untrack } from 'svelte';
@@ -94,6 +95,11 @@
 	const asked = fromStore(asks);
 	const banner = $derived(game && bannerOf(game, screen.hosting));
 	const label = $derived(game === null ? '' : labelOf(t, games, game));
+	// In a round, the banner is the match's header row, which lends its places for the page's own
+	// controls, and grows to the widest a phase does while the app's controls are in them, as a frame's
+	// header does; between rounds, the frame tells them to it.
+	const inRound = $derived(game?.phase === 'round' && banner !== null);
+	const ends = tellHeaderEnds(() => (inRound ? given.headerEnds : undefined));
 	const nameOf = (id: string): string => gameNameOf(t, games, id);
 
 	const names = namesOf(kit, () => screen);
@@ -234,7 +240,9 @@
 					<!-- The banner, out of reach too while a layer of the round's own covers the round. -->
 					<header
 						class="head"
-						style:max-width="var(--kit-column, {COLUMN_WIDTH}px)"
+						style:max-width={ends.used
+							? `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`
+							: `var(--kit-column, ${COLUMN_WIDTH}px)`}
 						{@attach inertWhile(covered.current)}
 					>
 						{@render bannerOver(banner)}
@@ -252,6 +260,7 @@
 			live={screen.live}
 			crowd={screen.crowd}
 			share={given.share}
+			headerEnds={given.headerEnds}
 			enter={game ? enterOf(game) : ''}
 			fill={game?.phase === 'spin'}
 			covered={layer !== null}

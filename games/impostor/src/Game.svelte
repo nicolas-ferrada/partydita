@@ -220,6 +220,7 @@
 		live={screen.live}
 		crowd={screen.crowd}
 		share={given.share}
+		headerEnds={given.headerEnds}
 		enter={game ? `${game.phase}:${game.view.round}:${game.view.runoff}` : ''}
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
