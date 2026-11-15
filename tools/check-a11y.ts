@@ -1,8 +1,9 @@
 // The accessibility check: builds the client, serves it under Discord's CSP as the CSP check does,
 // and plays every screen state in its list, at 1280x720 and at 390x844 with touch, in English and
-// Spanish, with the server faked in the page, auditing each with axe-core against WCAG 2.0, 2.1 and
-// 2.2 at levels A and AA. Then it walks each: by the keyboard and a simulated controller at 1280x720
-// in English, closing the layer the state opened; with less motion asked for at 390x844 in Spanish;
+// Spanish, and at 1920x1080 in English, where the interface draws 1.5 times bigger, with the server
+// faked in the page, auditing each with axe-core against WCAG 2.0, 2.1 and 2.2 at levels A and AA.
+// Then it walks each: by the keyboard and a simulated controller at 1280x720 and 1920x1080 in
+// English, closing the layer the state opened; with less motion asked for at 390x844 in Spanish;
 // and zoomed to 200% from both, at 640x360 and 320x568. It fails on a serious or critical finding,
 // and on anything a walk finds, and lists the rest, with what axe-core couldn't decide, for review.
 // It fails too on a state that didn't play as its data says.
@@ -34,6 +35,9 @@ const PHONE: Look['device'] = {
 	hasTouch: true,
 };
 const DESKTOP: Look['device'] = { viewport: { width: 1280, height: 720 } };
+// A big screen, where the page's zoom draws the 1280x720 design 1.5 times bigger: what's read off
+// the screen there must still match what's drawn.
+const BIG: Look['device'] = { viewport: { width: 1920, height: 1080 } };
 
 // The page at 200% zoom: half the computer's viewport at twice its pixel ratio, and a phone's
 // at the 320 CSS pixels WCAG's reflow asks for.
@@ -45,6 +49,7 @@ const LOOKS: readonly Look[] = [
 	{ name: '1280x720 es', device: DESKTOP, language: 'es' },
 	{ name: '390x844 en', device: PHONE, language: 'en' },
 	{ name: '390x844 es', device: PHONE, language: 'es', lessMotion: true, zoom: PHONE_ZOOMED },
+	{ name: '1920x1080 en', device: BIG, language: 'en', keys: true },
 ];
 
 async function main(): Promise<boolean> {
