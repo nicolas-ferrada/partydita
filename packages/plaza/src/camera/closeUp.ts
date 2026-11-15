@@ -42,7 +42,7 @@ const WORDS = 1 / 3;
 /** The highest the camera looks down on them from, in degrees, over those seated before them. */
 const MAX_EL = 40;
 
-/** The furthest the camera turns around them from the strip's side, either way, in degrees. */
+/** The furthest the camera turns around them from square on to their row, either way, in degrees. */
 const MAX_TURN = 90;
 
 /**
