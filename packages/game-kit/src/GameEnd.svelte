@@ -207,7 +207,7 @@
 		</div>
 	{/if}
 	{#if note}
-		<div class="note">{@render note()}</div>
+		<div class="asks">{@render note()}</div>
 	{/if}
 </div>
 
@@ -315,7 +315,7 @@
 			'detail side' auto
 			'stage side' minmax(auto, 1fr)
 			'foot foot' auto
-			'note note' auto
+			'asks asks' auto
 			/ minmax(0, 1fr) min(var(--ui-size-card-width), 45%);
 		column-gap: var(--ui-space-6);
 	}
@@ -380,7 +380,7 @@
 		margin: 0 auto 0 0;
 	}
 
-	:global(html[data-layout='computer']) .note {
-		grid-area: note;
+	:global(html[data-layout='computer']) .asks {
+		grid-area: asks;
 	}
 </style>
