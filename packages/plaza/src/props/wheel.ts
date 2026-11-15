@@ -57,9 +57,14 @@ export function buildWheel(kit: SceneKit): THREE.Group {
 		wheel,
 	);
 	const spin = dynamic(group(0, 0.021, 0, wheel));
+	// White vertex colors, so that it draws with the program of the plaza's merged props, as the
+	// merge has a drawn toon do, rather than compile one of its own as it first shows.
+	const disc = new THREE.CircleGeometry(WHEEL.radius, 36);
+	const white = new Float32Array(disc.getAttribute('position').count * 3).fill(1);
+	disc.setAttribute('color', new THREE.BufferAttribute(white, 3));
 	const face = new THREE.Mesh(
-		new THREE.CircleGeometry(WHEEL.radius, 36),
-		noLine(materials.toonWith('#ffffff', { map: wheelFace() })),
+		disc,
+		noLine(materials.toonWith('#ffffff', { map: wheelFace(), vertexColors: true })),
 	);
 	face.rotation.x = -Math.PI / 2;
 	face.receiveShadow = true;
