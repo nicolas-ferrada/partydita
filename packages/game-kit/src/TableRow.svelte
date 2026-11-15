@@ -182,6 +182,9 @@
 	   longer than the whole row is cut short, so that the chip itself never is. */
 	:global(html[data-layout='computer']) .drawn {
 		box-sizing: border-box;
+		/* Shrinks within its chip, past the shared rule's none, so that the name's ellipsis gets a
+		   width to cut at. */
+		flex: 0 1 auto;
 		gap: var(--ui-space-2);
 		min-width: 0;
 		min-height: var(--ui-size-control-small);
