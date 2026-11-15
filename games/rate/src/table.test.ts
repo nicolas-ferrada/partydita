@@ -3,8 +3,7 @@
 // whom the view keeps secret; at its reveal, what it gave each, its author too; everyone's points in
 // each; and none where the phase shows everyone already. Never the audience's seat, which has no
 // chip. The words are the game's, in English and Spanish.
-import type { RateGame } from '@partydita/protocol';
-import { AUDIENCE_SEAT } from '@partydita/protocol';
+import { AUDIENCE_SEAT, readRateGame, type RateGame } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, DANI, SEATS, seatedView, translatorOf, VIEWS } from './fixtures';
 import { rowIn } from './table';
@@ -13,8 +12,12 @@ import { es } from './texts/es';
 
 const t = translatorOf(en);
 const who = { seatOf: (id: string) => SEATS.find((seat) => seat.id === id), you: BETO };
-const game = (phase: RateGame['phase'], view: object = VIEWS[phase]): RateGame =>
-	({ phase, view }) as RateGame;
+/** A fixture's game in `phase`, read as the screen reads it. */
+function game(phase: RateGame['phase'], view: object = VIEWS[phase]): RateGame {
+	const read = readRateGame({ phase, view });
+	if (read === null) throw new Error(`no ${phase}`);
+	return read;
+}
 
 /** Each chip as its id, mark, points and gain. */
 const chipsOf = (row: ReturnType<typeof rowIn>) =>
