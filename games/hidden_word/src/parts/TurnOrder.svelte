@@ -4,9 +4,10 @@
 	// someone in the audience, whose seat is all of it, "The audience (you)", whoever's turn it is
 	// bigger, ringed in the pink that marks whose turn it is and beating as the turn reaches them,
 	// their name brighter than the rest, and a mark under who comes next,
-	// as the view says. Where they don't all fit, the seats narrow with no arrows between them, and
-	// where even that doesn't fit, the row scrolls sideways to keep the turn's seat in its middle. It
-	// takes no press.
+	// as the view says. The fewer at the word, the bigger the avatars and their names, on a phone
+	// and a computer alike. Where they don't all fit, the seats narrow with no arrows between them,
+	// their avatars and names smaller, and where even that doesn't fit, the row scrolls sideways to
+	// keep the turn's seat in its middle. It takes no press.
 	import { Face, Icon, lessMotion, Pop } from '@partydita/game-kit';
 	import { AUDIENCE_SEAT } from '@partydita/protocol';
 	import { ICONS } from '../icons';
@@ -24,6 +25,13 @@
 	/** The row's width, once it's laid out. */
 	let width = $state<number>();
 	const layout = $derived(seatLayout(order.seats.length, width));
+
+	/** How big the turn's avatar grows as it beats. */
+	const BEAT = 1.2;
+	/** The ring's padding and edge, both sides, as its styles draw them. */
+	const RING = 9;
+	/** Room over the row for the half of the beat that grows upward, so that nothing of it is cut. */
+	const room = $derived(Math.round(((layout.turnFace + RING) * (BEAT - 1)) / 2));
 
 	// The turn's seat in the row's middle where it scrolls: smoothly as the turn moves on, and at once
 	// as it first shows or the row is resized, as a phone turned. A row that fits never moves.
@@ -50,16 +58,12 @@
 
 {#snippet face(id: string, current: boolean)}
 	<span class={{ ring: true, current }}>
-		<Face
-			seat={play.seatOf(id)}
-			{id}
-			size={current ? (layout.small ? 30 : 34) : layout.small ? 24 : 26}
-		/>
+		<Face seat={play.seatOf(id)} {id} size={current ? layout.turnFace : layout.face} />
 	</span>
 {/snippet}
 
-<div class="order" bind:clientWidth={width} {@attach follow}>
-	<ol class="seats" style:gap="{layout.gap}px">
+<div class="order" style:padding-top="{room}px" bind:clientWidth={width} {@attach follow}>
+	<ol class="seats" style:gap="{layout.gap}px" style:--name="{layout.name}px">
 		{#each order.seats as id, i (id)}
 			{@const current = id === order.current}
 			<li aria-current={current || undefined}>
@@ -68,7 +72,7 @@
 				{/if}
 				<span class="seat" style:width="{layout.seat}px">
 					{#if current}
-						<Pop trigger="turn:{id}" to={1.2}>{@render face(id, true)}</Pop>
+						<Pop trigger="turn:{id}" to={BEAT}>{@render face(id, true)}</Pop>
 					{:else}
 						{@render face(id, false)}
 					{/if}
@@ -83,11 +87,11 @@
 </div>
 
 <style>
-	/* 6px under the header, as the production client's, 4 of them inside the row, so that the turn's
-	   seat beats with nothing cut. Its scrollbar doesn't show: it follows the turn by itself. */
+	/* 2 px under the header, and inside the row, the room the turn's seat takes to beat with nothing
+	   cut: 6 px in all at a full table, as the production client's. Its scrollbar doesn't show: it
+	   follows the turn by itself. */
 	.order {
 		margin-top: 2px;
-		padding-top: 4px;
 		overflow-x: auto;
 		overflow-y: hidden;
 		scrollbar-width: none;
@@ -136,7 +140,8 @@
 		border-color: var(--ui-tip);
 	}
 
-	/* The names in the theme's quieter words, the turn's in its words, which both read on the sky. */
+	/* The names in the theme's quieter words, the turn's in its words, which both read on the sky, as
+	   big as the seats make them. */
 	.name {
 		box-sizing: border-box;
 		max-width: 100%;
@@ -144,6 +149,7 @@
 		overflow: hidden;
 		color: var(--ui-muted);
 		font: var(--ui-text-chip);
+		font-size: var(--name);
 		line-height: 1.2;
 		text-overflow: ellipsis;
 		white-space: nowrap;
