@@ -66,7 +66,7 @@ describe('the turn order’s seats', () => {
 
 	it('are roomy, with an arrow between each two, where they all fit', () => {
 		expect(seatLayout(12, 848)).toEqual({ narrow: false, ...FULL, gap: 0, step: 72 });
-		// Eight, a step under twice, in a computer's game column.
+		// Eight, half as big again as at a full table, where they fit with their arrows.
 		expect(seatLayout(8, 800)).toEqual({
 			narrow: false,
 			seat: 84,
