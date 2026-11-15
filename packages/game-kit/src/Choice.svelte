@@ -1,7 +1,9 @@
 <script lang="ts">
 	// A big choice of a player, as the production client's vote: a card with their avatar, their name
 	// big and what they did under it, ringed as anything picked, with a check, while it's the
-	// player's pick. One button, named after them and what it says, for screen readers.
+	// player's pick. One button, named after them and what it says, for screen readers. Where they
+	// did what the step asks, as voting, a computer's card says so with a check at its end, where the
+	// ring alone marks the pick; a phone's says it to screen readers alone.
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
 	import Icon from './Icon.svelte';
@@ -12,6 +14,7 @@
 		seat,
 		name,
 		detail = '',
+		done = '',
 		picked,
 		onpick,
 		disabled = false,
@@ -20,18 +23,24 @@
 		name: string;
 		/** Under the name, as their clues. */
 		detail?: string;
+		/** Where they did what the step asks, its words, as "voted"; empty where they didn't. */
+		done?: string;
 		/** It's the player's pick. */
 		picked: boolean;
 		onpick: () => void;
 		disabled?: boolean;
 	} = $props();
+
+	const label = $derived(
+		[detail === '' ? name : `${name}: ${detail}`, done].filter((part) => part !== '').join(', '),
+	);
 </script>
 
 <button
 	type="button"
 	class={{ choice: true, picked }}
 	aria-pressed={picked}
-	aria-label={detail === '' ? name : `${name}: ${detail}`}
+	aria-label={label}
 	{disabled}
 	onclick={onpick}
 >
@@ -43,7 +52,12 @@
 		{/if}
 	</span>
 	{#if picked}
-		<Icon icon={ICONS.checkCircle} />
+		<span class="mine"><Icon icon={ICONS.checkCircle} /></span>
+	{/if}
+	{#if done !== ''}
+		<span class="done"><Icon icon={ICONS.check} size={18} /></span>
+	{/if}
+	{#if picked}
 		<Ring radius="var(--ui-radius-card)" />
 	{/if}
 </button>
@@ -111,5 +125,31 @@
 	.detail {
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	.mine {
+		display: inline-flex;
+		flex: none;
+	}
+
+	/* A phone's card marks only the pick. */
+	.done {
+		display: none;
+		flex: none;
+		color: var(--ui-success);
+	}
+
+	/* On a computer, a card of a grid: it fills its cell, and marks who did what the step asks, the
+	   ring alone the pick. */
+	:global(html[data-layout='computer']) .choice {
+		height: 100%;
+	}
+
+	:global(html[data-layout='computer']) .mine {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .done {
+		display: inline-flex;
 	}
 </style>

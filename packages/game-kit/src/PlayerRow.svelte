@@ -2,7 +2,8 @@
 	// A player in a game's list, as the production client's rows: a card with their avatar, their
 	// name, and what they did under it, such as their clues, with a mark at its end; ringed inside its
 	// edge where it stands out, as whose turn it is. A button where the player can pick them, ringed
-	// as anything picked while they're the player's pick.
+	// as anything picked while they're the player's pick. On a computer, where it's a card of a grid,
+	// it fills its cell, and the mark goes under the rest where they don't fit beside each other.
 	import type { Snippet } from 'svelte';
 	import type { GameSeat } from './context';
 	import Face from './Face.svelte';
@@ -146,5 +147,23 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--ui-space-1) var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .pick,
+	:global(html[data-layout='computer']) .still,
+	:global(html[data-layout='computer']) .pick > :global(.panel),
+	:global(html[data-layout='computer']) .still > :global(.panel) {
+		height: 100%;
+	}
+
+	/* What the row holds keeps its whole width to choose its line by, the name and what's under it
+	   giving way only on a line of their own. */
+	:global(html[data-layout='computer']) .row {
+		flex-wrap: wrap;
+		row-gap: var(--ui-space-2);
+	}
+
+	:global(html[data-layout='computer']) .who {
+		flex-basis: auto;
 	}
 </style>
