@@ -1,16 +1,17 @@
 <script lang="ts">
-	// "Your character", a step of the account screen: a preview of the character as the plaza draws
-	// it, which follows each pick at once, beside the player's name, what the character is in words
-	// and what it's for; then what its holder puts under it, the avatar's choices; then its body's
-	// color, its accessory, or none, and the accessory's color, each a group of radio buttons that
-	// wraps onto as many lines as it needs, none hidden off the side. Nothing goes out until "Save",
-	// which saves it to the profile, and the room the player is in is then told; saving what the
-	// profile has already sends nothing. A refusal says why under it, as any other failure does, or
-	// it shows as the maintenance screen. Saved, it says so until the next pick. The arrows pick
-	// within a group, as radios do, and Tab goes from one group to the next; a controller's d-pad
-	// reaches every choice, and A picks it. The accessory's color waits while there's no accessory to
-	// show it. It tells its holder the character it shows, as each pick changes it, saved or not, so
-	// that the plaza dresses the player in it meanwhile, and that it shows none as it goes.
+	// "Your character", a step of "Your profile": a preview of the character as the plaza draws it,
+	// which follows each pick at once, beside the player's name, what the character is in words and
+	// what it's for; then what its holder puts under it, the avatar's choices; then its body's color,
+	// its accessory, or none, and the accessory's color, each a group of radio buttons that wraps onto
+	// as many lines as it needs, none hidden off the side. Nothing goes out until "Save", which saves
+	// it to the profile, and the room the player is in is then told; once the server says it's saved,
+	// its holder takes the player back, and saving what the profile has already sends nothing and
+	// goes back too. A refusal says why under it, as any other failure does, and the step stays, or
+	// it shows as the maintenance screen. The arrows pick within a group, as radios do, and Tab goes
+	// from one group to the next; a controller's d-pad reaches every choice, and A picks it. The
+	// accessory's color waits while there's no accessory to show it. It tells its holder the
+	// character it shows, as each pick changes it, saved or not, so that the plaza dresses the player
+	// in it meanwhile, and that it shows none as it goes.
 	import type { Session } from '@partydita/core';
 	import { ACCENT_COLORS, BODY_COLORS } from '@partydita/plaza/characters';
 	import {
@@ -50,8 +51,11 @@
 		user: Pick<PublicUser, 'id' | 'name' | 'character'>;
 		/** Whether the preview may draw in 3D: not where the plaza is off or fell back to 2D. */
 		threeD: boolean;
-		/** The character was saved: the player as the server answered them. */
-		onSaved: (user: PublicUser) => void;
+		/**
+		 * The character it shows is saved, as the server answered, or the profile had it already: its
+		 * holder takes the player back.
+		 */
+		onSaved: () => void;
 		/** The character it shows, picked or as saved, on each change, and null as it goes. */
 		onTry: (character: Character | null) => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -65,13 +69,11 @@
 	let picked = $state.raw<Character>();
 	const character = $derived(picked ?? startingCharacter(user));
 	let busy = $state(false);
-	let saved = $state(false);
 	let refused = $state<ProfileRefusal>();
 	let failure = $state.raw<Extract<ProfileSave, { kind: 'note' }>>();
 
 	const pick = (change: Partial<Character>) => {
 		picked = { ...character, ...change };
-		saved = false;
 		refused = undefined;
 	};
 
@@ -84,23 +86,24 @@
 	const save = async (): Promise<void> => {
 		if (busy) return;
 		const change = characterChange(character, user.character);
-		// Nothing changed: nothing to send.
+		// Nothing changed: nothing to send, and the profile has it.
 		if (change === null) {
 			picked = undefined;
+			onSaved();
 			return;
 		}
 		busy = true;
-		saved = false;
 		refused = undefined;
 		failure = undefined;
 		const sent = character;
 		const answer = await saveProfile(session, change);
 		busy = false;
 		if (answer.kind === 'saved') {
-			// What the player picked meanwhile isn't what was saved, and stays picked.
-			if (picked === sent) picked = undefined;
-			saved = picked === undefined;
-			onSaved(answer.user);
+			// What the player picked meanwhile isn't what was saved: it stays picked, and the step with
+			// it, for a "Save" of its own.
+			if (picked !== sent) return;
+			picked = undefined;
+			onSaved();
 		} else if (answer.kind === 'maintenance') onMaintenance(save);
 		else if (answer.kind === 'refused') refused = answer.text;
 		else if (answer.kind === 'note') failure = answer;
@@ -185,13 +188,9 @@
 			{/each}
 		</div>
 	</fieldset>
-	<div class="save">
-		<Button wide {busy} onclick={() => void save()}>
-			{i18n.t(busy ? 'account.saving' : 'account.save')}
-		</Button>
-		<!-- There before it says anything, so that a screen reader reads it as it does. -->
-		<p class="small saved" role="status">{saved ? i18n.t('account.saved') : ''}</p>
-	</div>
+	<Button wide {busy} onclick={() => void save()}>
+		{i18n.t(busy ? 'account.saving' : 'account.save')}
+	</Button>
 	{#if refused}
 		<p class="refused" role="alert">{i18n.t(refused)}</p>
 	{:else if failure}
@@ -369,12 +368,6 @@
 	:global(html:not([data-gamepad])) input:focus:not(:focus-visible) + .dot,
 	:global(html:not([data-gamepad])) input:focus:not(:focus-visible) + .name {
 		outline: none;
-	}
-
-	.save {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-1);
 	}
 
 	.refused {

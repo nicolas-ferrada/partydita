@@ -117,8 +117,8 @@ export const en = {
 	'beforeYouPlay.outdated':
 		'This version of Partydita is out of date. Open it again to get the new one.',
 
-	// The account screen, which "Your profile" opens: who they are, their nickname, their avatar and
-	// the accounts they sign in with.
+	// The account screen, which "Your profile" opens: who they are, their nickname and the accounts
+	// they sign in with; and "Your character", on the profile, with their avatar.
 	'account.title': 'Your account',
 	'account.close': 'Close',
 	// Its Back where it opened from "Your profile", which it goes back to.
@@ -148,9 +148,10 @@ export const en = {
 	'account.characterAccessory': 'Accessory',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
-	// Under the preview, what the character is for; and the step's Back, to the account.
+	// Under the preview, what the character is for; and while the avatar's choices load, as the
+	// step shows.
 	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
-	'account.backToAccount': 'Back to your account',
+	'account.characterLoading': 'Loading your character…',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',
@@ -224,6 +225,8 @@ export const en = {
 	// nothing.
 	'profile.title': 'Your profile',
 	'profile.close': 'Close',
+	// Back from a step in its place, its achievements or "Your character".
+	'profile.backToProfile': 'Back to your profile',
 	'profile.loading': 'Loading your profile…',
 	'profile.edit': 'Edit your account',
 	'profile.founderProgress': 'Founder: level {level} of {goal}',
@@ -755,10 +758,9 @@ export const en = {
 	// whether it's unlocked, for screen readers; and how far along it is.
 	'achievements.title': 'Achievements · {done} of {total}',
 	// The row that opens them in the profile's or the card's place, with how many are unlocked, and
-	// Back from them.
+	// Back from them on the card.
 	'achievements.label': 'Achievements',
 	'achievements.count': '{done} of {total}',
-	'achievements.backToProfile': 'Back to your profile',
 	'achievements.backToCard': 'Back to their profile',
 	'achievements.group.pack': 'The whole pack',
 	'achievements.group.daily': 'Daily Trivia',
