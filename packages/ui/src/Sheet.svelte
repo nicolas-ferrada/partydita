@@ -7,8 +7,10 @@
 	// what its holder puts at its end, as a small switch, and a round "Close", under what its holder
 	// puts over it, as a logo; where its head shows more than words, as the room's code under its
 	// label, what its holder draws there instead, the title still naming it for screen readers. All
-	// of it scrolls where what it holds doesn't fit. A veil covers the rest of the screen, and a tap
-	// on it closes the sheet, unless its holder says a stray tap would cost the player something. It
+	// of it scrolls where what it holds doesn't fit; as a computer's panel, its head stays put while
+	// what it holds scrolls under it, with a thin scroll bar and a fade at its foot while there's more
+	// below. A veil covers the rest of the screen, and a tap on it closes the sheet, unless its holder
+	// says a stray tap would cost the player something. It
 	// takes the focus as it opens, on itself unless what it holds took it first, and gives it back to
 	// what had it as it closes. Escape and a controller's B close it too, from whoever drives the keys, which calls
 	// `onClose` as the veil does; and on a phone, a finger's swipe down from its handle or its head, or
@@ -168,6 +170,9 @@
 	// Its head, which a swipe down that starts on it, or on the handle over it, moves however what it
 	// holds is scrolled.
 	let grip = $state<HTMLElement>();
+	// Its head's height, which a computer's panel keeps clear at its top as the focus brings what it
+	// holds into view, since the head stays over it there.
+	let headHeight = $state<number>();
 
 	const measured = (next: number): void => {
 		height = next;
@@ -210,6 +215,7 @@
 	style:--sheet-top={top === undefined ? undefined : `${top}px`}
 	style:--sheet-foot={visible ? `${visible.foot}px` : undefined}
 	style:--sheet-height={visible ? `${visible.height}px` : undefined}
+	style:--sheet-head={headHeight === undefined ? undefined : `${headHeight}px`}
 	{@attach inertWhile(covered)}
 	{@attach open}
 	{@attach followVisible}
@@ -219,7 +225,7 @@
 	{#if lead}
 		<div class="lead">{@render lead()}</div>
 	{/if}
-	<div class="head" bind:this={grip}>
+	<div class="head" bind:this={grip} {@attach borderHeight((height) => (headHeight = height))}>
 		{#if back !== undefined && onBack}
 			<IconButton icon="back" label={back} onclick={onBack} />
 		{/if}
@@ -241,6 +247,8 @@
 	<div class="body">
 		{@render children()}
 	</div>
+	<!-- A computer's panel's fade at its foot, over what it holds while there's more below. -->
+	<div class="more"></div>
 </div>
 
 <style>
@@ -363,6 +371,30 @@
 
 	:global([data-layout='computer']) .sheet::before {
 		display: none;
+	}
+
+	/* A computer's panel, not a title card: what it holds scrolls under its head, which stays put at
+	   its top, the head's spacing its own, and over its fade, which stands as its foot's spacing. The
+	   focus brings what it reaches into view clear of both. Its scroll bar shows thin, in the theme's
+	   outline over nothing, where the system shows one. */
+	:global([data-layout='computer']) .sheet:not(.card) {
+		row-gap: 0;
+		padding-top: 0;
+		padding-bottom: 0;
+		scroll-padding-top: var(--sheet-head, 0px);
+		scroll-padding-bottom: var(--ui-space-7);
+		scrollbar-color: var(--ui-border) transparent;
+		scrollbar-width: thin;
+	}
+
+	/* Its head, across the panel's whole width, in the panel's tone, over what scrolls under it. */
+	:global([data-layout='computer']) .sheet:not(.card) .head {
+		position: sticky;
+		z-index: 1;
+		top: 0;
+		margin: 0 calc(-1 * var(--side));
+		padding: var(--ui-space-5) var(--side) var(--ui-space-3);
+		background: var(--ui-sheet);
 	}
 
 	/* One that stays: under any veil, as the settings' opened over the entry, and over the screen's
@@ -498,5 +530,23 @@
 		flex: none;
 		flex-direction: column;
 		gap: var(--ui-space-5);
+	}
+
+	/* A computer's panel's fade: at its foot, as wide as it, from nothing to the panel's tone, which
+	   stays at the panel's foot over what it holds while there's more below, and comes to rest after
+	   what it holds, over nothing, once all of it shows, so that it shows only while there's more. */
+	.more {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .sheet:not(.card) .more {
+		position: sticky;
+		bottom: 0;
+		display: block;
+		flex: none;
+		height: var(--ui-space-7);
+		margin: 0 calc(-1 * var(--side));
+		background: linear-gradient(rgb(var(--ui-sheet-rgb) / 0%), var(--ui-sheet));
+		pointer-events: none;
 	}
 </style>

@@ -41,10 +41,11 @@ describe.each(LOCALES)('the account screen in %s', (locale) => {
 
 	it('ends with the terms of use and the privacy notice, in the language on screen', () => {
 		const html = drawn(locale);
-		// What the sheet holds, which ends its body.
-		const panel = /<div class="sheet[^"]*"[^>]*role="dialog"[^>]*>([\s\S]*)<\/div>\s*<\/div>/.exec(
-			html,
-		)?.[1];
+		// What the sheet holds, which ends its body, before its fade.
+		const panel =
+			/<div class="sheet[^"]*"[^>]*role="dialog"[^>]*>([\s\S]*)<\/div>\s*<div class="more[^"]*"><\/div>\s*<\/div>/.exec(
+				html,
+			)?.[1];
 		const foot = /<ul class="links[^"]*">([\s\S]*?)<\/ul>\s*$/.exec(panel ?? '')?.[1] ?? '';
 		// Each link's name, and that it opens a new tab as its description.
 		const links = [
