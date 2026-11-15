@@ -380,6 +380,11 @@
 		min-width: 0;
 	}
 
+	/* Closer to its edges than elsewhere, so that its words fit beside the sound and the eye. */
+	:global(html[data-layout='computer']) .column .back {
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+	}
+
 	:global(html[data-layout='computer']) .column .words {
 		min-width: 0;
 		overflow: hidden;

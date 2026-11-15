@@ -234,4 +234,9 @@
 	.beside .back {
 		box-shadow: var(--ui-lift-1);
 	}
+
+	/* Over a computer's column, as a game's screen's way back is there. */
+	:global(html[data-layout='computer']) .beside .back {
+		padding: 0 var(--ui-space-3) 0 var(--ui-space-2);
+	}
 </style>
