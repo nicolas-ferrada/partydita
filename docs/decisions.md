@@ -1766,6 +1766,36 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · Trivia, Tough Call and Rate Them on a computer: what the table's row holds
+
+- **Decision:** on a computer, the three games put the table's row under their header and use the width, as "The computer's own look" decides (`architecture.md` § 3.14–3.16). Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
+  - **Trivia's reveal:** the table's row holds the ranking, everyone at the table by their points, most first, with what the question gave each, in place of the ranking's card, as the boards draw it. The audience's seat, which the row never shows, keeps its total in everyone's points, behind the header's chip.
+  - **Trivia's options, larger:** twice an option's least height, their words in the heading's type, rather than a size of their own.
+  - **Tough Call's header grows with its two halves,** as the phase grows past the column, so that the header, the table's row and the halves line up, as the boards draw them.
+  - **Rate Them's row shows on a computer alone,** while everyone writes, a but is guessed and it's revealed; a phone keeps each phase's own count line, which has no faces. The round's result and the game's end have none: they show everyone already.
+  - **No note on who wrote the but being guessed,** which the boards draw on its author's chip: the view keeps the author secret until the reveal.
+  - **Rate Them's writing keeps its card's width,** the field and Send in one row, rather than spreading its pieces over the column, where the tip's arrow points at the field under it.
+- **Why:** no flow changes and no phone changes; the row says what the view says and no more (`AGENTS.md`, rules 1 and 3); every size comes from a token.
+- **Alternatives:**
+  - **The ranking's card under the reveal too:** each one's points and gains twice on one screen.
+  - **The table's row on a phone in Rate Them,** in the count lines' place: a phone would gain faces it doesn't show today.
+  - **The author's note while a but is guessed, as the boards draw it:** the game's secret, which the view doesn't hold.
+
+## 2026-11-15 · A game's lobby on a computer keeps what a phone's says
+
+- **Decision:** on a computer, a game's lobby in two columns (2026-11-15, "The computer's own look") shows what a phone's lobby shows, laid out for the width (`architecture.md` § 3.2). These are the main agent's calls, which the founder may still change:
+  - **Every game's lobby is laid out by one piece of game-kit's** (`LobbyLayout`), into which each game puts its options, rather than each game laying out its own: one place for both layouts, and every lobby alike.
+  - **Everyone else reads what the host picked as today:** the pace and the words' language, on the options' card, rather than each option the boards list, which would take a reader of every option in every game.
+  - **The game's line stays,** under its picture at the left, with "How to play", which opens the rules the game already has; the boards' list of its rules under the line isn't drawn, since the rules are behind "How to play".
+  - **The row's far end counts who's in the room,** "Players (4)", for the host too, as the players' card's title did; the boards' line under the host's lobby, how many are at the table and the words' language, isn't drawn, since the row and the options say both.
+  - **Enter and a controller's A press the host's Start with nothing focused,** as the boards' hint on it says, as Play's do in the plaza, on a phone too, where no hint shows; not while its rules show over the lobby, nor while a layer over the table covers it.
+  - **The host takes a bot out by a small round "×" at its chip's end,** as the players' card's row does, since the boards draw no bot in the row.
+  - **The game's picture is as wide as a column beside the main one,** and never more than about a third of the lobby, 280 px at 1280×720 as the boards draw it, and shortens where the height runs short, as on a Discord window.
+- **Why:** no flow changes, and nothing a phone's lobby has is lost: who's in the room, their levels, the host's crown, adding and taking out bots, every option, and why the room refused an ask.
+- **Alternatives:**
+  - **The players' card restyled into the row on a computer, as one piece:** the row is the same piece a game shows under its header, and the card's looks would be drawn a second time in it.
+  - **Each option written out for everyone else, as the boards draw it:** a new reader per game, which this ticket doesn't change.
+
 ## 2026-11-15 · The game screen's buttons in a computer's game header
 
 - **Decision:** on a computer, with no plaza beside the game, the game screen's buttons go in the game's header row, as the founder's design boards draw it with the plaza hidden (2026-11-15, "The computer's own look"; `architecture.md` § 3.2). How is the main agent's call, which the founder may still change:

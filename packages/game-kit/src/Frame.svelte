@@ -13,7 +13,8 @@
 	// header steps aside, and the phase and the foot have what the keyboard leaves.
 	// A phase may fill the body's height rather than scroll, as two choices that share the screen,
 	// and grow wider than the column, up to the production client's widest, within the place, as two
-	// choices side by side, while the header and the foot keep the column's width. A piece of the
+	// choices side by side, while the header and the foot keep the column's width; on a computer, the
+	// header grows with it, as the founder's design boards draw two choices under it. A piece of the
 	// phase may ask for its whole height on a computer, as the game's end, which lays itself out in it
 	// and scrolls within itself, the body scrolling it only where it needs more.
 	// What stays under the phase, as the host's "Next" from one award to the next, scrolls with it but
@@ -24,8 +25,8 @@
 	// The frame tells game-kit's pieces under it the room's audience, which they show, as its top on
 	// the game's end, whether the app offers sharing the game's result, as its "Share" there, and the
 	// page's own controls, which the app moves into its header's places at its row's ends where the
-	// page is laid out for it: meanwhile, the header grows as wide as a phase grows at its widest, as the founder's design
-	// boards draw it across the page, and the phase keeps its own width.
+	// page is laid out for it: meanwhile, the header grows as wide as a phase grows at its widest, as
+	// the founder's design boards draw it across the page, and the phase keeps its own width.
 	// In streamer mode, the game's secret card floats over the screen wherever the player puts it, and
 	// covers what they choose; while it covers the foot of the part that scrolls, the phase gets room
 	// at its foot to scroll its last controls out from under it, where the focus brings them too,
@@ -114,7 +115,8 @@
 		fill?: boolean;
 		/**
 		 * The phase grows wider than the column, up to `WIDEST_COLUMN_WIDTH` within the place, while
-		 * the header and the foot keep the column's width. Beside a side foot, the column is the side's.
+		 * the header and the foot keep the column's width, but on a computer, where the header grows
+		 * with it. Beside a side foot, the column is the side's.
 		 */
 		wide?: boolean;
 		/** The game's own layers, over the screen. */
@@ -193,8 +195,8 @@
 	const COLUMN = `var(--kit-column, ${COLUMN_WIDTH}px)`;
 	const WIDEST = `min(var(--kit-room, 100%), ${WIDEST_COLUMN_WIDTH}px)`;
 	const wider = $derived(wide && !side);
-	// While the page's own controls are in the header's row, at its ends, it grows to the widest, and
-	// the phase and the foot keep their widths, as they do beside a phase that grows.
+	// While the page's own controls are in the header's row, at its ends, it grows to the widest, as
+	// over a phase that grows on a computer, and the phase and the foot keep their widths.
 	const headed = $derived(ends.used && !side);
 	const roomy = $derived(wider || headed);
 
@@ -227,7 +229,11 @@
 				style:max-width={side ? `${COLUMN_WIDTH + SIDE_WIDTH}px` : roomy ? undefined : COLUMN}
 				style:--side={side ? `${SIDE_WIDTH}px` : undefined}
 			>
-				<header class="head" style:max-width={headed ? WIDEST : wider ? COLUMN : undefined}>
+				<header
+					class="head"
+					style:--narrow={headed ? WIDEST : wider ? COLUMN : undefined}
+					style:--widest={roomy ? WIDEST : undefined}
+				>
 					{@render header()}
 				</header>
 				<div
@@ -398,6 +404,16 @@
 		box-sizing: border-box;
 		width: 100%;
 		margin-inline: auto;
+	}
+
+	/* The header keeps the column's width, or on a computer grows with the phase, so that what the
+	   phase draws first, as the table's row, lines up under it. */
+	.wide > .head {
+		max-width: var(--narrow);
+	}
+
+	:global(html[data-layout='computer']) .wide > .head {
+		max-width: var(--widest);
 	}
 
 	/* As tall as what the game puts in it, with its own padding: the body gives up the height. */

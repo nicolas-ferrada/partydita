@@ -97,6 +97,21 @@ describe('TableRow', () => {
 		);
 	});
 
+	it('puts after a chip what the game lets be done with it, and nothing where the game has none', () => {
+		const action = createRawSnippet((chip: () => TableChip) => ({
+			render: () => `<button>Remove ${chip().seat.name}</button>`,
+		}));
+		const html = draw({ chips: table.chips, action });
+		for (const { seat } of table.chips) {
+			expect(html).toMatch(
+				new RegExp(
+					`<span class="said[^"]*">${seat.name}[^<]*</span>\\s*<span class="drawn[\\s\\S]*?</span>\\s*<span class="act[^"]*"><button>Remove ${seat.name}</button></span>\\s*</li>`,
+				),
+			);
+		}
+		expect(draw({ chips: table.chips })).not.toMatch(/class="act/);
+	});
+
 	it('has nothing for a phone to show with no words and nobody done, and something otherwise', () => {
 		const none = tableOf({ players: ['p-ana', 'p-beto'] }, { seatOf, you: 'p-beto' });
 		expect(draw({ chips: none.chips })).toMatch(/^<div class="table quiet/);

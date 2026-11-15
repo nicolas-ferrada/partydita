@@ -4,8 +4,9 @@
 // no inert, which a game reaches only through here, a language's name, and the pieces the production client's games share, in its look,
 // so that every game looks, moves and answers to a finger, the keyboard and a gamepad alike: its
 // frame, header, timer, panels, buttons, player rows, points, podium and confetti, its shake, its
-// tips and questions, its lobby's controls, cards and start, the sound effects, the lobby's asks
-// to the room, what they say, and who's in the room, and a game's: its asks and what they say,
+// tips and questions, its lobby's controls, cards and start, the lobby laid out around them on a
+// phone and a computer, the sound effects, the lobby's asks to the room, what they say, and who's
+// in the room, and a game's: its asks and what they say,
 // the host's end of the game, the game's end, its ranking, who's ready and who's done, the table's
 // row of who's at the game, with their points and marks, under the header on a computer, the places
 // a header row lends the app for the page's own controls, as a game's own banner does, the player's
@@ -93,7 +94,9 @@ export type {
 	LobbySnapshot,
 	MountedLobby,
 } from './lobby';
+export { default as LobbyLayout } from './LobbyLayout.svelte';
 export { default as LobbyPlayers } from './LobbyPlayers.svelte';
+export { lobbyChips } from './lobbyRow';
 export {
 	createLobbyRequests,
 	refusalOf,

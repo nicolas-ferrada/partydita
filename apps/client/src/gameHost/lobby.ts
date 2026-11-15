@@ -1,9 +1,10 @@
 // A game's lobby, wherever the game is launched from: its module loads, a chunk of its own, and its
 // lobby is mounted in the element the place gives it, given the room's lobby as far as it needs it,
 // the room's actions, its texts and game-kit's, what the game keeps on the device, Back while a
-// layer of its own shows, and the other games by name, until the place lets it go. The room's lobby
-// is the room's view and who's online, as the stay keeps them. A module that failed to load, or a
-// lobby to mount, says so, and loads or mounts again on "Try again".
+// layer of its own shows, Enter and a controller's A for the host's Start, the game's picture as its
+// tile draws it, and the other games by name, until the place lets it go. The room's lobby is the
+// room's view and who's online, as the stay keeps them. A module that failed to load, or a lobby to
+// mount, says so, and loads or mounts again on "Try again".
 import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
 import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
 // Its own module, so that the entry takes none of game-kit's components with it.
@@ -65,6 +66,23 @@ export interface LobbyBack {
 	back(): boolean;
 }
 
+/**
+ * The host's Start in a game's lobby, for Enter and a controller's A while nothing has the focus, as
+ * Play takes them in the plaza: the last claim's.
+ */
+export interface LobbyStart {
+	/** Takes the keys for `onStart` while Start can be pressed. Returns the function that gives them up. */
+	claim(onStart: () => void): () => void;
+	/** Enter or A at the lobby's table, with nothing focused: the last claim's, and whether one took it. */
+	press(): boolean;
+}
+
+export function lobbyStart(): LobbyStart {
+	// The same as Back's claims: the last one's takes it.
+	const claims = lobbyBack();
+	return { claim: claims.claim, press: claims.back };
+}
+
 export function lobbyBack(): LobbyBack {
 	const claims: { readonly onBack: () => void }[] = [];
 	return {
@@ -96,6 +114,13 @@ export interface LobbyLauncherOptions {
 	readonly memory?: GameMemories;
 	/** Back for the lobbies' own layers. None takes it when left out. */
 	readonly back?: LobbyBack;
+	/** Enter and A for the lobbies' Start. None takes them when left out. */
+	readonly start?: LobbyStart;
+	/**
+	 * Draws `game`'s picture in `target`, as its tile at the table's choice draws it, until the
+	 * function returned. A lobby has none when left out.
+	 */
+	readonly picture?: (game: ListedGame, target: HTMLElement) => () => void;
 }
 
 const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
@@ -107,6 +132,8 @@ export function lobbyLauncher({
 	report,
 	memory = () => FORGETFUL,
 	back = lobbyBack(),
+	start = lobbyStart(),
+	picture,
 }: LobbyLauncherOptions): LobbyLauncher {
 	const games = otherGames(registry, locale);
 	const launch = (
@@ -131,6 +158,8 @@ export function lobbyLauncher({
 				kit: kitTranslator(locale),
 				memory: memory(game.id),
 				claimBack: (onBack) => back.claim(onBack),
+				claimStart: (onStart) => start.claim(onStart),
+				...(picture && { picture: (element: HTMLElement) => picture(game, element) }),
 				games,
 			};
 			try {
