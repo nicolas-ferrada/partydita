@@ -1,12 +1,12 @@
 # Plan
 
-The rewrite reaches the production client's features in eleven thresholds, and a twelfth gives it its new look. Each one is a GitHub milestone with its tickets and a threshold issue.
+The rewrite reaches the production client's features in eleven thresholds, a twelfth gives it its new look, and a thirteenth gives a computer its own. Each one is a GitHub milestone with its tickets and a threshold issue.
 - The agent works through the tickets on its own.
 - At the end, it stops and fills in the threshold issue with where to test and what to check.
 - The founder tests by hand, in a browser and inside Discord.
 - The next threshold starts only when that test passes (`AGENTS.md` § Workflow).
 
-Threshold 10 makes this client ready for production, Threshold 11 gives it the founder's redesign, and production keeps the current client until after both (below the table).
+Threshold 10 makes this client ready for production, Threshold 11 gives it the founder's redesign, Threshold 12 gives a computer its own look, and production keeps the current client until after all three (below the table).
 
 **Thresholds 7 and 8 are tested together.** 21, the Zapping and the night's awards are all built first, and then the founder tests them in one playtest with friends, the Zapping included: Threshold 7 doesn't stop for a test of its own.
 
@@ -24,10 +24,11 @@ Threshold 10 makes this client ready for production, Threshold 11 gives it the f
 | 9 | **Audience and stream** | The audience that votes, and streamer mode: one switch, with the game-breaking secrets face down in the secret card. | With an audience, and streaming with streamer mode on. |
 | 10 | **Parity and switch** | The client ready for production: the whole checklist against the production client, the Daily Trivia, sharing a result as an image, the accessibility and performance passes with everything they find fixed, the device's data carried over, the page's head, and the release flow. | The whole checklist. |
 | 11 | **The new look** | The founder's redesign of the whole app (`decisions.md`, 2026-11-12): one theme, Mango; the plaza first, with a bar on a phone and a dock on a computer; sheets that push the plaza into a framed box on a phone; the plaza as a column beside the game on a computer; the entry as one friendly field, and the consent as one short line under a new version; one game over with its podium, timers as numbers, and the options' gradients; the brand's logo. | Every screen on a phone and a computer, in a browser and inside Discord. |
+| 12 | **The computer's look** | The founder's design of a computer's own screens (`decisions.md`, 2026-11-15, "The computer's own look"): one app that adapts, the same screens and flows as a phone in a computer's shape; a computer's layout from a Discord window's size; the column as the plaza alone, framing the table; a game's header in one row, and a row under it with who has done the step and the points; games, lobbies, the game over and the Daily Trivia in the width; the entry as a title screen; the room's chip with its faces and Invite, and the Daily Trivia's chip; panels that show they scroll; the camera close to your character as you edit it; and the interface a quarter bigger from 1600 px wide. | Every screen on a computer, in a browser at several sizes and inside Discord's window, popped out too. |
 
-**Then production moves.** After Threshold 11, dev is polished, a game night is played on it, and what it finds is fixed. Only then do partydita.com and the Discord app move to this client, by a plain deploy, at the founder's go (`decisions.md`, 2026-11-11, "The switch is a plain deploy, after a game night on dev").
+**Then production moves.** After Threshold 12, dev is polished, a game night is played on it, and what it finds is fixed. Only then do partydita.com and the Discord app move to this client, by a plain deploy, at the founder's go (`decisions.md`, 2026-11-11, "The switch is a plain deploy, after a game night on dev").
 
-**From the end of Threshold 10, the work gathers in `dev`,** the default branch, which the test build is deployed from, and `main` is production's: it moves only by a release, at the founder's OK (`AGENTS.md` § Workflow; `decisions.md`, 2026-11-11, "The work gathers in dev, and main is production's"). The fixes from Threshold 10's test, Threshold 11, the polish and the game night's fixes all merge into `dev`, and 0.58.0, the first release (`CHANGELOG.md`), is what production moves to.
+**From the end of Threshold 10, the work gathers in `dev`,** the default branch, which the test build is deployed from, and `main` is production's: it moves only by a release, at the founder's OK (`AGENTS.md` § Workflow; `decisions.md`, 2026-11-11, "The work gathers in dev, and main is production's"). The fixes from Threshold 10's test, Thresholds 11 and 12, the polish and the game night's fixes all merge into `dev`, and 0.58.0, the first release (`CHANGELOG.md`), is what production moves to.
 
 Some thresholds need changes on the server, agreed through its API (`AGENTS.md`, rule 2): how the plaza syncs where each player walks (Threshold 3), storing the chosen 3D character (Threshold 4), and the consent's new version (Threshold 11).
 
