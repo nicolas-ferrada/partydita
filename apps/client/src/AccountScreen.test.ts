@@ -29,6 +29,7 @@ function drawn(locale: Locale): string {
 			pickUpAgain: undefined,
 			claimBack: () => () => {},
 			openPage: unexpected,
+			onTry: unexpected,
 			onClose: unexpected,
 			onDeleted: unexpected,
 			onMaintenance: unexpected,

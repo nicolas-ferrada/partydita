@@ -9,7 +9,8 @@
 	// it shows as the maintenance screen. Saved, it says so until the next pick. The arrows pick
 	// within a group, as radios do, and Tab goes from one group to the next; a controller's d-pad
 	// reaches every choice, and A picks it. The accessory's color waits while there's no accessory to
-	// show it.
+	// show it. It tells its holder the character it shows, as each pick changes it, saved or not, so
+	// that the plaza dresses the player in it meanwhile, and that it shows none as it goes.
 	import type { Session } from '@partydita/core';
 	import { ACCENT_COLORS, BODY_COLORS } from '@partydita/plaza/characters';
 	import {
@@ -38,6 +39,7 @@
 		user,
 		threeD,
 		onSaved,
+		onTry,
 		onMaintenance,
 		children,
 	}: {
@@ -50,6 +52,8 @@
 		threeD: boolean;
 		/** The character was saved: the player as the server answered them. */
 		onSaved: (user: PublicUser) => void;
+		/** The character it shows, picked or as saved, on each change, and null as it goes. */
+		onTry: (character: Character | null) => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 		/** What goes between the preview and the character's choices, as the avatar's. */
@@ -70,6 +74,12 @@
 		saved = false;
 		refused = undefined;
 	};
+
+	// Two effects, so that a pick tells the new character alone, and only going tells none.
+	$effect(() => {
+		onTry(character);
+	});
+	$effect(() => () => onTry(null));
 
 	const save = async (): Promise<void> => {
 		if (busy) return;
