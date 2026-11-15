@@ -44,6 +44,10 @@ const buttonOf = (html: string): string =>
 		.exec(html)?.[1]
 		?.trim() ?? '';
 
+/** The classes of the table's row's place, which say whether a phone shows it. */
+const rowOf = (html: string): string =>
+	/<div class="(table(?: phone)?) svelte-[^"]*"><div class="table/.exec(html)?.[1] ?? '';
+
 const LANGUAGE_KEYS = Object.keys(LANGUAGES) as Language[];
 
 describe('CategoryWrite', () => {
@@ -112,7 +116,13 @@ describe('CategoryWrite', () => {
 			expect(html, language).toContain(t('category.help'));
 			expect(html, language).toContain(t('watching'));
 			expect(inputOf(html), language).toBe('');
-			expect(html, language).not.toContain(t('category.progress', { done: 1, total: 4 }));
+			// How many are done only in the table's row that a computer shows over it all.
+			expect(html, language).toContain(t('category.progress', { done: 1, total: 4 }));
+			expect(rowOf(html), language).toBe('table');
 		}
+	});
+
+	it('shows how many are done on a phone too, under the field of one who writes a category', () => {
+		expect(rowOf(draw(writing()))).toBe('table phone');
 	});
 });

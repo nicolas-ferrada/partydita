@@ -4,10 +4,11 @@
 	// played, on a card that comes into sight. Never who wrote which: nobody learns that until the
 	// end. Where it can't spin, it holds still on the drawn one from the start (`wheel.ts`), as on a
 	// screen that comes in late, and with less motion asked for. The highlight is the one ring of
-	// what's picked among choices, and the one it lands on gets its check.
+	// what's picked among choices, and the one it lands on gets its check. On a computer, under the
+	// table's row, the categories lie two by two, as wide as the phase.
 	import { Icon, ICONS, lessMotion, Pop, Ring } from '@partydita/game-kit';
 	import type { TuttiFruttiPhaseViews } from '@partydita/protocol';
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { Play } from '../play';
 	import type { Screen } from '../screen';
 	import { highlightAt, landedAt, WHEEL_PAUSES_MS, wheelOf } from '../wheel';
@@ -17,12 +18,15 @@
 		screen,
 		play,
 		onstep,
+		table,
 	}: {
 		view: TuttiFruttiPhaseViews['category_draw'];
 		screen: Screen;
 		play: Play;
 		/** Each step of the spin, `landed` on its last: where its ticks and its landing sound. */
 		onstep?: (landed: boolean) => void;
+		/** The table's row. */
+		table?: Snippet | undefined;
 	} = $props();
 
 	// Decided as the screen opens, with what's left of the draw then: it doesn't start over.
@@ -65,6 +69,7 @@
 </script>
 
 <div class="phase">
+	{@render table?.()}
 	<p class="help">{play.t('draw.help')}</p>
 	<ul class="wheel">
 		{#each view.candidates as candidate, index (index)}
@@ -170,5 +175,14 @@
 	.star {
 		display: inline-flex;
 		color: var(--kit-yellow);
+	}
+
+	:global(html[data-layout='computer']) .phase {
+		max-width: none;
+	}
+
+	:global(html[data-layout='computer']) .wheel {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 </style>

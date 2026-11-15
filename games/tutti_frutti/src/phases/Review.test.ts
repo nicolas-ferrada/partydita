@@ -81,7 +81,8 @@ describe('Review', () => {
 		for (const language of LANGUAGE_KEYS) {
 			const t = LANGUAGES[language];
 			const html = draw(reviewing(), language);
-			expect(textOf(html, 'name'), language).toEqual(['Color']);
+			// The category's name, past the table's row and its players' names.
+			expect(textOf(html.slice(html.indexOf('<h3')), 'name'), language).toEqual(['Color']);
 			expect(html, language).toContain(t('review.progress', { position: 2, count: 2 }));
 			expect(html, language).toContain(t('review.tap'));
 		}

@@ -1766,6 +1766,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A "See the answers" button, as the boards draw it:** a step a phone doesn't have.
   - **A streak worked out for today's play:** the server's to say, once the play is done.
 
+## 2026-11-15 · Tutti Frutti on a computer: the letter beside every phase of the round, and the table's row in each
+
+- **Decision:** on a computer, Tutti Frutti's letter stands big beside its categories, as "The computer's own look" decides (`architecture.md` § 3.13). Where the founder's boards, which draw the writing alone, leave room, these are the main agent's calls, which the founder may still change:
+  - **The letter beside every phase of the round,** the writing, its close, the review and the round's result, and never in the header's row on a computer, where it would sit after the timer.
+  - **"Everything with M" under it,** as the boards draw it, in the game's texts.
+  - **The table's row in every phase but the game's end,** with everyone's points, and a check for who wrote their category, as the who's-done row counts them, or who said they're ready in the review and the round's result. While the round's moment plays, the points from before the round, as the ranking holds them; as a round of a match, no points.
+  - **As typing opens, the letter falls in alone,** as on a phone, and the row comes with the sheet.
+  - **STOP!'s bar keeps its count in a chip,** at its start, the button at its end, half a card wide, rather than the boards' sentence.
+  - **The draw's categories two by two, and the players' categories' field and "Done" side by side.**
+- **Why:** one place for the round's letter through the whole round, beside what it's checked against; the row stays put under the header as the phases change; who's ready shows on a computer as who answered does in the other games; and no flow changes, nor any text a phone shows.
+- **Rejected alternatives:**
+  - **The letter in the header's row on a computer,** after the timer, where game-kit's one row puts the points: small, and apart from the categories.
+  - **The letter beside the writing alone:** in the review and the result it would go back to the header, two places in one round.
+  - **The boards' sentence at STOP!'s bar ("3 of 6. Once they're all filled, you can call STOP!"):** a text a phone doesn't have, where the chip already says the count.
+  - **The review's answers two by two:** beside the letter, the room left is narrower than two cards.
+
 ## 2026-11-15 · Trivia, Tough Call and Rate Them on a computer: what the table's row holds
 
 - **Decision:** on a computer, the three games put the table's row under their header and use the width, as "The computer's own look" decides (`architecture.md` § 3.14–3.16). Where the founder's design boards leave a choice, these are the main agent's calls, which the founder may still change:
