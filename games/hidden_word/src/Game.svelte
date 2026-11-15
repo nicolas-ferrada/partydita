@@ -7,7 +7,8 @@
 	// the phase or the word changes. The host ends the game from the header, asked first. While the
 	// room opens again, a banner says so and nothing goes out. A game that started while the player
 	// was in the room shows its line over its first phase. During the turns, the keys stay at the
-	// foot, or beside the rest on a low place much wider than tall, a short place leaves the turn
+	// foot, on a computer too, where the turn sits in the middle of what they leave, or beside the
+	// rest on a low place much wider than tall, a short place leaves the turn
 	// order out, and the game asks for the screen's height on the player's own turn, and on every
 	// turn where its place is short. A refusal shakes as it says why. The strip over it marks whose
 	// turn it is and reacts as the word goes, and as a word's result comes, its moment moves in on
@@ -269,6 +270,7 @@
 		startLine={startLine ? t('startLine') : null}
 		covered={layer !== null}
 		foot={game?.phase === 'turn' ? keys : undefined}
+		pinned
 		side={layout.side}
 		short={layout.short}
 	>

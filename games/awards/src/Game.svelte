@@ -4,11 +4,11 @@
 	// and under it, the host's "End game", asked first, through the whole ceremony; the phase the room
 	// is in, drawn from its public view, coming in again as the phase or the award on screen changes,
 	// the title card and each award in the middle of the place's height, or, for a phase this version
-	// can't read, that it doesn't show here and goes on anyway; and at its foot, at its right on a
-	// computer, to the host who's seated, "Next", the same button from the title card through the last
-	// award, so that the focus stays on it, waiting through each award's drumroll. While the room
-	// opens again, a banner says
-	// so and nothing goes out. A refusal says why under the phase. Nobody plays: everyone in the room watches the same ceremony. Each
+	// can't read, that it doesn't show here and goes on anyway; and at its foot on a phone, right under
+	// it at its right on a computer, to the host who's seated, "Next", the same button from the title
+	// card through the last award, so that the focus stays on it, waiting through each award's drumroll.
+	// While the room opens again, a banner says so and nothing goes out. A refusal says why under the
+	// phase. Nobody plays: everyone in the room watches the same ceremony. Each
 	// award beats its drumroll and reveals its winners on the server's clock, so that every screen
 	// does at once. The night's table ends it, where the host who's seated may go back to the lobby.
 	// What this screen sees happen plays its sounds, and the strip over it reacts at each reveal and
@@ -174,7 +174,7 @@
 		crowd={screen.crowd}
 		share={given.share}
 		enter={enterOf(game)}
-		fill={game?.phase === 'intro' || game?.phase === 'award'}
+		fill={game?.phase === 'intro' || game?.phase === 'award' ? 'middle' : false}
 		covered={layer !== null}
 		after={next === 'none' ? undefined : nextButton}
 	>
@@ -240,14 +240,14 @@
 		color: var(--ui-muted);
 	}
 
-	/* The host's main action, under the phase and what it says of a refusal: at the place's foot,
-	   where the title card and an award fill it. */
+	/* The host's main action, under the phase and what it says of a refusal: on a phone, at the place's
+	   foot, where the title card and an award fill it. */
 	.next {
 		flex: none;
 		padding-top: var(--ui-space-4);
 	}
 
-	/* On a computer, at the foot's right, as wide as its words with room around them, taller, as an
+	/* On a computer, at the right, as wide as its words with room around them, taller, as an
 	   answer, in a subheading's words, as the founder's design boards draw the host's controls. */
 	:global(html[data-layout='computer']) .next {
 		--ui-size-control: var(--ui-size-option);

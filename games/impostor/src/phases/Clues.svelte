@@ -5,15 +5,9 @@
 	// pink, and under them the player's field on their own turn, or whose turn it is. The host who
 	// plays may skip someone else's turn.
 	// On a computer, the players are a grid of cards, three to a row, each with their points where
-	// the game shows them, and the field, or whose turn it is, sits at the phase's foot.
+	// the game shows them, and the field, or whose turn it is, right under them.
 	// Someone in the audience, whose seat gives no clue, reads in the card's place that it only votes.
-	import {
-		AudienceWait,
-		GameButton,
-		hostSeated,
-		Panel,
-		wholeHeightUnder,
-	} from '@partydita/game-kit';
+	import { AudienceWait, GameButton, hostSeated, Panel } from '@partydita/game-kit';
 	import {
 		impostorSkipTurn,
 		impostorSubmitClue,
@@ -52,10 +46,6 @@
 	const refused = $derived(
 		said?.kind === 'refused' && said.ask === 'clue' && said.step === screen.step ? said : undefined,
 	);
-
-	// The phase's whole height, at whose foot a computer lays what closes it, for as long as it shows.
-	const askWholeHeight = wholeHeightUnder();
-	$effect(() => askWholeHeight());
 </script>
 
 <div class="phase">
@@ -164,12 +154,7 @@
 	}
 
 	/* On a computer, a card each, three to a row, as wide as one another, and what closes the phase
-	   at its foot, in the whole height the frame gives the phase, or under the cards where they need
-	   more. */
-	:global(html[data-layout='computer']) .phase {
-		flex: 1 0 auto;
-	}
-
+	   under them. */
 	:global(html[data-layout='computer']) .rows {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -179,9 +164,5 @@
 
 	:global(html[data-layout='computer']) .rows > li + li {
 		border-top: 0;
-	}
-
-	:global(html[data-layout='computer']) .foot {
-		margin-top: auto;
 	}
 </style>
