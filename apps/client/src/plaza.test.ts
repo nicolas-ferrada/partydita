@@ -55,6 +55,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setBottomInset() {},
 		setLeftInset() {},
 		lookAtPlayer() {},
+		dress() {},
 		dispose() {
 			this.disposed++;
 		},

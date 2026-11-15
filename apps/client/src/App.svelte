@@ -64,7 +64,8 @@
 	// coming once the player hosts a room; which cover everything the same way, Friends included.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
 	// In a room, the 3D plaza draws its members and sends the player's walks, and the 2D one lists
-	// who's there, at which table, and the game running. While the room takes more than a moment to
+	// who's there, at which table, and the game running. The 3D plaza's table dresses for the game
+	// the room picked or plays, and stands plain at the choice. While the room takes more than a moment to
 	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
@@ -204,6 +205,7 @@
 	import type { StreamerMode } from './streamerMode';
 	import StreamerSheet from './StreamerSheet.svelte';
 	import { stripShape } from './stripShape';
+	import { dressingOf } from './tableDressing';
 	import { TABLE } from './tables';
 	import TablePanel from './TablePanel.svelte';
 	import TermsNotice from './TermsNotice.svelte';
@@ -972,6 +974,11 @@
 			close();
 		};
 	};
+
+	// The table wears the dressing of the game the room picked or plays, or stands plain.
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.dress(dressingOf(stayRoom?.view, games));
+	});
 
 	// A new pick goes to the plaza that's drawn. Off unloads it instead, above.
 	$effect(() => {

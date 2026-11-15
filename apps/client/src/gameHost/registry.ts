@@ -3,9 +3,9 @@
 // launched from or as a game it plays starts, as a chunk of its own, whether it can be played here,
 // whether it's a mode of the others, the mark of the game that plays rounds of the others, how the
 // room starts one it never picks, the mark of one whose end names no winners, the mark of one with
-// secrets for the secret card in streamer mode, and the mark of the one that closes the night.
-// Every one is launched from and played at the plaza's one table, so that a game joins it with its
-// one line.
+// secrets for the secret card in streamer mode, the mark of the one that closes the night, and the
+// dressing the plaza's table wears for it. Every one is launched from and played at the plaza's one
+// table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
@@ -20,6 +20,7 @@ import type {
 	WheelLine,
 } from '@partydita/game-kit';
 import type { GameCard } from '@partydita/game-kit/card';
+import type { DressingId } from '@partydita/plaza';
 import { card as hiddenWordCard } from '@partydita/hidden_word/card';
 import { name as hiddenWordName } from '@partydita/hidden_word/name';
 import { wheelLine as hiddenWordWheel } from '@partydita/hidden_word/wheelLine';
@@ -102,6 +103,11 @@ interface Listing {
 	 * room's panel invites the players to the community's own game night. Left out, it doesn't.
 	 */
 	readonly closesNight?: true;
+	/**
+	 * The look the plaza's table wears while it's picked or played, one of the plaza's dressings.
+	 * Left out, the table stays as it is at the choice.
+	 */
+	readonly dressing?: DressingId;
 }
 
 /** How the room starts a game it never picks, as the night's awards. */
@@ -149,6 +155,7 @@ export const GAMES: GameRegistry = {
 		available: true,
 		mode: true,
 		playsRounds: true,
+		dressing: 'mix',
 	},
 	impostor: {
 		name: impostorName,
@@ -157,6 +164,7 @@ export const GAMES: GameRegistry = {
 		load: async () => (await import('@partydita/impostor')).default,
 		available: true,
 		secretCard: true,
+		dressing: 'dusk',
 	},
 	tutti_frutti: {
 		name: tuttiFruttiName,
@@ -164,6 +172,7 @@ export const GAMES: GameRegistry = {
 		wheel: tuttiFruttiWheel,
 		load: async () => (await import('@partydita/tutti_frutti')).default,
 		available: true,
+		dressing: 'papers',
 	},
 	rate: {
 		name: rateName,
@@ -172,6 +181,7 @@ export const GAMES: GameRegistry = {
 		load: async () => (await import('@partydita/rate')).default,
 		available: true,
 		secretCard: true,
+		dressing: 'numbers',
 	},
 	dilemma: {
 		name: dilemmaName,
@@ -179,6 +189,7 @@ export const GAMES: GameRegistry = {
 		wheel: dilemmaWheel,
 		load: async () => (await import('@partydita/dilemma')).default,
 		available: true,
+		dressing: 'paddles',
 	},
 	hidden_word: {
 		name: hiddenWordName,
@@ -186,6 +197,7 @@ export const GAMES: GameRegistry = {
 		wheel: hiddenWordWheel,
 		load: async () => (await import('@partydita/hidden_word')).default,
 		available: true,
+		dressing: 'tiles',
 	},
 	quiz: {
 		name: quizName,
@@ -193,6 +205,7 @@ export const GAMES: GameRegistry = {
 		wheel: quizWheel,
 		load: async () => (await import('@partydita/quiz')).default,
 		available: true,
+		dressing: 'quizShow',
 	},
 	twenty_one: {
 		name: twentyOneName,
@@ -201,6 +214,7 @@ export const GAMES: GameRegistry = {
 		load: async () => (await import('@partydita/twenty_one')).default,
 		available: true,
 		secretCard: true,
+		dressing: 'felt',
 	},
 	awards: {
 		name: awardsName,
@@ -210,6 +224,7 @@ export const GAMES: GameRegistry = {
 		opens: { action: openAwards, waitsForNight: true },
 		namesWinners: false,
 		closesNight: true,
+		dressing: 'stage',
 	},
 };
 
