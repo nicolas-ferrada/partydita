@@ -2025,6 +2025,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The close-up 1.6 m wide on every screen, those beside them a sliver:** on a computer it shows the player's face, their hat and the top of their head cut, too close. With them whole, their hat and name over the words' lower third, a 16:9 screen can't frame narrower than about 3.6 m, and those beside them, a metre away, show whole; keeping them to half would cut the player's hat.
   - **Neighbours stepping aside for the close-up:** the table empties for the moment, and they pop back.
 
+## 2026-11-15 · The plaza dressed for the season
+
+- **Decision:** the plaza dresses for each season's festivities, as 2026-11-10 and 2026-11-12 set, by the day and the hour in the player's time zone, each season and its pieces as data, the first being Christmas and the New Year, from December 1 through January 6 (`architecture.md` § 3.4). These are the main agent's calls, which the founder may still change:
+  - **"After dark" on New Year's Eve is from 20:00 until 2:00,** dark by then in most of the players' time zones, the far south of the continent apart, where December's sun sets near 21:00, and on past midnight, when fireworks matter most. A night sky, darker than the plaza's dusk, comes with them, so that they show.
+  - **The fireworks burst behind the stage and the houses beside it, low over their roofs,** rather than high over the stage's sign: the plaza view looks down from high over the plaza's front, and its top edge stays where the overview's is, so bursts over the sign would be above the screen. Low over the roofs, a phone's narrower view, which sees the sky over the houses before the stage, shows them too.
+  - **The tree stands between the fountain and the table, and the gifts by the table's west arm,** each on ground nobody walks into while the season stands, as with the plaza's own obstacles: an avatar walking through a tree would show. Every seat stays within reach, and the paths round them stay open.
+  - **The lowest tier keeps the tree, the gifts, the night sky and the fireworks,** a draw or two each, and leaves out the strings of lights, the most bulbs and the only twinkle.
+  - **No banner on the stage** for this season: its words would have to be drawn in each player's language, and the sign keeps the logo.
+  - **The test build's day comes from its address,** `?plazaDate=2026-12-20`, or with an hour, `2026-12-31T22:00`, its clock running on from there, behind a build setting that production's leaves empty, so that production carries none of it. Inside Discord, the address can't say it, and a season shows there on its own days. `npm run check:perf -- --date` dresses the check's sessions the same way. The accessibility check plays every state with the 3D plaza off, which a season never dresses, so it takes no date.
+- **Why:** a season's dressing brings a group back only if it shows where the group looks, on every device that draws the plaza, and never costs what the games need: a draw or two a piece, the plaza's own programs, a chunk that loads after the plaza has drawn, and nothing at all without the 3D plaza.
+- **Rejected alternatives:**
+  - **The pieces only where nobody walks already, the walkable ground untouched:** near the fountain, that's the lawn past the plaza's edge, out of a phone's view.
+  - **The date in a build setting of its own:** the whole test build, inside Discord too, would dress for that day for every tester until the setting changed again.
+  - **Every piece on the lowest tier:** the strings of lights are the most of it to draw, and the tier that keeps few is the last before no 3D at all.
+
 ## Open
 
 - **The final license,** when the repo opens.
