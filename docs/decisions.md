@@ -1904,6 +1904,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **"Copy link" in Discord, copying the site's link:** it would take friends out of the Activity, which Discord's invite brings them into.
   - **"Copy link" on a phone too:** the share sheet already copies, and a phone's line would change.
 
+## 2026-11-15 · Seats a metre apart, arms at their sides, and the close-up square on and as wide as one
+
+- **Decision:** at the table, neighbours' arms never touch, and the end-of-round close-up shows the player with those beside them at most a sliver at its sides, as the founder asked after testing (`architecture.md` § 3.4). These are the main agent's calls:
+  - **The seats stand 1 m apart, where they stood 0.86 m,** and seated there, an avatar rests its arms closer to its sides than standing (`ARM.seated`, 0.15 rad where it stands at 0.45). The two middle ones face the same way, so their arms meet head on: with the arms as they stand, they'd need about 1.1 m, and twelve that far apart would come round past the horseshoe's ends.
+  - **Round its sides, the row eases out from the table,** by 20 cm at its last seats, so that the table's views, which frame the row from high or near, still show every face: a metre apart, those seats came further round toward the camera and covered the face of the next one in, in a tall column.
+  - **The close-up looks square on to the row they sit in,** across the line through the seats beside them, where it looked from the strip's side: round the table's sides, those beside them stood behind or before them in the picture, half of them or more showing.
+  - **It frames 1.6 m wide on every screen,** about as wide as they are with an arm out, where it framed at least 2.6 m tall, 4.6 m wide on a 16:9 screen. On a phone in portrait it still frames them whole; on a computer, their face, over the words in the lower third, the top of their head and their hat going first.
+  - **Whoever passes before them, toward the camera, steps aside** while it's in close, as before the close-up on the player.
+- **What it costs:** a party of six shows about a tenth smaller in the table's views, on the band at 39 px a metre on a phone in portrait, where a table of six showed them at 41; and on a computer, the close-up shows the player's face rather than all of them.
+- **Rejected alternatives:**
+  - **The seats 1.1 m apart, the arms as they stand:** the row of twelve would reach past the horseshoe's ends, and its ends would cover faces in the strip, the band and the column.
+  - **The middle seats further apart than the rest:** a gap in the middle of the row, and the seats round its sides pushed round further, where the column showed them covering each other.
+  - **A bigger table:** the plaza's layout, its paths and every view of the table change.
+  - **The close-up as tall as them with their hat and name on a computer:** on a 16:9 screen it can't be narrower than about 2.7 m, and those beside them would show nearly whole.
+  - **Neighbours stepping aside for the close-up:** the table empties for the moment, and they pop back.
+
 ## Open
 
 - **The final license,** when the repo opens.
