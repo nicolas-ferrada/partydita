@@ -69,7 +69,7 @@ const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Ste
 });
 const OPEN_PROFILE = press('bar.profile');
 const EDIT_ACCOUNT = press('profile.edit');
-/** The account's row for the character, by the end of its id: its name says what it is too. */
+/** The profile's row for the character, by the end of its id: its name says what it is too. */
 const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
@@ -284,14 +284,14 @@ const SHELL: readonly State[] = [
 	stateOf('profile/achievements', named('achievements.group.pack'), {
 		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
 	}),
+	// The character's step, from its row, in the profile's place, once its avatar's choices came.
+	stateOf('profile/character', named('account.characterHint', 'text'), {
+		steps: [OPEN_PROFILE, OPEN_CHARACTER],
+	}),
 	stateOf('account', named('account.accounts'), { steps: [OPEN_PROFILE, EDIT_ACCOUNT] }),
 	stateOf('account/guest', named('account.guest', 'text'), {
 		account: 'guest',
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
-	}),
-	// The character's step, from its row, in the account's place.
-	stateOf('account/character', named('account.characterHint', 'text'), {
-		steps: [OPEN_PROFILE, EDIT_ACCOUNT, OPEN_CHARACTER],
 	}),
 	stateOf('account/log-out-everywhere', named('account.logOutEverywhereTitle', 'alertdialog'), {
 		steps: [OPEN_PROFILE, EDIT_ACCOUNT, press('account.logOutEverywhere')],
