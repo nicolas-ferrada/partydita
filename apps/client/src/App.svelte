@@ -599,10 +599,13 @@
 			},
 		);
 	};
+	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
+	// state, so that what follows it isn't run again on every change the room tells.
+	const inARoom = $derived(roomsNow.kind === 'room');
 	// Not again by itself after it failed, but as Friends opens.
 	$effect(() => {
 		const opening = friendsOpen;
-		const staying = roomsNow.kind === 'room';
+		const staying = inARoom;
 		untrack(() => {
 			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
 		});
