@@ -53,6 +53,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setWalking() {},
 		setTopInset() {},
 		setBottomInset() {},
+		setLeftInset() {},
 		dispose() {
 			this.disposed++;
 		},

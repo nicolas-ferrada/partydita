@@ -23,14 +23,14 @@
 	// profile", as the player's own row in the room's panel does. For a player in no room, the Daily
 	// Trivia's chip at the top opens its screen, which covers everything as "Your profile" does, its
 	// code coming as it first opens. The 3D plaza's camera keeps the player between the controls at
-	// the top, with their notices, and the bar or the dock at the foot, as they change. On a phone
-	// held upright, a sheet over the plaza pushes it, 3D or 2D, into a framed box above it, the 3D
-	// one's camera on the table and who sits there, and it grows back as the sheet closes; the box
-	// steps out of sight while the phone's keyboard covers part of the page. At a table, the plaza
-	// shrinks to a strip along the top, and the table's panel takes the rest under it, its top
-	// corners rounded, and the strip further to a slim band while the game there needs the screen's
-	// height or the player types in it; or on a computer, the plaza shrinks to a column at the left,
-	// and the table's panel takes the rest
+	// the top, with their notices, and the bar or the dock at the foot, as they change, and on a
+	// computer, clear of the entry's card at the left. On a phone held upright, a sheet over the plaza
+	// pushes it, 3D or 2D, into a framed box above it, the 3D one's camera on the table and who sits
+	// there, and it grows back as the sheet closes; the box steps out of sight while the phone's
+	// keyboard covers part of the page. At a table, the plaza shrinks to a strip along the top, and
+	// the table's panel takes the rest under it, its top corners rounded, and the strip further to a
+	// slim band while the game there needs the screen's height or the player types in it; or on a
+	// computer, the plaza shrinks to a column at the left, and the table's panel takes the rest
 	// beside it; or the plaza hides, and the table's panel takes the screen. Where the 3D plaza
 	// can't draw, is turned off or hid itself for being too slow, the 2D one fills the screen
 	// instead, with the same controls over it, and a table's panel all of it. The settings and
@@ -39,7 +39,8 @@
 	// once. Once a newer version is out, a notice there says so in the plaza, never at a table.
 	// Where the platform
 	// signs a player in on an entry and there's no session, the entry, a sheet that stays until
-	// they're in, sits over the plaza under the gear, which holds still behind it. Where the platform
+	// they're in, sits over the plaza under the gear, which holds still behind it: on a computer, a
+	// title screen's card at the left, the plaza alive at its right. Where the platform
 	// signs the player in by itself, a notice says how it goes until they're in, and "Before you
 	// play" sits over the plaza as the entry does while the sign-in waits for the terms. Where a provider's sign-in takes the whole page there and
 	// back, the page that comes back says the same while it picks up the session, or waits for the
@@ -201,6 +202,7 @@
 	import TablePanel from './TablePanel.svelte';
 	import TermsNotice from './TermsNotice.svelte';
 	import { capWhileHot } from './thermal';
+	import { titleCardCover } from './titleCard';
 	import type { VersionWatch } from './version/watch';
 	import VersionNotice from './VersionNotice.svelte';
 	import type { View, Views } from './views';
@@ -968,6 +970,12 @@
 
 	$effect(() => {
 		if (plaza.kind === 'drawn') plaza.plaza.setBottomInset(coveredFoot);
+	});
+
+	// On a computer, the entry and "Before you play" are a title card at the screen's left, which the
+	// camera keeps the player clear of; on a phone, the box over the sheet clears it.
+	$effect(() => {
+		if (plaza.kind === 'drawn') plaza.plaza.setLeftInset(titleCardCover(layout, asking));
 	});
 
 	// Not before the plaza shows, which comes after the first screen. A plaza that draws on the CPU

@@ -41,6 +41,7 @@ function fakePlaza() {
 		setWalking: () => {},
 		setTopInset: () => {},
 		setBottomInset: () => {},
+		setLeftInset: () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {

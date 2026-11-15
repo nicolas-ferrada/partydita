@@ -6,10 +6,12 @@
 	// terms", with a line on what changed. A failure shows under the buttons, or as the maintenance
 	// screen. It takes the focus itself, not on "Accept and continue", so that a press meant for
 	// something else never accepts the terms: a finger, a mouse, Tab or a controller's d-pad reaches
-	// each control.
+	// each control. On a computer, the same sheet is a title screen's card at the screen's left, as
+	// the entry's, the brand's logo atop it.
 	import { Button, FailureNote, Sheet, type I18n } from '@partydita/ui';
 	import type { Acceptance } from './acceptance';
 	import Consent from './Consent.svelte';
+	import Logo from './logo/Logo.svelte';
 	import type { Step } from './maintenance';
 	import type { OpenPage } from './siteLinks';
 
@@ -59,11 +61,19 @@
 	};
 </script>
 
+{#snippet logo()}
+	<div class="brand">
+		<Logo {i18n} title />
+	</div>
+{/snippet}
+
 <Sheet
 	title={i18n.t(changed ? 'beforeYouPlay.updatedTitle' : 'beforeYouPlay.title')}
 	icon="terms"
 	{top}
 	{busy}
+	titleCard
+	lead={logo}
 >
 	{#if changed}
 		<p>{i18n.t('beforeYouPlay.changed')}</p>
@@ -86,6 +96,16 @@
 	p {
 		margin: 0;
 		font: var(--ui-text-body);
+	}
+
+	/* The brand's logo over the title, atop the title card on a computer alone. */
+	.brand {
+		display: none;
+	}
+
+	:global([data-layout='computer']) .brand {
+		display: flex;
+		flex: none;
 	}
 
 	.choices {
