@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The card after a game, as the production client's, on a sheet's tone: what the player's last
-	// game gave them, the XP popping in; a level up under confetti, the card's border the primary's
+	// game gave them, the XP popping in, and the coins beside it; a level up under confetti, the card's border the primary's
 	// yellow, the tip's pink otherwise; the part the Daily Trivia doubled, a new rank and becoming a
 	// founder, where the news says so; the bar filling
 	// from where it was, from empty on a level up; where a guest could keep it, how; and each
@@ -14,6 +14,7 @@
 	import Pop from '@partydita/game-kit/Pop';
 	import type { I18n } from '@partydita/ui';
 	import AchievementIcon from './AchievementIcon.svelte';
+	import Coins from './Coins.svelte';
 	import { mineLines, othersLine } from './afterGameLines';
 	import { raisedLevel, type AfterGameNews } from './afterGameNews';
 	import { FOUNDER_ICON, INFO_ICON, LEVEL_UP_ICON } from './profileIcons';
@@ -92,6 +93,11 @@
 				<Pop trigger={`xp:${mine.xp}:${mine.level}`} to={1.25} inline>
 					<span class="xp">{lines.xp}</span>
 				</Pop>
+				{#if lines.coins}
+					<span class="coins"
+						><Coins text={lines.coins.text} label={lines.coins.label} size={20} /></span
+					>
+				{/if}
 			</div>
 			{#if lines.levelUp}
 				<Pop trigger={`level:${mine.level}`} to={1.2} inline>
@@ -249,8 +255,17 @@
 		fill: currentColor;
 	}
 
+	/* The XP, then the coins beside it. */
 	.first {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-3);
 		padding-right: 26px;
+	}
+
+	.coins {
+		font: var(--ui-text-subheading);
 	}
 
 	.xp {

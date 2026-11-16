@@ -78,6 +78,12 @@ describe('parseMyProfile', () => {
 		expect(parseMyProfile(profile)).toEqual(profile);
 	});
 
+	it('reads the coins the player has where the server counts them, and none where it doesn’t', () => {
+		expect(parseMyProfile({ ...profile, coins: 120 }).coins).toBe(120);
+		expect(parseMyProfile(profile).coins).toBeUndefined();
+		expect(() => parseMyProfile({ ...profile, coins: '120' })).toThrow();
+	});
+
 	it('ignores fields it doesn’t know, at any depth', () => {
 		const extended = {
 			...profile,

@@ -2315,6 +2315,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The server's new room holding the Zapping:** a change to the contract and to every client's new rooms, production's included, for what the host's app can ask.
   - **The grid kept for the first pick only:** the step the founder asked to remove.
 
+## 2026-11-16 · Coins earned by playing [D]
+
+- **Decision:** players earn coins by playing, as the founder asked; what they buy comes later. The server counts them, as it counts the level, and the app shows them (`architecture.md` § 3.2's profile and the card after a game): how many the player has, at the end of their level's line in "Your profile", and how many a game gave, beside its XP on the card after it and on the Daily Trivia's result, each by a coin. How is the main agent's call, which the founder may still change:
+  - **The server's rule,** as the API's contract documents it: the coins follow the XP the games give, so they count the time played and nothing for practice, and each achievement adds some. They're earned only: never bought, and never staked in any game.
+  - **Only the player's own:** another player's card shows none of them.
+  - **A coin drawn as a disc in the primary's yellow,** with a ring inside, the app's own drawing, rather than an icon set's.
+  - **Read where the server sends them,** so that a server without them still reads, and the app shows nothing then.
+- **Why:** a currency to spend on what the founder decides next, earned from what players already do, with nothing new to keep.
+- **Rejected alternatives:**
+  - **Coins in the plaza's bar, always in sight:** nothing spends them yet, and the bar is the plaza's way to its places.
+  - **Coins on the public card:** what a player earned is theirs to show, once they can buy something others see.
+
 ## Open
 
 - **The final license,** when the repo opens.

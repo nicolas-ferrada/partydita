@@ -1,18 +1,19 @@
 <script lang="ts">
 	// The head of "Your profile": the player's avatar, which wears their rank's ring, and their name,
 	// as the screen's bar shows them, with the guest's badge, and the founder's for a founder; then,
-	// once the profile is there, the level line, the XP bar with "15/60 XP · 12 games · 3 won" under
+	// once the profile is there, the level line with the coins the player earned at its end, the XP bar with "15/60 XP · 12 games · 3 won" under
 	// it, every number as the server sent it, and while the server still makes founders, how far a
 	// player who isn't one is, in the tip's pink as words, which reads on the sheet it shows on. While
 	// the profile comes, their shape, once the wait lasts.
 	import type { MyProfile, PublicUser } from '@partydita/protocol';
 	import { Avatar, Wait, type I18n } from '@partydita/ui';
+	import Coins from './Coins.svelte';
 	import FounderBadge from './FounderBadge.svelte';
 	import { founderProgress } from './founders';
 	import GuestBadge from './GuestBadge.svelte';
 	import HeadShape from './HeadShape.svelte';
 	import LevelLine from './LevelLine.svelte';
-	import { gamesLine } from './numbers';
+	import { coinsOf, gamesLine } from './numbers';
 	import XpBar from './XpBar.svelte';
 	import { xpOf } from './xp';
 
@@ -60,7 +61,13 @@
 				<HeadShape />
 			{/snippet}
 			{#snippet children(profile)}
-				<LevelLine {i18n} level={profile.level.level} />
+				<div class="line">
+					<LevelLine {i18n} level={profile.level.level} />
+					{#if profile.coins !== undefined}
+						{@const coins = coinsOf(i18n, profile.coins)}
+						<span class="coins"><Coins text={coins} label={coins} /></span>
+					{/if}
+				</div>
 				<div class="xp">
 					<XpBar
 						{i18n}
@@ -110,6 +117,19 @@
 		font: var(--ui-text-heading);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	/* The level, and the coins at the line's end, wrapping under it where the line is short. */
+	.line {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--ui-space-1) var(--ui-space-3);
+	}
+
+	.coins {
+		font: var(--ui-text-label);
 	}
 
 	.xp {

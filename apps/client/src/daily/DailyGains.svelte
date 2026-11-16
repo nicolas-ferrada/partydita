@@ -1,12 +1,13 @@
 <script lang="ts">
 	// What a finished Daily Trivia gave the player, on a card, as the production client's under its
 	// result says it, in the words of the card after a game, each part only where the server says
-	// so: "+14 XP", in the theme's success, as whatever a player won; a level up, a new rank,
+	// so: "+14 XP", in the theme's success, as whatever a player won, and the coins beside it; a level up, a new rank,
 	// becoming a founder, the XP bar filling from where it was, and each achievement it unlocked. No
 	// confetti and no pop, as the production client's.
 	import type { Progress } from '@partydita/protocol';
 	import { Card, type I18n } from '@partydita/ui';
 	import { mineLines } from '../profile/afterGameLines';
+	import Coins from '../profile/Coins.svelte';
 	import XpBar from '../profile/XpBar.svelte';
 
 	let {
@@ -24,7 +25,14 @@
 
 <Card>
 	<div class="gains">
-		<p class="xp">{lines.xp}</p>
+		<div class="first">
+			<p class="xp">{lines.xp}</p>
+			{#if lines.coins}
+				<span class="coins"
+					><Coins text={lines.coins.text} label={lines.coins.label} size={20} /></span
+				>
+			{/if}
+		</div>
 		{#if lines.levelUp}
 			<p class="strong">{lines.levelUp}</p>
 		{/if}
@@ -52,6 +60,18 @@
 
 	p {
 		margin: 0;
+	}
+
+	/* The XP, then the coins beside it. */
+	.first {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-1) var(--ui-space-3);
+	}
+
+	.coins {
+		font: var(--ui-text-subheading);
 	}
 
 	.xp {
