@@ -1,11 +1,14 @@
-// How a wait shows: nothing of its own while it's short, then the shape of what's coming, which
-// stays a least time once shown so that it never flickers, then what came. Pure, on the page's
-// timers and clock, injected, so that a test runs it on a fake clock.
+// How a wait shows: nothing of its own to see while it's short, then the shape of what's coming,
+// which stays a least time once shown so that it never flickers, then what came. Pure, on the
+// page's timers and clock, injected, so that a test runs it on a fake clock.
 import type { Timers } from './timers';
 
 /** What a wait shows now. */
 export type WaitLook =
-	/** Waiting, for less than the delay so far: nothing shows but the words screen readers hear. */
+	/**
+	 * Waiting, for less than the delay so far: nothing shows but the words screen readers hear, the
+	 * shape holding its place unseen.
+	 */
 	| 'unseen'
 	/** Waiting past the delay, or until the shape has stayed its least: the shape of what's coming. */
 	| 'shape'

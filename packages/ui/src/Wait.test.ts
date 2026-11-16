@@ -1,7 +1,8 @@
 // A place that waits, drawn to HTML as the page first draws it: the words that say what's on its
-// way, for screen readers alone, and no shape yet, since a wait shows its shape only once it lasts
-// (its timing is core's `createWait`'s, on a fake clock); the shape at once where it showed already;
-// and what came, with nothing of the wait. And a shape's pieces, which screen readers skip.
+// way, for screen readers alone, and its shape unseen yet, holding its place, since a wait shows its
+// shape only once it lasts (its timing is core's `createWait`'s, on a fake clock); the shape at once
+// where it showed already; and what came, with nothing of the wait. And a shape's pieces, which
+// screen readers skip.
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Skeleton from './Skeleton.svelte';
@@ -15,10 +16,12 @@ const draw = (props: Props) => render(Wait, { props }).body.replace(/<!--.*?-->/
 const LABEL = 'Loading your profile…';
 
 describe('Wait', () => {
-	it('says what is on its way to screen readers alone, and shows no shape as it starts', () => {
+	it('says what is on its way to screen readers alone, its shape holding its place unseen', () => {
 		const html = draw({ label: LABEL });
 		expect(html).toMatch(new RegExp(`<p class="words[^"]*" role="status">${LABEL}</p>`));
-		expect(html).not.toContain('shape-mark');
+		expect(html).toMatch(
+			/<div class="shape unseen[^"]*" aria-hidden="true"><span class="shape-mark/,
+		);
 		expect(html).not.toContain('came-mark');
 	});
 
@@ -26,6 +29,7 @@ describe('Wait', () => {
 		const html = draw({ label: LABEL, shown: true });
 		expect(html).toContain(LABEL);
 		expect(html).toMatch(/<div class="shape[^"]*" aria-hidden="true"><span class="shape-mark/);
+		expect(html).not.toContain('unseen');
 	});
 
 	it('shows what came, and nothing of the wait', () => {
