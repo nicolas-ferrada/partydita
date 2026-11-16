@@ -1,5 +1,5 @@
 // The app's logic below the UI, with no DOM: session, connection, i18n, the Platform interface,
-// the version file, and the previous client's data carried over.
+// the version file, how a wait shows, and the previous client's data carried over.
 export {
 	createApiClient,
 	type ApiClient,
@@ -85,3 +85,4 @@ export { preferenceStorage, type KeyValueStore } from './storage';
 export { runsHot, type Thermal, type ThermalState } from './thermal';
 export type { Timers } from './timers';
 export { buildIn, isNewer, versionFile, VERSION_FILE } from './version';
+export { createWait, type Wait, type WaitLook, type WaitOptions } from './wait';

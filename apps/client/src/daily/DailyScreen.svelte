@@ -24,8 +24,8 @@
 	import Theme from '@partydita/game-kit/Theme';
 	import type { Session } from '@partydita/core';
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
-	import { Chip, FailureNote, Icon, type I18n } from '@partydita/ui';
-	import { onDestroy, onMount } from 'svelte';
+	import { Chip, FailureNote, Icon, Wait, type I18n } from '@partydita/ui';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
 	import { finishedOfResult, finishedOfStatus } from './dailyFinished';
@@ -49,6 +49,7 @@
 		onTerms,
 		onWaiting,
 		onHeld,
+		shape,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which plays with it. */
@@ -65,6 +66,11 @@
 		onWaiting: (waiting: boolean) => void;
 		/** Whether leaving now would cost a question, each time that changes. */
 		onHeld: (held: boolean) => void;
+		/**
+		 * The shape of its start, which its frame draws while its code comes, and gives it for while
+		 * today's status comes.
+		 */
+		shape: Snippet;
 	} = $props();
 
 	const id = $props.id();
@@ -108,102 +114,108 @@
 
 <Theme>
 	<div class="daily" onfocusin={(event) => focus.moved(event.target)}>
-		{#if shown.current.kind === 'start'}
-			{@const { status: day, starting } = shown.current}
-			{#if day.played === null}
-				{@const streak = streakLine(i18n, day.streak)}
-				<div class="view">
-					<div class="push"></div>
-					<div class="lead split">
-						<div class="headline">
-							<span class="today"><Icon name="calendar" /></span>
-							<h3 class="big">{i18n.t('daily.howMany')}</h3>
-						</div>
-						<div class="side">
-							<div class="day">
-								<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
-								<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+		<!-- Mounted through the whole wait, so that its shape stays its least time and what comes fades
+		     in where it stood. -->
+		<Wait
+			value={shown.current.kind === 'loading' ? undefined : shown.current}
+			label={i18n.t('daily.loading')}
+			{shape}
+		>
+			{#if shown.current.kind === 'start'}
+				{@const { status: day, starting } = shown.current}
+				{#if day.played === null}
+					{@const streak = streakLine(i18n, day.streak)}
+					<div class="view">
+						<div class="push"></div>
+						<div class="lead split">
+							<div class="headline">
+								<span class="today"><Icon name="calendar" /></span>
+								<h3 class="big">{i18n.t('daily.howMany')}</h3>
 							</div>
+							<div class="side">
+								<div class="day">
+									<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
+									<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+								</div>
+								{#if streak}
+									<Chip text={streak} />
+								{/if}
+							</div>
+						</div>
+						<div class="push"></div>
+						<div class="go">
+							<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
+								{i18n.t('daily.play')}
+							</GameButton>
+						</div>
+					</div>
+				{:else}
+					{@const streak = streakLine(i18n, day.played.streak)}
+					<div class="view">
+						<div class="lead">
+							<DailyGrid
+								{i18n}
+								mask={day.played.mask}
+								count={DAILY_QUESTIONS}
+								step={day.played.step}
+								size={52}
+							/>
+							<p class="big">{unfinishedLine(i18n, day.played.hits)}</p>
 							{#if streak}
 								<Chip text={streak} />
 							{/if}
 						</div>
+						<div class="side stats">
+							<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
+						</div>
+						<div class="push"></div>
+						<div class="go">
+							<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
+							<GameButton
+								icon={PLAY}
+								place="0"
+								waiting={starting}
+								describedby="{id}-hint"
+								onclick={() => play.play()}
+							>
+								{i18n.t('daily.resume')}
+							</GameButton>
+						</div>
 					</div>
-					<div class="push"></div>
-					<div class="go">
-						<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
-							{i18n.t('daily.play')}
-						</GameButton>
-					</div>
-				</div>
-			{:else}
-				{@const streak = streakLine(i18n, day.played.streak)}
-				<div class="view">
-					<div class="lead">
-						<DailyGrid
-							{i18n}
-							mask={day.played.mask}
-							count={DAILY_QUESTIONS}
-							step={day.played.step}
-							size={52}
-						/>
-						<p class="big">{unfinishedLine(i18n, day.played.hits)}</p>
-						{#if streak}
-							<Chip text={streak} />
-						{/if}
-					</div>
-					<div class="side stats">
-						<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
-					</div>
-					<div class="push"></div>
-					<div class="go">
-						<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
-						<GameButton
-							icon={PLAY}
-							place="0"
-							waiting={starting}
-							describedby="{id}-hint"
-							onclick={() => play.play()}
-						>
-							{i18n.t('daily.resume')}
-						</GameButton>
-					</div>
+				{/if}
+			{:else if shown.current.kind === 'question'}
+				<DailyQuestion
+					{i18n}
+					asking={shown.current}
+					{clock}
+					streak={playing}
+					restore={focus.restore}
+					onPick={(place) => play.pick(place)}
+				/>
+			{:else if shown.current.kind === 'result'}
+				<DailyResultView
+					{i18n}
+					finished={finishedOfResult(shown.current.result)}
+					now={deviceTime}
+					{share}
+				/>
+			{:else if shown.current.kind === 'played'}
+				<DailyResultView
+					{i18n}
+					finished={finishedOfStatus(shown.current.status)}
+					now={deviceTime}
+					{share}
+				/>
+			{:else if shown.current.kind === 'over'}
+				<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>
+			{:else if shown.current.kind === 'off'}
+				<p class="note" role="status">{i18n.t('daily.off')}</p>
+			{:else if shown.current.kind === 'failed'}
+				<div class="middle">
+					<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
 				</div>
 			{/if}
-		{:else if shown.current.kind === 'question'}
-			<DailyQuestion
-				{i18n}
-				asking={shown.current}
-				{clock}
-				streak={playing}
-				restore={focus.restore}
-				onPick={(place) => play.pick(place)}
-			/>
-		{:else if shown.current.kind === 'result'}
-			<DailyResultView
-				{i18n}
-				finished={finishedOfResult(shown.current.result)}
-				now={deviceTime}
-				{share}
-			/>
-		{:else if shown.current.kind === 'played'}
-			<DailyResultView
-				{i18n}
-				finished={finishedOfStatus(shown.current.status)}
-				now={deviceTime}
-				{share}
-			/>
-		{:else if shown.current.kind === 'over'}
-			<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>
-		{:else if shown.current.kind === 'off'}
-			<p class="note" role="status">{i18n.t('daily.off')}</p>
-		{:else if shown.current.kind === 'failed'}
-			<div class="middle">
-				<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
-			</div>
-		{:else}
-			<p class="note" role="status">{i18n.t('daily.loading')}</p>
-		{/if}
+		</Wait>
 	</div>
 </Theme>
 

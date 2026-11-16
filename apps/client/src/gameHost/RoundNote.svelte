@@ -1,15 +1,17 @@
 <script lang="ts">
 	// What the app says in a round's place while the round's game isn't there, inside the screen of the
-	// game that plays it: that its module loads, that it failed to, with "Try again", or, for a game
-	// this version doesn't have, the card that says so, with the platform's way to a version that has
-	// it, in the platform's words, as wherever the room names such a game; where the platform has no
-	// way, it only tells. The room goes on meanwhile. A screen reader reads it as it shows, and the
-	// card's button takes the focus as it does.
+	// game that plays it: that its module loads, with the shape of a game's screen where that lasts,
+	// that it failed to, with "Try again", or, for a game this version doesn't have, the card that
+	// says so, with the platform's way to a version that has it, in the platform's words, as wherever
+	// the room names such a game; where the platform has no way, it only tells. The room goes on
+	// meanwhile. A screen reader reads it as it shows, and the card's button takes the focus as it
+	// does.
 	import type { Platform } from '@partydita/core';
 	import type { Readable } from '@partydita/game-kit';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, Wait, type I18n } from '@partydita/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import { fromStore } from 'svelte/store';
+	import GameShape from './GameShape.svelte';
 	import type { RoundNote } from './rounds';
 
 	let {
@@ -39,7 +41,11 @@
 </script>
 
 {#if said.current === 'loading'}
-	<p class="note" role="status">{i18n.t('game.loading')}</p>
+	<Wait waiting label={i18n.t('game.loading')}>
+		{#snippet shape()}
+			<GameShape />
+		{/snippet}
+	</Wait>
 {:else if said.current === 'failed'}
 	<div class="note failed" role="alert">
 		<p>{i18n.t('game.loadFailed')}</p>

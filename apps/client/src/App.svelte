@@ -113,6 +113,7 @@
 		provideSheetRoom,
 		Sheet,
 		swipeDown,
+		Wait,
 		type I18n,
 		type SheetBox,
 	} from '@partydita/ui';
@@ -124,6 +125,7 @@
 	import { characterCover } from './characterCamera';
 	// Only its type: the list's code comes in a chunk of its own, never in the entry.
 	import type AudienceListType from './AudienceList.svelte';
+	import AudienceShape from './AudienceShape.svelte';
 	import type { ActivitySignIn } from './activitySignIn';
 	import BeforeYouPlay from './BeforeYouPlay.svelte';
 	import BlockedLinkDialog from './BlockedLinkDialog.svelte';
@@ -188,9 +190,11 @@
 	import type PlayerCard from './profile/PlayerCard.svelte';
 	// Its type alone: its code is a chunk of its own, fetched as it first opens (below).
 	import type ProfileScreenType from './profile/ProfileScreen.svelte';
+	import ProfileShape from './profile/ProfileShape.svelte';
 	import type { ProfileStep } from './profile/ProfileView.svelte';
 	import type { ShowReadout } from './readout/start';
 	import ReconnectingNotice from './ReconnectingNotice.svelte';
+	import RoomShape from './RoomShape.svelte';
 	import type { ReconnectingNote } from './reconnectingNote';
 	import { chipCrowd } from './roomChip';
 	import RoomChip from './RoomChip.svelte';
@@ -514,8 +518,12 @@
 			},
 		);
 	};
+	// Whether the shape of what it shows showed while its code came, which it then goes on showing
+	// while its numbers come: as it opens again, not yet.
+	let profileShaped = $state(false);
 	$effect(() => {
 		if (profileOpen) untrack(fetchProfile);
+		else profileShaped = false;
 	});
 	// Whether the profile is on its way, which its frame tells screen readers.
 	let profileLoading = $state(false);
@@ -1510,7 +1518,11 @@
 					onRetry={fetchRoomParts}
 				/>
 			{:else if roomsNow.kind === 'room'}
-				<p class="waiting" role="status">{i18n.t('room.loading')}</p>
+				<Wait waiting label={i18n.t('room.loading')}>
+					{#snippet shape()}
+						<RoomShape />
+					{/snippet}
+				</Wait>
 			{:else if roomsNow.kind !== 'waiting'}
 				<JoinRoom
 					{i18n}
@@ -1641,7 +1653,11 @@
 						onRetry={fetchAudienceList}
 					/>
 				{:else}
-					<p class="waiting" role="status">{i18n.t('roomAudience.loading')}</p>
+					<Wait waiting label={i18n.t('roomAudience.loading')}>
+						{#snippet shape()}
+							<AudienceShape />
+						{/snippet}
+					</Wait>
 				{/if}
 			</Sheet>
 		{/if}
@@ -1677,6 +1693,7 @@
 					claimBack={myProfile.claimBack}
 					onStep={(step) => (profileStep = step)}
 					onTry={(character) => (wearing = character)}
+					shaped={profileShaped}
 				/>
 			{:else if profileCodeFailed}
 				<FailureNote
@@ -1685,7 +1702,15 @@
 					onRetry={fetchProfile}
 				/>
 			{:else}
-				<p class="waiting" role="status">{i18n.t('profile.loading')}</p>
+				<Wait
+					waiting
+					label={i18n.t('profile.loading')}
+					onLook={(look) => (profileShaped = look === 'shape')}
+				>
+					{#snippet shape()}
+						<ProfileShape />
+					{/snippet}
+				</Wait>
 			{/if}
 		</Sheet>
 	</div>
@@ -2016,6 +2041,26 @@
 		visibility: hidden;
 	}
 
+	/* On its first frame, the 3D plaza fades in over the splash, which fades out under it, and so
+	   does the 2D one as it first shows: its opacity alone, at once with less motion. */
+	.plaza[data-plaza='drawn'],
+	.flat {
+		animation: plaza-in var(--ui-fade) ease-out;
+	}
+
+	@keyframes plaza-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.plaza[data-plaza='drawn'],
+		.flat {
+			animation: none;
+		}
+	}
+
 	/* The first screen, over the splash: what it shows, at its top. */
 	main {
 		position: relative;
@@ -2037,7 +2082,7 @@
 		margin: 0;
 	}
 
-	/* "Your profile" while its code comes, where the profile will say it loads. */
+	/* The shared result while its code comes, where its image will say it's drawn. */
 	.waiting {
 		font-size: 0.875rem;
 		text-align: center;

@@ -1,12 +1,13 @@
 <script lang="ts">
 	// "Your character" as a step of "Your profile": the account's avatar choices, as the server says
 	// them as it shows, which "Your character" holds under its preview. While they load it says so,
-	// and a failure says why, with "Try again", or shows as the maintenance screen; once it's gone,
-	// nothing it asked for shows. Its choices take the focus as they show, on the first one picked,
-	// unless the player took it elsewhere meanwhile.
+	// and shows their shape where that lasts, where they then fade in; and a failure says why, with
+	// "Try again", or shows as the maintenance screen; once it's gone, nothing it asked for shows.
+	// Its choices take the focus as they show, on the first one picked, unless the player took it
+	// elsewhere meanwhile.
 	import type { Session } from '@partydita/core';
 	import type { Character, Me, PublicUser } from '@partydita/protocol';
-	import { FailureNote, type I18n } from '@partydita/ui';
+	import { FailureNote, Skeleton, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { loadMe, type Loaded } from '../account';
 	import { avatarOptions } from '../avatarChoices';
@@ -85,24 +86,48 @@
 {#if failure}
 	<FailureNote {i18n} note={failure} onRetry={() => void load()} />
 {/if}
-{#if me}
-	<div class="choices" {@attach choicesShow}>
-		<CharacterPicker {i18n} {session} user={player} {threeD} {onSaved} {onTry} {onMaintenance}>
-			<AvatarPicker
-				{i18n}
-				{session}
-				playerId={player.id}
-				nickname={player.name}
-				{options}
-				marked={me.avatar.choice}
-				onSaved={avatarSaved}
-				{onMaintenance}
-			/>
-		</CharacterPicker>
-	</div>
-{:else if !failure}
-	<p class="loading" role="status">{i18n.t('account.characterLoading')}</p>
-{/if}
+<Wait value={me} waiting={failure === undefined} label={i18n.t('account.characterLoading')}>
+	{#snippet shape()}
+		<!-- As "Your character" lays itself out: its preview beside its words, then its choices. -->
+		<div class="shaped">
+			<div class="head">
+				<Skeleton width="120px" height="144px" radius="card" />
+				<div class="about">
+					<Skeleton text="subheading" width="60%" />
+					<Skeleton text="small" width="80%" />
+					<Skeleton text="small" width="70%" />
+				</div>
+			</div>
+			<!-- The avatar's choices, then the body's colors. -->
+			{#each [14, 10] as count (count)}
+				<div class="group">
+					<Skeleton text="label" width="30%" />
+					<div class="discs">
+						{#each { length: count }, disc (disc)}
+							<Skeleton round width="var(--ui-size-touch)" />
+						{/each}
+					</div>
+				</div>
+			{/each}
+		</div>
+	{/snippet}
+	{#snippet children(account)}
+		<div class="choices" {@attach choicesShow}>
+			<CharacterPicker {i18n} {session} user={player} {threeD} {onSaved} {onTry} {onMaintenance}>
+				<AvatarPicker
+					{i18n}
+					{session}
+					playerId={player.id}
+					nickname={player.name}
+					{options}
+					marked={account.avatar.choice}
+					onSaved={avatarSaved}
+					{onMaintenance}
+				/>
+			</CharacterPicker>
+		</div>
+	{/snippet}
+</Wait>
 
 <style>
 	.choices {
@@ -110,8 +135,34 @@
 		flex-direction: column;
 	}
 
-	.loading {
-		margin: 0;
-		text-align: center;
+	.shaped,
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-5);
+	}
+
+	.group {
+		gap: var(--ui-space-2);
+	}
+
+	.head {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-4);
+	}
+
+	.about {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: var(--ui-space-1);
+		min-width: 0;
+	}
+
+	.discs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--ui-space-4);
 	}
 </style>
