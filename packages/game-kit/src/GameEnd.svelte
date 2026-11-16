@@ -5,8 +5,8 @@
 	// everyone ranked on a card, row after row, with their place, face, name, a line under it where
 	// the game has one, what the game adds to the row, and points; the audience's top, where the room's
 	// audience, as the frame over it tells, has anyone in it; what the game adds under them; "Share",
-	// where the app offers it, as the frame over it tells, and there's a podium or a result of the
-	// game's own to share, but never for a game that ended early; the host's way back to the lobby now,
+	// or what the game names it, where the app offers it, as the frame over it tells, and there's a
+	// podium or a result of the game's own to share, but never for a game that ended early; the host's way back to the lobby now,
 	// where they have a seat in the game, since the room refuses it from a host who only watches;
 	// when the room goes back to the lobby by itself, by the phase's deadline; and what the game's
 	// asks say. The host's way back is the screen's main action, and "Share" everyone else's. The game
@@ -54,6 +54,7 @@
 		points = (count) => pointsOf(kit, count),
 		more,
 		shared,
+		shareLabel,
 		hosting,
 		watching,
 		disabled,
@@ -89,9 +90,11 @@
 		more?: Snippet<[standing: Standing]>;
 		/**
 		 * The game's own result to share, read as "Share" is pressed, where it shares more than its
-		 * podium, as the night's table with the award it features.
+		 * podium, as the night's table with the whole night.
 		 */
 		shared?: () => SharedResult;
+		/** What "Share" says, where the game names what it shares, as "Share the night". */
+		shareLabel?: string;
 		/** The player hosts the room: "Back to the lobby" is theirs, where they have a seat. */
 		hosting: boolean;
 		/** The player has no seat in the game, as the game reads it: "Back to the lobby" isn't theirs. */
@@ -193,7 +196,7 @@
 							icon={ICONS.share}
 							onclick={() => sharing((shared ?? podiumResult)())}
 						>
-							{kit('share.share')}
+							{shareLabel ?? kit('share.share')}
 						</GameButton>
 					{/if}
 					{#if back}
