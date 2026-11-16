@@ -20,8 +20,8 @@
 	// with, where there's anyone, but not while they're live in the room they're in, since its names
 	// are current and unfiltered; and their recent games, when each ended and their place in it, in
 	// yellow where they won, each list a group of rows. While it loads it says so, and where that
-	// lasts, what's coming shows its shape, which what came fades in over; and a failure says why,
-	// with "Try again". It shows only on the player's own screen. Each section, and each recent
+	// lasts, the shape of what's coming shows, where what comes then fades in; and a failure says
+	// why, with "Try again". It shows only on the player's own screen. Each section, and each recent
 	// game, takes the focus, so that Tab and a controller's d-pad bring it into view as the panel
 	// scrolls, down to the last.
 	//
