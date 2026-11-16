@@ -103,6 +103,13 @@
 	const open = (screen: HTMLElement) => holdFocus(screen, before);
 </script>
 
+<!-- The shape of the start, while what it shows comes: its code, then today's status. Drawn here,
+     with the entry, and handed to the screen: the screen's chunk importing it too had the build
+     split much of the entry into chunks of their own, 9 KB heavier together. -->
+{#snippet start()}
+	<DailyShape />
+{/snippet}
+
 <!-- Over the plaza, the screen's bar, its notices and the room's panel, as a sheet is, and under the
      ask over it and the maintenance screen. It covers the whole screen, so nothing outside it takes
      a tap. -->
@@ -135,10 +142,7 @@
 					onRetry={fetchScreen}
 				/>
 			{:else}
-				<Wait value={Screen} label={i18n.t('daily.loading')}>
-					{#snippet shape()}
-						<DailyShape />
-					{/snippet}
+				<Wait value={Screen} label={i18n.t('daily.loading')} shape={start}>
 					{#snippet children(Shown)}
 						<Shown
 							{i18n}
@@ -149,6 +153,7 @@
 							{onTerms}
 							onWaiting={(now) => (waiting = now)}
 							onHeld={hold}
+							shape={start}
 						/>
 					{/snippet}
 				</Wait>

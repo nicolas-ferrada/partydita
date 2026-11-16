@@ -25,7 +25,7 @@
 	import type { Session } from '@partydita/core';
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
 	import { Chip, FailureNote, Icon, Wait, type I18n } from '@partydita/ui';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, type Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
 	import { finishedOfResult, finishedOfStatus } from './dailyFinished';
@@ -34,7 +34,6 @@
 	import { costsAQuestion, createDailyPlay, waitsOnServer } from './dailyPlay';
 	import DailyQuestion from './DailyQuestion.svelte';
 	import DailyResultView from './DailyResultView.svelte';
-	import DailyShape from './DailyShape.svelte';
 	import type { DailyShareWays } from './dailySharing';
 	import { playingStreak } from './dailySide';
 	import DailyStats from './DailyStats.svelte';
@@ -50,6 +49,7 @@
 		onTerms,
 		onWaiting,
 		onHeld,
+		shape,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which plays with it. */
@@ -66,6 +66,11 @@
 		onWaiting: (waiting: boolean) => void;
 		/** Whether leaving now would cost a question, each time that changes. */
 		onHeld: (held: boolean) => void;
+		/**
+		 * The shape of its start, which its frame draws while its code comes, and gives it for while
+		 * today's status comes.
+		 */
+		shape: Snippet;
 	} = $props();
 
 	const id = $props.id();
@@ -203,11 +208,7 @@
 				<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
 			</div>
 		{:else}
-			<Wait waiting label={i18n.t('daily.loading')}>
-				{#snippet shape()}
-					<DailyShape />
-				{/snippet}
-			</Wait>
+			<Wait waiting label={i18n.t('daily.loading')} {shape} />
 		{/if}
 	</div>
 </Theme>
