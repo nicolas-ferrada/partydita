@@ -17,14 +17,15 @@
 	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
 	// place eases from where it was as they change the room they take, never jumping. While the
 	// game's module loads, it says so, and shows the shape of a game's screen where that lasts, where
-	// the game then comes in; and one that failed to load says why, with "Try again". It
+	// the game then fades in; and one that failed to load says why, with "Try again". It
 	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
 	// mounted while they're elsewhere. It tells whether the player types in the game, and while they
 	// type where the visible part of the page is too short for it all, as on a phone turned sideways
 	// with its keyboard open, its buttons step aside, and it says how far down the page that part
 	// starts, for the page to show the game from there.
+	import type { WaitLook } from '@partydita/core';
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { Button, Chip, Icon, IconButton, Wait, zoomOf, type I18n } from '@partydita/ui';
+	import { Button, Chip, fadeIn, Icon, IconButton, Wait, zoomOf, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
 	import GameShape from './GameShape.svelte';
@@ -108,6 +109,12 @@
 	// Whether the game's place waits for the shape of its screen to go, which stays a least time once
 	// it showed, while the game's module came.
 	let held = $state(untrack(() => hosted.kind === 'loading'));
+	// As the shape goes, the game fades in where it stood.
+	const reveal = (look: WaitLook): void => {
+		const was = held;
+		held = look !== 'over';
+		if (was && !held && stage) fadeIn(stage);
+	};
 	// The game's place, where it started from as the buttons moved, and its move from there.
 	let stage: HTMLElement | undefined;
 	let from: number | undefined;
@@ -214,11 +221,7 @@
 	{#if canHide && plazaHidden && tooSlow}
 		<p class="note" role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
-	<Wait
-		waiting={hosted.kind === 'loading'}
-		label={i18n.t('game.loading')}
-		onLook={(look) => (held = look !== 'over')}
-	>
+	<Wait waiting={hosted.kind === 'loading'} label={i18n.t('game.loading')} onLook={reveal}>
 		{#snippet shape()}
 			<GameShape />
 		{/snippet}
