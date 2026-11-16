@@ -166,7 +166,7 @@ async function measure(
 	);
 	print(
 		formatMemory(
-			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended through its podium ${ROUNDS} times, and each menu opened and closed ${ROUNDS} times, and the piñata broken ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
+			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended through its podium ${ROUNDS} times, each menu opened and closed ${ROUNDS} times, and the piñata broken ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
 			soak.before,
 			soak.after,
 		),
