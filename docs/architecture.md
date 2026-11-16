@@ -2404,6 +2404,18 @@ The production build, served under Discord's CSP, in headless Chromium on the PC
 - **No leak** over the performance check's soak, which starts and ends every game five times, each start dressing the table and each end taking its look off: the same programs, textures and geometries after it as before [M: `npm run check:perf`].
 - **Not tested:** Discord, and the reference devices.
 
+### 7.30 The piñata (2026-11-15)
+
+The test build, served under Discord's CSP, in headless Chromium on the PC of § 7.2 drawing through Direct3D 11, with the room faked in the page as `npm run check:perf` fakes it, the room's other person in a page of their own, and the machine's own controller hidden [M]:
+
+- **Two pages break it together:** a computer at 1280×720 in English and a phone at 390×844 with touch in Spanish, each walked within its reach by the arrow keys, took turns, the computer by Enter with nothing focused and the phone by "¡Dale!": after each of the nine hits both drew the same count, 1/10 to 9/10, and the tenth, from the phone, broke it on both, which drew it down together; the phone, opened again before the last hit, drew it cracked at 9/10, and again while it was down, down; and the next one hung on both at the room's `next`. A click on it from afar walked the player under it, and from within reach swung; a simulated controller's A, with nothing focused, swung within reach, "Hit it!" showing A's hint and Play none, and away from it pressed Play. With less motion, its break left the candy lying still; on the low tier, few pieces flew. With the 3D plaza off, nothing of its chunk was fetched, and nothing offered a swing.
+- **"Hit it!"** at 1280×720, 1000×600 and 390×844: axe-core found nothing on it, Tab reached it, Enter and Space each swung once and kept the focus on it, and its words, #FFF7FB on the surface's #5B4699, read at 7.2:1. The accessibility check's states draw no 3D plaza, so it doesn't show there.
+- **Draws:** in the plaza view on the high tier, the plaza drew 60 draws on the computer and 53 on the phone with its chunk refused, and 69 and 62 with it hanging, six of them its own and three its shadows; 67 and 60 during a break, its candy and confetti in place of it. The programs stayed 42 and the textures as they were; the geometries grew by 3 as it hung and by 2 more at its first break, and no more after.
+- **How soon:** on a phone 4× slower, it hung 0.3 s after the plaza showed, its chunk fetched and built, the longest task meanwhile 107 ms.
+- **Weight:** its chunk is 3.45 KB brotli, outside the plaza's. The plaza grows 0.46 KB, 215.67 to 216.13 KB, with what fetches it, tells where the player stands and takes a tap on it; and the entry 0.68 KB, 229.35 to 230.03 KB, with the room's piñata as the client follows it, "Hit it!" and its texts [M: `npm run check:size`, against `dev` at 18e19b9b].
+- **No leak** over the performance check's soak, which has the room's other person break it five times: the JS heap grew 2.7 MB, and the programs, textures and geometries held at 18, 10 and 42 [M: `npm run check:perf`, on the CPU].
+- **Not tested:** Discord, the reference devices, and a real controller.
+
 ## 8. Accessibility
 
 - **The target:** WCAG 2.2 at level AA, on every screen, with two exceptions (`decisions.md`, 2026-11-11). It's the app's own aim, with no public claim of conformance.
