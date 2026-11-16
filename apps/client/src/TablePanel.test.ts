@@ -232,13 +232,13 @@ describe('the table’s panel', () => {
 		const creating = draw(WORDS, undefined).html.replace(/<!--.*?-->/g, '');
 		expect(creating).toMatch(words);
 		expect(creating).toMatch(
-			/<div class="shape[^"]*" aria-hidden="true"><div class="stage[^"]*"><ul class="strip/,
+			/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><ul class="strip/,
 		);
 		expect(creating).toMatch(/<div class="column[^"]*">\s*<div class="frame[^"]*lobby/);
 		// Its room as it first opens, someone else's: the lobby alone.
 		const joining = draw(WORDS, stay({ phase: 'connecting' })).html.replace(/<!--.*?-->/g, '');
 		expect(joining).toMatch(words);
-		expect(joining).toMatch(/<div class="stage[^"]*">\s*<div class="column/);
+		expect(joining).toMatch(/<div class="lobby-stage[^"]*">\s*<div class="column/);
 		expect(joining).not.toMatch(/class="strip/);
 	});
 

@@ -9,13 +9,13 @@
 	let { head, children }: { head?: Snippet | undefined; children?: Snippet | undefined } = $props();
 </script>
 
-<div class="stage">
+<div class="lobby-stage">
 	{@render head?.()}
 	<div class="column">{@render children?.()}</div>
 </div>
 
 <style>
-	.stage {
+	.lobby-stage {
 		display: flex;
 		flex: 1 0 auto;
 		flex-direction: column;
@@ -25,8 +25,8 @@
 		max-width: var(--kit-column, 460px);
 	}
 
-	/* The lobby takes the whole column the stage took: the page's column may be a share of the place
-	   it's read in, which the lobby, inside the stage, would take again of a narrower one. */
+	/* The lobby takes the whole column the place took: the page's column may be a share of the place
+	   it's read in, which the lobby, inside the place, would take again of a narrower one. */
 	.column {
 		--kit-column: 100%;
 		display: flex;

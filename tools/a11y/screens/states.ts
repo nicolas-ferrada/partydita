@@ -335,12 +335,12 @@ const SHELL: readonly State[] = [
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
 	// once a wait that long shows it.
-	stateOf('plaza/play-coming', '.shape:not(.unseen) > .stage', {
+	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [SIT],
 	}),
 	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
-	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .stage', {
+	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [press('table.sit')],
 	}),
