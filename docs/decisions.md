@@ -2140,6 +2140,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Waiting for the room before the player's own kick rolls:** a round trip on every touch, the player walking on into a ball that hasn't moved yet.
   - **A hint on screen for Space and X,** above.
 
+## 2026-11-16 · A mouse walks as it's pressed, and after the cursor while held [D]
+
+- **Decision:** with a mouse, a press on the plaza walks to the ground under it as it goes down, however the mouse moves or however long it's held after, and while it's held, the walk goes after the cursor; the right button walks too, and the page's menu doesn't open over the plaza for it (`architecture.md` § 3.4). A finger, a pen, the keys and a controller keep their ways. It amends "A mouse clicks to walk; the stick is for touch" (2026-11-15), whose click counted only within a tap's 9 px and 700 ms and walked once let go, and takes up what it rejected, the button held down walking toward the pointer. The founder's call, testing Threshold 13 on a computer: clicking around felt rough, and many clicks weren't counted; it should feel like a click-to-move game. How it's done is the main agent's reading, which the founder may still change:
+  - **A press on the ball, a table or the piñata acts as it goes down,** as a tap does once let go, and holding it walks nowhere.
+  - **The walk goes after the cursor on the plaza's frames,** sought anew only once the ground under it is a walking grid's cell from where the walk last went: never more than one path a frame, however fast the mouse reports its moves. As the camera follows the player, a press held still ahead of them keeps them walking that way.
+  - **The right button walks, and the middle one stays the browser's.** The page's menu is kept from opening only on the plaza's canvas, and only for a mouse: a finger's long press keeps whatever the browser does with it.
+- **Why:** a click made while the mouse moves strays past 9 px, and one held a little long lasts past 700 ms: both were dropped, and nothing moved until the button came up.
+- **Rejected alternatives:**
+  - **A wider tap for the mouse,** more pixels and milliseconds: the walk would still wait for the release, and a slower or longer click would still be dropped.
+  - **A new path on every move of the mouse:** a mouse reports moves faster than the plaza draws, and each could search the walking grid.
+
 ## Open
 
 - **The final license,** when the repo opens.

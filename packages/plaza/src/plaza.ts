@@ -596,6 +596,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				tableTarget(pickBoxes(TABLES), tableTaps.emit),
 				pinataTarget,
 			],
+			followStep: avatars.grid.cell,
 			walks: walksNow,
 		});
 		stopWalking = walking.dispose;
