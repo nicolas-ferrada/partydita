@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dressingsInPlaza, entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
+import { piecesInPlaza, entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
 // game and the plaza with import(). The entry's stylesheet refers to a font. The plaza shares a
@@ -167,7 +167,7 @@ describe('gamesInEntry', () => {
 	});
 });
 
-describe('dressingsInPlaza', () => {
+describe('piecesInPlaza', () => {
 	const PLAZA = 'packages/plaza/src/index.ts';
 	const DUSK = 'packages/plaza/src/dressings/dusk.ts';
 	/** The manifest with the plaza loading a dressing as a chunk of its own, or importing it. */
@@ -183,18 +183,18 @@ describe('dressingsInPlaza', () => {
 	});
 
 	it('finds nothing wrong with a dressing that is a lazy chunk of its own', () => {
-		expect(dressingsInPlaza(withDusk(false), 'index.html', PLAZA, [DUSK])).toEqual([]);
+		expect(piecesInPlaza(withDusk(false), 'index.html', PLAZA, [DUSK])).toEqual([]);
 	});
 
 	it('finds one that the plaza imports with its own code', () => {
-		expect(dressingsInPlaza(withDusk(true), 'index.html', PLAZA, [DUSK])).toEqual([
+		expect(piecesInPlaza(withDusk(true), 'index.html', PLAZA, [DUSK])).toEqual([
 			`${DUSK} loads with the plaza`,
 		]);
 	});
 
 	it('finds one with no chunk of its own', () => {
-		expect(dressingsInPlaza(manifest, 'index.html', PLAZA, [DUSK])).toEqual([
-			`${DUSK} isn't a chunk of its own: list it in the plaza's dressings, with import()`,
+		expect(piecesInPlaza(manifest, 'index.html', PLAZA, [DUSK])).toEqual([
+			`${DUSK} isn't a chunk of its own: load it with import()`,
 		]);
 	});
 });

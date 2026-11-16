@@ -90,22 +90,23 @@ export function gamesInEntry(manifest: Manifest, html: string, games: readonly s
 }
 
 /**
- * What's wrong with where the plaza's dressings load, a line each: each dressing's module, by its
- * manifest key, is to be a lazy chunk of its own that neither the page `html` nor the plaza's chunk
- * `plaza` loads, so that none weighs on the plaza until a game is picked.
+ * What's wrong with where the plaza's later pieces load, a line each: each one's module, by its
+ * manifest key, as a dressing of the table or the piñata, is to be a lazy chunk of its own that
+ * neither the page `html` nor the plaza's chunk `plaza` loads, so that none weighs on the plaza
+ * until it's asked for: a dressing as a game is picked, the piñata as a room has one.
  */
-export function dressingsInPlaza(
+export function piecesInPlaza(
 	manifest: Manifest,
 	html: string,
 	plaza: string,
-	dressings: readonly string[],
+	pieces: readonly string[],
 ): string[] {
 	const entry = entryFiles(manifest, html);
 	const loaded = new Set([...entry, ...lazyFiles(manifest, plaza, entry)]);
-	return dressings.flatMap((key) => {
+	return pieces.flatMap((key) => {
 		const chunk = manifest[key];
 		if (!chunk?.isDynamicEntry) {
-			return [`${key} isn't a chunk of its own: list it in the plaza's dressings, with import()`];
+			return [`${key} isn't a chunk of its own: load it with import()`];
 		}
 		return loaded.has(chunk.file) ? [`${key} loads with the plaza`] : [];
 	});
