@@ -3,12 +3,14 @@
 	// as the screen's bar shows them, with the guest's badge, and the founder's for a founder; then,
 	// once the profile is there, the level line, the XP bar with "15/60 XP · 12 games · 3 won" under
 	// it, every number as the server sent it, and while the server still makes founders, how far a
-	// player who isn't one is, in the tip's pink as words, which reads on the sheet it shows on.
+	// player who isn't one is, in the tip's pink as words, which reads on the sheet it shows on. While
+	// the profile comes, their shape, once the wait lasts.
 	import type { MyProfile, PublicUser } from '@partydita/protocol';
-	import { Avatar, type I18n } from '@partydita/ui';
+	import { Avatar, Wait, type I18n } from '@partydita/ui';
 	import FounderBadge from './FounderBadge.svelte';
 	import { founderProgress } from './founders';
 	import GuestBadge from './GuestBadge.svelte';
+	import HeadShape from './HeadShape.svelte';
 	import LevelLine from './LevelLine.svelte';
 	import { gamesLine } from './numbers';
 	import XpBar from './XpBar.svelte';
@@ -18,12 +20,18 @@
 		i18n,
 		player,
 		profile,
+		waiting,
+		shown = false,
 	}: {
 		i18n: I18n;
 		/** The signed-in player, as their session has them now. */
 		player: PublicUser;
 		/** The profile as the server sent it, once it's there. */
 		profile: MyProfile | undefined;
+		/** Whether the profile is on its way: not once it failed. */
+		waiting: boolean;
+		/** Whether its shape showed already, as while the profile's code came. */
+		shown?: boolean;
 	} = $props();
 
 	const progress = $derived(profile && founderProgress(i18n, profile));
@@ -47,19 +55,24 @@
 				<FounderBadge {i18n} />
 			{/if}
 		</p>
-		{#if profile}
-			<LevelLine {i18n} level={profile.level.level} />
-			<div class="xp">
-				<XpBar
-					{i18n}
-					level={profile.level}
-					line="{xpOf(i18n, profile.level)} · {gamesLine(i18n, profile.played, profile.won)}"
-				/>
-			</div>
-			{#if progress}
-				<p class="founder">{progress}</p>
-			{/if}
-		{/if}
+		<Wait value={profile} {waiting} {shown}>
+			{#snippet shape()}
+				<HeadShape />
+			{/snippet}
+			{#snippet children(profile)}
+				<LevelLine {i18n} level={profile.level.level} />
+				<div class="xp">
+					<XpBar
+						{i18n}
+						level={profile.level}
+						line="{xpOf(i18n, profile.level)} · {gamesLine(i18n, profile.played, profile.won)}"
+					/>
+				</div>
+				{#if progress}
+					<p class="founder">{progress}</p>
+				{/if}
+			{/snippet}
+		</Wait>
 	</div>
 </div>
 

@@ -27,6 +27,7 @@
 		player,
 		games,
 		threeD,
+		shaped = false,
 		signInWith,
 		editing,
 		onEdit,
@@ -47,6 +48,8 @@
 		games: GameRegistry;
 		/** Whether the character's preview may draw in 3D: not with the plaza off or fallen back to 2D. */
 		threeD: boolean;
+		/** Whether its shape showed already, as while its code came: it goes on showing at once. */
+		shaped?: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
@@ -105,6 +108,7 @@
 	profile={shown.current.profile}
 	now={shown.current.at}
 	failure={shown.current.failure}
+	shown={shaped}
 	onRetry={() => void opening.load()}
 	{onEdit}
 	{signInWith}

@@ -28,6 +28,7 @@ import {
 	providePortraits,
 	type Layout,
 } from '@partydita/ui';
+import { MOTION } from '@partydita/ui/theme';
 import { mount, unmount } from 'svelte';
 import { wayToAccount } from './accountReturn';
 import { createActivitySignIn } from './activitySignIn';
@@ -97,6 +98,7 @@ import { VOLUME_GAINS } from './sound/volume';
 import { createVolumeSetting } from './sound/volumeSetting.svelte';
 import { activatedNow, fetchSound, webAudio } from './sound/webAudio';
 import { pageOpener, siteOrigin } from './siteLinks';
+import { splashShow } from './splashShow';
 import { standUpWhenStayEnds } from './standUpOnEnd';
 import { createStreamerMode } from './streamerMode';
 import { TABLE } from './tables';
@@ -636,9 +638,7 @@ mount(App, {
 		maintenance,
 		platformFailure,
 		onLeaveFailed: leaveFailed,
-		showSplash: (shown) => {
-			if (splash) splash.hidden = !shown;
-		},
+		showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
 		version,
 		session,
 		consent,

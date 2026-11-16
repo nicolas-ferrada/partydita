@@ -6,8 +6,9 @@
 	// first, with the focus on "Stay". It takes the focus as it opens, and gives it back to what had
 	// it as it closes, as a sheet does. The frame comes with the entry, so that it opens at once, its
 	// focus with it; what it shows is a chunk of its own, the ask included, fetched as it first
-	// opens, and meanwhile it says it's loading, or that the device couldn't connect, with "Try
-	// again", which fetches it again.
+	// opens, and meanwhile it says it's loading, with the shape of its start where that lasts, where
+	// the start then fades in, or that the device couldn't connect, with "Try again", which fetches
+	// it again.
 	import type { Session } from '@partydita/core';
 	import { COLUMN_WIDTH, WIDEST_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import {
@@ -16,6 +17,7 @@
 		holdFocus,
 		IconButton,
 		inertWhile,
+		Wait,
 		type I18n,
 	} from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -23,6 +25,7 @@
 	import type { Step } from '../maintenance';
 	import type { DailyShareWays } from './dailySharing';
 	import type { DailyStatusStore } from './dailyStatus';
+	import DailyShape from './DailyShape.svelte';
 	import { dailyTitle } from './dailyTexts';
 	// Their types alone: their code is a chunk of its own.
 	import type DailyLeaveType from './DailyLeave.svelte';
@@ -100,6 +103,13 @@
 	const open = (screen: HTMLElement) => holdFocus(screen, before);
 </script>
 
+<!-- The shape of the start, while what it shows comes: its code, then today's status. Drawn here,
+     with the entry, and handed to the screen: the screen's chunk importing it too had the build
+     split much of the entry into chunks of their own, 9 KB heavier together. -->
+{#snippet start()}
+	<DailyShape />
+{/snippet}
+
 <!-- Over the plaza, the screen's bar, its notices and the room's panel, as a sheet is, and under the
      ask over it and the maintenance screen. It covers the whole screen, so nothing outside it takes
      a tap. -->
@@ -125,25 +135,28 @@
 			/>
 		</div>
 		<div class="body">
-			{#if Screen}
-				<Screen
-					{i18n}
-					{session}
-					{status}
-					{share}
-					{onMaintenance}
-					{onTerms}
-					onWaiting={(now) => (waiting = now)}
-					onHeld={hold}
-				/>
-			{:else if failed}
+			{#if failed}
 				<FailureNote
 					{i18n}
 					note={{ kind: 'note', text: 'failure.offline', retry: true }}
 					onRetry={fetchScreen}
 				/>
 			{:else}
-				<p class="waiting" role="status">{i18n.t('daily.loading')}</p>
+				<Wait value={Screen} label={i18n.t('daily.loading')} shape={start}>
+					{#snippet children(Shown)}
+						<Shown
+							{i18n}
+							{session}
+							{status}
+							{share}
+							{onMaintenance}
+							{onTerms}
+							onWaiting={(now) => (waiting = now)}
+							onHeld={hold}
+							shape={start}
+						/>
+					{/snippet}
+				</Wait>
 			{/if}
 		</div>
 	</div>
@@ -219,11 +232,5 @@
 		display: flex;
 		flex: 1 0 auto;
 		flex-direction: column;
-	}
-
-	.waiting {
-		margin: auto 0;
-		color: var(--ui-muted);
-		text-align: center;
 	}
 </style>

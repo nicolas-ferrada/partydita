@@ -2151,6 +2151,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A wider tap for the mouse,** more pixels and milliseconds: the walk would still wait for the release, and a slower or longer click would still be dropped.
   - **A new path on every move of the mouse:** a mouse reports moves faster than the plaza draws, and each could search the walking grid.
 
+## 2026-11-16 · What's coming shows its shape, and fades in
+
+- **Decision:** a wait no longer shows a line of words and then everything at once. Where it lasts, it shows the shape of what's coming, and what comes fades in where that shape stood (`architecture.md` § 3.25, § 4). The founder asked for it after testing Threshold 13; how is the main agent's call, which the founder may still change:
+  - **Nothing for a short wait, then the shape, kept a moment:** a wait under 180 ms shows nothing of its own; past it, the shape shows, and stays at least 300 ms. A shape that flashes for a frame or two reads as a glitch, worse than none, and one that goes the moment it came flickers.
+  - **The shape of what's coming, not a spinner:** soft blocks in the theme's tones and radii where the words, the avatars, the rows and the buttons will be, laid out as the screen is, on a phone and a computer, so that what comes lands where its shape stood. A spinner says only that something waits, and the page then jumps as it comes.
+  - **A slow breath, not a sweep:** the blocks' opacity alone, between 1 and 0.45 over 1.6 s, in step. A light sweeping across them repaints every block every frame on the processor, where opacity is the graphics card's alone, as the splash's own movement is; on a cheap phone inside Discord, that's the difference.
+  - **What comes fades in, rising 6 px, in 180 ms,** a CSS animation as game-kit's `Enter`: long enough to read as a soft arrival, short enough never to hold the player up.
+  - **With less motion,** the shape holds still and what comes shows at once.
+  - **The loading words stay** for screen readers, as a status they hear as before, unseen; the shape is theirs to skip.
+  - **The splash cross-fades** into the first screen: it fades out under the plaza or the entry as the 3D plaza, or the 2D one, fades in over it, rather than popping.
+  - **One place that waits, `Wait`,** in `ui`, with its timing pure in `core`, used by every wait; each screen draws its own shape from `Skeleton`'s pieces. Where a shape showed while the code came, the data's wait goes on showing it at once, so that the two waits read as one.
+  - **No shape** where the splash already is one (the platform getting ready, the 3D plaza's load), nor where the image of a shared result already holds its place as it draws.
+- **Why:** the founder's test: the loading screens looked bad, with everything appearing at once. Waiting shown as what's coming feels shorter and lets the eye land where the content will be, and a page that doesn't jump reads as one smooth screen.
+- **Rejected alternatives:**
+  - **A spinner or a progress bar:** nothing to say how far a request has gone, and the jump as the content comes stays.
+  - **A shimmer sweeping across the blocks:** the common look, but a repaint of every block on every frame on the processor.
+  - **No delay and no least time:** a quick load flashes a shape for a frame, and a load just past the delay flickers.
+  - **A component of its own for each screen's wait:** the timing and the fade would be copied into each.
+
 ## 2026-11-16 · The table's move: one motion, and the canvas made once
 
 - **Decision:** on a computer, the table's panel comes in from the right and goes back there, its edge pushing the plaza into the column, rather than rising from below while the plaza shrinks to the left; and in every layout, the plaza's host takes its new shape at once while the plaza moves its picture there on the views' move, in a canvas made once a move, rather than the host and its canvas resizing on every frame of it (`architecture.md` § 3.2, § 3.4, § 7.32). On a phone, the strip and its panel look and move as before. The main agent's calls within the ticket:

@@ -172,7 +172,9 @@ describe.each(LOCALES)('a member’s card, in %s', (locale) => {
 			expect(html.search(NAMED)).toBeGreaterThan(-1);
 			expect(html.search(NAMED)).toBeLessThan(Math.min(at.card, at.choices));
 			expect(html.slice(at.card)).toMatch(
-				new RegExp(`^class="card[^>]*><p role="status"[^>]*>${say('profile.cardLoading')}</p>`),
+				new RegExp(
+					`^class="card[^>]*><p [^>]*role="status"[^>]*>${say('profile.cardLoading')}</p>`,
+				),
 			);
 			if (host) expect(at.choices).toBeLessThan(at.card);
 			else expect(at.card).toBeLessThan(at.choices);

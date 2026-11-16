@@ -5,7 +5,7 @@
 // of their reach, how a layer over it takes the focus and gives it back, a part that scrolls within
 // their reach, how tall a part is, a finger's swipe down that closes a sheet, and the zoom an element
 // is drawn at and whether the browser draws zoom as the standard says (`./zoom` alone, for a module
-// that needs only them).
+// that needs only them), and a place that waits for what's coming, in its shape.
 // And what an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { applyScale, applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
@@ -46,6 +46,8 @@ export { default as Rows } from './Rows.svelte';
 export { reachWhileScrolling } from './scrollReach';
 export { default as Segmented } from './Segmented.svelte';
 export { default as Sheet } from './Sheet.svelte';
+export { default as Skeleton } from './Skeleton.svelte';
+export { default as SkeletonRows } from './SkeletonRows.svelte';
 export {
 	createSheetRoom,
 	provideSheetRoom,
@@ -56,5 +58,6 @@ export {
 export { swipeDown, type SwipeDownOptions } from './swipeDown';
 export { default as Switch } from './Switch.svelte';
 export { default as TipBubble } from './TipBubble.svelte';
+export { default as Wait } from './Wait.svelte';
 export { themeProperties, type ByLayout, type Layout } from './theme';
 export { drawsZoom, zoomOf } from './zoom';
