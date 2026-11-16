@@ -98,9 +98,12 @@
 	// How to get the first part the character wears that the player can't, while it wears one.
 	const way = $derived(wayTo(shop, character));
 
+	// A new pick clears what the last press came to, its failure's "Try again" too, which would
+	// otherwise buy what was picked then.
 	const pick = (change: Partial<Character>) => {
 		picked = { ...character, ...change };
 		refused = undefined;
+		failure = undefined;
 		bought = false;
 	};
 
