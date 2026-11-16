@@ -94,7 +94,6 @@
 			bind:this={chip}
 		>
 			{@render face()}
-			<span class={{ turn: true, open }}><Icon icon={ICONS.expand} size={18} /></span>
 		</button>
 	{:else}
 		<div class="chip still">{@render face()}</div>
@@ -141,7 +140,7 @@
 		min-width: 0;
 		min-height: var(--ui-size-option-chip);
 		margin: 0;
-		padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) var(--ui-space-3);
+		padding: var(--ui-space-1) var(--ui-space-3);
 		border: 0;
 		border-radius: var(--ui-radius-button-small);
 		background: var(--ui-glass);
@@ -180,6 +179,15 @@
 		min-width: 0;
 	}
 
+	/* Each on one line, cut short where it doesn't fit, so that every chip keeps its height: a long
+	   value reads whole among the chip's choices. */
+	.label,
+	.value {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
 	.label {
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
@@ -191,25 +199,6 @@
 
 	.value {
 		font: var(--ui-text-label);
-		overflow-wrap: anywhere;
-	}
-
-	.turn {
-		display: inline-flex;
-		flex: none;
-		color: var(--ui-muted);
-		transition: transform 0.2s;
-	}
-
-	.turn.open {
-		color: var(--ui-ink);
-		transform: rotate(180deg);
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.turn {
-			transition: none;
-		}
 	}
 
 	/* Across the row, under the chip that opened them, on a sheet's fill: each choice a pill, the one
