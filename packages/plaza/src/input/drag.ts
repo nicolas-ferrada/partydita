@@ -10,9 +10,9 @@ export const DRAG_REACH = 50;
 /**
  * Whether a drag by a pointer of `pointerType`, as its pointer event names it, steers as the stick:
  * a finger's and a pen's do, as does one the browser can't name; a mouse's doesn't, since a mouse
- * clicks where to walk, and on a computer the keys and a controller steer. It goes by the pointer,
- * never by the platform or the layout, so a touch laptop's finger keeps the stick, and its mouse
- * clicks.
+ * presses where to walk and is followed while held, and on a computer the keys and a controller
+ * steer. It goes by the pointer, never by the platform or the layout, so a touch laptop's finger
+ * keeps the stick, and its mouse clicks.
  */
 export const dragSteers = (pointerType: string): boolean => pointerType !== 'mouse';
 
