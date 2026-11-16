@@ -37,6 +37,7 @@ import {
 	dailyPlayed,
 	PEOPLE,
 	ROOM_ID,
+	sessionAnswers,
 	stateOf,
 	ZOE,
 	type Person,
@@ -137,6 +138,13 @@ const ROLE_REVEAL: Pick<Room, 'game' | 'own'> = {
 	},
 	own: impostor.PRIVATE.civilian(),
 };
+
+/** Beto's own answer to a GET, still on its way, which the state shows the wait for. */
+function heldGet(path: string): Answer {
+	const answer = sessionAnswers(BETO, 'account').find((each) => each.path === path);
+	if (!answer) throw new Error(`No answer to hold for ${path}`);
+	return { ...answer, held: true };
+}
 
 /** The room Play creates, whose answer is still on its way. */
 const ROOM_CREATED_LATER: Answer = {
@@ -295,6 +303,20 @@ const SHELL: readonly State[] = [
 	stateOf('profile/character', named('account.characterHint', 'text'), {
 		steps: [OPEN_PROFILE, OPEN_CHARACTER],
 	}),
+	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
+	// numbers, under the head and beside the character's row; the character's choices; the account.
+	stateOf('profile/loading', '[role="dialog"] .pair > .shape', {
+		answers: [heldGet('/api/profile')],
+		steps: [OPEN_PROFILE],
+	}),
+	stateOf('profile/character/loading', '[role="dialog"] .step .shape', {
+		answers: [heldGet('/api/me')],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER],
+	}),
+	stateOf('account/loading', '[role="dialog"] .shape > .who', {
+		answers: [heldGet('/api/me')],
+		steps: [OPEN_PROFILE, EDIT_ACCOUNT],
+	}),
 	stateOf('account', named('account.accounts'), { steps: [OPEN_PROFILE, EDIT_ACCOUNT] }),
 	stateOf('account/guest', named('account.guest', 'text'), {
 		account: 'guest',
@@ -369,6 +391,12 @@ const ROOM: readonly State[] = [
 	// A member's card, from their row: who they are, their card, and "Report".
 	stateOf('room/member-menu', '[role="dialog"] h2.name', {
 		room: LOBBY_ROOM,
+		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
+	}),
+	// While their card comes, its shape in its place, under who they are.
+	stateOf('room/member-menu/loading', '[role="dialog"] .card .shape', {
+		room: LOBBY_ROOM,
+		answers: [heldGet(`/api/profile/${CARO}/card`)],
 		steps: [OPEN_FRIENDS, { press: '.members button.member:has-text("Caro")' }],
 	}),
 	// Their card's achievements, from its row, in the card's place, under who they are.
