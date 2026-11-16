@@ -2056,6 +2056,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The postcard from every game's end:** the app holds the night only at the awards' table; keeping it for later games would be a store of its own.
   - **Each award's game and line on it:** a full night's ten wouldn't fit at a size that reads.
 
+## 2026-11-15 · The piñata: by the stage, as the room counts it, swung by "Hit it!", a tap or Enter
+
+- **Decision:** the piñata the founder set (2026-11-10, "After the switch, the plaza has things of its own to do"; 2026-11-12, "The plaza serves the table") hangs by the stage, and every page draws it as the room counts it, the room saying when it breaks (`architecture.md` § 3.4, § 3.27). These are the main agent's calls within the ticket, which the founder may still change:
+  - **From an arm on a post on the stage's front edge,** over the paving before it, between the microphone and the right speaker: the post stands on the deck, which nobody walks on, so the walkable ground and the plaza's first frame stay as they were, and the whole of it comes in a chunk of its own once a room has one.
+  - **Nothing of the player's own shows before the room's count:** a swing sends one hit, and the piñata sways as the room passes it back, the player's own as everyone's, so that every page sways it at the same hit, in the room's order, and breaks it at the same one. A sway at the press, before the count, would show a swing the room refused as a hit.
+  - **Its wear shows the count without a number:** a point drops for every share of the hits that break it, the last staying on until it breaks, so a player who comes late sees how far the room has got. The hits and how many break it are the room's, drawn as they come.
+  - **"Hit it!" while the player stands within its reach** ("¡Dale!", the chant's own word, in Spanish): on a phone, over the bar's left end, as Emotes is over its right; on a computer, in the middle of the line along the foot. A tap or a click on the piñata swings too, and from further away walks the player under it.
+  - **Enter and a controller's A swing at it** within its reach, with no control focused, rather than press Play, whose button still plays: as the plaza's action does what the player stands next to, and as games put the thing at hand on the main button. On a computer, "Hit it!" carries their hint while the keyboard or a controller is in use, and Play's gives way to it.
+  - **A refused swing is dropped quietly,** `no_pinata` too: it comes only from a swing just as the next one was due, on a clock a little ahead of the server's, and the next swing goes. Putting the piñata away would hide it until the next `welcome`.
+  - **The hitter's avatar makes no swing of its own:** the piñata swings away from them and turns from their side, which says who hit it. A swing of the arms would be a gesture of a length of its own, for a later ticket if the founder misses it. Nor is who broke it named: the issue doesn't ask, and the moment is the room's.
+  - **The break's candy and confetti** are pools made once and sent out again at every break, few on the low tier, and none flying with less motion: the candy lies on the ground at once.
+- **Why:** the piñata is a toy the room shares, and only the room's count can show the same thing on every page; drawn as it comes, nothing on a page can disagree with another. A press within reach, by any input, keeps it one press away, as the plaza's other actions are.
+- **Rejected alternatives:**
+  - **A post on the paving:** it would need the walkable ground to change in the plaza's first frame, for a toy that's there only in a room.
+  - **A key of its own, as Space or a controller's X:** one more control to learn and to hint, where Enter and A already act on what the player stands next to.
+  - **A count in numbers over it:** words in the plaza, and the wear says it.
+
 ## Open
 
 - **The final license,** when the repo opens.
