@@ -319,6 +319,8 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// The room's panel while it's on its way, the first time Friends shows it.
+	'room.loading': 'Loading the room…',
 	// Why the player is back in their own plaza: the room says they left it, as from another tab or
 	// device, the host took them out of it, the room is gone, or it, or its audience, has no place
 	// for them.

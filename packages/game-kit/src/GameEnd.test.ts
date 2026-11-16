@@ -284,4 +284,10 @@ describe('GameEnd’s “Share”', () => {
 		}
 		expect(drawUnder(false, { shared: () => night })).not.toContain(kit('share.share'));
 	});
+
+	it('says what the game names what it shares, where it does', () => {
+		const html = drawUnder(true, { shared: () => night, shareLabel: 'Send it all' });
+		expect(html).toMatch(/<button[^>]*class="button primary[^"]*"[^>]*>[\s\S]*?Send it all/);
+		expect(html).not.toContain(kit('share.share'));
+	});
 });

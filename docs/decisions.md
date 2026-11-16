@@ -2039,6 +2039,23 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A fourth tab in the phone's bar:** Play would leave its middle.
   - **Free text:** nothing to moderate is the point (2026-11-11).
 
+## 2026-11-15 · The postcard of the night
+
+- **Decision:** after the night's awards, "Share the night" makes the night's postcard, grown from sharing a result as an image, as the founder set it (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"): the group's characters, the podium and the awards, the date and Partydita's address, drawn on the device and shared the platform's way (`architecture.md` § 3.24). How is the main agent's call, which the founder may still change:
+  - **One shape, a 4:5 portrait, 1080 × 1350,** for a phone's story and a chat alike: the tallest shape social apps show whole in a feed, which a story shows whole on a band of color, and which a chat, scaling a tall picture down to the height it gives pictures, shows wider than a 9:16 story. It holds a full table of twelve and the ceremony's ten awards whole, at nine tenths of their size.
+  - **"Share the night" where "Share" stood under the night's table,** the one button there, in the game's words: the postcard holds all the night's card held, its best three and the award it features, and more. A game's own podium still shares as before. Only after the awards: their table is where the app holds the whole night, everyone at it and every award.
+  - **What it shows:** at its head, the logo, and at its right "Game night" over the day the night began (the view's `since`), on the device's calendar, as the language on screen writes it whole; the podium as the game's end stands it, its best three who scored, second, first and third, each one's face over their name and points on a step in the podium's colors with their place; everyone else at the night's table, in its order, each one's face over their name, the audience's seat as its crowd; every award, two to a row, its icon in its look's color beside its title and who took it; and at the foot, "Play free at partydita.com". Each face as the app draws the avatar, a 3D character's portrait as the plaza renders it.
+  - **What it leaves out:** an award's game and its line, which the ceremony said and the room for twelve doesn't keep; and, as the night's card, the room's code, any id, and anything a player wrote but their name, as an award's quote.
+  - **It fits the night it's given:** everyone else in one row, or two where one would leave each too little room; a big night shrinks as a whole, a full table and ten awards to nine tenths; a small one grows, up to 1.3 times, laid out narrower to keep the same width.
+  - **Drawn and shared as a game's image is,** on the device, the same dialog, the same press and the same platform share (`imageShare`), so that Discord's own share, once it comes, is that one capability. The layout picks the postcard from what the game hands over (`SharedResult`'s `night`), so that no other game changes.
+- **Why:** a night with friends is what's worth showing, and the night's table is where it ends; a postcard that names Partydita's address, never a room's code, brings people to the app rather than into a room. One shape that reads in a story and a chat is one image to make and test. The canvas and the game-kit pieces the story already draws with weigh a few KB in the share's own chunk.
+- **Rejected alternatives:**
+  - **A 9:16 story, as a game's image:** narrow and small in a chat.
+  - **A square:** small in a story, and short for a full table and ten awards.
+  - **Two buttons under the night's table,** the night's card and its postcard: two images to choose between, where one holds the other.
+  - **The postcard from every game's end:** the app holds the night only at the awards' table; keeping it for later games would be a store of its own.
+  - **Each award's game and line on it:** a full night's ten wouldn't fit at a size that reads.
+
 ## Open
 
 - **The final license,** when the repo opens.

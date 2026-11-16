@@ -1,21 +1,49 @@
-// Drawing the image on the device: the font loaded before anything is drawn, a 1080 × 1920 canvas,
-// a photo that doesn't come drawn as the initial, the logo or the app's name, the PNG of it, and the
-// canvas let go whether it made one or not.
+// Drawing the image on the device: the font loaded before anything is drawn, a 1080 × 1920 canvas
+// for a game's story and a 1080 × 1350 one for the night's postcard, a photo that doesn't come drawn
+// as the initial, the logo or the app's name, the PNG of it, and the canvas let go whether it made
+// one or not.
 import type { Timers } from '@partydita/core';
+import { ICONS } from '@partydita/game-kit/icons';
 import { avatarPhotoPath } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { cardOf } from './card';
-import { drawStory, type Canvas, type DrawTools } from './draw';
+import { drawImage, type Canvas, type DrawTools } from './draw';
 import type { Pen, Picture } from './paint';
+import { planOf } from './plan';
 
-const CARD = cardOf(
+const PODIUM = [
+	{ id: 'ana', name: 'Ana', avatar: 'u:3', points: '15 points', place: 1 },
+	{ id: 'beto', name: 'Beto', avatar: null, points: '12 points', place: 2 },
+];
+
+const WORDS = {
+	game: 'Impostor',
+	line: 'Play free at partydita.com',
+	app: 'Partydita',
+	locale: 'en',
+};
+
+const CARD = planOf({ podium: PODIUM }, WORDS);
+
+const NIGHT = planOf(
 	{
-		podium: [
-			{ id: 'ana', name: 'Ana', avatar: 'u:3', points: '15 points', place: 1 },
-			{ id: 'beto', name: 'Beto', avatar: null, points: '12 points', place: 2 },
-		],
+		podium: PODIUM,
+		night: {
+			title: 'Game night',
+			since: new Date(2026, 10, 14, 21).getTime(),
+			group: [...PODIUM, { id: 'caro', name: 'Caro', avatar: null }],
+			awards: [
+				{
+					icon: ICONS.star,
+					teases: false,
+					game: 'Rate',
+					title: 'Mind Reader',
+					line: '4 exact guesses',
+					winners: [{ id: 'caro', name: 'Caro', avatar: null }],
+				},
+			],
+		},
 	},
-	{ game: 'Impostor', line: 'Play free at partydita.com', app: 'Partydita' },
+	WORDS,
 );
 
 const LOGO: Picture = { source: {} as CanvasImageSource, width: 724, height: 192 };
@@ -74,10 +102,10 @@ function fakeTools({ png = () => Promise.resolve(PNG), logo = true } = {}) {
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-describe('drawStory', () => {
+describe('drawImage', () => {
 	it('loads the font for the card’s words before it draws a thing, on a 1080 × 1920 canvas', async () => {
 		const { tools, done, canvases, fontsIn } = fakeTools();
-		const drawn = drawStory(CARD, tools);
+		const drawn = drawImage(CARD, tools);
 		await settled();
 		expect(done.some((step) => step.startsWith('canvas') || step.startsWith('text'))).toBe(false);
 		fontsIn();
@@ -90,7 +118,7 @@ describe('drawStory', () => {
 
 	it('draws a photo that doesn’t load as the initial, and the logo once it’s loaded', async () => {
 		const { tools, done, fontsIn } = fakeTools();
-		const drawn = drawStory(CARD, tools);
+		const drawn = drawImage(CARD, tools);
 		fontsIn();
 		await drawn;
 		expect(done).toContain(`load ${avatarPhotoPath('ana', '3')}`);
@@ -102,7 +130,7 @@ describe('drawStory', () => {
 
 	it('writes the app’s name where the logo didn’t load', async () => {
 		const { tools, done, fontsIn } = fakeTools({ logo: false });
-		const drawn = drawStory(CARD, tools);
+		const drawn = drawImage(CARD, tools);
 		fontsIn();
 		await drawn;
 		expect(done).toContain('text Partydita');
@@ -112,9 +140,20 @@ describe('drawStory', () => {
 		const { tools, canvases, fontsIn } = fakeTools({
 			png: () => Promise.reject(new Error('No PNG')),
 		});
-		const drawn = drawStory(CARD, tools);
+		const drawn = drawImage(CARD, tools);
 		fontsIn();
 		await expect(drawn).rejects.toThrow('No PNG');
 		expect(canvases[0]?.freed).toBe(true);
+	});
+
+	it('draws the night’s postcard on a 1080 × 1350 canvas, with everyone’s face and its words', async () => {
+		const { tools, done, canvases, fontsIn } = fakeTools();
+		const drawn = drawImage(NIGHT, tools);
+		fontsIn();
+		expect(await drawn).toBe(PNG);
+		expect(canvases).toEqual([{ width: 1080, height: 1350, freed: true }]);
+		for (const text of ['A', 'B', 'C', 'Caro', 'Mind Reader', 'Game night', 'November 14, 2026']) {
+			expect(done, text).toContain(`text ${text}`);
+		}
 	});
 });
