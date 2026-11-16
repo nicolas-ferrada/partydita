@@ -68,6 +68,8 @@ const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Ste
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
 const OPEN_PROFILE = press('bar.profile');
+// The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
+const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
 /** The profile's row for the character, by the end of its id: its name says what it is too. */
 const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
@@ -332,6 +334,16 @@ const ROOM: readonly State[] = [
 	stateOf('room/friends', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
 		steps: [OPEN_FRIENDS],
+	}),
+	// The gestures and quick phrases, from Emotes in the bar or the dock.
+	stateOf('room/moments', named('moments.title', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS],
+	}),
+	// What Ana says, by her name in the 2D plaza, in the language on screen.
+	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [{ send: { t: 'plaza', id: ANA, kind: 'phrase', phrase: 'good_game' } }],
 	}),
 	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
 		room: HOSTED_ROOM,
@@ -991,6 +1003,13 @@ const GAMES: readonly State[] = [
 		host: true,
 		variant: 'host',
 	}),
+	// The gestures and quick phrases, from Emotes among the game's buttons.
+	phase(
+		'impostor',
+		'vote',
+		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'moments' },
+		{ steps: [OPEN_MOMENTS], shows: named('moments.title', 'dialog') },
+	),
 	// The game's sound menu, from its speaker.
 	phase(
 		'impostor',

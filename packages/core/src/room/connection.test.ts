@@ -19,6 +19,7 @@ import {
 	type ActMessage,
 	type CloseCode,
 	type GameState,
+	type Moment,
 	type RoomRef,
 	type RoomView,
 	type ServerMessage,
@@ -694,6 +695,97 @@ describe('createRoomConnection', () => {
 			expect(sent(sockets.last())).toEqual([{ t: 'walk', pos: [1.23, 0], to: [2, 3] }]);
 			sockets.last().close(1006);
 			expect(connection.walk({ pos: [0, 0] })).toBe(false);
+		});
+
+		it("sends the player's moments in the room's shape, each with an id of its own", async () => {
+			const { sockets, connection, enter } = await setUp();
+			expect(connection.moment({ kind: 'gesture', gesture: 'wave' })).toBe(false);
+			enter();
+			expect(connection.moment({ kind: 'gesture', gesture: 'wave' })).toBe(true);
+			expect(connection.moment({ kind: 'kick', ball: [1.234, 0], dir: 90.4, power: 0.5 })).toBe(
+				true,
+			);
+			const notAMoment = { kind: 'phrase', phrase: 'Hi!' } as unknown as Moment;
+			expect(connection.moment(notAMoment)).toBe(false);
+			const moments = sent(sockets.last()) as { cid: string }[];
+			expect(moments).toEqual([
+				{ t: 'plaza', cid: expect.any(String), kind: 'gesture', gesture: 'wave' },
+				{ t: 'plaza', cid: expect.any(String), kind: 'kick', ball: [1.23, 0], dir: 90, power: 0.5 },
+			]);
+			expect(moments[0]?.cid).toHaveLength(ACTION_ID_MIN_LENGTH + 1);
+			expect(moments[0]?.cid).not.toBe(moments[1]?.cid);
+			sockets.last().close(1006);
+			expect(connection.moment({ kind: 'hit' })).toBe(false);
+		});
+
+		it('sends no moment from the room’s audience, whose moments the room refuses', async () => {
+			const { sockets, connection, enter } = await setUp();
+			enter(welcome(5, { audience: { points: 0 }, walks: {} }));
+			expect(connection.moment({ kind: 'phrase', phrase: 'hello' })).toBe(false);
+			expect(sent(sockets.last())).toEqual([]);
+		});
+
+		it('says a moment was refused, with its code, and keeps the stay', async () => {
+			const { sockets, connection, states, enter, advance } = await setUp();
+			enter();
+			const refused = vi.fn();
+			connection.moment({ kind: 'phrase', phrase: 'hello' }, refused);
+			const [{ cid }] = sent(sockets.last()) as [{ cid: string }];
+			const before = states.length;
+			sockets.last().receive({ t: 'err', cid, code: 'rate_limited' });
+			sockets.last().receive({ t: 'err', cid, code: 'rate_limited' });
+			expect(refused.mock.calls).toEqual([['rate_limited']]);
+			// A refusal says nothing of the socket: the stay goes on as it was.
+			expect(states).toHaveLength(before);
+			await advance(HEARTBEAT_INTERVAL_MS);
+			expect(connection.state.phase).toBe('in');
+		});
+
+		it('forgets a moment’s refusal once its wait is over, or its socket goes', async () => {
+			const { sockets, connection, enter, advance } = await setUp();
+			enter();
+			const late = vi.fn();
+			connection.moment({ kind: 'hit' }, late);
+			const [{ cid }] = sent(sockets.last()) as [{ cid: string }];
+			await advance(ACTION_TIMEOUT_MS);
+			sockets.last().receive({ t: 'err', cid, code: 'no_pinata' });
+			expect(late).not.toHaveBeenCalled();
+			const dropped = vi.fn();
+			connection.moment({ kind: 'hit' }, dropped);
+			const [, second] = sent(sockets.last()) as { cid: string }[];
+			sockets.last().close(1006);
+			sockets.last().receive({ t: 'err', cid: second?.cid, code: 'no_pinata' });
+			expect(dropped).not.toHaveBeenCalled();
+		});
+
+		it("keeps the plaza's toys as the room has them, from a member's welcome on", async () => {
+			const { sockets, connection, clock, enter } = await setUp();
+			expect(connection.toys).toBeNull();
+			const toys = { pinata: { hits: 3, of: 12 } };
+			enter(welcome(5, { toys }));
+			expect(connection.toys).toEqual(toys);
+			sockets.last().receive({ t: 'plaza', id: SOL, kind: 'hit', hits: 4, of: 12 });
+			sockets.last().receive({ t: 'plaza', id: SOL, kind: 'gesture', gesture: 'wave' });
+			expect(connection.toys).toEqual({ pinata: { hits: 4, of: 12 } });
+			const at = connection.clock.now();
+			sockets
+				.last()
+				.receive({ t: 'plaza', id: LUNA, kind: 'kick', ball: [1, 2], dir: 0, power: 1 });
+			expect(connection.toys?.kick).toEqual({ ball: [1, 2], dir: 0, power: 1, at });
+			clock.advance(1);
+			sockets.last().receive(welcome(6, { audience: { points: 0 }, walks: {} }));
+			expect(connection.toys).toBeNull();
+			connection.leave();
+			expect(connection.toys).toBeNull();
+		});
+
+		it('hands on every moment the room passes, and ignores a kind it doesn’t know', async () => {
+			const { sockets, messages, enter } = await setUp();
+			enter();
+			const phrase = { t: 'plaza', id: SOL, kind: 'phrase', phrase: 'good_game' };
+			sockets.last().receive(phrase);
+			sockets.last().receive({ t: 'plaza', id: SOL, kind: 'juggle' });
+			expect(messages.slice(1)).toEqual([phrase]);
 		});
 	});
 

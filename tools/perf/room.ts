@@ -1,8 +1,9 @@
 // The server, faked in the page by Playwright, for a session in a room: the player, signed in and
 // hosting, in a room of 12 with one other person and 10 of the room's bots, which stroll the plaza
 // by themselves, and the API's calls that session makes. The check starts and ends games in the
-// room as the server would. The answers follow the API's contract, which the tests check them
-// against.
+// room as the server would. The other person can open the room too, in a page of their own, and the
+// room passes their walks and plaza moments between the two, as the server does, its piñata's count
+// included. The answers follow the API's contract, which the tests check them against.
 import type { BrowserContext, WebSocketRoute } from 'playwright-core';
 import type { GameOf, GameRun } from './games.ts';
 
@@ -33,6 +34,10 @@ const CONSENT = '2026-11-12';
 /** The page's address for the room: opening it joins it. */
 export const ROOM_PATH = `/?room=${CODE}`;
 
+/** How many hits break the faked room's piñata, and how long until the next one hangs. */
+const PINATA_HITS = 10;
+const PINATA_WAIT_MS = 30_000;
+
 const nameOf = (index: number): string => NAMES[index] ?? MEMBERS[index] ?? '';
 const userOf = (index: number) => ({
 	id: MEMBERS[index] ?? ME,
@@ -47,16 +52,20 @@ const USER = userOf(0);
 const base64url = (value: unknown): string =>
 	Buffer.from(JSON.stringify(value)).toString('base64url');
 
-/** A session's token as the API signs it: the app reads its claims, never its signature. */
-export function sessionToken(now: number): string {
+/**
+ * A session's token as the API signs it, for the player or, with `as` 1, the other person: the app
+ * reads its claims, never its signature.
+ */
+export function sessionToken(now: number, as = 0): string {
 	const seconds = Math.floor(now / 1000);
+	const user = userOf(as);
 	const claims = {
 		aud: 'session',
-		sub: USER.id,
-		name: USER.name,
-		kind: USER.kind,
-		av: USER.avatar,
-		lvl: USER.level,
+		sub: user.id,
+		name: user.name,
+		kind: user.kind,
+		av: user.avatar,
+		lvl: user.level,
 		consent: CONSENT,
 		exp: seconds + 86_400,
 		rexp: seconds + 86_400 * 30,
@@ -72,20 +81,24 @@ export const API_OFF: Readonly<Record<string, string>> = { '/api/daily': 'no_dai
 
 const TOTALS = { game: 'quiz', played: 14, won: 6, best: 2710 };
 
-/** The answer to an API call the session makes, by its path, or undefined for any other. */
-export function apiAnswer(pathname: string, now: number): unknown {
+/**
+ * The answer to an API call the session makes, by its path, for the player or, with `as` 1, the
+ * other person, or undefined for any other.
+ */
+export function apiAnswer(pathname: string, now: number, as = 0): unknown {
+	const user = userOf(as);
 	switch (pathname) {
 		case '/api/auth/refresh':
-			return { session: sessionToken(now), user: USER };
+			return { session: sessionToken(now, as), user };
 		case `/api/rooms/by-code/${CODE}`:
 			return { roomId: ROOM_ID, code: CODE };
 		case `/api/rooms/${ROOM_ID}/ticket`:
 			return { ticket: 'perf-ticket' };
 		case '/api/me':
-			return { user: USER, avatar: { choice: USER.avatar, photos: [] }, accounts: [] };
+			return { user, avatar: { choice: user.avatar, photos: [] }, accounts: [] };
 		case '/api/profile':
 			return {
-				user: USER,
+				user,
 				level: { xp: 320, level: 7, into: 20, needed: 120 },
 				founder: false,
 				foundersOpen: false,
@@ -151,22 +164,92 @@ export function roomView(game: GameRun | null, seq: number): unknown {
 	};
 }
 
-/** The room's first message on a socket: everything, with the game running, if any. */
-export function welcome(game: GameRun | null, seq: number, now: number): unknown {
+/** The plaza's piñata as the faked room has it: its count, and when the next one hangs. */
+export interface FakeToys {
+	hits: number;
+	next: number | null;
+}
+
+/**
+ * The room's first message on a socket, to the player or, with `as` 1, the other person: everything,
+ * with the game running, if any, and the plaza's piñata.
+ */
+export function welcome(
+	game: GameRun | null,
+	seq: number,
+	now: number,
+	as = 0,
+	toys: FakeToys = { hits: 0, next: null },
+): unknown {
+	const broken = toys.next !== null && now < toys.next;
 	return {
 		t: 'welcome',
-		you: ME,
+		you: MEMBERS[as] ?? ME,
 		seq,
 		serverTime: now,
 		view: roomView(game, seq),
 		private: game?.own ?? null,
 		online: MEMBERS,
+		toys: {
+			pinata: broken
+				? { hits: PINATA_HITS, of: PINATA_HITS, next: toys.next }
+				: { hits: toys.hits, of: PINATA_HITS },
+		},
 	};
 }
 
+/** A message as a page sends it. */
+interface Sent {
+	readonly t?: string;
+	readonly cid?: string;
+	readonly kind?: string;
+	readonly [field: string]: unknown;
+}
+
+/**
+ * What the room passes on of a plaza moment from member `id`, as the contract says, and to whom: a
+ * gesture or a phrase to the others, and the toys' to everyone, the piñata's count moving in `toys`.
+ * A hit while no piñata hangs is refused to its sender, and a kind the room doesn't take, dropped.
+ */
+export function relayMoment(
+	id: string,
+	sent: Sent,
+	toys: FakeToys,
+	now: number,
+): { readonly to: 'others' | 'all' | 'sender'; readonly message: unknown } | null {
+	const { kind } = sent;
+	switch (kind) {
+		case 'gesture':
+			return { to: 'others', message: { t: 'plaza', id, kind, gesture: sent['gesture'] } };
+		case 'phrase':
+			return { to: 'others', message: { t: 'plaza', id, kind, phrase: sent['phrase'] } };
+		case 'kick': {
+			const { ball, dir, power } = sent;
+			return { to: 'all', message: { t: 'plaza', id, kind, ball, dir, power } };
+		}
+		case 'hit':
+			if (toys.next !== null && now < toys.next) {
+				return { to: 'sender', message: { t: 'err', cid: sent.cid, code: 'no_pinata' } };
+			}
+			if (toys.next !== null) toys.hits = 0;
+			toys.next = null;
+			toys.hits += 1;
+			if (toys.hits < PINATA_HITS) {
+				return { to: 'all', message: { t: 'plaza', id, kind, hits: toys.hits, of: PINATA_HITS } };
+			}
+			toys.next = now + PINATA_WAIT_MS;
+			return { to: 'all', message: { t: 'plaza', id, kind: 'break', next: toys.next } };
+		default:
+			return null;
+	}
+}
+
 export interface FakeRoom {
-	/** Answers the page's calls to the API and its room's socket, before the page opens. */
-	install(context: BrowserContext): Promise<void>;
+	/**
+	 * Answers the page's calls to the API and its room's socket, before the page opens: the player's,
+	 * or with `as` 1, the other person's, in the same room.
+	 */
+	install(context: BrowserContext, as?: number): Promise<void>;
 	/** Starts a game, built for the room's members at the server's time, as the room does. */
 	start(game: GameOf): void;
 	/** Ends the game, back to the lobby. */
@@ -178,10 +261,20 @@ export interface FakeRoom {
 export function fakeRoom(): FakeRoom {
 	let seq = 10;
 	let game: GameRun | null = null;
-	const sockets = new Set<WebSocketRoute>();
+	// Each socket, with whose it is.
+	const sockets = new Map<WebSocketRoute, string>();
+	const toys: FakeToys = { hits: 0, next: null };
 	const unanswered: string[] = [];
 	const send = (message: unknown): void => {
-		for (const socket of sockets) socket.send(JSON.stringify(message));
+		for (const socket of sockets.keys()) socket.send(JSON.stringify(message));
+	};
+	/** Passes on what `from` sent: to the others, to everyone, or back to it alone. */
+	const pass = (from: WebSocketRoute, to: 'others' | 'all' | 'sender', message: unknown): void => {
+		for (const socket of sockets.keys()) {
+			if (to === 'all' || (to === 'others') === (socket !== from)) {
+				socket.send(JSON.stringify(message));
+			}
+		}
 	};
 	const change = (next: GameRun | null): void => {
 		game = next;
@@ -191,7 +284,8 @@ export function fakeRoom(): FakeRoom {
 	};
 	return {
 		unanswered,
-		async install(context) {
+		async install(context, as = 0) {
+			const you = MEMBERS[as] ?? ME;
 			await context.route('**/api/**', (route) => {
 				const { pathname } = new URL(route.request().url());
 				const json = (status: number, body: unknown) =>
@@ -200,26 +294,32 @@ export function fakeRoom(): FakeRoom {
 				if (pathname.startsWith('/api/errors/')) return json(200, {});
 				const refused = API_OFF[pathname];
 				if (refused !== undefined) return json(404, { error: refused });
-				const body = apiAnswer(pathname, Date.now());
+				const body = apiAnswer(pathname, Date.now(), as);
 				if (body !== undefined) return json(200, body);
 				unanswered.push(pathname);
 				return json(404, { error: 'not_found' });
 			});
 			await context.routeWebSocket(/\/api\/rooms\/[^/]+\/ws/, (socket) => {
-				sockets.add(socket);
+				sockets.set(socket, you);
 				socket.onClose(() => sockets.delete(socket));
 				socket.onMessage((raw) => {
-					const message = JSON.parse(String(raw)) as { t?: string; cid?: string };
+					const message = JSON.parse(String(raw)) as Sent;
 					if (message.t === 'hb') socket.send(JSON.stringify({ t: 'hb_ack' }));
 					else if (message.t === 'ping') {
 						socket.send(JSON.stringify({ t: 'pong', cid: message.cid, now: Date.now() }));
 					} else if (message.t === 'hello' || message.t === 'join') {
-						socket.send(JSON.stringify(welcome(game, seq, Date.now())));
+						socket.send(JSON.stringify(welcome(game, seq, Date.now(), as, toys)));
 					} else if (message.t === 'act' && message.cid !== undefined) {
 						socket.send(JSON.stringify({ t: 'ack', cid: message.cid }));
+					} else if (message.t === 'walk') {
+						const { t, ...walk } = message;
+						pass(socket, 'others', { t, id: you, ...walk });
+					} else if (message.t === 'plaza') {
+						const relayed = relayMoment(you, message, toys, Date.now());
+						if (relayed) pass(socket, relayed.to, relayed.message);
 					}
 				});
-				socket.send(JSON.stringify(welcome(game, seq, Date.now())));
+				socket.send(JSON.stringify(welcome(game, seq, Date.now(), as, toys)));
 			});
 		},
 		start(build) {

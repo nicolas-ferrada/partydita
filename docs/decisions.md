@@ -2025,6 +2025,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The close-up 1.6 m wide on every screen, those beside them a sliver:** on a computer it shows the player's face, their hat and the top of their head cut, too close. With them whole, their hat and name over the words' lower third, a 16:9 screen can't frame narrower than about 3.6 m, and those beside them, a metre away, show whole; keeping them to half would cut the player's hat.
   - **Neighbours stepping aside for the close-up:** the table empties for the moment, and they pop back.
 
+## 2026-11-15 · Gestures and quick phrases: Emotes opens a sheet
+
+- **Decision:** the gestures and quick phrases the founder set (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") are made from one button, Emotes, which opens them in a sheet (`architecture.md` § 3.26). These are the main agent's calls within the ticket, which the founder may still change:
+  - **A sheet, as everything that opens over the plaza:** on a phone it pushes the plaza into its box while it shows, as any sheet does, and a pick closes it so that the player sees their gesture or phrase play. It brings no new kind of layer, and its focus, Escape, B and the controller's walk are the sheet's. A quicker menu over the button, as a game's emote wheel, was the other way: a new kind of layer to make reachable by every input, for a few presses saved.
+  - **On a phone, round over the bar's right end,** rather than a fourth tab, which would take Play from the bar's middle; on a computer, a third tab in the dock. The same button, laid out by the page's shape.
+  - **At a table too,** among the game's and the table panel's round buttons, since "Good game!" and "One more?" are said there; but not beside the slim band, which has room for two buttons a side, while the game needs the screen's height or the player types.
+  - **Words, not pictures,** for the gestures in the sheet: an emoji draws differently on every device, and not at all on some.
+  - **Five gestures** the plaza draws on the avatar itself, eased in and out over its own pose; with less motion, held still. A phrase shows over its speaker for 4 seconds, and by their name in the 2D plaza.
+  - **The room's limit is the room's:** a refused moment is dropped quietly, the sender having seen their own already.
+- **Why:** one press to open and one to pick keeps the moments light, and the sheet keeps them reachable by every input on every screen with nothing new to learn or to break.
+- **Rejected alternatives:**
+  - **A fourth tab in the phone's bar:** Play would leave its middle.
+  - **Free text:** nothing to moderate is the point (2026-11-11).
+
 ## 2026-11-15 · The postcard of the night
 
 - **Decision:** after the night's awards, "Share the night" makes the night's postcard, grown from sharing a result as an image, as the founder set it (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"): the group's characters, the podium and the awards, the date and Partydita's address, drawn on the device and shared the platform's way (`architecture.md` § 3.24). How is the main agent's call, which the founder may still change:

@@ -26,6 +26,8 @@ function fakePlaza() {
 		setCues: () => {},
 		react: () => {},
 		endReactions: () => {},
+		gesture: () => {},
+		say: () => {},
 		closeUp: () => {},
 		watchNearTable: () => () => {},
 		onTableTap(listener) {
