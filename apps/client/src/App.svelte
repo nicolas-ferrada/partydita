@@ -57,11 +57,13 @@
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
 	// once the start is over, and after "Not now" a note under the gear shows them again. Once the
 	// player may play, Friends offers the ways into a room, or, in one, shows it and who's in it,
+	// its code coming once the player is in a room or opens Friends,
 	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
 	// which goes on under it, and "Leave", which asks first in a dialog that covers everything as the
 	// settings menu does, and offers watching from the audience instead; a member's menu, from their
-	// row, with their card; and the host's list of the room's audience, from its count, its code
-	// coming once the player hosts a room; which cover everything the same way, Friends included.
+	// row, with their card, its code coming with the room's panel; and the host's list of the room's
+	// audience, from its count, its code coming once the player hosts a room; which cover everything
+	// the same way, Friends included.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
 	// In a room, the 3D plaza draws its members and sends the player's walks, and the 2D one lists
 	// who's there, at which table, and the game running. While the room takes more than a moment to
@@ -159,7 +161,6 @@
 	import type { DailyShareWays } from './daily/dailySharing';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
-	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
 	import PlatformFailed from './PlatformFailed.svelte';
@@ -183,7 +184,8 @@
 	import type { ReconnectingNote } from './reconnectingNote';
 	import { chipCrowd } from './roomChip';
 	import RoomChip from './RoomChip.svelte';
-	import RoomPanel from './RoomPanel.svelte';
+	// Only their types: their code comes in a chunk of its own, never in the entry.
+	import type * as RoomParts from './roomParts';
 	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
@@ -574,6 +576,40 @@
 	const friendsOpen = $derived(
 		friendsState.current && player !== undefined && roomsNow.kind !== 'waiting',
 	);
+	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
+	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
+	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
+	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or that it
+	// couldn't connect.
+	let roomParts = $state.raw<typeof RoomParts>();
+	let roomCodeFailed = $state(false);
+	let fetchingRoom = false;
+	const fetchRoomParts = (): void => {
+		if (fetchingRoom || roomParts !== undefined) return;
+		fetchingRoom = true;
+		roomCodeFailed = false;
+		import('./roomParts').then(
+			(module) => {
+				fetchingRoom = false;
+				roomParts = module;
+			},
+			() => {
+				fetchingRoom = false;
+				roomCodeFailed = true;
+			},
+		);
+	};
+	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
+	// state, so that what follows it isn't run again on every change the room tells.
+	const inARoom = $derived(roomsNow.kind === 'room');
+	// Not again by itself after it failed, but as Friends opens.
+	$effect(() => {
+		const opening = friendsOpen;
+		const staying = inARoom;
+		untrack(() => {
+			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
+		});
+	});
 	// How many are in the room's audience, which the game's screen shows.
 	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
 	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
@@ -1378,6 +1414,7 @@
 		room={roomsNow.kind === 'room' ? roomsNow : undefined}
 		lastRoom={inRoom.lastRoom}
 		covered={layered}
+		busy={roomsNow.kind === 'room' && roomParts === undefined && !roomCodeFailed}
 		onLeave={() => leaving.setOpen(true)}
 		onLeaveNow={() => rooms.leave()}
 		onClose={() => friends.setOpen(false)}
@@ -1385,8 +1422,8 @@
 		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
 		     otherwise shrink to what it holds. -->
 		<div>
-			{#if roomsNow.kind === 'room'}
-				<RoomPanel
+			{#if roomsNow.kind === 'room' && roomParts}
+				<roomParts.RoomPanel
 					{i18n}
 					room={roomsNow.room}
 					connection={roomsNow.connection}
@@ -1409,6 +1446,14 @@
 					onLeaveNow={() => rooms.leave()}
 					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 				/>
+			{:else if roomsNow.kind === 'room' && roomCodeFailed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchRoomParts}
+				/>
+			{:else if roomsNow.kind === 'room'}
+				<p class="waiting" role="status">{i18n.t('room.loading')}</p>
 			{:else if roomsNow.kind !== 'waiting'}
 				<JoinRoom
 					{i18n}
@@ -1477,10 +1522,11 @@
 {/if}
 
 <!-- Kept behind the maintenance screen, inert, so that the card it asked for is what that screen's
-     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
-{#if memberOpen && member !== undefined && roomsNow.kind === 'room'}
+     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. Its code
+     came with the room's panel, from whose rows it opens. -->
+{#if memberOpen && member !== undefined && roomsNow.kind === 'room' && roomParts}
 	<div {@attach inertWhile(halted)}>
-		<MemberMenu
+		<roomParts.MemberMenu
 			{i18n}
 			connection={roomsNow.connection}
 			{member}

@@ -19,6 +19,7 @@
 		room,
 		lastRoom,
 		covered = false,
+		busy = false,
 		onLeave,
 		onLeaveNow,
 		onClose,
@@ -32,6 +33,8 @@
 		lastRoom: LastRoom;
 		/** Whether what it opened covers it, which keeps it out of reach. */
 		covered?: boolean;
+		/** Whether what it holds is still on its way, as the room's panel the first time. */
+		busy?: boolean;
 		/** Asks whether to leave the room. */
 		onLeave: () => void;
 		/** Leaves the room at once, from its audience, where the player has no place to give up. */
@@ -81,6 +84,7 @@
 	end={room ? leave : undefined}
 	close={i18n.t('friends.close')}
 	{covered}
+	{busy}
 	{onClose}
 	{onHeight}
 >
