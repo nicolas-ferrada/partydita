@@ -70,6 +70,7 @@ import { followPlatformFailure } from './platformFailure';
 import { createPlay } from './play';
 import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
+import { createPlazaBall } from './plazaBall';
 import { plazaClock } from './plazaDate';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaPinata } from './plazaPinata';
@@ -311,6 +312,8 @@ const moments = createMenu();
 plazaMoments.subscribe(({ open }) => {
 	if (!open) moments.setOpen(false);
 });
+// The plaza's ball, which the room the player is in shares, in the 3D plaza whenever one is drawn.
+const plazaBall = createPlazaBall({ rooms });
 // The piñata the room breaks together in the 3D plaza, which the player swings at from within reach.
 const plazaPinata = createPlazaPinata({ rooms, timers: window });
 // A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
@@ -643,6 +646,7 @@ mount(App, {
 		rooms,
 		plazaRoom,
 		moments: { room: plazaMoments, menu: moments },
+		ball: plazaBall,
 		pinata: plazaPinata,
 		reconnecting,
 		liveNote,

@@ -50,6 +50,8 @@ function fakePlaza() {
 		watchNearPinata: () => () => {},
 		onPinataTap: () => () => {},
 		dress: () => {},
+		rollBall: () => {},
+		onKick: () => () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {

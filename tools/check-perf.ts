@@ -14,6 +14,7 @@ import { DISCORD_CSP_HEADER } from './csp/policy.ts';
 import { serve, type StaticServer } from './csp/serve.ts';
 import { GAMES } from './perf/games.ts';
 import { runLoad, type LoadResult } from './perf/load.ts';
+import { kickTheBall } from './perf/ball.ts';
 import { inFriends, MENUS } from './perf/menus.ts';
 import { CHUNK_CPU, DESKTOP, LOAD_PROFILES, PHONE } from './perf/profiles.ts';
 import {
@@ -169,7 +170,7 @@ async function measure(
 	);
 	print(
 		formatMemory(
-			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended through its podium ${ROUNDS} times, each menu opened and closed ${ROUNDS} times, and the piñata broken ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
+			`Memory after garbage collection, before and after the soak: sitting down and standing up ${SITS} times, each game started and ended through its podium ${ROUNDS} times, each menu opened and closed ${ROUNDS} times, the piñata broken ${ROUNDS} times, and the ball rolled from a kick ${ROUNDS} times${leakOn ? ', leaking on purpose' : ''}:`,
 			soak.before,
 			soak.after,
 		),
@@ -296,6 +297,7 @@ async function soakOf(
 		await sitDown(session);
 		await standUp(session);
 		for (const menu of MENUS) await menu.run(session.page);
+		await kickTheBall(session);
 		await breakPinata(session);
 
 		const before = await measureMemory(session);
@@ -317,6 +319,7 @@ async function soakOf(
 		await standUp(session);
 		for (let i = 0; i < ROUNDS; i++) {
 			for (const menu of MENUS) await step(() => menu.run(session.page));
+			await step(() => kickTheBall(session));
 			await step(() => breakPinata(session));
 		}
 		const after = await measureMemory(session);

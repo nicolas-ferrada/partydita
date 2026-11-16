@@ -167,15 +167,24 @@ export function roomView(game: GameRun | null, seq: number): unknown {
 	};
 }
 
-/** The plaza's piñata as the faked room has it: its count, and when the next one hangs. */
+/**
+ * The plaza's toys as the faked room has them: the piñata's count, and when the next one hangs; and
+ * the ball's last kick, with when the room took it, once anyone kicked it.
+ */
 export interface FakeToys {
 	hits: number;
 	next: number | null;
+	kick?: {
+		readonly ball: unknown;
+		readonly dir: unknown;
+		readonly power: unknown;
+		readonly at: number;
+	};
 }
 
 /**
  * The room's first message on a socket, to the player or, with `as` 1, the other person: everything,
- * with the game running, if any, and the plaza's piñata.
+ * with the game running, if any, the plaza's piñata, and the ball's last kick, if anyone kicked it.
  */
 export function welcome(
 	game: GameRun | null,
@@ -197,6 +206,7 @@ export function welcome(
 			pinata: broken
 				? { hits: PINATA_HITS, of: PINATA_HITS, next: toys.next }
 				: { hits: toys.hits, of: PINATA_HITS },
+			...(toys.kick ? { kick: toys.kick } : {}),
 		},
 	};
 }
@@ -211,7 +221,8 @@ interface Sent {
 
 /**
  * What the room passes on of a plaza moment from member `id`, as the contract says, and to whom: a
- * gesture or a phrase to the others, and the toys' to everyone, the piñata's count moving in `toys`.
+ * gesture or a phrase to the others, and the toys' to everyone, the piñata's count and the ball's last
+ * kick kept in `toys`.
  * A hit while no piñata hangs is refused to its sender, and a kind the room doesn't take, dropped.
  */
 export function relayMoment(
@@ -228,6 +239,7 @@ export function relayMoment(
 			return { to: 'others', message: { t: 'plaza', id, kind, phrase: sent['phrase'] } };
 		case 'kick': {
 			const { ball, dir, power } = sent;
+			toys.kick = { ball, dir, power, at: now };
 			return { to: 'all', message: { t: 'plaza', id, kind, ball, dir, power } };
 		}
 		case 'hit':
@@ -257,6 +269,11 @@ export interface FakeRoom {
 	start(game: GameOf): void;
 	/** Ends the game, back to the lobby. */
 	end(): void;
+	/**
+	 * Passes on a kick of the plaza's ball from the other person, as the room does: to everyone, and
+	 * kept as the ball's last.
+	 */
+	kick(ball: readonly [number, number], dir: number, power: number): void;
 	/**
 	 * A swing at the piñata from the room's other person, as if from their own page, which every page
 	 * in the room hears as the room passes it on. Says whether it broke it.
@@ -335,6 +352,11 @@ export function fakeRoom(): FakeRoom {
 		},
 		end() {
 			change(null);
+		},
+		kick(ball, dir, power) {
+			const kick = { t: 'plaza', kind: 'kick', ball, dir, power };
+			const relayed = relayMoment(MEMBERS[1] ?? ME, kick, toys, Date.now());
+			if (relayed) send(relayed.message);
 		},
 		hitPinata() {
 			const relayed = relayMoment(MEMBERS[1] ?? ME, { t: 'plaza', kind: 'hit' }, toys, Date.now());

@@ -19,11 +19,14 @@ interface Texture {
 	needsUpdate: boolean;
 }
 
-/** A three.js object in a scene, as far as the leak on purpose looks into one. */
+/** A three.js object in a scene, as far as the probe looks into one. */
 interface SceneObject {
 	readonly material?:
 		{ readonly map?: Texture | null } | readonly { readonly map?: Texture | null }[];
+	readonly position: { readonly x: number; readonly z: number };
+	readonly parent: SceneObject | null;
 	traverse(callback: (object: SceneObject) => void): void;
+	getObjectByName(name: string): SceneObject | undefined;
 }
 
 /** What three.js's WebGL renderer says of itself, as far as the probe reads it. */
@@ -245,4 +248,11 @@ export function leakOnPurpose(plazaHost: string): void {
 	leaked.needsUpdate = true;
 	probe.leaked.push(leaked);
 	plaza.initTexture(leaked);
+}
+
+/** Where the plaza's ball is on the ground, or null while it isn't in the plaza yet. */
+export function readBall(): { x: number; z: number } | null {
+	const scene = (globalThis as unknown as ProbeGlobals).perfProbe?.plazaScene;
+	const ball = scene?.getObjectByName('ball');
+	return ball?.parent ? { x: ball.position.x, z: ball.position.z } : null;
 }

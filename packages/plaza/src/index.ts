@@ -2,6 +2,7 @@
 // and a character's preview and portraits, drawn as the plaza draws it; and the names of the looks
 // its table can wear.
 export type { GestureName } from './avatars/gestures';
+export type { BallKick } from './ball/roll';
 export type { StripShape } from './camera/strip';
 export type { Reaction, StripCues } from './cues';
 export type { DressingId } from './dressings';

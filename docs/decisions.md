@@ -2122,6 +2122,24 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The date in a build setting of its own:** the whole test build, inside Discord too, would dress for that day for every tester until the setting changed again.
   - **Every piece on the lowest tier:** the strings of lights are the most of it to draw, and the tier that keeps few is the last before no 3D at all.
 
+## 2026-11-15 · A ball to kick
+
+- **Decision:** the ball the founder set (2026-11-10, "After the switch, the plaza has things of its own to do"; 2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") rolls the same way on every screen from each kick the room passes on, and decides nothing (`architecture.md` § 3.4, § 3.28). These are the main agent's calls within the ticket, which the founder may still change:
+  - **What it bounces off:** the plaza's edges, where avatars may stand, and everything walking keeps clear of, the fountain's basin, the table, the stage and every prop: the one list of what stands where, so that the ball never rests where nobody can reach it, nor rolls through what a player walks round. It rolls through the avatars, whose places differ a little on each screen, and over the poufs, which walking crosses too. While a season dresses the plaza, it bounces off the season's tree and gifts too, as walking keeps off them: a season comes by each player's own day and time zone, so on the hours one starts or ends, two screens may roll the same kick differently past those pieces, until the next kick: a rare mismatch, against a ball rolling through a tree all season.
+  - **The same everywhere, by a fixed step:** the roll is worked out step by step from the kick, at 1/120 s, never by a device's frames, so that the same kick lands in the same place on every screen; the player's own rolls from the very values that go to the room, rounded as the room rounds them.
+  - **The player's own kick rolls at once,** and rolls on as the room passes it back, rather than wait for the room: the contract allows it, and a ball that waits a round trip feels stuck and gets kicked again. The others' screens start it as it reaches them, a moment later, on the same path.
+  - **Two kicks:** walking into it nudges it about 3 m, so that walking after it dribbles it, about one kick a second; a tap or a click on it, or Space or a controller's X with it near, kicks it about 8 m. A tap on it from further walks the player to it and kicks it as they get there.
+  - **Space and X, with nothing on screen:** walking into it kicks it with every input (`AGENTS.md`, rule 14), and a press is the harder kick for whoever finds it. A and Enter stay Play's, or the piñata's beside it. A hint over the plaza would be one more thing on the screen for a toy.
+  - **A refused kick is dropped, and the player's ball rolls on:** putting it back where the room has it would jump it under their feet, and the next kick that goes through starts every screen's ball from it again.
+  - **Its spot,** before the table, a couple of steps from where the player comes in, inside a phone's narrower view; and a hop as it's kicked, only for show, none with less motion.
+  - **Weight:** its code and its look are a chunk of their own, 2.66 KB brotli, fetched after the plaza's first frame. What tells the plaza and the room its kicks adds 0.56 KB to the plaza's code and 0.38 KB to the entry, which follows the room as the gestures' does. The ball's chunk takes what it shares with the plaza's from the scene's kit where it can, such as the ink line's thickness: imported from the plaza's own module, it had the bundler split three.js's renderer out of the plaza's code, 1.2 KB more to load.
+- **Why:** a toy that keeps a group in the plaza between games has to answer at once and look the same to everyone, without asking the server to keep or decide anything (2026-11-11, "light on the server").
+- **Rejected alternatives:**
+  - **The room rolling the ball:** it decides nothing in the plaza but the piñata's count, and would have to keep the ball's place and send it on.
+  - **Each screen rolling it by its own frames:** a phone at 30 fps and a computer at 144 would land the same kick in different places.
+  - **Waiting for the room before the player's own kick rolls:** a round trip on every touch, the player walking on into a ball that hasn't moved yet.
+  - **A hint on screen for Space and X,** above.
+
 ## Open
 
 - **The final license,** when the repo opens.

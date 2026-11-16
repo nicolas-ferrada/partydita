@@ -106,6 +106,12 @@ export const CHIP = { radius: 0.085, step: 0.034 } as const;
 /** The fountain, beside the table rather than before it, south of the stage. */
 export const FOUNTAIN: Spot = { x: 6.9, z: 3.1 };
 
+/**
+ * Where the ball rests until anyone kicks it: on the open paving before the table, a couple of steps
+ * from where the player comes in, so that a phone's view, narrower than a computer's, shows it too.
+ */
+export const BALL_SPOT: Spot = { x: -0.6, z: 4.7 };
+
 /** The stage: its sides (x), its back and front (z), its deck's height and its middle. */
 export const STAGE = { x0: 3.3, x1: 8.8, zb: -7.0, zf: -3.9, h: 0.55, cx: 6.05 } as const;
 
