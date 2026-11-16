@@ -1,12 +1,14 @@
 <script lang="ts" generics="T">
-	// A place that waits for what's coming: nothing of its own while the wait is short, then the
-	// shape of what's coming, from Skeleton's pieces, which stays a least time once it showed, so that
-	// it never flickers (`createWait`, with the theme's times); then what came, which fades in, rising
-	// a few pixels, where the shape held its place. The words that say what's on its way stay for
-	// screen readers alone, as a status, while it waits, and the shape is theirs to skip. With less
-	// motion, the shape holds still and what comes shows at once. It lays out as if unwrapped, so that
-	// what it shows takes its place in what holds it, in a column's gap or a grid's cell. What comes
-	// beside it, as a game's stage, can follow its look, to show only once its shape has gone.
+	// A place that waits for what's coming: nothing of its own to see while the wait is short, though
+	// the shape of what's coming holds its place meanwhile, unseen, so that nothing around it moves
+	// as it shows, as a lobby's title over a place set in the middle of the height; then that shape,
+	// from Skeleton's pieces, which stays a least time once it showed, so that it never flickers
+	// (`createWait`, with the theme's times); then what came, which fades in, rising a few pixels,
+	// where the shape held its place. The words that say what's on its way stay for screen readers
+	// alone, as a status, while it waits, and the shape is theirs to skip. With less motion, the shape
+	// holds still and what comes shows at once. It lays out as if unwrapped, so that what it shows
+	// takes its place in what holds it, in a column's gap or a grid's cell. What comes beside it, as
+	// a game's stage, can follow its look, to show only once its shape has gone.
 	import { createWait, type Wait, type WaitLook } from '@partydita/core';
 	import { untrack, type Snippet } from 'svelte';
 	import { MOTION } from './theme';
@@ -69,15 +71,18 @@
 	{#if label}
 		<p class="words" role="status">{label}</p>
 	{/if}
-	{#if look === 'shape'}
-		<div class="shape" aria-hidden="true">{@render shape()}</div>
-	{/if}
+	<div class={{ shape: true, unseen: look === 'unseen' }} aria-hidden="true">{@render shape()}</div>
 {/if}
 
 <style>
 	.came,
 	.shape {
 		display: contents;
+	}
+
+	/* Its place held, and nothing of it seen: what it holds inherits it. */
+	.unseen {
+		visibility: hidden;
 	}
 
 	.came > :global(*) {
