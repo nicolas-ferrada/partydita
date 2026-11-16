@@ -1,6 +1,8 @@
 // The plaza's world: the sky, the light, the ground, the houses, the table, the stage and every
-// prop, built once and then merged into a few draw calls.
-import type * as THREE from 'three';
+// prop, built once and then merged into a few draw calls, the table's bit of each game in draws of
+// its own, which a dressing of the table clears.
+import * as THREE from 'three';
+import type { Mood } from './dressing/dressing';
 import { placed } from './kit/shapes';
 import { PROPS, type Prop } from './layout';
 import { mergeStatic } from './merge';
@@ -18,6 +20,7 @@ import { buildFacades } from './world/facades';
 import { buildGround } from './world/ground';
 import { buildHouses } from './world/houses';
 import { buildLight } from './world/light';
+import { moodLight } from './world/mood';
 import { buildSky, type Sky } from './world/sky';
 import { buildSkyline } from './world/skyline';
 
@@ -29,6 +32,10 @@ export interface World {
 	/** The houses' facades, from the facade atlas. */
 	readonly facades: THREE.Texture;
 	readonly logo: SignLogo;
+	/** What stands on the table with no dressing on: a bit of each game. */
+	readonly plain: THREE.Object3D;
+	/** Puts a dressing's mood on the plaza's light and sky. */
+	readonly setMood: (mood: Mood) => void;
 }
 
 /** A prop from the layout, built by its kind. */
@@ -72,7 +79,7 @@ export async function buildWorld(
 ): Promise<World> {
 	const sky = buildSky(kit);
 	scene.add(sky.mesh);
-	const sun = buildLight(scene, root);
+	const lights = buildLight(scene, root);
 	await pause();
 	buildGround(kit, root);
 	await pause();
@@ -82,13 +89,17 @@ export async function buildWorld(
 	await pause();
 	const logo = buildStage(kit, root);
 	await pause();
-	buildTable(kit, root);
+	const plain = new THREE.Group();
+	buildTable(kit, root, plain);
 	await pause();
 	buildFountain(kit, root);
 	await buildProps(kit, root, pause);
 	await mergeStatic(root, kit, pause);
+	// Merged apart, so that a dressing can clear it: a few draws more.
+	await mergeStatic(plain, kit, pause);
+	root.add(plain);
 	await pause();
 	// After the merge: the facades are one mesh already.
 	const facades = buildFacades(houses, root);
-	return { sky, sun, facades, logo };
+	return { sky, sun: lights.sun, facades, logo, plain, setMood: moodLight(lights, sky) };
 }

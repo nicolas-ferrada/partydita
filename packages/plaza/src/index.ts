@@ -1,9 +1,11 @@
 // The 3D plaza, the one package that imports Three.js: create it in a host element, and dispose of it,
-// and a character's preview and portraits, drawn as the plaza draws it.
+// and a character's preview and portraits, drawn as the plaza draws it; and the names of the looks
+// its table can wear.
 export type { GestureName } from './avatars/gestures';
 export type { BallKick } from './ball/roll';
 export type { StripShape } from './camera/strip';
 export type { Reaction, StripCues } from './cues';
+export type { DressingId } from './dressings';
 export type { PlazaMember } from './members';
 export {
 	createPlaza,

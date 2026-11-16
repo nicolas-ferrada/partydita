@@ -1,8 +1,11 @@
 // Where the platform signs the player in by itself, as Discord's Activity does with the player's
 // Discord account: at start, the session kept on the device is renewed first, and with none, or a
 // dead one, the platform's code signs the player in. An account that hasn't accepted the terms
-// waits on "Before you play", its pending sign-in kept here only, in memory. After the start,
-// nothing runs again without a press.
+// waits on "Before you play", its pending sign-in kept here only, in memory. Where the platform
+// opens the player's account on it, as Discord's share of an image needs, a sign-in by code hands it
+// the platform's token from its answer, and a player who got in without one, by the renewal or by
+// accepting the terms, gets one by one more sign-in by code, quietly, once. After that, nothing runs
+// again without a press.
 import {
 	ApiError,
 	describeFailure,
@@ -15,6 +18,7 @@ import {
 	DISCORD_ACTIVITY_ERROR_CODES,
 	signInWithDiscordActivity,
 	type DiscordActivityErrorCode,
+	type DiscordActivityLogin,
 } from '@partydita/protocol';
 import { acceptTerms, type Acceptance } from './acceptance';
 import type { Step } from './maintenance';
@@ -124,14 +128,49 @@ export function createActivitySignIn({
 		return failed(FAILURES[failure.code] ?? 'failure.unexpected');
 	};
 
+	// Whether a sign-in by code handed the platform its token in this page, and whether the quiet one
+	// that fetches it is on its way.
+	let opened = false;
+	let fetching = false;
+
+	/**
+	 * Hands the platform its own token from a sign-in's answer, where it opens the player's account
+	 * with it. The token goes nowhere else: never kept here, shown or logged.
+	 */
+	const openAccount = (login: DiscordActivityLogin): void => {
+		if (!platform.account.available) return;
+		opened = true;
+		platform.account.authenticate(login.discordAccessToken);
+	};
+
+	/**
+	 * Where the platform opens the player's account and they got in without its token, as by the
+	 * renewal or by accepting the terms, which don't answer one, one more sign-in by code fetches it,
+	 * quietly: nothing on screen changes, whatever comes of it, and a failure leaves the platform
+	 * without it, so that what needs the account says it couldn't.
+	 */
+	const fetchToken = async (): Promise<void> => {
+		if (!platform.account.available || opened || fetching) return;
+		fetching = true;
+		try {
+			const authorization = await platform.authorize();
+			if (authorization.kind === 'code') {
+				openAccount(await session.replaceWith(signInWithDiscordActivity(authorization.code)));
+			}
+		} catch {
+			// Nothing to do: the player is in, and the reason holds nothing to act on.
+		} finally {
+			fetching = false;
+		}
+	};
+
 	/** Signs in with a code from the platform, and with a second one if Discord refused the first. */
 	const signInWithCode = async (): Promise<SignInState> => {
 		for (let refused = 0; ; refused += 1) {
 			const authorization = await platform.authorize();
 			if (authorization.kind === 'declined') return failed('signIn.declined');
 			try {
-				// Discord's own token in the answer is never read or kept: the app has no use for it.
-				await session.replaceWith(signInWithDiscordActivity(authorization.code));
+				openAccount(await session.replaceWith(signInWithDiscordActivity(authorization.code)));
 				return IN;
 			} catch (error) {
 				if (error instanceof ApiError && error.code === 'consent_required' && error.pending) {
@@ -162,6 +201,7 @@ export function createActivitySignIn({
 		const next = await attempt(renew);
 		running = false;
 		set(next);
+		if (next === IN) void fetchToken();
 	};
 
 	const retry = (): Promise<void> => signIn(() => session.renew());
@@ -198,6 +238,7 @@ export function createActivitySignIn({
 			if (accepted.kind === 'in') {
 				pending = undefined;
 				set(IN);
+				void fetchToken();
 			} else if (accepted.kind === 'expired' && pending === token) void retry();
 			return accepted;
 		},

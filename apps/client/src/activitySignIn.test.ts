@@ -1,6 +1,7 @@
 import {
 	createApiClient,
 	createSession,
+	UNAVAILABLE,
 	type Authorization,
 	type Fetch,
 	type SessionStore,
@@ -75,9 +76,10 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
  * The sign-in on a device that keeps `saved`, with a server that answers each path's calls with
  * the answers queued for it, and a platform whose authorize() settles with the authorizations
  * queued for it, or rejects when none is left. It records the calls, each body, each token the
- * device was given to keep, every state, and each step reported for the maintenance screen.
+ * device was given to keep, every state, and each step reported for the maintenance screen. Where
+ * the platform opens the player's account (`opens`), it records each token it's handed for it.
  */
-function setup(saved?: string) {
+function setup(saved?: string, { opens = false }: { readonly opens?: boolean } = {}) {
 	const calls: {
 		readonly path: string;
 		readonly body: unknown;
@@ -117,6 +119,7 @@ function setup(saved?: string) {
 	const authorizations: Authorization[] = [];
 	let authorized = 0;
 	const steps: Step[] = [];
+	const handed: string[] = [];
 	const signIn = createActivitySignIn({
 		session,
 		platform: {
@@ -126,6 +129,9 @@ function setup(saved?: string) {
 				if (!next) throw new Error('The SDK never got ready');
 				return next;
 			},
+			account: opens
+				? { available: true, authenticate: (token) => void handed.push(token) }
+				: UNAVAILABLE,
 		},
 		onMaintenance: (step) => steps.push(step),
 	});
@@ -149,6 +155,8 @@ function setup(saved?: string) {
 		calls,
 		kept: () => kept,
 		keptTokens,
+		/** The platform's tokens it was handed for the player's account. */
+		handed,
 	};
 }
 
@@ -403,5 +411,90 @@ describe('a session forgotten after the start', () => {
 		expect(flow.authorized()).toBe(1);
 		await flow.signIn.retry();
 		expect(flow.signIn.state).toEqual({ kind: 'in' });
+	});
+});
+
+describe('the player’s account on the platform', () => {
+	it('hands the platform its token from a sign-in by code, and signs in no more', async () => {
+		const flow = setup(undefined, { opens: true });
+		flow.authorize(CODE('the-code'));
+		flow.answer(SIGN_IN, signedIn(sessionToken()));
+		await flow.signIn.start();
+		await settle();
+		expect(flow.handed).toEqual([DISCORD_TOKEN]);
+		expect(flow.authorized()).toBe(1);
+		expect(flow.callsTo(SIGN_IN)).toHaveLength(1);
+	});
+
+	it('fetches the token by one more sign-in by code after a renewal, quietly', async () => {
+		const renewed = sessionToken();
+		const fetched = sessionToken();
+		const flow = setup(sessionToken(), { opens: true });
+		flow.answer(REFRESH, accepted(renewed));
+		flow.authorize(CODE('the-code'));
+		flow.answer(SIGN_IN, signedIn(fetched));
+		await flow.signIn.start();
+		expect(flow.signIn.state).toEqual({ kind: 'in' });
+		await settle();
+		expect(flow.handed).toEqual([DISCORD_TOKEN]);
+		expect(flow.calls.map((call) => call.path)).toEqual([REFRESH, SIGN_IN]);
+		expect(flow.callsTo(SIGN_IN)[0]?.body).toEqual({ code: 'the-code' });
+		expect(flow.kept()).toBe(fetched);
+		expect(flow.states.map((state) => state.kind)).toEqual(['signingIn', 'in']);
+	});
+
+	it('fetches it once the player accepts the terms, whose answer has none', async () => {
+		const flow = setup(undefined, { opens: true });
+		flow.authorize(CODE('first-code'), CODE('second-code'));
+		flow.answer(SIGN_IN, termsRequired, signedIn(sessionToken()));
+		await flow.signIn.start();
+		flow.answer(PENDING_ACCEPT, accepted(sessionToken()));
+		await expect(flow.signIn.accept()).resolves.toEqual({ kind: 'in' });
+		await settle();
+		expect(flow.handed).toEqual([DISCORD_TOKEN]);
+		expect(flow.callsTo(SIGN_IN).map((call) => call.body)).toEqual([
+			{ code: 'first-code' },
+			{ code: 'second-code' },
+		]);
+		expect(flow.signIn.state).toEqual({ kind: 'in' });
+	});
+
+	it('changes nothing on screen when fetching it fails, whatever the failure', async () => {
+		const cases: [string, Authorization | undefined, Answer | 'offline' | undefined][] = [
+			['declined', DECLINED, undefined],
+			['no platform', undefined, undefined],
+			['maintenance', CODE('the-code'), failed(503, 'maintenance')],
+			['terms', CODE('the-code'), termsRequired],
+			['rate limited', CODE('the-code'), failed(502, 'discord_rate_limited')],
+			['offline', CODE('the-code'), 'offline'],
+		];
+		for (const [name, authorization, answer] of cases) {
+			const renewed = sessionToken();
+			const flow = setup(sessionToken(), { opens: true });
+			flow.answer(REFRESH, accepted(renewed));
+			if (authorization) flow.authorize(authorization);
+			if (answer) flow.answer(SIGN_IN, answer);
+			await flow.signIn.start();
+			await settle();
+			expect(flow.signIn.state, name).toEqual({ kind: 'in' });
+			expect(
+				flow.states.map((state) => state.kind),
+				name,
+			).toEqual(['signingIn', 'in']);
+			expect(flow.steps, name).toEqual([]);
+			expect(flow.handed, name).toEqual([]);
+			expect(flow.kept(), name).toBe(renewed);
+			expect(flow.authorized(), name).toBe(1);
+		}
+	});
+
+	it('fetches nothing where the platform opens no account', async () => {
+		const flow = setup(sessionToken());
+		flow.answer(REFRESH, accepted(sessionToken()));
+		flow.authorize(CODE('the-code'));
+		await flow.signIn.start();
+		await settle();
+		expect(flow.authorized()).toBe(0);
+		expect(flow.callsTo(SIGN_IN)).toEqual([]);
 	});
 });

@@ -1,9 +1,9 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the gestures they
 // make and the phrases they say, the strip's cues on them, the close-up on one of them and the table
-// framed from the plaza, the camera in close on the player in the plaza, the ball they kick, the loop
-// that draws it and the quality it draws at, the watch on its WebGL context, and freeing all of it
-// again.
+// framed from the plaza, the camera in close on the player in the plaza, the table dressed for the
+// game the room plays, the ball they kick, the loop that draws it and the quality it draws at, the
+// watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -25,6 +25,9 @@ import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
+import { buildDressing, dropDressing, fitDressing, showDressing } from './dressing/build';
+import { createDresser, type Dresser } from './dressing/dresser';
+import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
@@ -44,6 +47,7 @@ import { firstTier, TIERS, warmsOtherTiers, type Tier } from './quality/tiers';
 import { tableNear } from './reach';
 import { createRetess } from './retess';
 import type { SceneKit, Ticker } from './sceneKit';
+import { createSeason, type PlazaSeason } from './seasons/season';
 import { applyShot, type Shot } from './shot';
 import { browserNextTask, createSlices } from './slices';
 import { hasPerformanceCaveat, isSoftwareRenderer, rendererName } from './software';
@@ -88,6 +92,11 @@ export interface PlazaOptions {
 	 * out.
 	 */
 	readonly quality?: QualitySetting;
+	/**
+	 * The wall clock, in milliseconds since the epoch, whose day and hour, in the device's time zone,
+	 * the plaza dresses for the season by. No season dresses it when left out.
+	 */
+	readonly now?: () => number;
 }
 
 /** Who the player is, for how the plaza draws them. */
@@ -313,6 +322,14 @@ export interface Plaza {
 	 */
 	lookAtPlayer(right: number | null): void;
 	/**
+	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
+	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
+	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
+	 * null, back to the plain table, a bit of each game on it. On the lowest tier, only a dressing's
+	 * few props show.
+	 */
+	dress(id: DressingId | null): void;
+	/**
 	 * Rolls the plaza's ball as `kick` sends it, from where it was kicked, as it rolls `since` seconds
 	 * after the kick (none when left out), in place of how it rolled before: slowing, and bouncing off
 	 * the plaza's edges and whatever stands on it, the same way on every device from the same kick.
@@ -359,6 +376,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let removeRing: (() => void) | undefined;
 	// The ball, once its piece has come.
 	let ball: Ball | undefined;
+	let season: PlazaSeason | null = null;
+	let dresser: Dresser<DressingId> | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -374,10 +393,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const free = (): void => {
 		disposed = true;
 		ball?.dispose();
+		// Before the scene, so that what it has on is freed apart from what the scene shares.
+		dresser?.dispose();
 		stopWalking?.();
 		removeLabels?.();
 		removeBubbles?.();
 		removeRing?.();
+		season?.dispose();
 		// Before the context is let go below, which the watch would take for a loss.
 		stopWatching();
 		lost.clear();
@@ -413,7 +435,25 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		};
 		const world = await buildWorld(kit, scene, root, slices.pause);
 		await slices.pause();
-		const avatars = buildAvatars(kit, root, options.walkers ?? 0);
+		// The season's pieces, which load once the plaza has drawn, and the ground they take up, which
+		// the avatars keep off from the start.
+		const now = options.now;
+		season = now
+			? createSeason({
+					now,
+					setGround: (ground) => avatars.grid.setExtra(ground),
+					load: async () =>
+						(await import('./seasons/dress')).createDress({
+							kit,
+							scene,
+							parent: root,
+							sky: world.sky,
+							pause: slices.pause,
+						}),
+					settle: () => quality.settle(),
+				})
+			: null;
+		const avatars = buildAvatars(kit, root, options.walkers ?? 0, season?.ground());
 		const player = avatars.crowd.avatars[LOCAL_PLAYER];
 		if (!player) throw new Error('The plaza has no player');
 		const quality = createQuality({
@@ -421,7 +461,25 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setting: options.quality ?? 'auto',
 			screenRatio: window.devicePixelRatio || 1,
 		});
-		const tiers = createTierSwitch({ scene, sun: world.sun, avatars });
+		const table = tableOf('games');
+		const dressing = createDresser({
+			load: (id: DressingId) => DRESSINGS[id](),
+			build: (data) => buildDressing(data, kit, table.seats, slices.pause),
+			show: (dressed) => showDressing(dressed, root),
+			drop: (dressed) => dropDressing(dressed, scene),
+			fit: fitDressing,
+			showPlain: (shown) => {
+				world.plain.visible = shown;
+			},
+			setMood: world.setMood,
+			tier: TIERS[quality.rung.tier],
+			reducedMotion,
+			// Why, for whoever tests on a device: it holds nothing about the player.
+			warn: (message, error) => console.warn(message, error),
+		});
+		dresser = dressing;
+		kit.onFrame((dt, time) => dressing.step(dt, time));
+		const tiers = createTierSwitch({ scene, sun: world.sun, avatars, dressing });
 		const tooSlow = createListeners<void>();
 		let tier: Tier | undefined;
 		/** Puts the quality's tier on the scene, if it changed. Its resolution goes with a resize. */
@@ -430,6 +488,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
 			ball?.setTier(TIERS[tier]);
+			season?.setTier(tier);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
 			canvas.dataset.tier = tier;
 		};
@@ -608,6 +667,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let reframe = true;
 		// Whether anyone may be set aside for the close-up on the player.
 		let settingAside = false;
+		if (season) {
+			const dressed = season;
+			kit.onFrame((dt, time) => dressed.step(dt, time));
+		}
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
 			plazaShot = follow.update(dt, player, width / height, cover(), foot(), side());
@@ -790,6 +853,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 					avatars.whileAllShown(() => void renderer.compileAsync(scene, camera).catch(() => {})),
 				);
 			quality.settle();
+			// Then the season's pieces, if it has any: the plaza and its own textures come first.
+			season?.start();
 		});
 
 		return {
@@ -903,6 +968,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				ball?.roll(rolled.kick, rolled.startedAt);
 			},
 			onKick: (listener) => kicks.add(listener),
+			dress: (id) => dressing.dress(id),
 			lookAtPlayer: (right) => {
 				if (right !== null) rightInset = right;
 				const on = right !== null;

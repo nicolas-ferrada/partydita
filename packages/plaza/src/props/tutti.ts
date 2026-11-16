@@ -5,8 +5,8 @@ import type { Materials } from '../kit/materials';
 import { INK } from '../kit/palette';
 import { add, box } from '../kit/shapes';
 
-/** Each tile's letter, as a path centred on the tile. */
-const GLYPHS = {
+/** The letters on the plain table's tiles, each as a path centred on its tile. */
+export const GLYPHS = {
 	A: 'M -11 13 L 0 -13 L 11 13 M -6 4 L 6 4',
 	N: 'M -10 13 L -10 -7 L 10 13 L 10 -7 M -10 -16 C -6 -20 -3 -20 0 -17 C 3 -14 6 -14 10 -18',
 } as const;
@@ -14,8 +14,11 @@ const GLYPHS = {
 /** How thick a tile is, in metres, and how wide and deep. */
 export const TILE = { thick: 0.08, wide: 0.35, deep: 0.38 } as const;
 
-/** A letter tile lying face up on its back, its letter reading from the plaza's front. */
-export function buildTile(materials: Materials, letter: keyof typeof GLYPHS): THREE.Group {
+/**
+ * A letter tile lying face up on its back, its letter, a path as GLYPHS draws them, reading from the
+ * plaza's front.
+ */
+export function buildTile(materials: Materials, glyph: string): THREE.Group {
 	const drawing = canvasTexture(256, 256, (g, w, h) => {
 		g.fillStyle = '#FFF1D6';
 		g.fillRect(0, 0, w, h);
@@ -25,7 +28,7 @@ export function buildTile(materials: Materials, letter: keyof typeof GLYPHS): TH
 		g.lineWidth = 7;
 		g.lineCap = 'round';
 		g.lineJoin = 'round';
-		g.stroke(new Path2D(GLYPHS[letter]));
+		g.stroke(new Path2D(glyph));
 	});
 	const g = new THREE.Group();
 	const side = materials.toon('#E2C9A0');
