@@ -1437,7 +1437,6 @@
 		{#if panelTable && !gameShown}
 			<TablePanel
 				games={listedGames(games)}
-				open={atTable}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				launch={launchLobby}

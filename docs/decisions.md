@@ -2237,6 +2237,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The list of who's in the room as a dialog or a sheet:** opened from the foot of a lobby taller than the screen, either one could open out of sight.
   - **Each game painting its own world:** every game would carry the same layout, and the panel's edges are the app's.
 
+## 2026-11-16 · The host changes the game from a strip over its lobby [D]
+
+- **Decision:** at the table, the host changes the game from a strip of every game's small tile over the pick's lobby, the founder's pick on their boards, so that the host flips between games without leaving the world they're in (`architecture.md` § 3.2, § 3.8). A press on a game in the strip asks the room what its tile in the grid does. It replaces the host's way back from the lobby to the grid, "Change game", where the room's pick was ringed ("The table's choice is a grid of illustrated tiles", 2026-11-09). Before the first pick, the grid stays as it was, for the host and for everyone waiting, and everyone but the host sees no strip. How is the main agent's call, which the founder may still change:
+  - **Each game's picture alone,** its card's scene whole on its color, as the lobby's own picture, with no words: screen readers hear each game's name, the pick's "Picked" and why a locked one is locked, and the strip as "Change game".
+  - **The pick larger and in the one picked look,** a ring in `selected` out of its edge, as any choice among tiles, so that it never reads as the keyboard's yellow focus ring.
+  - **A locked game greyed, with a padlock at its corner,** since the grid's "Locked" tape doesn't fit a square that small; it can't be pressed, as in the grid.
+  - **A phone's strip scrolls sideways,** with the pick brought to its middle as it shows and as the room holds another, scrolling the strip alone, never what's around it; **a computer's takes as many rows as it needs,** since a mouse has no easy way to scroll sideways, and every game fits one row at 1280 px wide.
+  - **No Back of its own:** with no choice to go back from, Back at the table goes back to the plaza, as everywhere, and nothing about a change in the making is kept as the player stands up.
+- **Why:** going back to the grid to change the game took the host out of the game's world and back again, a screen and two steps for what is one press, while everyone else stayed in the lobby.
+- **Rejected alternatives:**
+  - **"Change game" and the grid, as before:** the host leaves the lobby to change the game.
+  - **Each game's name under its picture:** nine names don't fit a phone's row, and the strip would push the lobby down.
+  - **The games in a sheet over the lobby:** one more layer, with Back of its own, for what a row does in place.
+
 ## Open
 
 - **The final license,** when the repo opens.

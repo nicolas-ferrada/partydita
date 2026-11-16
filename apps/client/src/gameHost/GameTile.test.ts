@@ -1,8 +1,8 @@
 // A game's tile at the table's choice, drawn to HTML from a fake game's registry line: its scene,
-// its name and line, the room's pick and a locked game as they read on screen and to a screen
-// reader, the host's to press and everyone else's to read, a mode as a wide banner, in English and
-// Spanish. The choice's code names no game: whatever the registry lists draws the same way, and
-// how a game starts and whether the room locks it are its registry line's to say.
+// its name and line, and a locked game as they read on screen and to a screen reader, the host's
+// to press and everyone else's to read, a mode as a wide banner, in English and Spanish. The
+// choice's code names no game: whatever the registry lists draws the same way, the host's strip
+// too, and how a game starts and whether the room locks it are its registry line's to say.
 /// <reference types="node" />
 import { GAME_IDS } from '@partydita/protocol';
 import { translator, type Locale } from '@partydita/core';
@@ -78,13 +78,6 @@ describe('a game’s tile', () => {
 		expect(draw({ onpick: pick, disabled: true })).toMatch(/<button[^>]*disabled/);
 	});
 
-	it('marks the room’s pick, on screen and in words', () => {
-		const html = draw({ onpick: pick, picked: true });
-		expect(html).toMatch(/class="tile[^"]*\bpicked\b/);
-		expect(heard(html)).toBe('Fruit salad Pick a fruit, fast Picked');
-		expect(heard(draw({ onpick: pick }))).not.toContain('Picked');
-	});
-
 	it('greys a locked game, tapes it “Locked”, says why in place of its line, and can’t be pressed', () => {
 		const html = draw({ onpick: pick, locked: 'Coming soon' });
 		expect(html).toMatch(/class="tile[^"]*\blocked\b/);
@@ -115,12 +108,10 @@ describe('a game’s tile', () => {
 		const en = translator('en');
 		const es = translator('es');
 		// Each label reads otherwise in Spanish, so that a tile that says one in English fails here.
-		for (const key of ['table.picked', 'table.locked', 'table.soon'] as const) {
+		for (const key of ['table.locked', 'table.soon'] as const) {
 			expect(es(key), key).not.toBe(en(key));
 		}
-		expect(heard(draw({ onpick: pick, picked: true }, 'es'))).toBe(
-			`[es] Fruit salad [es] Pick a fruit, fast ${es('table.picked')}`,
-		);
+		expect(heard(draw({ onpick: pick }, 'es'))).toBe('[es] Fruit salad [es] Pick a fruit, fast');
 		expect(heard(draw({ onpick: pick, locked: es('table.soon') }, 'es'))).toBe(
 			`[es] Fruit salad ${es('table.soon')} ${es('table.locked')}`,
 		);
@@ -130,7 +121,12 @@ describe('a game’s tile', () => {
 describe('the table’s choice', () => {
 	it('names no game in its code: a tile, how its game starts and whether the room locks it are the game’s registry line and card', () => {
 		const dir = new URL('.', import.meta.url);
-		for (const file of ['GameChoice.svelte', 'GameTile.svelte', 'choice.ts']) {
+		for (const file of [
+			'GameChoice.svelte',
+			'GameTile.svelte',
+			'GameStripTile.svelte',
+			'choice.ts',
+		]) {
 			const source = readFileSync(new URL(file, dir), 'utf8');
 			for (const id of GAME_IDS)
 				expect(source, `${file}: ${id}`).not.toMatch(new RegExp(`['"\`]${id}['"\`]`));

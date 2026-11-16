@@ -24,7 +24,6 @@
 
 	let {
 		games,
-		open,
 		i18n,
 		connection,
 		launch,
@@ -39,8 +38,6 @@
 	}: {
 		/** The games this app has, one at least, launched from the table. */
 		games: readonly ListedGame[];
-		/** Whether the player is at the table: the panel is kept drawn while it slides away. */
-		open: boolean;
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
@@ -111,7 +108,7 @@
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
 	{@render notice?.()}
-	<GameLobby {i18n} {games} {open} {connection} {launch} />
+	<GameLobby {i18n} {games} {connection} {launch} />
 </section>
 
 <style>
