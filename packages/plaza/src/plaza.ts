@@ -1,8 +1,9 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
 // player's walking and the walk it tells, the room's members and their names, the gestures they
 // make and the phrases they say, the strip's cues on them, the close-up on one of them and the table
-// framed from the plaza, the camera in close on the player in the plaza, the loop that draws it and
-// the quality it draws at, the watch on its WebGL context, and freeing all of it again.
+// framed from the plaza, the camera in close on the player in the plaza, the ball they kick, the loop
+// that draws it and the quality it draws at, the watch on its WebGL context, and freeing all of it
+// again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -11,6 +12,8 @@ import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
 import type { GestureName } from './avatars/gestures';
+import type { Ball } from './ball/ball';
+import type { BallKick } from './ball/roll';
 import { createBufferHold } from './bufferHold';
 import { createBubbles, type BubbleAnchor } from './bubbles';
 import { closeUpView, inTheWay } from './camera/closeUp';
@@ -309,6 +312,21 @@ export interface Plaza {
 	 * in once that ends.
 	 */
 	lookAtPlayer(right: number | null): void;
+	/**
+	 * Rolls the plaza's ball as `kick` sends it, from where it was kicked, as it rolls `since` seconds
+	 * after the kick (none when left out), in place of how it rolled before: slowing, and bouncing off
+	 * the plaza's edges and whatever stands on it, the same way on every device from the same kick.
+	 * With null, it rests at its spot. The ball is a piece of its own, fetched after the first frame,
+	 * and one told before it comes rolls from when it was told.
+	 */
+	rollBall(kick: BallKick | null, since?: number): void;
+	/**
+	 * Calls `listener` with each kick the player gives the ball: walking into it, a tap or a click on
+	 * it, or Space or a controller's X with it near. One a touch or a press: walking on against it
+	 * kicks it again only once they've stood apart. The ball doesn't move by it: whoever listens rolls
+	 * it (`rollBall`), as the room has it.
+	 */
+	onKick(listener: (kick: BallKick) => void): () => void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -339,6 +357,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let removeLabels: (() => void) | undefined;
 	let removeBubbles: (() => void) | undefined;
 	let removeRing: (() => void) | undefined;
+	// The ball, once its piece has come.
+	let ball: Ball | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -353,6 +373,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let disposed = false;
 	const free = (): void => {
 		disposed = true;
+		ball?.dispose();
 		stopWalking?.();
 		removeLabels?.();
 		removeBubbles?.();
@@ -408,6 +429,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (quality.rung.tier === tier) return;
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
+			ball?.setTier(TIERS[tier]);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
 			canvas.dataset.tier = tier;
 		};
@@ -456,23 +478,36 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
 		let walkingOn = true;
+		// Unless the client covers the plaza, and never at a table.
+		const walksNow = (): boolean => walkingOn && visit.table === null;
 		const ring = createDragRing(host, reducedMotion);
 		removeRing = ring.dispose;
+		const marker = buildMarker(kit, root);
 		const walking = createWalking({
 			window: options.window,
 			canvas,
 			camera,
 			crowd: avatars.crowd,
-			marker: buildMarker(kit, root),
+			marker,
 			ring,
-			// A tap on a table opens it, and never also walks to the ground behind it.
-			targets: [tableTarget(pickBoxes(TABLES), tableTaps.emit)],
-			// Unless the client covers the plaza, and never at a table.
-			walks: () => walkingOn && visit.table === null,
+			// A tap on the ball kicks it, or walks to it, and one on a table opens it, and neither also
+			// walks to the ground behind it.
+			targets: [
+				(raycaster) => ball?.tap(raycaster) ?? false,
+				tableTarget(pickBoxes(TABLES), tableTaps.emit),
+			],
+			walks: walksNow,
 		});
 		stopWalking = walking.dispose;
 		const walks = createListeners<Walk>();
 		const report = createWalkReport(avatars.crowd, LOCAL_PLAYER, TABLES, walks.emit);
+		const kicks = createListeners<BallKick>();
+		// The ball's last kick it was told of, and when that began on performance.now()'s clock, for
+		// the ball once it comes.
+		let rolled: { readonly kick: BallKick | null; readonly startedAt: number } = {
+			kick: null,
+			startedAt: 0,
+		};
 		const members = createMembers({
 			avatars,
 			grid: avatars.grid,
@@ -719,6 +754,33 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		const onVisibility = (): void => quality.settle();
 		page.addEventListener('visibilitychange', onVisibility);
 		loop.start();
+		/** Fetches the ball, a piece of its own, and puts it in the plaza, rolling as it was last told. */
+		const loadBall = async (): Promise<void> => {
+			const { createBall } = await import('./ball/ball');
+			if (disposed) return;
+			const made = createBall({
+				kit,
+				window: options.window,
+				crowd: avatars.crowd,
+				walks: walksNow,
+				walkTo: (x, z) => {
+					const goal = avatars.crowd.walkTo(LOCAL_PLAYER, x, z);
+					marker.show(goal.x, goal.z);
+				},
+				onKick: kicks.emit,
+				now: () => performance.now(),
+			});
+			ball = made;
+			made.setTier(TIERS[quality.rung.tier]);
+			made.roll(rolled.kick, rolled.startedAt);
+			// Its program compiled before it shows, rather than on the frame it first shows in.
+			await renderer.compileAsync(made.object, camera, scene).catch(() => undefined);
+			if (!disposed) root.add(made.object);
+		};
+		void loadBall().catch((error: unknown) => {
+			// The plaza goes on without it. Why, for whoever tests on a device: nothing about the player.
+			if (!disposed) console.warn('The plaza could not load its ball:', error);
+		});
 		void loadLateTextures(world, () => !disposed).then(() => {
 			if (disposed) return;
 			// While uploading them may stall a frame or two anyway, the programs of the other tiers
@@ -835,6 +897,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				labels.setScale(scale);
 				bubbles.setScale(scale);
 			},
+			rollBall: (kick, since = 0) => {
+				const after = Number.isFinite(since) ? Math.max(0, since) : 0;
+				rolled = { kick, startedAt: performance.now() - after * 1000 };
+				ball?.roll(rolled.kick, rolled.startedAt);
+			},
+			onKick: (listener) => kicks.add(listener),
 			lookAtPlayer: (right) => {
 				if (right !== null) rightInset = right;
 				const on = right !== null;
@@ -852,6 +920,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				tableTaps.clear();
 				tooSlow.clear();
 				walks.clear();
+				kicks.clear();
 				free();
 			},
 		};

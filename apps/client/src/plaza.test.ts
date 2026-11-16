@@ -58,6 +58,8 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setLeftInset() {},
 		setInterfaceScale() {},
 		lookAtPlayer() {},
+		rollBall() {},
+		onKick: () => () => {},
 		dispose() {
 			this.disposed++;
 		},
