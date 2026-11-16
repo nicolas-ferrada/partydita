@@ -4,8 +4,9 @@
 // plaza and in its column at a game, the long tasks as each chunk mounts, as a sheet boxes the plaza
 // and as a game ends, and the memory before and after a soak. It reports the times against their
 // budgets, and fails only on a leak.
-// With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, and with
-// --leak, the page leaks on purpose during the soak, to see the check fail.
+// With --gpu, the 3D plaza draws on the machine's graphics card rather than on the CPU, with
+// --leak, the page leaks on purpose during the soak, to see the check fail, and with --date, such as
+// 2026-12-31T22:00, the test build's plaza dresses for that day and hour's season.
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Browser } from 'playwright-core';
@@ -75,6 +76,7 @@ async function main(): Promise<boolean> {
 			channel: { type: 'string' },
 			gpu: { type: 'boolean', default: false },
 			leak: { type: 'boolean', default: false },
+			date: { type: 'string' },
 		},
 	});
 	console.log('Building the client, for production and as the test build...');
@@ -100,9 +102,9 @@ async function main(): Promise<boolean> {
 				);
 			});
 		console.log(
-			`Serving them under Discord's CSP, compressed, with the 3D plaza drawn on the ${values.gpu ? "machine's graphics card" : 'CPU'}.\n`,
+			`Serving them under Discord's CSP, compressed, with the 3D plaza drawn on the ${values.gpu ? "machine's graphics card" : 'CPU'}${values.date === undefined ? '' : `, the test build's dressed for ${values.date}`}.\n`,
 		);
-		return await measure(browser, live.url, testing.url, values.leak);
+		return await measure(browser, live.url, testing.url, values.leak, values.date);
 	} finally {
 		await browser?.close();
 		await Promise.all(servers.map((server) => server.close()));
@@ -114,6 +116,7 @@ async function measure(
 	live: string,
 	testing: string,
 	leakOn: boolean,
+	date: string | undefined,
 ): Promise<boolean> {
 	const loads: (LoadResult & { budgeted: boolean })[] = [];
 	for (const profile of LOAD_PROFILES) {
@@ -130,14 +133,14 @@ async function measure(
 
 	// The API's calls the faked server had no answer for, which the app may have needed.
 	const unanswered = new Set<string>();
-	const frames = await framesOf(browser, testing, unanswered);
+	const frames = await framesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
 			"The test build's plaza on a phone, 30 avatars: the room's 12 and 18 walkers:",
 			frames,
 		),
 	);
-	const computer = await computerFramesOf(browser, testing, unanswered);
+	const computer = await computerFramesOf(browser, testing, unanswered, date);
 	print(
 		formatFrames(
 			"The test build's plaza on a computer, at 1280×720 on Medium, 30 avatars: the room's 12 and 18 walkers:",
@@ -145,7 +148,7 @@ async function measure(
 		),
 	);
 
-	const soak = await soakOf(browser, testing, leakOn, unanswered);
+	const soak = await soakOf(browser, testing, leakOn, unanswered, date);
 	// The slowed phone's load, split at its first screen, then every chunk the soak mounted.
 	const phone = loads.find(({ budgeted }) => budgeted);
 	const atLoad = phone && loadTasks(phone);
@@ -200,8 +203,9 @@ async function framesOf(
 	browser: Browser,
 	origin: string,
 	unanswered: Set<string>,
+	date: string | undefined,
 ): Promise<FramesRow[]> {
-	const session = await openSession(browser, origin, { device: PHONE });
+	const session = await openSession(browser, origin, { device: PHONE, date });
 	try {
 		await session.page.waitForTimeout(SETTLE_MS);
 		const plaza = await timeFrames(session.page, FRAMES_MS);
@@ -233,8 +237,9 @@ async function computerFramesOf(
 	browser: Browser,
 	origin: string,
 	unanswered: Set<string>,
+	date: string | undefined,
 ): Promise<FramesRow[]> {
-	const session = await openSession(browser, origin, { device: DESKTOP, graphics: 'medium' });
+	const session = await openSession(browser, origin, { device: DESKTOP, graphics: 'medium', date });
 	try {
 		await session.page.waitForTimeout(SETTLE_MS);
 		const plaza = await timeFrames(session.page, FRAMES_MS);
@@ -263,8 +268,9 @@ async function soakOf(
 	origin: string,
 	leakOn: boolean,
 	unanswered: Set<string>,
+	date: string | undefined,
 ): Promise<{ chunks: TasksRow[]; before: Memory; after: Memory }> {
-	const session = await openSession(browser, origin, { device: PHONE, graphics: 'medium' });
+	const session = await openSession(browser, origin, { device: PHONE, graphics: 'medium', date });
 	try {
 		const chunks: TasksRow[] = [];
 		const timed = async (name: string, step: () => Promise<void>): Promise<void> => {

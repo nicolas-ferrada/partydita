@@ -70,6 +70,7 @@ import { followPlatformFailure } from './platformFailure';
 import { createPlay } from './play';
 import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
+import { plazaClock } from './plazaDate';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
@@ -604,6 +605,12 @@ mount(App, {
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
+			// The day and hour the plaza dresses for the season by. Known as the client builds, so a
+			// build that doesn't let the address set them, as production's, carries none of it.
+			now:
+				import.meta.env.VITE_PLAZA_TEST_DATES === '1'
+					? plazaClock(window.location.search, () => Date.now())
+					: () => Date.now(),
 		}),
 		// Known as the client builds, so a build without the readout leaves all of it out.
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,

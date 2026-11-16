@@ -75,6 +75,12 @@ export interface NavGrid {
 	 * when `to` isn't free.
 	 */
 	findPath(from: Point, to: Point): Point[];
+	/**
+	 * Blocks the ground `obstacles` take up as well, as the grid's own obstacles block theirs, in
+	 * place of those it was given before: none leaves the grid's own alone. Whoever stands there
+	 * already steps out as they next move.
+	 */
+	setExtra(obstacles: readonly Obstacle[]): void;
 }
 
 const DIAGONAL = Math.SQRT2;
@@ -149,20 +155,29 @@ export function createNavGrid(
 	const blocked = new Uint8Array(columns * rows);
 	const centerX = (i: number): number => bounds.x0 + (i + 0.5) * cell;
 	const centerZ = (j: number): number => bounds.z0 + (j + 0.5) * cell;
-	for (let j = 0; j < rows; j++) {
-		for (let i = 0; i < columns; i++) {
-			const x = centerX(i);
-			const z = centerZ(j);
-			const outside = x > bounds.x1 || z > bounds.z1;
-			if (outside || obstacles.some((o) => covers(o, x, z, clearance)))
-				blocked[j * columns + i] = 1;
+	/** Blocks the cells `some` cover, and those past the far bounds, but never the open ones. */
+	const block = (some: readonly Obstacle[]): void => {
+		for (let j = 0; j < rows; j++) {
+			for (let i = 0; i < columns; i++) {
+				const x = centerX(i);
+				const z = centerZ(j);
+				const outside = x > bounds.x1 || z > bounds.z1;
+				if (outside || some.some((o) => covers(o, x, z, clearance))) blocked[j * columns + i] = 1;
+			}
 		}
-	}
-	for (const { x, z } of open) {
-		const i = Math.floor((x - bounds.x0) / cell);
-		const j = Math.floor((z - bounds.z0) / cell);
-		if (i >= 0 && j >= 0 && i < columns && j < rows) blocked[j * columns + i] = 0;
-	}
+		for (const { x, z } of open) {
+			const i = Math.floor((x - bounds.x0) / cell);
+			const j = Math.floor((z - bounds.z0) / cell);
+			if (i >= 0 && j >= 0 && i < columns && j < rows) blocked[j * columns + i] = 0;
+		}
+	};
+	block(obstacles);
+	// What the grid's own obstacles block, which the extra ones are added to.
+	const own = blocked.slice();
+	const setExtra = (extra: readonly Obstacle[]): void => {
+		blocked.set(own);
+		if (extra.length > 0) block(extra);
+	};
 
 	const column = (x: number): number =>
 		Math.min(columns - 1, Math.max(0, Math.floor((x - bounds.x0) / cell)));
@@ -313,5 +328,5 @@ export function createNavGrid(
 		return path;
 	};
 
-	return { bounds, cell, isFree, nearestFree, lineFree, findPath };
+	return { bounds, cell, isFree, nearestFree, lineFree, findPath, setExtra };
 }
