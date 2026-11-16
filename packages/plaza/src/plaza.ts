@@ -796,7 +796,13 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		}
 		// Registered after the world's and the avatars', so it sees where everyone is this frame.
 		kit.onFrame((dt) => {
-			plazaShot = follow.update(dt, player, width / height, cover(), foot(), side());
+			// Framed for the host's new shape while the camera moves back to it from a table with the
+			// picture: refit to each shape on the way, it turned round halfway (director.ts).
+			// Otherwise for the picture's own: as sitting down sets off from it, as framed on the
+			// screen, or as a box over a sheet grows.
+			const toPlaza = crossing && !director.settled && director.view === plazaView;
+			const aspect = framed.moving && toPlaza ? hostAspect : width / height;
+			plazaShot = follow.update(dt, player, aspect, cover(), foot(), side());
 			const moving = !director.settled || !visit.settled;
 			visit.step(dt);
 			director.step(dt);
@@ -849,6 +855,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// The canvas's size, in CSS pixels, its drawing buffer was made at: the canvas's own, or while
 		// that buffer is held, stretched over it, the one before.
 		let drawn = { width: 1, height: 1 };
+		// The host's shape, width over height, which the picture has or moves to.
+		let hostAspect = 1;
+		// Whether the camera moves between the plaza and a table, the player sitting down from the
+		// plaza or getting up, until it arrives: then it moves to its view as framed for the host's
+		// new shape (director.ts). A new shape at a table refits both its strips' views instead.
+		let crossing = false;
 		/**
 		 * Follows the host's shape, the screen's density and the quality's resolution; says whether
 		 * anything changed. The picture moves to a new shape on the views' move, or takes it at once,
@@ -866,6 +878,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const seen = `${options.window.innerWidth}x${options.window.innerHeight}`;
 			const cut = seen !== windowSize || !drawing() || (options.reducedMotion ?? motion.matches);
 			windowSize = seen;
+			hostAspect = box.width / box.height;
 			const was = framed;
 			framed = frames.at(box, cut);
 			const { canvas: around, frame } = framed;
@@ -909,7 +922,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		/** Points the camera for this frame. */
 		const aim = (): void => {
 			const aspect = width / height;
-			applyShot(camera, director.shot(aspect), aspect);
+			if (director.settled) crossing = false;
+			// While the picture moves to the host's new shape between the plaza and a table, the
+			// camera's move goes to its view as framed there.
+			const toward = crossing && framed.moving ? hostAspect : aspect;
+			applyShot(camera, director.shot(aspect, toward), aspect);
 			eye.x = camera.position.x;
 			eye.z = camera.position.z;
 			if (reframe) {
@@ -1106,10 +1123,16 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				// Nor does one under way go on where it was, once the plaza shows again.
 				avatars.endGestures();
 			},
-			sitAt: (table, seat) => visit.sitAt(table, seat),
+			sitAt: (table, seat) => {
+				crossing = visit.table === null;
+				visit.sitAt(table, seat);
+			},
 			setStripShape: (shape) => visit.setShape(shape),
 			seatsFromLeft: (table) => seatsFromLeft(tableOf(table)),
-			standUp: () => visit.standUp(),
+			standUp: () => {
+				crossing = visit.table !== null;
+				visit.standUp();
+			},
 			frameTable: (table) => visit.frameTable(table),
 			changeSeat: () => visit.changeSeat(),
 			onWalk: (listener) => {
