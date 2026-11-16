@@ -1,9 +1,9 @@
 // The app's one look, Mango: the theme's colors and the accents the games draw with, the sky and its
-// bokeh, the answer options' gradients, and a phone's and a computer's radii, type, spacing, sizes
-// and elevations. Plain data, the one source of each value: the page reads them as custom
-// properties (`--ui-*`, from `themeProperties`), which `applyTheme` writes on its root, and a
-// picture drawn on a canvas reads them here. It imports nothing, so that the build reads it too,
-// for the page's head.
+// bokeh, the answer options' gradients, a phone's and a computer's radii, type, spacing, sizes and
+// elevations, and how a wait shows. Plain data, the one source of each value: the page reads them
+// as custom properties (`--ui-*`, from `themeProperties`), which `applyTheme` writes on its root,
+// and a picture drawn on a canvas reads them here. It imports nothing, so that the build reads it
+// too, for the page's head.
 
 /** What the page is laid out for, which a few sizes follow. */
 export type Layout = 'phone' | 'computer';
@@ -331,6 +331,19 @@ export const SIZE = {
 /** How faded a control is while it can't be used. */
 export const DISABLED = 0.4;
 
+/** How a wait shows and what it waited for comes, in milliseconds. */
+export const MOTION = {
+	/**
+	 * What comes after a wait fades in this long, rising a few pixels: the splash fades out as long,
+	 * and the 3D plaza fades in on its first frame.
+	 */
+	fade: 180,
+	/** A wait shorter than this shows nothing of its own: the shape of what's coming only past it. */
+	waitDelay: 180,
+	/** The least the shape of what's coming stays once it showed, so that it never flickers. */
+	waitLeast: 300,
+} as const;
+
 /** An elevation's shadow: down, its blur, in CSS pixels, in the `shadow` shade. */
 export const LIFT = {
 	/** A chip or a round button over the plaza. */
@@ -392,7 +405,8 @@ const stops = (colors: readonly (readonly [string, number])[]): string =>
  * - the sky as `--ui-sky`, the options as `--ui-option-1` to `-4`, the bokeh as `--ui-bokeh-1` to
  *   `-4` and `--ui-bokeh-strength`, and the title screen's shade as `--ui-title-shade`;
  * - the radii as `--ui-radius-<piece>`, the sizes as `--ui-size-<piece>`, the spacing as
- *   `--ui-space-1` to `-7`, the elevations as `--ui-lift-<n>` and `--ui-disabled`;
+ *   `--ui-space-1` to `-7`, the elevations as `--ui-lift-<n>`, `--ui-disabled`, and how long what
+ *   comes after a wait fades in, `--ui-fade`;
  * - each step of the type scale as a `font` shorthand, `--ui-text-<step>`, and the font as
  *   `--ui-font`.
  */
@@ -437,5 +451,6 @@ export function themeProperties(layout: Layout): Readonly<Record<string, string>
 		properties[`--ui-lift-${name}`] = `0 ${px(y)} ${px(blur)} ${shadow}`;
 	}
 	properties['--ui-disabled'] = String(DISABLED);
+	properties['--ui-fade'] = `${MOTION.fade}ms`;
 	return properties;
 }

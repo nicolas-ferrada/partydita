@@ -8,6 +8,7 @@ import {
 	BOKEH,
 	COLOR,
 	type ColorName,
+	MOTION,
 	OPTIONS,
 	PROP,
 	RADIUS,
@@ -191,6 +192,8 @@ describe('themeProperties', () => {
 		expect(phone['--ui-lift-2']).toBe('0 10px 30px rgb(30 10 50 / 40%)');
 		expect(phone['--ui-lift-sheet']).toBe('0 -10px 30px rgb(30 10 50 / 40%)');
 		expect(phone['--ui-disabled']).toBe('0.4');
+		expect(phone['--ui-fade']).toBe(`${MOTION.fade}ms`);
+		expect(computer['--ui-fade']).toBe(phone['--ui-fade']);
 	});
 
 	it('takes each layout’s radii, type and sizes, and one value where both share it', () => {
