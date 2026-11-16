@@ -177,6 +177,7 @@
 	import PlazaBar from './PlazaBar.svelte';
 	import type { PlazaBall } from './plazaBall';
 	import { PHRASE_WORDS, type PlazaMoments } from './plazaMoments';
+	import type { PlazaPinata } from './plazaPinata';
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
 	import type { PlayTip } from './playTip';
@@ -260,6 +261,7 @@
 		plazaRoom,
 		moments,
 		ball,
+		pinata,
 		reconnecting,
 		liveNote,
 		hostNote,
@@ -357,6 +359,8 @@
 		moments: { readonly room: PlazaMoments; readonly menu: Menu };
 		/** The plaza's ball, as the room the player is in shares it. */
 		ball: PlazaBall;
+		/** The piñata the room breaks together in the 3D plaza, and the player's swings at it. */
+		pinata: PlazaPinata;
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
@@ -606,6 +610,9 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
+	// The piñata's swing, in the bar or the dock, while the player stands within its reach.
+	const pinataState = $derived(fromStore(pinata));
+	const swing = $derived(pinataState.current.near ? pinata.swing : undefined);
 	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
 	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
 	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
@@ -969,7 +976,8 @@
 	/**
 	 * Drives a plaza that drew: it frames the tables for the strip's shape, the views move it, it
 	 * holds its low tier while the device runs hot, it draws the player as their session says, it
-	 * follows the room the player is in, its moments and its ball, and when it's too slow, it hides
+	 * follows the room the player is in, its moments, its ball and its piñata, and when it's too slow,
+	 * it hides as the views allow. Returns the function that lets it go.
 	 * as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
@@ -987,6 +995,7 @@
 		const stopMoments = moments.room.attach(created, (phrase) => i18n.t(PHRASE_WORDS[phrase]));
 		// Hidden too: the room's kicks roll it on, and it shows where they have it once it shows again.
 		const stopBall = ball.attach(created);
+		const stopPinata = pinata.attach(created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -1014,6 +1023,7 @@
 			stopFollowing();
 			stopMoments();
 			stopBall();
+			stopPinata();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -1319,6 +1329,7 @@
 				{friendsOpen}
 				{profileOpen}
 				moments={momentsButton}
+				pinata={swing}
 				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}

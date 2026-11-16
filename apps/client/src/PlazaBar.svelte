@@ -4,12 +4,14 @@
 	// with their rank's ring, which opens "Your profile". Friends and Play wait while the player may
 	// not play yet. The first time on the device, a tip over Play says to start there, which screen
 	// readers hear with it, and closes for good from its X. In a room the player is one of the
-	// members of, Emotes opens the gestures and quick phrases. The plaza shows through around them.
-	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, and Emotes
-	//   round over the bar's end, its word for screen readers alone.
+	// members of, Emotes opens the gestures and quick phrases, and while they stand within reach of
+	// the piñata, "Hit it!" swings at it. The plaza shows through around them.
+	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, Emotes
+	//   round over the bar's end, its word for screen readers alone, and "Hit it!" over its other end.
 	// - On a computer, a dock at the bottom left with Friends, Profile and Emotes, each its icon and
 	//   word in a row, and Play at the bottom right, its icon and word, with a key's hint while the
-	//   keyboard or a controller is in use: Enter, or a controller's A.
+	//   keyboard or a controller is in use: Enter, or a controller's A; and "Hit it!" between them,
+	//   which takes the key's hint from Play, since Enter and A swing then.
 	// The same buttons in either, which the page lists as they show from the left, so that a
 	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
 	// one as a panel it opened closes.
@@ -25,6 +27,7 @@
 		friendsOpen,
 		profileOpen,
 		moments,
+		pinata,
 		onFriends,
 		onPlay,
 		onProfile,
@@ -50,6 +53,8 @@
 		 * what opens it. None where they may not, as out of a room.
 		 */
 		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
+		/** Swings at the piñata, while the player stands within its reach. None otherwise. */
+		pinata?: (() => void) | undefined;
 		onFriends: () => void;
 		onPlay: () => void;
 		onProfile: () => void;
@@ -69,12 +74,13 @@
 		if (hadFocus) playElement?.focus();
 	};
 	const computer = $derived(layout === 'computer');
-	// Play between the two on a phone, and after them on a computer, at the screen's other end; and
-	// Emotes last on a phone, over the bar's end, and in the dock on a computer, before Play.
+	// Play between the two on a phone, and after them on a computer, at the screen's other end;
+	// Emotes last on a phone, over the bar's end, and in the dock on a computer, before Play; and the
+	// piñata's first on a phone, over the bar's other end, and before Play on a computer.
 	const order = $derived(
 		computer
-			? (['friends', 'profile', 'moments', 'play'] as const)
-			: (['friends', 'play', 'profile', 'moments'] as const),
+			? (['friends', 'profile', 'moments', 'pinata', 'play'] as const)
+			: (['pinata', 'friends', 'play', 'profile', 'moments'] as const),
 	);
 	// Over a phone's bar, Emotes takes room of its own over it, which the tip, where it shows, has.
 	const saying = $derived(moments !== undefined);
@@ -127,6 +133,25 @@
 	</button>
 {/snippet}
 
+{#snippet pinataButton(onSwing: () => void)}
+	<button type="button" class="pinata" onclick={onSwing}>
+		{#if computer}
+			<span class="fit" aria-hidden="true">
+				{i18n.t('pinata.hit')}<kbd>{i18n.t('bar.keyEnter')}</kbd>
+			</span>
+			<span class="shows">
+				{i18n.t('pinata.hit')}
+				<span class="keys" aria-hidden="true">
+					<kbd class="enter">{i18n.t('bar.keyEnter')}</kbd>
+					<kbd class="pad">{i18n.t('bar.keyPad')}</kbd>
+				</span>
+			</span>
+		{:else}
+			{i18n.t('pinata.hit')}
+		{/if}
+	</button>
+{/snippet}
+
 {#snippet playButton()}
 	<button
 		type="button"
@@ -159,7 +184,15 @@
 	</button>
 {/snippet}
 
-<div class={{ controls: true, computer, saying, roomy: saying && !tip }}>
+<div
+	class={{
+		controls: true,
+		computer,
+		saying,
+		roomy: saying && !tip,
+		swinging: pinata !== undefined,
+	}}
+>
 	{#if tip}
 		<div class="tip" bind:this={tipElement}>
 			<TipBubble
@@ -178,6 +211,10 @@
 				{@render playButton()}
 			{:else if control === 'profile'}
 				{@render profileTab()}
+			{:else if control === 'pinata'}
+				{#if pinata}
+					{@render pinataButton(pinata)}
+				{/if}
 			{:else if moments}
 				{@render momentsTab(moments)}
 			{/if}
@@ -305,6 +342,60 @@
 		overflow: hidden;
 		clip: rect(0 0 0 0);
 		white-space: nowrap;
+	}
+
+	/* "Hit it!", while the player stands within the piñata's reach, as what floats over the plaza: on a
+	   phone, over the bar's left end, a step over it, as Emotes is over its right, where the controls
+	   keep room for both; on a computer, in the middle of the line along the foot, between the dock
+	   and Play, as tall as the dock. Out of the controls' flow, so that it moves neither them nor the
+	   plaza's camera as it comes and goes. */
+	.pinata {
+		position: absolute;
+		left: 0;
+		bottom: calc(100% + var(--ui-space-2));
+		box-sizing: border-box;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: max-content;
+		height: var(--ui-size-round);
+		margin: 0;
+		padding: 0 var(--ui-space-4);
+		border: 0;
+		border-radius: var(--ui-radius-float);
+		background: var(--ui-surface);
+		box-shadow: var(--ui-lift-1);
+		color: var(--ui-text);
+		font: var(--ui-text-button);
+		white-space: nowrap;
+		cursor: pointer;
+		pointer-events: auto;
+		/* No double-tap zoom, so that each tap swings at once. */
+		touch-action: manipulation;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.computer .pinata {
+		display: grid;
+		right: 0;
+		bottom: 0;
+		margin: 0 auto;
+		height: calc(var(--ui-size-control) + 2 * var(--ui-space-2));
+		padding: 0 var(--ui-space-5);
+		border-radius: var(--ui-radius-dock);
+		box-shadow: var(--ui-lift-2);
+	}
+
+	/* Its key's hint, on the surface's tone. */
+	.pinata kbd {
+		background: var(--ui-key);
+		box-shadow: inset 0 calc(-1 * var(--ui-size-edge)) 0 var(--ui-key);
+		color: var(--ui-text);
+	}
+
+	/* Enter and A swing at the piñata while it's offered, so Play's hint gives way to its. */
+	.swinging .play .keys {
+		display: none;
 	}
 
 	.roomy:not(.computer) {
@@ -491,10 +582,15 @@
 		.play:hover:not(:disabled) {
 			filter: brightness(1.08);
 		}
+
+		.pinata:hover {
+			background: var(--ui-raised);
+		}
 	}
 
 	.tab:active:not(:disabled),
-	.play:active:not(:disabled) {
+	.play:active:not(:disabled),
+	.pinata:active {
 		transform: scale(0.97);
 	}
 
@@ -506,7 +602,8 @@
 	}
 
 	.tab:focus,
-	.play:focus {
+	.play:focus,
+	.pinata:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
 		outline-offset: var(--ui-size-ring-offset);
 	}
@@ -524,7 +621,8 @@
 	/* A click or a tap shows no ring, and the keyboard and a gamepad do (ui's Button.svelte says
 	   how). */
 	:global(html:not([data-gamepad])) .tab:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .play:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .play:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .pinata:focus:not(:focus-visible) {
 		outline: none;
 	}
 </style>

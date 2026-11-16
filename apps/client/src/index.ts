@@ -73,6 +73,7 @@ import { browserLoader } from './plaza';
 import { createPlazaBall } from './plazaBall';
 import { plazaClock } from './plazaDate';
 import { createPlazaMoments } from './plazaMoments';
+import { createPlazaPinata } from './plazaPinata';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
@@ -313,6 +314,8 @@ plazaMoments.subscribe(({ open }) => {
 });
 // The plaza's ball, which the room the player is in shares, in the 3D plaza whenever one is drawn.
 const plazaBall = createPlazaBall({ rooms });
+// The piñata the room breaks together in the 3D plaza, which the player swings at from within reach.
+const plazaPinata = createPlazaPinata({ rooms, timers: window });
 // A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
 // as any uncaught error, and the room goes on.
 const reportGame = (error: unknown): void =>
@@ -506,9 +509,10 @@ function plazaCovered(): boolean {
 	);
 }
 
-// For as long as the page lives. With no control focused, A and Enter press Play, and B and Escape
-// go back from a table to the plaza. With the settings menu, the sound menu, the camera's sheet,
-// "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the
+// For as long as the page lives. With no control focused, A and Enter press Play, or swing at the
+// piñata while the player stands within its reach, and B and Escape go back from a table to the
+// plaza. With the settings menu, the sound menu, the camera's sheet, "Your profile", the account
+// screen, the Daily Trivia, the dialog that asks to confirm leaving the
 // room, the room's QR code, a member's menu, the host's audience list, the gestures and quick
 // phrases, the dialog that shares a game's result or Friends open, B and Escape close it, the account screen first where it's open
 // over the profile, and what Friends opened before Friends, or cancel the confirmation the account
@@ -549,8 +553,10 @@ const action = (): void => {
 	if (platformFailure.state) leaveFailed();
 	else if (maintenance.state.shown) void maintenance.retry();
 	else if (host.skipMoment()) return;
-	else if (views.state.view.kind !== 'table') play.press();
-	else if (!plazaCovered()) lobbyStarts.press();
+	else if (views.state.view.kind !== 'table') {
+		if (plazaPinata.state.near && !plazaCovered()) plazaPinata.swing();
+		else play.press();
+	} else if (!plazaCovered()) lobbyStarts.press();
 };
 // A controller's A on a link to a new tab that the browser won't open from it shows its address.
 createGamepadNavigation({
@@ -641,6 +647,7 @@ mount(App, {
 		plazaRoom,
 		moments: { room: plazaMoments, menu: moments },
 		ball: plazaBall,
+		pinata: plazaPinata,
 		reconnecting,
 		liveNote,
 		hostNote,

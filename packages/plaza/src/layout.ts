@@ -116,6 +116,14 @@ export const BALL_SPOT: Spot = { x: -0.6, z: 4.7 };
 export const STAGE = { x0: 3.3, x1: 8.8, zb: -7.0, zf: -3.9, h: 0.55, cx: 6.05 } as const;
 
 /**
+ * The piñata the plaza breaks together, by the stage: it hangs over the paving at (`x`, `z`), from
+ * an arm `top` metres up that reaches out from a post on the stage's front edge, standing at `post`,
+ * between the microphone and the right speaker. The post stands on the deck, which nobody walks on,
+ * so the walkable ground stays as it was.
+ */
+export const PINATA = { x: 7.4, z: -2.75, post: -4.02, top: 3.4 } as const;
+
+/**
  * The lawns, as their corners (x0, z0, x1, z1), the radius their corners are rounded to, and how
  * far they rise above the paving.
  */

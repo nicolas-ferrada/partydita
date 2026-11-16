@@ -2,8 +2,8 @@
 // player's walking and the walk it tells, the room's members and their names, the gestures they
 // make and the phrases they say, the strip's cues on them, the close-up on one of them and the table
 // framed from the plaza, the camera in close on the player in the plaza, the table dressed for the
-// game the room plays, the ball they kick, the loop that draws it and the quality it draws at, the
-// watch on its WebGL context, and freeing all of it again.
+// game the room plays, the piñata by the stage, the ball they kick, the loop that draws it and the
+// quality it draws at, the watch on its WebGL context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
 import * as THREE from 'three';
@@ -34,12 +34,14 @@ import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
 import { createLabels, nameTall, BAND_NAME_SIZE, NAME_SIZE, type NameArea } from './labels';
 import { loadLateTextures } from './lateTextures';
+import { PINATA } from './layout';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
 import { buildMarker } from './marker';
 import { createMembers, type PlazaMember } from './members';
 import { createOutline } from './outline';
 import { CAP_FPS, createPacer } from './pace';
+import type { BuiltPinata, PinataView } from './pinata/pinata';
 import type { QualitySetting } from './quality/ladder';
 import { createQuality } from './quality/quality';
 import { createTierSwitch } from './quality/tierSwitch';
@@ -57,7 +59,7 @@ import { createTableVisit } from './tableVisit';
 import { createTestRoom } from './testRoom';
 import { thickFor } from './thickness';
 import type { Walk } from './walk';
-import { createWalking } from './walking';
+import { createWalking, type TapTarget } from './walking';
 import { createWalkReport } from './walkReport';
 import { buildWorld } from './world';
 
@@ -322,6 +324,26 @@ export interface Plaza {
 	 */
 	lookAtPlayer(right: number | null): void;
 	/**
+	 * Hangs the piñata by the stage as `pinata` says, the room's count, or with null takes it away,
+	 * its post too. Its code is a chunk of its own, fetched the first time there's one to hang. With
+	 * `by`, a member or the player named as in `setCues`, the change came from their hit: hanging, it
+	 * swings away from them and drops the points the count takes, and down, it bursts into candy and
+	 * confetti for a few seconds; without, it's drawn as it is, a new one rolling down from its arm.
+	 * While the plaza is stopped, a hit is drawn as without, since it would play later as if new. With
+	 * less motion, nothing swings or flies: the points drop, and the candy lies on the ground at once.
+	 */
+	setPinata(pinata: PinataView | null, by?: string): void;
+	/**
+	 * Calls `listener` with whether the player stands within reach of the piñata hanging, in the
+	 * plaza, now and whenever that changes. Returns the function that stops it.
+	 */
+	watchNearPinata(listener: (near: boolean) => void): () => void;
+	/**
+	 * Calls `listener` with each tap or click on the piñata hanging while the player stands within its
+	 * reach. One from further away walks them to it instead.
+	 */
+	onPinataTap(listener: () => void): () => void;
+	/**
 	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
 	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
 	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
@@ -481,6 +503,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		kit.onFrame((dt, time) => dressing.step(dt, time));
 		const tiers = createTierSwitch({ scene, sun: world.sun, avatars, dressing });
 		const tooSlow = createListeners<void>();
+		// The piñata, once its chunk has come, and what the room said of it last.
+		let pinata: BuiltPinata | null = null;
+		let pinataView: PinataView | null = null;
 		let tier: Tier | undefined;
 		/** Puts the quality's tier on the scene, if it changed. Its resolution goes with a resize. */
 		const applyTier = (): void => {
@@ -488,6 +513,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			tier = quality.rung.tier;
 			tiers.apply(TIERS[tier]);
 			ball?.setTier(TIERS[tier]);
+			pinata?.setTier(tier);
 			season?.setTier(tier);
 			// For whoever looks at the page, such as the CSP check or a tester: the tier it draws at.
 			canvas.dataset.tier = tier;
@@ -536,12 +562,26 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		);
 		const nearTable = createListeners<TableId | null>();
 		const tableTaps = createListeners<TableId>();
+		const nearPinata = createListeners<boolean>();
+		const pinataTaps = createListeners<void>();
+		let nearIt = false;
 		let walkingOn = true;
 		// Unless the client covers the plaza, and never at a table.
 		const walksNow = (): boolean => walkingOn && visit.table === null;
 		const ring = createDragRing(host, reducedMotion);
 		removeRing = ring.dispose;
 		const marker = buildMarker(kit, root);
+		// A tap on the piñata swings at it from within reach, and from further away walks the player
+		// there, rather than to the ground behind it.
+		const pinataTarget: TapTarget = (raycaster) => {
+			if (pinata === null || !pinata.pick(raycaster.ray)) return false;
+			if (nearIt) pinataTaps.emit();
+			else {
+				const goal = avatars.crowd.walkTo(LOCAL_PLAYER, PINATA.x, PINATA.z);
+				marker.show(goal.x, goal.z);
+			}
+			return true;
+		};
 		const walking = createWalking({
 			window: options.window,
 			canvas,
@@ -549,11 +589,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			crowd: avatars.crowd,
 			marker,
 			ring,
-			// A tap on the ball kicks it, or walks to it, and one on a table opens it, and neither also
-			// walks to the ground behind it.
+			// A tap on the ball kicks it, or walks to it; one on a table opens it; and none also walks to
+			// the ground behind it.
 			targets: [
 				(raycaster) => ball?.tap(raycaster) ?? false,
 				tableTarget(pickBoxes(TABLES), tableTaps.emit),
+				pinataTarget,
 			],
 			walks: walksNow,
 		});
@@ -682,6 +723,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			if (next !== near) {
 				near = next;
 				nearTable.emit(near);
+			}
+			const reaches = pinata !== null && visit.table === null && pinata.near(player.x, player.z);
+			if (reaches !== nearIt) {
+				nearIt = reaches;
+				nearPinata.emit(nearIt);
 			}
 			// While the camera is in close on the player, or on its way there, whoever stands before
 			// them steps aside, as they come and go; and all come back as it moves out. So does whoever
@@ -858,6 +904,31 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			season?.start();
 		});
 
+		/** For whoever looks at the page, as for the tier: the piñata drawn, its count or down. */
+		const markPinata = (): void => {
+			const view = pinata === null ? null : pinataView;
+			if (view === null) delete canvas.dataset.pinata;
+			else canvas.dataset.pinata = view.hanging ? `${view.hits}/${view.of}` : 'down';
+		};
+		let pinataComing = false;
+		/** Fetches the piñata's chunk and builds it, once, then draws it as the room said last. */
+		const loadPinata = (): void => {
+			if (pinataComing) return;
+			pinataComing = true;
+			void import('./pinata/pinata').then(
+				({ buildPinata }) => {
+					if (disposed) return;
+					pinata = buildPinata(kit, root, quality.rung.tier);
+					pinata.set(pinataView);
+					markPinata();
+				},
+				() => {
+					// Asked for again with the next piñata the room hangs.
+					pinataComing = false;
+				},
+			);
+		};
+
 		return {
 			software,
 			stats: () => {
@@ -978,6 +1049,22 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				if (on) avatars.crowd.face(LOCAL_PLAYER, TO_CAMERA);
 				visit.closeUpAway(on ? playerClose : null);
 			},
+			setPinata: (view, by) => {
+				pinataView = view;
+				if (pinata === null) {
+					if (view !== null) loadPinata();
+					return;
+				}
+				// A hit is of its moment, as a gesture is.
+				const hit = by === undefined || !loop.running ? undefined : { from: whereIs(by) };
+				pinata.set(view, hit);
+				markPinata();
+			},
+			watchNearPinata: (listener) => {
+				listener(nearIt);
+				return nearPinata.add(listener);
+			},
+			onPinataTap: (listener) => pinataTaps.add(listener),
 			dispose: () => {
 				if (disposed) return;
 				loop.stop();
@@ -985,6 +1072,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				page.removeEventListener('visibilitychange', onVisibility);
 				nearTable.clear();
 				tableTaps.clear();
+				nearPinata.clear();
+				pinataTaps.clear();
 				tooSlow.clear();
 				walks.clear();
 				kicks.clear();
