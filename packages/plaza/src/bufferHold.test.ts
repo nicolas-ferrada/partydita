@@ -51,3 +51,12 @@ describe('createBufferHold', () => {
 		expect(hold.due(size(400), 133 + HOLD_MS)).toBe(false);
 	});
 });
+
+describe("createBufferHold, on the views' move", () => {
+	it('makes the size the move takes it to at once, on the CPU too', () => {
+		const hold = createBufferHold(true);
+		hold.due(size(400), 0);
+		expect(hold.due(size(1200), 16, true)).toBe(true);
+		expect(hold.due(size(1200), 32, true)).toBe(false);
+	});
+});

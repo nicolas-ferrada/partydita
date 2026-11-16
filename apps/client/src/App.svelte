@@ -1866,10 +1866,13 @@
 	   to the strip, under the table's panel, and further to the band while a game needs the height,
 	   or on a computer to a column at the left, beside the panel, and hidden it moves out of sight
 	   past the screen's top, its canvas kept. Under a sheet on a phone held upright, it shrinks into
-	   a box over the sheet (below). Nothing cuts or masks it: a mask over its canvas is composited
-	   differently by each graphics card and driver, and what goes over it is drawn on top, as the
-	   panel's rounded corners over a phone's strip. While its WebGL context is lost, the canvas is
-	   clear, and the sky's top shows through it rather than a blank page. */
+	   a box over the sheet (below). It takes each shape at once, and the plaza moves its picture
+	   there on the views' move, in a canvas that keeps the larger shape until the move ends, so that
+	   it's made once a move rather than on every frame of it (the plaza's `move`). Nothing cuts or
+	   masks it: a mask over its canvas is composited differently by each graphics card and driver,
+	   and what goes over it is drawn on top, as the panel's rounded corners over a phone's strip.
+	   While its WebGL context is lost, the canvas is clear, and the sky's top shows through it rather
+	   than a blank page. */
 	.plaza {
 		/* The screen's own pixels, which the page's zoom on a big screen would grow: its canvas draws
 		   at the screen's resolution, and its names, its drag's ring and its camera all measure in
@@ -1883,10 +1886,6 @@
 		height: 100%;
 		background: var(--ui-sky-top);
 		transition:
-			height var(--move),
-			width var(--move),
-			top var(--move),
-			right var(--move),
 			transform var(--move),
 			visibility 0s;
 	}
@@ -1913,13 +1912,14 @@
 
 	/* The 3D box's corners over the canvas's, in the color around it, the backdrop's, from as it
 	   shrinks into the box until it has grown back; and its shadow, round them, over them. Over the
-	   names too. */
+	   names too. They're where the plaza's picture is as it moves into the box and out of it, which
+	   the plaza says (--plaza-frame), and on the host once it's there. */
 	.plaza::before,
 	.plaza::after {
 		content: '';
 		position: absolute;
 		z-index: 1;
-		inset: 0;
+		inset: var(--plaza-frame, 0);
 		visibility: hidden;
 		pointer-events: none;
 		transition: visibility 0s var(--move-time);
@@ -1999,9 +1999,6 @@
 		transform: translateY(-100%);
 		visibility: hidden;
 		transition:
-			height var(--move),
-			width var(--move),
-			right var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
 	}

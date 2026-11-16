@@ -30,6 +30,7 @@ import { createDresser, type Dresser } from './dressing/dresser';
 import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
+import { createFrameMove, sameRect, type Framed, type MoveClock, type Rect } from './frameMove';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
 import { createLabels, nameTall, BAND_NAME_SIZE, NAME_SIZE, type NameArea } from './labels';
@@ -99,6 +100,14 @@ export interface PlazaOptions {
 	 * the plaza dresses for the season by. No season dresses it when left out.
 	 */
 	readonly now?: () => number;
+	/**
+	 * The views' move, as the page's own: how long it takes, in milliseconds, and its easing, as CSS
+	 * takes it. The host takes each new shape at once, and the plaza moves its picture from the old
+	 * one to the new one on this move (frameMove.ts), on a clock the page keeps with its own moves,
+	 * so that it keeps pace with what the page moves along. Without it, with less motion, and as the
+	 * window resizes, the picture takes the host's new shape at once.
+	 */
+	readonly move?: { readonly ms: number; readonly easing: string };
 }
 
 /** Who the player is, for how the plaza draws them. */
@@ -375,11 +384,70 @@ const nextFrame = (): Promise<void> =>
 		requestAnimationFrame(() => resolve());
 	});
 
+/** Where an element fills what holds it. */
+const WHOLE = { left: '0px', top: '0px', width: '100%', height: '100%' } as const;
+
 /**
- * Creates the plaza in `host`, which its canvas fills and follows when resized, and draws the
- * plaza view, which follows the player as they walk. It resolves once the first frame is drawn,
- * and rejects, leaving nothing behind, if the plaza can't start, such as on a device without
- * WebGL2.
+ * Set on the host while the plaza's picture moves between the host's shapes: where the picture is,
+ * as `inset` takes it, from the host's top, right, foot and left edges, in CSS pixels, for what the
+ * page draws over the picture's edges, as a box's rounded corners and its shadow. None at rest.
+ */
+const FRAME_PROPERTY = '--plaza-frame';
+
+/**
+ * The views' move's clock: an animation of `element`'s own, which moves nothing, on the move's
+ * length and easing. The page starts it with its own moves set off in the same frame, as the table's
+ * panel's, after that frame is drawn, and eases it as it does them, so that the picture's edge keeps
+ * to theirs from the first frame. Without a move, each is over at once.
+ */
+function pageClock(element: HTMLElement, move: PlazaOptions['move']): MoveClock {
+	let running: Animation | undefined;
+	const stop = (): void => {
+		running?.cancel();
+		running = undefined;
+	};
+	return {
+		start() {
+			stop();
+			if (move && move.ms > 0) {
+				running = element.animate([], { duration: move.ms, easing: move.easing });
+			}
+		},
+		progress() {
+			if (!running || running.playState === 'finished') return 1;
+			const progress = running.effect?.getComputedTiming().progress;
+			return typeof progress === 'number' ? progress : 0;
+		},
+		stop,
+	};
+}
+
+/** Sets `element`'s style to `values`, only those that change. */
+const restyle = (element: HTMLElement, values: Readonly<Record<string, string>>): void => {
+	for (const [name, value] of Object.entries(values)) {
+		if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+	}
+};
+
+/** Places `element` at `box` within `within`, both on the page, or where they're one, filling it. */
+const placeIn = (element: HTMLElement, box: Rect, within: Rect): void =>
+	restyle(
+		element,
+		sameRect(box, within)
+			? WHOLE
+			: {
+					left: `${box.left - within.left}px`,
+					top: `${box.top - within.top}px`,
+					width: `${box.width}px`,
+					height: `${box.height}px`,
+				},
+	);
+
+/**
+ * Creates the plaza in `host`, which its picture fills and follows as it changes shape, and
+ * draws the plaza view, which follows the player as they walk. It resolves once the first frame
+ * is drawn, and rejects, leaving nothing behind, if the plaza can't start, such as on a device
+ * without WebGL2.
  */
 export async function createPlaza(host: HTMLElement, options: PlazaOptions): Promise<Plaza> {
 	const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -391,6 +459,12 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		powerPreference: 'high-performance',
 	});
 	const canvas = renderer.domElement;
+	const page = options.window.document;
+	// The canvas, on the host, or while the picture moves between the host's shapes, round its way
+	// (frameMove.ts); and over it, where the picture shows, which holds the names and the bubbles and
+	// takes the presses. Neither cuts what it holds: the canvas never draws outside the picture.
+	const stage = page.createElement('div');
+	const view = page.createElement('div');
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
@@ -428,18 +502,24 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		disposeScene(scene);
 		renderer.dispose();
 		renderer.forceContextLoss();
-		canvas.remove();
+		stage.remove();
+		host.style.removeProperty(FRAME_PROPERTY);
 	};
 	try {
 		const software = caveat || isSoftwareRenderer(rendererName(renderer.getContext()));
 		renderer.shadowMap.enabled = true;
 		renderer.shadowMap.type = THREE.PCFShadowMap;
-		canvas.style.display = 'block';
-		canvas.style.width = '100%';
-		canvas.style.height = '100%';
-		// A quick second tap walks again, rather than zoom the page. Two fingers still zoom it, and
-		// one finger's drag steers, keeping the page from scrolling itself (input/pointer.ts).
-		canvas.style.touchAction = 'manipulation';
+		Object.assign(stage.style, { position: 'absolute', pointerEvents: 'none', ...WHOLE });
+		Object.assign(canvas.style, { display: 'block', width: '100%', height: '100%' });
+		Object.assign(view.style, {
+			position: 'absolute',
+			pointerEvents: 'auto',
+			// A quick second tap walks again, rather than zoom the page. Two fingers still zoom it, and
+			// one finger's drag steers, keeping the page from scrolling itself (input/pointer.ts).
+			touchAction: 'manipulation',
+			...WHOLE,
+		});
+		stage.append(canvas, view);
 		// The plaza is built in slices, with the page taking turns between them, so that a slow phone
 		// isn't held for a second or more. Its canvas goes on the page only with its first frame.
 		const slices = createSlices({ now: () => performance.now(), nextTask: browserNextTask });
@@ -584,7 +664,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		};
 		const walking = createWalking({
 			window: options.window,
-			canvas,
+			// Where the picture shows: within it, a tap lands where the camera frames it.
+			canvas: view,
 			camera,
 			crowd: avatars.crowd,
 			marker,
@@ -653,7 +734,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// fall by their face. Otherwise, the names of those seated, and at a table everyone's, are
 		// placed so that none covers another, a seated one's hung from their seat, so that it holds
 		// still as they sway or rise on their turn.
-		const labels = createLabels(host, reducedMotion, (show) => {
+		const labels = createLabels(view, reducedMotion, (show) => {
 			const inClose = visit.table !== null && closeUpOn !== null;
 			const focus = closeUpOn === null ? undefined : avatarOf(closeUpOn);
 			members.each(({ avatar, name, away }) => {
@@ -668,7 +749,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		removeLabels = labels.dispose;
 		// Each phrase over whoever said it, where they're drawn: over their name, where one hangs, and
 		// from their seat, as their name is, once they sit.
-		const bubbles = createBubbles(host, reducedMotion);
+		const bubbles = createBubbles(view, reducedMotion);
 		removeBubbles = bubbles.dispose;
 		const bubbleAnchor = (id: string): BubbleAnchor | null => {
 			const avatar = avatarOf(id);
@@ -686,14 +767,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// Whether the camera frames a table: the player's, or one it looks at from the plaza.
 		const atATable = (): boolean => visit.table !== null || visit.framed !== null;
 		// Capped once the camera has arrived at a table, framing those seated there: its moves play
-		// on every refresh.
+		// on every refresh, as the picture's move between the host's shapes does.
 		const pacer = createPacer(
 			CAP_FPS[options.device ?? 'mobile'],
-			() => atATable() && director.settled && visit.settled,
+			() => atATable() && director.settled && visit.settled && !framed.moving,
 		);
 
 		/**
-		 * Where the names at a table show: the whole canvas, but in the box over a sheet, under what
+		 * Where the names at a table show: the whole picture, but in the box over a sheet, under what
 		 * covers its top, as the camera keeps them. On the band, they're set at its size.
 		 */
 		const nameArea = (): NameArea => ({
@@ -746,37 +827,77 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			}
 		});
 
+		// The picture's size, which the camera frames, the names show in and the covers are shares of.
 		let width = 0;
 		let height = 0;
 		const buffer = createBufferHold(software);
+		const frames = createFrameMove(pageClock(view, options.move));
+		// Where the plaza draws now: its canvas, and its picture within it.
+		let framed: Framed = {
+			canvas: { left: 0, top: 0, width: 1, height: 1 },
+			frame: { left: 0, top: 0, width: 1, height: 1 },
+			moving: false,
+		};
+		// The window's size as last seen: a new one is a resize, which the picture follows at once.
+		let windowSize = '';
+		// Whether the loop draws, once it's there: a picture not drawn has nothing to move.
+		let drawing = (): boolean => false;
 		/**
-		 * Follows the host's size, the screen's density and the quality's resolution; says whether
-		 * anything changed. The view takes a new size at once, and the drawing buffer when `buffer`
-		 * says, stretched over the host meanwhile.
+		 * Follows the host's shape, the screen's density and the quality's resolution; says whether
+		 * anything changed. The picture moves to a new shape on the views' move, or takes it at once,
+		 * and the canvas round it takes a new size once a move (frameMove.ts), or as the window
+		 * resizes, when `buffer` says, stretched meanwhile. The host is placed by its layout,
+		 * whatever moves it, as it slides out of sight.
 		 */
 		const resize = (): boolean => {
-			const w = Math.max(1, Math.round(host.clientWidth));
-			const h = Math.max(1, Math.round(host.clientHeight));
+			const box: Rect = {
+				left: host.offsetLeft,
+				top: host.offsetTop,
+				width: Math.max(1, Math.round(host.clientWidth)),
+				height: Math.max(1, Math.round(host.clientHeight)),
+			};
+			const seen = `${options.window.innerWidth}x${options.window.innerHeight}`;
+			const cut = seen !== windowSize || !drawing() || (options.reducedMotion ?? motion.matches);
+			windowSize = seen;
+			const was = framed;
+			framed = frames.at(box, cut);
+			const { canvas: around, frame } = framed;
+			placeIn(stage, around, box);
+			placeIn(view, frame, around);
+			if (sameRect(frame, box)) host.style.removeProperty(FRAME_PROPERTY);
+			else {
+				const inset = [
+					frame.top - box.top,
+					box.left + box.width - frame.left - frame.width,
+					box.top + box.height - frame.top - frame.height,
+					frame.left - box.left,
+				];
+				host.style.setProperty(FRAME_PROPERTY, inset.map((px) => `${px}px`).join(' '));
+			}
 			quality.fit(window.devicePixelRatio || 1);
 			applyTier();
 			const ratio = quality.rung.pixelRatio;
-			const sized = w !== width || h !== height;
+			const sized = frame.width !== width || frame.height !== height;
 			if (sized) {
-				width = w;
-				height = h;
-				world.sky.resize(w, h);
-				kit.outline.scale.value = thickFor(h);
+				width = frame.width;
+				height = frame.height;
+				world.sky.resize(width, height);
+				kit.outline.scale.value = thickFor(height);
 				plazaShot = undefined;
 				reframe = true;
 			}
-			const made = buffer.due({ width: w, height: h, ratio }, performance.now());
+			const made = buffer.due(
+				{ width: around.width, height: around.height, ratio },
+				performance.now(),
+				framed.moving || was.moving,
+			);
 			if (made) {
 				renderer.setPixelRatio(ratio);
-				renderer.setSize(w, h, false);
+				renderer.setSize(around.width, around.height, false);
 			}
 			// A new size draws at another pace for a moment, which says nothing of the device.
 			if (sized || made) quality.settle();
-			return sized || made;
+			return sized || made || !sameRect(around, was.canvas);
 		};
 		/** Points the camera for this frame. */
 		const aim = (): void => {
@@ -799,7 +920,22 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			for (const ticker of tickers) ticker(dt, time);
 			report.update(dt);
 			aim();
+			// The picture, in its part of the canvas, counted from its foot as WebGL counts, and the rest
+			// cleared, in the host's own color, as the host shows where nothing's drawn.
+			const { canvas: around, frame } = framed;
+			const left = frame.left - around.left;
+			const bottom = around.top + around.height - frame.top - frame.height;
+			const part = !sameRect(frame, around);
+			renderer.setViewport(left, bottom, width, height);
+			if (part) {
+				renderer.setScissorTest(false);
+				renderer.clear();
+				renderer.setScissor(left, bottom, width, height);
+				renderer.setScissorTest(true);
+			}
+			renderer.autoClear = !part;
 			renderer.render(scene, camera);
+			if (part) renderer.setScissorTest(false);
 			const area = nameArea();
 			labels.update(camera, width, height, dt, area);
 			bubbles.update(camera, width, height, area, bubbleAnchor);
@@ -811,7 +947,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		 * the player draws less of the plaza, and a view on its way draws what it passes.
 		 */
 		const judge = (now: number): void => {
-			if (atATable() || onPlayer || !director.settled) {
+			if (atATable() || onPlayer || !director.settled || framed.moving) {
 				quality.settle();
 				return;
 			}
@@ -834,7 +970,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		// half a second when drawing on the CPU.
 		for (const program of renderer.info.programs ?? []) program.getUniforms();
 		await slices.pause();
-		host.append(canvas);
+		// Where nothing's drawn on the canvas, as the picture moves within it, the host's own color.
+		const color = options.window.getComputedStyle(host).backgroundColor;
+		if (color.startsWith('rgb(')) renderer.setClearColor(color);
+		host.append(stage);
 		draw(performance.now());
 		await nextFrame();
 
@@ -849,6 +988,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			browserScheduler,
 			pacer,
 		);
+		drawing = () => loop.running;
 		// Set when the canvas was resized, and so cleared, while the loop was stopped.
 		let stale = false;
 		// A resized canvas is cleared, so it's drawn again at once rather than show a blank frame.
@@ -859,7 +999,6 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		});
 		observer.observe(host);
 		// A hidden page draws nothing, and the frames that follow it say nothing of the device.
-		const page = options.window.document;
 		const onVisibility = (): void => quality.settle();
 		page.addEventListener('visibilitychange', onVisibility);
 		loop.start();
