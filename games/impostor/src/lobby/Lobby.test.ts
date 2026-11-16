@@ -95,12 +95,13 @@ const keeping = (defaults: object): GameMemory => ({
 
 /** Each option's chip, as its words read: its name, then what the room holds. */
 const chipsOf = (html: string): string[] =>
-	[...html.matchAll(/<(button|div)[^>]*class="chip\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(([, , inner]) =>
-		(inner ?? '')
-			.replace(/<svg.*?<\/svg>/gs, '')
-			.replace(/<[^>]+>/g, ' ')
-			.replace(/\s+/g, ' ')
-			.trim(),
+	[...html.matchAll(/<(button|div)[^>]*class="chip\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(
+		([, , inner]) =>
+			(inner ?? '')
+				.replace(/<svg.*?<\/svg>/gs, '')
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim(),
 	);
 
 /** The chips as the room holds the normal pace, from Argentina. */
