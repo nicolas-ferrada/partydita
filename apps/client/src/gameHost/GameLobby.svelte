@@ -1,8 +1,8 @@
 <script lang="ts">
 	// What shows where games are launched from before one starts, a table in the plaza today, and
-	// any other place that launches games later. Until the room has the player, the shape of the game
-	// choice, since every way there out of a room creates one on the way, the host's where the player
-	// creates it, and what comes then fades in where the shape stood. While one of its games
+	// any other place that launches games later. Until the room has the player, the table's shape, a
+	// lobby's, with the host's strip over it where the player creates the room, as every way there
+	// out of a room does, and what comes then fades in where the shape stood. While one of its games
 	// runs, it says the game would appear there, and while another runs, nothing. Otherwise, a lone
 	// game's own lobby, which loads with the game, or for a lone game that's locked, that it is, and
 	// its lobby never loads; and among several, the host's pick and its lobby. The place knows
@@ -11,11 +11,11 @@
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import ChoiceShape from './ChoiceShape.svelte';
 	import GameChoice from './GameChoice.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
+	import TableShape from './TableShape.svelte';
 
 	let {
 		i18n,
@@ -62,7 +62,7 @@
 {:else}
 	<Wait waiting={coming} label={i18n.t('table.roomComing')} onLook={reveal}>
 		{#snippet shape()}
-			<ChoiceShape {games} hosting={connection === undefined} />
+			<TableShape {games} hosting={connection === undefined} />
 		{/snippet}
 	</Wait>
 	{#if !held && connection !== undefined && room !== undefined}

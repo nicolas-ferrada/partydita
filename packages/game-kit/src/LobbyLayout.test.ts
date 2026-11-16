@@ -84,6 +84,14 @@ describe('LobbyLayout', () => {
 		expect(draw({})).not.toMatch(/class="name/);
 	});
 
+	it('says "Recommended" over the name of the game the table recommends, with a star, and no other’s', () => {
+		const html = draw({ context: context({ heading: { ...HEADING, recommended: true } }) });
+		expect(html).toMatch(
+			/<div class="title[^"]*"><span class="recommended[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?<\/svg>Recommended<\/span><h3/,
+		);
+		expect(draw({ context: context({ heading: HEADING }) })).not.toContain('Recommended');
+	});
+
 	it('says who picked the game to everyone but the host', () => {
 		expect(draw({ lobby: lobbyOf('p-luna') })).toMatch(
 			/<div class="title[^"]*"><p class="by[^"]*">Picked by Sol<\/p>/,

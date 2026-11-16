@@ -1,10 +1,10 @@
 // Where the games are launched from, at the plaza's table where every game is played: the host picks
 // one of them through the room, which holds the pick for everyone, and everyone there sees its
-// lobby, where the host changes it from a strip of the same games. The choice is a grid of the
-// games' tiles, the modes first, and the strip goes in the same order. A game the room never picks,
-// as the night's awards, starts at the host's press with the room's own action, and the room may
-// keep it locked until the night has played enough: its registry line says both, and the choice
-// reads them.
+// lobby, where the host changes it from a strip of the same games, the modes first. Where the room
+// holds none, as a new room, the host's app picks the game the table recommends, as the host's press
+// on it would. A game the room never picks, as the night's awards, starts at the host's press with
+// the room's own action, and the room may keep it locked until the night has played enough: its
+// registry line says both, and the choice reads them.
 import {
 	selectGame,
 	type Action,
@@ -27,13 +27,40 @@ export function pickAmong(
 	);
 }
 
-/**
- * `games` as the choice's tiles go, and the strip's: the modes first, as banners over the rest, then
- * the others.
- */
+/** `games` as the strip goes: the modes first, then the others. */
 export function tileOrder(games: readonly ListedGame[]): readonly ListedGame[] {
 	const mode = ({ entry }: ListedGame): boolean => entry.mode === true;
 	return [...games.filter(mode), ...games.filter((game) => !mode(game))];
+}
+
+/**
+ * The game the table recommends, the first of `games` its registry line marks so (`recommended`)
+ * that can be played here and is picked at all.
+ */
+export function recommendedOf(games: readonly ListedGame[]): ListedGame | undefined {
+	return games.find(
+		({ entry }) => entry.recommended === true && entry.available && entry.opens === undefined,
+	);
+}
+
+/** Who looks at the table, and whether the room is open, rather than opening again. */
+export interface Picker {
+	readonly hosting: boolean;
+	readonly live: boolean;
+}
+
+/**
+ * The game the host's app picks by itself, as the host's press on it would: the recommended one, where
+ * the room is open and holds no game, picked or running, and the player hosts it. None otherwise,
+ * so that a pick the host made, or one the room holds that this app can't show, stays.
+ */
+export function pickByItself(
+	games: readonly ListedGame[],
+	view: { readonly selectedGame: SelectedGame | null; readonly game: unknown },
+	{ hosting, live }: Picker,
+): ListedGame | undefined {
+	if (!hosting || !live || view.selectedGame !== null || view.game !== null) return undefined;
+	return recommendedOf(games);
 }
 
 /** What the place shows: the choice, or the pick's lobby. */

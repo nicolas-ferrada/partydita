@@ -19,7 +19,9 @@ import {
 	choiceShows,
 	locks,
 	pickAmong,
+	pickByItself,
 	pickGame,
+	recommendedOf,
 	tileOrder,
 	tileSays,
 	type TileSays,
@@ -68,6 +70,50 @@ const FAMILY = listedGames(REGISTRY);
 const [FRUIT, SECRET, LOCKED] = FAMILY as [ListedGame, ListedGame, ListedGame];
 
 const picked = (id: string): SelectedGame => ({ id, options: {} });
+
+describe('the game the table recommends', () => {
+	const RECOMMENDED: ListedGame = {
+		id: 'shuffle',
+		entry: { ...entry('Mixed bag'), recommended: true },
+	};
+
+	it('is the one its registry line marks, and none where no line does', () => {
+		expect(recommendedOf([...FAMILY, RECOMMENDED])).toBe(RECOMMENDED);
+		expect(recommendedOf(FAMILY)).toBeUndefined();
+	});
+
+	it('is never one that can’t be played here, or that the room starts on its own', () => {
+		const locked = { ...RECOMMENDED, entry: { ...RECOMMENDED.entry, available: false } };
+		const opening = { id: 'awards', entry: { ...opened('Prizes'), recommended: true } } as const;
+		expect(recommendedOf([...FAMILY, locked, opening])).toBeUndefined();
+	});
+
+	it('is what the host’s app picks by itself, where the room is open and holds no game', () => {
+		const games = [...FAMILY, RECOMMENDED];
+		const empty = { selectedGame: null, game: null };
+		expect(pickByItself(games, empty, { hosting: true, live: true })).toBe(RECOMMENDED);
+		// Not for everyone else, nor while the room opens again.
+		expect(pickByItself(games, empty, { hosting: false, live: true })).toBeUndefined();
+		expect(pickByItself(games, empty, { hosting: true, live: false })).toBeUndefined();
+		// Not over a pick the room holds, one this app can't show included, nor while a game runs.
+		expect(
+			pickByItself(
+				games,
+				{ selectedGame: picked('a_newer_game'), game: null },
+				{ hosting: true, live: true },
+			),
+		).toBeUndefined();
+		expect(
+			pickByItself(
+				games,
+				{ selectedGame: null, game: { id: 'quiz' } },
+				{ hosting: true, live: true },
+			),
+		).toBeUndefined();
+		// Nor where the table recommends none.
+		expect(pickByItself(FAMILY, empty, { hosting: true, live: true })).toBeUndefined();
+	});
+});
 
 describe('the table’s games', () => {
 	it('are the registry’s games, the locked one included', () => {

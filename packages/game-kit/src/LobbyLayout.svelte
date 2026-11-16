@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A game's lobby laid out as the game's world, around what the game puts in it: one piece on a
 	// phone and a computer, in the same markup, laid out by the page's layout in its styles alone.
-	// - Its head: for everyone but the host, who picked the game; the game's name in large letters
+	// - Its head: "Recommended" for the game the table recommends to start with, with a star; for
+	//   everyone but the host, who picked the game; the game's name in large letters
 	//   and its card's line, as the app gives them; its picture, its card's scene whole; and its
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
@@ -24,6 +25,7 @@
 	import { wouldBePractice } from './practice';
 	import RequestNote from './RequestNote.svelte';
 	import { returnFocus } from './returnFocus.svelte';
+	import { STAR } from './starIcon';
 	import RulesDialog from './RulesDialog.svelte';
 	import StartBar from './StartBar.svelte';
 	import Theme from './Theme.svelte';
@@ -121,6 +123,9 @@
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
 		<div class="lobby" aria-busy={busy} {@attach inertWhile(shown !== null)}>
 			<div class="title">
+				{#if heading?.recommended}
+					<span class="recommended"><Icon icon={STAR} size={14} />{kit('lobby.recommended')}</span>
+				{/if}
 				{#if !hosting && host}
 					<p class="by">{kit('lobby.pickedBy', { name: host.name })}</p>
 				{/if}
@@ -250,6 +255,19 @@
 		gap: var(--ui-space-1);
 		grid-area: title;
 		min-width: 0;
+	}
+
+	/* "Recommended", on a chip in the primary with ink words, as its star over the strip. */
+	.recommended {
+		display: inline-flex;
+		align-self: flex-start;
+		align-items: center;
+		gap: var(--ui-space-1);
+		padding: 2px var(--ui-space-2);
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-chip);
 	}
 
 	/* Who picked the game, small, spaced out, over its name. */
