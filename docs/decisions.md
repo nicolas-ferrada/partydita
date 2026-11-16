@@ -2200,6 +2200,28 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Loading a game as its tile is focused or the list opens:** only the host opens the list, the others see the lobby first, and a touch screen has no focus to go by.
   - **The games named for the browser to fetch with the page:** they'd come with the first screen and the plaza, slowing both.
 
+## 2026-11-16 · A move between two shapes: painted first, and the camera framed for where it ends
+
+- **Decision:** two rules for every move in which the plaza's host changes shape as the camera moves, as sitting down at the table from the plaza and getting up (`architecture.md` § 3.2, § 3.4):
+  - **The camera goes from where it was to its view as framed for the host's new shape** (`Director.shot(aspect, toward)`): the start held as the host set off, the end fixed, rather than both views refit to each shape on the way.
+    - A view's framing has corners: a field of view that opens up to a cap and then steps back (`fit`), or the seats' width taking over from a least height.
+    - Refit to a narrowing picture, the table's column view came in toward the near shot a wide picture gets, then turned round and backed away. The plaza view opened up below 1.6 wide over tall too.
+    - The turn, halfway through, read as a jolt. A phone's strip, which stays wide, never crossed a corner.
+  - **What the move shows is painted before the move starts.** The table's panel painted its game tiles for the first time in the move's first frames. The graphics card's process spent about a tenth of a second on it, holding frames back, and everything on the clock jumped ahead. The panel now opens once unseen beforehand (`App.svelte`'s `warm`).
+- **Why:** the founder saw both as "a little jump" of the camera opening the table on a computer. Both were found by measuring, not by looking:
+  - three.js's own render calls, recording each frame's camera, viewport and canvas box, with a point of the table projected onto the page: a jolt is a turn or a step in that path;
+  - the graphics card's process, in a trace.
+
+  The numbers are in `architecture.md` § 7.33 and § 7.34.
+- **How to apply it to a new move:**
+  - A view whose framing depends on the picture's shape is framed for the end shape while the picture moves.
+  - Anything the move reveals for the first time is painted before it starts, unseen, or the move waits for it.
+- **Rejected alternatives:**
+  - **Smoothing the corners of each view's fit:** the camera still turns, only more gently, wherever two views refit in opposite directions.
+  - **Holding both ends at the starting shape:** the table's view, framed for the screen's shape, cuts the outer seats off on the narrow column.
+  - **Painting the panel off the screen, or at opacity 0, before moving:** the browser rasterizes neither.
+  - **The tiles' pictures as images:** they cost the same to rasterize.
+
 ## Open
 
 - **The final license,** when the repo opens.
