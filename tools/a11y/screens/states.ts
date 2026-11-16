@@ -304,14 +304,12 @@ const SHELL: readonly State[] = [
 		steps: [OPEN_PROFILE, OPEN_CHARACTER],
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
-	// numbers, under the head and beside the character's row; the character's choices; the account.
+	// numbers, under the head and beside the character's row; the account. Not the character's
+	// choices: while they come, the focus is on the profile's sheet, which still shows once Escape
+	// has gone back from the step, so that the walk can't tell it went.
 	stateOf('profile/loading', '[role="dialog"] .pair > .shape', {
 		answers: [heldGet('/api/profile')],
 		steps: [OPEN_PROFILE],
-	}),
-	stateOf('profile/character/loading', '[role="dialog"] .step .shape', {
-		answers: [heldGet('/api/me')],
-		steps: [OPEN_PROFILE, OPEN_CHARACTER],
 	}),
 	stateOf('account/loading', '[role="dialog"] .shape > .who', {
 		answers: [heldGet('/api/me')],
