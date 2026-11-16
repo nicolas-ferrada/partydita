@@ -102,4 +102,6 @@ export const es: GameTranslation<typeof en> = {
 	points: '{count} pts',
 	tableAward: '{title} · {game}',
 	tableAwardsOf: 'Premios: {name}',
+	shareNight: 'Compartir la noche',
+	postcardTitle: 'Noche de juegos',
 } as const;

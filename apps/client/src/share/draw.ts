@@ -1,16 +1,27 @@
-// Draws the image of a result on the device, from its card: the app's font loaded for its words,
-// the logo and each avatar's picture fetched, then laid out as a story and painted on a canvas,
-// made a PNG, and the canvas let go. Nothing of it goes to a server: the pictures are the page's
-// own, the logo, the players' photos, which the API serves on the page's origin, and the portraits
-// the page rendered. A picture that doesn't come draws as the initial, and the logo as the app's
-// name.
+// Draws an image to share on the device, from its plan: the app's font loaded for its words, the
+// logo and each avatar's picture fetched, then laid out, as a game's story or the night's postcard,
+// and painted on a canvas, made a PNG, and the canvas let go. Nothing of it goes to a server: the
+// pictures are the page's own, the logo, the players' photos, which the API serves on the page's
+// origin, and the portraits the page rendered. A picture that doesn't come draws as the initial, and
+// the logo as the app's name.
 import type { Timers } from '@partydita/core';
+import type { SharedPerson } from '@partydita/game-kit/share';
 import type { Portraits } from '@partydita/ui';
-import { peopleOf, textsOf, type ShareCard } from './card';
 import { facesOf } from './faces';
 import logo from './logo-share.png';
-import { fontOf, paint, type Pen, type Picture } from './paint';
-import { STORY, storyOf, type Measure } from './story';
+import { fontOf, paint, type Drawing, type Pen, type Picture } from './paint';
+import type { Look, Measure } from './pieces';
+
+/** An image to draw: its size, everyone whose face it shows, every word it draws, and its layout. */
+export interface ImagePlan {
+	/** Its size in the layout's units, and how many pixels each one is. */
+	readonly size: { readonly width: number; readonly height: number; readonly scale: number };
+	readonly people: readonly SharedPerson[];
+	/** Every word it draws, for the font to load their letters. */
+	readonly texts: string;
+	/** Lays it out, once its faces, its logo and its type are in. */
+	readonly lay: (look: Look) => Drawing;
+}
 
 /** A canvas to draw on, and what it makes of it. */
 export interface Canvas {
@@ -46,21 +57,22 @@ const WEIGHTS = [600, 700, 800, 900] as const;
 const FONT_WAIT_MS = 3_000;
 const PICTURE_WAIT_MS = 5_000;
 
-/** The PNG of `card` as a phone's story, 1080 × 1920. Rejects where the page can't draw it. */
-export async function drawStory(card: ShareCard, tools: DrawTools): Promise<Blob> {
+/** The PNG of `plan`, at its size in pixels. Rejects where the page can't draw it. */
+export async function drawImage(plan: ImagePlan, tools: DrawTools): Promise<Blob> {
 	const [, logoPicture, faces] = await Promise.all([
-		tools.fonts(textsOf(card)),
+		tools.fonts(plan.texts),
 		tools.picture(tools.logo),
-		facesOf(peopleOf(card), tools),
+		facesOf(plan.people, tools),
 	]);
-	const canvas = tools.canvas(STORY.width * STORY.scale, STORY.height * STORY.scale);
+	const { width, height, scale } = plan.size;
+	const canvas = tools.canvas(width * scale, height * scale);
 	try {
 		const { pen } = canvas;
 		const measure: Measure = (text, weight, size) => {
 			pen.font = fontOf(weight, size);
 			return pen.measureText(text).width;
 		};
-		paint(pen, storyOf(card, { faces, logo: logoPicture, measure }), tools.path);
+		paint(pen, plan.lay({ faces, logo: logoPicture, measure }), tools.path);
 		return await canvas.png();
 	} finally {
 		canvas.free();

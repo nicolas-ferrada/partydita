@@ -1,9 +1,9 @@
 <script lang="ts">
 	// The night's table, the night's game over, on game-kit's (one game over for every game):
 	// "Tonight's table" over everyone in the server's order, each with its place, which is its position
-	// in that order, the games they played and won, and the awards they took, which unfold; "Share",
-	// where the app offers it, with the night's best three and the award the server features; and the
-	// host's way back to the lobby.
+	// in that order, the games they played and won, and the awards they took, which unfold; "Share the
+	// night", where the app offers it, with the whole night for its postcard; and the host's way back
+	// to the lobby.
 	import { GameEnd } from '@partydita/game-kit';
 	import { awardsFinish, type AwardsPhaseViews } from '@partydita/protocol';
 	import Marks from '../parts/Marks.svelte';
@@ -45,6 +45,7 @@
 	}}
 	{points}
 	shared={() => nightShared(view, play)}
+	shareLabel={play.t('shareNight')}
 	hosting={screen.hosting}
 	watching={screen.watching}
 	disabled={!screen.live || sending}
