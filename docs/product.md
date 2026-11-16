@@ -51,7 +51,7 @@ When something flashy clashes with running on more devices, running wins. The fl
   - if the device draws without its graphics card, the plaza switches to a lighter quality, and a one-time notice says how to turn hardware acceleration on.
 - **At the end of a round,** the plaza grows to full screen for the result and shrinks back with the scoreboard. It can be skipped.
 - **Each player picks their portrait:** their Discord photo, their 3D character or a preset.
-- **A game's podium, and the night's table, can be shared as an image:** a phone's story with the game's name, its best three and, for the night, the award it features, drawn on the device. In a browser it goes to the share sheet or downloads; inside Discord, it shows for a screenshot. A "postcard of the night" can grow from it, in Threshold 13 (`plan.md`).
+- **A game's podium, and the night's table, can be shared as an image:** a phone's story with the game's name, its best three and, for the night, the award it features, drawn on the device. In a browser it goes to the share sheet or downloads; inside Discord, to Discord's own share dialog on a computer, and on a phone it shows for a screenshot. A "postcard of the night" can grow from it, in Threshold 13 (`plan.md`).
 - **The rules are the same on every platform.**
 - **The UI is in English and Spanish.**
   - It starts in the player's language: the one they picked on this device, else the one their platform or browser names, else English.
