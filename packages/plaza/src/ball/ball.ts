@@ -7,6 +7,7 @@ import type { Crowd } from '../avatars/crowd';
 import { facing } from '../blend';
 import { watchGamepads } from '../input/gamepads';
 import { markHull } from '../kit/marks';
+import type { Obstacle } from '../nav/grid';
 import { BRIGHT } from '../kit/palette';
 import { groundHeight } from '../nav/walkable';
 import { OUTLINE } from '../outline';
@@ -14,7 +15,7 @@ import type { TierSettings } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
 import type { TapTarget } from '../walking';
 import { nudge, shot, touches } from './kicks';
-import { AT_SPOT, BALL, hopAt, rollFrom, type BallKick, type Roll } from './roll';
+import { AT_SPOT, BALL, hopAt, plazaWith, rollFrom, type BallKick, type Roll } from './roll';
 
 /** The kick key, by where it sits on the keyboard (KeyboardEvent.code). */
 const KICK_KEY = 'Space';
@@ -39,6 +40,11 @@ export interface BallOptions {
 	/** The page's window: its keys, its gamepads and its focus. */
 	readonly window: Window;
 	readonly crowd: Crowd;
+	/**
+	 * The ground taken up now besides the plaza's own, as a season's pieces take it, which the ball
+	 * bounces off as walking keeps off it.
+	 */
+	readonly ground: () => readonly Obstacle[];
 	/** Whether the player walks now, and so may kick: never at a table or behind a menu. */
 	readonly walks: () => boolean;
 	/** Walks the player to (x, z), as a tap on the ground there does. */
@@ -95,7 +101,7 @@ function beachBall(): THREE.BufferGeometry {
 }
 
 export function createBall(options: BallOptions): Ball {
-	const { kit, window, crowd, walks, walkTo, onKick, now } = options;
+	const { kit, window, crowd, ground, walks, walkTo, onKick, now } = options;
 	const geometry = beachBall();
 	const material = kit.materials.toonWith('#ffffff', { vertexColors: true });
 	const mesh = new THREE.Mesh(geometry, material);
@@ -206,7 +212,7 @@ export function createBall(options: BallOptions): Ball {
 	return {
 		object,
 		roll(next, startedAt) {
-			rolling = next ? rollFrom(next) : AT_SPOT;
+			rolling = next ? rollFrom(next, plazaWith(ground())) : AT_SPOT;
 			power = next?.power ?? 0;
 			started = startedAt;
 			// Put there rather than rolled: no turn for the jump.

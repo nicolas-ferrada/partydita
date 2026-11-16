@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { BALL_SPOT } from '../layout';
 import type { Obstacle } from '../nav/grid';
 import { BOUNDS } from '../nav/walkable';
-import { AT_SPOT, awayFrom, BALL, hopAt, PLAZA, rollFrom, STEP, type Solid } from './roll';
+import {
+	AT_SPOT,
+	awayFrom,
+	BALL,
+	hopAt,
+	PLAZA,
+	plazaWith,
+	rollFrom,
+	STEP,
+	type Solid,
+} from './roll';
 
 /** Open ground, far bigger than any roll, with nothing on it. */
 const OPEN: Solid = { bounds: { x0: -100, x1: 100, z0: -100, z1: 100 }, obstacles: [] };
@@ -129,6 +139,23 @@ describe('rollFrom', () => {
 		expect(between.x).toBeCloseTo((a.x + b.x) / 2, 9);
 		expect(where(roll, -1)).toEqual({ x: 0, z: 0 });
 		expect(where(roll, roll.rolls + 60)).toEqual(roll.rest);
+	});
+});
+
+describe('plazaWith', () => {
+	it('is the plaza alone with nothing more on it', () => {
+		expect(plazaWith([])).toBe(PLAZA);
+	});
+
+	it('bounces the ball off what more stands on it, as a season’s tree, taken apart', () => {
+		// On the open paving before the table.
+		const tree: Obstacle = { kind: 'circle', x: 0, z: 6.5, r: 0.6 };
+		const solid = plazaWith([{ kind: 'union', parts: [tree] }]);
+		expect(solid.bounds).toBe(PLAZA.bounds);
+		expect(solid.obstacles).toEqual([...PLAZA.obstacles, tree]);
+		const kick = { at: { x: -3, z: 6.5 }, heading: 0, power: 0.6 };
+		expect(rollFrom(kick).rest.x).toBeGreaterThan(0);
+		expect(rollFrom(kick, solid).rest.x).toBeLessThan(-0.6 - BALL.radius);
 	});
 });
 

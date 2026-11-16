@@ -825,6 +825,7 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				kit,
 				window: options.window,
 				crowd: avatars.crowd,
+				ground: () => season?.ground() ?? [],
 				walks: walksNow,
 				walkTo: (x, z) => {
 					const goal = avatars.crowd.walkTo(LOCAL_PLAYER, x, z);

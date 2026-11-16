@@ -55,6 +55,15 @@ function parts(obstacles: readonly Obstacle[]): Obstacle[] {
 /** The plaza, as the ball rolls in it: the paving walking keeps to, and what stands on it. */
 export const PLAZA: Solid = { bounds: BOUNDS, obstacles: parts(OBSTACLES) };
 
+/**
+ * The plaza with `ground` taken up too, as a season's pieces take it while they stand, which walking
+ * keeps off as well.
+ */
+export const plazaWith = (ground: readonly Obstacle[]): Solid =>
+	ground.length === 0
+		? PLAZA
+		: { bounds: PLAZA.bounds, obstacles: [...PLAZA.obstacles, ...parts(ground)] };
+
 /** How far from an obstacle a point is, negative within it, and the way out of it there. */
 interface Away {
 	distance: number;
