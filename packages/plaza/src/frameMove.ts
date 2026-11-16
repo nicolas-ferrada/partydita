@@ -77,8 +77,14 @@ export function mixRects(a: Rect, b: Rect, k: number): Rect {
 	};
 }
 
-/** A frame that moves on `clock`'s move between the shapes its host takes. */
-export function createFrameMove(clock: MoveClock): FrameMove {
+/**
+ * A frame that moves on `clock`'s move between the shapes its host takes. Where it's to `stretch`,
+ * as where the plaza draws on the CPU, a picture growing past the canvas it has takes the canvas
+ * along, rather than the box round its way: its drawing buffer, which a new size would make again,
+ * is held meanwhile and stretched over it, so that each frame of the move draws only as many pixels
+ * as before it set off.
+ */
+export function createFrameMove(clock: MoveClock, stretch = false): FrameMove {
 	// The move under way, or the last one: over once the clock says so, or from a shape to itself.
 	let state: { from: Rect; to: Rect; canvas: Rect } | undefined;
 	return {
@@ -101,8 +107,10 @@ export function createFrameMove(clock: MoveClock): FrameMove {
 			// The canvas it has while that holds the picture, so that it isn't made again; else the box
 			// round the whole way, which is the host's new one where the host grows into it: from the
 			// move's second frame, the first having drawn the old shape, along with what the page does
-			// as the views change.
-			if (!holds(state.canvas, frame)) state = { ...state, canvas: around(state.from, state.to) };
+			// as the views change. Or stretched, the picture's own.
+			if (!holds(state.canvas, frame)) {
+				state = { ...state, canvas: stretch ? frame : around(state.from, state.to) };
+			}
 			return { canvas: state.canvas, frame, moving: true };
 		},
 	};

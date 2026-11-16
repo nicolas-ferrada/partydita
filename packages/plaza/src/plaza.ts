@@ -832,7 +832,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let width = 0;
 		let height = 0;
 		const buffer = createBufferHold(software);
-		const frames = createFrameMove(pageClock(view, options.move));
+		// On the CPU, a new drawing buffer holds the page for a tenth of a second or more, and drawing
+		// at the whole screen's size costs each frame as much: a picture growing there stretches the
+		// buffer it has, a little blurry, until the move ends.
+		const frames = createFrameMove(pageClock(view, options.move), software);
 		// Where the plaza draws now: its canvas, and its picture within it.
 		let framed: Framed = {
 			canvas: { left: 0, top: 0, width: 1, height: 1 },
@@ -843,6 +846,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 		let windowSize = '';
 		// Whether the loop draws, once it's there: a picture not drawn has nothing to move.
 		let drawing = (): boolean => false;
+		// The canvas's size, in CSS pixels, its drawing buffer was made at: the canvas's own, or while
+		// that buffer is held, stretched over it, the one before.
+		let drawn = { width: 1, height: 1 };
 		/**
 		 * Follows the host's shape, the screen's density and the quality's resolution; says whether
 		 * anything changed. The picture moves to a new shape on the views' move, or takes it at once,
@@ -890,11 +896,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			const made = buffer.due(
 				{ width: around.width, height: around.height, ratio },
 				performance.now(),
-				framed.moving || was.moving,
 			);
 			if (made) {
 				renderer.setPixelRatio(ratio);
 				renderer.setSize(around.width, around.height, false);
+				drawn = { width: around.width, height: around.height };
 			}
 			// A new size draws at another pace for a moment, which says nothing of the device.
 			if (sized || made) quality.settle();
@@ -921,17 +927,20 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			for (const ticker of tickers) ticker(dt, time);
 			report.update(dt);
 			aim();
-			// The picture, in its part of the canvas, counted from its foot as WebGL counts, and the rest
-			// cleared, in the host's own color, as the host shows where nothing's drawn.
+			// The picture, in its part of the canvas, counted from its foot as WebGL counts, as a share of
+			// the drawing buffer, which may be stretched over it; and the rest cleared, in the host's own
+			// color, as the host shows where nothing's drawn.
 			const { canvas: around, frame } = framed;
-			const left = frame.left - around.left;
-			const bottom = around.top + around.height - frame.top - frame.height;
+			const across = drawn.width / around.width;
+			const down = drawn.height / around.height;
+			const left = (frame.left - around.left) * across;
+			const bottom = (around.top + around.height - frame.top - frame.height) * down;
 			const part = !sameRect(frame, around);
-			renderer.setViewport(left, bottom, width, height);
+			renderer.setViewport(left, bottom, width * across, height * down);
 			if (part) {
 				renderer.setScissorTest(false);
 				renderer.clear();
-				renderer.setScissor(left, bottom, width, height);
+				renderer.setScissor(left, bottom, width * across, height * down);
 				renderer.setScissorTest(true);
 			}
 			renderer.autoClear = !part;

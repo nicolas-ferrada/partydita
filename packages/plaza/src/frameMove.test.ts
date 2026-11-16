@@ -122,6 +122,31 @@ describe('createFrameMove', () => {
 		for (const { canvas } of rest) expect(canvas).toEqual(SCREEN);
 	});
 
+	it('stretched, as on the CPU, takes the canvas along as the picture grows, and the host at the end', () => {
+		const clock = fakeClock();
+		const move = createFrameMove(clock, true);
+		move.at(COLUMN, false);
+		const steps = [];
+		for (let now = 0; now <= MOVE_MS + FRAME_MS; now += FRAME_MS) {
+			clock.now = now;
+			steps.push(move.at(SCREEN, false));
+		}
+		const [first, ...rest] = steps;
+		expect(first).toMatchObject({ canvas: COLUMN, frame: COLUMN, moving: true });
+		for (const { canvas, frame, moving } of rest) if (moving) expect(canvas).toEqual(frame);
+		expect(steps.at(-1)).toMatchObject({ canvas: SCREEN, frame: SCREEN, moving: false });
+	});
+
+	it('stretched, keeps the larger canvas as the host shrinks, as it does on the graphics card', () => {
+		const clock = fakeClock();
+		const move = createFrameMove(clock, true);
+		move.at(SCREEN, false);
+		clock.now = 300;
+		expect(move.at(COLUMN, false).canvas).toEqual(SCREEN);
+		clock.now = 400;
+		expect(move.at(COLUMN, false)).toMatchObject({ canvas: SCREEN, moving: true });
+	});
+
 	it("moves each edge as far as the clock's move has gone, as the page moves what goes along", () => {
 		// The column's right edge, as the table's panel's left one, on the same clock.
 		for (const { now, frame } of play(SCREEN, COLUMN)) {
