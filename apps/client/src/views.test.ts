@@ -49,6 +49,7 @@ function fakePlaza() {
 		setPinata: () => {},
 		watchNearPinata: () => () => {},
 		onPinataTap: () => () => {},
+		dress: () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {
