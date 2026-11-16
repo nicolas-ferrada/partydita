@@ -68,6 +68,8 @@ const openSetting = (which: 'language' | 'sound' | 'graphics' | 'streamer'): Ste
 	press: `[role="dialog"] [id$="-${which}"]`,
 });
 const OPEN_PROFILE = press('bar.profile');
+// The gestures and quick phrases, from Emotes: in the bar or the dock, and among a table's buttons.
+const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
 /** The profile's row for the character, by the end of its id: its name says what it is too. */
 const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
@@ -76,6 +78,11 @@ const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
  * says how many are unlocked too.
  */
 const OPEN_ACHIEVEMENTS: Step = { press: '[role="dialog"] [id$="-achievements"]' };
+/**
+ * "Share the night", under the night's table, in the game's own words: the first of the game's end's
+ * actions, and the only one for a player who doesn't host.
+ */
+const SHARE_NIGHT: Step = { press: '.end .actions button' };
 
 // --- The shell -----------------------------------------------------------------------------------
 
@@ -327,6 +334,16 @@ const ROOM: readonly State[] = [
 	stateOf('room/friends', '[role="dialog"] .members', {
 		room: LOBBY_ROOM,
 		steps: [OPEN_FRIENDS],
+	}),
+	// The gestures and quick phrases, from Emotes in the bar or the dock.
+	stateOf('room/moments', named('moments.title', 'dialog'), {
+		room: LOBBY_ROOM,
+		steps: [OPEN_MOMENTS],
+	}),
+	// What Ana says, by her name in the 2D plaza, in the language on screen.
+	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {
+		room: LOBBY_ROOM,
+		steps: [{ send: { t: 'plaza', id: ANA, kind: 'phrase', phrase: 'good_game' } }],
 	}),
 	stateOf('room/host', named('roomAudience.count', 'button', { count: 2 }), {
 		room: HOSTED_ROOM,
@@ -841,6 +858,48 @@ const AWARDS_MORE = [
 	}),
 ];
 
+// The night of a full table of twelve, the Impostor's, with ten awards, one of them a tie and one
+// quoting what someone wrote, which the postcard never shows; each row with the awards it took.
+const TWELVE_NIGHT = (() => {
+	const ids = impostor.TWELVE_SEATS.map(({ id }) => id);
+	const at = (i: number): string => ids[i % ids.length] ?? '';
+	const given = [
+		{ id: 'lucky', game: 'twenty_one', winners: [at(3)], value: 2 },
+		{ id: 'encyclopedia', game: 'quiz', winners: [at(1)], value: 9 },
+		{ id: 'fastest', game: 'quiz', winners: [at(5)], value: 2_300 },
+		{ id: 'framed', game: 'impostor', winners: [at(6)], value: 4 },
+		{ id: 'detective', game: 'impostor', winners: [at(4), at(9)], value: 3 },
+		{ id: 'telepath', game: 'rate', winners: [at(7)], value: 4 },
+		{ id: 'basta_burn', game: 'tutti_frutti', winners: [at(10)], value: 2 },
+		{
+			id: 'disputed',
+			game: 'tutti_frutti',
+			winners: [at(11)],
+			value: 4,
+			text: 'a pineapple pizza',
+			context: 'Something you eat',
+		},
+		{ id: 'all_rounder', game: null, winners: [at(2)], value: 4 },
+		{ id: 'mvp', game: null, winners: [at(0)], value: 58 },
+	];
+	return {
+		...awards.VIEWS.table,
+		played: 12,
+		total: given.length,
+		index: given.length,
+		names: Object.fromEntries(impostor.TWELVE_SEATS.map(({ id, name }) => [id, name])),
+		awards: given,
+		table: ids.map((id, i) => ({
+			id,
+			played: 12,
+			points: 58 - i * 4,
+			wins: Math.max(0, 3 - i),
+			awards: given.filter(({ winners }) => winners.includes(id)).map((award) => award.id),
+		})),
+		highlight: 'mvp',
+	};
+})();
+
 // The night's awards have no lobby: the host starts them from the table's choice.
 const LOBBIES = [
 	'impostor',
@@ -944,6 +1003,13 @@ const GAMES: readonly State[] = [
 		host: true,
 		variant: 'host',
 	}),
+	// The gestures and quick phrases, from Emotes among the game's buttons.
+	phase(
+		'impostor',
+		'vote',
+		{ view: impostor.VIEWS.vote, own: impostor.PRIVATE.civilian(), variant: 'moments' },
+		{ steps: [OPEN_MOMENTS], shows: named('moments.title', 'dialog') },
+	),
 	// The game's sound menu, from its speaker.
 	phase(
 		'impostor',
@@ -967,7 +1033,8 @@ const GAMES: readonly State[] = [
 		deadline: quiz.DEADLINE,
 		variant: 'early',
 	}),
-	// Sharing the game's result as an image, from its podium's "Share", and the night's.
+	// Sharing the game's result as an image, from its podium's "Share", and the night's postcard, from
+	// its table's "Share the night", the night of four and a full table's.
 	phase(
 		'impostor',
 		'game_over',
@@ -983,7 +1050,18 @@ const GAMES: readonly State[] = [
 			clock: awards.VIEWS.table.revealAt + 1_000,
 			variant: 'share',
 		},
-		{ steps: [press('share.share')], shows: named('share.share', 'dialog') },
+		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
+	),
+	phase(
+		'awards',
+		'table',
+		{
+			view: TWELVE_NIGHT,
+			people: impostor.TWELVE_SEATS,
+			clock: awards.VIEWS.table.revealAt + 1_000,
+			variant: 'share-twelve',
+		},
+		{ steps: [SHARE_NIGHT], shows: named('share.share', 'dialog') },
 	),
 	...TUTTI_FRUTTI,
 	...RATE,

@@ -155,6 +155,7 @@ export {
 	SHARED_PLACES,
 	sharedPodium,
 	type SharedAward,
+	type SharedNight,
 	type SharedPerson,
 	type SharedPlace,
 	type SharedResult,

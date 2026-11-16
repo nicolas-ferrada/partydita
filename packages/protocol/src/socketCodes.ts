@@ -24,6 +24,8 @@ export const SOCKET_ERROR_CODES = {
 	bad_character: { reconnect: true },
 	bad_live: { reconnect: true },
 	bad_locale: { reconnect: true },
+	/** A plaza moment the room doesn't take. */
+	bad_moment: { reconnect: true },
 	bad_nickname: { reconnect: true },
 	blocked_word: { reconnect: true },
 	bad_option: { reconnect: true },
@@ -45,6 +47,8 @@ export const SOCKET_ERROR_CODES = {
 	no_game: { reconnect: true },
 	no_game_selected: { reconnect: true },
 	no_invite: { reconnect: true },
+	/** A hit on the plaza's piñata while none hangs. */
+	no_pinata: { reconnect: true },
 	/** No place to give or take. */
 	no_seat: { reconnect: true },
 	not_due: { reconnect: true },

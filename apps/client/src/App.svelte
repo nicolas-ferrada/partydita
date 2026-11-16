@@ -57,15 +57,21 @@
 	// the profile. A signed-in session that doesn't carry the current terms gets "Before you play"
 	// once the start is over, and after "Not now" a note under the gear shows them again. Once the
 	// player may play, Friends offers the ways into a room, or, in one, shows it and who's in it,
+	// its code coming once the player is in a room or opens Friends,
 	// with the Daily Trivia's card while the room waits for players, its screen covering the room,
 	// which goes on under it, and "Leave", which asks first in a dialog that covers everything as the
 	// settings menu does, and offers watching from the audience instead; a member's menu, from their
-	// row, with their card; and the host's list of the room's audience, from its count, its code
-	// coming once the player hosts a room; which cover everything the same way, Friends included.
+	// row, with their card, its code coming with the room's panel; and the host's list of the room's
+	// audience, from its count, its code coming once the player hosts a room; which cover everything
+	// the same way, Friends included.
 	// A room that put the player in its audience shows them its card, and its "Leave" leaves at once.
 	// In a room, the 3D plaza draws its members and sends the player's walks, and the 2D one lists
 	// who's there, at which table, and the game running. The 3D plaza's table dresses for the game
-	// the room picked or plays, and stands plain at the choice. While the room takes more than a moment to
+	// the room picked or plays, and stands plain at the choice. For one of the room's members, Emotes,
+	// in the bar, the dock or among the table's buttons, opens the gestures and quick phrases in a
+	// sheet, which covers everything as the sound menu does: a pick closes it, plays on the player's
+	// avatar at once and goes to the room, whose others' play on theirs, a phrase in a bubble over
+	// them, in the player's language, and by their name in the 2D plaza. While the room takes more than a moment to
 	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
@@ -160,14 +166,15 @@
 	import type { DailyShareWays } from './daily/dailySharing';
 	import type { DailyStatusStore } from './daily/dailyStatus';
 	import { createMemberCard } from './memberCard';
-	import MemberMenu from './MemberMenu.svelte';
 	import type { Menu } from './menu';
 	import { MOVE_EASE, MOVE_MS } from './move';
 	import PlatformFailed from './PlatformFailed.svelte';
 	import type { PageLayout } from './pageLayout';
 	import { loadPlaza, type PlazaLoader, type PlazaState } from './plaza';
+	import MomentsSheet from './MomentsSheet.svelte';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
+	import { PHRASE_WORDS, type PlazaMoments } from './plazaMoments';
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
 	import type { PlayTip } from './playTip';
@@ -184,7 +191,8 @@
 	import type { ReconnectingNote } from './reconnectingNote';
 	import { chipCrowd } from './roomChip';
 	import RoomChip from './RoomChip.svelte';
-	import RoomPanel from './RoomPanel.svelte';
+	// Only their types: their code comes in a chunk of its own, never in the entry.
+	import type * as RoomParts from './roomParts';
 	import RoomQr from './RoomQr.svelte';
 	import type { RoomProfile } from './roomProfile';
 	import type { Rooms } from './rooms';
@@ -248,6 +256,7 @@
 		toAccount,
 		rooms,
 		plazaRoom,
+		moments,
 		reconnecting,
 		liveNote,
 		hostNote,
@@ -339,6 +348,10 @@
 		rooms: Rooms;
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
 		plazaRoom: PlazaRoom;
+		/**
+		 * The gestures and quick phrases of the room the player is in, and whether their sheet is open.
+		 */
+		moments: { readonly room: PlazaMoments; readonly menu: Menu };
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
@@ -576,6 +589,52 @@
 	const friendsOpen = $derived(
 		friendsState.current && player !== undefined && roomsNow.kind !== 'waiting',
 	);
+	// The gestures and quick phrases: their button, in the bar, the dock or at the table, for one of
+	// the room's members, and their sheet, which it opens, once the player is in.
+	const momentsState = $derived(fromStore(moments.room));
+	const momentsMenuState = $derived(fromStore(moments.menu));
+	const momentsOpen = $derived(
+		momentsMenuState.current && momentsState.current.open && player !== undefined,
+	);
+	const momentsButton = $derived(
+		momentsState.current.open
+			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
+			: undefined,
+	);
+	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
+	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
+	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
+	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or that it
+	// couldn't connect.
+	let roomParts = $state.raw<typeof RoomParts>();
+	let roomCodeFailed = $state(false);
+	let fetchingRoom = false;
+	const fetchRoomParts = (): void => {
+		if (fetchingRoom || roomParts !== undefined) return;
+		fetchingRoom = true;
+		roomCodeFailed = false;
+		import('./roomParts').then(
+			(module) => {
+				fetchingRoom = false;
+				roomParts = module;
+			},
+			() => {
+				fetchingRoom = false;
+				roomCodeFailed = true;
+			},
+		);
+	};
+	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
+	// state, so that what follows it isn't run again on every change the room tells.
+	const inARoom = $derived(roomsNow.kind === 'room');
+	// Not again by itself after it failed, but as Friends opens.
+	$effect(() => {
+		const opening = friendsOpen;
+		const staying = inARoom;
+		untrack(() => {
+			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
+		});
+	});
 	// How many are in the room's audience, which the game's screen shows.
 	const audienceCount = $derived(stayRoom?.view.audience.count ?? 0);
 	// The host's audience list's code, a chunk of its own, which the entry never carries: fetched
@@ -638,8 +697,8 @@
 	});
 	// Whether the settings menu, the sound menu, streamer mode's sheet, "Your profile", the account
 	// screen, the Daily Trivia, the dialog that asks to confirm leaving the room, the room's QR code, a
-	// member's menu, the host's audience list, the dialog that shares a game's result, the dialog with a
-	// link's address, the maintenance screen or the platform's error covers the screen, Friends left
+	// member's menu, the host's audience list, the gestures and quick phrases, the dialog that shares a
+	// game's result, the dialog with a link's address, the maintenance screen or the platform's error covers the screen, Friends left
 	// out: over Friends, which opens most of them, they keep it out of reach.
 	const layered = $derived(
 		blockedAddress !== undefined ||
@@ -653,6 +712,7 @@
 			qrOpen ||
 			memberOpen ||
 			audienceOpen ||
+			momentsOpen ||
 			shared !== null ||
 			halted,
 	);
@@ -918,6 +978,8 @@
 		const stopDressing = dressPlayer(session, tryingOn, created);
 		// Hidden too: the room's walks wait in it, and play aged once it shows again.
 		const stopFollowing = plazaRoom.attach(created);
+		// Each phrase in the language on screen as it's said.
+		const stopMoments = moments.room.attach(created, (phrase) => i18n.t(PHRASE_WORDS[phrase]));
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -943,6 +1005,7 @@
 			stopHolding();
 			stopDressing();
 			stopFollowing();
+			stopMoments();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -1217,6 +1280,7 @@
 			foot={boxed ? 0 : coveredFoot}
 			{why}
 			members={rosterState.current}
+			said={momentsState.current.said}
 			game={game && sayGame(i18n, game.name)}
 			onSit={play.sit}
 			onShow={why === 'off'
@@ -1246,6 +1310,7 @@
 				tip={tipState.current}
 				{friendsOpen}
 				{profileOpen}
+				moments={momentsButton}
 				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}
@@ -1298,6 +1363,7 @@
 			onBack={views.back}
 			onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
 			onSound={() => soundMenu.setOpen(true)}
+			moments={momentsButton}
 		/>
 		{#if panelTable && !gameShown}
 			<TablePanel
@@ -1312,6 +1378,7 @@
 				tooSlow={tooSlowAtTable}
 				onBack={views.back}
 				onTogglePlaza={() => views.setPlazaHidden(!plazaHidden)}
+				moments={momentsButton}
 				notice={missingGame ? missingAtTable : undefined}
 			/>
 		{/if}
@@ -1385,6 +1452,7 @@
 		room={roomsNow.kind === 'room' ? roomsNow : undefined}
 		lastRoom={inRoom.lastRoom}
 		covered={layered}
+		busy={roomsNow.kind === 'room' && roomParts === undefined && !roomCodeFailed}
 		onLeave={() => leaving.setOpen(true)}
 		onLeaveNow={() => rooms.leave()}
 		onClose={() => friends.setOpen(false)}
@@ -1392,8 +1460,8 @@
 		<!-- A block, so that the panel in it is as wide as the sheet, which its own margins would
 		     otherwise shrink to what it holds. -->
 		<div>
-			{#if roomsNow.kind === 'room'}
-				<RoomPanel
+			{#if roomsNow.kind === 'room' && roomParts}
+				<roomParts.RoomPanel
 					{i18n}
 					room={roomsNow.room}
 					connection={roomsNow.connection}
@@ -1416,6 +1484,14 @@
 					onLeaveNow={() => rooms.leave()}
 					onWatch={watchable === undefined ? undefined : () => views.watch(watchable)}
 				/>
+			{:else if roomsNow.kind === 'room' && roomCodeFailed}
+				<FailureNote
+					{i18n}
+					note={{ kind: 'note', text: 'failure.offline', retry: true }}
+					onRetry={fetchRoomParts}
+				/>
+			{:else if roomsNow.kind === 'room'}
+				<p class="waiting" role="status">{i18n.t('room.loading')}</p>
 			{:else if roomsNow.kind !== 'waiting'}
 				<JoinRoom
 					{i18n}
@@ -1452,6 +1528,22 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
+<!-- Closed by a pick, before it's made, so that the player sees it on their avatar. -->
+{#if momentsOpen && !halted}
+	<MomentsSheet
+		{i18n}
+		onGesture={(gesture) => {
+			moments.menu.setOpen(false);
+			moments.room.gesture(gesture);
+		}}
+		onPhrase={(phrase) => {
+			moments.menu.setOpen(false);
+			moments.room.phrase(phrase);
+		}}
+		onClose={() => moments.menu.setOpen(false)}
+	/>
+{/if}
+
 {#if streamerOpen && !halted}
 	<StreamerSheet
 		{i18n}
@@ -1484,10 +1576,11 @@
 {/if}
 
 <!-- Kept behind the maintenance screen, inert, so that the card it asked for is what that screen's
-     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. -->
-{#if memberOpen && member !== undefined && roomsNow.kind === 'room'}
+     "Try again" asks for again: unmounted, it would stop asking, and come back to ask anew. Its code
+     came with the room's panel, from whose rows it opens. -->
+{#if memberOpen && member !== undefined && roomsNow.kind === 'room' && roomParts}
 	<div {@attach inertWhile(halted)}>
-		<MemberMenu
+		<roomParts.MemberMenu
 			{i18n}
 			connection={roomsNow.connection}
 			{member}

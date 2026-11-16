@@ -319,6 +319,8 @@ export const en = {
 	'room.leave': 'Leave',
 	'room.leaveConfirm': 'Leave this room?',
 	'room.stay': 'Stay',
+	// The room's panel while it's on its way, the first time Friends shows it.
+	'room.loading': 'Loading the room…',
 	// Why the player is back in their own plaza: the room says they left it, as from another tab or
 	// device, the host took them out of it, the room is gone, or it, or its audience, has no place
 	// for them.
@@ -955,4 +957,23 @@ export const en = {
 	'shareImage.failed': 'Couldn’t share it: take a screenshot.',
 	'shareImage.screenshot': 'Take a screenshot to share it.',
 	'shareImage.line': 'Play free at partydita.com',
+
+	// The plaza's gestures and quick phrases: the button that opens them, in the bar or the dock, its
+	// short word in the dock, and at a table among the strip's buttons; and their sheet, with each
+	// gesture's word, and each phrase as the bubble over whoever says it shows it.
+	'moments.title': 'Gestures and phrases',
+	'moments.short': 'Emotes',
+	'moments.gestures': 'Gestures',
+	'moments.phrases': 'Phrases',
+	'moments.close': 'Close',
+	'moments.gesture.wave': 'Wave',
+	'moments.gesture.clap': 'Clap',
+	'moments.gesture.dance': 'Dance',
+	'moments.gesture.laugh': 'Laugh',
+	'moments.gesture.cheer': 'Cheer',
+	'moments.phrase.hello': 'Hello!',
+	'moments.phrase.good_game': 'Good game!',
+	'moments.phrase.one_more': 'One more?',
+	'moments.phrase.wait_for_me': 'Wait for me!',
+	'moments.phrase.lets_go': 'Let’s go!',
 } as const satisfies Record<string, string>;

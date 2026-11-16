@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import { ARM, MOODS } from './design';
+import {
+	GESTURE_SECONDS,
+	gestureMood,
+	gesturePose,
+	GESTURES,
+	gestureWeight,
+	isGesture,
+	type GestureName,
+} from './gestures';
+import { restPose, type Pose } from './pose';
+
+/** A standing avatar's own pose, its arms at rest. */
+const standing = (): Pose => {
+	const pose = restPose();
+	pose.arms[0] = pose.arms[1] = ARM.down;
+	return pose;
+};
+
+const posed = (gesture: GestureName, age: number, still = false, sit = 0): Pose => {
+	const pose = standing();
+	gesturePose(gesture, age, still, pose, sit);
+	return pose;
+};
+
+const MIDDLE = GESTURE_SECONDS / 2;
+
+describe('gestureWeight', () => {
+	it('eases in from the avatar’s own pose and back out to it, nothing before or after', () => {
+		expect(gestureWeight(0)).toBe(0);
+		expect(gestureWeight(-1)).toBe(0);
+		expect(gestureWeight(GESTURE_SECONDS)).toBe(0);
+		expect(gestureWeight(GESTURE_SECONDS + 1)).toBe(0);
+		expect(gestureWeight(MIDDLE)).toBe(1);
+		expect(gestureWeight(0.05)).toBeGreaterThan(0);
+		expect(gestureWeight(0.05)).toBeLessThan(gestureWeight(0.15));
+		expect(gestureWeight(GESTURE_SECONDS - 0.05)).toBeLessThan(
+			gestureWeight(GESTURE_SECONDS - 0.2),
+		);
+	});
+
+	it('never jumps from one frame to the next', () => {
+		let last = 0;
+		for (let age = 0; age <= GESTURE_SECONDS + 0.1; age += 1 / 60) {
+			const now = gestureWeight(age);
+			expect(Math.abs(now - last)).toBeLessThan(0.15);
+			last = now;
+		}
+	});
+});
+
+describe('gesturePose', () => {
+	it('leaves the avatar’s own pose as it is before and after the gesture', () => {
+		for (const gesture of GESTURES) {
+			expect(posed(gesture, 0)).toEqual(standing());
+			expect(posed(gesture, GESTURE_SECONDS)).toEqual(standing());
+		}
+	});
+
+	it('moves the arms off their rest in its middle, each gesture its own way', () => {
+		const shapes = GESTURES.map((gesture) => {
+			const { arms, reach } = posed(gesture, MIDDLE, true);
+			expect(
+				arms.some((arm) => Math.abs(arm - ARM.down) > 0.2),
+				gesture,
+			).toBe(true);
+			return JSON.stringify([arms, reach]);
+		});
+		expect(new Set(shapes).size).toBe(GESTURES.length);
+	});
+
+	it('waves one arm raised high, and cheers with both', () => {
+		const wave = posed('wave', MIDDLE, true);
+		expect(wave.arms[1]).toBeGreaterThan(ARM.point);
+		expect(wave.arms[0]).toBeCloseTo(ARM.down);
+		const cheer = posed('cheer', MIDDLE, true);
+		expect(Math.min(...cheer.arms)).toBeGreaterThan(ARM.point);
+	});
+
+	it('swings to and fro as it plays, and holds still with less motion', () => {
+		const arms = (still: boolean) =>
+			new Set([0.5, 0.6, 0.7, 0.8].map((age) => posed('wave', age, still).arms[1].toFixed(3)));
+		expect(arms(false).size).toBeGreaterThan(1);
+		expect(arms(true).size).toBe(1);
+	});
+
+	it('lifts a standing avatar as it jumps, never one that sits, nor with less motion', () => {
+		const heights = (still: boolean, sit: number) =>
+			Math.max(
+				...Array.from({ length: 60 }, (_, i) => posed('cheer', 0.3 + i * 0.03, still, sit).hop),
+			);
+		expect(heights(false, 0)).toBeGreaterThan(0.1);
+		expect(heights(false, 1)).toBe(0);
+		expect(heights(true, 0)).toBe(0);
+	});
+
+	it('turns from where the avatar faces while it dances, and back', () => {
+		const turns = Array.from({ length: 40 }, (_, i) => posed('dance', 0.3 + i * 0.05).facing);
+		expect(Math.max(...turns)).toBeGreaterThan(0.1);
+		expect(Math.min(...turns)).toBeLessThan(-0.1);
+		expect(posed('dance', GESTURE_SECONDS).facing).toBe(0);
+	});
+});
+
+describe('the gestures', () => {
+	it('each make a face of the avatars’ own', () => {
+		for (const gesture of GESTURES) expect(MOODS).toContain(gestureMood(gesture));
+	});
+
+	it('are known by their names alone', () => {
+		expect(GESTURES.every(isGesture)).toBe(true);
+		expect(isGesture('bow')).toBe(false);
+		expect(isGesture('constructor')).toBe(false);
+	});
+});

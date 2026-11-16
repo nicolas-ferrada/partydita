@@ -178,6 +178,8 @@ function fakeConnection(serverNow: () => number) {
 			relay?.(walk);
 			return true;
 		},
+		moment: () => false,
+		toys: null,
 		checkNow() {},
 		join() {},
 		retry() {},

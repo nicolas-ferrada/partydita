@@ -3,7 +3,10 @@
 	// sounds and, while the plaza draws, the eye that hides it, with a note when the plaza hid itself
 	// for being too slow, over the stage the host mounts the game in. While anyone in the room streams,
 	// the room's mark says it's live after the way back, and while anyone is in the room's audience,
-	// the audience's counter says how many are in it before the sound's button. Where the buttons go
+	// the audience's counter says how many are in it before the sound's button. For one of the room's
+	// members, the gestures and quick phrases' button comes before the sound's, but beside the strip's
+	// slim band, which has room for two buttons on a side, and which shows while the game needs the
+	// screen's height or the player types: there it waits for the strip to grow back. Where the buttons go
 	// follows the plaza beside the game: over a phone's strip along the top, round, the way back at
 	// its left and the sound and the eye at its right, the game taking the rest under it; at the
 	// sides of the strip's slim band, round, the way back on one and the other two stacked on the
@@ -46,6 +49,7 @@
 		onBack,
 		onTogglePlaza,
 		onSound,
+		moments,
 	}: {
 		i18n: I18n;
 		/** Mounts the game in the stage, and loads it again on "Try again". */
@@ -80,6 +84,11 @@
 		onTogglePlaza: () => void;
 		/** Opens the sound menu. */
 		onSound: () => void;
+		/**
+		 * The gestures and quick phrases' button, where the player may make them: whether their sheet
+		 * is open, and what opens it. None where they may not, as from the room's audience.
+		 */
+		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
 	} = $props();
 
 	// Over the plaza, the round buttons are lifted, as everything over it is.
@@ -167,6 +176,16 @@
 			</div>
 		{/if}
 		<div class="tools">
+			{#if moments && strip !== 'band'}
+				<IconButton
+					icon="smile"
+					label={i18n.t('moments.short')}
+					haspopup="dialog"
+					expanded={moments.open}
+					floating={over}
+					onclick={moments.onOpen}
+				/>
+			{/if}
 			<IconButton
 				icon={muted ? 'speakerOff' : 'speaker'}
 				label={i18n.t('sound.title')}

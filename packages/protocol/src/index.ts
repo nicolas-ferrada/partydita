@@ -377,6 +377,22 @@ export {
 } from './loginReturn';
 export { ProtocolError, type Parse } from './parse';
 export {
+	buildMoment,
+	isPlazaGesture,
+	isPlazaPhrase,
+	MOMENT_ERROR_CODES,
+	PLAZA_GESTURES,
+	PLAZA_PHRASES,
+	type Kick,
+	type Moment,
+	type MomentErrorCode,
+	type Pinata,
+	type PlazaGesture,
+	type PlazaMessage,
+	type PlazaPhrase,
+	type Toys,
+} from './plazaMoments';
+export {
 	getMyProfile,
 	getProfileCard,
 	hasCard,

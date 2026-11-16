@@ -1,20 +1,20 @@
 <script lang="ts">
 	// What the sheet that shares a game's result holds, a chunk of its own, fetched as it first
-	// opens: the image, drawn on the device as the sheet opens, as it will be saved, scaled to fit
-	// the screen, with "Getting the image ready…" in its place while it's drawn; then the platform's
-	// button, the screen's main action, "Share" where the share sheet takes images and "Download
-	// image" where it doesn't, and after a download, that it's done; or, where the platform can't
-	// share an image, as inside Discord, the line that asks for a screenshot. Where sharing fails, or
-	// the image can't be drawn, it asks for a screenshot too. Nothing in it moves. The image goes with
-	// its own line as its text.
+	// opens: the image, a game's story or the night's postcard, drawn on the device as the sheet opens,
+	// as it will be saved, scaled to fit the screen, with "Getting the image ready…" in its place while
+	// it's drawn; then the platform's button, the screen's main action, "Share" where the share sheet
+	// takes images and "Download image" where it doesn't, and after a download, that it's done; or,
+	// where the platform can't share an image, as inside Discord, the line that asks for a screenshot.
+	// Where sharing fails, or the image can't be drawn, it asks for a screenshot too. Nothing in it
+	// moves. The image goes with the app's line as its text.
 	import type { Capability, ImageShare } from '@partydita/core';
 	import { Button, type I18n, type Portraits } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { SharedGame } from '../gameHost/host';
-	import { cardOf } from './card';
-	import { drawStory, pageTools } from './draw';
+	import { drawImage, pageTools } from './draw';
 	import { createOffer } from './offer';
+	import { planOf } from './plan';
 
 	let {
 		i18n,
@@ -38,23 +38,26 @@
 	} = $props();
 
 	// Drawn once, as it opens, in the language on screen then.
-	const offer = untrack(() => {
-		const card = cardOf(shared.result, {
+	const { plan, offer } = untrack(() => {
+		const line = i18n.t('shareImage.line');
+		const plan = planOf(shared.result, {
 			game,
-			line: i18n.t('shareImage.line'),
+			line,
 			app: i18n.t('app.name'),
+			locale: i18n.locale,
 		});
-		return createOffer({
-			draw: () => drawStory(card, pageTools(document, window, portraits)),
+		const offer = createOffer({
+			draw: () => drawImage(plan, pageTools(document, window, portraits)),
 			share: imageShare,
 			address: {
 				create: (png) => URL.createObjectURL(png),
 				free: (url) => URL.revokeObjectURL(url),
 			},
 			name: `partydita-${shared.game}.png`,
-			text: card.line,
+			text: line,
 			onShared: () => onShared(),
 		});
+		return { plan, offer };
 	});
 	$effect(() => () => offer.end());
 
@@ -72,7 +75,7 @@
 </script>
 
 <div class="share">
-	<div class="image">
+	<div class="image" style:--ratio={plan.size.width / plan.size.height}>
 		{#if now.kind === 'shown'}
 			<img src={now.url} alt={i18n.t('shareImage.alt', { game })} />
 		{/if}
@@ -92,19 +95,19 @@
 		gap: var(--ui-space-4);
 	}
 
-	/* The image's place, a phone's story, as large as the sheet leaves it under its handle, its title
-	   and its paddings, and over the button and the line under it (--chrome), so that the button
-	   shows with it; on a computer, the panel also keeps clear of the rows of the gear and Play. Never
-	   larger than it reads well, nor so small, on a screen as short as a phone's turned sideways, that
-	   it doesn't: the sheet scrolls there. There while it's drawn, on a card, so that nothing moves
-	   as it comes. */
+	/* The image's place, in its shape, its width over its height (--ratio): a phone's story or the
+	   night's postcard, as large as the sheet leaves it under its handle, its title and its paddings,
+	   and over the button and the line under it (--chrome), so that the button shows with it; on a
+	   computer, the panel also keeps clear of the rows of the gear and Play. Never larger than it
+	   reads well, nor so small, on a screen as short as a phone's turned sideways, that it doesn't:
+	   the sheet scrolls there. There while it's drawn, on a card, so that nothing moves as it comes. */
 	.image {
 		--chrome: calc(280px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
 		grid-area: 1 / 1;
 		/* Safari before 15.4 has no dvh, and keeps the first. */
-		width: min(100%, 360px, max(160px, (100vh / var(--ui-scale) - var(--chrome)) * 9 / 16));
-		width: min(100%, 360px, max(160px, (100dvh / var(--ui-scale) - var(--chrome)) * 9 / 16));
-		aspect-ratio: 9 / 16;
+		width: min(100%, 360px, max(160px, (100vh / var(--ui-scale) - var(--chrome)) * var(--ratio)));
+		width: min(100%, 360px, max(160px, (100dvh / var(--ui-scale) - var(--chrome)) * var(--ratio)));
+		aspect-ratio: var(--ratio);
 		overflow: hidden;
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-surface);
