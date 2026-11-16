@@ -903,9 +903,14 @@
 	const tableReached = $derived(atTable && !covered && !asking && moment === null);
 	// On a phone, a finger's swipe down on the table's panel takes the player back to the plaza, as its
 	// "Back to the plaza" does: at the game choice and a game's lobby, never while a game runs there,
-	// where a swipe must not take the player out of it.
+	// where a swipe must not take the player out of it. Not on a computer's layout, as a tablet's
+	// turned sideways, where the panel goes back to the right rather than down.
 	const panelSwipes = $derived(
-		atTable && panelTable !== null && !gameShown && (stayRoom?.view.game ?? null) === null,
+		layout === 'phone' &&
+			atTable &&
+			panelTable !== null &&
+			!gameShown &&
+			(stayRoom?.view.game ?? null) === null,
 	);
 	// The table, which follows the finger as it swipes, and slides on down from there as it closes.
 	let tableBox = $state<HTMLElement>();
@@ -1891,10 +1896,13 @@
 	   to the strip, under the table's panel, and further to the band while a game needs the height,
 	   or on a computer to a column at the left, beside the panel, and hidden it moves out of sight
 	   past the screen's top, its canvas kept. Under a sheet on a phone held upright, it shrinks into
-	   a box over the sheet (below). Nothing cuts or masks it: a mask over its canvas is composited
-	   differently by each graphics card and driver, and what goes over it is drawn on top, as the
-	   panel's rounded corners over a phone's strip. While its WebGL context is lost, the canvas is
-	   clear, and the sky's top shows through it rather than a blank page. */
+	   a box over the sheet (below). It takes each shape at once, and the plaza moves its picture
+	   there on the views' move, in a canvas that keeps the larger shape until the move ends, so that
+	   it's made once a move rather than on every frame of it (the plaza's `move`). Nothing cuts or
+	   masks it: a mask over its canvas is composited differently by each graphics card and driver,
+	   and what goes over it is drawn on top, as the panel's rounded corners over a phone's strip.
+	   While its WebGL context is lost, the canvas is clear, and the sky's top shows through it rather
+	   than a blank page. */
 	.plaza {
 		/* The screen's own pixels, which the page's zoom on a big screen would grow: its canvas draws
 		   at the screen's resolution, and its names, its drag's ring and its camera all measure in
@@ -1908,10 +1916,6 @@
 		height: 100%;
 		background: var(--ui-sky-top);
 		transition:
-			height var(--move),
-			width var(--move),
-			top var(--move),
-			right var(--move),
 			transform var(--move),
 			visibility 0s;
 	}
@@ -1938,13 +1942,14 @@
 
 	/* The 3D box's corners over the canvas's, in the color around it, the backdrop's, from as it
 	   shrinks into the box until it has grown back; and its shadow, round them, over them. Over the
-	   names too. */
+	   names too. They're where the plaza's picture is as it moves into the box and out of it, which
+	   the plaza says (--plaza-frame), and on the host once it's there. */
 	.plaza::before,
 	.plaza::after {
 		content: '';
 		position: absolute;
 		z-index: 1;
-		inset: 0;
+		inset: var(--plaza-frame, 0);
 		visibility: hidden;
 		pointer-events: none;
 		transition: visibility 0s var(--move-time);
@@ -2024,9 +2029,6 @@
 		transform: translateY(-100%);
 		visibility: hidden;
 		transition:
-			height var(--move),
-			width var(--move),
-			right var(--move),
 			transform var(--move),
 			visibility 0s var(--move-time);
 	}
@@ -2260,15 +2262,16 @@
 		transition: visibility 0s;
 	}
 
-	/* The table's panel, which rises from below as the plaza shrinks to the strip or the column. Over
-	   the 3D plaza, after it in the page, it's clear but for the panel, so that the plaza shows
-	   around it and takes the taps there: under a phone's strip, the panel's top corners rounded over
-	   the strip's foot; and beside a computer's column, from its edge to the screen's, lifted over
-	   it. With no plaza to show, it takes the whole screen in the sky's top, over the 2D plaza. As
-	   the plaza hides, or the player leaves, it goes back under the plaza and takes its sky only once
-	   the views' move is over, so that the plaza slides away under nothing but the panel. Its content
-	   keeps within the screen's safe area. Each of its changes takes the views' move, but those the
-	   custom properties below make at once: --padding-move, --shown-after and --over-after. */
+	/* The table's panel, which rises from below as the plaza shrinks to the strip, and on a computer
+	   comes in from the right as it shrinks to the column (below). Over the 3D plaza, after it in the
+	   page, it's clear but for the panel, so that the plaza shows around it and takes the taps there:
+	   under a phone's strip, the panel's top corners rounded over the strip's foot; and beside a
+	   computer's column, from its edge to the screen's, lifted over it. With no plaza to show, it
+	   takes the whole screen in the sky's top, over the 2D plaza. As the plaza hides, or the player
+	   leaves, it goes back under the plaza and takes its sky only once the views' move is over, so
+	   that the plaza slides away under nothing but the panel. Its content keeps within the screen's
+	   safe area. Each of its changes takes the views' move, but those the custom properties below
+	   make at once: --padding-move, --shown-after and --over-after. */
 	.table {
 		position: fixed;
 		z-index: 0;
@@ -2283,14 +2286,38 @@
 		transform: translateY(100%);
 		transition:
 			transform var(--move),
+			left var(--move),
+			right var(--move),
 			padding var(--padding-move, var(--move)),
 			visibility 0s var(--shown-after, var(--move-time)),
 			z-index 0s var(--over-after, var(--move-time)),
 			background-color 0s var(--over-after, var(--move-time));
 	}
 
+	/* On a computer, from the right, and back there: beside the column, from where the panel's edge
+	   is the screen's, so that the edge pushes the plaza into the column, as far as the plaza's
+	   picture moves on the same move, and lets it out again; with no plaza beside it, the whole
+	   screen. One motion, along the screen's width, where the column and the panel lie. It moves by
+	   its edges, left and right, rather than a transform, which the browser moves apart from the
+	   page, a frame ahead of the plaza's picture: so the two move in the same frames, and no gap
+	   opens between them. On a layer of its own, where moving takes no painting, and which holds
+	   what's fixed in it, as a transform does. */
+	:global([data-layout='computer']) .table {
+		right: -100%;
+		left: 100%;
+		transform: none;
+		will-change: transform;
+	}
+
+	.table.column {
+		right: calc(var(--ui-size-plaza-column) - 100%);
+		left: calc(100% - var(--ui-size-plaza-column));
+	}
+
 	.table.open {
 		--shown-after: 0s;
+		right: 0;
+		left: 0;
 		visibility: visible;
 		transform: none;
 	}
@@ -2384,7 +2411,8 @@
 
 	/* Out of the plaza's way for the moment, as far as the plaza grows: its top a panel's radius over
 	   the strip's foot all the way, or going on from the band's, out of sight at the screen's foot;
-	   or its left from the column's right edge past the screen's, its shadow too. */
+	   or its left from the column's right edge to the screen's, along the plaza's picture's edge,
+	   which grows on the same move, before the table hides. */
 	.table.moment .region {
 		margin-top: calc(100vh / var(--ui-scale) - var(--strip) + var(--ui-radius-panel));
 	}
@@ -2395,7 +2423,7 @@
 
 	.table.column.moment .region {
 		margin-top: 0;
-		margin-left: calc(100% + 2 * var(--ui-size-inset));
+		margin-left: 100%;
 	}
 
 	/* A notice over the game's screen, or the table's panel: held at the foot of what shows of it as

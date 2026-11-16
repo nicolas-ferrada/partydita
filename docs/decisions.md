@@ -2170,6 +2170,22 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **No delay and no least time:** a quick load flashes a shape for a frame, and a load just past the delay flickers.
   - **A component of its own for each screen's wait:** the timing and the fade would be copied into each.
 
+## 2026-11-16 · The table's move: one motion, and the canvas made once
+
+- **Decision:** on a computer, the table's panel comes in from the right and goes back there, its edge pushing the plaza into the column, rather than rising from below while the plaza shrinks to the left; and in every layout, the plaza's host takes its new shape at once while the plaza moves its picture there on the views' move, in a canvas made once a move, rather than the host and its canvas resizing on every frame of it (`architecture.md` § 3.2, § 3.4, § 7.32). On a phone, the strip and its panel look and move as before. The main agent's calls within the ticket:
+  - **The canvas keeps the larger shape for the move,** and the picture is drawn in its part of it, the rest cleared in the host's own color, which is what showed round the host before; so the strip's, the band's, the box's and the moment's moves look as they did, with the box's corners and shadow where the picture is (`--plaza-frame`).
+  - **The page's clock:** the picture's move is timed by an animation of its own on the page, which moves nothing, so that the browser starts it with the panel's move and eases it the same way, rather than a clock of the plaza's own, which ran a frame or more ahead of the panel.
+  - **A computer's panel moves by its edges,** `left` and `right`, on the page's own thread, as the plaza's picture is drawn there: moved by a transform, apart from the page, it kept a frame ahead of the picture, and as it went back, a gap opened between them. On a layer of its own, so moving it paints nothing.
+  - **On the CPU, a growing picture stretches the canvas it has,** a little blurry, as it did before, and the canvas is made 200 ms after the move, once the CPU is done drawing it: drawn sharp at the larger size from the move's start, every frame cost as much as the whole screen's, where the CPU draws a few frames a second. A shrinking one is drawn sharp, as on the graphics card, in its part of the larger canvas.
+  - **At once as the window resizes,** which a drag does on every frame: the picture follows the window, rather than easing after it.
+  - **A swipe down on the table's panel is a phone's only,** as the docs said: on a computer's layout, as a tablet's turned sideways, the panel goes back to the right.
+- **Why:** the founder found the move into a table on a computer sometimes stutters, and two rectangles moved at once at right angles, "as if two screens were mixed". A trace showed the canvas made again on every frame of the move, about 40 a move, each one making the page wait for the graphics card to finish what it had queued. One motion, along the screen's width where the column and the panel lie, and one canvas a move, answer both.
+- **Rejected alternatives:**
+  - **The host keeping its CSS move, and the canvas following it:** the canvas made on every frame, as before.
+  - **The canvas held at its size and stretched over the picture as it grows, everywhere,** as on the CPU: on the graphics card, where drawing the larger picture costs little, a column's canvas stretched to the whole screen, five times as wide, is a blur for the length of the move.
+  - **The canvas the whole screen at all times:** three times the drawing buffer a phone's strip needs, every frame it shows.
+  - **Cutting the canvas with the host's box** (`overflow: hidden`): the plaza is never cut or masked (§ 3.2, the layers).
+
 ## Open
 
 - **The final license,** when the repo opens.

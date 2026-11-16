@@ -64,6 +64,7 @@ import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
 import { createMaintenance } from './maintenance';
 import { createMenu } from './menu';
+import { MOVE_EASE, MOVE_MS } from './move';
 import { followLayout } from './pageLayout';
 import { afterPaintIdle } from './paint';
 import { pickPlatform } from './platform';
@@ -607,6 +608,8 @@ mount(App, {
 		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
 		plazaLoader: browserLoader({
 			window,
+			// The views' move, which the plaza moves its picture on, as the page moves what goes along.
+			move: { ms: MOVE_MS, easing: MOVE_EASE },
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
