@@ -34,6 +34,18 @@ export const CHARACTER_ACCESSORIES = [
 
 export type CharacterAccessory = (typeof CHARACTER_ACCESSORIES)[number];
 
+/**
+ * The accessories every player may wear from the start, as the contract lists them: the rest are
+ * bought with coins or a rank's (`cosmetics.ts`). The look an id gives a player who chose no
+ * character takes one of these, so that nobody seems to wear one they didn't get.
+ */
+export const CHARACTER_FREE_ACCESSORIES = [
+	'none',
+	'beanie',
+	'cap',
+	'bow',
+] as const satisfies readonly CharacterAccessory[];
+
 /** The accessory's colors, by name. */
 export const CHARACTER_ACCENTS = [
 	'pink',

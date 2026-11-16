@@ -38,6 +38,16 @@ describe('parseMe', () => {
 		expect(parseMe(guest)).toEqual(guest);
 	});
 
+	it('reads the shop of what the character may wear, where the server sells it', () => {
+		const cosmetics = {
+			coins: 60,
+			items: [{ item: 'accessory:crown', rank: 'gold', wearable: false }],
+		};
+		expect(parseMe({ ...me, cosmetics }).cosmetics).toEqual(cosmetics);
+		expect(parseMe(me).cosmetics).toBeUndefined();
+		expect(() => parseMe({ ...me, cosmetics: { coins: 60 } })).toThrow(ProtocolError);
+	});
+
 	it('ignores fields it doesn’t know, at any depth', () => {
 		const extended = {
 			...me,

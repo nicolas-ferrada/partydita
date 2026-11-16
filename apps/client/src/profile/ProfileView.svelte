@@ -243,7 +243,16 @@
 	</div>
 {:else if step === 'character'}
 	<div class="step" {@attach characterShows}>
-		<CharacterStep {i18n} {session} {player} {threeD} onSaved={back} {onTry} {onMaintenance} />
+		<CharacterStep
+			{i18n}
+			{session}
+			{player}
+			{threeD}
+			onSaved={back}
+			onSpent={onRetry}
+			{onTry}
+			{onMaintenance}
+		/>
 	</div>
 {/if}
 

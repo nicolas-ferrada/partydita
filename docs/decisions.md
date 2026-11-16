@@ -2327,6 +2327,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Coins in the plaza's bar, always in sight:** nothing spends them yet, and the bar is the plaza's way to its places.
   - **Coins on the public card:** what a player earned is theirs to show, once they can buy something others see.
 
+## 2026-11-16 · Coins buy what a character wears [D]
+
+- **Decision:** the coins buy what a player's 3D character wears, without locking everything, as the founder decided: the basics stay free, most accessories cost coins, and a few are earned by a rank and never sold. The server says what each player may wear, sells it, and refuses a character or a room's change that wears what the player can't (the API's contract: the account's `cosmetics`, buying on `POST /api/profile`, `locked_cosmetic`). The app shows it, in "Your character" (`architecture.md` § 3.20):
+  - **What the player can't wear yet carries its lock by its name:** its price by a coin, or a padlock and the rank that earns it, and screen readers hear it after the name.
+  - **It can still be picked, to try it on,** in the preview and on the player in the plaza, as any pick, with nothing sent.
+  - **While the character wears it, "Save" gives way to how to get it:** "Buy for N coins" on the same button where the player's coins pay for it, with their coins over it, else how many more it takes or the rank that earns it. Once bought, it's theirs, "Save" is back on that same button, the focus still on it, and a line says to save to wear it.
+  - **One press buys, with no confirmation:** the price is on the button, and the coins are earned, never paid for.
+  - **The look an id gives a player who chose no character takes only a free accessory** (`CHARACTER_FREE_ACCESSORIES`, as the contract lists them), so that nobody seems to wear one they didn't get.
+  - **Prices and ranks are the server's:** the app shows them and never decides them, and a server without the shop leaves everything wearable.
+- **Why:** a goal for the coins that the group sees, with every player able to make a character of their own from the first minute.
+- **Rejected alternatives:**
+  - **Everything locked:** a new player couldn't make anything of their own, and the coins would have little to buy for long.
+  - **A shop of its own, a screen apart:** what's bought is worn, so it's bought where it's tried on.
+  - **Locked items hidden until bought:** nobody would know what the coins are for.
+
 ## Open
 
 - **The final license,** when the repo opens.

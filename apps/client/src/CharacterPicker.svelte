@@ -12,6 +12,12 @@
 	// accessory's color waits while there's no accessory to show it. It tells its holder the
 	// character it shows, as each pick changes it, saved or not, so that the plaza dresses the player
 	// in it meanwhile, and that it shows none as it goes.
+	//
+	// What the player can't wear yet, as the server's shop says, carries its price by a coin, or a
+	// padlock and the rank that earns it, and can still be picked, to try it on. While the character
+	// wears one, "Save" gives way to how to get it: "Buy for N coins", the same button, where the
+	// player's coins pay for it, else how many more it takes or the rank; once bought, it's theirs,
+	// and "Save" is back, the focus still on it.
 	import type { Session } from '@partydita/core';
 	import { ACCENT_COLORS, BODY_COLORS } from '@partydita/plaza/characters';
 	import {
@@ -20,10 +26,11 @@
 		CHARACTER_BODIES,
 		type Character,
 		type PublicUser,
+		type Shop,
 	} from '@partydita/protocol';
 	import { Button, FailureNote, Icon, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
-	import { saveProfile, type ProfileRefusal, type ProfileSave } from './account';
+	import { buy, saveProfile, type Bought, type ProfileRefusal, type ProfileSave } from './account';
 	import {
 		ACCESSORY_NAMES,
 		characterChange,
@@ -31,31 +38,44 @@
 		COLOR_NAMES,
 		startingCharacter,
 	} from './characterChoices';
+	import { lockOf, wayTo, type Lock } from './characterLocks';
 	import CharacterPreview from './CharacterPreview.svelte';
 	import type { Step } from './maintenance';
+	import Coins from './profile/Coins.svelte';
+	import { rankName } from './profile/level';
+	import { coinsOf } from './profile/numbers';
 
 	let {
 		i18n,
 		session,
 		user,
 		threeD,
+		shop,
 		onSaved,
+		onBought,
+		onStale,
 		onTry,
 		onMaintenance,
 		children,
 	}: {
 		i18n: I18n;
-		/** Keeps the session the change answers. */
-		session: Pick<Session, 'replaceWith'>;
+		/** Keeps the session the change answers, and buys with it. */
+		session: Pick<Session, 'replaceWith' | 'send'>;
 		/** The player as the server last said: their id, name, and the character the profile has. */
 		user: Pick<PublicUser, 'id' | 'name' | 'character'>;
 		/** Whether the preview may draw in 3D: not where the plaza is off or fell back to 2D. */
 		threeD: boolean;
+		/** The player's coins and what they may wear, as the server says: none, all of it. */
+		shop: Shop | undefined;
 		/**
 		 * The character it shows is saved, as the server answered, or the profile had it already: its
 		 * holder takes the player back.
 		 */
 		onSaved: () => void;
+		/** An item is bought: the shop as the server answered it. */
+		onBought: (shop: Shop) => void;
+		/** The shop was out of date, as bought elsewhere: its holder loads it again. */
+		onStale: () => void;
 		/** The character it shows, picked or as saved, on each change, and null as it goes. */
 		onTry: (character: Character | null) => void;
 		/** A press met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -69,13 +89,32 @@
 	let picked = $state.raw<Character>();
 	const character = $derived(picked ?? startingCharacter(user));
 	let busy = $state(false);
-	let refused = $state<ProfileRefusal>();
-	let failure = $state.raw<Extract<ProfileSave, { kind: 'note' }>>();
+	let refused = $state<ProfileRefusal | Extract<Bought, { kind: 'refused' }>['text']>();
+	let failure = $state.raw<Extract<ProfileSave | Bought, { kind: 'note' }>>();
+	// What the failure's "Try again" runs: the press it came from.
+	let again = $state<() => void>(() => void save());
+	// Whether the last press bought what the character wears: it says so until the next pick.
+	let bought = $state(false);
+	// How to get the first part the character wears that the player can't, while it wears one.
+	const way = $derived(wayTo(shop, character));
 
 	const pick = (change: Partial<Character>) => {
 		picked = { ...character, ...change };
 		refused = undefined;
+		bought = false;
 	};
+
+	/** The lock on a choice of `part`, as the shop says: none where the player may wear it. */
+	const lockOn = (part: 'body' | 'accessory' | 'accent', name: string): Lock | undefined =>
+		lockOf(shop, `${part}:${name}`);
+
+	/** What a lock is in words, for screen readers, after the choice's name. */
+	const lockWords = (lock: Lock): string =>
+		lock.kind === 'price'
+			? coinsOf(i18n, lock.price)
+			: lock.kind === 'rank'
+				? i18n.t('account.itemRank', { rank: rankName(i18n, lock.rank) })
+				: i18n.t('account.notSold');
 
 	// Two effects, so that a pick tells the new character alone, and only going tells none.
 	$effect(() => {
@@ -100,6 +139,7 @@
 		busy = true;
 		refused = undefined;
 		failure = undefined;
+		again = () => void save();
 		// The pick as it stood when sent, none for the starting character the player didn't touch.
 		const sent = picked;
 		const answer = await saveProfile(session, change);
@@ -115,12 +155,51 @@
 		else if (answer.kind === 'note') failure = answer;
 		// Signed out: the screen closes.
 	};
+
+	const buyItem = async (item: string): Promise<void> => {
+		if (busy) return;
+		busy = true;
+		refused = undefined;
+		failure = undefined;
+		again = () => void buyItem(item);
+		const answer = await buy(session, item);
+		busy = false;
+		if (gone) return;
+		if (answer.kind === 'bought') {
+			onBought(answer.shop);
+			bought = true;
+		} else if (answer.kind === 'stale') onStale();
+		else if (answer.kind === 'maintenance') onMaintenance(() => buyItem(item));
+		else if (answer.kind === 'refused') refused = answer.text;
+		else if (answer.kind === 'note') failure = answer;
+		// Signed out: the screen closes.
+	};
+
+	/** The one button's press: buying what the character wears, else saving it. */
+	const press = (): void => {
+		if (way?.kind === 'buy') void buyItem(way.item);
+		else void save();
+	};
 </script>
 
-{#snippet swatch(group: string, label: string, color: string, checked: boolean, onpick: () => void)}
+{#snippet swatch(
+	group: string,
+	label: string,
+	color: string,
+	checked: boolean,
+	lock: Lock | undefined,
+	onpick: () => void,
+)}
 	<label class="swatch">
-		<input type="radio" name="{id}-{group}" {checked} aria-label={label} onchange={onpick} />
+		<input
+			type="radio"
+			name="{id}-{group}"
+			{checked}
+			aria-label={lock ? `${label}, ${lockWords(lock)}` : label}
+			onchange={onpick}
+		/>
 		<span class="dot" style:background={color}></span>
+		{#if lock}<span class="padlock"><Icon name="lock" small /></span>{/if}
 	</label>
 {/snippet}
 
@@ -151,6 +230,7 @@
 					i18n.t(COLOR_NAMES[body]),
 					BODY_COLORS[body],
 					character.body === body,
+					lockOn('body', body),
 					() => pick({ body }),
 				)}
 			{/each}
@@ -163,6 +243,7 @@
 		<div class="pills">
 			{#each CHARACTER_ACCESSORIES as accessory (accessory)}
 				{@const on = character.accessory === accessory}
+				{@const lock = lockOn('accessory', accessory)}
 				<label class="pill">
 					<input
 						type="radio"
@@ -172,6 +253,19 @@
 					/>
 					<span class="name">
 						{#if on}<Icon name="check" small />{/if}{i18n.t(ACCESSORY_NAMES[accessory])}
+						{#if lock?.kind === 'price'}
+							<span class="tag">
+								<Coins text={String(lock.price)} label={lockWords(lock)} size={14} />
+							</span>
+						{:else if lock}
+							<span class="tag">
+								<Icon name="lock" small />
+								{#if lock.kind === 'rank'}
+									<span aria-hidden="true">{rankName(i18n, lock.rank)}</span>
+								{/if}
+								<span class="words">{lockWords(lock)}</span>
+							</span>
+						{/if}
 					</span>
 				</label>
 			{/each}
@@ -189,18 +283,46 @@
 					i18n.t(COLOR_NAMES[accent]),
 					ACCENT_COLORS[accent],
 					character.accent === accent,
+					lockOn('accent', accent),
 					() => pick({ accent }),
 				)}
 			{/each}
 		</div>
 	</fieldset>
-	<Button wide {busy} onclick={() => void save()}>
-		{i18n.t(busy ? 'account.saving' : 'account.save')}
-	</Button>
+	<div class="act">
+		{#if way?.kind === 'buy' || way?.kind === 'short'}
+			<p class="wallet">
+				<Coins text={coinsOf(i18n, shop?.coins ?? 0)} label={coinsOf(i18n, shop?.coins ?? 0)} />
+			</p>
+		{/if}
+		{#if way === undefined || way.kind === 'buy'}
+			<!-- One button, saving or buying, so that the focus stays on it as buying brings "Save". -->
+			<Button wide {busy} onclick={press}>
+				{#if way}
+					{i18n.t(busy ? 'account.buying' : 'account.buyFor', { count: way.price })}
+				{:else}
+					{i18n.t(busy ? 'account.saving' : 'account.save')}
+				{/if}
+			</Button>
+		{:else if way.kind === 'short'}
+			<p class="way">
+				{way.missing === 1
+					? i18n.t('account.coinsShortOne')
+					: i18n.t('account.coinsShort', { count: way.missing })}
+			</p>
+		{:else if way.kind === 'rank'}
+			<p class="way">{i18n.t('account.rankEarns', { rank: rankName(i18n, way.rank) })}</p>
+		{:else}
+			<p class="way">{i18n.t('account.notSold')}</p>
+		{/if}
+		<p class="bought" role="status">
+			{bought && way === undefined ? i18n.t('account.bought') : ''}
+		</p>
+	</div>
 	{#if refused}
 		<p class="refused" role="alert">{i18n.t(refused)}</p>
 	{:else if failure}
-		<FailureNote {i18n} note={failure} onRetry={() => void save()} />
+		<FailureNote {i18n} note={failure} onRetry={again} />
 	{/if}
 </section>
 
@@ -379,5 +501,66 @@
 	.refused {
 		color: var(--ui-danger-words);
 		font: var(--ui-text-label);
+	}
+
+	/* A choice's lock after its name, in quieter words: its price by a coin, or a padlock and the
+	   rank that earns it. */
+	.tag {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	/* A locked swatch's padlock at its corner, on the sheet's color so that any color shows it. */
+	.padlock {
+		position: absolute;
+		right: calc(var(--ui-space-1) * -1);
+		bottom: calc(var(--ui-space-1) * -1);
+		display: grid;
+		place-items: center;
+		border-radius: 50%;
+		background: var(--ui-sheet);
+		color: var(--ui-text);
+		pointer-events: none;
+	}
+
+	/* "Save" or "Buy", with the player's coins over it, and how to get what it waits for. */
+	.act {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
+	}
+
+	.wallet {
+		display: flex;
+		justify-content: center;
+		font: var(--ui-text-label);
+	}
+
+	.way {
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
+		text-align: center;
+	}
+
+	.bought {
+		font: var(--ui-text-label);
+		text-align: center;
+	}
+
+	.bought:empty {
+		margin-top: calc(var(--ui-space-2) * -1);
+	}
+
+	/* For screen readers only. */
+	.words {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>

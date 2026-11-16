@@ -93,6 +93,7 @@ export {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FREE_ACCESSORIES,
 	characterKey,
 	readCharacterKey,
 	type Character,
@@ -102,6 +103,17 @@ export {
 	type CharacterKey,
 } from './characters';
 export { readSessionClaims, type SessionClaims } from './claims';
+export {
+	BUY_ERROR_CODES,
+	buyItem,
+	canWear,
+	characterItems,
+	parseShop,
+	shopItem,
+	type BuyErrorCode,
+	type Shop,
+	type ShopItem,
+} from './cosmetics';
 export {
 	actMessage,
 	writeClientMessage,
