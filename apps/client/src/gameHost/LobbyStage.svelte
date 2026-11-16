@@ -2,11 +2,13 @@
 	// A game's lobby for one stay in the room: the element the game draws it in, as wide as the place
 	// it shows in, and on a phone as tall as what the place leaves it, on a computer as tall as what
 	// it holds up to that, in its middle, and while the game's module
-	// loads, a line that says so, or, once it failed, why, with "Try again".
+	// loads, a line that says so, with the shape of a game's lobby where that lasts, or, once it
+	// failed, why, with "Try again".
 	import type { RoomConnection } from '@partydita/core';
-	import { Button, type I18n } from '@partydita/ui';
+	import { Button, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
+	import GameShape from './GameShape.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import type { ListedGame } from './registry';
 
@@ -25,17 +27,27 @@
 
 	const launched = untrack(() => launch(game, connection));
 	const shown = fromStore(launched);
+	// Whether the lobby waits for the shape of a game's lobby to go, which stays a least time once it
+	// showed, while the game's module came.
+	let held = $state(untrack(() => launched.state === 'loading'));
 </script>
 
-{#if shown.current === 'loading'}
-	<p role="status">{i18n.t('game.loading')}</p>
-{:else if shown.current === 'failed'}
+<Wait
+	waiting={shown.current === 'loading'}
+	label={i18n.t('game.loading')}
+	onLook={(look) => (held = look !== 'over')}
+>
+	{#snippet shape()}
+		<GameShape lobby />
+	{/snippet}
+</Wait>
+{#if shown.current === 'failed'}
 	<div class="failed" role="alert">
 		<p>{i18n.t('game.loadFailed')}</p>
 		<Button variant="secondary" onclick={launched.retry}>{i18n.t('failure.retry')}</Button>
 	</div>
 {/if}
-<div class="lobby" hidden={shown.current !== 'shown'} {@attach launched.attach}></div>
+<div class="lobby" hidden={shown.current !== 'shown' || held} {@attach launched.attach}></div>
 
 <style>
 	p {

@@ -19,8 +19,9 @@
 	// there, with no game played, what it will show, or each game's numbers; who the player played
 	// with, where there's anyone, but not while they're live in the room they're in, since its names
 	// are current and unfiltered; and their recent games, when each ended and their place in it, in
-	// yellow where they won, each list a group of rows. While it loads it says so, and a failure says
-	// why, with "Try again". It shows only on the player's own screen. Each section, and each recent
+	// yellow where they won, each list a group of rows. While it loads it says so, and where that
+	// lasts, what's coming shows its shape, which what came fades in over; and a failure says why,
+	// with "Try again". It shows only on the player's own screen. Each section, and each recent
 	// game, takes the focus, so that Tab and a controller's d-pad bring it into view as the panel
 	// scrolls, down to the last.
 	//
@@ -39,8 +40,18 @@
 		PublicUser,
 		WebSignInProvider,
 	} from '@partydita/protocol';
-	import { Avatar, Button, FailureNote, Row, Rows, type I18n } from '@partydita/ui';
-	import { tick } from 'svelte';
+	import {
+		Avatar,
+		Button,
+		FailureNote,
+		Row,
+		Rows,
+		Skeleton,
+		SkeletonRows,
+		Wait,
+		type I18n,
+	} from '@partydita/ui';
+	import { tick, untrack } from 'svelte';
 	import CharacterFlat from '../CharacterFlat.svelte';
 	import { characterLine, startingCharacter } from '../characterChoices';
 	import { followLink, type CommunityLinks } from '../communityLinks';
@@ -68,6 +79,7 @@
 		now,
 		failure,
 		onRetry,
+		shown = false,
 		onEdit,
 		signInWith,
 		onMaintenance,
@@ -94,6 +106,8 @@
 		failure: Extract<Failure, { kind: 'note' }> | undefined;
 		/** Asks for it again. */
 		onRetry: () => void;
+		/** Whether its shape showed already, as while the profile's code came. */
+		shown?: boolean;
 		/** Opens the account screen. */
 		onEdit: () => void;
 		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
@@ -117,8 +131,16 @@
 	} = $props();
 
 	const id = $props.id();
-	const beta = $derived(profile && betaNotice(i18n, profile));
-	const community = $derived(communityLine(profile));
+	// Whether the profile is on its way, which its shape shows where it lasts: not once it failed.
+	const waiting = $derived(profile === undefined && failure === undefined);
+	// Whether its waits are over, and the profile as they show it: only then, so that nothing of it
+	// changes around their shapes while they stay.
+	let over = $state(untrack(() => !waiting));
+	const seen = $derived(over ? profile : undefined);
+	// Whether the profile is on its way for the parts that follow its numbers' wait, which goes last.
+	const coming = $derived(seen === undefined && failure === undefined);
+	const beta = $derived(seen && betaNotice(i18n, seen));
+	const community = $derived(communityLine(seen));
 	const character = $derived(startingCharacter(player));
 	// The step that shows in the profile's place, from its row, until Back: the achievements only
 	// once the profile is there.
@@ -227,23 +249,28 @@
 
 <!-- Kept while a step shows in its place, so that its row is there to go back to. -->
 <div class="view" hidden={stepShows}>
-	<ProfileHead {i18n} {player} {profile} />
+	<ProfileHead {i18n} {player} profile={seen} waiting={coming} {shown} />
 	<!-- Two tiles, as the founder's design boards draw them: each line under its title, and no
 	     chevron, which a computer's half of the panel has no room for. The achievements' in the first
 	     column on a computer, as it comes with the profile, so that the character's stands where it
-	     stays. -->
+	     stays; its shape there while it comes. -->
 	<div class="pair">
-		{#if profile}
-			<Rows>
-				<Row
-					id={rowOf.achievements}
-					icon="trophy"
-					title={i18n.t('achievements.label')}
-					detail={i18n.t('achievements.count', achievementCount(profile.achievements))}
-					onclick={() => (step = 'achievements')}
-				/>
-			</Rows>
-		{/if}
+		<Wait value={seen} waiting={coming} {shown}>
+			{#snippet shape()}
+				<Skeleton surface height="var(--ui-size-row)" radius="group" />
+			{/snippet}
+			{#snippet children(profile)}
+				<Rows>
+					<Row
+						id={rowOf.achievements}
+						icon="trophy"
+						title={i18n.t('achievements.label')}
+						detail={i18n.t('achievements.count', achievementCount(profile.achievements))}
+						onclick={() => (step = 'achievements')}
+					/>
+				</Rows>
+			{/snippet}
+		</Wait>
 		<div class="character">
 			<Rows>
 				<Row
@@ -267,73 +294,89 @@
 	{#if failure}
 		<FailureNote {i18n} note={failure} {onRetry} />
 	{/if}
-	{#if profile === undefined}
-		{#if failure === undefined}
-			<p class="loading" role="status">{i18n.t('profile.loading')}</p>
-		{/if}
-	{:else}
-		{#if profile.played === 0}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<p class="card reach empty" tabindex="0">{i18n.t('profile.empty')}</p>
-		{:else}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<section class="part reach" aria-labelledby="{id}-games" tabindex="0">
-				<h3 id="{id}-games">{i18n.t('profile.byGame')}</h3>
-				<ul class="rows">
-					{#each profile.games as totals, index (index)}
-						{@const color = gameColor(games, totals.game)}
-						<li class="game">
-							<span class="dot" style:background={color && PALETTE[color]}></span>
-							<span class="words">
-								<span class="title">{gameTitle(i18n, games, totals.game)}</span>
-								<span class="line">{gameLine(i18n, totals)}</span>
-							</span>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-		{#if profile.playedWith.length > 0 && !live}
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<section class="part reach" aria-labelledby="{id}-with" tabindex="0">
-				<h3 id="{id}-with">{i18n.t('profile.playedWith')}</h3>
-				<ul class="rows">
-					{#each profile.playedWith as friend, index (index)}
-						<li class="friend">
-							<!-- Their face as it is now, without a ring: the profile doesn't say their level. -->
-							<Avatar
-								id={friend.id}
-								nickname={friend.name}
-								avatar={friend.avatar}
-								size={32}
-								framed={false}
-							/>
-							<span class="title">{friend.name}</span>
-							<span class="value">{gamesOf(i18n, friend.games)}</span>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-		{#if profile.recent.length > 0}
-			<section class="part" aria-labelledby="{id}-recent">
-				<h3 id="{id}-recent">{i18n.t('profile.recent')}</h3>
-				<ul class="rows">
-					{#each profile.recent as game, index (index)}
-						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-						<li class="recent reach" tabindex="0">
-							<span class="words">
-								<span class="title">{gameTitle(i18n, games, game.game)}</span>
-								<span class="when">{endedWhen(i18n, game.endedAt, now)}</span>
-							</span>
-							<span class={{ place: true, won: game.won }}>{placeLine(i18n, game)}</span>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	{/if}
+	<Wait
+		value={profile}
+		{waiting}
+		{shown}
+		label={i18n.t('profile.loading')}
+		onLook={(look) => (over = look === 'over')}
+	>
+		{#snippet shape()}
+			<div class="part">
+				<Skeleton text="subheading" width="30%" />
+				<SkeletonRows count={3} />
+			</div>
+		{/snippet}
+		{#snippet children(profile)}
+			{@render numbers(profile)}
+		{/snippet}
+	</Wait>
 </div>
+
+<!-- The profile's numbers, once it's there: what it will show with no game played, or each game's
+     numbers; who the player played with; and their recent games. -->
+{#snippet numbers(profile: MyProfile)}
+	{#if profile.played === 0}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<p class="card reach empty" tabindex="0">{i18n.t('profile.empty')}</p>
+	{:else}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<section class="part reach" aria-labelledby="{id}-games" tabindex="0">
+			<h3 id="{id}-games">{i18n.t('profile.byGame')}</h3>
+			<ul class="rows">
+				{#each profile.games as totals, index (index)}
+					{@const color = gameColor(games, totals.game)}
+					<li class="game">
+						<span class="dot" style:background={color && PALETTE[color]}></span>
+						<span class="words">
+							<span class="title">{gameTitle(i18n, games, totals.game)}</span>
+							<span class="line">{gameLine(i18n, totals)}</span>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+	{#if profile.playedWith.length > 0 && !live}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<section class="part reach" aria-labelledby="{id}-with" tabindex="0">
+			<h3 id="{id}-with">{i18n.t('profile.playedWith')}</h3>
+			<ul class="rows">
+				{#each profile.playedWith as friend, index (index)}
+					<li class="friend">
+						<!-- Their face as it is now, without a ring: the profile doesn't say their level. -->
+						<Avatar
+							id={friend.id}
+							nickname={friend.name}
+							avatar={friend.avatar}
+							size={32}
+							framed={false}
+						/>
+						<span class="title">{friend.name}</span>
+						<span class="value">{gamesOf(i18n, friend.games)}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+	{#if profile.recent.length > 0}
+		<section class="part" aria-labelledby="{id}-recent">
+			<h3 id="{id}-recent">{i18n.t('profile.recent')}</h3>
+			<ul class="rows">
+				{#each profile.recent as game, index (index)}
+					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+					<li class="recent reach" tabindex="0">
+						<span class="words">
+							<span class="title">{gameTitle(i18n, games, game.game)}</span>
+							<span class="when">{endedWhen(i18n, game.endedAt, now)}</span>
+						</span>
+						<span class={{ place: true, won: game.won }}>{placeLine(i18n, game)}</span>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/if}
+{/snippet}
 
 <style>
 	/* One part under the other, a step of the spacing apart, as the sheet's own. */
@@ -391,10 +434,6 @@
 		width: 100%;
 		height: auto;
 		margin-top: 10%;
-	}
-
-	.loading {
-		text-align: center;
 	}
 
 	.card {

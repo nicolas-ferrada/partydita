@@ -3,8 +3,9 @@
 	// them, with their avatar and their rank's ring, the host's crown and what they are in words; for
 	// the host, under it, handing them the role, removing them, blocking them and reporting them, a
 	// row each; then their card; and for anyone else, at its foot, "Report". The card is asked for as
-	// it opens. While it loads, its place says so, and a failure says why there, with "Try again"; the
-	// choices work all the while. A member with no card has none, and nothing says so. Each of the
+	// it opens. While it loads, its place says so, and shows its shape where that lasts, where the
+	// card then fades in; a failure says why there, with "Try again"; the choices work all the
+	// while. A member with no card has none, and nothing says so. Each of the
 	// host's asks first in a dialog over the card, who over the question and what it means, a
 	// removal or a block while a game runs with them seated saying their points still count, its
 	// action in danger's look where it can't be undone; and a report asks why. Done, the host's
@@ -28,6 +29,8 @@
 		Row,
 		Rows,
 		Sheet,
+		Skeleton,
+		Wait,
 		type I18n,
 		type IconName,
 	} from '@partydita/ui';
@@ -220,19 +223,41 @@
 	{/if}
 	{#if shown && place.current.kind !== 'none'}
 		<div class="card" aria-busy={place.current.kind === 'loading'}>
-			{#if place.current.kind === 'shown'}
-				{@const View = place.current.view}
-				<View
-					{i18n}
-					{games}
-					card={place.current.card}
-					{claimBack}
-					onStep={(back) => (achievementsBack = back)}
-				/>
-			{:else if place.current.kind === 'failed'}
+			{#if place.current.kind === 'failed'}
 				<FailureNote {i18n} note={place.current.note} onRetry={card.retry} />
 			{:else}
-				<p role="status">{i18n.t('profile.cardLoading')}</p>
+				<Wait
+					value={place.current.kind === 'shown' ? place.current : undefined}
+					label={i18n.t('profile.cardLoading')}
+				>
+					{#snippet shape()}
+						<!-- As the card lays itself out: its level, its numbers, its games, its achievements. -->
+						<div class="shaped">
+							<Skeleton text="subheading" width="40%" />
+							<div class="numbers">
+								<Skeleton text="body" width="70%" />
+							</div>
+							<div class="games">
+								<Skeleton text="subheading" width="25%" />
+								<Skeleton text="body" />
+								<Skeleton text="body" width="85%" />
+								<Skeleton text="body" width="75%" />
+							</div>
+							<div class="achievements">
+								<Skeleton surface height="var(--ui-size-row)" radius="group" />
+							</div>
+						</div>
+					{/snippet}
+					{#snippet children({ view: View, card: shownCard })}
+						<View
+							{i18n}
+							{games}
+							card={shownCard}
+							{claimBack}
+							onStep={(back) => (achievementsBack = back)}
+						/>
+					{/snippet}
+				</Wait>
 			{/if}
 		</div>
 	{/if}
@@ -376,9 +401,29 @@
 		font: var(--ui-text-small);
 	}
 
-	.card > p,
 	.gone {
 		color: var(--ui-muted);
+	}
+
+	/* The card's shape, its pieces as far apart as the card's own (PlayerCard.svelte). */
+	.shaped {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.numbers {
+		margin-top: 12px;
+	}
+
+	.games {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		margin-top: 14px;
+	}
+
+	.achievements {
+		margin-top: 16px;
 	}
 
 	.step {

@@ -24,7 +24,7 @@
 	import Theme from '@partydita/game-kit/Theme';
 	import type { Session } from '@partydita/core';
 	import { DAILY_QUESTIONS } from '@partydita/protocol';
-	import { Chip, FailureNote, Icon, type I18n } from '@partydita/ui';
+	import { Chip, FailureNote, Icon, Wait, type I18n } from '@partydita/ui';
 	import { onDestroy, onMount } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { Step } from '../maintenance';
@@ -34,6 +34,7 @@
 	import { costsAQuestion, createDailyPlay, waitsOnServer } from './dailyPlay';
 	import DailyQuestion from './DailyQuestion.svelte';
 	import DailyResultView from './DailyResultView.svelte';
+	import DailyShape from './DailyShape.svelte';
 	import type { DailyShareWays } from './dailySharing';
 	import { playingStreak } from './dailySide';
 	import DailyStats from './DailyStats.svelte';
@@ -202,7 +203,11 @@
 				<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
 			</div>
 		{:else}
-			<p class="note" role="status">{i18n.t('daily.loading')}</p>
+			<Wait waiting label={i18n.t('daily.loading')}>
+				{#snippet shape()}
+					<DailyShape />
+				{/snippet}
+			</Wait>
 		{/if}
 	</div>
 </Theme>

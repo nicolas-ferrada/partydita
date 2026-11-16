@@ -5,14 +5,23 @@
 	// everywhere, or why not, and deleting the account, which it tells once done. At its foot, the
 	// terms of use and the privacy notice. Their character and avatar are "Your profile"'s, in "Your
 	// character". A change shows in the bar at once, through the session it stores. While it loads it
-	// says so, and a failure says why, with "Try again", or shows as the maintenance screen. It's a
+	// says so, and shows its shape where that lasts, where the account then fades in; and a failure
+	// says why, with "Try again", or shows as the maintenance screen. It's a
 	// sheet, which opens with the focus on itself and gives it back to what had it: "Close", or Back
 	// where it opened from "Your profile", a tap outside, Escape and B close it, but while unlinking
 	// an account or a way out asks to confirm, in a dialog over it, Escape and B cancel that instead,
 	// and the rest of the screen waits.
 	import type { Session } from '@partydita/core';
 	import type { Me, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
-	import { Avatar, FailureNote, Sheet, type I18n } from '@partydita/ui';
+	import {
+		Avatar,
+		FailureNote,
+		Sheet,
+		Skeleton,
+		SkeletonRows,
+		Wait,
+		type I18n,
+	} from '@partydita/ui';
 	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { loadMe, type Loaded } from './account';
 	import AccountConfirm from './AccountConfirm.svelte';
@@ -110,54 +119,78 @@
 	{#if failure}
 		<FailureNote {i18n} note={failure} onRetry={() => void load()} />
 	{/if}
-	{#if me}
-		<div class="who">
-			<Avatar
-				id={me.user.id}
-				nickname={me.user.name}
-				avatar={me.user.avatar}
-				size={44}
-				label={i18n.t('avatar.label', { name: me.user.name })}
-			/>
-			<div class="about">
-				<p class="name">
-					<span>{me.user.name}</span>
-					{#if me.user.kind === 'guest'}
-						<GuestBadge {i18n} />
-					{/if}
-				</p>
-				<p class="level">{levelLine(i18n, me.user.level)}</p>
+	<Wait value={me} waiting={failure === undefined} label={i18n.t('account.loading')}>
+		{#snippet shape()}
+			<!-- As the screen lays itself out: who they are, their nickname's field and its Save, their
+			     accounts, and the ways out. -->
+			<div class="who">
+				<Skeleton round width="44px" />
+				<div class="about">
+					<Skeleton text="subheading" width="8em" />
+					<Skeleton text="small" width="6em" />
+				</div>
 			</div>
-		</div>
-		<NicknameForm
-			{i18n}
-			{session}
-			current={me.user.name}
-			onSaved={(user) => saved(user)}
-			{onMaintenance}
-		/>
-		<LinkedAccounts
-			{i18n}
-			{session}
-			{me}
-			{signInWith}
-			{signInFailure}
-			{pickUpAgain}
-			{claimBack}
-			showQuestion={(asked) => (question = asked)}
-			onAccountsChanged={() => void load()}
-			{onMaintenance}
-		/>
-		<LeaveAccount
-			{i18n}
-			{session}
-			kind={me.user.kind}
-			{entry}
-			onAsk={(ending) => (asking = ending)}
-		/>
-	{:else if !failure}
-		<p role="status">{i18n.t('account.loading')}</p>
-	{/if}
+			<div class="field">
+				<Skeleton text="label" width="30%" />
+				<div class="line">
+					<Skeleton height="var(--ui-size-control)" radius="field" />
+					<Skeleton width="5em" height="var(--ui-size-control)" radius="button" />
+				</div>
+				<Skeleton text="small" width="40%" />
+			</div>
+			<div class="field">
+				<Skeleton text="subheading" width="40%" />
+				<SkeletonRows count={2} face={28} />
+			</div>
+			<SkeletonRows count={4} face={28} lines={1} />
+		{/snippet}
+		{#snippet children(account)}
+			<div class="who">
+				<Avatar
+					id={account.user.id}
+					nickname={account.user.name}
+					avatar={account.user.avatar}
+					size={44}
+					label={i18n.t('avatar.label', { name: account.user.name })}
+				/>
+				<div class="about">
+					<p class="name">
+						<span>{account.user.name}</span>
+						{#if account.user.kind === 'guest'}
+							<GuestBadge {i18n} />
+						{/if}
+					</p>
+					<p class="level">{levelLine(i18n, account.user.level)}</p>
+				</div>
+			</div>
+			<NicknameForm
+				{i18n}
+				{session}
+				current={account.user.name}
+				onSaved={(user) => saved(user)}
+				{onMaintenance}
+			/>
+			<LinkedAccounts
+				{i18n}
+				{session}
+				me={account}
+				{signInWith}
+				{signInFailure}
+				{pickUpAgain}
+				{claimBack}
+				showQuestion={(asked) => (question = asked)}
+				onAccountsChanged={() => void load()}
+				{onMaintenance}
+			/>
+			<LeaveAccount
+				{i18n}
+				{session}
+				kind={account.user.kind}
+				{entry}
+				onAsk={(ending) => (asking = ending)}
+			/>
+		{/snippet}
+	</Wait>
 	<!-- Whatever the account's answer, so that the terms are always a press away. -->
 	<LegalLinks {i18n} {openPage} centered />
 </Sheet>
@@ -191,6 +224,18 @@
 
 	.about {
 		min-width: 0;
+	}
+
+	/* The shape of a field, or of a heading over a group of rows, as they lay themselves out. */
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
+	}
+
+	.line {
+		display: flex;
+		gap: var(--ui-space-2);
 	}
 
 	.name {

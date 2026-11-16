@@ -16,16 +16,18 @@
 	// by their words for screen readers alone, and on a computer the way back says its words. They're
 	// the same buttons wherever they go, so that the focus stays on one as they move, and the game's
 	// place eases from where it was as they change the room they take, never jumping. While the
-	// game's module loads, it says so, and one that failed to load says why, with "Try again". It
+	// game's module loads, it says so, and shows the shape of a game's screen where that lasts, where
+	// the game then comes in; and one that failed to load says why, with "Try again". It
 	// stays on the page, hidden while the game isn't what the player looks at, so that the game stays
 	// mounted while they're elsewhere. It tells whether the player types in the game, and while they
 	// type where the visible part of the page is too short for it all, as on a phone turned sideways
 	// with its keyboard open, its buttons step aside, and it says how far down the page that part
 	// starts, for the page to show the game from there.
 	import { watchVisible } from '@partydita/game-kit/keyboard';
-	import { Button, Chip, Icon, IconButton, zoomOf, type I18n } from '@partydita/ui';
+	import { Button, Chip, Icon, IconButton, Wait, zoomOf, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { MOVE_EASE, MOVE_MS } from '../move';
+	import GameShape from './GameShape.svelte';
 	import type { GameHost, HostState } from './host';
 
 	/** Where the plaza is beside the game: a strip along its top, its band, a column at its left. */
@@ -34,7 +36,8 @@
 	let {
 		i18n,
 		host,
-		state,
+		// Read as `hosted`: `state` would stand for the rune.
+		state: hosted,
 		shown,
 		strip = null,
 		canHide,
@@ -102,6 +105,9 @@
 			cramped = visible.cramped ? visible.top : null;
 		});
 
+	// Whether the game's place waits for the shape of its screen to go, which stays a least time once
+	// it showed, while the game's module came.
+	let held = $state(untrack(() => hosted.kind === 'loading'));
 	// The game's place, where it started from as the buttons moved, and its move from there.
 	let stage: HTMLElement | undefined;
 	let from: number | undefined;
@@ -208,15 +214,22 @@
 	{#if canHide && plazaHidden && tooSlow}
 		<p class="note" role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
-	{#if state.kind === 'loading'}
-		<p class="note" role="status">{i18n.t('game.loading')}</p>
-	{:else if state.kind === 'failed'}
+	<Wait
+		waiting={hosted.kind === 'loading'}
+		label={i18n.t('game.loading')}
+		onLook={(look) => (held = look !== 'over')}
+	>
+		{#snippet shape()}
+			<GameShape />
+		{/snippet}
+	</Wait>
+	{#if hosted.kind === 'failed'}
 		<div class="note failed" role="alert">
 			<p>{i18n.t('game.loadFailed')}</p>
 			<Button variant="secondary" onclick={host.retry}>{i18n.t('failure.retry')}</Button>
 		</div>
 	{/if}
-	<div class="stage" {@attach keep} {@attach watch} {@attach host.attach}></div>
+	<div class="stage" hidden={held} {@attach keep} {@attach watch} {@attach host.attach}></div>
 </div>
 
 <style>
@@ -486,6 +499,10 @@
 		flex-direction: column;
 		min-height: 0;
 		overflow: auto;
+	}
+
+	.stage[hidden] {
+		display: none;
 	}
 
 	.stage > :global(.game) {

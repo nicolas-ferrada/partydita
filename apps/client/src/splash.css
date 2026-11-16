@@ -19,7 +19,14 @@
 	background-image: var(--ui-sky);
 }
 
-/* Once the plaza or the entry shows, until the 3D plaza loads again. */
+/* As the plaza or the entry shows, it fades out under them as they come over it, and then it's
+   gone, until the 3D plaza loads again (splashShow.ts). */
+.splash.going {
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity var(--ui-fade) ease-out;
+}
+
 .splash[hidden] {
 	display: none;
 }
@@ -232,12 +239,16 @@
 }
 
 /* With less motion, everything holds still: the dots, lit as an ellipsis fading out, still say
-   that it loads. */
+   that it loads; and it goes at once. */
 @media (prefers-reduced-motion: reduce) {
 	.splash .bokeh span,
 	.splash .brand::before,
 	.splash .dots span {
 		animation: none;
+	}
+
+	.splash.going {
+		transition: none;
 	}
 
 	.splash .dots span:nth-child(1) {
