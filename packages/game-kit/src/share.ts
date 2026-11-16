@@ -1,7 +1,7 @@
 // A game's result as the image the app shares, as the game hands it over: its podium's best three,
-// and for the night's awards, the award it features. Only what the players are called, never anything
-// one wrote. The app adds the game's name and its brand, draws it on the device and offers it the
-// platform's way. A game's frame tells game-kit's pieces under it whether the app offers it, as the
+// and for the night's awards, the award it features and the whole night, for its postcard. Only what
+// the players are called, never anything one wrote. The app adds the game's name and its brand, draws
+// it on the device and offers it the platform's way. A game's frame tells game-kit's pieces under it whether the app offers it, as the
 // game's end does with its "Share".
 import { getContext, setContext } from 'svelte';
 import type { IconShape } from './icons';
@@ -38,10 +38,29 @@ export interface SharedAward {
 	readonly winners: readonly SharedPerson[];
 }
 
-/** What the image of a game's result shows: its best three, best first, and maybe an award. */
+/**
+ * A whole night, as its postcard shows it: its title in the game's words, when it began, everyone
+ * who played it and every award it gave.
+ */
+export interface SharedNight {
+	/** What the postcard calls the night, as "Game night". */
+	readonly title: string;
+	/** When the night began, on the server's clock in ms, which the postcard dates it by. */
+	readonly since: number;
+	/** Everyone who played it, in the night's table's order. */
+	readonly group: readonly SharedPerson[];
+	/** Every award it gave, in the ceremony's order. */
+	readonly awards: readonly SharedAward[];
+}
+
+/**
+ * What the image of a game's result shows: its best three, best first, and maybe an award; and for a
+ * whole night, the night, which the app draws as its postcard.
+ */
 export interface SharedResult {
 	readonly podium: readonly SharedPlace[];
 	readonly award?: SharedAward;
+	readonly night?: SharedNight;
 }
 
 /**
