@@ -1,4 +1,10 @@
-import { translator, type Platform, type ThermalState, type Timers } from '@partydita/core';
+import {
+	translator,
+	type ImageToShare,
+	type Platform,
+	type ThermalState,
+	type Timers,
+} from '@partydita/core';
 import { describe, expect, it, vi } from 'vitest';
 import { createDiscordPlatform, READY_TIMEOUT_MS, type DiscordOptions } from './platform';
 
@@ -64,7 +70,9 @@ interface SharedLink {
  * shareLink() as `shareLink` does, recording the client id it's created with, the events
  * subscribed to, each close() with its code and message, what each authorize() asked, each link
  * opened, each invite dialog opened and what each share dialog was given. `sendThermal` sends a
- * thermal state to its subscribers, as Discord does.
+ * thermal state to its subscribers, as Discord does. Its authenticate() settles as `authenticate`
+ * does, and its openShareMomentDialog() as `openShareMomentDialog` does, recording each token and
+ * each address they're given.
  */
 function fakeSdk(
 	ready: () => Promise<void>,
@@ -73,6 +81,13 @@ function fakeSdk(
 	openInviteDialog: () => Promise<unknown> = () => Promise.resolve(null),
 	shareLink: () => Promise<SharedLink> = () =>
 		Promise.resolve({ success: true, didCopyLink: false, didSendMessage: true }),
+	{
+		authenticate = () => Promise.resolve({ access_token: 'discord-token' }),
+		openShareMomentDialog = () => Promise.resolve(null),
+	}: {
+		readonly authenticate?: () => Promise<unknown>;
+		readonly openShareMomentDialog?: () => Promise<unknown>;
+	} = {},
 ) {
 	const created: string[] = [];
 	const subscribed: string[] = [];
@@ -80,6 +95,8 @@ function fakeSdk(
 	const authorized: unknown[] = [];
 	const opened: string[] = [];
 	const shared: unknown[] = [];
+	const authenticated: string[] = [];
+	const moments: string[] = [];
 	let invites = 0;
 	const listeners: ThermalListener[] = [];
 	const loadSdk = vi.fn(async () => ({
@@ -114,6 +131,14 @@ function fakeSdk(
 					shared.push(args);
 					return shareLink();
 				},
+				authenticate: ({ access_token }: { access_token: string }) => {
+					authenticated.push(access_token);
+					return authenticate();
+				},
+				openShareMomentDialog: ({ mediaUrl }: { mediaUrl: string }) => {
+					moments.push(mediaUrl);
+					return openShareMomentDialog();
+				},
 			};
 		},
 		RPCCloseCodes: CLOSE_CODES,
@@ -129,6 +154,8 @@ function fakeSdk(
 		opened,
 		invites: () => invites,
 		shared,
+		authenticated,
+		moments,
 		sendThermal,
 		loadSdk,
 	};
@@ -210,6 +237,8 @@ describe('createDiscordPlatform', () => {
 					openExternalLink: () => Promise.resolve(),
 					openInviteDialog: () => Promise.resolve(null),
 					shareLink: () => Promise.resolve({ success: false }),
+					authenticate: () => Promise.resolve({}),
+					openShareMomentDialog: () => Promise.resolve(null),
 				};
 			},
 			RPCCloseCodes: CLOSE_CODES,
@@ -735,7 +764,7 @@ describe('the Discord platform’s text share', () => {
 	});
 });
 
-describe('the Discord platform’s clipboard and image share', () => {
+describe('the Discord platform’s clipboard', () => {
 	// Tests run without a window: the page is read only once a copy is asked for.
 	it('copies, the older command first', () => {
 		const { loadSdk } = fakeSdk(() => Promise.resolve());
@@ -747,16 +776,176 @@ describe('the Discord platform’s clipboard and image share', () => {
 		});
 		expect(platform.clipboard).toMatchObject({ available: true });
 	});
+});
 
-	it('shares no image, so that the caller shows it for a screenshot', () => {
-		const { loadSdk } = fakeSdk(() => Promise.resolve());
+describe('the Discord platform’s image share and the player’s account', () => {
+	const DESKTOP = new URLSearchParams({
+		frame_id: 'frame',
+		instance_id: 'instance',
+		platform: 'desktop',
+	});
+	const IMAGE: ImageToShare = {
+		png: new Blob(['png'], { type: 'image/png' }),
+		name: 'partydita-awards.png',
+		text: 'Play free at partydita.com',
+	};
+	const MEDIA = 'https://cdn.discordapp.com/ephemeral-attachments/1/2/partydita-awards.png';
+
+	/** A fake Discord API that answers each upload as `answer` does, recording each request. */
+	function fakeApi(
+		answer: () => Promise<Response> = async () =>
+			new Response(JSON.stringify({ attachment: { url: MEDIA } }), { status: 200 }),
+	) {
+		const requests: { readonly url: string; readonly init: RequestInit }[] = [];
+		const fetch = async (url: string, init: RequestInit) => {
+			requests.push({ url, init });
+			return answer();
+		};
+		return { fetch, requests };
+	}
+
+	function onComputer(sdk = fakeSdk(() => Promise.resolve()), api = fakeApi()) {
 		const platform = createDiscordPlatform({
 			timers: STILL,
 			clientId: '123',
-			query: QUERY,
-			loadSdk,
+			query: DESKTOP,
+			loadSdk: sdk.loadSdk,
+			fetch: api.fetch,
 		});
-		expect(platform.imageShare).toEqual({ available: false });
+		const { identity, imageShare } = platform;
+		if (!identity.available || !identity.signIn.available || !identity.signIn.account.available)
+			throw new Error('the Discord account should be available on a computer');
+		if (!imageShare.available) throw new Error('the Discord image share should be available');
+		return { platform, account: identity.signIn.account, imageShare, sdk, api };
+	}
+
+	it('shares no image on a phone, nor where Discord names no device, and opens no account there', () => {
+		const { loadSdk } = fakeSdk(() => Promise.resolve());
+		for (const platform of [undefined, 'mobile']) {
+			const query = new URLSearchParams({ frame_id: 'frame', instance_id: 'instance' });
+			if (platform !== undefined) query.set('platform', platform);
+			const { identity, imageShare } = createDiscordPlatform({
+				timers: STILL,
+				clientId: '123',
+				query,
+				loadSdk,
+			});
+			expect(imageShare, platform).toEqual({ available: false });
+			expect(identity.available && identity.signIn.available && identity.signIn.account).toEqual({
+				available: false,
+			});
+		}
+	});
+
+	it('says “Share on Discord” on a computer', () => {
+		expect(onComputer().imageShare.label).toBe('share.onDiscord');
+	});
+
+	it('fails, without rejecting or calling Discord, before the account has a token', async () => {
+		const { imageShare, sdk, api } = onComputer();
+		await expect(imageShare.share(IMAGE)).resolves.toBe('failed');
+		expect(sdk.authenticated).toEqual([]);
+		expect(api.requests).toEqual([]);
+		expect(sdk.moments).toEqual([]);
+	});
+
+	it('opens the account with the token once the SDK is ready, and shares through Discord’s dialog', async () => {
+		let becomeReady = () => {};
+		const sdk = fakeSdk(
+			() =>
+				new Promise((resolve) => {
+					becomeReady = resolve;
+				}),
+		);
+		const { account, imageShare, api } = onComputer(sdk);
+		account.authenticate('discord-token');
+		await settle();
+		expect(sdk.authenticated).toEqual([]);
+		becomeReady();
+		await expect(imageShare.share(IMAGE)).resolves.toBe('shared');
+		expect(sdk.authenticated).toEqual(['discord-token']);
+		expect(api.requests).toHaveLength(1);
+		expect(api.requests[0]?.url).toBe('https://discord.com/api/applications/123/attachment');
+		expect(sdk.moments).toEqual([MEDIA]);
+		// No new scope: the sign-in's `identify` is all the dialog needs.
+		expect(sdk.authorized).toEqual([]);
+	});
+
+	it('keeps the account a token opened, and tries a later one only where Discord refused the first', async () => {
+		const opened = onComputer();
+		opened.account.authenticate('first-token');
+		opened.account.authenticate('second-token');
+		await expect(opened.imageShare.share(IMAGE)).resolves.toBe('shared');
+		expect(opened.sdk.authenticated).toEqual(['first-token']);
+
+		let refuse = true;
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+			authenticate: () =>
+				refuse ? Promise.reject({ code: 4009, message: 'Invalid token' }) : Promise.resolve({}),
+		});
+		const refused = onComputer(sdk);
+		refused.account.authenticate('first-token');
+		await expect(refused.imageShare.share(IMAGE)).resolves.toBe('failed');
+		expect(refused.api.requests).toEqual([]);
+		refuse = false;
+		refused.account.authenticate('second-token');
+		await expect(refused.imageShare.share(IMAGE)).resolves.toBe('shared');
+		expect(sdk.authenticated).toEqual(['first-token', 'second-token']);
+	});
+
+	it('fails, without rejecting, where the SDK never started', async () => {
+		const api = fakeApi();
+		const { identity, imageShare } = createDiscordPlatform({
+			timers: STILL,
+			clientId: undefined,
+			query: DESKTOP,
+			fetch: api.fetch,
+		});
+		if (!identity.available || !identity.signIn.available || !identity.signIn.account.available)
+			throw new Error('the Discord account should be available on a computer');
+		if (!imageShare.available) throw new Error('the Discord image share should be available');
+		identity.signIn.account.authenticate('discord-token');
+		await expect(imageShare.share(IMAGE)).resolves.toBe('failed');
+		expect(api.requests).toEqual([]);
+	});
+
+	it('fails, without rejecting, when Discord refuses the dialog', async () => {
+		const sdk = fakeSdk(() => Promise.resolve(), undefined, undefined, undefined, undefined, {
+			openShareMomentDialog: () => Promise.reject({ code: 4000, message: 'Invalid command' }),
+		});
+		const { account, imageShare } = onComputer(sdk);
+		account.authenticate('discord-token');
+		await expect(imageShare.share(IMAGE)).resolves.toBe('failed');
+	});
+
+	it('logs nothing, the token included, whether it shares or not', async () => {
+		const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+			vi.spyOn(console, method).mockImplementation(() => {}),
+		);
+		try {
+			const refusing = fakeSdk(
+				() => Promise.resolve(),
+				undefined,
+				undefined,
+				undefined,
+				undefined,
+				{
+					authenticate: () => Promise.reject({ code: 4009, message: 'Invalid token' }),
+				},
+			);
+			const failing = fakeApi(() => Promise.reject(new TypeError('Failed to fetch')));
+			for (const { account, imageShare } of [
+				onComputer(),
+				onComputer(refusing),
+				onComputer(undefined, failing),
+			]) {
+				account.authenticate('discord-token');
+				await imageShare.share(IMAGE);
+			}
+			for (const log of logs) expect(log).not.toHaveBeenCalled();
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 });
 

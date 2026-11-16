@@ -32,7 +32,11 @@ const WITHOUT_ENTRY: Platform['identity'] = {
 	available: true,
 	...DEVICE,
 	entry: UNAVAILABLE,
-	signIn: { available: true, authorize: async () => ({ kind: 'declined' }) },
+	signIn: {
+		available: true,
+		authorize: async () => ({ kind: 'declined' }),
+		account: UNAVAILABLE,
+	},
 	redirect: UNAVAILABLE,
 };
 

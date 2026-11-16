@@ -59,6 +59,22 @@ export interface PlatformSignIn {
 	 * player said no. Rejects when the platform can't ask, as when it never got ready.
 	 */
 	authorize(): Promise<Authorization>;
+	/**
+	 * The player's account on the platform, for what the platform does with it, as sharing an image
+	 * to Discord's chat. Unavailable where nothing needs it.
+	 */
+	readonly account: Capability<PlatformAccount>;
+}
+
+/** The player's account on the platform, which the platform's own token opens. */
+export interface PlatformAccount {
+	/**
+	 * Hands the platform its own token for the player's account, which the server answers a sign-in
+	 * with the platform's code with. The platform keeps it only in memory, for as long as the page
+	 * lives. A token that opened the account keeps it open, and a later one is used only where the
+	 * earlier ones didn't.
+	 */
+	authenticate(token: string): void;
 }
 
 /** What asking the platform for a sign-in came to. */
