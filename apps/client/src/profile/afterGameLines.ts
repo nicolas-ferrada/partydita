@@ -8,11 +8,17 @@ import type { I18n } from '@partydita/ui';
 import { achievementName } from './achievementTexts';
 import { raisedLevel, type LevelUp } from './afterGameNews';
 import { rankName } from './level';
+import { coinsOf } from './numbers';
 
 /** What the card says of the player's own game, each part null where the news doesn't say it. */
 export interface MineLines {
 	/** "+12 XP". */
 	readonly xp: string;
+	/**
+	 * The coins it gave, by a coin: "+6" for the eyes, and "6 coins" for screen readers, where the
+	 * server says it gave any.
+	 */
+	readonly coins: { readonly text: string; readonly label: string } | null;
 	/** "You reached level 5!", on a level up. */
 	readonly levelUp: string | null;
 	/** "×2 for the Daily Trivia: +12 XP", where the server says the Daily Trivia doubled some. */
@@ -35,6 +41,13 @@ export function mineLines(i18n: Pick<I18n, 't'>, progress: Progress, guest: bool
 	const rank = rankOf(progress.level);
 	return {
 		xp: i18n.t('afterGame.xp', { xp: progress.xp }),
+		coins:
+			progress.coins === undefined || progress.coins <= 0
+				? null
+				: {
+						text: i18n.t('afterGame.coins', { count: progress.coins }),
+						label: coinsOf(i18n, progress.coins),
+					},
 		levelUp: up ? i18n.t('afterGame.levelUp', { level: progress.level }) : null,
 		daily: progress.daily === undefined ? null : i18n.t('afterGame.daily', { xp: progress.daily }),
 		newRank:

@@ -156,6 +156,8 @@ export const es: Messages = {
 	'profile.guest': 'Invitado',
 	'profile.games': '{count} partidas',
 	'profile.gamesOne': '1 partida',
+	'profile.coins': '{count} monedas',
+	'profile.coinsOne': '1 moneda',
 	'profile.won': '{count} ganadas',
 	'profile.wonOne': '1 ganada',
 	'profile.favorite': 'Favorito: {game}',
@@ -638,6 +640,7 @@ export const es: Messages = {
 	'achievements.steady.hint': 'Haz 30 Trivias del día',
 
 	'afterGame.xp': '+{xp} XP',
+	'afterGame.coins': '+{count}',
 	'afterGame.levelUp': '¡Subiste a nivel {level}!',
 	'afterGame.daily': '×2 por la Trivia del día: +{xp} XP',
 	'afterGame.newRank': '¡Nuevo rango: {rank}! Tu foto estrena marco.',

@@ -209,6 +209,9 @@ export const en = {
 	'profile.guest': 'Guest',
 	'profile.games': '{count} games',
 	'profile.gamesOne': '1 game',
+	// The coins the player earned by playing, by a coin.
+	'profile.coins': '{count} coins',
+	'profile.coinsOne': '1 coin',
 	'profile.won': '{count} won',
 	'profile.wonOne': '1 won',
 	'profile.favorite': 'Favorite: {game}',
@@ -829,6 +832,8 @@ export const en = {
 	// way to keep it, each achievement it unlocked, who else went up a level, one or several joined
 	// with "and", and the button that closes it.
 	'afterGame.xp': '+{xp} XP',
+	// The coins the game gave, by a coin: the number for the eyes, the words for screen readers.
+	'afterGame.coins': '+{count}',
 	'afterGame.levelUp': 'You reached level {level}!',
 	'afterGame.daily': '×2 for the Daily Trivia: +{xp} XP',
 	'afterGame.newRank': 'New rank: {rank}! Your photo gets a new frame.',

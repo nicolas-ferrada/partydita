@@ -16,6 +16,8 @@ export interface Progress {
 	readonly needed: number;
 	/** The achievements it unlocked, by id. One this app doesn't know is a newer one. */
 	readonly unlocked: readonly string[];
+	/** The coins it gave, its unlocked achievements' included, where the server counts them. */
+	readonly coins?: number;
 	/** It made the player a founder. */
 	readonly founder?: true;
 	/** The part of `xp` that came from the Daily Trivia's bonus, after a group game. */
@@ -30,6 +32,7 @@ export const readProgress: Reader<Progress> = object((progress) => ({
 	into: progress.required('into', number),
 	needed: progress.required('needed', number),
 	unlocked: progress.required('unlocked', arrayOf(string)),
+	...progress.optional('coins', number),
 	...progress.optional('founder', oneOf([true])),
 	...progress.optional('daily', number),
 }));

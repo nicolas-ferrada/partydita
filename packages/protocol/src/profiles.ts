@@ -77,6 +77,8 @@ export interface MyProfile {
 	readonly founder: boolean;
 	/** The server still makes founders (`FOUNDERS_LEVEL`). */
 	readonly foundersOpen: boolean;
+	/** The coins the player has, earned by playing, where the server counts them. */
+	readonly coins?: number;
 	/** Games played, every game's, a retired one's included. */
 	readonly played: number;
 	readonly won: number;
@@ -131,6 +133,7 @@ export const parseMyProfile: Parse<MyProfile> = parser(
 		),
 		founder: profile.required('founder', flag),
 		foundersOpen: profile.required('foundersOpen', flag),
+		...profile.optional('coins', number),
 		played: profile.required('played', number),
 		won: profile.required('won', number),
 		favorite: profile.required('favorite', nullable(string)),

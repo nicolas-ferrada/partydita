@@ -25,6 +25,7 @@ describe('what the game gave the player', () => {
 	it('says the XP alone, and fills the bar from where it was', () => {
 		expect(mineLines(EN, XP, false)).toEqual({
 			xp: '+12 XP',
+			coins: null,
 			levelUp: null,
 			daily: null,
 			newRank: null,
@@ -32,6 +33,22 @@ describe('what the game gave the player', () => {
 			guest: null,
 			achievements: [],
 			was: 15,
+		});
+	});
+
+	it('says the coins the game gave by the number for the eyes and the count for screen readers, and none where it gave none', () => {
+		expect(mineLines(EN, { ...XP, coins: 6 }, false).coins).toEqual({
+			text: '+6',
+			label: '6 coins',
+		});
+		expect(mineLines(EN, { ...XP, coins: 1 }, false).coins).toEqual({
+			text: '+1',
+			label: '1 coin',
+		});
+		expect(mineLines(EN, { ...XP, coins: 0 }, false).coins).toBeNull();
+		expect(mineLines(ES, { ...XP, coins: 6 }, false).coins).toEqual({
+			text: '+6',
+			label: '6 monedas',
 		});
 	});
 
