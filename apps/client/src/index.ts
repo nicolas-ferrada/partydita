@@ -53,6 +53,7 @@ import { createGameHost } from './gameHost/host';
 import { gameMemories, kitMemory } from './gameHost/memory';
 import GameTile from './gameHost/GameTile.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
+import { createPreload } from './gameHost/preload';
 import { GAMES } from './gameHost/registry';
 import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
@@ -381,6 +382,15 @@ const launchLobby = lobbyLauncher({
 	},
 });
 seatAtGames(rooms, GAMES, views);
+// Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
+// asked to save data.
+const preloadGames = createPreload({
+	registry: GAMES,
+	idle: afterPaintIdle,
+	saveData: () =>
+		(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ===
+		true,
+});
 // The address carries the room the player is in, or waits to get into, so that a reload comes back
 // to it, and only that one. Out of a room, there's nothing to confirm leaving, no QR code, no
 // member's menu and no audience's list.
@@ -663,6 +673,7 @@ mount(App, {
 		afterGame,
 		games: GAMES,
 		launchLobby,
+		preloadGames,
 		host,
 		sharing,
 		portraits,
