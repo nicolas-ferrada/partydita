@@ -67,7 +67,7 @@ export const SEASONS: readonly Season[] = [
 		until: { month: 1, day: 7 },
 		pieces: [
 			{ piece: { kind: 'tree', at: { x: 4.6, z: 0.9 }, colors: TREE_BULBS }, low: true },
-			{ piece: { kind: 'gifts', at: { x: -5.2, z: 1.5 }, turn: 0.35 }, low: true },
+			{ piece: { kind: 'gifts', at: { x: -2.6, z: -3 }, turn: -0.4 }, low: true },
 			{ piece: { kind: 'lights', over: 'houses', colors: BULBS }, low: false },
 			{ piece: { kind: 'lights', over: 'stage', colors: BULBS }, low: false },
 			{ piece: { kind: 'sky', tint: NIGHT }, low: true, during: NEW_YEARS_NIGHT },
