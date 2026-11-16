@@ -278,6 +278,7 @@
 		afterGame,
 		games,
 		launchLobby,
+		preloadGames,
 		host,
 		sharing,
 		portraits,
@@ -414,6 +415,8 @@
 		games: GameRegistry;
 		/** Launches a game's lobby where it's launched from, for a stay in a room. */
 		launchLobby: LobbyLauncher;
+		/** Loads every game's module ahead, once, however often it's called. */
+		preloadGames: () => void;
 		/** The game running in the room, mounted at its table while it's one this app has. */
 		host: GameHost;
 		/** The game's result the player shares as an image, while its dialog shows. */
@@ -1068,6 +1071,14 @@
 			close();
 		};
 	};
+
+	// Once the player is in a room and the plaza has come, drawn or in 2D, the games' modules load
+	// ahead, so that none waits for its module as it opens: after the plaza, whose load they'd slow on
+	// a slow network, and only in a room, where games are played.
+	const inStay = $derived(stayRoom !== undefined);
+	$effect(() => {
+		if (inStay && plaza.kind !== 'loading') preloadGames();
+	});
 
 	// The table wears the dressing of the game the room picked or plays, or stands plain.
 	$effect(() => {

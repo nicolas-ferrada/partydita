@@ -2186,6 +2186,20 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The canvas the whole screen at all times:** three times the drawing buffer a phone's strip needs, every frame it shows.
   - **Cutting the canvas with the host's box** (`overflow: hidden`): the plaza is never cut or masked (§ 3.2, the layers).
 
+## 2026-11-16 · The games load ahead in a room
+
+- **Decision:** once the player is in a room and the plaza has come, drawn or in 2D, every game's module loads ahead, one at a time in the page's idle moments, in the table's order, so that a game, its lobby included, opens at once the first time too (`architecture.md` § 3.2). The founder asked for it after testing Threshold 13, where every game the session hadn't opened showed its loading shape first. How is the main agent's call:
+  - **After the plaza, never with it:** the games are about 185 KB brotli, which on a slow network would hold the plaza's first frame back.
+  - **Only in a room,** where games are played: out of one, nothing loads.
+  - **One at a time, in idle moments,** so that none holds up a frame or crowds what the player does meanwhile.
+  - **Not where the player asks the browser to save data:** there each game loads as it opens, as before.
+  - **A module that fails is let be:** opening its game loads it again, and says so if that fails too.
+- **Why:** each game is a chunk of its own so that the app opens fast (`architecture.md` § 6), and loading it as it opened put a round trip before every first game: through Discord's proxy on a phone, often longer than the wait's delay, so its shape showed every time.
+- **Rejected alternatives:**
+  - **The games in the entry:** past the entry's budget, and a slower first screen for everyone.
+  - **Loading a game as its tile is focused or the list opens:** only the host opens the list, the others see the lobby first, and a touch screen has no focus to go by.
+  - **The games named for the browser to fetch with the page:** they'd come with the first screen and the plaza, slowing both.
+
 ## Open
 
 - **The final license,** when the repo opens.
