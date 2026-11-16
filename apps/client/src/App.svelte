@@ -878,10 +878,12 @@
 		dismissNotice(platform.storage);
 	};
 
-	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank.
+	// The table whose panel shows, kept while the panel slides away so that it doesn't go blank, and
+	// Play's, as the panel opens unseen to be painted (below).
 	let lastTable: TableId | null = null;
 	const panelTable = $derived.by(() => {
 		if (view.kind === 'table') lastTable = view.table;
+		else if (warm === 'painting') lastTable ??= play.table;
 		return lastTable;
 	});
 	const hostState = $derived(fromStore(host));
@@ -1079,6 +1081,28 @@
 	$effect(() => {
 		if (inStay && plaza.kind !== 'loading') preloadGames();
 	});
+
+	// The first paint of what the table's panel holds keeps the graphics card busy for about a tenth
+	// of a second, which in the move to the table makes the plaza's picture, its camera and the panel
+	// all jump ahead. So at the same moment, the panel opens once unseen: at its open place, nearly
+	// transparent, what it holds in it, for the browser to paint, and closes at once, with no move
+	// either way and nothing else changing. The browser keeps what it painted for the panel's first
+	// real open, as it does for every open after the first.
+	let warm = $state<'cold' | 'painting' | 'closing' | 'done'>('cold');
+	$effect(() => {
+		if (warm !== 'cold' || !inStay || plaza.kind === 'loading' || atTable) return;
+		warm = 'painting';
+		// Painted in the next frame: the one after begins only once the graphics card is done.
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				warm = 'closing';
+				requestAnimationFrame(() => (warm = 'done'));
+			}),
+		);
+	});
+	// A player who opens the table meanwhile sees it as it opens.
+	const warming = $derived(warm === 'painting' && !atTable);
+	const cooling = $derived(warm === 'closing' && !atTable);
 
 	// The table wears the dressing of the game the room picked or plays, or stands plain.
 	$effect(() => {
@@ -1372,8 +1396,10 @@
 	bind:this={tableBox}
 	class={{
 		table: true,
-		open: atTable,
-		over: atTable && beside,
+		open: atTable || warming,
+		over: (atTable || warming) && beside,
+		warming,
+		cooling,
 		column,
 		band,
 		full: !beside,
@@ -2338,6 +2364,16 @@
 		z-index: 1;
 		background-color: transparent;
 		pointer-events: none;
+	}
+
+	/* Opened once unseen, for the browser to paint what it holds, and closed at once: nearly
+	   transparent rather than not at all, which the browser wouldn't paint, and with no move either
+	   way. */
+	.table.warming,
+	.table.cooling {
+		opacity: 0.002;
+		pointer-events: none;
+		transition: none;
 	}
 
 	/* Under a phone's strip, its top a panel's radius over the strip's foot. */
