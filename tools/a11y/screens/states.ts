@@ -479,10 +479,11 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [SIT],
 	}),
-	// The host back at the choice from the pick's lobby, to change it: the pick ringed, with the focus.
-	stateOf('table/choice-change', named('table.pick'), {
+	// The pick's lobby as its host reads it, under the strip of every game to change it from: the
+	// pick ringed, and the night's awards locked.
+	stateOf('table/lobby-host', LOBBY, {
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
-		steps: [SIT, press('table.change')],
+		steps: [SIT],
 	}),
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
@@ -940,7 +941,8 @@ const TWELVE_NIGHT = (() => {
 	};
 })();
 
-// The night's awards have no lobby: the host starts them from the table's choice.
+// The night's awards have no lobby: the host starts them from the table's choice, or the strip over
+// a lobby.
 const LOBBIES = [
 	'impostor',
 	'tutti_frutti',
