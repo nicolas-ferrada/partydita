@@ -126,7 +126,7 @@
 		<div class="column">
 			<!-- Another pick is another lobby. -->
 			{#key game.id}
-				<LobbyStage {i18n} {game} {connection} {launch} />
+				<LobbyStage {i18n} {game} {connection} {launch} members={room.view.players.length} />
 			{/key}
 		</div>
 	</div>
