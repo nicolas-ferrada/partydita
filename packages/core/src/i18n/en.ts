@@ -578,13 +578,15 @@ export const en = {
 	// The table's games, a tile each: the host picks one, everyone else waits for the pick, and a
 	// tile shows whether its game is locked, and why. Over the pick's lobby, the host's strip of every
 	// game, named for screen readers as the way to change the game, says which is the one the room
-	// holds. A game this app has but can't play yet is coming soon.
+	// holds. A game this app has but can't play yet is coming soon. The game the table recommends to
+	// start with says so on its tile, and to screen readers in the strip.
 	'table.pick': 'Pick a game',
 	'table.waitPick': 'Waiting for {name} to pick a game',
 	'table.change': 'Change game',
 	'table.locked': 'Locked',
 	'table.soon': 'Coming soon',
 	'table.picked': 'Picked',
+	'table.recommended': 'Recommended',
 	// A game the room opens on its own once the night has played the room's mark of games, as the
 	// night's awards: how many more it waits for, how many the night played once it's open, and,
 	// for everyone but the host, who opens it.

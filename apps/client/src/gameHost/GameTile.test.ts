@@ -1,12 +1,14 @@
 // A game's tile at the table's choice, drawn to HTML from a fake game's registry line: its scene,
-// its name and line, and a locked game as they read on screen and to a screen reader, the host's
-// to press and everyone else's to read, a mode as a wide banner, in English and Spanish. The
-// choice's code names no game: whatever the registry lists draws the same way, the host's strip
-// too, and how a game starts and whether the room locks it are its registry line's to say.
+// its name and line, a locked game and the recommended one as they read on screen and to a screen
+// reader, the host's to press and everyone else's to read, a mode as a wide banner, in English and
+// Spanish. The choice's code names no game: whatever the registry lists draws the same way, the
+// host's strip too, and how a game starts, whether the room locks it and whether the table
+// recommends it are its registry line's to say.
 /// <reference types="node" />
 import { GAME_IDS } from '@partydita/protocol';
 import { translator, type Locale } from '@partydita/core';
 import { PALETTE } from '@partydita/game-kit/palette';
+import { STAR } from '@partydita/game-kit/starIcon';
 import type { I18n } from '@partydita/ui';
 import { readFileSync } from 'node:fs';
 import type { ComponentProps } from 'svelte';
@@ -21,17 +23,19 @@ const i18nIn = (locale: Locale): I18n => ({ locale, t: translator(locale), setLo
 const SCENE =
 	'<rect x="10" y="10" width="30" height="30" fill="#fff"/><text x="60" y="60">B</text>';
 
-/** A fake game, as the registry lists it: all the tile learns of it. */
-const game = (mode = false): ListedGame => ({
+/** A fake game, as the registry lists it, with the marks its line gives: all the tile learns of it. */
+const game = (marks: { mode?: true; recommended?: true } = {}): ListedGame => ({
 	id: 'tutti_frutti',
 	entry: {
 		name: { en: 'Fruit salad', es: '[es] Fruit salad' },
 		card: { ...fakeCard('Pick a fruit, fast'), color: 'orange', scene: SCENE },
 		load: () => new Promise(() => {}),
 		available: true,
-		...(mode ? { mode } : {}),
+		...marks,
 	},
 });
+
+const RECOMMENDED = game({ recommended: true });
 
 type Props = ComponentProps<typeof GameTile>;
 
@@ -87,8 +91,33 @@ describe('a game’s tile', () => {
 		expect(heard(draw({ locked: 'Coming soon' }))).toBe('Fruit salad Coming soon Locked');
 	});
 
+	it('says “Recommended” with a star on the game the table recommends to start with, and on no other', () => {
+		const html = draw({ game: RECOMMENDED, onpick: pick });
+		expect(html).toMatch(/<span class="recommended[^"]*"><svg[^>]*aria-hidden="true"/);
+		expect(html).toContain(STAR.d);
+		expect(heard(html)).toBe('Fruit salad Pick a fruit, fast Recommended');
+		expect(heard(draw({ game: RECOMMENDED }))).toBe('Fruit salad Pick a fruit, fast Recommended');
+		expect(heard(draw({ game: game({ mode: true, recommended: true }), onpick: pick }))).toBe(
+			'Fruit salad Pick a fruit, fast Recommended',
+		);
+		for (const other of [game(), game({ mode: true })]) {
+			const plain = draw({ game: other, onpick: pick });
+			expect(plain).not.toContain('class="recommended');
+			expect(heard(plain)).toBe('Fruit salad Pick a fruit, fast');
+		}
+	});
+
+	it('recommends no locked game, since it can’t be picked', () => {
+		const html = draw({ game: RECOMMENDED, onpick: pick, locked: 'Coming soon' });
+		expect(html).not.toContain('class="recommended');
+		expect(heard(html)).toBe('Fruit salad Coming soon Locked');
+		expect(heard(draw({ game: RECOMMENDED, locked: 'Coming soon' }))).toBe(
+			'Fruit salad Coming soon Locked',
+		);
+	});
+
 	it('draws a mode as a wide banner, its scene at its end', () => {
-		const html = draw({ game: game(true), onpick: pick });
+		const html = draw({ game: game({ mode: true }), onpick: pick });
 		expect(html).toMatch(/class="tile[^"]*\bbanner\b/);
 		expect(html).toContain('preserveAspectRatio="xMaxYMid meet"');
 		expect(draw({ onpick: pick })).toContain('preserveAspectRatio="xMidYMid slice"');
@@ -108,12 +137,15 @@ describe('a game’s tile', () => {
 		const en = translator('en');
 		const es = translator('es');
 		// Each label reads otherwise in Spanish, so that a tile that says one in English fails here.
-		for (const key of ['table.locked', 'table.soon'] as const) {
+		for (const key of ['table.locked', 'table.soon', 'table.recommended'] as const) {
 			expect(es(key), key).not.toBe(en(key));
 		}
 		expect(heard(draw({ onpick: pick }, 'es'))).toBe('[es] Fruit salad [es] Pick a fruit, fast');
 		expect(heard(draw({ onpick: pick, locked: es('table.soon') }, 'es'))).toBe(
 			`[es] Fruit salad ${es('table.soon')} ${es('table.locked')}`,
+		);
+		expect(heard(draw({ game: RECOMMENDED, onpick: pick }, 'es'))).toBe(
+			`[es] Fruit salad [es] Pick a fruit, fast ${es('table.recommended')}`,
 		);
 	});
 });

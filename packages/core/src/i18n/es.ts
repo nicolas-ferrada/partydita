@@ -440,6 +440,7 @@ export const es: Messages = {
 	'table.locked': 'Bloqueado',
 	'table.soon': 'Muy pronto',
 	'table.picked': 'Elegido',
+	'table.recommended': 'Recomendado',
 	'table.nightSoon': 'Se abre en {count} partidas más',
 	'table.nightSoonOne': 'Se abre en 1 partida más',
 	'table.nightPlayed': '{count} partidas jugadas',

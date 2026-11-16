@@ -184,6 +184,12 @@ describe('GAMES', () => {
 		expect(gameEntry(GAMES, 'shuffle')?.available).toBe(true);
 	});
 
+	it('marks the Zapping alone as the game the table recommends to start with', () => {
+		for (const [id, entry] of Object.entries(GAMES)) {
+			expect(entry.recommended, id).toBe(id === 'shuffle' ? true : undefined);
+		}
+	});
+
 	it('draws the Zapping first in the table’s game choice, as its wide banner', () => {
 		expect(tileOrder(listedGames(GAMES)).map(({ id }) => id)[0]).toBe('shuffle');
 	});

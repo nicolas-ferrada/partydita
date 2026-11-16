@@ -4,8 +4,9 @@
 // quick pace, whether it can be played here, whether it's a mode of the others, the mark of the game
 // that plays rounds of the others, how the room starts one it never picks, the mark of one whose end
 // names no winners, the mark of one with secrets for the secret card in streamer mode, the mark of
-// the one that closes the night, and the dressing the plaza's table wears for it. Every one is
-// launched from and played at the plaza's one table, so that a game joins it with its one line.
+// the one that closes the night, the mark of the one the table recommends to start with, and the
+// dressing the plaza's table wears for it. Every one is launched from and played at the plaza's one
+// table, so that a game joins it with its one line.
 import { card as awardsCard } from '@partydita/awards/card';
 import { name as awardsName } from '@partydita/awards/name';
 import { card as dilemmaCard } from '@partydita/dilemma/card';
@@ -125,6 +126,11 @@ interface Listing {
 	 */
 	readonly closesNight?: true;
 	/**
+	 * Marks the game the table recommends to start with, as the Zapping: its tiles say so. Left out,
+	 * it isn't.
+	 */
+	readonly recommended?: true;
+	/**
 	 * The look the plaza's table wears while it's picked or played, one of the plaza's dressings.
 	 * Left out, the table stays as it is at the choice.
 	 */
@@ -189,6 +195,7 @@ export const GAMES: GameRegistry = {
 		available: true,
 		mode: true,
 		playsRounds: true,
+		recommended: true,
 		dressing: 'mix',
 	},
 	impostor: {

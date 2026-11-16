@@ -1,8 +1,9 @@
 // A game in the host's strip over its lobby, drawn to HTML from a fake game's registry line: its
-// scene alone on screen, and to a screen reader its name, the room's pick and why a locked game is
-// locked, in English and Spanish.
+// scene alone on screen, with a star on the recommended one, and to a screen reader its name, that
+// it's recommended, the room's pick and why a locked game is locked, in English and Spanish.
 import { translator, type Locale } from '@partydita/core';
 import { PALETTE } from '@partydita/game-kit/palette';
+import { STAR } from '@partydita/game-kit/starIcon';
 import type { I18n } from '@partydita/ui';
 import type { ComponentProps } from 'svelte';
 import { render } from 'svelte/server';
@@ -26,6 +27,9 @@ const GAME: ListedGame = {
 		available: true,
 	},
 };
+
+/** The same game, marked as the one the table recommends to start with. */
+const RECOMMENDED: ListedGame = { ...GAME, entry: { ...GAME.entry, recommended: true } };
 
 type Props = ComponentProps<typeof GameStripTile>;
 
@@ -70,13 +74,35 @@ describe('a game in the host’s strip', () => {
 		expect(heard(html)).toBe('Fruit salad Coming soon');
 	});
 
+	it('stars the game the table recommends to start with, and says so with its name', () => {
+		const html = draw({ game: RECOMMENDED });
+		expect(html).toMatch(/<span class="star[^"]*"><svg[^>]*aria-hidden="true"/);
+		expect(html).toContain(STAR.d);
+		expect(heard(html)).toBe('Fruit salad Recommended');
+		expect(heard(draw({ game: RECOMMENDED, picked: true }))).toBe('Fruit salad Recommended Picked');
+		expect(draw()).not.toContain('class="star');
+		expect(heard(draw())).not.toContain('Recommended');
+	});
+
+	it('recommends no locked game, since it can’t be picked', () => {
+		const html = draw({ game: RECOMMENDED, locked: 'Coming soon' });
+		expect(html).not.toContain('class="star');
+		expect(heard(html)).toBe('Fruit salad Coming soon');
+	});
+
 	it('waits, dimmed, while the room opens again', () => {
 		expect(draw({ disabled: true })).toMatch(/<button[^>]*disabled/);
 	});
 
 	it('speaks the language on screen', () => {
+		const en = translator('en');
 		const es = translator('es');
-		expect(es('table.picked')).not.toBe(translator('en')('table.picked'));
+		for (const key of ['table.picked', 'table.recommended'] as const) {
+			expect(es(key), key).not.toBe(en(key));
+		}
 		expect(heard(draw({ picked: true }, 'es'))).toBe(`[es] Fruit salad ${es('table.picked')}`);
+		expect(heard(draw({ game: RECOMMENDED }, 'es'))).toBe(
+			`[es] Fruit salad ${es('table.recommended')}`,
+		);
 	});
 });

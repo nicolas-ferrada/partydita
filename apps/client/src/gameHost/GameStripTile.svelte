@@ -2,10 +2,15 @@
 	// A game in the host's strip over its lobby, where the host changes the game: a small rounded
 	// square of its card's color with its scene whole, and no words, as a button that picks it. The
 	// room's pick wears the one look of what's picked, a ring out of its edge, and a locked game is
-	// greyed, with a padlock at its corner, and can't be pressed. Screen readers hear its name, with
-	// "Picked" for the room's pick and why for a locked one, and none of its scene.
+	// greyed, with a padlock at its corner, and can't be pressed. The game the table recommends to
+	// start with carries a star at its top corner, unless it's locked. Screen readers hear its name,
+	// with "Recommended" for that one, "Picked" for the room's pick and why for a locked one, and
+	// none of its scene.
 	import { SCENE } from '@partydita/game-kit/card';
+	// The chrome's icons have no star. game-kit's comes alone, never its other icons.
+	import ShapeIcon from '@partydita/game-kit/Icon';
 	import { PALETTE } from '@partydita/game-kit/palette';
+	import { STAR } from '@partydita/game-kit/starIcon';
 	import { Icon, type I18n } from '@partydita/ui';
 	import type { ListedGame } from './registry';
 
@@ -30,6 +35,8 @@
 	} = $props();
 
 	const card = $derived(game.entry.card);
+	// A locked game can't be picked, so it isn't one to start with.
+	const recommended = $derived(game.entry.recommended === true && locked === undefined);
 </script>
 
 <button
@@ -47,6 +54,10 @@
 		</svg>
 	</span>
 	<span class="words">{game.entry.name[i18n.locale]}</span>
+	{#if recommended}
+		<span class="words">{i18n.t('table.recommended')}</span>
+		<span class="star"><ShapeIcon icon={STAR} size={12} /></span>
+	{/if}
 	{#if picked}
 		<span class="words">{i18n.t('table.picked')}</span>
 	{/if}
@@ -177,5 +188,18 @@
 	.lock :global(svg) {
 		width: 12px;
 		height: 12px;
+	}
+
+	/* The recommended game: a star on the primary's yellow at its top corner, as the padlock at its
+	   foot, since no word fits a square this small. */
+	.star {
+		position: absolute;
+		top: 3px;
+		right: 3px;
+		display: flex;
+		padding: 2px;
+		border-radius: 50%;
+		background: var(--ui-primary);
+		color: var(--ui-ink);
 	}
 </style>

@@ -2276,6 +2276,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's defaults changed to the quick pace:** they're the server's, and every client that picks a game at its defaults would change with them.
   - **The lobby sending the quick pace as it opens:** a second ask after every pick, and everyone else would see the normal pace first.
 
+## 2026-11-16 · The Zapping, the recommended game [D]
+
+- **Decision:** the table recommends the Zapping to start with, as the founder asked: its tile in the game choice says "Recommended" on a small chip with a star, and its square in the host's strip carries a small star (`architecture.md` § 3.8). How is the main agent's call, which the founder may still change:
+  - **A mark on the game's registry line** (`recommended`), as a mode's or the secret card's, so that no component names a game, and another game is recommended by moving one line.
+  - **A chip at the tile's top corner,** the star and the word in ink on the primary's yellow, the "Locked" tape's colors, which read over any scene; on a banner, over its dark fade, above the name, never over the scene.
+  - **The star alone in the strip,** on the primary's yellow at the square's top corner, as the padlock at its foot: no word fits a square that small. Screen readers hear "Recommended" with the game's name in both.
+  - **A locked game shows no recommendation,** since it can't be picked.
+  - **game-kit's filled star,** since the chrome's own icons have none, rather than a path drawn for it: a module of its own, as the audience's crowd, so that the entry takes the star alone, never game-kit's other icons.
+- **Why:** a table that doesn't know what to play sees where to start, and the Zapping plays a bit of every game, so one match shows them all.
+- **Rejected alternatives:**
+  - **The choice's code naming the game it recommends:** the choice draws whatever the registry lists, and names none.
+  - **A tape across the corner, as "Locked":** a recommendation would read like the lock, which says the opposite.
+  - **A star alone on the tile:** without its word, a star may read as a rating or a favorite.
+  - **A recommendation that follows what the room played:** more than a table needs to start, and left for later.
+
 ## Open
 
 - **The final license,** when the repo opens.

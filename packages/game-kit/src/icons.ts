@@ -2,8 +2,10 @@
 // client draws them: Material Icons' round set (https://fonts.google.com/icons), from the
 // @material-design-icons/svg package, version 0.14.15, under its license in
 // material-icons-license.txt beside this file. The timer and the bot are its outlined set's, as the
-// production client's are. Each is the path of a 24-unit square, filled.
+// production client's are. Each is the path of a 24-unit square, filled. The crowd and the star are
+// modules of their own, which the app draws without the rest.
 import { CROWD } from './crowdIcon';
+import { STAR } from './starIcon';
 
 /** An icon's path, in a 24-unit square, or in its own square where it says. */
 export interface IconShape {
@@ -43,9 +45,7 @@ export const ICONS = {
 		'M18 13h-5v5c0 .55-.45 1-1 1s-1-.45-1-1v-5H6c-.55 0-1-.45-1-1s.45-1 1-1h5V6c0-.55.45-1 1-1s1 .45 1 1v5h5c.55 0 1 .45 1 1s-.45 1-1 1z',
 	),
 	remove: shape('M18 13H6c-.55 0-1-.45-1-1s.45-1 1-1h12c.55 0 1 .45 1 1s-.45 1-1 1z'),
-	star: shape(
-		'm12 17.27 4.15 2.51c.76.46 1.69-.22 1.49-1.08l-1.1-4.72 3.67-3.18c.67-.58.31-1.68-.57-1.75l-4.83-.41-1.89-4.46c-.34-.81-1.5-.81-1.84 0L9.19 8.63l-4.83.41c-.88.07-1.24 1.17-.57 1.75l3.67 3.18-1.1 4.72c-.2.86.73 1.54 1.49 1.08l4.15-2.5z',
-	),
+	star: STAR,
 	schedule: shape(
 		'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm-.22-13h-.06c-.4 0-.72.32-.72.72v4.72c0 .35.18.68.49.86l4.15 2.49c.34.2.78.1.98-.24a.71.71 0 0 0-.25-.99l-3.87-2.3V7.72c0-.4-.32-.72-.72-.72z',
 	),
