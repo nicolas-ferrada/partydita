@@ -18,7 +18,8 @@
 	// players, under who's in it, each in one room per page until the device closes it; or, while it
 	// waits, in that place, the Daily Trivia's card, whose button opens its screen. At its foot, the
 	// ways to the community as links: joining it, and after a game, adding Partydita to the player's
-	// own Discord server. Until the room lets the player in, it says they're getting in, and at the
+	// own Discord server. Until the room lets the player in, it says they're getting in, over the room's
+	// shape (RoomShape.svelte) while it has nothing of the room to show yet, and at the
 	// door of a room where someone streams, it asks first, with "Join" and "Go back", which leaves at
 	// once. A room that put them in its audience shows who's in it with nothing to open, and over
 	// them, the audience's card; while a game runs, "Watch the game". A stay that's over, and won't
@@ -27,10 +28,20 @@
 	// when it copied, and shows the code to tell when it couldn't. A nickname or avatar the room
 	// didn't take says so, with "Try again" where that can work. A screen reader reads each of them
 	// as it changes.
-	import type { InviteOutcome, RoomConnection } from '@partydita/core';
+	import type { InviteOutcome, RoomConnection, WaitLook } from '@partydita/core';
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 	import { removeBot, type RoomRef } from '@partydita/protocol';
-	import { Avatar, Button, Chip, Icon, IconButton, LiveChip, type I18n } from '@partydita/ui';
+	import {
+		Avatar,
+		Button,
+		Chip,
+		fadeIn,
+		Icon,
+		IconButton,
+		LiveChip,
+		Wait,
+		type I18n,
+	} from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import AudiencePlace from './AudiencePlace.svelte';
@@ -49,6 +60,7 @@
 	import { isMember, membersOf, statusOf, type Member } from './roomMembers';
 	import { roomCard } from './roomCard';
 	import type { RoomProfile } from './roomProfile';
+	import RoomShape from './RoomShape.svelte';
 	import type { Roster } from './roster';
 	import { stayEnd } from './rooms';
 	import { runningGame, sayGame } from './runningGame';
@@ -220,159 +232,179 @@
 		community.cards.close(done);
 		panel?.focus();
 	};
+
+	// Getting in with nothing of the room to show yet, as on a first way in: the room's shape, the
+	// same one that showed while the panel's code came, so it shows at once, and stays a least time;
+	// then the panel fades in where it stood.
+	const arriving = $derived(connecting && snapshot === undefined);
+	let held = $state(untrack(() => arriving));
+	const reveal = (look: WaitLook): void => {
+		const was = held;
+		held = look !== 'over';
+		if (was && !held && panel) fadeIn(panel);
+	};
 </script>
 
 <div bind:this={panel} class="panel" tabindex="-1">
 	<!-- Each status there before what it says, so that a screen reader reads it as it shows. -->
-	<p class={{ status: true, said: connecting }} role="status">
+	<p class={{ status: true, said: connecting && !held }} role="status">
 		{connecting ? i18n.t('room.connecting') : ''}
 	</p>
-	<!-- At the door, it alone, as the boards draw it: the player isn't in the room yet. -->
-	{#if door}
-		<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
-	{/if}
-	{#if invite && invites}
-		<div class="invite">
-			<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button>
-			{#if copyLink}
-				<div class="copy">
-					<Button variant="secondary" icon="copy" onclick={() => copyWith(copyLink)}>
-						{i18n.t('room.copyLink')}
-					</Button>
-				</div>
-			{/if}
-			<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
-		</div>
-	{/if}
-	<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
-	<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
-		{#if game || last}
-			<div class="game">
-				<span class="disc"><Icon name={game ? 'play' : 'trophy'} /></span>
-				<p>
-					{#if game}
-						<span class="what">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
-						{#if game.watching}
-							<span class="how">{i18n.t('room.youWatch')}</span>
-						{/if}
-					{:else if last}
-						<span class="what">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span>
-						{#if lastText}
-							<span class="how">{lastText}</span>
-						{/if}
-					{/if}
-				</p>
+	<Wait waiting={arriving} shown onLook={reveal}>
+		{#snippet shape()}
+			<RoomShape />
+		{/snippet}
+	</Wait>
+	{#if !held}
+		<!-- At the door, it alone, as the boards draw it: the player isn't in the room yet. -->
+		{#if door}
+			<LiveDoor {i18n} streamers={door} onJoin={() => connection.join()} onBack={onLeaveNow} />
+		{/if}
+		{#if invite && invites}
+			<div class="invite">
+				<Button wide icon="share" onclick={() => inviteWith(invite)}>{i18n.t('room.invite')}</Button
+				>
+				{#if copyLink}
+					<div class="copy">
+						<Button variant="secondary" icon="copy" onclick={() => copyWith(copyLink)}>
+							{i18n.t('room.copyLink')}
+						</Button>
+					</div>
+				{/if}
+				<IconButton icon="qr" label={i18n.t('room.qr')} haspopup="dialog" onclick={onQr} />
 			</div>
 		{/if}
-	</div>
-	{#if card === 'night'}
-		{@render invitation(card)}
-	{/if}
-	{#if onWatch}
-		<Button wide icon="eye" onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
-	{/if}
-	{#if stopped}
-		<div class="note" role="alert">
-			<p>{i18n.t(stopped.text)}</p>
-			<Button variant="secondary" small onclick={() => connection.retry()}>
-				{i18n.t(stopped.again)}
-			</Button>
+		<p class={{ status: true, said: invitedText !== '' }} role="status">{invitedText}</p>
+		<div class={{ status: true, said: game !== undefined || last !== undefined }} role="status">
+			{#if game || last}
+				<div class="game">
+					<span class="disc"><Icon name={game ? 'play' : 'trophy'} /></span>
+					<p>
+						{#if game}
+							<span class="what">{i18n.t('room.gameOn', { game: sayGame(i18n, game.name) })}</span>
+							{#if game.watching}
+								<span class="how">{i18n.t('room.youWatch')}</span>
+							{/if}
+						{:else if last}
+							<span class="what">{i18n.t('room.lastGame', { game: sayGame(i18n, last.game) })}</span
+							>
+							{#if lastText}
+								<span class="how">{lastText}</span>
+							{/if}
+						{/if}
+					</p>
+				</div>
+			{/if}
 		</div>
-	{/if}
-	{#if inAudience}
-		<AudiencePlace {i18n} {connection} room={inAudience} />
-	{/if}
-	{#if !door}
-		<section class="people" aria-labelledby="{id}-people">
-			<div class="heading">
-				<h3 id="{id}-people">{i18n.t('room.members')}</h3>
-				{#if crowd && crowdShown}
-					{@const count = i18n.t('roomAudience.count', { count: crowd.count })}
-					{#if hosting}
-						<Button variant="secondary" small icon="eye" haspopup="dialog" onclick={onAudience}>
-							{count}
-						</Button>
-					{:else}
-						<Chip icon="eye" text={count} />
+		{#if card === 'night'}
+			{@render invitation(card)}
+		{/if}
+		{#if onWatch}
+			<Button wide icon="eye" onclick={onWatch}>{i18n.t('audienceGame.watch')}</Button>
+		{/if}
+		{#if stopped}
+			<div class="note" role="alert">
+				<p>{i18n.t(stopped.text)}</p>
+				<Button variant="secondary" small onclick={() => connection.retry()}>
+					{i18n.t(stopped.again)}
+				</Button>
+			</div>
+		{/if}
+		{#if inAudience}
+			<AudiencePlace {i18n} {connection} room={inAudience} />
+		{/if}
+		{#if !door}
+			<section class="people" aria-labelledby="{id}-people">
+				<div class="heading">
+					<h3 id="{id}-people">{i18n.t('room.members')}</h3>
+					{#if crowd && crowdShown}
+						{@const count = i18n.t('roomAudience.count', { count: crowd.count })}
+						{#if hosting}
+							<Button variant="secondary" small icon="eye" haspopup="dialog" onclick={onAudience}>
+								{count}
+							</Button>
+						{:else}
+							<Chip icon="eye" text={count} />
+						{/if}
 					{/if}
+				</div>
+				<ul class="members" aria-labelledby="{id}-people">
+					{#each members as member (member.id)}
+						<li>
+							{#if !audience && (member.you || choicesFor(members, member).length > 0)}
+								<button
+									type="button"
+									class="member"
+									aria-haspopup="dialog"
+									onclick={() => (member.you ? onProfile() : onMember(member.id))}
+								>
+									{@render who(member)}
+									<span class="chevron"><Icon name="chevron" small /></span>
+								</button>
+							{:else}
+								<div class={{ member: true, removable: member.bot && dropsBots }}>
+									{@render who(member)}
+									{#if member.bot && dropsBots}
+										<IconButton
+											icon="close"
+											label={i18n.t('member.removeBot', { name: member.name })}
+											onclick={() => botRequests.send('bots', () => removeBot(member.id))}
+										/>
+									{/if}
+								</div>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+		{#if card === 'waiting'}
+			{@render invitation(card)}
+		{/if}
+		{#if showing === 'daily'}
+			<DailyCard {i18n} status={daily} onPlay={onDaily} />
+		{/if}
+		{#if botNote}
+			<div class="note" role="alert">
+				<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
+				{#if botNote.kind === 'unanswered'}
+					<Button variant="secondary" small onclick={botRequests.retry}>
+						{i18n.t('failure.retry')}
+					</Button>
 				{/if}
 			</div>
-			<ul class="members" aria-labelledby="{id}-people">
-				{#each members as member (member.id)}
-					<li>
-						{#if !audience && (member.you || choicesFor(members, member).length > 0)}
-							<button
-								type="button"
-								class="member"
-								aria-haspopup="dialog"
-								onclick={() => (member.you ? onProfile() : onMember(member.id))}
-							>
-								{@render who(member)}
-								<span class="chevron"><Icon name="chevron" small /></span>
-							</button>
-						{:else}
-							<div class={{ member: true, removable: member.bot && dropsBots }}>
-								{@render who(member)}
-								{#if member.bot && dropsBots}
-									<IconButton
-										icon="close"
-										label={i18n.t('member.removeBot', { name: member.name })}
-										onclick={() => botRequests.send('bots', () => removeBot(member.id))}
-									/>
-								{/if}
-							</div>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		</section>
-	{/if}
-	{#if card === 'waiting'}
-		{@render invitation(card)}
-	{/if}
-	{#if showing === 'daily'}
-		<DailyCard {i18n} status={daily} onPlay={onDaily} />
-	{/if}
-	{#if botNote}
-		<div class="note" role="alert">
-			<p>{i18n.t(botNote.kind === 'refused' ? botNote.text : 'lobby.noAnswer')}</p>
-			{#if botNote.kind === 'unanswered'}
-				<Button variant="secondary" small onclick={botRequests.retry}>
-					{i18n.t('failure.retry')}
-				</Button>
-			{/if}
-		</div>
-	{/if}
-	{#if note.current}
-		<div class="note" role="alert">
-			<p>{i18n.t(note.current.text)}</p>
-			{#if 'retry' in note.current}
-				<Button variant="secondary" small onclick={note.current.retry}>
-					{i18n.t('failure.retry')}
-				</Button>
-			{/if}
-		</div>
-	{/if}
-	{#if !door}
-		<div class="links">
-			<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
-			<CommunityLink
-				href={community.links.invite}
-				open={community.links.open}
-				label={i18n.t('community.join')}
-			/>
-			{#if last && community.links.install}
+		{/if}
+		{#if note.current}
+			<div class="note" role="alert">
+				<p>{i18n.t(note.current.text)}</p>
+				{#if 'retry' in note.current}
+					<Button variant="secondary" small onclick={note.current.retry}>
+						{i18n.t('failure.retry')}
+					</Button>
+				{/if}
+			</div>
+		{/if}
+		{#if !door}
+			<div class="links">
+				<!-- Discord's symbol, its mark when its holder gives none: it leads into Discord. -->
 				<CommunityLink
-					href={community.links.install}
+					href={community.links.invite}
 					open={community.links.open}
-					label={i18n.t('community.addToServer')}
-				>
-					{#snippet mark()}
-						<Icon name="plus" small />
-					{/snippet}
-				</CommunityLink>
-			{/if}
-		</div>
+					label={i18n.t('community.join')}
+				/>
+				{#if last && community.links.install}
+					<CommunityLink
+						href={community.links.install}
+						open={community.links.open}
+						label={i18n.t('community.addToServer')}
+					>
+						{#snippet mark()}
+							<Icon name="plus" small />
+						{/snippet}
+					</CommunityLink>
+				{/if}
+			</div>
+		{/if}
 	{/if}
 </div>
 

@@ -24,9 +24,7 @@ import {
 	wrapLines,
 	type Look,
 } from './pieces';
-
-/** The story's size in the layout's units, and how many pixels each one is: 1080 × 1920. */
-export const STORY = { width: 360, height: 640, scale: 3 } as const;
+import { STORY } from './sizes';
 
 // The production client's card: its padding and its logo's height.
 const PAD = { top: 40, side: 24, bottom: 34 } as const;

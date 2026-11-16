@@ -5,8 +5,9 @@ import type { SharedResult } from '@partydita/game-kit/share';
 import { cardOf, peopleOf, textsOf } from './card';
 import type { ImagePlan } from './draw';
 import { nightCardOf, nightPeopleOf, nightTextsOf } from './nightCard';
-import { POSTCARD, postcardOf } from './postcard';
-import { STORY, storyOf } from './story';
+import { postcardOf } from './postcard';
+import { imageSizeOf } from './sizes';
+import { storyOf } from './story';
 
 /** The app's words an image draws, in the language on screen. */
 export interface ImageWords {
@@ -25,7 +26,7 @@ export function planOf(result: SharedResult, words: ImageWords): ImagePlan {
 	if (result.night !== undefined) {
 		const card = nightCardOf(result.night, result.podium, words);
 		return {
-			size: POSTCARD,
+			size: imageSizeOf(result),
 			people: nightPeopleOf(card),
 			texts: nightTextsOf(card),
 			lay: (look) => postcardOf(card, look),
@@ -33,7 +34,7 @@ export function planOf(result: SharedResult, words: ImageWords): ImagePlan {
 	}
 	const card = cardOf(result, words);
 	return {
-		size: STORY,
+		size: imageSizeOf(result),
 		people: peopleOf(card),
 		texts: textsOf(card),
 		lay: (look) => storyOf(card, look),

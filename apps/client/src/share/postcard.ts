@@ -26,9 +26,7 @@ import {
 	type Look,
 	type Measure,
 } from './pieces';
-
-/** The postcard's size in the layout's units, and how many pixels each one is: 1080 × 1350. */
-export const POSTCARD = { width: 360, height: 450, scale: 3 } as const;
+import { POSTCARD } from './sizes';
 
 const PAD = { top: 16, side: 18, bottom: 14 } as const;
 const WIDTH = POSTCARD.width - 2 * PAD.side;
