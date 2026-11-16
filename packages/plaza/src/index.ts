@@ -4,6 +4,7 @@ export type { GestureName } from './avatars/gestures';
 export type { StripShape } from './camera/strip';
 export type { Reaction, StripCues } from './cues';
 export type { PlazaMember } from './members';
+export type { PinataView } from './pinata/pinata';
 export {
 	createPlaza,
 	type Plaza,
