@@ -55,10 +55,12 @@ export interface LobbySnapshot {
 	readonly bots: LobbyBots | null;
 }
 
-/** What heads a game's lobby: the game's name and its card's line. */
+/** What heads a game's lobby: the game's name, its card's line, and whether the table recommends it. */
 export interface LobbyHeading {
 	readonly name: string;
 	readonly line: string;
+	/** The game the table recommends to start with, which says so over its name. */
+	readonly recommended?: boolean;
 }
 
 export interface LobbyContext<English extends GameTexts = GameTexts> {

@@ -2,9 +2,11 @@
 // scene alone on screen, with a star on the recommended one, and to a screen reader its name, that
 // it's recommended, the room's pick and why a locked game is locked, in English and Spanish.
 import { translator, type Locale } from '@partydita/core';
+import { GAME_IDS } from '@partydita/protocol';
 import { PALETTE } from '@partydita/game-kit/palette';
 import { STAR } from '@partydita/game-kit/starIcon';
 import type { I18n } from '@partydita/ui';
+import { readFileSync } from 'node:fs';
 import type { ComponentProps } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -97,12 +99,29 @@ describe('a game in the host’s strip', () => {
 	it('speaks the language on screen', () => {
 		const en = translator('en');
 		const es = translator('es');
-		for (const key of ['table.picked', 'table.recommended'] as const) {
+		for (const key of ['table.picked', 'lobby.recommended'] as const) {
 			expect(es(key), key).not.toBe(en(key));
 		}
 		expect(heard(draw({ picked: true }, 'es'))).toBe(`[es] Fruit salad ${es('table.picked')}`);
 		expect(heard(draw({ game: RECOMMENDED }, 'es'))).toBe(
-			`[es] Fruit salad ${es('table.recommended')}`,
+			`[es] Fruit salad ${es('lobby.recommended')}`,
 		);
+	});
+});
+
+describe('the table’s choice', () => {
+	it('names no game in its code: a tile, how its game starts, whether the room locks it and which one the table recommends are the game’s registry line and card', () => {
+		const dir = new URL('.', import.meta.url);
+		for (const file of [
+			'GameChoice.svelte',
+			'GameStrip.svelte',
+			'GameStripTile.svelte',
+			'TableShape.svelte',
+			'choice.ts',
+		]) {
+			const source = readFileSync(new URL(file, dir), 'utf8');
+			for (const id of GAME_IDS)
+				expect(source, `${file}: ${id}`).not.toMatch(new RegExp(`['"\`]${id}['"\`]`));
+		}
 	});
 });

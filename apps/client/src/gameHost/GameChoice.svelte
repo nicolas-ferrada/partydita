@@ -1,28 +1,36 @@
 <script lang="ts">
-	// The games where they're launched from, as the plaza's table where every game is played: a grid
-	// of their tiles, the modes first as wide banners, two to a row on a phone held upright, four on
-	// a computer and as many as fit on a phone turned sideways. The host picks one through the room,
-	// which holds the pick for everyone, and everyone there then sees its lobby; until then, the host
-	// reads "Pick a game" with a chip that says they host, and everyone else reads, on a card with the
-	// host's face, that the host picks, over the tiles to wait for. A locked game says so and can't
-	// be picked. Over the pick's lobby, the host changes it from a strip of every game's picture, in
-	// the grid's order, the pick larger and ringed, which scrolls sideways where they don't all fit.
-	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
-	// and one the room keeps locked until the night has played enough counts the games it waits for,
-	// then tells the host how many the night played, and everyone else who opens it.
+	// The games where they're launched from, as the plaza's table where every game is played: the
+	// room's pick's lobby, and over it, for the host, a strip of every game's picture, the modes
+	// first, the pick larger and ringed, which scrolls sideways where they don't all fit, and whose
+	// press picks a game through the room, which holds the pick for everyone. Where the room holds
+	// none, as a new room, the host's app picks the game the table recommends at once, once, as a
+	// press on it would, the lobby's shape showing meanwhile under the strip; a refusal says why, and
+	// the strip still picks. Everyone else reads, on a card with the host's face, that the host picks.
+	// A locked game says so and can't be picked. A game the room never picks, as the night's awards,
+	// starts at the host's press, with no lobby, and one the room keeps locked until the night has
+	// played enough counts the games it waits for, then tells the host how many the night played.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
-	import { Chip, MemberFace, Notice, type I18n } from '@partydita/ui';
+	import { MemberFace, Notice, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import { choiceShows, locks, pickGame, tileOrder, tileSays, type TileSays } from './choice';
+	import {
+		choiceShows,
+		locks,
+		pickByItself,
+		pickGame,
+		tileOrder,
+		tileSays,
+		type TileSays,
+	} from './choice';
+	import GameShape from './GameShape.svelte';
+	import GameStrip from './GameStrip.svelte';
 	import GameStripTile from './GameStripTile.svelte';
-	import ChoiceGrid from './ChoiceGrid.svelte';
-	import GameTile from './GameTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
+	import TableStage from './TableStage.svelte';
 
 	let {
 		i18n,
@@ -37,7 +45,7 @@
 		games: readonly ListedGame[];
 		/** The room as it is, or as it last was while it opens again. */
 		room: RoomSnapshot;
-		/** Whether the room is open, rather than opening again: until it is, the choice waits. */
+		/** Whether the room is open, rather than opening again: until it is, the strip waits. */
 		live: boolean;
 		/** The stay, which is this choice's for as long as it shows. */
 		connection: RoomConnection;
@@ -82,71 +90,51 @@
 		);
 	};
 
-	// The strips the pick was brought into sight in already, which it then slides to.
-	const seen = new WeakSet<HTMLElement>();
-	// The strip's tile at `index`, the pick's, in the middle of what the strip shows, where it scrolls
-	// sideways, as on a phone: at once as the strip comes, and smoothly as the room holds another
-	// pick, but with less motion asked for. Only the strip scrolls, never what's around it, as an
-	// element's scrollIntoView would.
-	const showPick =
-		(index: number) =>
-		(strip: HTMLElement): void => {
-			const tile = strip.children[index];
-			if (!(tile instanceof HTMLElement)) return;
-			const window = strip.ownerDocument.defaultView;
-			const glide =
-				seen.has(strip) && !window?.matchMedia('(prefers-reduced-motion: reduce)').matches;
-			seen.add(strip);
-			strip.scrollTo({
-				left: tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2,
-				behavior: glide ? 'smooth' : 'auto',
-			});
-		};
+	// The recommended game, picked by the host's app where the room holds none, once for this stay:
+	// a refusal isn't asked again, and the strip still picks.
+	let picked = false;
+	$effect(() => {
+		const game = pickByItself(games, room.view, { hosting, live });
+		if (picked || game === undefined) return;
+		picked = true;
+		untrack(() => pick(game));
+	});
 </script>
 
-{#if shows.kind === 'lobby'}
-	{@const game = shows.game}
-	<div class="stage">
+<TableStage>
+	{#snippet head()}
 		{#if hosting}
-			<!-- Every game's picture alone, in the grid's order, named for screen readers. -->
-			<ul
-				class="strip"
-				aria-label={i18n.t('table.change')}
-				aria-busy={waiting}
-				{@attach showPick(order.indexOf(game))}
+			<!-- Every game's picture alone, the modes first, named for screen readers. -->
+			<GameStrip
+				items={order}
+				picked={(game) => shows.kind === 'lobby' && game === shows.game}
+				label={i18n.t('table.change')}
+				busy={waiting}
 			>
-				{#each order as other (other.id)}
-					{@const picked = other === game}
-					{@const says = tileSays(other, room.view.session, { hosting, host: host?.name })}
-					<li class={{ picked }}>
-						<GameStripTile
-							{i18n}
-							game={other}
-							{picked}
-							locked={says !== null && locks(says) ? say(says) : undefined}
-							disabled={!live}
-							onpick={() => pick(other)}
-						/>
-					</li>
-				{/each}
-			</ul>
-			{@render refused()}
-		{/if}
-		<div class="column">
-			<!-- Another pick is another lobby. -->
-			{#key game.id}
-				<LobbyStage {i18n} {game} {connection} {launch} members={room.view.players.length} />
-			{/key}
-		</div>
-	</div>
-{:else}
-	<div class="choice" aria-busy={waiting}>
-		{#if hosting}
-			<div class="head">
-				<h3>{i18n.t('table.pick')}</h3>
-				<Chip icon="crown" text={i18n.t('member.host')} />
-			</div>
-		{:else if host !== undefined}
+				{#snippet tile(game, isPick)}
+					{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
+					<GameStripTile
+						{i18n}
+						{game}
+						picked={isPick}
+						locked={says !== null && locks(says) ? say(says) : undefined}
+						disabled={!live}
+						onpick={() => pick(game)}
+					/>
+				{/snippet}
+			</GameStrip>
+			{#if note}
+				<!-- As a lobby says it, in the notice's look. -->
+				<Notice
+					role="alert"
+					icon="help"
+					title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
+					action={note.kind === 'unanswered'
+						? { label: i18n.t('failure.retry'), onPress: requests.retry }
+						: undefined}
+				/>
+			{/if}
+		{:else if shows.kind === 'choice' && host !== undefined}
 			<div class="waiting">
 				<MemberFace
 					member={{ ...host, host: true, away: !room.online.includes(host.id) }}
@@ -156,145 +144,32 @@
 				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 			</div>
 		{/if}
-		<ChoiceGrid items={order} banner={(game) => game.entry.mode === true}>
-			{#snippet tile(game)}
-				{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
-				{@const words = says === null ? undefined : say(says)}
-				<GameTile
-					{i18n}
-					{game}
-					locked={locks(says) ? words : undefined}
-					line={locks(says) ? undefined : words}
-					disabled={!live}
-					onpick={hosting ? () => pick(game) : undefined}
-				/>
+	{/snippet}
+	{#if shows.kind === 'lobby'}
+		<!-- Another pick is another lobby. -->
+		{#key shows.game.id}
+			<LobbyStage
+				{i18n}
+				game={shows.game}
+				{connection}
+				{launch}
+				members={room.view.players.length}
+			/>
+		{/key}
+	{:else if hosting}
+		<!-- The lobby's shape while the host's pick is on its way, which the table's showed already
+		     while the room came. -->
+		<Wait {waiting} shown label={i18n.t('game.loading')}>
+			{#snippet shape()}
+				<GameShape lobby members={room.view.players.length} />
 			{/snippet}
-		</ChoiceGrid>
-		{@render refused()}
-	</div>
-{/if}
-
-{#snippet refused()}
-	{#if note}
-		<!-- As a lobby says it, in the notice's look. -->
-		<Notice
-			role="alert"
-			icon="help"
-			title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
-			action={note.kind === 'unanswered'
-				? { label: i18n.t('failure.retry'), onPress: requests.retry }
-				: undefined}
-		/>
+		</Wait>
 	{/if}
-{/snippet}
+</TableStage>
 
 <style>
-	h3 {
-		min-width: 0;
-		margin: 0;
-		font: var(--ui-text-heading);
-		overflow-wrap: anywhere;
-	}
-
 	p {
 		margin: 0;
-	}
-
-	/* That it's the host's to choose, at the start, and the host's chip at the end. */
-	.head {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--ui-space-2) var(--ui-space-3);
-		width: 100%;
-	}
-
-	/* The pick's lobby, as wide as a game's column, which the page widens where it gives a game more
-	   room (game-kit's --kit-column), under the host's strip. It takes the rest of the place's
-	   height, down to the screen's foot, where its Start sits however short the lobby is
-	   (LobbyStage.svelte). */
-	.stage {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-4);
-		box-sizing: border-box;
-		width: 100%;
-		max-width: var(--kit-column, 460px);
-		flex: 1 0 auto;
-	}
-
-	/* The host's strip: a row of small squares, the pick larger, which scrolls sideways where they
-	   don't all fit, as on a phone, the bar showing only where a mouse may need it. Room round the
-	   squares for the pick's ring and the focus ring, which what scrolls would cut, and that room
-	   out past the column's sides, so that the squares line up with the lobby under them. */
-	.strip {
-		--tile: 52px;
-		--pick: 62px;
-		--out: calc(var(--ui-size-ring-offset) + var(--ui-size-ring));
-		position: relative;
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-2);
-		margin: 0 calc(-1 * var(--out));
-		padding: var(--out);
-		overflow-x: auto;
-		overflow-y: hidden;
-		overscroll-behavior-x: contain;
-		scrollbar-width: thin;
-		list-style: none;
-	}
-
-	.strip li {
-		flex: none;
-		width: var(--tile);
-		height: var(--tile);
-	}
-
-	.strip li.picked {
-		width: var(--pick);
-		height: var(--pick);
-	}
-
-	/* A touch screen scrolls it at a swipe, with no bar. */
-	@media (hover: none) {
-		.strip {
-			scrollbar-width: none;
-		}
-
-		.strip::-webkit-scrollbar {
-			display: none;
-		}
-	}
-
-	/* On a computer, larger, and in as many rows as it takes, so that a mouse reaches every game
-	   without scrolling sideways: all of them in one row at 1280 px wide. */
-	:global(html[data-layout='computer']) .strip {
-		--tile: 60px;
-		--pick: 76px;
-		flex-wrap: wrap;
-		gap: var(--ui-space-3);
-		overflow: visible;
-	}
-
-	/* The lobby takes the whole column the stage took: the page's column may be a share of the place
-	   it's read in, which the lobby, inside the stage, would take again of a narrower one. */
-	.column {
-		--kit-column: 100%;
-		display: flex;
-		flex: 1 0 auto;
-		flex-direction: column;
-	}
-
-	/* Its own room at its foot, where the place leaves none, for a lobby's Start to sit flush. */
-	.choice {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-4);
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 820px;
-		padding-bottom: var(--ui-space-5);
 	}
 
 	/* That the host picks, on a card, by the host's face. */
@@ -306,12 +181,5 @@
 		border-radius: var(--ui-radius-card);
 		background: var(--ui-surface);
 		font: var(--ui-text-subheading);
-	}
-
-	/* On a phone turned sideways, under the plaza's strip, closer together (ChoiceGrid.svelte). */
-	@media (max-height: 500px) {
-		.choice {
-			gap: var(--ui-space-3);
-		}
 	}
 </style>

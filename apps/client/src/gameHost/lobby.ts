@@ -158,7 +158,11 @@ export function lobbyLauncher({
 				...(picture && { picture: (element: HTMLElement) => picture(game, element) }),
 				// Read as the lobby draws it, so that it follows the language on screen.
 				get heading() {
-					return { name: game.entry.name[locale()], line: game.entry.card.line[locale()] };
+					return {
+						name: game.entry.name[locale()],
+						line: game.entry.card.line[locale()],
+						recommended: game.entry.recommended === true,
+					};
 				},
 				games,
 			};

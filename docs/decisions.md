@@ -2303,6 +2303,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **A spinner in the place:** it holds no place, and what comes still pushes the rest.
   - **A test that finds loading words in the markup:** the words are the same keys in a wait's label, where they belong; a reviewer tells the two apart.
 
+## 2026-11-16 · The table opens on the recommended game [D]
+
+- **Decision:** the table has no grid of games any more: it opens on a game's lobby, and where the room holds no game, as a new room, the host's app picks the one the table recommends, the Zapping, at the quick pace (`architecture.md` § 3.2, § 3.8). The host changes it from the strip over the lobby, and "Recommended" shows over the recommended game's name. The founder asked for it: with the strip, the grid added a step and little else. It replaces the grid of "The table's choice is a grid of illustrated tiles" (2026-11-09) and where "The Zapping, the recommended game" put its chip. How is the main agent's call:
+  - **The host's app picks it, rather than the server's new room:** the contract leaves a new room with no game for the host to pick, and the app sends the pick a press would, the room still deciding; the server's rooms, and every client of them, stay as they are.
+  - **Once a stay, and only where the room holds none:** a pick the host made, or one the room holds that this app can't show, stays; a refusal isn't asked again, and the strip still picks.
+  - **Everyone else, until the room holds a pick, reads that the host picks,** by the host's face, rather than a shape: they wait for a person, not for something loading.
+  - **The table's shape while its room comes is the lobby's,** with the host's strip over it where the player creates the room, laid out by the same pieces as the lobby (`TableStage.svelte`, `GameStrip.svelte`).
+- **Why:** the table opens where the game is, one step closer to playing, and the strip keeps every game one press away.
+- **Rejected alternatives:**
+  - **The server's new room holding the Zapping:** a change to the contract and to every client's new rooms, production's included, for what the host's app can ask.
+  - **The grid kept for the first pick only:** the step the founder asked to remove.
+
 ## Open
 
 - **The final license,** when the repo opens.

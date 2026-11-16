@@ -169,7 +169,7 @@ const DAILY_START: Answer = {
 	status: 200,
 	body: DAILY_QUESTION,
 };
-// The same question, read for longer than the check waits, so that it's still "Get ready…".
+// The same question, read for longer than the check waits, so that it's still "Get readyâ€¦".
 const DAILY_READING: Answer = { ...DAILY_START, body: { ...DAILY_QUESTION, opensIn: 600_000 } };
 // The last question, whose answer finishes the play with what it gave.
 const DAILY_LAST: Answer = {
@@ -335,12 +335,12 @@ const SHELL: readonly State[] = [
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
 	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
 	// once a wait that long shows it.
-	stateOf('plaza/play-coming', '.shape:not(.unseen) > .choice', {
+	stateOf('plaza/play-coming', '.shape:not(.unseen) > .lobby-stage', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [SIT],
 	}),
 	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
-	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .choice', {
+	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .lobby-stage', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [press('table.sit')],
 	}),
@@ -475,7 +475,9 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_FRIENDS],
 	}),
-	stateOf('table/choice', named('table.pick'), { room: HOSTED_ROOM, steps: [SIT] }),
+	// The host at a table whose room holds no game: the strip, and the recommended game's pick on its
+	// way, which the faked room takes without holding it.
+	stateOf('table/no-pick', 'section.panel ul.strip', { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
 		steps: [SIT],

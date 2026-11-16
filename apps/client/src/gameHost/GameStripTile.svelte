@@ -55,7 +55,7 @@
 	</span>
 	<span class="words">{game.entry.name[i18n.locale]}</span>
 	{#if recommended}
-		<span class="words">{i18n.t('table.recommended')}</span>
+		<span class="words">{i18n.t('lobby.recommended')}</span>
 		<span class="star"><ShapeIcon icon={STAR} size={12} /></span>
 	{/if}
 	{#if picked}
