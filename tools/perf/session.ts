@@ -139,6 +139,34 @@ export async function standUp({ page }: Session): Promise<void> {
 	await page.waitForTimeout(MOVE_MS);
 }
 
+/** The piñata as the 3D plaza draws it: its count, or down (`Plaza`'s canvas says it). */
+const PINATA = '[data-plaza] canvas[data-pinata]';
+/** A swing's pace, slow enough that the page draws each hit. */
+const SWING_MS = 150;
+/** How long a break's candy and confetti last, and a little more. */
+const BURST_MS = 5_500;
+
+/**
+ * The room's other person breaks the piñata, hit by hit, while every page draws it; then the candy
+ * and the confetti fall, and the next one hangs. Once it hangs again, whole.
+ */
+export async function breakPinata({ page, room }: Session): Promise<void> {
+	const drawn = page.locator(PINATA);
+	await drawn.waitFor({ state: 'attached', timeout: TIMEOUT_MS });
+	const shows = async (what: (count: string) => boolean, waiting: string): Promise<void> => {
+		const end = Date.now() + TIMEOUT_MS;
+		while (!what((await drawn.getAttribute('data-pinata')) ?? '')) {
+			if (Date.now() > end) throw new Error(`Timed out waiting for ${waiting}`);
+			await page.waitForTimeout(50);
+		}
+	};
+	await shows((count) => count.startsWith('0/'), 'a whole piñata');
+	while (!room.hitPinata()) await page.waitForTimeout(SWING_MS);
+	await shows((count) => count === 'down', 'the piñata to break');
+	await page.waitForTimeout(BURST_MS);
+	await shows((count) => count.startsWith('0/'), 'the next piñata');
+}
+
 /** From the plaza to a seat at the table, by Play. */
 export async function sitDown({ page }: Session): Promise<void> {
 	await sitButton(page).press('Enter');
