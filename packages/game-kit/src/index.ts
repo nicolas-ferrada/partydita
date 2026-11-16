@@ -66,7 +66,6 @@ export { minutesAndSeconds, msLeft, secondsLeft } from './countdown';
 export { default as CountUp } from './CountUp.svelte';
 export { default as Dialog } from './Dialog.svelte';
 export { default as DoneRow } from './DoneRow.svelte';
-export { default as Dropdown } from './Dropdown.svelte';
 export { default as EndGameButton } from './EndGameButton.svelte';
 export { default as EndGameDialog } from './EndGameDialog.svelte';
 export { default as Enter } from './Enter.svelte';
@@ -95,6 +94,7 @@ export type {
 } from './lobby';
 export { default as LobbyLayout } from './LobbyLayout.svelte';
 export { default as LobbyPlayers } from './LobbyPlayers.svelte';
+export { default as LocaleChip } from './LocaleChip.svelte';
 export { lobbyChips } from './lobbyRow';
 export {
 	createLobbyRequests,
@@ -109,7 +109,9 @@ export type { GameModule, MountedGame } from './module';
 export { followMoments, type Moment, type MomentWords } from './moments';
 export { lessMotion } from './motion';
 export { matchingPace, paceName, paceSummary, PACES, sameOption, type Pace } from './pace';
-export { default as PacePicker } from './PacePicker.svelte';
+export { default as OptionChip } from './OptionChip.svelte';
+export { default as OptionChips } from './OptionChips.svelte';
+export { default as PaceChip } from './PaceChip.svelte';
 export { namesList } from './names';
 export type { OtherGames, RoundGame } from './otherGames';
 export { PALETTE } from './palette';
@@ -179,7 +181,6 @@ export {
 export { standingsOf, type Standing } from './standings';
 export { default as StartBar } from './StartBar.svelte';
 export { default as Stepper } from './Stepper.svelte';
-export { default as SummaryLine } from './SummaryLine.svelte';
 export { default as Switch } from './Switch.svelte';
 export {
 	chipOf,

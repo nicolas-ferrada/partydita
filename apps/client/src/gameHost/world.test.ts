@@ -37,6 +37,17 @@ function veiled(under: string, alpha: number): string {
 		.join('')}`;
 }
 
+/** `over` seen through at `alpha` on `under`, as the page blends them, written #RRGGBB. */
+function blend(over: string, alpha: number, under: string): string {
+	const channels = (hex: string) =>
+		[16, 8, 0].map((shift) => (Number.parseInt(hex.slice(1), 16) >> shift) & 255);
+	const [top, bottom] = [channels(over), channels(under)];
+	return `#${top
+		.map((channel, i) => Math.round(channel * alpha + (bottom[i] ?? 0) * (1 - alpha)))
+		.map((channel) => channel.toString(16).padStart(2, '0'))
+		.join('')}`;
+}
+
 const module: Promise<GameModule> = new Promise(() => {});
 const entry = (available = true, extra: Partial<GameEntry> = {}): GameEntry => ({
 	name: { en: 'A game', es: 'Un juego' },
@@ -88,6 +99,21 @@ describe('the world’s veil', () => {
 			// Its words, who picked the game and the notes under the count, and the game's line.
 			for (const words of [COLOR.text, COLOR.muted, COLOR.primary]) {
 				expect(contrast(words, under), words).toBeGreaterThanOrEqual(4.5);
+			}
+		},
+	);
+
+	it.each(listedGames(GAMES).map(({ id, entry: { card } }) => [id, card.color] as const))(
+		'lets an option chip’s words read on its glass over %s’s world, its color %s',
+		(_, color) => {
+			const glass = blend(
+				SHADE.glass.color,
+				SHADE.glass.alpha,
+				veiled(PALETTE[color], SHADE.worldWords.alpha),
+			);
+			// The chip's name, in the muted words, and what the room holds, in the words' own color.
+			for (const words of [COLOR.text, COLOR.muted]) {
+				expect(contrast(words, glass), words).toBeGreaterThanOrEqual(4.5);
 			}
 		},
 	);

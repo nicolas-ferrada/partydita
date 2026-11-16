@@ -1,6 +1,6 @@
-// Trivia's advanced options drawn to HTML from the options the room holds, as the production
-// client's form: the questions it offers, the categories as chips with their icons, the time to
-// answer, the scoring and the double last question, each showing what the room holds.
+// Trivia's options under its lobby's "More settings" drawn to HTML from the options the room holds:
+// the time to answer, the scoring and the double last question, each showing what the room holds,
+// since the categories and the questions are the lobby's chips.
 import type { QuizOptions } from '@partydita/protocol';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -29,23 +29,8 @@ const draw = (
 			kit,
 			options: { ...HELD, ...options },
 			onchange() {},
-			oncategory() {},
 		},
 	}).body.replace(/<!--.*?-->/g, '');
-
-const unescape = (text: string): string => text.replace(/&amp;/g, '&');
-
-/** Each category's chip as it reads: its name, whether it's on, off for presses, and its icon. */
-function chipsOf(html: string) {
-	return [...html.matchAll(/<button([^>]*class="chip[^"]*"[^>]*)>([\s\S]*?)<\/button>/g)].map(
-		([, attributes = '', inside = '']) => ({
-			name: unescape(/<span class="name[^"]*">([^<]*)<\/span>/.exec(inside)?.[1] ?? ''),
-			on: attributes.includes('aria-pressed="true"'),
-			disabled: attributes.includes('disabled'),
-			icon: /<path d="([^"]+)"/.test(inside),
-		}),
-	);
-}
 
 /** The choices of a row of segments, by its label, each as it reads, with the pressed one marked. */
 function segmentsOf(html: string, label: string): string[] {
@@ -55,50 +40,7 @@ function segmentsOf(html: string, label: string): string[] {
 	);
 }
 
-/** The categories' names in the bank's order, in `texts`' language. */
-const NAMES = (texts: Readonly<Record<keyof typeof en, string>>) =>
-	Object.entries(texts)
-		.filter(([key]) => key.startsWith('category.'))
-		.map(([, name]) => name);
-
-describe('Trivia’s advanced options', () => {
-	it('offer the questions the production client offers, the room’s pressed', () => {
-		expect(segmentsOf(draw(), en['option.questions'])).toEqual(['5', '10 *', '15', '20']);
-		// A number it doesn't offer, as a one-question round's, presses none.
-		expect(segmentsOf(draw({ questions: 1 }), en['option.questions'])).toEqual([
-			'5',
-			'10',
-			'15',
-			'20',
-		]);
-	});
-
-	it('show every category on, each with its icon, where the room holds none', () => {
-		const chips = chipsOf(draw());
-		expect(chips.map(({ name }) => name)).toEqual(NAMES(en));
-		expect(chips.every(({ on, disabled, icon }) => on && !disabled && icon)).toBe(true);
-	});
-
-	it('name the categories in the player’s language', () => {
-		expect(chipsOf(draw({}, es)).map(({ name }) => name)).toEqual(NAMES(es));
-	});
-
-	it('show on only the categories the room holds', () => {
-		const chips = chipsOf(draw({ categories: ['history', 'latam'] }));
-		expect(chips.filter(({ on }) => on).map(({ name }) => name)).toEqual([
-			en['category.history'],
-			en['category.latam'],
-		]);
-		expect(chips.some(({ disabled }) => disabled)).toBe(false);
-	});
-
-	it('never let the last category on go', () => {
-		const chips = chipsOf(draw({ categories: ['history'] }));
-		expect(chips.filter(({ disabled }) => disabled).map(({ name }) => name)).toEqual([
-			en['category.history'],
-		]);
-	});
-
+describe('Trivia’s options under "More settings"', () => {
 	it('offer the time to answer in seconds, the room’s pressed', () => {
 		expect(segmentsOf(draw({ answerSec: 15 }), en['option.answerSec'])).toEqual([
 			kit('kit.seconds', { seconds: 10 }),
@@ -123,5 +65,19 @@ describe('Trivia’s advanced options', () => {
 		expect(draw()).toMatch(/role="switch" aria-checked="true"/);
 		expect(draw({ doubleLast: false })).toMatch(/role="switch" aria-checked="false"/);
 		expect(draw()).toContain(en['option.doubleLast']);
+	});
+
+	it('hold nothing the lobby’s chips set', () => {
+		const html = draw();
+		expect(html).not.toContain(en['option.questions']);
+		expect(html).not.toContain(en['option.categories']);
+		expect(html).not.toContain(en['category.history']);
+	});
+
+	it('name each option in the player’s language', () => {
+		const html = draw({}, es);
+		for (const key of ['option.answerSec', 'option.scoring', 'option.doubleLast'] as const) {
+			expect(html, key).toContain(es[key]);
+		}
 	});
 });

@@ -1,26 +1,25 @@
 <script lang="ts">
-	// Tutti Frutti's lobby, wherever it's launched from, before a game, as the production client's:
-	// who's in the room, then the game's card, with its line and its rules, and for the host its pace,
-	// the gamer categories, the words' language and, closed until opened, the advanced options;
-	// everyone else reads the pace and the words' language. The host's "Start" stays at the foot, and
-	// everyone else reads who starts it. Every choice is an action the room decides on: what shows is
-	// the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// Tutti Frutti's lobby, wherever it's launched from, before a game, laid out as the game's world:
+	// its four options that matter most as chips, its pace, the game's language, the rounds and the
+	// letters, which everyone else reads as the host picks them; and for the host, closed until
+	// opened, the rest: the gamer categories, where the categories come from, the writing's time, who
+	// may call STOP!, the bonus and the timers. The host's "Start" stays at the foot, and everyone
+	// else reads who starts it. Every choice is an action the room decides on: what shows is the
+	// room's lobby, and a refusal says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
 		Fold,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
-		Segmented,
-		SummaryLine,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		Switch,
 		type LobbyContext,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
 		removeBot,
 		selectTuttiFrutti,
 		setRoomLocale,
@@ -31,7 +30,7 @@
 	import { fromStore } from 'svelte/store';
 	import type { en } from '../texts/en';
 	import Advanced from './Advanced.svelte';
-	import { PACE_MINUTES, paceOf } from './choices';
+	import { LETTER_CHOICES, LETTER_NAMES, PACE_MINUTES, paceOf, ROUND_CHOICES } from './choices';
 	import { edited, holds, TUTTI_FRUTTI, tuttiFruttiOptionsOf, type Edit } from './options';
 
 	let { context }: { context: LobbyContext<typeof en> } = $props();
@@ -74,6 +73,9 @@
 	const start = (): void => {
 		if (!starting) requests.send('start', startGame);
 	};
+
+	// The letters the room holds among those offered, or none for others, which read as "Custom".
+	const letters = $derived(options && LETTER_CHOICES.find((choice) => choice === options.letters));
 </script>
 
 <LobbyLayout
@@ -90,51 +92,47 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={(next) => edit({ kind: 'pace', pace: next })}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? (next) => edit({ kind: 'pace', pace: next }) : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.rounds')}
+					value={String(options.rounds)}
+					choices={ROUND_CHOICES}
+					current={options.rounds}
+					onpick={hosting ? (rounds) => edit({ kind: 'set', options: { rounds } }) : undefined}
 				/>
-				{#if options}
+				<OptionChip
+					icon={ICONS.star}
+					label={t('option.letters')}
+					value={letters === undefined ? kit('kit.custom') : t(LETTER_NAMES[letters])}
+					choices={LETTER_CHOICES}
+					current={letters}
+					name={(choice) => t(LETTER_NAMES[choice])}
+					onpick={hosting
+						? (choice) => edit({ kind: 'set', options: { letters: choice } })
+						: undefined}
+				/>
+			{/if}
+		</OptionChips>
+		{#if hosting && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
 					<Switch
 						title={t('lobby.gamer')}
 						subtitle={t('lobby.gamerHint')}
 						on={options.gamer}
 						onpick={(gamer) => edit({ kind: 'set', options: { gamer } })}
 					/>
-				{/if}
-				<div class="language">
-					<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
-					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<Advanced {t} {kit} {options} onedit={edit} />
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
-					/>
-				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
-				/>
+					<Advanced {t} {kit} {options} onedit={edit} />
+				</Fold>
 			</div>
 		{/if}
 	{/snippet}
@@ -150,29 +148,9 @@
 		margin: 0;
 	}
 
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--ui-space-1);
-	}
-
-	/* As the pace's name over its choice. */
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
+	/* The rest of the host's options, under the chips. */
+	.more {
 		margin-top: var(--ui-space-2);
-	}
-
-	.label {
-		font: var(--ui-text-label);
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-1);
 	}
 
 	.reason {

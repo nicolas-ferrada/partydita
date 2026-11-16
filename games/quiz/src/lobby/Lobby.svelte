@@ -1,28 +1,29 @@
 <script lang="ts">
-	// Trivia's lobby, wherever it's launched from, before a game, as the production client's and laid
-	// out as Hidden Word's: who's in the room, then the game's card, with its line and its rules, and
-	// for the host its pace, the words' language and, closed until opened, the advanced options: the
-	// questions, the categories as chips with their icons, the time to answer, the scoring and the
-	// double last question. Everyone else reads the pace and the words' language. The host's "Start"
-	// stays at the foot, and everyone else reads who starts it. Every choice is an action the room
-	// decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for one
-	// that got no answer.
+	// Trivia's lobby, wherever it's launched from, before a game, laid out as the game's world: its four
+	// options that matter most as chips, its pace, the questions' language, the categories, which the
+	// host turns on and off as chips with their icons, every one on where the room holds none and the
+	// last one on unable to go, and how many questions, which everyone else reads as the host picks
+	// them; and for the host, closed until opened, the rest: the time to answer, the scoring and the
+	// double last question. The host's "Start" stays at the foot, and everyone else reads who starts
+	// it. Every choice is an action the room decides on: what shows is the room's lobby, and a refusal
+	// says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
+		FilterChip,
 		Fold,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
-		Segmented,
-		SummaryLine,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
+		QUIZ_CATEGORIES,
+		QUIZ_QUESTION_CHOICES,
 		removeBot,
 		setRoomLocale,
 		startGame,
@@ -33,10 +34,13 @@
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { en } from '../texts/en';
+	import { categoryIcon } from '../categories';
 	import Advanced from './Advanced.svelte';
 	import {
 		changeQuiz,
+		chosenCategories,
 		holdsQuiz,
+		keepsCategory,
 		PACE_MINUTES,
 		paceOf,
 		QUIZ,
@@ -103,6 +107,14 @@
 	const start = (): void => {
 		if (!starting) requests.send('start', startGame);
 	};
+
+	/** The categories the room holds, in a word: all of them, or how many of all. */
+	const categoriesSaid = (held: readonly string[]): string => {
+		const chosen = chosenCategories(held).length;
+		return chosen === QUIZ_CATEGORIES.length
+			? t('option.allCategories')
+			: t('option.someCategories', { count: chosen, total: QUIZ_CATEGORIES.length });
+	};
 </script>
 
 <LobbyLayout
@@ -119,43 +131,51 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={pickPace}
-				/>
-				<div class="language">
-					<span class="muted" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
+		{#snippet categories()}
+			{#if options}
+				{@const chosen = chosenCategories(options.categories)}
+				{#each QUIZ_CATEGORIES as id (id)}
+					{@const on = chosen.includes(id)}
+					<FilterChip
+						label={t(`category.${id}`)}
+						icon={categoryIcon(id)}
+						{on}
+						disabled={keepsCategory(options.categories, id)}
+						onpress={() => pickCategory(id, !on)}
 					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<Advanced {t} {kit} {options} onchange={change} oncategory={pickCategory} />
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
-					/>
-				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
+				{/each}
+			{/if}
+		{/snippet}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? pickPace : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.categories')}
+					value={categoriesSaid(options.categories)}
+					panel={hosting ? categories : undefined}
 				/>
+				<OptionChip
+					icon={ICONS.help}
+					label={t('option.questions')}
+					value={String(options.questions)}
+					choices={QUIZ_QUESTION_CHOICES}
+					current={options.questions}
+					onpick={hosting ? (questions) => change({ questions }) : undefined}
+				/>
+			{/if}
+		</OptionChips>
+		{#if hosting && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Advanced {t} {kit} {options} onchange={change} />
+				</Fold>
 			</div>
 		{/if}
 	{/snippet}
@@ -171,28 +191,9 @@
 		margin: 0;
 	}
 
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--ui-space-1);
-	}
-
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
+	/* The rest of the host's options, under the chips. */
+	.more {
 		margin-top: var(--ui-space-2);
-	}
-
-	.muted {
-		color: var(--kit-muted);
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-1);
 	}
 
 	.reason {

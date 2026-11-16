@@ -328,8 +328,8 @@
 		min-height: var(--ui-size-control-small);
 		padding: 0 var(--ui-space-4) 0 var(--ui-space-3);
 		border-radius: var(--ui-radius-button-small);
-		background: rgb(var(--ui-text-rgb) / 14%);
-		box-shadow: inset 0 0 0 var(--ui-size-divider) rgb(var(--ui-text-rgb) / 35%);
+		background: var(--ui-glass);
+		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
 	}
 
 	.who {

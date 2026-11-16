@@ -1,26 +1,25 @@
 <script lang="ts">
-	// Rate's lobby, wherever it's launched from, before a game, as the production client's and laid
-	// out as Hidden Word's: who's in the room, then the game's card, with its line and its rules, and
-	// for the host its pace, the words' language and, closed until opened, the advanced options;
-	// everyone else reads the pace and the words' language. The host's "Start" stays at the foot, and
-	// everyone else reads who starts it. Every choice is an action the room decides on: what shows is
-	// the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
+	// Rate's lobby, wherever it's launched from, before a game, laid out as the game's world: its four
+	// options that matter most as chips, its pace, the words' language, the rounds and the time to
+	// write, which everyone else reads as the host picks them; and for the host, closed until opened,
+	// the rest: the time to guess. The host's "Start" stays at the foot, and everyone else reads who
+	// starts it. Every choice is an action the room decides on: what shows is the room's lobby, and a
+	// refusal says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
 		Fold,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
-		Segmented,
-		SummaryLine,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
+		RATE_WRITE_SECONDS,
 		removeBot,
 		setRoomLocale,
 		startGame,
@@ -38,6 +37,7 @@
 		paceOf,
 		RATE,
 		rateOptionsOf,
+		ROUND_CHOICES,
 		setPace,
 	} from './options';
 
@@ -88,6 +88,8 @@
 	const start = (): void => {
 		if (!starting) requests.send('start', startGame);
 	};
+
+	const seconds = (count: number): string => t('option.seconds', { seconds: count });
 </script>
 
 <LobbyLayout
@@ -104,43 +106,39 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={pickPace}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? pickPace : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.rounds')}
+					value={String(options.rounds)}
+					choices={ROUND_CHOICES}
+					current={options.rounds}
+					onpick={hosting ? (rounds) => change({ rounds }) : undefined}
 				/>
-				<div class="language">
-					<span class="name" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
-					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<Advanced {t} {options} onchange={change} />
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
-					/>
-				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
+				<OptionChip
+					icon={ICONS.timer}
+					label={t('option.writeSec')}
+					value={seconds(options.writeSec)}
+					choices={RATE_WRITE_SECONDS}
+					current={options.writeSec}
+					name={seconds}
+					onpick={hosting ? (writeSec) => change({ writeSec }) : undefined}
 				/>
+			{/if}
+		</OptionChips>
+		{#if hosting && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Advanced {t} {options} onchange={change} />
+				</Fold>
 			</div>
 		{/if}
 	{/snippet}
@@ -156,29 +154,9 @@
 		margin: 0;
 	}
 
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--ui-space-1);
-	}
-
-	/* Named as the pace is, over its choices. */
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
+	/* The rest of the host's options, under the chips. */
+	.more {
 		margin-top: var(--ui-space-2);
-	}
-
-	.name {
-		font: var(--ui-text-label);
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-1);
 	}
 
 	.reason {
