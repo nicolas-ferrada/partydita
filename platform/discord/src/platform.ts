@@ -5,6 +5,8 @@ import {
 	UNAVAILABLE,
 	type Authorization,
 	type Device,
+	type ImageShareOutcome,
+	type ImageToShare,
 	type InviteOutcome,
 	type Platform,
 	type TextShareOutcome,
@@ -12,6 +14,7 @@ import {
 } from '@partydita/core';
 import type { RoomPlatform } from '@partydita/protocol';
 import { createDiscordClipboard } from './copy';
+import type { DiscordFetch } from './moment';
 import { createThermalReports } from './thermal';
 
 /** What the platform asks of `authorize`: a code for the player's identity, and nothing more. */
@@ -35,6 +38,8 @@ interface Sdk {
 	close(code: number, message: string): void;
 	readonly commands: {
 		authorize(args: AuthorizeArgs): Promise<{ readonly code: string }>;
+		authenticate(args: { readonly access_token: string }): Promise<unknown>;
+		openShareMomentDialog(args: { readonly mediaUrl: string }): Promise<unknown>;
 		openExternalLink(args: { readonly url: string }): Promise<unknown>;
 		openInviteDialog(): Promise<unknown>;
 		shareLink(args: { readonly message: string }): Promise<{ readonly success: boolean }>;
@@ -76,6 +81,17 @@ interface Discord {
 	invite(): Promise<InviteOutcome>;
 	/** Opens Discord's share dialog with `message`, and settles with how it went: it never rejects. */
 	share(message: string): Promise<TextShareOutcome>;
+	/**
+	 * Authenticates the SDK with Discord's token for the player's account, and settles with what
+	 * that opens, or with undefined where Discord refused it: it never rejects.
+	 */
+	authenticate(token: string): Promise<Account | undefined>;
+}
+
+/** What the platform does with the player's Discord account, once the SDK is authenticated. */
+interface Account {
+	/** Shares an image to Discord's chat, and settles with how it went: it never rejects. */
+	shareImage(image: ImageToShare): Promise<ImageShareOutcome>;
 }
 
 export interface DiscordOptions {
@@ -85,12 +101,18 @@ export interface DiscordOptions {
 	readonly query: URLSearchParams;
 	/** Loads the SDK. Only tests pass one. */
 	readonly loadSdk?: LoadSdk;
+	/** Sends a request to Discord's API, as the page's `fetch` does. Only tests pass one. */
+	readonly fetch?: DiscordFetch;
 	/** The page's timers, which the wait for Discord runs on. */
 	readonly timers: Timers;
 }
 
 // A separate chunk, fetched once the first screen is up, so the SDK weighs nothing on the entry.
 const importSdk: LoadSdk = () => import('@discord/embedded-app-sdk');
+
+// A chunk of its own, fetched on the first share to Discord's chat: every player's entry holds this
+// platform, and few ever share.
+const importMoment = () => import('./moment');
 
 /**
  * How long the platform waits for Discord to say it's ready, from the page's start. Discord answers
@@ -109,6 +131,10 @@ const FAILED: InviteOutcome = 'failed';
 
 const SHARE_FAILED: TextShareOutcome = 'failed';
 
+const IMAGE_SHARE_FAILED: ImageShareOutcome = 'failed';
+
+const pageFetch: DiscordFetch = (url, init) => window.fetch(url, init);
+
 /** Where the player plays, as a room shows it, on each kind of device Discord names. */
 const ROOM_PLATFORMS = {
 	desktop: 'discord-desktop',
@@ -124,11 +150,12 @@ export function createDiscordPlatform({
 	clientId,
 	query,
 	loadSdk = importSdk,
+	fetch = pageFetch,
 	timers,
 }: DiscordOptions): Platform {
 	const { thermal, report } = createThermalReports();
 	const created = create(clientId, loadSdk);
-	const started = withinTime(start(created, report), READY_TIMEOUT_MS, timers);
+	const started = withinTime(start(created, report, fetch), READY_TIMEOUT_MS, timers);
 	const ready = started.then(() => {});
 	// Whoever asks reads the failure from ready(). Until someone does, it isn't an unhandled one.
 	ready.catch(() => {});
@@ -141,6 +168,23 @@ export function createDiscordPlatform({
 		created.then(({ sdk, closeCode }) => sdk.close(closeCode, message)).catch(() => {});
 	};
 	const device = deviceIn(query);
+	// Discord's share of an image to its chat (`openShareMomentDialog`) runs in its app on a computer
+	// and in a browser, never in its apps on a phone, where the image shows for a screenshot instead.
+	const sharesImages = device === 'desktop';
+	// The player's Discord account, once the app hands the platform a token for it: undefined until
+	// then, and settling with undefined where Discord refused every token so far.
+	let account: Promise<Account | undefined> | undefined;
+	const authenticate = (token: string): void => {
+		const before = account ?? Promise.resolve(undefined);
+		account = before.then(
+			(open) =>
+				open ??
+				started.then(
+					(discord) => discord.authenticate(token),
+					() => undefined,
+				),
+		);
+	};
 	return {
 		id: 'discord',
 		name: 'platform.discord',
@@ -158,7 +202,13 @@ export function createDiscordPlatform({
 			available: true,
 			...identityStorage(() => window.localStorage),
 			entry: UNAVAILABLE,
-			signIn: { available: true, authorize: () => started.then((discord) => discord.authorize()) },
+			signIn: {
+				available: true,
+				authorize: () => started.then((discord) => discord.authorize()),
+				// Discord's token opens the player's account for what needs it: sharing an image, only
+				// on a computer. Elsewhere nothing does, and the app fetches no token.
+				account: sharesImages ? { available: true, authenticate } : UNAVAILABLE,
+			},
 			redirect: UNAVAILABLE,
 		},
 		// Everyone in the same Activity instance shares its room.
@@ -191,9 +241,20 @@ export function createDiscordPlatform({
 					() => SHARE_FAILED,
 				),
 		},
-		// Discord's frame neither shares files nor downloads them: the caller shows the image for a
-		// screenshot.
-		imageShare: UNAVAILABLE,
+		// Discord's frame neither shares files nor downloads them. On a computer, Discord's own dialog
+		// shares the image to its chat, once the player's account is open; where it never opened, the
+		// share fails, and the caller asks for a screenshot. On a phone, the caller shows the image for
+		// one.
+		imageShare: sharesImages
+			? {
+					available: true,
+					label: 'share.onDiscord',
+					share: async (image) => {
+						const open = await account;
+						return open ? open.shareImage(image) : IMAGE_SHARE_FAILED;
+					},
+				}
+			: UNAVAILABLE,
 		// A link from the Activity's frame doesn't open: Discord opens it in the player's browser.
 		externalLinks: {
 			available: true,
@@ -227,8 +288,8 @@ export function createDiscordPlatform({
 		// Discord's mobile app reports it. Elsewhere it stays unknown, which lowers nothing.
 		thermal: { available: true, subscribe: thermal.subscribe },
 		// The SDK's SPEAKING_START and SPEAKING_STOP events need the `rpc.voice.read` scope, on an SDK
-		// authenticated with the player's Discord token. The app asks only for `identify`, never
-		// keeps that token, and the room doesn't say which Discord account each member is.
+		// authenticated with the player's Discord token. The app asks only for `identify`, and the
+		// room doesn't say which Discord account each member is.
 		speaking: UNAVAILABLE,
 		purchases: UNAVAILABLE,
 	};
@@ -269,6 +330,7 @@ function withinTime<Value>(promise: Promise<Value>, ms: number, timers: Timers):
 async function start(
 	created: Promise<Created>,
 	reportThermal: (value: unknown) => void,
+	fetch: DiscordFetch,
 ): Promise<Discord> {
 	const { sdk, clientId } = await created;
 	await sdk.ready();
@@ -283,6 +345,42 @@ async function start(
 		instanceId: sdk.instanceId,
 		invite: () => openInviteDialog(sdk),
 		share: (message) => shareLink(sdk, message),
+		authenticate: (token) => openAccount(sdk, clientId, token, fetch),
+	};
+}
+
+/**
+ * Authenticates the SDK with Discord's token for the player's account, which Discord's share dialog
+ * needs with no scope beyond the sign-in's, and settles with what that opens, or with undefined
+ * where Discord refused it. The token stays in memory, for the uploads the dialog takes.
+ */
+async function openAccount(
+	sdk: Sdk,
+	clientId: string,
+	token: string,
+	fetch: DiscordFetch,
+): Promise<Account | undefined> {
+	try {
+		await sdk.commands.authenticate({ access_token: token });
+	} catch {
+		// Nothing to do: the account stays closed, and the reason holds nothing to act on.
+		return undefined;
+	}
+	return {
+		async shareImage(image) {
+			try {
+				const { shareMoment } = await importMoment();
+				return await shareMoment(image, {
+					fetch,
+					clientId,
+					token,
+					openDialog: (mediaUrl) => sdk.commands.openShareMomentDialog({ mediaUrl }),
+				});
+			} catch {
+				// Its chunk didn't load: nothing to do but say it failed.
+				return IMAGE_SHARE_FAILED;
+			}
+		},
 	};
 }
 

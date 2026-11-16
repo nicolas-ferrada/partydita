@@ -37,6 +37,7 @@ export {
 	type Authorization,
 	type ErasableStore,
 	type Identity,
+	type PlatformAccount,
 	type PlatformSignIn,
 	type SessionStore,
 	type SignInRedirect,

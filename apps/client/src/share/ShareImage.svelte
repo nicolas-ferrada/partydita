@@ -3,8 +3,9 @@
 	// opens: the image, a game's story or the night's postcard, drawn on the device as the sheet opens,
 	// as it will be saved, scaled to fit the screen, with "Getting the image ready…" in its place while
 	// it's drawn; then the platform's button, the screen's main action, "Share" where the share sheet
-	// takes images and "Download image" where it doesn't, and after a download, that it's done; or,
-	// where the platform can't share an image, as inside Discord, the line that asks for a screenshot.
+	// takes images, "Download image" where it doesn't and "Share on Discord" in Discord on a computer,
+	// and after a download, that it's done; or, where the platform can't share an image, as in
+	// Discord's apps on a phone, the line that asks for a screenshot.
 	// Where sharing fails, or the image can't be drawn, it asks for a screenshot too. Nothing in it
 	// moves. The image goes with the app's line as its text.
 	import type { Capability, ImageShare } from '@partydita/core';

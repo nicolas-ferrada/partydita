@@ -1,6 +1,7 @@
 import {
 	createApiClient,
 	createSession,
+	UNAVAILABLE,
 	type Authorization,
 	type Fetch,
 	type SessionStore,
@@ -175,6 +176,7 @@ describe('checkConsentAfterStart', () => {
 			session,
 			platform: {
 				authorize: async () => codes.shift() ?? Promise.reject(new Error('no code')),
+				account: UNAVAILABLE,
 			},
 			onMaintenance: () => {},
 		});
@@ -211,7 +213,10 @@ describe('checkConsentAfterStart', () => {
 		session.logOut();
 		const signIn = createActivitySignIn({
 			session,
-			platform: { authorize: async () => ({ kind: 'code', code: 'discord-code' }) },
+			platform: {
+				authorize: async () => ({ kind: 'code', code: 'discord-code' }),
+				account: UNAVAILABLE,
+			},
 			onMaintenance: () => {},
 		});
 		answer('/api/auth/discord', {
@@ -231,7 +236,7 @@ describe('checkConsentAfterStart', () => {
 		const { session, consent, states, answer } = setup();
 		const signIn = createActivitySignIn({
 			session,
-			platform: { authorize: () => Promise.reject(new Error('no code')) },
+			platform: { authorize: () => Promise.reject(new Error('no code')), account: UNAVAILABLE },
 			onMaintenance: () => {},
 		});
 		answer(REFRESH, { status: 500, body: { error: 'internal' } });
