@@ -2,7 +2,6 @@
 // paving, rolled by each kick it's told of from when that began, and kicked by the player, walking
 // into it, with a tap or a click on it, or the kick key or button with it near.
 import * as THREE from 'three';
-import { LOCAL_PLAYER } from '../avatars/avatars';
 import type { Crowd } from '../avatars/crowd';
 import { facing } from '../blend';
 import { watchGamepads } from '../input/gamepads';
@@ -10,7 +9,6 @@ import { markHull } from '../kit/marks';
 import type { Obstacle } from '../nav/grid';
 import { BRIGHT } from '../kit/palette';
 import { groundHeight } from '../nav/walkable';
-import { OUTLINE } from '../outline';
 import type { TierSettings } from '../quality/tiers';
 import type { SceneKit } from '../sceneKit';
 import type { TapTarget } from '../walking';
@@ -40,6 +38,8 @@ export interface BallOptions {
 	/** The page's window: its keys, its gamepads and its focus. */
 	readonly window: Window;
 	readonly crowd: Crowd;
+	/** The player's avatar in the crowd. */
+	readonly player: number;
 	/**
 	 * The ground taken up now besides the plaza's own, as a season's pieces take it, which the ball
 	 * bounces off as walking keeps off it.
@@ -72,7 +72,7 @@ export interface Ball {
 }
 
 /** A beach ball: its gores in the plaza's bright colors, round between white caps. */
-function beachBall(): THREE.BufferGeometry {
+function beachBall(thickness: number): THREE.BufferGeometry {
 	const gores = BRIGHT.length;
 	// Three segments to a gore, so that each triangle falls in one.
 	const geometry = new THREE.SphereGeometry(BALL.radius, gores * 3, 12).toNonIndexed();
@@ -95,14 +95,14 @@ function beachBall(): THREE.BufferGeometry {
 	}
 	geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 	// The ink line's thickness, as the plaza's merged hulls take it, to share their program.
-	const thick = new Float32Array(position.count).fill(OUTLINE);
+	const thick = new Float32Array(position.count).fill(thickness);
 	geometry.setAttribute('aThick', new THREE.BufferAttribute(thick, 1));
 	return geometry;
 }
 
 export function createBall(options: BallOptions): Ball {
-	const { kit, window, crowd, ground, walks, walkTo, onKick, now } = options;
-	const geometry = beachBall();
+	const { kit, window, crowd, player: me, ground, walks, walkTo, onKick, now } = options;
+	const geometry = beachBall(kit.outline.thickness);
 	const material = kit.materials.toonWith('#ffffff', { vertexColors: true });
 	const mesh = new THREE.Mesh(geometry, material);
 	mesh.castShadow = true;
@@ -161,11 +161,11 @@ export function createBall(options: BallOptions): Ball {
 
 	/** A press: the player shoots the ball if it's in their reach, and says whether they did. */
 	const shoot = (): boolean => {
-		const player = crowd.find(LOCAL_PLAYER);
+		const player = crowd.find(me);
 		if (!player || !walks() || player.sit.value > 0.5) return false;
 		const made = shot(player, player.facing.value, at);
 		if (!made) return false;
-		crowd.face(LOCAL_PLAYER, facing(player.x, player.z, at.x, at.z));
+		crowd.face(me, facing(player.x, player.z, at.x, at.z));
 		kick(made);
 		return true;
 	};
@@ -190,7 +190,7 @@ export function createBall(options: BallOptions): Ball {
 		const held = pads.held(KICK_BUTTON);
 		if (held && !padHeld && forThePlaza()) shoot();
 		padHeld = held;
-		const player = crowd.find(LOCAL_PLAYER);
+		const player = crowd.find(me);
 		if (!player) return;
 		// Nowhere on the first frame.
 		moved.x = Number.isNaN(from.x) ? 0 : player.x - from.x;
