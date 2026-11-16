@@ -1,9 +1,8 @@
 <script lang="ts">
 	// A game's lobby for one stay in the room: the element the game draws it in, as wide as the place
-	// it shows in, and on a phone as tall as what the place leaves it, on a computer as tall as what
-	// it holds up to that, in its middle, and while the game's module
-	// loads, a line that says so, with the shape of a game's lobby where that lasts, where the
-	// lobby then fades in, or, once it failed, why, with "Try again".
+	// it shows in and as tall as what the place leaves it, and while the game's module loads, a line
+	// that says so, with the shape of a game's lobby where that lasts, where the lobby then fades in,
+	// or, once it failed, why, with "Try again".
 	import type { RoomConnection, WaitLook } from '@partydita/core';
 	import { Button, fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -81,29 +80,16 @@
 		gap: var(--ui-space-3);
 	}
 
-	/* The game's lobby takes the place's width, and sets its own. On a phone, it takes the rest of the
-	   place's height too, whatever the game draws it in, so that its Start, which takes what the lobby
-	   leaves over it (game-kit's StartBar), sits at the screen's foot however short the lobby is. On a
-	   computer, it's as tall as what the lobby holds, up to the rest of the place's height and no
-	   more, in its middle, so that the start sits right under the options, and what the lobby holds
-	   past that scrolls within it rather than the place (game-kit's LobbyLayout). */
+	/* The game's lobby takes the place's width, and sets its own, and the rest of the place's height
+	   too, whatever the game draws it in, so that its foot, which takes what the lobby leaves over it
+	   (game-kit's StartBar), sits at the screen's foot however short the lobby is. */
 	.lobby {
 		display: grid;
+		flex: 1 0 auto;
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: 1fr;
 		justify-items: center;
 		width: 100%;
-	}
-
-	:global(html[data-layout='phone']) .lobby {
-		flex: 1 0 auto;
-		grid-template-rows: 1fr;
-	}
-
-	:global(html[data-layout='computer']) .lobby {
-		flex: 0 1 auto;
-		min-height: 0;
-		grid-template-rows: minmax(0, 1fr);
-		margin-block: auto;
 	}
 
 	.lobby[hidden] {

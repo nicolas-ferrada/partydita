@@ -171,8 +171,8 @@ describe('Tutti Frutti’s lobby', () => {
 	it('says the game’s line, with its rules behind the "?", and who’s in the room', () => {
 		const markup = draw(lobbyOf('p-luna'));
 		expect(markup).toContain(t('description'));
-		expect(markup).toContain(`aria-label="${kit('kit.rules')}"`);
-		expect(markup).toContain(kit('lobby.players', { count: 3 }));
+		expect(markup).toContain(`>${kit('kit.rules')}<`);
+		expect(markup).toContain(kit('lobby.count', { count: 3 }));
 	});
 });
 

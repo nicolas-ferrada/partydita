@@ -602,6 +602,9 @@ export const en = {
 	// rest of its lobby in its own texts.
 	'lobby.players': 'Players ({count})',
 	'lobby.addBot': 'Add a bot',
+	'lobby.pickedBy': 'Picked by {name}',
+	'lobby.count': '{count} players',
+	'lobby.countOne': '1 player',
 	'lobby.botsWatch': 'Bots don’t play this game: they watch.',
 	'lobby.botsPractice': 'Playing alone with bots: it’s practice, no XP',
 	'lobby.notHost': 'Only the host can do that.',

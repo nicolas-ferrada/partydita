@@ -162,17 +162,15 @@ describe('the Zapping’s lobby', () => {
 	it('says the game’s line, with its rules behind the "?", in each language', () => {
 		const html = draw(lobbyOf('p-luna'));
 		expect(html).toContain(t('description'));
-		expect(html).toContain(`aria-label="${kit('kit.rules')}"`);
+		expect(html).toContain(`>${kit('kit.rules')}<`);
 		expect(draw(lobbyOf('p-luna'), translatorOf(es))).toContain(es.description);
 	});
 
-	it('lists who’s in the room, with the host’s way to change the bots', () => {
+	it('counts who’s in the room, with the host’s way to add a bot', () => {
 		const hosting = draw(lobbyOf('p-sol'));
-		expect(hosting).toContain(kit('lobby.players', { count: 3 }));
-		expect(hosting).toContain(kit('member.removeBot', { name: 'Robotina' }));
+		expect(hosting).toContain(kit('lobby.count', { count: 3 }));
 		expect(hosting).toContain(kit('lobby.addBot'));
 		const waiting = draw(lobbyOf('p-luna'));
-		expect(waiting).not.toContain(kit('member.removeBot', { name: 'Robotina' }));
 		expect(waiting).not.toContain(kit('lobby.addBot'));
 	});
 

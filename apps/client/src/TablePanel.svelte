@@ -1,21 +1,26 @@
 <script lang="ts">
-	// The table's panel, on the sky as a game's screen is: the way back to the plaza and, while the
-	// plaza draws, the eye that hides it, with a note when the plaza hid itself for being too slow,
-	// and before it, for one of the room's members, the gestures and quick phrases' button;
-	// what the room needs the player to know first; and its games before one starts. Every game this
-	// app has is launched from here, the host's pick among them and its lobby included, each headed
-	// by its own step, and while one runs, the panel says the game will appear there. The table's
+	// The table's panel, on the sky as a game's screen is, and in a game's lobby on the game's world,
+	// its card's color under a veil deep enough for the words (the theme's world shades): the way back
+	// to the plaza and, while the plaza draws, the eye that hides it, with a note when the plaza hid
+	// itself for being too slow, and before it, for one of the room's members, the gestures and quick
+	// phrases' button; what the room needs the player to know first; and its games before one starts.
+	// Every game this app has is launched from here, the host's pick among them and its lobby
+	// included, each headed by its own step, and while one runs, the panel says the game will appear
+	// there. The table's
 	// name names it for screen readers. Its buttons go where a game's screen's go: over the plaza
 	// beside it, round over a phone's strip, and over a computer's column's top with the way back in
 	// its words; and with no plaza to show, in a row at its head, on a computer where they'd be over
 	// the column. Never at its foot, which is a lobby's Start's alone. They're the same buttons
 	// wherever they go, so that the focus stays on one as the plaza hides or shows again.
 	import type { RoomConnection } from '@partydita/core';
+	import { PALETTE } from '@partydita/game-kit/palette';
 	import { Icon, IconButton, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
+	import { fromStore } from 'svelte/store';
 	import GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
+	import { worldGame } from './gameHost/world';
 
 	let {
 		games,
@@ -63,9 +68,17 @@
 	} = $props();
 
 	const id = $props.id();
+	const stay = $derived(connection && fromStore(connection));
+	// The room as it is, or as it last was while it opens again.
+	const room = $derived(stay && 'room' in stay.current ? stay.current.room : undefined);
+	const world = $derived(room && worldGame(games, room.view));
 </script>
 
-<section class={['panel', { beside }]} aria-labelledby="{id}-name">
+<section
+	class={['panel', { beside, world: world !== undefined }]}
+	style:--world={world && PALETTE[world.entry.card.color]}
+	aria-labelledby="{id}-name"
+>
 	<h2 id="{id}-name" class="hidden">{i18n.t('table.name')}</h2>
 	<div class="actions">
 		<button type="button" class="back" onclick={onBack}>
@@ -127,6 +140,25 @@
 		--panel-top: var(--ui-space-6);
 		--panel-side: var(--ui-space-7);
 		padding: var(--panel-top) var(--panel-side) 0;
+	}
+
+	/* In a game's lobby, the game's world: its card's color under a veil of black, under every word
+	   at least as deep as they need, and deeper down a phone's panel; on a computer, deepest at the
+	   left, where the words go, and lightest at the right, toward the game's picture. Its color comes
+	   in softly as another game is picked. */
+	.panel.world {
+		background-color: var(--world);
+		background-image: linear-gradient(var(--ui-world-words), var(--ui-world-deep));
+		transition: background-color var(--ui-fade) ease-out;
+	}
+
+	:global(html[data-layout='computer']) .panel.world {
+		background-image: linear-gradient(
+			to right,
+			var(--ui-world-deep),
+			var(--ui-world-words) 60%,
+			var(--ui-world-light)
+		);
 	}
 
 	/* For screen readers only. */

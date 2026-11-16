@@ -5,7 +5,7 @@
 	// which holds the pick for everyone, and everyone there then sees its lobby; until then, the host
 	// reads "Pick a game" with a chip that says they host, and everyone else reads, on a card with the
 	// host's face, that the host picks, over the tiles to wait for. A locked game says so and can't
-	// be picked. From the pick's lobby, under its name, the host may go back to the choice to change
+	// be picked. From the pick's lobby, which names it, the host may go back to the choice to change
 	// it.
 	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
 	// and one the room keeps locked until the night has played enough counts the games it waits for,
@@ -67,7 +67,6 @@
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
 
-	const nameOf = (game: ListedGame): string => game.entry.name[i18n.locale];
 	const holds = (game: ListedGame): boolean => room.view.selectedGame?.id === game.id;
 
 	const say = (says: TileSays): string => {
@@ -115,14 +114,13 @@
 {#if shows.kind === 'lobby'}
 	{@const game = shows.game}
 	<div class="stage">
-		<div class="head">
-			<h3>{nameOf(game)}</h3>
-			{#if hosting}
+		{#if hosting}
+			<div class="head change">
 				<Button variant="secondary" small disabled={!live} onclick={() => changing.start(game.id)}>
 					{i18n.t('table.change')}
 				</Button>
-			{/if}
-		</div>
+			</div>
+		{/if}
 		<div class="column">
 			<!-- Another pick is another lobby. -->
 			{#key game.id}
@@ -202,9 +200,10 @@
 		width: 100%;
 	}
 
-	/* The pick's name over its lobby, as wide as a game's column, which the page widens where it
-	   gives a game more room (game-kit's --kit-column), so that the name lines up with the lobby
-	   under it. */
+	/* The pick's lobby, as wide as a game's column, which the page widens where it gives a game more
+	   room (game-kit's --kit-column), under the host's way back to the choice. It takes the rest of
+	   the place's height, down to the screen's foot, where its Start sits however short the lobby is
+	   (LobbyStage.svelte). */
 	.stage {
 		display: flex;
 		flex-direction: column;
@@ -212,40 +211,21 @@
 		box-sizing: border-box;
 		width: 100%;
 		max-width: var(--kit-column, 460px);
+		flex: 1 0 auto;
 	}
 
-	/* The lobby takes the whole column the name took: the page's column may be a share of the place
+	/* The way back to the choice, at the end. */
+	.change {
+		justify-content: flex-end;
+	}
+
+	/* The lobby takes the whole column the stage took: the page's column may be a share of the place
 	   it's read in, which the lobby, inside the stage, would take again of a narrower one. */
 	.column {
 		--kit-column: 100%;
-	}
-
-	/* On a phone, the pick's lobby takes the rest of the place's height, down to the screen's foot,
-	   where its Start sits however short the lobby is (LobbyStage.svelte). */
-	:global(html[data-layout='phone']) .stage {
-		flex: 1 0 auto;
-	}
-
-	:global(html[data-layout='phone']) .column {
 		display: flex;
 		flex: 1 0 auto;
 		flex-direction: column;
-	}
-
-	/* On a computer, as tall as what the lobby holds, up to the rest of the place's height and no
-	   more, in its middle: past that, what the lobby holds scrolls within it rather than the place
-	   (LobbyStage.svelte). */
-	:global(html[data-layout='computer']) .stage {
-		flex: 0 1 auto;
-		min-height: 0;
-		margin-block: auto;
-	}
-
-	:global(html[data-layout='computer']) .column {
-		display: flex;
-		flex: 0 1 auto;
-		flex-direction: column;
-		min-height: 0;
 	}
 
 	/* Its own room at its foot, where the place leaves none, for a lobby's Start to sit flush. */

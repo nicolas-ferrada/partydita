@@ -1,34 +1,31 @@
 <script lang="ts">
-	// A game's lobby laid out around what the game puts in it: one piece on a phone and a computer,
-	// in the same markup, laid out by the page's layout in its styles alone.
-	// - On a phone, as the production client's: who's in the room on its card; the game's card, its
-	//   line and its rules' "?" over its options; why an ask didn't go through; and the start, stuck
-	//   to the foot.
-	// - On a computer, in two columns under who's in the room, drawn as the table's row, with the
-	//   host's "Remove" in each bot's chip and "Add a bot" at its end: at the left, the game's
-	//   picture as its tile draws it, its line and "How to play"; at the right, its options on their
-	//   card, which scroll within it where they run past the place, why an ask didn't go through, and
-	//   the start at the bottom right, right under them.
-	// Its rules show over it, and Back closes them. It decides nothing: the game hands it the room's
-	// lobby, its own words and its options, and every press is the game's to send.
-	import { inertWhile, zoomOf } from '@partydita/ui';
+	// A game's lobby laid out as the game's world, around what the game puts in it: one piece on a
+	// phone and a computer, in the same markup, laid out by the page's layout in its styles alone.
+	// - Its head: for everyone but the host, who picked the game; the game's name in large letters
+	//   and its card's line, as the app gives them; its picture, its card's scene whole; and its
+	//   description, in the game's own words, with "How to play", which opens its rules over it.
+	// - The game's options, as the game draws them, and why an ask didn't go through.
+	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
+	//   opens the list of them over it, where the host takes a bot out; the host's "Add a bot"; and
+	//   the host's "Start", or for everyone else who starts it. Where bots wouldn't play the game, or
+	//   would make it practice, it says so under how many are in the room.
+	// On a phone, the picture sits at the head's end, beside the name, and the rest under them; on a
+	// computer, the picture takes the world's right, and the words and the options its left. Its rules
+	// show over it, and Back closes them. It decides nothing: the game hands it the room's lobby, its
+	// own words and its options, and every press is the game's to send.
+	import { inertWhile, MemberFace, zoomOf } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
-	import Card from './Card.svelte';
-	import GameButton from './GameButton.svelte';
 	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 	import { ICONS } from './icons';
 	import type { LobbyContext, LobbySnapshot } from './lobby';
 	import LobbyPlayers from './LobbyPlayers.svelte';
 	import type { LobbyNote } from './lobbyRequests';
-	import { lobbyChips } from './lobbyRow';
 	import { wouldBePractice } from './practice';
 	import RequestNote from './RequestNote.svelte';
 	import { returnFocus } from './returnFocus.svelte';
 	import RulesDialog from './RulesDialog.svelte';
 	import StartBar from './StartBar.svelte';
-	import type { TableChip } from './table';
-	import TableRow from './TableRow.svelte';
 	import Theme from './Theme.svelte';
 
 	let {
@@ -37,7 +34,6 @@
 		busy,
 		description,
 		rules,
-		flush = false,
 		note,
 		onRetry,
 		onAddBot,
@@ -47,8 +43,11 @@
 		settings,
 		reason,
 	}: {
-		/** What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture. */
-		context: Pick<LobbyContext, 'kit' | 'claimBack' | 'claimStart' | 'picture'>;
+		/**
+		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
+		 * the name and the line.
+		 */
+		context: Pick<LobbyContext, 'kit' | 'claimBack' | 'claimStart' | 'picture' | 'heading'>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
 		/** An ask to the room is on its way. */
@@ -57,11 +56,6 @@
 		description: string;
 		/** Its rules in a few numbered lines, in its own words, which "How to play" opens. */
 		rules: readonly string[];
-		/**
-		 * The game's line flush with its card's edge, as some games' lobbies have always had it, rather
-		 * than a couple of pixels in. A phone's alone: a computer's is laid out otherwise.
-		 */
-		flush?: boolean;
 		/** Why the room refused an ask, or that it got no answer, until the next one. */
 		note: LobbyNote | undefined;
 		/** Sends again the ask that got no answer. */
@@ -79,13 +73,20 @@
 		reason?: Snippet | undefined;
 	} = $props();
 
+	/** How many faces the foot shows before it counts the rest. */
+	const FACES = 5;
+
+	const id = $props.id();
 	const kit = $derived(context.kit);
+	const heading = $derived(context.heading);
 	const host = $derived(lobby.members.find((member) => member.host));
 	const hosting = $derived(host?.you ?? false);
-	const chips = $derived(lobbyChips(kit, lobby.members));
-	// What the players' card says under who's in the room on a phone, said under the row on a computer.
+	const count = $derived(lobby.members.length);
+	const faces = $derived(lobby.members.slice(0, FACES));
 	const watch = $derived(lobby.bots?.watch === true && lobby.members.some((member) => member.bot));
 	const practice = $derived(wouldBePractice(lobby.members, lobby.bots));
+	// The list of who's in the room, opened in the foot over the rest.
+	let listed = $state(false);
 
 	// The rules over the lobby, by the line that opened them: where they sit from the lobby's top, in
 	// its own pixels, where the boxes read off the screen are in the screen's.
@@ -119,56 +120,31 @@
 	<div class="place" {@attach hold}>
 		<!-- Out of reach under its rules, by hand where the browser has no inert. -->
 		<div class="lobby" aria-busy={busy} {@attach inertWhile(shown !== null)}>
-			<div class="row">
-				<TableRow
-					{kit}
-					{chips}
-					words={kit('lobby.players', { count: lobby.members.length })}
-					action={hosting && lobby.bots !== null ? remove : undefined}
-					end={hosting && lobby.bots?.more ? add : undefined}
-				/>
-				{#if watch}
-					<p class="aside">{kit('lobby.botsWatch')}</p>
+			<div class="title">
+				{#if !hosting && host}
+					<p class="by">{kit('lobby.pickedBy', { name: host.name })}</p>
 				{/if}
-				{#if practice}
-					<p class="aside"><Icon icon={ICONS.smartToy} size={16} />{kit('lobby.botsPractice')}</p>
+				{#if heading}
+					<h3 class="name">{heading.name}</h3>
+					<p class="line">{heading.line}</p>
 				{/if}
 			</div>
-
-			<div class="cards">
-				<div class="players">
-					<LobbyPlayers {kit} members={lobby.members} bots={lobby.bots} {onAddBot} {onRemoveBot} />
-				</div>
-
-				<div class="game">
-					<Card>
-						<div class="hero">
-							{#if context.picture}
-								<div class="picture" {@attach context.picture}></div>
-							{/if}
-							<div class={['tile', { flush }]}>
-								<p class="description">{description}</p>
-								<IconButton
-									icon={ICONS.help}
-									label={kit('kit.rules')}
-									size={16}
-									haspopup="dialog"
-									words
-									onclick={openRules}
-								/>
-							</div>
-						</div>
-						<div class="options">{@render settings()}</div>
-					</Card>
-				</div>
-
-				{#if note}
-					<div class="asked">
-						<RequestNote {kit} {note} {onRetry} />
-					</div>
-				{/if}
+			{#if context.picture}
+				<div class="picture" {@attach context.picture}></div>
+			{/if}
+			<div class="about">
+				<p class="description">{description}</p>
+				<button type="button" class="how" aria-haspopup="dialog" onclick={openRules}>
+					<Icon icon={ICONS.help} size={18} />
+					<span>{kit('kit.rules')}</span>
+				</button>
 			</div>
-
+			<div class="options">{@render settings()}</div>
+			{#if note}
+				<div class="asked">
+					<RequestNote {kit} {note} {onRetry} />
+				</div>
+			{/if}
 			<StartBar
 				{kit}
 				{hosting}
@@ -177,6 +153,8 @@
 				{onstart}
 				{reason}
 				{claimStart}
+				{lead}
+				above={listed ? list : undefined}
 			/>
 		</div>
 		{#if shown !== null}
@@ -191,25 +169,43 @@
 	</div>
 </Theme>
 
-{#snippet add()}
-	<GameButton look="secondary" small narrow icon={ICONS.add} onclick={onAddBot}>
-		{kit('lobby.addBot')}
-	</GameButton>
+{#snippet lead()}
+	<button
+		type="button"
+		class="who"
+		aria-expanded={listed}
+		aria-controls="{id}-list"
+		onclick={() => (listed = !listed)}
+	>
+		<span class="faces">
+			{#each faces as member (member.id)}
+				<MemberFace {member} size={34} label={kit('avatar.label', { name: member.name })} />
+			{/each}
+			{#if count > FACES}
+				<span class="more" aria-hidden="true">+{count - FACES}</span>
+			{/if}
+		</span>
+		<span class="count">
+			<span>{count === 1 ? kit('lobby.countOne') : kit('lobby.count', { count })}</span>
+			{#if practice}
+				<span class="aside"
+					><Icon icon={ICONS.smartToy} size={14} />{kit('lobby.botsPractice')}</span
+				>
+			{:else if watch}
+				<span class="aside">{kit('lobby.botsWatch')}</span>
+			{/if}
+		</span>
+		<span class={{ turn: true, open: listed }}><Icon icon={ICONS.expand} size={20} /></span>
+	</button>
+	{#if hosting && lobby.bots?.more}
+		<IconButton icon={ICONS.add} label={kit('lobby.addBot')} size={20} onclick={onAddBot} />
+	{/if}
 {/snippet}
 
-{#snippet remove(chip: TableChip)}
-	{#if chip.seat.bot}
-		{@const label = kit('member.removeBot', { name: chip.seat.name })}
-		<button
-			type="button"
-			class="drop"
-			aria-label={label}
-			title={label}
-			onclick={() => onRemoveBot(chip.seat.id)}
-		>
-			<Icon icon={ICONS.close} size={18} />
-		</button>
-	{/if}
+{#snippet list()}
+	<div id="{id}-list" class="list">
+		<LobbyPlayers {kit} members={lobby.members} bots={lobby.bots} {onRemoveBot} />
+	</div>
 {/snippet}
 
 <style>
@@ -221,208 +217,237 @@
 		width: 100%;
 	}
 
-	/* On a phone, as wide as the production client's lobby, its cards each under the one before, and
-	   its start at the foot. Where the page gives a game's column more room (game-kit's
-	   --kit-column), it's as wide as that column, and its cards sit side by side where two fit. */
+	/* On a phone, as wide as the game's column, the name and the picture side by side over the rest,
+	   and the foot at the end, over what the lobby leaves under the rest where the place gives it
+	   more height than it takes. Its pieces keep apart by their margins, so that a piece that isn't
+	   there leaves no gap. */
 	.lobby {
-		display: flex;
-		flex-direction: column;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: auto auto auto auto 1fr auto;
+		grid-template-areas:
+			'title picture'
+			'about about'
+			'options options'
+			'asked asked'
+			'. .'
+			'foot foot';
+		column-gap: var(--ui-space-4);
 		box-sizing: border-box;
 		width: 100%;
 		max-width: var(--kit-column, 460px);
 		text-align: start;
 	}
 
-	.cards {
-		display: flex;
-		flex-flow: row wrap;
-		gap: var(--ui-space-4);
-		padding-bottom: var(--ui-space-4);
-	}
-
-	.cards > * {
-		flex: 1 1 340px;
-		min-width: 0;
-	}
-
 	p {
 		margin: 0;
 	}
 
-	/* A computer's alone: on a phone, who's in the room is on its card, and the game's card has no
-	   picture. */
-	.row,
+	.title {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: var(--ui-space-1);
+		grid-area: title;
+		min-width: 0;
+	}
+
+	/* Who picked the game, small, spaced out, over its name. */
+	.by {
+		color: var(--ui-muted);
+		font: var(--ui-text-chip);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.name {
+		margin: 0;
+		font: var(--ui-text-display);
+		overflow-wrap: anywhere;
+	}
+
+	.line {
+		color: var(--ui-primary);
+		font: var(--ui-text-subheading);
+	}
+
+	/* The game's picture, square, never under a finger's few widths nor over a third of the column. */
 	.picture {
-		display: none;
-	}
-
-	/* The game's line, and its rules' "?" at its end. */
-	.tile {
-		display: flex;
-		align-items: flex-start;
-		gap: var(--ui-space-2);
-		padding: 2px 0 2px 2px;
-	}
-
-	.tile.flush {
-		padding: 0;
-	}
-
-	.description {
-		flex: 1;
-		align-self: center;
-		color: var(--ui-muted);
-		font: var(--ui-text-small);
-	}
-
-	/* What the players' card says under who's in the room: a bot's icon first where it has one. */
-	.aside {
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-2);
-		color: var(--ui-muted);
-		font: var(--ui-text-small);
-	}
-
-	/* On a computer, as tall as what it holds, up to what the place leaves it, under who's in the room:
-	   the game at the left, as wide as a column beside the main one and never more than about a
-	   third, and its options at the right, as tall as they are up to the rest of the height, and
-	   scrolling within their card past it, with why an ask didn't go through and the start under
-	   them. The game's card and the cards' row give their pieces to this grid, and the players' card
-	   gives way to the row. Its pieces keep apart by their margins, so that a piece that isn't there
-	   leaves no gap. */
-	:global(html[data-layout='computer']) .lobby {
-		display: grid;
-		grid-template-columns: min(var(--ui-size-aside), 35%) minmax(0, 1fr);
-		grid-template-rows: auto minmax(0, 1fr) auto auto;
-		grid-template-areas:
-			'row row'
-			'hero options'
-			'hero asked'
-			'hero foot';
-		column-gap: var(--ui-space-6);
-		padding-bottom: var(--ui-space-6);
-	}
-
-	:global(html[data-layout='computer']) .cards,
-	:global(html[data-layout='computer']) .game,
-	:global(html[data-layout='computer']) .game > :global(.card) {
-		display: contents;
-	}
-
-	:global(html[data-layout='computer']) .players {
-		display: none;
-	}
-
-	:global(html[data-layout='computer']) .row {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		grid-area: row;
-		margin-bottom: var(--ui-space-4);
-	}
-
-	/* The game's picture, its line and "How to play", one under the other: the picture shortens where
-	   the height runs short, its scene cut at its top and foot as a tile's is, and what still doesn't
-	   fit scrolls, with room inside for a focus ring. */
-	:global(html[data-layout='computer']) .hero {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-4);
-		grid-area: hero;
-		min-height: 0;
-		margin: calc(-1 * var(--ui-space-2));
-		padding: var(--ui-space-2);
-		overflow-y: auto;
-	}
-
-	/* Never under half its column, so that its name and line keep some of its scene over them: past
-	   that, what's under it scrolls instead. */
-	:global(html[data-layout='computer']) .picture {
-		display: block;
-		flex: 0 1 auto;
-		width: 100%;
-		min-height: 50%;
+		grid-area: picture;
+		align-self: start;
+		width: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
 		aspect-ratio: 1 / 1;
 	}
 
-	:global(html[data-layout='computer']) .tile {
-		flex: none;
+	.about {
+		display: flex;
 		flex-direction: column;
+		align-items: flex-start;
 		gap: var(--ui-space-3);
-		padding: 0;
+		grid-area: about;
+		margin-top: var(--ui-space-4);
 	}
 
-	:global(html[data-layout='computer']) .description {
-		flex: none;
-		align-self: auto;
-		color: var(--ui-text);
+	.description {
 		font: var(--ui-text-body);
 	}
 
-	:global(html[data-layout='computer']) .options {
-		box-sizing: border-box;
+	.options {
 		grid-area: options;
-		min-height: 0;
-		padding: var(--ui-space-4) var(--ui-space-5);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		border-radius: var(--ui-radius-card);
-		background: var(--ui-surface);
+		min-width: 0;
+		margin-top: var(--ui-space-4);
 	}
 
-	/* The host's way to take a bot out, at its chip's end: round, in its quieter words, as small as
-	   the chip leaves it room for, but never under a finger where the pointer is one. */
-	.drop {
-		display: inline-grid;
-		place-items: center;
-		width: var(--ui-size-chip);
-		height: var(--ui-size-chip);
+	.asked {
+		grid-area: asked;
+		margin-top: var(--ui-space-4);
+	}
+
+	.lobby > :global(.bar) {
+		grid-area: foot;
+	}
+
+	/* "How to play", and the faces that open who's in the room: in the world's light glass, ringed
+	   when the keyboard or a gamepad reaches them. */
+	.how,
+	.who {
+		box-sizing: border-box;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--ui-space-2);
 		margin: 0;
-		padding: 0;
 		border: 0;
-		border-radius: 50%;
-		background: transparent;
-		color: var(--ui-muted);
+		color: var(--ui-text);
+		font: var(--ui-text-label);
 		cursor: pointer;
 		touch-action: manipulation;
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	@media (pointer: coarse) {
-		.drop {
-			width: var(--ui-size-touch);
-			height: var(--ui-size-touch);
-		}
+	.how {
+		min-height: var(--ui-size-control-small);
+		padding: 0 var(--ui-space-4) 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-button-small);
+		background: rgb(var(--ui-text-rgb) / 14%);
+		box-shadow: inset 0 0 0 var(--ui-size-divider) rgb(var(--ui-text-rgb) / 35%);
+	}
+
+	.who {
+		flex: 1;
+		min-width: 0;
+		min-height: var(--ui-size-touch);
+		padding: 0 var(--ui-space-2) 0 0;
+		border-radius: var(--ui-radius-button-small);
+		background: transparent;
+		text-align: start;
 	}
 
 	@media (hover: hover) {
-		.drop:hover {
-			background: rgb(var(--ui-text-rgb) / 8%);
-			color: var(--ui-text);
+		.how:hover,
+		.who:hover {
+			background: rgb(var(--ui-text-rgb) / 20%);
 		}
 	}
 
-	.drop:active {
-		background: rgb(var(--ui-text-rgb) / 12%);
-	}
-
-	.drop:focus {
+	.how:focus,
+	.who:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
 		outline-offset: var(--ui-size-ring-offset);
 	}
 
-	:global(html:not([data-gamepad])) .drop:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .how:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible) {
 		outline: none;
 	}
 
-	:global(html[data-layout='computer']) .asked {
-		grid-area: asked;
-		margin-top: var(--ui-space-4);
+	/* The first faces overlapping, the host's crowned, and how many more after them. */
+	.faces {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
 	}
 
-	:global(html[data-layout='computer']) .lobby > :global(.bar) {
-		grid-area: foot;
-		margin-top: var(--ui-space-4);
+	.faces > :global(* + *) {
+		margin-left: calc(-1 * var(--ui-space-2));
+	}
+
+	.more {
+		display: inline-grid;
+		place-items: center;
+		min-width: 34px;
+		height: 34px;
+		margin-left: var(--ui-space-1);
+		border-radius: 17px;
+		background: var(--ui-raised);
+		font: var(--ui-text-chip);
+	}
+
+	.count {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.aside {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-1);
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
+	}
+
+	.turn {
+		display: inline-flex;
+		flex: none;
+		color: var(--ui-muted);
+		transition: transform 0.2s;
+	}
+
+	.turn.open {
+		transform: rotate(180deg);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.turn {
+			transition: none;
+		}
+	}
+
+	/* Who's in the room, over the foot's row, scrolling within it past half the screen. */
+	.list {
+		max-height: calc(45vh / var(--ui-scale));
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0 var(--ui-space-2);
+	}
+
+	/* On a computer, the picture takes the world's right, beside the head and the options, and the
+	   words and the options its left, from the top. */
+	:global(html[data-layout='computer']) .lobby {
+		grid-template-columns: minmax(0, 1fr) min(38%, 380px);
+		grid-template-areas:
+			'title picture'
+			'about picture'
+			'options picture'
+			'asked picture'
+			'. picture'
+			'foot foot';
+		column-gap: var(--ui-space-7);
+	}
+
+	/* It stays in sight as long options scroll the words past it. */
+	:global(html[data-layout='computer']) .picture {
+		position: sticky;
+		top: var(--ui-space-6);
+		width: 100%;
+	}
+
+	:global(html[data-layout='computer']) .about {
+		margin-top: var(--ui-space-5);
+	}
+
+	:global(html[data-layout='computer']) .description {
+		max-width: 52ch;
 	}
 </style>

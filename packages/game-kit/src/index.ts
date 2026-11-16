@@ -87,6 +87,7 @@ export { ICONS, type IconShape, type KitIcon } from './icons';
 export type {
 	LobbyBots,
 	LobbyContext,
+	LobbyHeading,
 	LobbyMember,
 	LobbySelection,
 	LobbySnapshot,
