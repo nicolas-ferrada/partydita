@@ -4,10 +4,14 @@
 	// line, as how many games the night played. A mode is a wide banner, its scene at its end and its
 	// words beside it. For the host, a button that picks it, ringed where the keyboard or a gamepad
 	// reaches it; for everyone else, the same tile with nothing to press. A locked game is greyed,
-	// with "Locked" taped across its corner and why in place of its line. Screen readers hear its
-	// name, its line and that mark, and none of its scene.
+	// with "Locked" taped across its corner and why in place of its line. The game the table
+	// recommends to start with says so on a chip at its top corner, with a star, unless it's locked.
+	// Screen readers hear its name, its line and those marks, and none of its scene.
 	import { SCENE } from '@partydita/game-kit/card';
+	// The chrome's icons have no star. game-kit's comes alone, never its other icons.
+	import ShapeIcon from '@partydita/game-kit/Icon';
 	import { PALETTE } from '@partydita/game-kit/palette';
+	import { STAR } from '@partydita/game-kit/starIcon';
 	import { Icon, type I18n } from '@partydita/ui';
 	import type { ListedGame } from './registry';
 
@@ -33,6 +37,8 @@
 
 	const card = $derived(game.entry.card);
 	const banner = $derived(game.entry.mode === true);
+	// A locked game can't be picked, so it isn't one to start with.
+	const recommended = $derived(game.entry.recommended === true && locked === undefined);
 	const tile = $derived({ tile: true, banner, locked: locked !== undefined });
 </script>
 
@@ -53,7 +59,7 @@
 {/if}
 
 {#snippet face()}
-	<!-- What the tile's rounded corners clip: its scene, its words and its tape. -->
+	<!-- What the tile's rounded corners clip: its scene, its words, its tape and its chip. -->
 	<span class="clip">
 		<span class="art" aria-hidden="true">
 			<svg
@@ -72,6 +78,11 @@
 		</span>
 		{#if locked !== undefined}
 			<span class="tape"><Icon name="lock" small />{i18n.t('table.locked')}</span>
+		{/if}
+		{#if recommended}
+			<span class="recommended"
+				><ShapeIcon icon={STAR} size={14} />{i18n.t('table.recommended')}</span
+			>
 		{/if}
 	</span>
 {/snippet}
@@ -263,6 +274,28 @@
 		height: 12px;
 	}
 
+	/* The recommended game's chip at the top corner where the words start, in the tape's colors,
+	   which read over any scene: on a banner, over its fade, above its name, never over its scene. */
+	.recommended {
+		position: absolute;
+		top: var(--ui-space-3);
+		left: var(--ui-space-3);
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-1);
+		padding: 3px var(--ui-space-2) 3px 6px;
+		border-radius: var(--ui-radius-chip);
+		background: var(--ui-primary);
+		color: var(--ui-ink);
+		font: var(--ui-text-key);
+		line-height: 16px;
+		white-space: nowrap;
+	}
+
+	.banner .recommended {
+		left: var(--ui-space-4);
+	}
+
 	/* On a phone turned sideways, the tiles are shorter, and their words smaller. */
 	@media (max-height: 500px) {
 		.words {
@@ -298,6 +331,13 @@
 
 		.tape :global(svg) {
 			display: none;
+		}
+
+		/* The chip closer to the corner, as the words come closer to the edges. */
+		.recommended,
+		.banner .recommended {
+			top: var(--ui-space-2);
+			left: var(--ui-space-2);
 		}
 	}
 </style>

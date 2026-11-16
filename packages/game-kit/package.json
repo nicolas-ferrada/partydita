@@ -27,6 +27,7 @@
 		"./serverMoment": "./src/serverMoment.ts",
 		"./share": "./src/share.ts",
 		"./standings": "./src/standings.ts",
+		"./starIcon": "./src/starIcon.ts",
 		"./Theme": "./src/Theme.svelte",
 		"./Timer": "./src/Timer.svelte"
 	},
