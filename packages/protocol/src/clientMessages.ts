@@ -1,4 +1,5 @@
 // What the app sends on a room's socket, and the text each message goes as.
+import type { Moment } from './plazaMoments';
 import type { Action } from './roomActions';
 import type { Walk } from './walk';
 
@@ -27,7 +28,12 @@ export type ClientMessage =
 	/** Comes into a room where someone streams, once the player said yes to its notice. */
 	| { readonly t: 'join' }
 	/** Where the player is in the plaza (`buildWalk`), for the room's other members. */
-	| ({ readonly t: 'walk' } & Walk);
+	| ({ readonly t: 'walk' } & Walk)
+	/**
+	 * A moment in the plaza (`buildMoment`), one per press or swing, never on a timer. The room
+	 * answers none that went out, and refuses one with an `err` that carries its `cid`.
+	 */
+	| ({ readonly t: 'plaza'; readonly cid?: string } & Moment);
 
 /** An action as an `act`, with its id, and the view's `step` when it acts on a phase. */
 export function actMessage(action: Action<string>, cid: string, atStep?: number): ActMessage {

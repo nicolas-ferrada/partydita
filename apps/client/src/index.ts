@@ -70,6 +70,8 @@ import { followPlatformFailure } from './platformFailure';
 import { createPlay } from './play';
 import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
+import { plazaClock } from './plazaDate';
+import { createPlazaMoments } from './plazaMoments';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
 import { followAfterGame } from './profile/afterGame';
@@ -301,6 +303,13 @@ const plazaRoom = createPlazaRoom({
 	now: () => performance.now(),
 	games: GAMES,
 });
+// The gestures and quick phrases of the room the player is in, and their sheet, from their button in
+// the bar, the dock or at a table, which closes once the player may make none, as out of the room.
+const plazaMoments = createPlazaMoments({ rooms, timers: window });
+const moments = createMenu();
+plazaMoments.subscribe(({ open }) => {
+	if (!open) moments.setOpen(false);
+});
 // A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
 // as any uncaught error, and the room goes on.
 const reportGame = (error: unknown): void =>
@@ -485,6 +494,7 @@ function plazaCovered(): boolean {
 		qr.open ||
 		members.open ||
 		audience.open ||
+		moments.open ||
 		sharing.state !== null ||
 		showsEntry(platform.identity, session.state) ||
 		signIn?.state.kind === 'terms' ||
@@ -496,8 +506,8 @@ function plazaCovered(): boolean {
 // For as long as the page lives. With no control focused, A and Enter press Play, and B and Escape
 // go back from a table to the plaza. With the settings menu, the sound menu, the camera's sheet,
 // "Your profile", the account screen, the Daily Trivia, the dialog that asks to confirm leaving the
-// room, the room's QR code, a member's menu, the host's audience list, the dialog that shares a
-// game's result or Friends open, B and Escape close it, the account screen first where it's open
+// room, the room's QR code, a member's menu, the host's audience list, the gestures and quick
+// phrases, the dialog that shares a game's result or Friends open, B and Escape close it, the account screen first where it's open
 // over the profile, and what Friends opened before Friends, or cancel the confirmation the account
 // screen or the audience's list shows, and A and Enter only press what has the focus. At a game's
 // table, the end-of-round moment over the game takes A, Enter, B and Escape first, which skip it,
@@ -522,6 +532,7 @@ const back = (): void => {
 		qr.back() ||
 		members.back() ||
 		audience.back() ||
+		moments.back() ||
 		sharing.back() ||
 		friends.back()
 	) {
@@ -588,6 +599,12 @@ mount(App, {
 			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
 			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
 			device,
+			// The day and hour the plaza dresses for the season by. Known as the client builds, so a
+			// build that doesn't let the address set them, as production's, carries none of it.
+			now:
+				import.meta.env.VITE_PLAZA_TEST_DATES === '1'
+					? plazaClock(window.location.search, () => Date.now())
+					: () => Date.now(),
 		}),
 		// Known as the client builds, so a build without the readout leaves all of it out.
 		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
@@ -619,6 +636,7 @@ mount(App, {
 		toAccount,
 		rooms,
 		plazaRoom,
+		moments: { room: plazaMoments, menu: moments },
 		reconnecting,
 		liveNote,
 		hostNote,

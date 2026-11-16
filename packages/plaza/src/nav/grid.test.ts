@@ -212,3 +212,41 @@ describe('nearestFree', () => {
 		expect(p).toEqual({ x: 0, z: 10 });
 	});
 });
+
+describe('setExtra', () => {
+	const own: Obstacle = { kind: 'circle', x: 2, z: 2, r: 1 };
+	const tree: Obstacle = { kind: 'circle', x: 7, z: 7, r: 1 };
+
+	it('blocks the extra ground too, grown by the clearance, and paths go round it', () => {
+		const grid = createNavGrid(BOX, [own], 0.5, CELL);
+		expect(grid.isFree(7, 7)).toBe(true);
+		grid.setExtra([tree]);
+		expect(grid.isFree(7, 7)).toBe(false);
+		expect(grid.isFree(8.2, 7.2)).toBe(false);
+		expect(grid.isFree(2, 2)).toBe(false);
+		const from = { x: 7, z: 4 };
+		const path = grid.findPath(from, { x: 7, z: 9.5 });
+		expect(path.length).toBeGreaterThan(1);
+		expectWalkable(grid, from, path);
+	});
+
+	it('puts the grid back as it was built, with none or with others in its place', () => {
+		const grid = createNavGrid(BOX, [own], 0.5, CELL);
+		const before = Array.from({ length: 400 }, (_, k) => grid.isFree((k % 20) / 2, k / 40));
+		grid.setExtra([tree]);
+		grid.setExtra([{ kind: 'circle', x: 2, z: 8, r: 0.5 }]);
+		expect(grid.isFree(7, 7)).toBe(true);
+		expect(grid.isFree(2, 8)).toBe(false);
+		grid.setExtra([]);
+		const after = Array.from({ length: 400 }, (_, k) => grid.isFree((k % 20) / 2, k / 40));
+		expect(after).toEqual(before);
+	});
+
+	it('keeps the open spots free', () => {
+		const seat = { x: 7.25, z: 7.25 };
+		const grid = createNavGrid(BOX, [], 0.5, CELL, [seat]);
+		grid.setExtra([tree]);
+		expect(grid.isFree(seat.x, seat.z)).toBe(true);
+		expect(grid.isFree(6.75, 6.75)).toBe(false);
+	});
+});

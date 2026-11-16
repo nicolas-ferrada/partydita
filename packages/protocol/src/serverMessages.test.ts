@@ -62,6 +62,10 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 			private: null,
 			online: [luna, beto],
 			walks: { [beto]: { pos: [2, 3], to: [5, 5], at: 1793550999000 } },
+			toys: {
+				pinata: { hits: 3, of: 12 },
+				kick: { ball: [1, 2], dir: 90, power: 0.5, at: 1793550998000 },
+			},
 		},
 		offShape: { t: 'welcome', you: luna, seq: 12, serverTime: 1, view, online: [luna] },
 	},
@@ -133,6 +137,10 @@ const MESSAGES: { readonly [T in ServerMessage['t']]: { good: object; offShape: 
 		good: { t: 'walk', id: beto, pos: [1.5, -2], sit: { table: 'quiz', seat: 2 } },
 		offShape: { t: 'walk', id: beto, pos: [1.5, -2], to: [3, 3], dir: 90 },
 	},
+	plaza: {
+		good: { t: 'plaza', id: beto, kind: 'phrase', phrase: 'one_more' },
+		offShape: { t: 'plaza', id: beto, kind: 'hit', hits: '3', of: 12 },
+	},
 };
 
 describe('readServerMessage', () => {
@@ -158,8 +166,9 @@ describe('readServerMessage', () => {
 			audience: { points: 10 },
 			private: { hand: [1, 2] },
 		});
-		const bare = read({ ...MESSAGES.welcome.good, walks: undefined });
+		const bare = read({ ...MESSAGES.welcome.good, walks: undefined, toys: undefined });
 		expect(bare !== null && 'walks' in bare).toBe(false);
+		expect(bare !== null && 'toys' in bare).toBe(false);
 		const withView = read({ ...MESSAGES.fx.good, view });
 		expect(withView).toEqual({ ...MESSAGES.fx.good, view });
 		expect(read({ t: 'err', code: 'kicked' })).toEqual({ t: 'err', code: 'kicked' });
@@ -220,6 +229,7 @@ describe('readServerMessage', () => {
 		expect(read({ t: 'hb' })).toBeNull();
 		expect(read({ t: 'constructor' })).toBeNull();
 		expect(read({ t: 'toString' })).toBeNull();
+		expect(read({ t: 'plaza', id: beto, kind: 'swing' })).toBeNull();
 	});
 
 	it('refuses a frame that isn’t JSON, or a message with no type', () => {

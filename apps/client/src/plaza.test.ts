@@ -35,6 +35,8 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setCues() {},
 		react() {},
 		endReactions() {},
+		gesture() {},
+		say() {},
 		closeUp() {},
 		watchNearTable: () => () => {},
 		onTableTap: () => () => {},
@@ -56,6 +58,7 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setLeftInset() {},
 		setInterfaceScale() {},
 		lookAtPlayer() {},
+		dress() {},
 		dispose() {
 			this.disposed++;
 		},

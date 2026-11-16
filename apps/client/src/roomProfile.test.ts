@@ -98,6 +98,8 @@ function fakeConnection() {
 		},
 		clock: { now: () => null },
 		walk: () => false,
+		moment: () => false,
+		toys: null,
 		checkNow: () => {},
 		join: () => {},
 		retry: () => {},

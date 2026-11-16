@@ -7,6 +7,7 @@ import type { Ticker } from '../sceneKit';
 import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars';
 import { designFor } from './character';
 import { MOUTHS, mouthOf, PLAYER } from './design';
+import { GESTURE_SECONDS, gestureMood } from './gestures';
 import { PARTS } from './parts';
 
 /** The body's instanced mesh: the first part of all. */
@@ -277,6 +278,57 @@ describe('buildAvatars', () => {
 		expect(mouths()[1]).toBe(MOUTHS.indexOf('o'));
 		avatars.feel([LOCAL_PLAYER, member], null);
 		expect(mouths()).toEqual(own);
+	});
+
+	it('plays a gesture for a moment, with its face, then the avatar’s own pose and face back', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const ana = designFor('ana');
+		const member = avatars.join(ana, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const before = matrixOf(parent, 1);
+		const mouth = (): number => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === 'mouth')];
+			const mesh = holder?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) return -1;
+			return Number(mesh.geometry.getAttribute('iVariant').array[1]);
+		};
+		avatars.gesture(member, 'cheer');
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(gestureMood('cheer'))));
+		// It jumps for joy.
+		const lifted = Array.from({ length: 30 }, () => {
+			run(1 / 30);
+			return matrixOf(parent, 1).elements[13] ?? 0;
+		});
+		expect(Math.max(...lifted)).toBeGreaterThan((before.elements[13] ?? 0) + 0.05);
+		// A mood it's given shows over the gesture's.
+		avatars.feel([member], 'sus');
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf('sus')));
+		avatars.feel([member], null);
+		run(GESTURE_SECONDS);
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(ana.mood)));
+		expect(matrixOf(parent, 1).elements[13]).toBeCloseTo(before.elements[13] ?? 0);
+	});
+
+	it('ends every gesture under way at once, its own face back, as the plaza stops', () => {
+		const parent = new THREE.Group();
+		const { avatars, run } = build(0, false, parent);
+		const ana = designFor('ana');
+		const member = avatars.join(ana, 6, -1);
+		avatars.appear(member);
+		run(1);
+		const mouth = (): number => {
+			const holder = parent.children[0]?.children[PARTS.findIndex((p) => p.key === 'mouth')];
+			const mesh = holder?.children[0];
+			if (!(mesh instanceof THREE.InstancedMesh)) return -1;
+			return Number(mesh.geometry.getAttribute('iVariant').array[1]);
+		};
+		avatars.gesture(member, 'cheer');
+		run(0.1);
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(gestureMood('cheer'))));
+		avatars.endGestures();
+		expect(mouth()).toBe(MOUTHS.indexOf(mouthOf(ana.mood)));
 	});
 
 	it('always draws the local player, however few avatars it may draw', () => {

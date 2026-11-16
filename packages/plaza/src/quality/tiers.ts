@@ -1,5 +1,5 @@
 // The plaza's quality tiers, the one place their values live: how sharp each draws, and which of
-// the shadows, the ink outlines and the avatars it keeps.
+// the shadows, the ink outlines, the avatars and a dressing of the table's props it keeps.
 import type { Device } from '@partydita/core';
 
 export type Tier = 'high' | 'medium' | 'low';
@@ -19,6 +19,8 @@ export interface TierSettings {
 	readonly outlines: boolean;
 	/** The most avatars drawn, the local player's always among them. */
 	readonly avatars: number;
+	/** A dressing of the table drawn whole, or kept to its few props. */
+	readonly dressing: 'whole' | 'few';
 }
 
 // Phones look blurry at 1× and gain nothing visible past 2×, which costs four times the pixels, so
@@ -31,18 +33,21 @@ export const TIERS: Readonly<Record<Tier, TierSettings>> = {
 		shadows: true,
 		outlines: true,
 		avatars: Number.POSITIVE_INFINITY,
+		dressing: 'whole',
 	},
 	medium: {
 		pixelRatio: { most: 1.5, least: 1.25 },
 		shadows: false,
 		outlines: true,
 		avatars: 24,
+		dressing: 'whole',
 	},
 	low: {
 		pixelRatio: { most: 1.25, least: 1 },
 		shadows: false,
 		outlines: false,
 		avatars: 12,
+		dressing: 'few',
 	},
 };
 

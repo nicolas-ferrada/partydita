@@ -26,6 +26,8 @@ function fakePlaza() {
 		setCues: () => {},
 		react: () => {},
 		endReactions: () => {},
+		gesture: () => {},
+		say: () => {},
 		closeUp: () => {},
 		watchNearTable: () => () => {},
 		onTableTap(listener) {
@@ -44,6 +46,7 @@ function fakePlaza() {
 		setLeftInset: () => {},
 		setInterfaceScale: () => {},
 		lookAtPlayer: () => {},
+		dress: () => {},
 		dispose: () => void calls.push('dispose'),
 	};
 	return {

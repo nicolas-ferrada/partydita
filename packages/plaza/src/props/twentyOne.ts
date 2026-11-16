@@ -42,8 +42,8 @@ const FACES: Readonly<Record<Face, Draw>> = {
 };
 
 /**
- * Lays cards face up, or face down, in `parent`, each face's material made once: a card 0.2 by 0.28 m
- * at (x, y, z), turned `ry`.
+ * Lays cards face up, or face down, in `parent`, or in `into` where given, each face's material
+ * made once: a card 0.2 by 0.28 m at (x, y, z), turned `ry`.
  */
 export function cardDealer(materials: Materials, parent: THREE.Object3D) {
 	const faces = new Map<Face, THREE.MeshToonMaterial>();
@@ -63,8 +63,8 @@ export function cardDealer(materials: Materials, parent: THREE.Object3D) {
 		}
 		return material;
 	};
-	return (kind: Face, x: number, y: number, z: number, ry: number): void => {
-		add(box(0.2, 0.008, 0.28), [white, white, face(kind), white, white, white], x, y, z, parent, {
+	return (kind: Face, x: number, y: number, z: number, ry: number, into = parent): void => {
+		add(box(0.2, 0.008, 0.28), [white, white, face(kind), white, white, white], x, y, z, into, {
 			ry,
 		});
 	};
