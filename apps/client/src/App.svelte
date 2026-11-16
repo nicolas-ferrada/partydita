@@ -70,7 +70,8 @@
 	// bar, the dock or among the table's buttons, opens the gestures and quick phrases in a sheet, which
 	// covers everything as the sound menu does: a pick closes it, plays on the player's avatar at once
 	// and goes to the room, whose others' play on theirs, a phrase in a bubble over them, in the
-	// player's language, and by their name in the 2D plaza. While the room takes more than a moment to
+	// player's language, and by their name in the 2D plaza. The ball the room shares rolls in the 3D
+	// plaza, where the player kicks it, and nowhere else. While the room takes more than a moment to
 	// reconnect, a quiet note under the chip and the gear says so, in the plaza. As the room's host
 	// changes, a notice says who hosts it now for a few seconds, among the notices in the plaza, and
 	// over the game's screen or the table's panel at a table, which screen readers hear once,
@@ -173,6 +174,7 @@
 	import MomentsSheet from './MomentsSheet.svelte';
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
+	import type { PlazaBall } from './plazaBall';
 	import { PHRASE_WORDS, type PlazaMoments } from './plazaMoments';
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
@@ -255,6 +257,7 @@
 		rooms,
 		plazaRoom,
 		moments,
+		ball,
 		reconnecting,
 		liveNote,
 		hostNote,
@@ -350,6 +353,8 @@
 		 * The gestures and quick phrases of the room the player is in, and whether their sheet is open.
 		 */
 		moments: { readonly room: PlazaMoments; readonly menu: Menu };
+		/** The plaza's ball, as the room the player is in shares it. */
+		ball: PlazaBall;
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
@@ -962,8 +967,8 @@
 	/**
 	 * Drives a plaza that drew: it frames the tables for the strip's shape, the views move it, it
 	 * holds its low tier while the device runs hot, it draws the player as their session says, it
-	 * follows the room the player is in, and when it's too slow, it hides as the views allow. Returns
-	 * the function that lets it go.
+	 * follows the room the player is in, its moments and its ball, and when it's too slow, it hides
+	 * as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
@@ -978,6 +983,8 @@
 		const stopFollowing = plazaRoom.attach(created);
 		// Each phrase in the language on screen as it's said.
 		const stopMoments = moments.room.attach(created, (phrase) => i18n.t(PHRASE_WORDS[phrase]));
+		// Hidden too: the room's kicks roll it on, and it shows where they have it once it shows again.
+		const stopBall = ball.attach(created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -1004,6 +1011,7 @@
 			stopDressing();
 			stopFollowing();
 			stopMoments();
+			stopBall();
 			disconnect?.();
 			showAgain = undefined;
 		};

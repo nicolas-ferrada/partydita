@@ -70,6 +70,7 @@ import { followPlatformFailure } from './platformFailure';
 import { createPlay } from './play';
 import { createPlayTip } from './playTip';
 import { browserLoader } from './plaza';
+import { createPlazaBall } from './plazaBall';
 import { createPlazaMoments } from './plazaMoments';
 import { createPlazaRoom } from './plazaRoom';
 import { createPortraits } from './portraits';
@@ -309,6 +310,8 @@ const moments = createMenu();
 plazaMoments.subscribe(({ open }) => {
 	if (!open) moments.setOpen(false);
 });
+// The plaza's ball, which the room the player is in shares, in the 3D plaza whenever one is drawn.
+const plazaBall = createPlazaBall({ rooms });
 // A mistake in a game, as one that failed to mount, thrown apart, so that the error reports catch it
 // as any uncaught error, and the room goes on.
 const reportGame = (error: unknown): void =>
@@ -630,6 +633,7 @@ mount(App, {
 		rooms,
 		plazaRoom,
 		moments: { room: plazaMoments, menu: moments },
+		ball: plazaBall,
 		reconnecting,
 		liveNote,
 		hostNote,
