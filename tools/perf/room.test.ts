@@ -110,6 +110,22 @@ describe('the faked room', () => {
 		expect(relay({ t: 'plaza', kind: 'chat', text: 'hi' })).toBeNull();
 	});
 
+	it('keeps the ball’s last kick, from when it took it, for whoever comes in after', () => {
+		const toys: FakeToys = { hits: 0, next: null };
+		const before = readServerMessage(JSON.stringify(welcome(null, 10, NOW, 1, toys)));
+		if (before?.t !== 'welcome') throw new Error('not a welcome');
+		expect(before.toys?.kick).toBeUndefined();
+		relayMoment(
+			MEMBERS[0] ?? '',
+			{ t: 'plaza', kind: 'kick', ball: [1, 2], dir: 90, power: 0.5 },
+			toys,
+			NOW,
+		);
+		const after = readServerMessage(JSON.stringify(welcome(null, 10, NOW + 3_000, 1, toys)));
+		if (after?.t !== 'welcome') throw new Error('not a welcome');
+		expect(after.toys?.kick).toEqual({ ball: [1, 2], dir: 90, power: 0.5, at: NOW });
+	});
+
 	it('counts the piñata’s hits until one breaks it, and refuses a hit until the next hangs', () => {
 		const toys: FakeToys = { hits: 0, next: null };
 		const hit = (now = NOW) =>

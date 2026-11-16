@@ -19,11 +19,23 @@ interface Texture {
 	needsUpdate: boolean;
 }
 
-/** A three.js object in a scene, as far as the leak on purpose looks into one. */
+/** A point in three.js, as far as the probe projects one. */
+interface Vector {
+	readonly x: number;
+	readonly y: number;
+	readonly z: number;
+	clone(): Vector;
+	project(camera: unknown): Vector;
+}
+
+/** A three.js object in a scene, as far as the probe looks into one. */
 interface SceneObject {
 	readonly material?:
 		{ readonly map?: Texture | null } | readonly { readonly map?: Texture | null }[];
+	readonly position: Vector;
+	readonly parent: SceneObject | null;
 	traverse(callback: (object: SceneObject) => void): void;
+	getObjectByName(name: string): SceneObject | undefined;
 }
 
 /** What three.js's WebGL renderer says of itself, as far as the probe reads it. */
@@ -49,8 +61,9 @@ interface Probe {
 	 * count in the heap it measures as a leak of the page's.
 	 */
 	readonly renderers: WeakRef<Renderer>[];
-	/** The scene the plaza drew last. */
+	/** The scene the plaza drew last, and the camera it drew it with. */
 	plazaScene: SceneObject | undefined;
+	plazaCamera: unknown;
 	/** The time of each frame the plaza drew since the check asked, or undefined while it doesn't. */
 	frames: number[] | undefined;
 	/** What the leak on purpose keeps. */
@@ -66,7 +79,16 @@ interface ProbeGlobals {
 	perfProbe?: Probe;
 	__THREE_DEVTOOLS__?: unknown;
 	readonly document: {
-		querySelector(selector: string): { checkVisibility(): boolean } | null;
+		querySelector(selector: string): {
+			checkVisibility(): boolean;
+			getBoundingClientRect(): {
+				readonly left: number;
+				readonly top: number;
+				readonly width: number;
+				readonly height: number;
+			};
+		} | null;
+		elementFromPoint(x: number, y: number): unknown;
 		createElement(name: 'canvas'): unknown;
 		readonly timeline: { readonly currentTime: number | null };
 	};
@@ -106,6 +128,7 @@ export function startProbe({
 		shown: {},
 		renderers: [],
 		plazaScene: undefined,
+		plazaCamera: undefined,
 		frames: undefined,
 		leaked: [],
 	};
@@ -148,6 +171,7 @@ export function startProbe({
 			render(scene, camera);
 			if (!renderer.domElement.closest(plazaHost)) return;
 			probe.plazaScene = scene;
+			probe.plazaCamera = camera;
 			const { frames } = probe;
 			const now = page.document.timeline.currentTime;
 			// One time per frame: the animation frame's own.
@@ -245,4 +269,49 @@ export function leakOnPurpose(plazaHost: string): void {
 	leaked.needsUpdate = true;
 	probe.leaked.push(leaked);
 	plaza.initTexture(leaked);
+}
+
+/** Where the plaza's ball is on the ground, or null while it isn't in the plaza yet. */
+export function readBall(): { x: number; z: number } | null {
+	const scene = (globalThis as unknown as ProbeGlobals).perfProbe?.plazaScene;
+	const ball = scene?.getObjectByName('ball');
+	return ball?.parent ? { x: ball.position.x, z: ball.position.z } : null;
+}
+
+/**
+ * Where the plaza's ball shows on the page, in CSS pixels, or null while it doesn't, or while
+ * something over the plaza's canvas covers it there.
+ */
+export function ballOnPage(plazaHost: string): { x: number; y: number } | null {
+	const page = globalThis as unknown as ProbeGlobals;
+	const ball = page.perfProbe?.plazaScene?.getObjectByName('ball');
+	const camera = page.perfProbe?.plazaCamera;
+	const canvas = page.document.querySelector(`${plazaHost} canvas`);
+	if (!ball?.parent || camera === undefined || !canvas) return null;
+	const at = ball.position.clone().project(camera);
+	if (Math.abs(at.x) > 0.95 || Math.abs(at.y) > 0.95 || at.z > 1) return null;
+	const rect = canvas.getBoundingClientRect();
+	const x = rect.left + ((at.x + 1) / 2) * rect.width;
+	const y = rect.top + ((1 - at.y) / 2) * rect.height;
+	return page.document.elementFromPoint(x, y) === canvas ? { x, y } : null;
+}
+
+/**
+ * A point on the plaza's canvas, in CSS pixels, the way the ball lies from its middle, kept within
+ * the part of it that the page's controls leave clear, for a click there to walk the player its way;
+ * or null while there's no ball.
+ */
+export function towardBall(plazaHost: string): { x: number; y: number } | null {
+	const page = globalThis as unknown as ProbeGlobals;
+	const ball = page.perfProbe?.plazaScene?.getObjectByName('ball');
+	const camera = page.perfProbe?.plazaCamera;
+	const canvas = page.document.querySelector(`${plazaHost} canvas`);
+	if (!ball?.parent || camera === undefined || !canvas) return null;
+	const at = ball.position.clone().project(camera);
+	// Behind the camera, a projection points the other way.
+	const ahead = at.z <= 1 ? 1 : -1;
+	const x = Math.max(-0.85, Math.min(0.85, at.x * ahead));
+	const y = Math.max(-0.55, Math.min(0.4, at.y * ahead));
+	const rect = canvas.getBoundingClientRect();
+	return { x: rect.left + ((x + 1) / 2) * rect.width, y: rect.top + ((1 - y) / 2) * rect.height };
 }
