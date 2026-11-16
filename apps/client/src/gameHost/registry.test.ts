@@ -191,11 +191,9 @@ describe('GAMES', () => {
 	it('opens a new room, which holds the Zapping at its defaults, on its lobby', () => {
 		// A new room holds the Zapping picked, as the API says, at its defaults, which are Normal's.
 		const selected = { id: 'shuffle', options: SHUFFLE_PRESETS.normal };
-		for (const hosting of [true, false]) {
-			const shows = choiceShows(listedGames(GAMES), selected, { hosting, changing: null });
-			expect(shows.kind, String(hosting)).toBe('lobby');
-			expect(shows.kind === 'lobby' && shows.game.id, String(hosting)).toBe('shuffle');
-		}
+		const shows = choiceShows(listedGames(GAMES), selected);
+		expect(shows.kind).toBe('lobby');
+		expect(shows.kind === 'lobby' && shows.game.id).toBe('shuffle');
 	});
 });
 

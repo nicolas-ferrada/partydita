@@ -3,10 +3,9 @@
 	// and its name and line over a dark fade at its foot, or what the table says in place of the
 	// line, as how many games the night played. A mode is a wide banner, its scene at its end and its
 	// words beside it. For the host, a button that picks it, ringed where the keyboard or a gamepad
-	// reaches it; for everyone else, the same tile with nothing to press. The room's pick wears the
-	// one look of what's picked, a ring out of its edge, with "Picked" and its check, and a locked
-	// game is greyed, with "Locked" taped across its corner and why in place of its line. Screen
-	// readers hear its name, its line and those marks, and none of its scene.
+	// reaches it; for everyone else, the same tile with nothing to press. A locked game is greyed,
+	// with "Locked" taped across its corner and why in place of its line. Screen readers hear its
+	// name, its line and that mark, and none of its scene.
 	import { SCENE } from '@partydita/game-kit/card';
 	import { PALETTE } from '@partydita/game-kit/palette';
 	import { Icon, type I18n } from '@partydita/ui';
@@ -15,7 +14,6 @@
 	let {
 		i18n,
 		game,
-		picked = false,
 		locked,
 		line,
 		disabled = false,
@@ -23,8 +21,6 @@
 	}: {
 		i18n: I18n;
 		game: ListedGame;
-		/** The room's pick, as the host comes back to the choice to change it. */
-		picked?: boolean;
 		/** Why it can't be picked, said in place of its line; none for a game that can. */
 		locked?: string | undefined;
 		/** What it says in place of its card's line while it can be pressed, as the night's count. */
@@ -37,7 +33,7 @@
 
 	const card = $derived(game.entry.card);
 	const banner = $derived(game.entry.mode === true);
-	const tile = $derived({ tile: true, banner, picked, locked: locked !== undefined });
+	const tile = $derived({ tile: true, banner, locked: locked !== undefined });
 </script>
 
 {#if onpick}
@@ -57,8 +53,7 @@
 {/if}
 
 {#snippet face()}
-	<!-- What the tile's rounded corners clip: its scene, its words and its marks. Its ring goes out of
-	     them. -->
+	<!-- What the tile's rounded corners clip: its scene, its words and its tape. -->
 	<span class="clip">
 		<span class="art" aria-hidden="true">
 			<svg
@@ -75,16 +70,10 @@
 			<span class="name">{game.entry.name[i18n.locale]}</span>
 			<span class="line">{locked ?? line ?? card.line[i18n.locale]}</span>
 		</span>
-		{#if picked}
-			<span class="mark"><Icon name="check" small />{i18n.t('table.picked')}</span>
-		{/if}
 		{#if locked !== undefined}
 			<span class="tape"><Icon name="lock" small />{i18n.t('table.locked')}</span>
 		{/if}
 	</span>
-	{#if picked}
-		<span class="ring" aria-hidden="true"></span>
-	{/if}
 {/snippet}
 
 <style>
@@ -133,9 +122,8 @@
 		transform: scale(0.98);
 	}
 
-	/* The keyboard's and a gamepad's place, over the pick's ring while it has the focus: the pick
-	   still shows by its mark. A click or a tap shows none: browsers don't count a gamepad, so the
-	   page carries data-gamepad while one is in use, and Safari before 15.4, with no
+	/* The keyboard's and a gamepad's place. A click or a tap shows none: browsers don't count a
+	   gamepad, so the page carries data-gamepad while one is in use, and Safari before 15.4, with no
 	   :focus-visible, keeps it. */
 	.tile:focus {
 		z-index: 1;
@@ -156,17 +144,6 @@
 		button.tile:active:not(:disabled) {
 			transform: none;
 		}
-	}
-
-	/* The room's pick: the one look of what's picked, a ring as wide as the focus ring and as far out
-	   of its edge, following its corners. */
-	.ring {
-		--out: calc(var(--ui-size-ring-offset) + var(--ui-size-ring));
-		position: absolute;
-		inset: calc(-1 * var(--out));
-		border: var(--ui-size-ring) solid var(--ui-selected);
-		border-radius: calc(var(--ui-radius-tile) + var(--out));
-		pointer-events: none;
 	}
 
 	.art {
@@ -240,27 +217,6 @@
 		font: var(--ui-text-title);
 	}
 
-	/* "Picked" at its corner, on the picked look's own color, with its check. */
-	.mark {
-		position: absolute;
-		top: var(--ui-space-2);
-		left: var(--ui-space-2);
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-1);
-		padding: 3px var(--ui-space-2) 3px 6px;
-		border-radius: var(--ui-radius-chip);
-		background: var(--ui-selected);
-		color: var(--ui-ink);
-		font: var(--ui-text-chip);
-		line-height: 1.2;
-	}
-
-	.mark :global(svg) {
-		width: 14px;
-		height: 14px;
-	}
-
 	/* A locked game: its scene greyed, its why in the primary's yellow, and "Locked" taped across
 	   its corner. */
 	.locked .art {
@@ -327,12 +283,6 @@
 
 		.banner .name {
 			font-size: 19px;
-		}
-
-		.mark {
-			top: 6px;
-			left: 6px;
-			font-size: 12px;
 		}
 
 		/* A thinner tape, its letters smaller and closer, with no padlock: the shorter the tape, the

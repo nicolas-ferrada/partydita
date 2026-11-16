@@ -17,15 +17,12 @@
 	let {
 		i18n,
 		games,
-		open,
 		connection,
 		launch,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
 		games: readonly ListedGame[];
-		/** Whether the player is at the table, rather than away with the panel still drawn. */
-		open: boolean;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
 		/** Launches a game's lobby for a stay. */
@@ -57,7 +54,7 @@
 			{#if only}
 				<LobbyStage {i18n} game={only} {connection} {launch} members={room.view.players.length} />
 			{:else}
-				<GameChoice {i18n} {games} {room} {live} {open} {connection} {launch} />
+				<GameChoice {i18n} {games} {room} {live} {connection} {launch} />
 			{/if}
 		{/key}
 	{/key}

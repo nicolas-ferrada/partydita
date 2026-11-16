@@ -5,26 +5,19 @@
 	// which holds the pick for everyone, and everyone there then sees its lobby; until then, the host
 	// reads "Pick a game" with a chip that says they host, and everyone else reads, on a card with the
 	// host's face, that the host picks, over the tiles to wait for. A locked game says so and can't
-	// be picked. From the pick's lobby, which names it, the host may go back to the choice to change
-	// it.
+	// be picked. Over the pick's lobby, the host changes it from a strip of every game's picture, in
+	// the grid's order, the pick larger and ringed, which scrolls sideways where they don't all fit.
 	// A game the room never picks, as the night's awards, starts at the host's press, with no lobby,
 	// and one the room keeps locked until the night has played enough counts the games it waits for,
 	// then tells the host how many the night played, and everyone else who opens it.
 	import type { RoomConnection, RoomSnapshot } from '@partydita/core';
 	// Its own module, so that the entry takes none of game-kit's components with it.
 	import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
-	import { Button, Chip, MemberFace, Notice, type I18n } from '@partydita/ui';
+	import { Chip, MemberFace, Notice, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import {
-		choiceShows,
-		createChanging,
-		locks,
-		pickGame,
-		tileOrder,
-		tileSays,
-		type TileSays,
-	} from './choice';
+	import { choiceShows, locks, pickGame, tileOrder, tileSays, type TileSays } from './choice';
+	import GameStripTile from './GameStripTile.svelte';
 	import GameTile from './GameTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
@@ -35,7 +28,6 @@
 		games,
 		room,
 		live,
-		open,
 		connection,
 		launch,
 	}: {
@@ -46,26 +38,20 @@
 		room: RoomSnapshot;
 		/** Whether the room is open, rather than opening again: until it is, the choice waits. */
 		live: boolean;
-		/** Whether the player is at the table. Away from it, a change of game in the making is forgotten. */
-		open: boolean;
 		/** The stay, which is this choice's for as long as it shows. */
 		connection: RoomConnection;
 		launch: LobbyLauncher;
 	} = $props();
 
-	// The pick the host went back to the choice from, to change it. It takes Back while it is open,
-	// so that the first press returns to the pick's lobby and the next leaves the table.
-	const changing = untrack(() => createChanging(launch.claimBack));
-	const changed = fromStore(changing);
 	const hosting = $derived(room.view.hostId === room.you);
 	const host = $derived(room.view.players.find((player) => player.id === room.view.hostId));
-	const shows = $derived(
-		choiceShows(games, room.view.selectedGame, { hosting, changing: changed.current }),
-	);
+	const shows = $derived(choiceShows(games, room.view.selectedGame));
+	const order = $derived(tileOrder(games));
 	// The host's pick, which the room decides on, and why it didn't, until the next one.
 	const requests = untrack(() => createLobbyRequests<'game'>((action) => connection.act(action)));
 	const asked = fromStore(requests);
 	const note = $derived(asked.current.note);
+	const waiting = $derived(asked.current.waiting.length > 0);
 
 	const holds = (game: ListedGame): boolean => room.view.selectedGame?.id === game.id;
 
@@ -86,16 +72,8 @@
 		}
 	};
 
-	// Away from the table, or once the room holds a pick other than the one being changed, nothing is
-	// being changed any more, and the lobby is what shows when the host comes back.
-	$effect(() => {
-		if (!open || shows.kind === 'lobby') changing.stop();
-	});
-	$effect(() => () => changing.stop());
-
+	// The room's pick, pressed again, asks nothing: the room already holds it.
 	const pick = (game: ListedGame): void => {
-		// The one the room holds goes back to its lobby; another shows once the room holds it.
-		if (holds(game)) changing.stop();
 		requests.pick(
 			'game',
 			() => holds(game),
@@ -103,23 +81,55 @@
 		);
 	};
 
-	// As the host comes back to the choice from the pick's lobby, the focus goes to the pick, so that
-	// the keyboard and a gamepad go on from there.
-	const focusPick = (list: HTMLElement): void => {
-		if (untrack(() => changed.current) === null) return;
-		list.querySelector<HTMLElement>('.picked button')?.focus();
-	};
+	// The strips the pick was brought into sight in already, which it then slides to.
+	const seen = new WeakSet<HTMLElement>();
+	// The strip's tile at `index`, the pick's, in the middle of what the strip shows, where it scrolls
+	// sideways, as on a phone: at once as the strip comes, and smoothly as the room holds another
+	// pick, but with less motion asked for. Only the strip scrolls, never what's around it, as an
+	// element's scrollIntoView would.
+	const showPick =
+		(index: number) =>
+		(strip: HTMLElement): void => {
+			const tile = strip.children[index];
+			if (!(tile instanceof HTMLElement)) return;
+			const window = strip.ownerDocument.defaultView;
+			const glide =
+				seen.has(strip) && !window?.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			seen.add(strip);
+			strip.scrollTo({
+				left: tile.offsetLeft - (strip.clientWidth - tile.offsetWidth) / 2,
+				behavior: glide ? 'smooth' : 'auto',
+			});
+		};
 </script>
 
 {#if shows.kind === 'lobby'}
 	{@const game = shows.game}
 	<div class="stage">
 		{#if hosting}
-			<div class="head change">
-				<Button variant="secondary" small disabled={!live} onclick={() => changing.start(game.id)}>
-					{i18n.t('table.change')}
-				</Button>
-			</div>
+			<!-- Every game's picture alone, in the grid's order, named for screen readers. -->
+			<ul
+				class="strip"
+				aria-label={i18n.t('table.change')}
+				aria-busy={waiting}
+				{@attach showPick(order.indexOf(game))}
+			>
+				{#each order as other (other.id)}
+					{@const picked = other === game}
+					{@const says = tileSays(other, room.view.session, { hosting, host: host?.name })}
+					<li class={{ picked }}>
+						<GameStripTile
+							{i18n}
+							game={other}
+							{picked}
+							locked={says !== null && locks(says) ? say(says) : undefined}
+							disabled={!live}
+							onpick={() => pick(other)}
+						/>
+					</li>
+				{/each}
+			</ul>
+			{@render refused()}
 		{/if}
 		<div class="column">
 			<!-- Another pick is another lobby. -->
@@ -129,7 +139,7 @@
 		</div>
 	</div>
 {:else}
-	<div class="choice" aria-busy={asked.current.waiting.length > 0}>
+	<div class="choice" aria-busy={waiting}>
 		{#if hosting}
 			<div class="head">
 				<h3>{i18n.t('table.pick')}</h3>
@@ -145,16 +155,14 @@
 				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 			</div>
 		{/if}
-		<ul {@attach focusPick}>
-			{#each tileOrder(games) as game (game.id)}
-				{@const picked = game === shows.picked}
+		<ul class="grid">
+			{#each order as game (game.id)}
 				{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
 				{@const words = says === null ? undefined : say(says)}
-				<li class={{ picked, banner: game.entry.mode === true }}>
+				<li class={{ banner: game.entry.mode === true }}>
 					<GameTile
 						{i18n}
 						{game}
-						{picked}
 						locked={locks(says) ? words : undefined}
 						line={locks(says) ? undefined : words}
 						disabled={!live}
@@ -163,19 +171,23 @@
 				</li>
 			{/each}
 		</ul>
-		{#if note}
-			<!-- As a lobby says it, in the notice's look. -->
-			<Notice
-				role="alert"
-				icon="help"
-				title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
-				action={note.kind === 'unanswered'
-					? { label: i18n.t('failure.retry'), onPress: requests.retry }
-					: undefined}
-			/>
-		{/if}
+		{@render refused()}
 	</div>
 {/if}
+
+{#snippet refused()}
+	{#if note}
+		<!-- As a lobby says it, in the notice's look. -->
+		<Notice
+			role="alert"
+			icon="help"
+			title={i18n.t(note.kind === 'refused' ? note.text : 'lobby.noAnswer')}
+			action={note.kind === 'unanswered'
+				? { label: i18n.t('failure.retry'), onPress: requests.retry }
+				: undefined}
+		/>
+	{/if}
+{/snippet}
 
 <style>
 	h3 {
@@ -189,8 +201,7 @@
 		margin: 0;
 	}
 
-	/* What's chosen, or that it's the host's to choose, at the start, and the host's chip or way back
-	   to the choice at the end. */
+	/* That it's the host's to choose, at the start, and the host's chip at the end. */
 	.head {
 		display: flex;
 		flex-wrap: wrap;
@@ -201,8 +212,8 @@
 	}
 
 	/* The pick's lobby, as wide as a game's column, which the page widens where it gives a game more
-	   room (game-kit's --kit-column), under the host's way back to the choice. It takes the rest of
-	   the place's height, down to the screen's foot, where its Start sits however short the lobby is
+	   room (game-kit's --kit-column), under the host's strip. It takes the rest of the place's
+	   height, down to the screen's foot, where its Start sits however short the lobby is
 	   (LobbyStage.svelte). */
 	.stage {
 		display: flex;
@@ -214,9 +225,57 @@
 		flex: 1 0 auto;
 	}
 
-	/* The way back to the choice, at the end. */
-	.change {
-		justify-content: flex-end;
+	/* The host's strip: a row of small squares, the pick larger, which scrolls sideways where they
+	   don't all fit, as on a phone, the bar showing only where a mouse may need it. Room round the
+	   squares for the pick's ring and the focus ring, which what scrolls would cut, and that room
+	   out past the column's sides, so that the squares line up with the lobby under them. */
+	.strip {
+		--tile: 52px;
+		--pick: 62px;
+		--out: calc(var(--ui-size-ring-offset) + var(--ui-size-ring));
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		margin: 0 calc(-1 * var(--out));
+		padding: var(--out);
+		overflow-x: auto;
+		overflow-y: hidden;
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+		list-style: none;
+	}
+
+	.strip li {
+		flex: none;
+		width: var(--tile);
+		height: var(--tile);
+	}
+
+	.strip li.picked {
+		width: var(--pick);
+		height: var(--pick);
+	}
+
+	/* A touch screen scrolls it at a swipe, with no bar. */
+	@media (hover: none) {
+		.strip {
+			scrollbar-width: none;
+		}
+
+		.strip::-webkit-scrollbar {
+			display: none;
+		}
+	}
+
+	/* On a computer, larger, and in as many rows as it takes, so that a mouse reaches every game
+	   without scrolling sideways: all of them in one row at 1280 px wide. */
+	:global(html[data-layout='computer']) .strip {
+		--tile: 60px;
+		--pick: 76px;
+		flex-wrap: wrap;
+		gap: var(--ui-space-3);
+		overflow: visible;
 	}
 
 	/* The lobby takes the whole column the stage took: the page's column may be a share of the place
@@ -251,8 +310,8 @@
 	}
 
 	/* The tiles: square, two to a row, and a mode's banner across the row, 2.5 times as wide as
-	   tall. Between them, room for the pick's ring and the focus ring out of their edges. */
-	ul {
+	   tall. Between them, room for the focus ring out of their edges. */
+	.grid {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--ui-space-3);
@@ -262,49 +321,49 @@
 		list-style: none;
 	}
 
-	li {
+	.grid li {
 		min-width: 0;
 		aspect-ratio: 1 / 1;
 	}
 
-	li.banner {
+	.grid li.banner {
 		grid-column: 1 / -1;
 		aspect-ratio: 2.5 / 1;
 	}
 
 	/* On a computer, or a tablet: four to a row, under a banner 150 px tall. */
 	@media (min-width: 600px) {
-		ul {
+		.grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 			gap: var(--ui-space-4);
 		}
 
-		li.banner {
+		.grid li.banner {
 			height: 150px;
 			aspect-ratio: auto;
 		}
 	}
 
-	/* On a phone turned sideways, under the strip: as many to a row as fit at 120 px or more, six of
-	   them at 844 px, shorter than wide, so that every game fits with little scrolling; a mode's
-	   banner two tiles wide. */
+	/* On a phone turned sideways, under the plaza's strip: as many to a row as fit at 120 px or
+	   more, six of them at 844 px, shorter than wide, so that every game fits with little
+	   scrolling; a mode's banner two tiles wide. */
 	@media (max-height: 500px) {
 		.choice {
 			gap: var(--ui-space-3);
 		}
 
-		ul {
+		.grid {
 			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
 			grid-auto-rows: 104px;
 		}
 
-		li,
-		li.banner {
+		.grid li,
+		.grid li.banner {
 			height: auto;
 			aspect-ratio: auto;
 		}
 
-		li.banner {
+		.grid li.banner {
 			grid-column: span 2;
 		}
 	}

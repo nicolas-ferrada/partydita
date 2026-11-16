@@ -319,17 +319,6 @@ describe('a game’s lobby where it’s launched from', () => {
 });
 
 describe('Back in a game’s lobby', () => {
-	it('is claimed by the place too, for a layer of its own, through the launcher', () => {
-		const back = lobbyBack();
-		const launch = lobbyLauncher({ registry: {}, locale: () => 'en', report() {}, back });
-		const taken: string[] = [];
-		const giveUp = launch.claimBack(() => taken.push('choice'));
-		expect(back.back()).toBe(true);
-		expect(taken).toEqual(['choice']);
-		giveUp();
-		expect(back.back()).toBe(false);
-	});
-
 	it('goes to the last layer of the lobby that claimed it, until it gives it up', async () => {
 		const { quiz, launched, back } = setUp();
 		launched.attach(target());

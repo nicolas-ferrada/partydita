@@ -2,7 +2,8 @@
 // first, before anything else, never at its foot; a lone game that's locked says so and never
 // launches its lobby, and an available one launches its lobby in a room. Several games, fake
 // ones, offer the host the pick among them as their tiles, a mode first, tell everyone else the host
-// picks, and launch the room's pick's lobby for everyone there. A game the room opens on its own once
+// picks, and launch the room's pick's lobby for everyone there, the host changing it from a strip of
+// the same games over it. A game the room opens on its own once
 // the night has played enough, as the night's awards, is locked until then by the room's numbers,
 // and then the host's to open. What the room needs the player to know first shows under its name.
 import {
@@ -134,25 +135,21 @@ function draw(
 	{ canHide = false, plazaHidden = false, beside = false }: Plaza = {},
 ) {
 	const launches: string[] = [];
-	const launch: LobbyLauncher = Object.assign(
-		(game: ListedGame): LaunchedLobby => {
-			launches.push(game.id);
-			return {
-				subscribe(run) {
-					run('loading');
-					return () => {};
-				},
-				state: 'loading',
-				attach: () => () => {},
-				retry() {},
-			};
-		},
-		{ claimBack: () => () => {} },
-	);
+	const launch: LobbyLauncher = (game: ListedGame): LaunchedLobby => {
+		launches.push(game.id);
+		return {
+			subscribe(run) {
+				run('loading');
+				return () => {};
+			},
+			state: 'loading',
+			attach: () => () => {},
+			retry() {},
+		};
+	};
 	const html = render(TablePanel, {
 		props: {
 			games: listedGames(registry),
-			open: true,
 			i18n: i18nIn(locale),
 			connection,
 			launch,
@@ -197,6 +194,18 @@ const tiles = (html: string): string[] =>
 		const own = (classes ?? '').split(/\s+/).filter((name) => name && !name.startsWith('svelte-'));
 		return `${own.join(' ')}: ${heard(inner ?? '')}`;
 	});
+
+/**
+ * The host's strip over the pick's lobby, named for screen readers, its tiles as `buttons` reads
+ * them, or undefined where none is drawn.
+ */
+function strip(
+	html: string,
+): { name: string; tiles: { text: string; disabled: boolean }[] } | undefined {
+	const [, name, tiles] =
+		/<ul class="strip[^"]*" aria-label="([^"]*)"[^>]*>([\s\S]*?)<\/ul>/.exec(html) ?? [];
+	return name === undefined ? undefined : { name, tiles: buttons(tiles ?? '') };
+}
 
 const LOCKED = `Locked riddle ${t('table.soon')} ${t('table.locked')}`;
 
@@ -377,7 +386,8 @@ describe('the table with several games', () => {
 			expect(launches, you).toEqual(['hidden_word']);
 			expect(html).toMatch(/<section class="panel[^"]* world[^"]*"/);
 			expect(html).toContain(`--world: ${PALETTE.lilac}`);
-			expect(html).not.toContain('Fruit salad');
+			// No grid of tiles, which say their lines.
+			expect(html).not.toContain('Pick a fruit');
 			expect(html).not.toContain(t('table.pick'));
 			expect(html).toContain(t('game.loading'));
 		}
@@ -391,15 +401,46 @@ describe('the table with several games', () => {
 		}
 	});
 
-	it('gives the host alone the way back from the pick’s lobby to the choice, to change it', () => {
-		const selectedGame = { id: 'tutti_frutti', options: {} };
-		const host = draw(WORDS, inRoom({ selectedGame }, LUNA)).html;
-		const guest = draw(WORDS, inRoom({ selectedGame }, SOL)).html;
-		expect(buttons(host)).toContainEqual({ text: t('table.change'), disabled: false });
-		expect(guest).not.toContain(t('table.change'));
+	it('gives the host alone a strip of every game over the pick’s lobby, in the grid’s order, the pick marked', () => {
+		const selectedGame = { id: 'hidden_word', options: {} };
+		const host = draw(WORDS, inRoom({ selectedGame }, LUNA));
+		expect(strip(host.html)).toEqual({
+			name: t('table.change'),
+			tiles: [
+				{ text: 'Fruit salad', disabled: false },
+				{ text: `Secret word ${t('table.picked')}`, disabled: false },
+				{ text: `Locked riddle ${t('table.soon')}`, disabled: true },
+			],
+		});
+		expect(host.html).toMatch(/<li class="picked[^"]*">/);
+		expect(host.launches).toEqual(['hidden_word']);
+		expect(host.html).not.toContain(t('table.pick'));
+		const guest = draw(WORDS, inRoom({ selectedGame }, SOL));
+		expect(strip(guest.html)).toBeUndefined();
+		expect(guest.html).not.toContain(t('table.change'));
+		expect(buttons(guest.html)).toEqual([{ text: t('table.back'), disabled: false }]);
 	});
 
-	it('keeps the host’s choice and way back waiting while the room opens again', () => {
+	it('draws no strip before the first pick, for the host or anyone else', () => {
+		for (const you of [LUNA, SOL])
+			expect(strip(draw(WORDS, inRoom({}, you)).html), you).toBeUndefined();
+	});
+
+	it('puts a mode first in the strip, as in the grid', () => {
+		const mix = fake('Mixed bag', 'A bit of each');
+		const registry: GameRegistry = { ...WORDS, rate: { ...mix.entry, mode: true } };
+		const selectedGame = { id: 'tutti_frutti', options: {} };
+		expect(
+			strip(draw(registry, inRoom({ selectedGame })).html)?.tiles.map(({ text }) => text),
+		).toEqual([
+			'Mixed bag',
+			`Fruit salad ${t('table.picked')}`,
+			'Secret word',
+			`Locked riddle ${t('table.soon')}`,
+		]);
+	});
+
+	it('keeps the host’s choice and strip waiting while the room opens again', () => {
 		const choosing = draw(
 			WORDS,
 			stay({ phase: 'reconnecting', room: room() } as RoomConnectionState),
@@ -414,7 +455,11 @@ describe('the table with several games', () => {
 			WORDS,
 			stay({ phase: 'reconnecting', room: room({ selectedGame }) } as RoomConnectionState),
 		);
-		expect(buttons(picked.html)).toContainEqual({ text: t('table.change'), disabled: true });
+		expect(strip(picked.html)?.tiles).toEqual([
+			{ text: `Fruit salad ${t('table.picked')}`, disabled: true },
+			{ text: 'Secret word', disabled: true },
+			{ text: `Locked riddle ${t('table.soon')}`, disabled: true },
+		]);
 	});
 });
 
@@ -522,5 +567,16 @@ describe('the night’s awards at the table', () => {
 			disabled: false,
 		});
 		expect(launches).toEqual([]);
+	});
+
+	it('are the host’s strip’s last tile, locked as in the choice, and the host’s to open from there once open', () => {
+		const selectedGame = { id: 'impostor', options: {} };
+		const before = strip(draw(GAMES, inRoom({ ...night(1), selectedGame })).html);
+		expect(before?.tiles.at(-1)).toEqual({
+			text: `${awards.name.en} ${t('table.nightSoon', { count: 2 })}`,
+			disabled: true,
+		});
+		const after = strip(draw(GAMES, inRoom({ ...night(3), selectedGame })).html);
+		expect(after?.tiles.at(-1)).toEqual({ text: awards.name.en, disabled: false });
 	});
 });
