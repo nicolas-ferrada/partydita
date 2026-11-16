@@ -46,6 +46,9 @@ function fakePlaza() {
 		setLeftInset: () => {},
 		setInterfaceScale: () => {},
 		lookAtPlayer: () => {},
+		setPinata: () => {},
+		watchNearPinata: () => () => {},
+		onPinataTap: () => () => {},
 		dress: () => {},
 		dispose: () => void calls.push('dispose'),
 	};

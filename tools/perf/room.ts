@@ -34,9 +34,12 @@ const CONSENT = '2026-11-12';
 /** The page's address for the room: opening it joins it. */
 export const ROOM_PATH = `/?room=${CODE}`;
 
-/** How many hits break the faked room's piñata, and how long until the next one hangs. */
-const PINATA_HITS = 10;
-const PINATA_WAIT_MS = 30_000;
+/**
+ * How many hits break the faked room's piñata, and how long until the next one hangs: short, so that
+ * the soak breaks one again and again without waiting.
+ */
+export const PINATA_HITS = 10;
+const PINATA_WAIT_MS = 3_000;
 
 const nameOf = (index: number): string => NAMES[index] ?? MEMBERS[index] ?? '';
 const userOf = (index: number) => ({
@@ -254,6 +257,11 @@ export interface FakeRoom {
 	start(game: GameOf): void;
 	/** Ends the game, back to the lobby. */
 	end(): void;
+	/**
+	 * A swing at the piñata from the room's other person, as if from their own page, which every page
+	 * in the room hears as the room passes it on. Says whether it broke it.
+	 */
+	hitPinata(): boolean;
 	/** The API's calls the fake had no answer for, which the session may have needed. */
 	readonly unanswered: readonly string[];
 }
@@ -327,6 +335,12 @@ export function fakeRoom(): FakeRoom {
 		},
 		end() {
 			change(null);
+		},
+		hitPinata() {
+			const relayed = relayMoment(MEMBERS[1] ?? ME, { t: 'plaza', kind: 'hit' }, toys, Date.now());
+			if (relayed === null || relayed.to === 'sender') return false;
+			send(relayed.message);
+			return (relayed.message as { kind?: string }).kind === 'break';
 		},
 	};
 }

@@ -1,5 +1,5 @@
 // The client's build as the checks read it: its page, its plaza, its games and the plaza's
-// dressings, by their keys in Vite's manifest.
+// dressings and piñata, by their keys in Vite's manifest.
 
 /** The client's page: the browser loads it, its entry module and that module's imports up front. */
 export const PAGE = 'index.html';
@@ -15,3 +15,6 @@ export const DRESSINGS = 'packages/plaza/src/dressings';
 
 /** A dressing's module, as the manifest keys it, by its file in the plaza's dressings. */
 export const dressingModule = (file: string): string => `../../${DRESSINGS}/${file}`;
+
+/** The plaza's piñata, as the manifest keys it. */
+export const PINATA = '../../packages/plaza/src/pinata/pinata.ts';

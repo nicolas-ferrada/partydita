@@ -751,4 +751,6 @@ export const es: Messages = {
 	'moments.phrase.one_more': '¿Otra?',
 	'moments.phrase.wait_for_me': '¡Espérenme!',
 	'moments.phrase.lets_go': '¡Vamos!',
+
+	'pinata.hit': '¡Dale!',
 };
