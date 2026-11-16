@@ -54,7 +54,11 @@ export function createDirector(start: View, lessMotion: () => boolean = () => fa
 	// from; and the shape it framed it for, which the canvas sets off from as it moves.
 	let framed: Shot | undefined;
 	let framedFor: number | undefined;
+	// Whether it framed that shot for the shape the canvas moves to: a move it gives way to then
+	// sets off from that shot, rather than from its views refit to the canvas's shape on the way.
+	let aimedAhead = false;
 	const shot = (aspect: number, toward = aspect): Shot => {
+		aimedAhead = !settled() && toward !== aspect;
 		if (settled()) framed = to(aspect);
 		else {
 			if (toward !== aspect && !held) {
@@ -82,7 +86,13 @@ export function createDirector(start: View, lessMotion: () => boolean = () => fa
 				progress = blendAt(1);
 				return;
 			}
-			if (aspect === undefined) {
+			if (aspect === undefined && aimedAhead && framed) {
+				// Halfway between the plaza and a table: it sets off from the shot it framed last, as
+				// the player gets up before the camera arrived.
+				const start = framed;
+				from = () => start;
+				held = true;
+			} else if (aspect === undefined) {
 				// The move under way stops where it is: both its ends follow the canvas's shape, and so
 				// does where it stopped between them.
 				const a = from;

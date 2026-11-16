@@ -183,6 +183,19 @@ describe('createDirector', () => {
 		expect(director.shot(0.5)).toEqual(close(0.5));
 	});
 
+	it('turns back from the shot it framed last, sent back halfway while it aimed ahead', () => {
+		const director = createDirector(wide);
+		director.go(close);
+		let last = director.shot(1.6, 0.5);
+		for (let i = 1; i <= 10; i++) {
+			director.step(DT);
+			last = director.shot(1.6 - (1.1 * i) / 30, 0.5);
+		}
+		// The player gets up before the camera arrived: the canvas turns back to the screen's shape.
+		director.go(wide);
+		expect(director.shot(1.6 - 1.1 / 3, 1.6)).toEqual(last);
+	});
+
 	it('sets off from the shot it framed last, given the canvas’s shape, the canvas moving or not', () => {
 		const director = createDirector(wide);
 		director.go(close);
