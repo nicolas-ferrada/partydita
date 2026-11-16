@@ -305,16 +305,18 @@ export function buildPinata(kit: SceneKit, parent: THREE.Object3D, tier: Tier): 
 		if (burst(pool, count, at, random, reducedMotion) > 0) piecesOut = true;
 	};
 
+	// Made once, as everything here, rather than on each frame a break plays.
+	const at = new THREE.Vector3();
+	const turn = new THREE.Quaternion();
+	const axis = new THREE.Vector3();
+	const size = new THREE.Vector3();
+	const matrix = new THREE.Matrix4();
+	const pools = [
+		[candyMesh, candies],
+		[flakeMesh, flakes],
+	] as const;
 	const placePieces = (): void => {
-		const at = new THREE.Vector3();
-		const turn = new THREE.Quaternion();
-		const axis = new THREE.Vector3();
-		const size = new THREE.Vector3();
-		const matrix = new THREE.Matrix4();
-		for (const [mesh, pool] of [
-			[candyMesh, candies],
-			[flakeMesh, flakes],
-		] as const) {
+		for (const [mesh, pool] of pools) {
 			let any = false;
 			pool.forEach((piece, i) => {
 				if (!isOut(piece)) {
@@ -369,9 +371,9 @@ export function buildPinata(kit: SceneKit, parent: THREE.Object3D, tier: Tier): 
 			}
 			if (!next.hanging) {
 				if (hit && was?.hanging) {
-					const at = worldOf(middle);
-					send(candies, pieces.candy, at);
-					if (!reducedMotion) send(flakes, pieces.confetti, at);
+					const hung = worldOf(middle);
+					send(candies, pieces.candy, hung);
+					if (!reducedMotion) send(flakes, pieces.confetti, hung);
 					placePieces();
 				}
 				swing.visible = false;
