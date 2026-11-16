@@ -15,6 +15,8 @@ export interface Play {
 	press(): void;
 	/** Sits the player at `table`, as Play does at its own: a tap on it, or the 2D plaza's button. */
 	sit(table: TableId): void;
+	/** Play's own table. */
+	readonly table: TableId;
 }
 
 export interface PlayOptions {
@@ -91,5 +93,6 @@ export function createPlay({ rooms, views, table, covered }: PlayOptions): Play 
 	return {
 		press: () => sit(table),
 		sit,
+		table,
 	};
 }
