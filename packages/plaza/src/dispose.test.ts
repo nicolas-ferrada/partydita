@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { disposePart, disposeScene } from './dispose';
+import { disposeApart, disposeScene } from './dispose';
 
 /** Counts the dispose events of each thing. */
 function watch(...things: THREE.EventDispatcher<{ dispose: object }>[]): Map<unknown, number> {
@@ -55,36 +55,30 @@ describe('disposeScene', () => {
 	});
 });
 
-describe('disposePart', () => {
-	it('frees what only the part holds, and leaves what the rest of the scene shares with it', () => {
+describe('disposeApart', () => {
+	it('frees what only the part holds, and leaves what the rest draws with too', () => {
+		const shared = new THREE.MeshToonMaterial();
+		const gradient = new THREE.DataTexture(new Uint8Array([1, 2, 3]), 3, 1, THREE.RedFormat);
+		const atlas = new THREE.Texture();
+		const own = new THREE.MeshToonMaterial({ map: atlas, gradientMap: gradient });
+		const kept = new THREE.MeshToonMaterial({ gradientMap: gradient });
+		const geometry = new THREE.BoxGeometry();
 		const sharedGeometry = new THREE.BoxGeometry();
-		const sharedMap = new THREE.Texture();
-		const sharedMaterial = new THREE.MeshBasicMaterial({ map: sharedMap });
-		const ownGeometry = new THREE.SphereGeometry();
-		const ownMap = new THREE.Texture();
-		const ownMaterial = new THREE.PointsMaterial({ map: sharedMap, alphaMap: ownMap });
-		const scene = new THREE.Scene();
-		scene.add(new THREE.Mesh(sharedGeometry, sharedMaterial));
+		const rest = new THREE.Scene();
+		rest.add(new THREE.Mesh(sharedGeometry, [shared, kept]));
 		const part = new THREE.Group();
-		scene.add(part);
-		const nested = new THREE.Group();
-		part.add(nested);
-		nested.add(new THREE.Mesh(sharedGeometry, sharedMaterial));
-		nested.add(new THREE.Points(ownGeometry, ownMaterial));
-		const counts = watch(
-			sharedGeometry,
-			sharedMap,
-			sharedMaterial,
-			ownGeometry,
-			ownMap,
-			ownMaterial,
-		);
-		disposePart(part, scene);
-		expect(counts.get(ownGeometry)).toBe(1);
-		expect(counts.get(ownMaterial)).toBe(1);
-		expect(counts.get(ownMap)).toBe(1);
+		part.add(new THREE.Mesh(geometry, own), new THREE.Mesh(sharedGeometry, shared));
+		const instanced = new THREE.InstancedMesh(new THREE.BoxGeometry(), shared, 2);
+		part.add(instanced);
+		const counts = watch(shared, gradient, atlas, own, kept, geometry, sharedGeometry, instanced);
+		disposeApart(part, rest);
+		expect(counts.get(own)).toBe(1);
+		expect(counts.get(atlas)).toBe(1);
+		expect(counts.get(geometry)).toBe(1);
+		expect(counts.get(instanced)).toBe(1);
+		expect(counts.get(shared)).toBe(0);
+		expect(counts.get(gradient)).toBe(0);
+		expect(counts.get(kept)).toBe(0);
 		expect(counts.get(sharedGeometry)).toBe(0);
-		expect(counts.get(sharedMaterial)).toBe(0);
-		expect(counts.get(sharedMap)).toBe(0);
 	});
 });

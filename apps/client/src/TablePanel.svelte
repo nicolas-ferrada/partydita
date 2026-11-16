@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The table's panel, on the sky as a game's screen is: the way back to the plaza and, while the
-	// plaza draws, the eye that hides it, with a note when the plaza hid itself for being too slow;
+	// plaza draws, the eye that hides it, with a note when the plaza hid itself for being too slow,
+	// and before it, for one of the room's members, the gestures and quick phrases' button;
 	// what the room needs the player to know first; and its games before one starts. Every game this
 	// app has is launched from here, the host's pick among them and its lobby included, each headed
 	// by its own step, and while one runs, the panel says the game will appear there. The table's
@@ -28,6 +29,7 @@
 		tooSlow = false,
 		onBack,
 		onTogglePlaza,
+		moments,
 		notice,
 	}: {
 		/** The games this app has, one at least, launched from the table. */
@@ -51,6 +53,11 @@
 		tooSlow?: boolean;
 		onBack: () => void;
 		onTogglePlaza: () => void;
+		/**
+		 * The gestures and quick phrases' button, where the player may make them: whether their sheet
+		 * is open, and what opens it. None where they may not, as out of a room.
+		 */
+		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
 		/** What the room needs the player to know first, as a game this version doesn't have. */
 		notice?: Snippet | undefined;
 	} = $props();
@@ -65,15 +72,27 @@
 			<Icon name="back" />
 			<span class="words">{i18n.t('table.back')}</span>
 		</button>
-		{#if canHide}
-			<!-- The eye crossed out hides the plaza, and open shows it again. -->
-			<IconButton
-				icon={plazaHidden ? 'eye' : 'eyeOff'}
-				label={i18n.t(plazaHidden ? 'table.showPlaza' : 'table.hidePlaza')}
-				floating={beside}
-				onclick={onTogglePlaza}
-			/>
-		{/if}
+		<div class="tools">
+			{#if moments}
+				<IconButton
+					icon="smile"
+					label={i18n.t('moments.short')}
+					haspopup="dialog"
+					expanded={moments.open}
+					floating={beside}
+					onclick={moments.onOpen}
+				/>
+			{/if}
+			{#if canHide}
+				<!-- The eye crossed out hides the plaza, and open shows it again. -->
+				<IconButton
+					icon={plazaHidden ? 'eye' : 'eyeOff'}
+					label={i18n.t(plazaHidden ? 'table.showPlaza' : 'table.hidePlaza')}
+					floating={beside}
+					onclick={onTogglePlaza}
+				/>
+			{/if}
+		</div>
 	</div>
 	{#if canHide && plazaHidden && tooSlow}
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
@@ -135,6 +154,12 @@
 		justify-content: space-between;
 		gap: var(--ui-space-2);
 		width: 100%;
+	}
+
+	/* Emotes and the eye, at the row's end. */
+	.tools {
+		display: flex;
+		gap: var(--ui-space-2);
 	}
 
 	/* On a computer, as wide as the plaza's column within a closer inset, as a game's screen's are:

@@ -3,12 +3,14 @@
 	// own panel in one; Play, which sits the player at the table; and Profile, the player's avatar
 	// with their rank's ring, which opens "Your profile". Friends and Play wait while the player may
 	// not play yet. The first time on the device, a tip over Play says to start there, which screen
-	// readers hear with it, and closes for good from its X. The plaza shows through around them.
-	// - On a phone, a bar along the foot, Play a big square in its middle rising over it.
-	// - On a computer, a dock at the bottom left with Friends and Profile, each its icon and word in
-	//   a row, and Play at the bottom right, its icon and word, with a key's hint while the keyboard
-	//   or a controller is in use: Enter, or a controller's A.
-	// The same three buttons in either, which the page lists as they show from the left, so that a
+	// readers hear with it, and closes for good from its X. In a room the player is one of the
+	// members of, Emotes opens the gestures and quick phrases. The plaza shows through around them.
+	// - On a phone, a bar along the foot, Play a big square in its middle rising over it, and Emotes
+	//   round over the bar's end, its word for screen readers alone.
+	// - On a computer, a dock at the bottom left with Friends, Profile and Emotes, each its icon and
+	//   word in a row, and Play at the bottom right, its icon and word, with a key's hint while the
+	//   keyboard or a controller is in use: Enter, or a controller's A.
+	// The same buttons in either, which the page lists as they show from the left, so that a
 	// page turning from one to the other, as zoomed in, keeps them, and the focus that goes back to
 	// one as a panel it opened closes.
 	import { Avatar, Icon, TipBubble, type I18n, type Layout } from '@partydita/ui';
@@ -22,6 +24,7 @@
 		tip,
 		friendsOpen,
 		profileOpen,
+		moments,
 		onFriends,
 		onPlay,
 		onProfile,
@@ -42,6 +45,11 @@
 		friendsOpen: boolean;
 		/** Whether "Your profile" is open. */
 		profileOpen: boolean;
+		/**
+		 * Emotes, where the player may make gestures and quick phrases: whether their sheet is open, and
+		 * what opens it. None where they may not, as out of a room.
+		 */
+		moments?: { readonly open: boolean; readonly onOpen: () => void } | undefined;
 		onFriends: () => void;
 		onPlay: () => void;
 		onProfile: () => void;
@@ -61,12 +69,15 @@
 		if (hadFocus) playElement?.focus();
 	};
 	const computer = $derived(layout === 'computer');
-	// Play between the two on a phone, and after them on a computer, at the screen's other end.
+	// Play between the two on a phone, and after them on a computer, at the screen's other end; and
+	// Emotes last on a phone, over the bar's end, and in the dock on a computer, before Play.
 	const order = $derived(
 		computer
-			? (['friends', 'profile', 'play'] as const)
-			: (['friends', 'play', 'profile'] as const),
+			? (['friends', 'profile', 'moments', 'play'] as const)
+			: (['friends', 'play', 'profile', 'moments'] as const),
 	);
+	// Over a phone's bar, Emotes takes room of its own over it, which the tip, where it shows, has.
+	const saying = $derived(moments !== undefined);
 </script>
 
 {#snippet friendsTab()}
@@ -103,6 +114,19 @@
 	</button>
 {/snippet}
 
+{#snippet momentsTab(moments: { readonly open: boolean; readonly onOpen: () => void })}
+	<button
+		type="button"
+		class="tab moments"
+		aria-haspopup="dialog"
+		aria-expanded={moments.open}
+		onclick={moments.onOpen}
+	>
+		<span class="face"><Icon name="smile" /></span>
+		<span class="word">{i18n.t('moments.short')}</span>
+	</button>
+{/snippet}
+
 {#snippet playButton()}
 	<button
 		type="button"
@@ -135,7 +159,7 @@
 	</button>
 {/snippet}
 
-<div class={{ controls: true, computer }}>
+<div class={{ controls: true, computer, saying, roomy: saying && !tip }}>
 	{#if tip}
 		<div class="tip" bind:this={tipElement}>
 			<TipBubble
@@ -152,8 +176,10 @@
 				{@render friendsTab()}
 			{:else if control === 'play'}
 				{@render playButton()}
-			{:else}
+			{:else if control === 'profile'}
 				{@render profileTab()}
+			{:else if moments}
+				{@render momentsTab(moments)}
 			{/if}
 		{/each}
 	</div>
@@ -183,6 +209,7 @@
 	/* Three alike, Play in the middle. It keeps the room Play rises into over it, as the boards draw
 	   Play: centered on the bar, 36 px taken off its top, so 26 px over it. */
 	.bar {
+		position: relative;
 		box-sizing: border-box;
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -256,6 +283,37 @@
 		height: var(--ui-size-icon-large);
 	}
 
+	/* A phone's Emotes: round over the bar's end, a step over it, lifted as what floats over the plaza
+	   is, its word for screen readers alone. The controls keep room for it over the bar, which the
+	   tip, where it shows, has already. */
+	.controls:not(.computer) .moments {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + var(--ui-space-2));
+		width: var(--ui-size-round);
+		height: var(--ui-size-round);
+		padding: 0;
+		border-radius: var(--ui-radius-float);
+		background: var(--ui-surface);
+		box-shadow: var(--ui-lift-1);
+	}
+
+	.controls:not(.computer) .moments .word {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	.roomy:not(.computer) {
+		padding-top: calc(
+			var(--ui-size-round) + var(--ui-space-2) -
+				(var(--ui-size-play) + var(--ui-size-play-rise) - var(--ui-size-bar)) / 2
+		);
+	}
+
 	/* A computer's: the dock at the left and Play at the right, on one line along the foot, the tip
 	   over Play, its right edge on Play's, so that it keeps the screen's inset, its arrow pointing at
 	   Play, and out of the line's height, since the plaza's camera keeps the player clear of the line
@@ -314,7 +372,7 @@
 		pointer-events: auto;
 	}
 
-	/* Each in its place over the dock, which takes the same cells. */
+	/* Each in its place over the dock, which takes the same cells: two, or three with Emotes. */
 	.computer .tab:first-child {
 		grid-column: 1;
 		margin-left: var(--ui-space-2);
@@ -322,6 +380,23 @@
 
 	.computer .tab:nth-child(2) {
 		grid-column: 2;
+		margin-right: var(--ui-space-2);
+	}
+
+	.computer.saying .bar {
+		grid-template-columns: auto auto auto 1fr;
+	}
+
+	.computer.saying .bar::before {
+		grid-column: 1 / 4;
+	}
+
+	.computer.saying .tab:nth-child(2) {
+		margin-right: 0;
+	}
+
+	.computer .moments {
+		grid-column: 3;
 		margin-right: var(--ui-space-2);
 	}
 
@@ -339,7 +414,7 @@
 	.computer .play {
 		display: grid;
 		grid-row: 1;
-		grid-column: 3;
+		grid-column: -2;
 		justify-self: end;
 		width: auto;
 		margin: 0;
@@ -441,7 +516,8 @@
 		outline-offset: calc(-1 * var(--ui-size-ring));
 	}
 
-	.computer .tab:focus {
+	.computer .tab:focus,
+	.controls:not(.computer) .moments:focus {
 		outline-offset: var(--ui-size-ring-offset);
 	}
 

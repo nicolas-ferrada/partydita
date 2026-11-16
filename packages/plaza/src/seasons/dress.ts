@@ -2,7 +2,7 @@
 // each piece built when it's first shown, as the plaza's props are and merged as they are, hidden on
 // a tier that doesn't keep it, and let go once its season or its hour is over.
 import * as THREE from 'three';
-import { disposePart } from '../dispose';
+import { disposeApart } from '../dispose';
 import { isHull } from '../kit/marks';
 import { mergeStatic } from '../merge';
 import { TIERS, type Tier } from '../quality/tiers';
@@ -88,8 +88,8 @@ export function createDress({ kit, scene, parent, sky, pause }: DressOptions): D
 				if (group.visible) for (const ticker of tickers) ticker(dt, time);
 			},
 			dispose() {
-				disposePart(group, scene);
 				group.removeFromParent();
+				disposeApart(group, scene);
 			},
 		};
 	};

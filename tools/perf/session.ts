@@ -56,15 +56,21 @@ export interface SessionOptions {
 	 * build's address sets it, or the machine's own when left out.
 	 */
 	readonly date?: string | undefined;
+	/**
+	 * A room another session opened, to come into it too, as its other person: the room passes the
+	 * walks and plaza moments of each to the other.
+	 */
+	readonly joining?: FakeRoom;
 }
 
 /**
- * Opens the room's page signed in, on `device`, with the server faked, once the 3D plaza has drawn.
+ * Opens the room's page signed in, on `device`, with the server faked, once the 3D plaza has drawn:
+ * as the room's host, or as its other person in a room another session opened.
  */
 export async function openSession(
 	browser: Browser,
 	origin: string,
-	{ device, graphics, date }: SessionOptions,
+	{ device, graphics, date, joining }: SessionOptions,
 ): Promise<Session> {
 	const context = await browser.newContext(device);
 	try {
@@ -79,10 +85,10 @@ export async function openSession(
 				localStorage.setItem('partydita:session', token);
 				if (graphics !== null) localStorage.setItem('partydita.graphics', graphics);
 			},
-			{ token: sessionToken(Date.now()), graphics: graphics ?? null },
+			{ token: sessionToken(Date.now(), joining ? 1 : 0), graphics: graphics ?? null },
 		);
-		const room = fakeRoom();
-		await room.install(context);
+		const room = joining ?? fakeRoom();
+		await room.install(context, joining ? 1 : 0);
 		const page = await context.newPage();
 		const cdp = await context.newCDPSession(page);
 		const dated = date === undefined ? '' : `&${PLAZA_DATE_PARAM}=${encodeURIComponent(date)}`;

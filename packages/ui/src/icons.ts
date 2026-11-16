@@ -157,6 +157,8 @@ export const ICONS = {
 		'M7 19h5',
 		rect(16, 12, 6, 10, 2),
 	],
+	/** Lucide's smile: the plaza's gestures and quick phrases. */
+	smile: [circle(12, 12, 10), 'M8 14s1.5 2 4 2 4-2 4-2', 'M9 9h.01', 'M15 9h.01'],
 	/** Lucide's trash-2: deleting for good. */
 	trash: [
 		'M10 11v6',

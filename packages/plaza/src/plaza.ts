@@ -1,7 +1,8 @@
 // One plaza in a host element: its renderer and canvas, its world, its avatars and camera, the
-// player's walking and the walk it tells, the room's members and their names, the strip's cues on
-// them, the close-up on one of them and the table framed from the plaza, the camera in close on the
-// player in the plaza, the loop that draws it and the quality it draws at, the watch on its WebGL
+// player's walking and the walk it tells, the room's members and their names, the gestures they
+// make and the phrases they say, the strip's cues on them, the close-up on one of them and the table
+// framed from the plaza, the camera in close on the player in the plaza, the table dressed for the
+// game the room plays, the loop that draws it and the quality it draws at, the watch on its WebGL
 // context, and freeing all of it again.
 import type { Device } from '@partydita/core';
 import type { Character } from '@partydita/protocol';
@@ -10,7 +11,9 @@ import { buildAvatars, LOCAL_PLAYER, PLAYER_START } from './avatars/avatars';
 import { designFor } from './avatars/character';
 import { PLAYER } from './avatars/design';
 import { NAME_HEIGHT } from './avatars/body';
+import type { GestureName } from './avatars/gestures';
 import { createBufferHold } from './bufferHold';
+import { createBubbles, type BubbleAnchor } from './bubbles';
 import { closeUpView, inTheWay } from './camera/closeUp';
 import { createDirector, type View } from './camera/director';
 import { createFollowCamera } from './camera/follow';
@@ -20,11 +23,14 @@ import { createClock } from './clock';
 import { watchContextLoss } from './contextLoss';
 import { createCues, NO_CUES, type Reaction, type StripCues } from './cues';
 import { disposeScene } from './dispose';
+import { buildDressing, dropDressing, fitDressing, showDressing } from './dressing/build';
+import { createDresser, type Dresser } from './dressing/dresser';
+import { DRESSINGS, type DressingId } from './dressings';
 import { createDragRing } from './dragRing';
 import { createFrameMeter } from './frameMeter';
 import { createMaterials } from './kit/materials';
 import { createSharedTextures } from './kit/sharedTextures';
-import { createLabels, type NameArea } from './labels';
+import { createLabels, nameTall, BAND_NAME_SIZE, NAME_SIZE, type NameArea } from './labels';
 import { loadLateTextures } from './lateTextures';
 import { createListeners } from './listeners';
 import { browserScheduler, createLoop } from './loop';
@@ -212,6 +218,20 @@ export interface Plaza {
 	 */
 	react(ids: readonly string[], reaction: Reaction): void;
 	/**
+	 * Plays `gesture` on `id`, a member or the player, named as in `setCues`, for a moment, as a
+	 * member makes one in the plaza: its arms and body move over its own pose, walking, standing or
+	 * seated, and it makes the gesture's face. A new one takes over from one under way. With less
+	 * motion, it holds the gesture's shape still. Someone the plaza doesn't have shows nothing.
+	 */
+	gesture(id: string, gesture: GestureName): void;
+	/**
+	 * Shows `text` in a bubble over `id`, a member or the player, named as in `setCues`, over their
+	 * name where one shows, in place of what it showed, until it's called again; with null, takes it
+	 * away. It stays whole within what shows of the plaza, as a strip's top, and shows wherever they
+	 * are drawn: someone the plaza doesn't draw, or doesn't have, shows none until they are.
+	 */
+	say(id: string, text: string | null): void;
+	/**
 	 * Ends the reactions under way, each avatar with its own mood back at once: for a strip let go,
 	 * which a stopped plaza would otherwise finish whenever it draws again.
 	 */
@@ -299,6 +319,14 @@ export interface Plaza {
 	 * in once that ends.
 	 */
 	lookAtPlayer(right: number | null): void;
+	/**
+	 * Dresses the table for a game, as the dressing `id` says: its props on the table and the
+	 * plaza's mood round it, which eases there. A dressing's code and props are a piece of their
+	 * own, fetched as it's first asked for, and the table keeps what it has on until it's ready. With
+	 * null, back to the plain table, a bit of each game on it. On the lowest tier, only a dressing's
+	 * few props show.
+	 */
+	dress(id: DressingId | null): void;
 	/** Stops, removes the canvas and frees every GPU resource. The plaza can't be used afterwards. */
 	dispose(): void;
 }
@@ -327,8 +355,10 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	const scene = new THREE.Scene();
 	let stopWalking: (() => void) | undefined;
 	let removeLabels: (() => void) | undefined;
+	let removeBubbles: (() => void) | undefined;
 	let removeRing: (() => void) | undefined;
 	let season: PlazaSeason | null = null;
+	let dresser: Dresser<DressingId> | undefined;
 	// While the context is lost, three.js draws nothing, and once it's restored, it builds its GPU
 	// state again. Lost for good, the plaza only says so.
 	const lost = createListeners<void>();
@@ -343,8 +373,11 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 	let disposed = false;
 	const free = (): void => {
 		disposed = true;
+		// Before the scene, so that what it has on is freed apart from what the scene shares.
+		dresser?.dispose();
 		stopWalking?.();
 		removeLabels?.();
+		removeBubbles?.();
 		removeRing?.();
 		season?.dispose();
 		// Before the context is let go below, which the watch would take for a loss.
@@ -408,7 +441,25 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setting: options.quality ?? 'auto',
 			screenRatio: window.devicePixelRatio || 1,
 		});
-		const tiers = createTierSwitch({ scene, sun: world.sun, avatars });
+		const table = tableOf('games');
+		const dressing = createDresser({
+			load: (id: DressingId) => DRESSINGS[id](),
+			build: (data) => buildDressing(data, kit, table.seats, slices.pause),
+			show: (dressed) => showDressing(dressed, root),
+			drop: (dressed) => dropDressing(dressed, scene),
+			fit: fitDressing,
+			showPlain: (shown) => {
+				world.plain.visible = shown;
+			},
+			setMood: world.setMood,
+			tier: TIERS[quality.rung.tier],
+			reducedMotion,
+			// Why, for whoever tests on a device: it holds nothing about the player.
+			warn: (message, error) => console.warn(message, error),
+		});
+		dresser = dressing;
+		kit.onFrame((dt, time) => dressing.step(dt, time));
+		const tiers = createTierSwitch({ scene, sun: world.sun, avatars, dressing });
 		const tooSlow = createListeners<void>();
 		let tier: Tier | undefined;
 		/** Puts the quality's tier on the scene, if it changed. Its resolution goes with a resize. */
@@ -540,6 +591,23 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			});
 		});
 		removeLabels = labels.dispose;
+		// Each phrase over whoever said it, where they're drawn: over their name, where one hangs, and
+		// from their seat, as their name is, once they sit.
+		const bubbles = createBubbles(host, reducedMotion);
+		removeBubbles = bubbles.dispose;
+		const bubbleAnchor = (id: string): BubbleAnchor | null => {
+			const avatar = avatarOf(id);
+			const a = avatar === undefined ? undefined : avatars.crowd.find(avatar);
+			if (avatar === undefined || !a || !avatars.drawn(avatar)) return null;
+			const inClose = visit.table !== null && closeUpOn !== null;
+			const named = members.avatarOf(id) !== undefined && (!inClose || id === closeUpOn);
+			const band = visit.table !== null && visit.shape.kind === 'band';
+			const under = named ? nameTall(band ? BAND_NAME_SIZE : NAME_SIZE) * interfaceScale : 0;
+			const seat = a.seat && a.sit.value > 0.5 ? a.seat : null;
+			return seat
+				? { x: seat.x, y: seat.height + NAME_HEIGHT, z: seat.z, under }
+				: { x: a.x, y: a.height.value + NAME_HEIGHT, z: a.z, under };
+		};
 		// Whether the camera frames a table: the player's, or one it looks at from the plaza.
 		const atATable = (): boolean => visit.table !== null || visit.framed !== null;
 		// Capped once the camera has arrived at a table, framing those seated there: its moves play
@@ -652,7 +720,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			report.update(dt);
 			aim();
 			renderer.render(scene, camera);
-			labels.update(camera, width, height, dt, nameArea());
+			const area = nameArea();
+			labels.update(camera, width, height, dt, area);
+			bubbles.update(camera, width, height, area, bubbleAnchor);
 			meter.record(now);
 		};
 		/**
@@ -750,6 +820,8 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				loop.stop();
 				clock.pause();
 				quality.settle();
+				// Nor does one under way go on where it was, once the plaza shows again.
+				avatars.endGestures();
 			},
 			sitAt: (table, seat) => visit.sitAt(table, seat),
 			setStripShape: (shape) => visit.setShape(shape),
@@ -773,6 +845,14 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 				holdCues();
 			},
 			react: (ids, reaction) => cues.react(ids, reaction),
+			gesture: (id, gesture) => {
+				// A gesture is of its moment: while the plaza is stopped, as hidden, its clock stands
+				// still, and one played then would show minutes later as if new.
+				if (!loop.running) return;
+				const avatar = avatarOf(id);
+				if (avatar !== undefined) avatars.gesture(avatar, gesture);
+			},
+			say: (id, text) => bubbles.say(id, text),
 			endReactions: () => cues.endReactions(),
 			closeUp: (id) => {
 				closeUpOn = id;
@@ -819,7 +899,9 @@ export async function createPlaza(host: HTMLElement, options: PlazaOptions): Pro
 			setInterfaceScale: (scale) => {
 				interfaceScale = scale;
 				labels.setScale(scale);
+				bubbles.setScale(scale);
 			},
+			dress: (id) => dressing.dress(id),
 			lookAtPlayer: (right) => {
 				if (right !== null) rightInset = right;
 				const on = right !== null;

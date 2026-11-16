@@ -37,7 +37,8 @@ export const WALK_INTERVAL_MS = 250;
 /** While steered, a walk goes out when the heading changes, and at least this often. */
 export const STEERED_WALK_INTERVAL_MS = 1_000;
 
-const place: Reader<Place> = (value, at) => {
+/** A place as the room passes it on: two numbers. */
+export const place: Reader<Place> = (value, at) => {
 	if (!Array.isArray(value) || value.length !== 2) throw new ProtocolError(at, 'two numbers');
 	return [number(value[0], `${at}[0]`), number(value[1], `${at}[1]`)];
 };

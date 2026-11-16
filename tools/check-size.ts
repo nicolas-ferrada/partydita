@@ -1,11 +1,12 @@
-// The size check: fails if the client's entry or its plaza is over its budget, or if a game loads
-// with the entry rather than as a chunk of its own, listing every built file's size.
+// The size check: fails if the client's entry or its plaza is over its budget, if a game loads
+// with the entry rather than as a chunk of its own, or a dressing of the plaza's table with the
+// plaza, listing every built file's size.
 import { existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ENTRY_BUDGET, PLAZA_BUDGET } from './size/budget.ts';
 import { readBuild } from './size/build.ts';
-import { gameModule, PAGE, PLAZA } from './size/client.ts';
-import { entryFiles, gamesInEntry, lazyFiles } from './size/entry.ts';
+import { dressingModule, DRESSINGS, gameModule, PAGE, PLAZA } from './size/client.ts';
+import { dressingsInPlaza, entryFiles, gamesInEntry, lazyFiles } from './size/entry.ts';
 import { measure } from './size/measure.ts';
 import { formatTable, formatVerdict, judge, overBudget } from './size/report.ts';
 
@@ -18,6 +19,12 @@ const games = existsSync(join(root, 'games'))
 					entry.isDirectory() && existsSync(join(root, 'games', entry.name, 'package.json')),
 			)
 			.map((entry) => gameModule(entry.name))
+	: [];
+// Every dressing of the plaza's table, by its file: all but their list and its tests.
+const dressings = existsSync(join(root, DRESSINGS))
+	? readdirSync(join(root, DRESSINGS))
+			.filter((file) => file.endsWith('.ts') && file !== 'index.ts' && !file.endsWith('.test.ts'))
+			.map(dressingModule)
 	: [];
 
 console.log('Building the client...');
@@ -43,12 +50,15 @@ const report = judge(
 
 for (const line of formatTable(report)) console.log(line);
 const misplaced = gamesInEntry(manifest, PAGE, games);
+const dressed = dressingsInPlaza(manifest, PAGE, PLAZA, dressings);
 const verdict = [
 	...formatVerdict(report),
 	...misplaced,
 	`Games, each a chunk of its own outside the entry: ${games.length - misplaced.length} of ${games.length}.`,
+	...dressed,
+	`The table's dressings, each a chunk of its own outside the plaza: ${dressings.length - dressed.length} of ${dressings.length}.`,
 ].join('\n');
-if (overBudget(report) || misplaced.length > 0) {
+if (overBudget(report) || misplaced.length > 0 || dressed.length > 0) {
 	console.error(`\nThe size check failed.\n${verdict}`);
 	process.exitCode = 1;
 } else {

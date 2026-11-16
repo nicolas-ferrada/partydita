@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstTier, warmsOtherTiers } from './tiers';
+import { firstTier, TIERS, warmsOtherTiers } from './tiers';
 
 describe('firstTier', () => {
 	it('starts phones and computers on the high tier', () => {
@@ -20,5 +20,13 @@ describe('warmsOtherTiers', () => {
 
 	it("doesn't where the plaza draws on the CPU, whose compiling would stall the page", () => {
 		expect(warmsOtherTiers(true)).toBe(false);
+	});
+});
+
+describe('TIERS', () => {
+	it('keeps a dressing of the table to its few props on the low tier, and whole on the others', () => {
+		expect(TIERS.high.dressing).toBe('whole');
+		expect(TIERS.medium.dressing).toBe('whole');
+		expect(TIERS.low.dressing).toBe('few');
 	});
 });

@@ -55,6 +55,7 @@ function dressed(reducedMotion = false) {
 		mesh: new THREE.Mesh(),
 		resize: () => {},
 		tint: (colors: SkyColors | null) => void tints.push(colors),
+		setNight: () => {},
 	};
 	const dress = createDress({ kit, scene, parent: root, sky, pause: () => Promise.resolve() });
 	return { kit, scene, root, dress, tints };

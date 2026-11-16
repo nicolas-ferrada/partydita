@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { actMessage, writeClientMessage, type ClientMessage } from './clientMessages';
 import { advanceRoom, leaveRoom, reportPlayer } from './roomActions';
+import { buildMoment, type Moment } from './plazaMoments';
 import { buildWalk, type Walk } from './walk';
 
 describe('writeClientMessage', () => {
@@ -15,6 +16,11 @@ describe('writeClientMessage', () => {
 			{ t: 'join' },
 			actMessage(leaveRoom(), 'k3j9x0aa'),
 			{ t: 'walk', ...(buildWalk({ pos: [1.234, 2], to: [3, 4] }) as Walk) },
+			{
+				t: 'plaza',
+				cid: 'k3j9x0ab',
+				...(buildMoment({ kind: 'phrase', phrase: 'hello' }) as Moment),
+			},
 		];
 		expect(messages.map((message) => JSON.parse(writeClientMessage(message)))).toEqual([
 			{ t: 'ping', cid: 'p1234567' },
@@ -22,6 +28,7 @@ describe('writeClientMessage', () => {
 			{ t: 'join' },
 			{ t: 'act', cid: 'k3j9x0aa', type: 'room.leave' },
 			{ t: 'walk', pos: [1.23, 2], to: [3, 4] },
+			{ t: 'plaza', cid: 'k3j9x0ab', kind: 'phrase', phrase: 'hello' },
 		]);
 	});
 });

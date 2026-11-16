@@ -2025,6 +2025,39 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The close-up 1.6 m wide on every screen, those beside them a sliver:** on a computer it shows the player's face, their hat and the top of their head cut, too close. With them whole, their hat and name over the words' lower third, a 16:9 screen can't frame narrower than about 3.6 m, and those beside them, a metre away, show whole; keeping them to half would cut the player's hat.
   - **Neighbours stepping aside for the close-up:** the table empties for the moment, and they pop back.
 
+## 2026-11-15 · The table dressed for each game
+
+- **Decision:** the plaza's table dresses for the game the room picks or plays, and stands plain at the choice, as 2026-11-10 set ("After the switch, the table dresses for the game it plays" [D]; `architecture.md` § 3.4). How is the main agent's call, which the founder may still change:
+  - **A cloth for most games,** under their props: the Impostor the purple velvet of its old table, Tutti Frutti the picnic's gingham, Tough Call its A's pink on the left and its B's yellow on the right, Rate Them its yellow, Hidden Word a teal board under its tiles, and the Zapping the wheel's six colors round the curve, as 21 its green felt. Props of a few centimetres read only up close, and not at all on a phone's band, where a cloth's edge still shows which game it is. Trivia keeps the stone, its bulbs and beams doing that, and so do the night's awards, the stage's lights.
+  - **The Impostor's lamp stands behind the row,** between the two middle seats, its arm over their heads: on the table's far edge, its post stood before a middle player on a phone's strip. It isn't an obstacle on the walking grid, so someone walking there passes through its post.
+  - **What's tall stands toward the open side,** the signpost, the big 10, the fruit bowl and the wheel, which lies tilted up rather than stand: anything on the top before the seats covers a face on the strip's low view, since a face sits just over the top.
+  - **The Zapping wears one look for its whole match,** as the ticket asks ("a little of each"), rather than one for each spin of its wheel, as 2026-11-10 said: the table would change every round, and the wheel already says which game plays.
+  - **No bounce and no sound** as the table changes: the mood eases there, and the props appear once built. Each dressing's props are merged, as the plaza's, so a bounce would mean drawing them apart.
+  - **A dressing shows nothing of the room's view yet:** no paddle up as a vote is revealed, nor a buzzer lit as its player answers, which 2026-11-10 left for later.
+  - **The plaza names no game:** its looks have names of their own (`dusk`, `quizShow`, `felt`, `papers`, `paddles`, `numbers`, `tiles`, `mix`, `stage`), and the client's registry says which game wears which. A new game adds its line there, and a new look a file in the plaza's `dressings/` and its line in their list, the dresser untouched.
+  - **The game running wins over the pick,** and the table stays dressed in the lobby after a game until the host goes back to the choice.
+  - **No light is added:** a lamp, beams and the mood are glows, cones that add their color, and the existing lights' intensities, since a new light compiles every lit program again as it comes and goes.
+  - **The lowest tier keeps a few,** each look's cloth and its main prop, without the beams, the seats' props or the extras.
+- **Why:** the group sees at once which game the table is set for, from the plaza, a computer's column and a phone's strip, and the look costs no weight before a game is picked: each look is a piece of its own, a few draws while it's on, and nothing once it's off.
+- **Rejected alternatives:**
+  - **Each game's look in its own folder, as data through game-kit:** a game can't import the plaza (`AGENTS.md`, rule 6), so the props' vocabulary would be a contract kept in two packages, and places in the plaza's metres would sit in a game's folder.
+  - **The props alone, as the plain table's bit of each:** in a computer's column the looks were told apart only up close, and on a phone's band not at all.
+  - **A real light for the lamp and the stage:** see above.
+
+## 2026-11-15 · Gestures and quick phrases: Emotes opens a sheet
+
+- **Decision:** the gestures and quick phrases the founder set (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server") are made from one button, Emotes, which opens them in a sheet (`architecture.md` § 3.26). These are the main agent's calls within the ticket, which the founder may still change:
+  - **A sheet, as everything that opens over the plaza:** on a phone it pushes the plaza into its box while it shows, as any sheet does, and a pick closes it so that the player sees their gesture or phrase play. It brings no new kind of layer, and its focus, Escape, B and the controller's walk are the sheet's. A quicker menu over the button, as a game's emote wheel, was the other way: a new kind of layer to make reachable by every input, for a few presses saved.
+  - **On a phone, round over the bar's right end,** rather than a fourth tab, which would take Play from the bar's middle; on a computer, a third tab in the dock. The same button, laid out by the page's shape.
+  - **At a table too,** among the game's and the table panel's round buttons, since "Good game!" and "One more?" are said there; but not beside the slim band, which has room for two buttons a side, while the game needs the screen's height or the player types.
+  - **Words, not pictures,** for the gestures in the sheet: an emoji draws differently on every device, and not at all on some.
+  - **Five gestures** the plaza draws on the avatar itself, eased in and out over its own pose; with less motion, held still. A phrase shows over its speaker for 4 seconds, and by their name in the 2D plaza.
+  - **The room's limit is the room's:** a refused moment is dropped quietly, the sender having seen their own already.
+- **Why:** one press to open and one to pick keeps the moments light, and the sheet keeps them reachable by every input on every screen with nothing new to learn or to break.
+- **Rejected alternatives:**
+  - **A fourth tab in the phone's bar:** Play would leave its middle.
+  - **Free text:** nothing to moderate is the point (2026-11-11).
+
 ## 2026-11-15 · The postcard of the night
 
 - **Decision:** after the night's awards, "Share the night" makes the night's postcard, grown from sharing a result as an image, as the founder set it (2026-11-11, "After the switch, the plaza is made to be shared, and light on the server"): the group's characters, the podium and the awards, the date and Partydita's address, drawn on the device and shared the platform's way (`architecture.md` § 3.24). How is the main agent's call, which the founder may still change:
