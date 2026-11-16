@@ -976,4 +976,8 @@ export const en = {
 	'moments.phrase.one_more': 'One more?',
 	'moments.phrase.wait_for_me': 'Wait for me!',
 	'moments.phrase.lets_go': 'Let’s go!',
+
+	// The piñata by the stage: the button that swings at it, over the plaza while the player stands
+	// within its reach.
+	'pinata.hit': 'Hit it!',
 } as const satisfies Record<string, string>;

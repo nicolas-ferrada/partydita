@@ -174,6 +174,7 @@
 	import Plaza2D, { type Flat } from './Plaza2D.svelte';
 	import PlazaBar from './PlazaBar.svelte';
 	import { PHRASE_WORDS, type PlazaMoments } from './plazaMoments';
+	import type { PlazaPinata } from './plazaPinata';
 	import type { PlazaRoom } from './plazaRoom';
 	import type { Play } from './play';
 	import type { PlayTip } from './playTip';
@@ -255,6 +256,7 @@
 		rooms,
 		plazaRoom,
 		moments,
+		pinata,
 		reconnecting,
 		liveNote,
 		hostNote,
@@ -350,6 +352,8 @@
 		 * The gestures and quick phrases of the room the player is in, and whether their sheet is open.
 		 */
 		moments: { readonly room: PlazaMoments; readonly menu: Menu };
+		/** The piñata the room breaks together in the 3D plaza, and the player's swings at it. */
+		pinata: PlazaPinata;
 		/** Whether the note that the room is reconnecting shows, once that takes a while. */
 		reconnecting: ReconnectingNote;
 		/** Who streams, while the notice that the room is live shows. */
@@ -599,6 +603,9 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
+	// The piñata's swing, in the bar or the dock, while the player stands within its reach.
+	const pinataState = $derived(fromStore(pinata));
+	const swing = $derived(pinataState.current.near ? pinata.swing : undefined);
 	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
 	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
 	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
@@ -962,8 +969,8 @@
 	/**
 	 * Drives a plaza that drew: it frames the tables for the strip's shape, the views move it, it
 	 * holds its low tier while the device runs hot, it draws the player as their session says, it
-	 * follows the room the player is in, and when it's too slow, it hides as the views allow. Returns
-	 * the function that lets it go.
+	 * follows the room the player is in, its moments and its piñata, and when it's too slow, it hides
+	 * as the views allow. Returns the function that lets it go.
 	 */
 	const drive = (created: Plaza): (() => void) => {
 		// Before the views, so that a table they take it to is framed for the strip it rests in. Then
@@ -978,6 +985,7 @@
 		const stopFollowing = plazaRoom.attach(created);
 		// Each phrase in the language on screen as it's said.
 		const stopMoments = moments.room.attach(created, (phrase) => i18n.t(PHRASE_WORDS[phrase]));
+		const stopPinata = pinata.attach(created);
 		const stopWatching = created.onTooSlow(() => {
 			if (views.state.view.kind === 'table') {
 				views.setPlazaHidden(true);
@@ -1004,6 +1012,7 @@
 			stopDressing();
 			stopFollowing();
 			stopMoments();
+			stopPinata();
 			disconnect?.();
 			showAgain = undefined;
 		};
@@ -1304,6 +1313,7 @@
 				{friendsOpen}
 				{profileOpen}
 				moments={momentsButton}
+				pinata={swing}
 				onFriends={() => friends.setOpen(true)}
 				onPlay={play.press}
 				onProfile={() => myProfile.setOpen(true)}

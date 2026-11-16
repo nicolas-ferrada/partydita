@@ -58,6 +58,9 @@ function fakePlaza(): Plaza & { disposed: number; watchers: number; lose(): void
 		setLeftInset() {},
 		setInterfaceScale() {},
 		lookAtPlayer() {},
+		setPinata() {},
+		watchNearPinata: () => () => {},
+		onPinataTap: () => () => {},
 		dispose() {
 			this.disposed++;
 		},
