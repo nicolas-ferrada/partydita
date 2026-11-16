@@ -64,6 +64,8 @@ export const en = {
 	'lobby.pickGame': 'Pick a game',
 	'option.questions': 'Questions',
 	'option.categories': 'Categories',
+	'option.allCategories': 'All',
+	'option.someCategories': '{count} of {total}',
 	'option.answerSec': 'Time to answer',
 	'option.scoring': 'Scoring',
 	'option.speed': 'Right answers and speed',

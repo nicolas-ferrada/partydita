@@ -1,31 +1,29 @@
 <script lang="ts">
-	// The Impostor's lobby, wherever it's launched from, before a game, as the production client's:
-	// who's in the room, then the game's card, with its line and its rules, and for the host its pace,
-	// where its words are from, the gamer categories, the words' language and, closed until opened,
-	// the advanced options; everyone else reads the pace and the words' language. The host's "Start"
-	// stays at the foot, and everyone else reads who starts it. Every choice is an action the room
-	// decides on: what shows is the room's lobby, and a refusal says why, with "Try again" for one
-	// that got no answer.
+	// The Impostor's lobby, wherever it's launched from, before a game, laid out as the game's world:
+	// its four options that matter most as chips, its pace, the words' language, its category and
+	// where its words are from, which everyone else reads as the host picks them; and for the host,
+	// closed until opened, the rest: the gamer categories, the rounds, the discussion, the vote and
+	// the timers. The host's "Start" stays at the foot, and everyone else reads who starts it. Every
+	// choice is an action the room decides on: what shows is the room's lobby, and a refusal says
+	// why, with "Try again" for one that got no answer.
 	import {
 		categoryIcon,
 		createLobbyRequests,
-		Dropdown,
 		Fold,
 		Icon,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		Segmented,
-		SummaryLine,
 		Switch,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
 		removeBot,
 		selectImpostor,
 		setRoomLocale,
@@ -141,107 +139,84 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={setPace}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? setPace : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options && region !== undefined}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.category')}
+					value={t(categoryName(options.category))}
+					choices={withHeld(CATEGORY_CHOICES, options.category)}
+					current={options.category}
+					name={(choice) => t(categoryName(choice))}
+					onpick={hosting ? (category) => change({ category }) : undefined}
+				>
+					{#snippet item(choice)}
+						<span class="category">
+							{#if choice !== 'mix'}
+								<Icon icon={categoryIcon(choice)} size={18} />
+							{/if}
+							<span>{t(categoryName(choice))}</span>
+						</span>
+					{/snippet}
+				</OptionChip>
+				<OptionChip
+					icon={ICONS.groups}
+					label={t('lobby.wordsFrom')}
+					value={t(regionName(region, locale))}
+					choices={withHeld(regionsOf(locale), region)}
+					current={region}
+					name={(choice) => t(regionName(choice, locale))}
+					onpick={hosting ? (choice) => change({ region: choice }) : undefined}
 				/>
-				{#if options && region !== undefined}
-					<div class="row">
-						<span class="label" aria-hidden="true">{t('lobby.wordsFrom')}</span>
-						<Dropdown
-							label={t('lobby.wordsFrom')}
-							choices={withHeld(regionsOf(locale), region)}
-							current={region}
-							name={(choice) => t(regionName(choice, locale))}
-							onpick={(choice) => change({ region: choice })}
-						/>
-					</div>
+			{/if}
+		</OptionChips>
+		{#if hosting && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
 					<Switch
 						title={t('lobby.gamer')}
 						subtitle={t('lobby.gamerHint')}
 						on={options.gamer}
 						onpick={(on) => change({ gamer: on })}
 					/>
-				{/if}
-				<div class="language">
-					<span class="label" aria-hidden="true">{kit('kit.gameLanguage')}</span>
+					<div class="gap"></div>
+					<Rounds {t} {kit} rounds={options.rounds} onpick={(rounds) => change({ rounds })} />
+					<span class="label" aria-hidden="true">{t('option.discussion')}</span>
 					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
+						label={t('option.discussion')}
+						choices={DISCUSSION_CHOICES}
+						current={options.discussionSec}
+						name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
+						tight
+						onpick={(discussionSec) => change({ discussionSec })}
 					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<span class="label" aria-hidden="true">{t('option.category')}</span>
-						<Dropdown
-							label={t('option.category')}
-							choices={withHeld(CATEGORY_CHOICES, options.category)}
-							current={options.category}
-							name={(choice) => t(categoryName(choice))}
-							onpick={(choice) => change({ category: choice })}
-						>
-							{#snippet item(choice)}
-								<span class="category">
-									{#if choice !== 'mix'}
-										<Icon icon={categoryIcon(choice)} size={18} />
-									{/if}
-									<span>{t(categoryName(choice))}</span>
-								</span>
-							{/snippet}
-						</Dropdown>
-						<div class="gap"></div>
-						<Rounds {t} {kit} rounds={options.rounds} onpick={(rounds) => change({ rounds })} />
-						<span class="label" aria-hidden="true">{t('option.discussion')}</span>
-						<Segmented
-							label={t('option.discussion')}
-							choices={DISCUSSION_CHOICES}
-							current={options.discussionSec}
-							name={(value) => (value === 0 ? t('option.noDiscussion') : seconds(value))}
-							tight
-							onpick={(discussionSec) => change({ discussionSec })}
-						/>
-						<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
-						<Segmented
-							label={t('option.vote')}
-							choices={VOTE_CHOICES}
-							current={options.voteSec}
-							name={seconds}
-							onpick={(voteSec) => change({ voteSec })}
-						/>
-						<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
-						<Segmented
-							label={t('option.timers')}
-							choices={SCALE_CHOICES}
-							current={options.timeScale}
-							name={(scale) => {
-								const key = SCALE_NAMES[scale];
-								return key === undefined ? String(scale) : t(key);
-							}}
-							onpick={(timeScale) => change({ timeScale })}
-						/>
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
+					<span class="label spaced" aria-hidden="true">{t('option.vote')}</span>
+					<Segmented
+						label={t('option.vote')}
+						choices={VOTE_CHOICES}
+						current={options.voteSec}
+						name={seconds}
+						onpick={(voteSec) => change({ voteSec })}
 					/>
-				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
-				/>
+					<span class="label spaced" aria-hidden="true">{t('option.timers')}</span>
+					<Segmented
+						label={t('option.timers')}
+						choices={SCALE_CHOICES}
+						current={options.timeScale}
+						name={(scale) => {
+							const key = SCALE_NAMES[scale];
+							return key === undefined ? String(scale) : t(key);
+						}}
+						onpick={(timeScale) => change({ timeScale })}
+					/>
+				</Fold>
 			</div>
 		{/if}
 	{/snippet}
@@ -257,26 +232,14 @@
 		margin: 0;
 	}
 
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--ui-space-1);
-	}
-
-	.row {
-		display: flex;
-		align-items: center;
-		gap: var(--ui-space-3);
-		margin-top: var(--ui-space-3);
+	/* The rest of the host's options, under the chips. */
+	.more {
+		margin-top: var(--ui-space-2);
 	}
 
 	.label {
 		flex: none;
 		font: var(--ui-text-label);
-	}
-
-	.row .label {
-		max-width: 40%;
 	}
 
 	.spaced {
@@ -291,25 +254,11 @@
 		height: var(--ui-space-2);
 	}
 
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-2);
-	}
-
 	.category {
 		display: flex;
 		align-items: center;
 		gap: var(--ui-space-2);
 		min-width: 0;
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-1);
 	}
 
 	.reason {

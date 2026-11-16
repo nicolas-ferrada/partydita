@@ -526,6 +526,20 @@ const advancedLobby = (id: string, options: object): State =>
 		steps: [SIT, { press: '.lobby .fold > button' }, { scrollEnd: '.lobby .fold .body' }],
 	});
 
+/**
+ * A game's lobby with the options the room holds, as its host sees it, its third chip open, the
+ * first of the game's own options: its choices across the row of chips under it.
+ */
+const chipLobby = (id: string, options: object): State =>
+	stateOf(`${id}/lobby/chip`, '.lobby .choices', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id, options },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, { press: '.lobby .chips > .option:nth-child(3) > button' }],
+	});
+
 /** How a game's phase plays: its view, the viewer's private view, and the server's clock. */
 interface Phase {
 	readonly view: object;
@@ -972,7 +986,9 @@ const GAMES: readonly State[] = [
 		},
 		steps: [SIT],
 	}),
-	advancedLobby('hidden_word', {
+	// Its category open: every category, with its icon, across the chips.
+	chipLobby('impostor', IMPOSTOR_OPTIONS),
+	chipLobby('hidden_word', {
 		...HIDDEN_WORD_PRESETS.normal,
 		autoMaxSec: HIDDEN_WORD_AUTO_MAX_SECONDS[0],
 	}),
@@ -996,7 +1012,7 @@ const GAMES: readonly State[] = [
 		revealSec: RATE_REVEAL_SECONDS[0],
 		resultSec: RATE_RESULT_SECONDS[0],
 	}),
-	advancedLobby('dilemma', DILEMMA_PRESETS.normal),
+	chipLobby('dilemma', DILEMMA_PRESETS.normal),
 	...IMPOSTOR,
 	...IMPOSTOR_TWELVE,
 	phase('impostor', 'role_reveal', {

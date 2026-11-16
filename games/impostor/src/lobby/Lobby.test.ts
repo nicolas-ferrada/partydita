@@ -1,7 +1,7 @@
-// The Impostor's lobby drawn to HTML from fake snapshots of the room's lobby, as the production
-// client lays it out: the host picks the pace, where the words are from, the gamer categories and
-// the words' language, with the advanced options closed, and starts it from the foot; everyone else
-// reads the pace and the words' language and waits for the host; everyone sees who's in the room.
+// The Impostor's lobby drawn to HTML from fake snapshots of the room's lobby, laid out as the game's
+// world: the host sets its four options that matter most from chips, with the rest closed under
+// "More settings", and starts it from the foot; everyone else reads the same chips and waits for the
+// host; everyone sees who's in the room.
 import {
 	FORGETFUL,
 	type GameMemory,
@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { englishOf, kit, translatorOf } from '../fixtures';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
-import { paceDefaultsOf } from './choices';
+import { categoryName, paceDefaultsOf, regionName } from './choices';
 import Lobby from './Lobby.svelte';
 import { IMPOSTOR } from './options';
 import Rounds from './Rounds.svelte';
@@ -93,32 +93,40 @@ const keeping = (defaults: object): GameMemory => ({
 	set() {},
 });
 
+/** Each option's chip, as its words read: its name, then what the room holds. */
+const chipsOf = (html: string): string[] =>
+	[...html.matchAll(/<(button|div)[^>]*class="chip\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(
+		([, , inner]) =>
+			(inner ?? '')
+				.replace(/<svg.*?<\/svg>/gs, '')
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim(),
+	);
+
+/** The chips as the room holds the normal pace, from Argentina. */
+const CHIPS = [
+	`${kit('kit.pace')} ${kit('kit.paceIs', { pace: kit('kit.normal'), length: kit('kit.minutes', { minutes: 8 }) })}`,
+	`${kit('kit.gameLanguage')} Español`,
+	`${t('option.category')} ${t(categoryName('mix'))}`,
+	`${t('lobby.wordsFrom')} ${t(regionName('AR', 'es'))}`,
+];
+
 describe('the Impostor’s lobby', () => {
-	it('lets the host pick the pace, the one the room holds pressed, and start it from the foot', () => {
+	it('lets the host set its four options that matter most from chips, and start it from the foot', () => {
 		const html = draw(lobbyOf('p-sol'));
-		expect(html).toContain(kit('kit.pace'));
-		expect(html).toMatch(/aria-pressed="true"[^>]*>\s*<span class="name[^"]*">kit\.normal</);
-		expect(html).toContain(kit('kit.minutes', { minutes: 8 }));
-		expect(html).not.toContain(kit('kit.custom'));
+		expect(chipsOf(html)).toEqual(CHIPS);
+		expect(html.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(4);
 		expect(html).toContain(kit('kit.start'));
 		expect(html).not.toContain(t('lobby.pickGame'));
 	});
 
-	it('offers where the words are from, the gamer categories and the words’ language outside the pace', () => {
+	it('keeps the rest closed under "More settings" until the host opens it', () => {
 		const html = draw(lobbyOf('p-sol'));
-		expect(html).toContain(t('lobby.wordsFrom'));
-		expect(html).toContain(t('region.ar'));
-		expect(html).toContain(t('lobby.gamer'));
-		expect(html).toContain(t('lobby.gamerHint'));
-		expect(html).toContain('role="switch" aria-checked="false"');
-		expect(html).toContain(kit('kit.gameLanguage'));
-		expect(html).toContain('Español');
-	});
-
-	it('keeps the advanced options closed until the host opens them', () => {
-		const html = draw(lobbyOf('p-sol'));
-		expect(html).toContain(kit('kit.advanced'));
-		expect(html).toContain('aria-expanded="false"');
+		expect(html).toMatch(
+			/aria-expanded="false"[^>]*>\s*<span class="title[^"]*">kit\.moreSettings</,
+		);
+		expect(html).not.toContain(t('lobby.gamer'));
 		expect(html).not.toContain(t('option.discussion'));
 	});
 
@@ -127,9 +135,9 @@ describe('the Impostor’s lobby', () => {
 			selected: { id: IMPOSTOR, options: { ...HELD, discussionSec: 60 } },
 		});
 		const defaults = paceDefaultsOf(HELD);
-		const html = draw(changed, keeping(defaults));
-		expect(html).toContain(kit('kit.custom'));
-		expect(html).not.toMatch(/aria-pressed="true"[^>]*>\s*<span class="name/);
+		expect(chipsOf(draw(changed, keeping(defaults)))[0]).toBe(
+			`${kit('kit.pace')} ${kit('kit.custom')}`,
+		);
 		// The words' region is outside the pace: changing it keeps the pace.
 		const region = lobbyOf('p-sol', {
 			selected: { id: IMPOSTOR, options: { ...HELD, region: '' } },
@@ -144,16 +152,14 @@ describe('the Impostor’s lobby', () => {
 		expect(html).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('shows everyone else the pace and the words’ language, and who starts it', () => {
+	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {
 		const html = draw(lobbyOf('p-luna'));
-		expect(html).toContain(
-			kit('kit.paceIs', { pace: kit('kit.normal'), length: kit('kit.minutes', { minutes: 8 }) }),
-		);
-		expect(html).toContain(kit('kit.gameInEs'));
+		expect(chipsOf(html)).toEqual(CHIPS);
+		expect(html.match(/<div class="chip still[^"]*"/g)).toHaveLength(4);
+		expect(html).not.toMatch(/<button[^>]*class="chip/);
 		expect(html).toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(html).not.toContain(kit('kit.start'));
-		expect(html).not.toContain(t('lobby.wordsFrom'));
-		expect(html).not.toContain(kit('kit.advanced'));
+		expect(html).not.toContain(kit('kit.moreSettings'));
 	});
 
 	it('says the game’s line, with its rules behind the "?"', () => {

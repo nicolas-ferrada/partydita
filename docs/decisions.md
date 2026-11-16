@@ -2237,6 +2237,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The list of who's in the room as a dialog or a sheet:** opened from the foot of a lobby taller than the screen, either one could open out of sight.
   - **Each game painting its own world:** every game would carry the same layout, and the panel's edges are the app's.
 
+## 2026-11-16 · A lobby's options as chips: the four that matter most in sight [D]
+
+- **Decision:** a game's lobby shows its four options that matter most as small chips in line, the founder's pick among four ways to set a game up on their boards: the pace and the games' language in every game, and two of its own; the rest is closed under "More settings" (`architecture.md` § 3.2). The founder asked for the four always outside, the rest inside, and chips slightly smaller than a field: at most 46 px on a computer and 44 px on a phone. Which two of each game's are the main agent's call, which the founder may still change:
+  - **Impostor:** the category and where the words are from. **Tutti Frutti:** the rounds and the letters. **Rate Them:** the rounds and the time to write. **Trivia:** the categories and the questions. **Dilemma:** the dilemmas and the time to pick. **Hidden Word:** the words and the time per turn. **21:** the hands and the time to decide. **Zapping:** the rounds and the games that can come up.
+  - **A count or a list of games first,** then a time: what changes a game most, after its pace. An option on or off, whose words are a sentence, stays under "More settings", where a switch says it whole.
+  - **Dilemma and Hidden Word have no "More settings":** their four chips are everything they offer.
+  - **The choices open in place,** across the row of chips under the one pressed, rather than in a popover beside it, as the boards drew it: nothing to place on a screen of any size, and no Back to claim, as the drop-down before them.
+  - **Everyone else reads the same four chips,** with nothing to press, rather than the pace and the language alone: the chips are the same piece either way.
+  - **The drop-down, the pace's segments and the summary lines go,** since nothing draws them any more.
+- **Why:** the options took more of the lobby than the game; four chips say how the game will play at a glance, and the host changes one with two presses.
+- **Rejected alternatives:**
+  - **A sheet or a dialog with every option:** the founder found the dialog odd, and a sheet hides the game it sets up.
+  - **The game's card turning over to its settings,** and **a tab in the world:** the founder's other boards; the chips keep the game and its options in sight together.
+  - **Every option as a chip:** Tutti Frutti alone would draw a dozen.
+
 ## 2026-11-16 · The host changes the game from a strip over its lobby [D]
 
 - **Decision:** at the table, the host changes the game from a strip of every game's small tile over the pick's lobby, the founder's pick on their boards, so that the host flips between games without leaving the world they're in (`architecture.md` § 3.2, § 3.8). A press on a game in the strip asks the room what its tile in the grid does. It replaces the host's way back from the lobby to the grid, "Change game", where the room's pick was ringed ("The table's choice is a grid of illustrated tiles", 2026-11-09). Before the first pick, the grid stays as it was, for the host and for everyone waiting, and everyone but the host sees no strip. How is the main agent's call, which the founder may still change:

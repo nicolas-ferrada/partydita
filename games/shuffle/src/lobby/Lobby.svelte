@@ -1,28 +1,27 @@
 <script lang="ts">
-	// The Zapping's lobby, wherever it's launched from, before a match, as the production client's and
-	// laid out as Dilemma's: who's in the room, then the game's card, with its line and its rules, and
-	// for the host its pace, the game's language and, closed until opened, the advanced options: the
-	// rounds, the games that can come up, by the names the app gives, and whether the last round
-	// counts double. Everyone else reads the pace and the game's language. The host's "Start" stays at
-	// the foot, and everyone else reads who starts it. Every choice is an action the room decides on:
-	// what shows is the room's lobby, and a refusal says why, with "Try again" for one that got no
-	// answer.
+	// The Zapping's lobby, wherever it's launched from, before a game, laid out as the game's world:
+	// its four options that matter most as chips, its pace, the games' language, the rounds and the
+	// games that can come up, which the host turns on and off by name, every one on where the room
+	// holds none, a press that would leave fewer than the API takes dimmed; everyone else reads them as
+	// the host picks them. For the host, closed until opened, the rest: whether the last round counts
+	// double. The host's "Start" stays at the foot, and everyone else reads who starts it. Every
+	// choice is an action the room decides on: what shows is the room's lobby, and a refusal says why,
+	// with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
+		FilterChip,
 		Fold,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
-		Segmented,
-		SummaryLine,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
 		removeBot,
 		setRoomLocale,
 		startGame,
@@ -35,6 +34,8 @@
 	import Advanced from './Advanced.svelte';
 	import {
 		changeShuffle,
+		chosenGames,
+		FEWEST_GAMES,
 		holdsShuffle,
 		offeredOf,
 		PACE_MINUTES,
@@ -42,6 +43,7 @@
 		setPace,
 		SHUFFLE,
 		shuffleOptionsOf,
+		STAGE_CHOICES,
 		withGame,
 	} from './options';
 
@@ -116,6 +118,14 @@
 	const start = (): void => {
 		if (!starting) requests.send('start', startGame);
 	};
+
+	/** The games the room holds, in a word: all of them, or how many of all. */
+	const gamesSaid = (held: readonly string[]): string => {
+		const chosen = chosenGames(held, offered).length;
+		return chosen === offered.length
+			? t('option.allGames')
+			: t('option.someGames', { count: chosen, total: offered.length });
+	};
 </script>
 
 <LobbyLayout
@@ -132,43 +142,53 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={pickPace}
-				/>
-				<div class="language">
-					<span class="muted" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
+		{#snippet games()}
+			{#if options}
+				{@const chosen = chosenGames(options.games, offered)}
+				<p class="hint">{t('option.games', { min: FEWEST_GAMES })}</p>
+				{#each chips as game (game.id)}
+					{@const on = chosen.includes(game.id)}
+					<FilterChip
+						label={game.name()}
+						{on}
+						disabled={withGame(options.games, offered, game.id, !on) === null}
+						onpress={() => changeGame(game.id, !on)}
 					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<Advanced {t} {options} {chips} onchange={change} ongame={changeGame} />
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
+				{/each}
+			{/if}
+		{/snippet}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? pickPace : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.stages')}
+					value={String(options.stages)}
+					choices={STAGE_CHOICES}
+					current={options.stages}
+					onpick={hosting ? (stages) => change({ stages }) : undefined}
+				/>
+				{#if chips.length >= FEWEST_GAMES}
+					<OptionChip
+						icon={ICONS.star}
+						label={t('option.gamesShort')}
+						value={gamesSaid(options.games)}
+						panel={hosting ? games : undefined}
 					/>
 				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
-				/>
+			{/if}
+		</OptionChips>
+		{#if hosting && options}
+			<div class="more">
+				<Fold title={kit('kit.moreSettings')}>
+					<Advanced {t} {options} onchange={change} />
+				</Fold>
 			</div>
 		{/if}
 	{/snippet}
@@ -184,28 +204,16 @@
 		margin: 0;
 	}
 
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: 4px;
+	/* The rest of the host's options, under the chips. */
+	.more {
+		margin-top: var(--ui-space-2);
 	}
 
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		margin-top: 8px;
-	}
-
-	.muted {
-		color: var(--kit-muted);
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-		margin-top: 4px;
+	/* How many games the API takes at least, over them, across the open chip's place. */
+	.hint {
+		flex-basis: 100%;
+		color: var(--ui-muted);
+		font: var(--ui-text-small);
 	}
 
 	.reason {

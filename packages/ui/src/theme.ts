@@ -127,6 +127,12 @@ export const SHADE = {
 	worldDeep: { color: '#000000', alpha: 0.8 },
 	worldWords: { color: '#000000', alpha: 0.66 },
 	worldLight: { color: '#000000', alpha: 0.4 },
+	/**
+	 * The light glass a control takes over a game's world, as an option's chip and "How to play", and
+	 * its edge: light enough to tell it apart, never so light that its words fall under 4.5:1.
+	 */
+	glass: { color: COLOR.text, alpha: 0.12 },
+	glassEdge: { color: COLOR.text, alpha: 0.3 },
 	/** A lobby's foot over the game's world, deep enough that what passes under it hardly shows. */
 	foot: { color: '#12081C', alpha: 0.88 },
 	/** The disc an answer option's letter sits in. */
@@ -253,6 +259,8 @@ export const SIZE = {
 	/** A round button. */
 	round: 44,
 	chip: 30,
+	/** An option of a game's lobby as a chip, its name over what the room holds. */
+	optionChip: { phone: 44, computer: 46 },
 	/** A chip over the plaza. */
 	float: 44,
 	/** A face in a chip over the plaza, as in the room's on a computer. */

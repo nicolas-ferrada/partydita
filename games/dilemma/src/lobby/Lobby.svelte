@@ -1,26 +1,22 @@
 <script lang="ts">
-	// Dilemma's lobby, wherever it's launched from, before a game, as the production client's and laid
-	// out as Hidden Word's: who's in the room, then the game's card, with its line and its rules, and
-	// for the host its pace, the dilemmas' language and, closed until opened, the advanced options, how
-	// many dilemmas and the time to pick; everyone else reads the pace and the dilemmas' language. The
-	// host's "Start" stays at the foot, and everyone else reads who starts it. Every choice is an action the room decides on: what shows is the room's lobby, and a
-	// refusal says why, with "Try again" for one that got no answer.
+	// Dilemma's lobby, wherever it's launched from, before a game, laid out as the game's world, as
+	// Hidden Word's: its options as chips, its pace, the dilemmas' language, how many dilemmas and the
+	// time to pick, which everyone else reads as the host picks them. The host's "Start" stays at the
+	// foot, and everyone else reads who starts it. Every choice is an action the room decides on: what
+	// shows is the room's lobby, and a refusal says why, with "Try again" for one that got no answer.
 	import {
 		createLobbyRequests,
-		Fold,
 		ICONS,
 		LobbyLayout,
-		localeName,
-		PacePicker,
-		paceSummary,
-		Segmented,
-		SummaryLine,
+		LocaleChip,
+		OptionChip,
+		OptionChips,
+		PaceChip,
 		type LobbyContext,
 		type Pace,
 	} from '@partydita/game-kit';
 	import {
 		addBot,
-		CONTENT_LOCALES,
 		removeBot,
 		setRoomLocale,
 		startGame,
@@ -107,59 +103,34 @@
 	onstart={start}
 >
 	{#snippet settings()}
-		{#if hosting}
-			<div class="host">
-				<PacePicker
-					{kit}
-					minutes={PACE_MINUTES}
-					current={picked ? (pace ?? null) : undefined}
-					onpick={pickPace}
+		<OptionChips>
+			<PaceChip
+				{kit}
+				minutes={PACE_MINUTES}
+				current={picked ? (pace ?? null) : undefined}
+				onpick={hosting ? pickPace : undefined}
+			/>
+			<LocaleChip {kit} current={locale} onpick={hosting ? changeLocale : undefined} />
+			{#if options}
+				<OptionChip
+					icon={ICONS.lightbulb}
+					label={t('option.dilemmas')}
+					value={String(options.dilemmas)}
+					choices={DILEMMA_CHOICES}
+					current={options.dilemmas}
+					onpick={hosting ? (dilemmas) => change({ dilemmas }) : undefined}
 				/>
-				<div class="language">
-					<span class="name" aria-hidden="true">{kit('kit.gameLanguage')}</span>
-					<Segmented
-						label={kit('kit.gameLanguage')}
-						choices={CONTENT_LOCALES}
-						current={locale}
-						name={localeName}
-						lang={(choice) => choice}
-						onpick={changeLocale}
-					/>
-				</div>
-				{#if options}
-					<Fold title={kit('kit.advanced')}>
-						<span class="label" aria-hidden="true">{t('option.dilemmas')}</span>
-						<Segmented
-							label={t('option.dilemmas')}
-							choices={DILEMMA_CHOICES}
-							current={options.dilemmas}
-							onpick={(dilemmas) => change({ dilemmas })}
-						/>
-						<span class="label spaced" aria-hidden="true">{t('option.pickSec')}</span>
-						<Segmented
-							label={t('option.pickSec')}
-							choices={PICK_CHOICES}
-							current={options.pickSec}
-							name={secondsName}
-							onpick={(pickSec) => change({ pickSec })}
-						/>
-					</Fold>
-				{/if}
-			</div>
-		{:else}
-			<div class="summary">
-				{#if options}
-					<SummaryLine
-						icon={ICONS.schedule}
-						text={paceSummary(kit, pace ? { pace, minutes: PACE_MINUTES[pace] } : null)}
-					/>
-				{/if}
-				<SummaryLine
-					icon={ICONS.translate}
-					text={kit(locale === 'es' ? 'kit.gameInEs' : 'kit.gameInEn')}
+				<OptionChip
+					icon={ICONS.timer}
+					label={t('option.pickSec')}
+					value={secondsName(options.pickSec)}
+					choices={PICK_CHOICES}
+					current={options.pickSec}
+					name={secondsName}
+					onpick={hosting ? (pickSec) => change({ pickSec }) : undefined}
 				/>
-			</div>
-		{/if}
+			{/if}
+		</OptionChips>
 	{/snippet}
 	{#snippet reason()}
 		{#if !picked}
@@ -171,43 +142,6 @@
 <style>
 	p {
 		margin: 0;
-	}
-
-	.host {
-		display: flex;
-		flex-direction: column;
-		margin-top: var(--ui-space-1);
-	}
-
-	.label {
-		font: var(--ui-text-label);
-	}
-
-	.spaced {
-		margin-top: var(--ui-space-4);
-	}
-
-	.label + :global(.segmented) {
-		margin-top: var(--ui-space-2);
-	}
-
-	/* Named as the pace is, over its choices. */
-	.language {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-2);
-	}
-
-	.name {
-		font: var(--ui-text-label);
-	}
-
-	.summary {
-		display: flex;
-		flex-direction: column;
-		gap: var(--ui-space-2);
-		margin-top: var(--ui-space-1);
 	}
 
 	.reason {

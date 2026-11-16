@@ -1,9 +1,9 @@
 <script lang="ts">
-	// Tutti Frutti's advanced options, as the production client's lobby holds them and nothing else:
+	// Tutti Frutti's options past its lobby's chips, as the production client's lobby holds them:
 	// where the categories come from, and how many, other ones every round when they're random, or
-	// the ones picked; the rounds, the letters, the writing's time, who may call STOP!, whether a
-	// careless STOP! costs the round, the bonus for an answer nobody else gave, and the timers. Each
-	// shows what the room holds, and a press asks the room for a change.
+	// the ones picked; the writing's time, who may call STOP!, whether a careless STOP! costs the
+	// round, the bonus for an answer nobody else gave, and the timers. Each shows what the room holds,
+	// and a press asks the room for a change.
 	import {
 		Segmented,
 		Stepper,
@@ -17,11 +17,8 @@
 		BASTA_CHOICES,
 		BASTA_NAMES,
 		COUNT_CHOICES,
-		LETTER_CHOICES,
-		LETTER_NAMES,
 		MODE_CHOICES,
 		MODE_NAMES,
-		ROUND_CHOICES,
 		SCALE_CHOICES,
 		SCALE_NAMES,
 		WRITE_CHOICES,
@@ -43,8 +40,6 @@
 
 	const set = (change: Partial<TuttiFruttiOptions>): void =>
 		onedit({ kind: 'set', options: change });
-
-	const letters = $derived(LETTER_CHOICES.find((choice) => choice === options.letters));
 </script>
 
 <span class="label" aria-hidden="true">{t('option.categories')}</span>
@@ -77,24 +72,7 @@
 {#if options.categoryMode === 'chosen'}
 	<Picker {t} {options} {onedit} />
 {/if}
-<Stepper
-	label={t('option.rounds')}
-	values={ROUND_CHOICES}
-	current={options.rounds}
-	name={String}
-	less={kit('kit.less')}
-	more={kit('kit.more')}
-	onpick={(rounds) => set({ rounds })}
-/>
-<span class="label" aria-hidden="true">{t('option.letters')}</span>
-<Segmented
-	label={t('option.letters')}
-	choices={LETTER_CHOICES}
-	current={letters}
-	name={(choice) => t(LETTER_NAMES[choice])}
-	onpick={(choice) => set({ letters: choice })}
-/>
-<span class="label spaced" aria-hidden="true">{t('option.writeTime')}</span>
+<span class="label" aria-hidden="true">{t('option.writeTime')}</span>
 <Segmented
 	label={t('option.writeTime')}
 	choices={WRITE_CHOICES}

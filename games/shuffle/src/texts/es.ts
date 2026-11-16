@@ -42,5 +42,8 @@ export const es: GameTranslation<typeof en> = {
 	'lobby.pickGame': 'Elige un juego',
 	'option.stages': 'Rondas',
 	'option.games': 'Juegos que pueden salir (al menos {min})',
+	'option.gamesShort': 'Juegos',
+	'option.allGames': 'Todos',
+	'option.someGames': '{count} de {total}',
 	'option.doubleLast': 'La última ronda vale doble',
 };

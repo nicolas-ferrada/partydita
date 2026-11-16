@@ -1,7 +1,7 @@
-// Tutti Frutti's lobby drawn to HTML from fake snapshots of the room's lobby, as the production
-// client lays it out: the host picks the pace, the gamer categories and the words' language, with
-// the advanced options closed, and starts it from the foot; everyone else reads the pace and the
-// words' language and waits for the host. The advanced options and the categories' picker, drawn
+// Tutti Frutti's lobby drawn to HTML from fake snapshots of the room's lobby, laid out as the game's
+// world: the host sets its four options that matter most from chips, with the gamer categories and
+// the rest closed under "More settings", and starts it from the foot; everyone else reads the same
+// chips and waits for the host. The options under "More settings" and the categories' picker, drawn
 // as the host opens them.
 import {
 	FORGETFUL,
@@ -46,17 +46,20 @@ const member = (id: string, name: string, extra: Partial<LobbyMember> = {}): Lob
 	...extra,
 });
 
-/** The room's lobby on `you`'s screen: Sol hosts, with Luna and a bot, Tutti Frutti picked. */
+/** The room's lobby on `you`'s screen: Sol hosts, with Luna and a bot, Tutti Frutti picked, in Spanish. */
 function lobbyOf(
 	you: string,
-	{ selected = { id: TUTTI_FRUTTI, options: HELD } }: Partial<LobbySnapshot> = {},
+	{
+		selected = { id: TUTTI_FRUTTI, options: HELD },
+		contentLocale = 'es',
+	}: Partial<LobbySnapshot> = {},
 ): LobbySnapshot {
 	const members = [
 		member('p-sol', 'Sol', { host: true }),
 		member('p-luna', 'Luna'),
 		member('@bot:1', 'Robotina', { bot: true }),
 	].map((each) => ({ ...each, you: each.id === you }));
-	return { selected, contentLocale: 'es', members, bots: { more: true, watch: false } };
+	return { selected, contentLocale, members, bots: { more: true, watch: false } };
 }
 
 /** The lobby's context, with the room fixed at `lobby`, sending nothing anywhere. */
@@ -110,62 +113,104 @@ function chipsOf(markup: string): { name: string; on: boolean; off: boolean }[] 
 
 const escaped = (text: string): string => text.replace(/&/g, '&amp;');
 
+/** Each option's chip in the lobby, as its words read: its name, then what the room holds. */
+const optionChipsOf = (markup: string): string[] =>
+	[...markup.matchAll(/<(button|div)[^>]*class="chip\b[^"]*"[^>]*>(.*?)<\/\1>/gs)].map(
+		([, , inner]) =>
+			(inner ?? '')
+				.replace(/<svg.*?<\/svg>/gs, '')
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim(),
+	);
+
+/** The pace's chip as it reads for the pace named `name`, about `minutes` long. */
+const paceChip = (name: string, minutes: number): string =>
+	`${kit('kit.pace')} ${kit('kit.paceIs', { pace: name, length: kit('kit.minutes', { minutes }) })}`;
+
+/** The pace's chip as it reads when the room's options match no pace. */
+const CUSTOM = `${kit('kit.pace')} ${kit('kit.custom')}`;
+
+/** The chips as the room holds the normal pace, in Spanish. */
+const CHIPS = [
+	paceChip(kit('kit.normal'), 6),
+	`${kit('kit.gameLanguage')} Español`,
+	`${t('option.rounds')} 3`,
+	`${t('option.letters')} ${t('option.lettersClassic')}`,
+];
+
+const holding = (options: Partial<TuttiFruttiOptions>, you = 'p-sol') =>
+	lobbyOf(you, { selected: { id: TUTTI_FRUTTI, options: { ...HELD, ...options } } });
+
 describe('Tutti Frutti’s lobby', () => {
-	it('lets the host pick the pace, the one the room holds pressed, and start it from the foot', () => {
+	it('lets the host set its four options that matter most from chips, and start it from the foot', () => {
 		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(kit('kit.pace'));
-		expect(markup).toMatch(/aria-pressed="true"[^>]*>\s*<span class="name[^"]*">kit\.normal</);
-		for (const minutes of [4, 6, 13]) expect(markup).toContain(kit('kit.minutes', { minutes }));
-		expect(markup).not.toContain(kit('kit.custom'));
+		expect(optionChipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<button[^>]*class="chip[^"]*"[^>]*aria-expanded="false"/g)).toHaveLength(
+			4,
+		);
 		expect(markup).toContain(kit('kit.start'));
 		expect(markup).not.toContain(t('lobby.pickGame'));
 	});
 
-	it('says "Custom", with no pace pressed, once the room’s options match no pace', () => {
-		const custom = { id: TUTTI_FRUTTI, options: { ...HELD, letters: 'easy' } };
-		const markup = draw(lobbyOf('p-sol', { selected: custom }));
-		expect(markup).toContain(kit('kit.custom'));
-		expect(markup).not.toMatch(/aria-pressed="true"[^>]*>\s*<span class="name/);
+	it('says the pace every option of which the room holds', () => {
+		const quick = optionChipsOf(draw(holding(TUTTI_FRUTTI_PRESETS.quick)));
+		expect(quick[0]).toBe(paceChip(kit('kit.quick'), 4));
+		expect(quick[2]).toBe(`${t('option.rounds')} 2`);
+		expect(optionChipsOf(draw(holding(TUTTI_FRUTTI_PRESETS.long)))[0]).toBe(
+			paceChip(kit('kit.long'), 13),
+		);
+	});
+
+	it('says "Custom" for the pace once the room’s options match no pace', () => {
+		const custom = optionChipsOf(draw(holding({ letters: 'easy' })));
+		expect(custom[0]).toBe(CUSTOM);
+		expect(custom[3]).toBe(`${t('option.letters')} ${t('option.lettersEasy')}`);
 		// The gamer categories are outside the pace: turning them on keeps it.
-		const gamer = { id: TUTTI_FRUTTI, options: { ...HELD, gamer: true } };
-		expect(draw(lobbyOf('p-sol', { selected: gamer }))).not.toContain(kit('kit.custom'));
+		expect(optionChipsOf(draw(holding({ gamer: true })))[0]).toBe(CHIPS[0]);
 	});
 
-	it('offers the gamer categories and the words’ language outside the pace', () => {
-		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(t('lobby.gamer'));
-		expect(markup).toContain(t('lobby.gamerHint'));
-		expect(markup).toContain('role="switch" aria-checked="false"');
-		expect(markup).toContain(kit('kit.gameLanguage'));
-		expect(markup).toContain('Español');
+	it('says "Custom" for the letters where the room holds the host’s own, which the production client never offers', () => {
+		const own = optionChipsOf(draw(holding({ letters: 'custom', customLetters: 'ABCDEF' })));
+		expect(own[3]).toBe(`${t('option.letters')} ${kit('kit.custom')}`);
 	});
 
-	it('keeps the advanced options closed until the host opens them', () => {
+	it('says the words’ language in its own name, outside the pace', () => {
+		const chips = optionChipsOf(draw(lobbyOf('p-sol', { contentLocale: 'en' })));
+		expect(chips[0]).toBe(CHIPS[0]);
+		expect(chips[1]).toBe(`${kit('kit.gameLanguage')} English`);
+	});
+
+	it('keeps the gamer categories and the rest closed under "More settings" until the host opens it', () => {
 		const markup = draw(lobbyOf('p-sol'));
-		expect(markup).toContain(kit('kit.advanced'));
-		expect(markup).toContain('aria-expanded="false"');
+		expect(markup).toMatch(
+			/aria-expanded="false"[^>]*>\s*<span class="title[^"]*">kit\.moreSettings</,
+		);
+		expect(markup).not.toContain(t('lobby.gamer'));
 		expect(markup).not.toContain(t('option.categories'));
+		expect(markup).not.toContain(t('option.writeTime'));
 	});
 
 	it('asks the host to pick the game first, with "Start" off, until the room holds it', () => {
 		const markup = draw(lobbyOf('p-sol', { selected: null }));
 		expect(markup).toContain(t('lobby.pickGame'));
-		expect(markup).not.toContain(kit('kit.custom'));
+		expect(optionChipsOf(markup)).toEqual([kit('kit.pace'), CHIPS[1]]);
+		expect(markup).not.toContain(kit('kit.moreSettings'));
 		expect(markup).toMatch(/<button[^>]*disabled[^>]*>\s*kit\.start/);
 	});
 
-	it('shows everyone else the pace and the words’ language, and who starts it', () => {
+	it('shows everyone else the same four chips, with nothing to press, and who starts it', () => {
 		const markup = draw(lobbyOf('p-luna'));
-		expect(markup).toContain(
-			kit('kit.paceIs', { pace: kit('kit.normal'), length: kit('kit.minutes', { minutes: 6 }) }),
-		);
-		expect(markup).toContain(kit('kit.gameInEs'));
+		expect(optionChipsOf(markup)).toEqual(CHIPS);
+		expect(markup.match(/<div class="chip still[^"]*"/g)).toHaveLength(4);
+		expect(markup).not.toMatch(/<button[^>]*class="chip/);
 		expect(markup).toContain(kit('kit.waitHost', { name: 'Sol' }));
 		expect(markup).not.toContain(kit('kit.start'));
 		expect(markup).not.toContain(t('lobby.gamer'));
-		expect(markup).not.toContain(kit('kit.advanced'));
-		const custom = { id: TUTTI_FRUTTI, options: { ...HELD, rounds: 9 } };
-		expect(draw(lobbyOf('p-luna', { selected: custom }))).toContain(kit('kit.custom'));
+		expect(markup).not.toContain(kit('kit.moreSettings'));
+		const custom = optionChipsOf(draw(holding({ rounds: 9 }, 'p-luna')));
+		expect(custom[0]).toBe(CUSTOM);
+		expect(custom[2]).toBe(`${t('option.rounds')} 9`);
 	});
 
 	it('says the game’s line, with its rules behind the "?", and who’s in the room', () => {
@@ -176,8 +221,8 @@ describe('Tutti Frutti’s lobby', () => {
 	});
 });
 
-describe('the advanced options', () => {
-	it('hold exactly the production client’s rows, each as the room holds it', () => {
+describe('the options under "More settings"', () => {
+	it('hold exactly the production client’s rows past the chips, each as the room holds it', () => {
 		const markup = advanced({});
 		for (const key of [
 			'option.categories',
@@ -186,11 +231,6 @@ describe('the advanced options', () => {
 			'option.random',
 			'option.chosen',
 			'option.count',
-			'option.rounds',
-			'option.letters',
-			'option.lettersClassic',
-			'option.lettersEasy',
-			'option.lettersAll',
 			'option.writeTime',
 			'option.basta',
 			'option.bastaFull',
@@ -215,16 +255,18 @@ describe('the advanced options', () => {
 		expect(markup).not.toContain(t('option.customHint'));
 	});
 
+	it('hold neither the rounds nor the letters, which are the lobby’s chips', () => {
+		const markup = advanced({});
+		expect(markup).not.toContain(t('option.rounds'));
+		expect(markup).not.toContain(t('option.letters'));
+		expect(markup).not.toContain(t('option.lettersEasy'));
+	});
+
 	it('offers other ones every round only for random categories, and no count for picked ones', () => {
 		expect(advanced({ categoryMode: 'random' })).toContain(t('option.changeEachRound'));
 		const picking = advanced({ categoryMode: 'chosen', chosen: TUTTI_FRUTTI_CLASSIC });
 		expect(picking).not.toContain(escaped(t('option.count')));
 		expect(picking).toContain(t('option.customHint'));
-	});
-
-	it('presses no letters where the room holds the host’s own, which the production client never offers', () => {
-		const markup = advanced({ letters: 'custom', customLetters: 'ABCDEF' });
-		expect(markup).not.toMatch(/aria-pressed="true"[^>]*>\s*(Classic|Easy|All)\s*</);
 	});
 
 	it('names every row in Spanish', () => {
