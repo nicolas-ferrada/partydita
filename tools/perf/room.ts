@@ -267,10 +267,10 @@ export interface FakeRoom {
 	/** Ends the game, back to the lobby. */
 	end(): void;
 	/**
-	 * Puts the plaza's ball at `ball`, at rest: a kick of the other person's with no power, which the
-	 * room passes on to everyone and keeps as the ball's last.
+	 * Passes on a kick of the plaza's ball from the other person, as the room does: to everyone, and
+	 * kept as the ball's last.
 	 */
-	kick(ball: readonly [number, number]): void;
+	kick(ball: readonly [number, number], dir: number, power: number): void;
 	/** The API's calls the fake had no answer for, which the session may have needed. */
 	readonly unanswered: readonly string[];
 }
@@ -345,8 +345,8 @@ export function fakeRoom(): FakeRoom {
 		end() {
 			change(null);
 		},
-		kick(ball) {
-			const kick = { t: 'plaza', kind: 'kick', ball, dir: 0, power: 0 };
+		kick(ball, dir, power) {
+			const kick = { t: 'plaza', kind: 'kick', ball, dir, power };
 			const relayed = relayMoment(MEMBERS[1] ?? ME, kick, toys, Date.now());
 			if (relayed) send(relayed.message);
 		},
