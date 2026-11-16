@@ -61,12 +61,14 @@ export function choiceShows(
 
 /**
  * What the host's press on `game`'s tile asks the room: the room's own action, which starts it at
- * once, for a game it never picks, or the pick of it at its defaults, which its own lobby then sets.
+ * once, for a game it never picks, or the pick of it its registry line says, at the quick pace, which
+ * its own lobby then sets; with none, at the room's defaults.
  */
 export function pickGame(game: ListedGame): Action<string> {
-	const { opens } = game.entry;
+	const { opens, pick } = game.entry;
 	// A game the host can't pick is one the room starts on its own, whose registry line says how.
-	return opens ? opens.action() : selectGame(game.id as SelectableGameId);
+	if (opens) return opens.action();
+	return pick?.() ?? selectGame(game.id as SelectableGameId);
 }
 
 /** What a tile says in place of its card's line, in the table's words. */

@@ -5,7 +5,14 @@
 import type { ActionOutcome } from '@partydita/core';
 import { createLobbyRequests } from '@partydita/game-kit/lobbyRequests';
 import type { GameModule } from '@partydita/game-kit';
-import { openAwards, type Action, type RoomSession, type SelectedGame } from '@partydita/protocol';
+import {
+	openAwards,
+	selectGame,
+	selectQuiz,
+	type Action,
+	type RoomSession,
+	type SelectedGame,
+} from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import {
 	choiceShows,
@@ -236,12 +243,20 @@ describe('what the table shows', () => {
 });
 
 describe('the host’s pick', () => {
-	it('asks the room to pick the game, at its defaults, which its own lobby then sets', () => {
+	it('asks the room to pick a game whose registry line says no pick at the room’s defaults', () => {
 		expect(pickGame(SECRET)).toEqual({
 			type: 'room.select_game',
 			payload: { gameId: 'hidden_word' },
 			errors: ['not_host', 'in_game', 'unknown_game', 'bad_options'],
 		});
+	});
+
+	it('sends the pick a game’s registry line says, and the room’s defaults where it has none', () => {
+		const quick = selectQuiz({ questions: 5 })!;
+		expect(pickGame({ id: 'quiz', entry: { ...entry('Trivia'), pick: () => quick } })).toBe(quick);
+		expect(pickGame({ id: 'quiz', entry: { ...entry('Trivia'), pick: () => null } })).toEqual(
+			selectGame('quiz'),
+		);
 	});
 
 	it('sends a game the room starts on its own its own action, never a pick', () => {
