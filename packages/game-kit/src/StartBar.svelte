@@ -1,11 +1,12 @@
 <script lang="ts">
-	// A lobby's foot, always in sight, as the production client's: the host's "Start", the screen's
-	// main action, with why the room didn't start under it, and for everyone else, on a card, who
-	// starts it. A control of the lobby that the focus moves to scrolls clear of it. Where the lobby
-	// lets it, Enter and a controller's A press "Start" too with nothing focused, as Play's do in the
-	// plaza, and on a computer it shows their hint while the keyboard or a controller is in use. On a
-	// computer, it sits at the lobby's bottom right, right under its options, as wide as a column
-	// beside the main one.
+	// A lobby's foot, always in sight, on a card of its own over the game's world: what the lobby
+	// leads it with, as who's in the room, and the host's "Start", the screen's main action, with why
+	// the room didn't start under it, or for everyone else who starts it; and over them, what the
+	// lobby opens in it, as the list of who's in the room. A control of the lobby that the focus
+	// moves to scrolls clear of it. Where the lobby lets it, Enter and a controller's A press "Start"
+	// too with nothing focused, as Play's do in the plaza, and on a computer it shows their hint
+	// while the keyboard or a controller is in use. On a phone, "Start" spans the card under what
+	// leads it; on a computer, it sits at the card's end, as wide as a column beside the main one.
 	import type { Snippet } from 'svelte';
 	import { keepFocusClear } from './focusClear';
 	import GameButton from './GameButton.svelte';
@@ -19,6 +20,8 @@
 		disabled = false,
 		reason,
 		claimStart,
+		lead,
+		above,
 	}: {
 		kit: KitTranslate;
 		/** The player hosts the room: theirs is the start. */
@@ -35,6 +38,10 @@
 		 * returned (the lobby's `claimStart`). Without it, they press only what has the focus.
 		 */
 		claimStart?: ((onStart: () => void) => () => void) | undefined;
+		/** What leads the card, before "Start", as who's in the room. */
+		lead?: Snippet | undefined;
+		/** What the lobby opens in the card, over the rest, as the list of who's in the room. */
+		above?: Snippet | undefined;
 	} = $props();
 
 	// Only while the host's "Start" shows and can be pressed.
@@ -45,30 +52,37 @@
 </script>
 
 <div class="bar" {@attach keepFocusClear}>
-	<div class="column">
-		{#if hosting}
-			<GameButton {disabled} onclick={onstart}>
-				{kit('kit.start')}
-				{#if claimStart}
-					<!-- For the eyes: a press, or Enter or A with nothing focused, start it alike. -->
-					<span class="keys" aria-hidden="true">
-						<kbd class="enter">{kit('bar.keyEnter')}</kbd>
-						<kbd class="pad">{kit('bar.keyPad')}</kbd>
-					</span>
+	<div class="card">
+		{@render above?.()}
+		<div class="row">
+			{#if lead}
+				<div class="lead">{@render lead()}</div>
+			{/if}
+			<div class="column">
+				{#if hosting}
+					<GameButton {disabled} onclick={onstart}>
+						{kit('kit.start')}
+						{#if claimStart}
+							<!-- For the eyes: a press, or Enter or A with nothing focused, start it alike. -->
+							<span class="keys" aria-hidden="true">
+								<kbd class="enter">{kit('bar.keyEnter')}</kbd>
+								<kbd class="pad">{kit('bar.keyPad')}</kbd>
+							</span>
+						{/if}
+					</GameButton>
+					{@render reason?.()}
+				{:else if host !== undefined}
+					<p class="waiting">{kit('kit.waitHost', { name: host })}</p>
 				{/if}
-			</GameButton>
-			{@render reason?.()}
-		{:else if host !== undefined}
-			<p class="waiting">{kit('kit.waitHost', { name: host })}</p>
-		{/if}
+			</div>
+		</div>
 	</div>
 </div>
 
 <style>
-	/* Stuck to the foot of what scrolls, over the lobby's end as it passes under it, in the sky's foot,
-	   whole, so that a bright control passing under it never shows through. Where the place gives
-	   the lobby more height than it takes, as a phone's table does, it takes what's left over it, at
-	   the lobby's foot. */
+	/* Stuck to the foot of what scrolls, over the lobby's end as it passes under it, a little off the
+	   screen's foot, within its safe area. Where the place gives the lobby more height than it takes,
+	   as the table does, it takes what's left over it, at the lobby's foot. */
 	.bar {
 		position: sticky;
 		z-index: 1;
@@ -76,15 +90,32 @@
 		box-sizing: border-box;
 		width: 100%;
 		margin-top: auto;
-		padding: var(--ui-space-3) var(--ui-space-5) var(--ui-space-4);
-		border-top: var(--ui-size-divider) solid rgb(var(--ui-text-rgb) / 8%);
-		background: var(--ui-sky-bottom);
+		padding: var(--ui-space-3) 0 calc(var(--ui-space-3) + env(safe-area-inset-bottom));
 	}
 
-	@media (max-height: 699px) {
-		.bar {
-			padding: var(--ui-space-2) var(--ui-space-5);
-		}
+	/* Its card, deep enough that a bright control passing under it hardly shows through. */
+	.card {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+		padding: var(--ui-space-3);
+		border-radius: var(--ui-radius-card);
+		background: var(--ui-foot);
+		box-shadow: var(--ui-lift-2);
+	}
+
+	/* What leads it over "Start" on a phone; beside it on a computer. */
+	.row {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-3);
+	}
+
+	.lead {
+		display: flex;
+		align-items: center;
+		gap: var(--ui-space-2);
+		min-width: 0;
 	}
 
 	/* Its own controls, always in sight, count their scroll area as far up as the padding that
@@ -97,10 +128,9 @@
 	.column {
 		display: flex;
 		flex-direction: column;
-		max-width: 460px;
-		margin: 0 auto;
 	}
 
+	/* Where "Start" goes for the host, ringed in its color, so that everyone knows what comes next. */
 	.waiting {
 		box-sizing: border-box;
 		display: flex;
@@ -109,25 +139,33 @@
 		min-height: var(--ui-size-control);
 		margin: 0;
 		padding: var(--ui-space-3) var(--ui-space-4);
-		border-radius: var(--ui-radius-card);
-		background: var(--ui-surface);
+		border-radius: var(--ui-radius-button);
+		background: rgb(var(--ui-text-rgb) / 8%);
+		box-shadow: inset 0 0 0 var(--ui-size-edge) var(--ui-primary);
 		font: var(--ui-text-label);
 		text-align: center;
 	}
 
-	/* On a computer, nothing passes under it: it sits in its own place at the lobby's bottom right,
-	   on the sky, as wide as a column beside the main one. */
 	:global(html[data-layout='computer']) .bar {
-		position: static;
-		padding: 0;
-		border-top: 0;
-		background: none;
+		padding-bottom: var(--ui-space-6);
+	}
+
+	:global(html[data-layout='computer']) .card {
+		padding: var(--ui-space-3) var(--ui-space-3) var(--ui-space-3) var(--ui-space-5);
+	}
+
+	:global(html[data-layout='computer']) .row {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	:global(html[data-layout='computer']) .lead {
+		flex: 1;
 	}
 
 	:global(html[data-layout='computer']) .column {
 		width: min(100%, var(--ui-size-aside));
-		max-width: none;
-		margin: 0 0 0 auto;
+		margin-left: auto;
 	}
 
 	/* A key's hint after "Start", as Play's: Enter's while the keyboard is in use and a controller's A

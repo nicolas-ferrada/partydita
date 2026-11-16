@@ -2222,6 +2222,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Painting the panel off the screen, or at opacity 0, before moving:** the browser rasterizes neither.
   - **The tiles' pictures as images:** they cost the same to rasterize.
 
+## 2026-11-16 · A game's lobby is the game's world [D]
+
+- **Decision:** at the table, a game's lobby is the game's world, the founder's pick among concepts on their boards where the game predominates over its options: the panel takes the game's color, and the lobby heads itself with the game's name in large letters, its line and its whole picture, then its description, its options and a foot with who's in the room and Start (`architecture.md` § 3.2, § 3.8). It replaces "A game's lobby on a computer keeps what a phone's says" (2026-11-15) where they differ. How is the main agent's call, which the founder may still change:
+  - **The color under a veil of black,** as deep as the words need wherever they go, on every game's color (the theme's world shades, measured in `world.test.ts`), lighter only where no word goes, toward the picture on a computer: the boards' bright gradients put white words on yellow.
+  - **The panel paints the world,** from the room's view, rather than the lobby: the panel's paddings and its rounded top on a phone are the world's edges, and a lobby stays a piece that draws on whatever it shows over.
+  - **The picture whole,** its card's scene on its card's color as a tile draws it, without the tile's words: the name is in large letters beside it.
+  - **Who's in the room as their faces in the foot,** five and "+N", with how many they are, which open the list of them in the foot over the rest, where the host takes a bot out; the players' card and the table's row are gone. The list opens in place, so it needs no Back and is never off the screen.
+  - **"Picked by" for everyone but the host,** over the name: the host knows.
+  - **One layout on a phone and a computer,** the lobby taking the rest of the panel's height on both, its foot at the screen's foot: a computer's lobby no longer sits in the middle of the height with its options scrolling inside their card.
+- **Why:** the lobby was mostly options, the game a small picture and a line; the world shows what is about to be played, and the options come after it.
+- **Rejected alternatives:**
+  - **The boards' bright gradients behind the words:** white and yellow words on a yellow or orange game fall under 4.5:1.
+  - **The list of who's in the room as a dialog or a sheet:** opened from the foot of a lobby taller than the screen, either one could open out of sight.
+  - **Each game painting its own world:** every game would carry the same layout, and the panel's edges are the app's.
+
 ## 2026-11-16 · Every game starts at the quick pace
 
 - **Decision:** the host's press on a game's tile picks it at its quick pace, its preset in the API's contract, rather than at the room's defaults, which are the normal pace (`architecture.md` § 3.2). The founder asked for the quick pace by default. How is the main agent's call:

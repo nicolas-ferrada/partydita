@@ -51,7 +51,7 @@ import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
 import { gameMemories, kitMemory } from './gameHost/memory';
-import GameTile from './gameHost/GameTile.svelte';
+import GameArt from './gameHost/GameArt.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
 import { createPreload } from './gameHost/preload';
 import { GAMES } from './gameHost/registry';
@@ -366,7 +366,7 @@ const host = createGameHost({
 	share: sharing.open,
 });
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
-// Start Enter and A, and its picture drawn as the game's tile at the table's choice.
+// Start Enter and A, and its picture, its card's scene whole.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -377,8 +377,8 @@ const launchLobby = lobbyLauncher({
 	back: lobbyLayers,
 	start: lobbyStarts,
 	picture: (game, target) => {
-		const tile = mount(GameTile, { target, props: { i18n, game } });
-		return () => void unmount(tile);
+		const art = mount(GameArt, { target, props: { game } });
+		return () => void unmount(art);
 	},
 });
 seatAtGames(rooms, GAMES, views);

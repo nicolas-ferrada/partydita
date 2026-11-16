@@ -99,7 +99,6 @@
 	busy={asked.current.waiting.length > 0}
 	description={t('description')}
 	rules={[t('rule1'), t('rule2'), t('rule3')]}
-	flush
 	{note}
 	onRetry={requests.retry}
 	onAddBot={() => requests.send('bots', addBot)}

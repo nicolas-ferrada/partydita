@@ -1,6 +1,6 @@
 // Who's in the room, as a game's lobby lists them, drawn to HTML: everyone in the room's order with
-// their level and what they are in words, the host's way to add and take out bots, only where the
-// room tells its bots, and a warning that a game alone with bots is practice.
+// their level and what they are in words, and the host's way to take bots out, only where the room
+// tells its bots.
 import { LOCALES, translator, type Locale } from '@partydita/core';
 import { ICONS } from '@partydita/ui';
 import { render } from 'svelte/server';
@@ -49,7 +49,7 @@ function drawMembers(
 	locale: Locale = 'en',
 ): Drawn {
 	const html = render(LobbyPlayers, {
-		props: { kit: translator(locale), members, bots, onAddBot() {}, onRemoveBot() {} },
+		props: { kit: translator(locale), members, bots, onRemoveBot() {} },
 	}).body.replace(/<!--.*?-->/g, '');
 	const rowsHtml = [...html.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map(([, row]) => row ?? '');
 	const rows = rowsHtml.map((row) =>
@@ -110,43 +110,17 @@ describe('LobbyPlayers', () => {
 		);
 	});
 
-	it('lets the host take each bot out, and add one while one more fits', () => {
+	it('lets the host take each bot out', () => {
 		const { html } = draw(SOL.id);
 		expect(html).toContain(`aria-label="${t('member.removeBot', { name: 'Robotina' })}"`);
 		expect(html.match(DROPS)).toHaveLength(1);
-		expect(html).toContain(t('lobby.addBot'));
-		expect(draw(SOL.id, { more: false, watch: false }).html).not.toContain(t('lobby.addBot'));
 	});
 
-	it('gives no one else a way to change the bots', () => {
-		const { html } = draw(LUNA.id);
-		expect(html).not.toMatch(DROP);
-		expect(html).not.toContain(t('lobby.addBot'));
+	it('gives no one else a way to take a bot out', () => {
+		expect(draw(LUNA.id).html).not.toMatch(DROP);
 	});
 
-	it('changes no bots while the room tells none, as during a game', () => {
-		const { html } = draw(SOL.id, null);
-		expect(html).not.toMatch(DROP);
-		expect(html).not.toContain(t('lobby.addBot'));
-	});
-
-	it('says bots would watch a game they don’t play, when there are any', () => {
-		expect(draw(LUNA.id, { more: true, watch: true }).html).toContain(t('lobby.botsWatch'));
-		expect(draw(LUNA.id, { more: true, watch: false }).html).not.toContain(t('lobby.botsWatch'));
-	});
-
-	it('warns one person with a bot that plays that the game is practice, beside a bot’s icon', () => {
-		const alone = { ...SOL, you: true };
-		const { html } = drawMembers([alone, BOT]);
-		const line = html.match(/<p class="practice[^"]*">(.*?)<\/p>/s)?.[1] ?? '';
-		expect(line).toContain(t('lobby.botsPractice'));
-		expect(line).toMatch(/<svg[^>]*aria-hidden="true"/);
-		// Not with two people, not where bots only watch, and not without bots.
-		const people = [alone, member('p-mar', 'Mar')];
-		expect(drawMembers([...people, BOT]).html).not.toContain(t('lobby.botsPractice'));
-		expect(drawMembers([alone, BOT], { more: true, watch: true }).html).not.toContain(
-			t('lobby.botsPractice'),
-		);
-		expect(drawMembers([alone]).html).not.toContain(t('lobby.botsPractice'));
+	it('takes no bots out while the room tells none, as during a game', () => {
+		expect(draw(SOL.id, null).html).not.toMatch(DROP);
 	});
 });

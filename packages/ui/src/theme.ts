@@ -120,6 +120,15 @@ export const SHADE = {
 	key: { color: '#0A041E', alpha: 0.3 },
 	/** A key's hint on the primary. */
 	keyOnPrimary: { color: COLOR.ink, alpha: 0.14 },
+	/**
+	 * The veil over a game's color, its world, in its lobby at the table: deepest at a phone's foot
+	 * and a computer's left, as deep as the words need wherever they go, and lightest where none go.
+	 */
+	worldDeep: { color: '#000000', alpha: 0.8 },
+	worldWords: { color: '#000000', alpha: 0.66 },
+	worldLight: { color: '#000000', alpha: 0.4 },
+	/** A lobby's foot over the game's world, deep enough that what passes under it hardly shows. */
+	foot: { color: '#12081C', alpha: 0.88 },
 	/** The disc an answer option's letter sits in. */
 	letter: { color: '#FFFFFF', alpha: 0.82 },
 } as const satisfies Record<string, Shade>;
@@ -210,6 +219,8 @@ export interface TypeStep {
 
 /** The type scale. Nothing is smaller than 12 px. */
 export const TYPE = {
+	/** A game's name heading its lobby, its world's largest words. */
+	display: { size: { phone: 40, computer: 56 }, line: 1, weight: 700 },
 	title: { size: { phone: 26, computer: 28 }, line: 1.15, weight: 700 },
 	heading: { size: { phone: 20, computer: 22 }, line: 1.2, weight: 700 },
 	subheading: { size: 16, line: 1.3, weight: 700 },

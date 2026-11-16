@@ -14,6 +14,7 @@ import {
 } from '@partydita/core';
 import type { RoomPlayer, RoomView } from '@partydita/protocol';
 import type { I18n } from '@partydita/ui';
+import { PALETTE } from '@partydita/game-kit/palette';
 import { createRawSnippet, type Snippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -369,15 +370,24 @@ describe('the table with several games', () => {
 		}
 	});
 
-	it('shows everyone at the table the room’s pick, named, and launches its lobby', () => {
+	it('shows everyone at the table the room’s pick on its world, and launches its lobby', () => {
 		const selectedGame = { id: 'hidden_word', options: {} };
 		for (const you of [LUNA, SOL]) {
 			const { html, launches } = draw(WORDS, inRoom({ selectedGame }, you));
 			expect(launches, you).toEqual(['hidden_word']);
-			expect(html).toContain('Secret word');
+			expect(html).toMatch(/<section class="panel[^"]* world[^"]*"/);
+			expect(html).toContain(`--world: ${PALETTE.lilac}`);
 			expect(html).not.toContain('Fruit salad');
 			expect(html).not.toContain(t('table.pick'));
 			expect(html).toContain(t('game.loading'));
+		}
+	});
+
+	it('keeps the sky at the choice, before the room holds a pick', () => {
+		for (const you of [LUNA, SOL]) {
+			const { html } = draw(WORDS, inRoom({}, you));
+			expect(html).not.toMatch(/<section class="panel[^"]* world/);
+			expect(html).not.toContain('--world');
 		}
 	});
 

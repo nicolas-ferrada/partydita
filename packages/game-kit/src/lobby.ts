@@ -55,6 +55,12 @@ export interface LobbySnapshot {
 	readonly bots: LobbyBots | null;
 }
 
+/** What heads a game's lobby: the game's name and its card's line. */
+export interface LobbyHeading {
+	readonly name: string;
+	readonly line: string;
+}
+
 export interface LobbyContext<English extends GameTexts = GameTexts> {
 	/** The room's lobby, now and on every change. */
 	readonly room: Readable<LobbySnapshot>;
@@ -83,11 +89,15 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 */
 	readonly claimStart?: (onStart: () => void) => () => void;
 	/**
-	 * Draws the game's picture in `target`, as the game's tile at the table's choice draws it, with
-	 * its name and its line, until the function returned: an attachment, for the lobby's computer
-	 * layout to show beside its options. The app always gives it.
+	 * Draws the game's picture in `target`, its card's scene whole, on its color, until the function
+	 * returned: an attachment, for the lobby to show beside its name. The app always gives it.
 	 */
 	readonly picture?: (target: HTMLElement) => () => void;
+	/**
+	 * The game's name and its card's line, in the language on screen, which the lobby heads itself
+	 * with, as the game's tile says them where it's launched from. The app always gives them.
+	 */
+	readonly heading?: LobbyHeading;
 	/**
 	 * The other games this app has, by name, the same as while the game runs, for a lobby that names
 	 * them, as the games a match may play a round of. The app always gives them, as to a game.
