@@ -18,6 +18,7 @@
 	import { fromStore } from 'svelte/store';
 	import { choiceShows, locks, pickGame, tileOrder, tileSays, type TileSays } from './choice';
 	import GameStripTile from './GameStripTile.svelte';
+	import ChoiceGrid from './ChoiceGrid.svelte';
 	import GameTile from './GameTile.svelte';
 	import type { LobbyLauncher } from './lobby';
 	import LobbyStage from './LobbyStage.svelte';
@@ -155,22 +156,20 @@
 				<p>{i18n.t('table.waitPick', { name: host.name })}</p>
 			</div>
 		{/if}
-		<ul class="grid">
-			{#each order as game (game.id)}
+		<ChoiceGrid items={order} banner={(game) => game.entry.mode === true}>
+			{#snippet tile(game)}
 				{@const says = tileSays(game, room.view.session, { hosting, host: host?.name })}
 				{@const words = says === null ? undefined : say(says)}
-				<li class={{ banner: game.entry.mode === true }}>
-					<GameTile
-						{i18n}
-						{game}
-						locked={locks(says) ? words : undefined}
-						line={locks(says) ? undefined : words}
-						disabled={!live}
-						onpick={hosting ? () => pick(game) : undefined}
-					/>
-				</li>
-			{/each}
-		</ul>
+				<GameTile
+					{i18n}
+					{game}
+					locked={locks(says) ? words : undefined}
+					line={locks(says) ? undefined : words}
+					disabled={!live}
+					onpick={hosting ? () => pick(game) : undefined}
+				/>
+			{/snippet}
+		</ChoiceGrid>
 		{@render refused()}
 	</div>
 {/if}
@@ -309,62 +308,10 @@
 		font: var(--ui-text-subheading);
 	}
 
-	/* The tiles: square, two to a row, and a mode's banner across the row, 2.5 times as wide as
-	   tall. Between them, room for the focus ring out of their edges. */
-	.grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--ui-space-3);
-		width: 100%;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.grid li {
-		min-width: 0;
-		aspect-ratio: 1 / 1;
-	}
-
-	.grid li.banner {
-		grid-column: 1 / -1;
-		aspect-ratio: 2.5 / 1;
-	}
-
-	/* On a computer, or a tablet: four to a row, under a banner 150 px tall. */
-	@media (min-width: 600px) {
-		.grid {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: var(--ui-space-4);
-		}
-
-		.grid li.banner {
-			height: 150px;
-			aspect-ratio: auto;
-		}
-	}
-
-	/* On a phone turned sideways, under the plaza's strip: as many to a row as fit at 120 px or
-	   more, six of them at 844 px, shorter than wide, so that every game fits with little
-	   scrolling; a mode's banner two tiles wide. */
+	/* On a phone turned sideways, under the plaza's strip, closer together (ChoiceGrid.svelte). */
 	@media (max-height: 500px) {
 		.choice {
 			gap: var(--ui-space-3);
-		}
-
-		.grid {
-			grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-			grid-auto-rows: 104px;
-		}
-
-		.grid li,
-		.grid li.banner {
-			height: auto;
-			aspect-ratio: auto;
-		}
-
-		.grid li.banner {
-			grid-column: span 2;
 		}
 	}
 </style>

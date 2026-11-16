@@ -293,6 +293,7 @@ For anyone reviewing a PR here, human or AI. The hard rules above are the checkl
 - A number or rule duplicated instead of read from its single source.
 - An abstraction with a single implementation, or a refactor outside the ticket.
 - Pure logic without a test.
+- A place that waits for what it shows with its loading words alone, rather than the shape of what's coming (`Wait`), or a shape that lays out otherwise than what takes its place.
 
 ### Don't flag
 - Formatting and naming the linter already covers.

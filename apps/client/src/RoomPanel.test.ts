@@ -440,6 +440,15 @@ describe('the room’s panel at the door of a room where someone streams', () =>
 		expect(html).not.toContain('autofocus');
 	});
 
+	it('draws the room’s shape while it gets in with nothing of the room to show, saying so to screen readers', () => {
+		const t = translator('en');
+		const html = panelIn('en', { phase: 'connecting' });
+		expect(html).toMatch(/<div class="shape[^"]*" aria-hidden="true"><div class="panel/);
+		expect(html).toContain(t('room.connecting'));
+		expect(html).not.toMatch(/class="status said/);
+		expect(html).not.toContain(t('room.members'));
+	});
+
 	it('says the player is getting in, with no door, while the room opens', () => {
 		const t = translator('en');
 		const html = panelIn('en', { phase: 'connecting' });

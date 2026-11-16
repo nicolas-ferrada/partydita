@@ -11,7 +11,8 @@ import type { Face } from './faces';
 import { nightCardOf, type NightCard } from './nightCard';
 import type { Op, Picture } from './paint';
 import type { Look, Measure } from './pieces';
-import { POSTCARD, postcardOf } from './postcard';
+import { postcardOf } from './postcard';
+import { POSTCARD } from './sizes';
 
 const t = translator('en');
 

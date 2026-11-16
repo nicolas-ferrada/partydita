@@ -1,19 +1,20 @@
 <script lang="ts">
 	// What the sheet that shares a game's result holds, a chunk of its own, fetched as it first
 	// opens: the image, a game's story or the night's postcard, drawn on the device as the sheet opens,
-	// as it will be saved, scaled to fit the screen, with "Getting the image ready…" in its place while
-	// it's drawn; then the platform's button, the screen's main action, "Share" where the share sheet
+	// as it will be saved, scaled to fit the screen, its shape in its place while it's drawn, with
+	// "Getting the image ready…" for screen readers; then the platform's button, the screen's main action, "Share" where the share sheet
 	// takes images, "Download image" where it doesn't and "Share on Discord" in Discord on a computer,
 	// and after a download, that it's done; or, where the platform can't share an image, as in
 	// Discord's apps on a phone, the line that asks for a screenshot.
 	// Where sharing fails, or the image can't be drawn, it asks for a screenshot too. Nothing in it
 	// moves. The image goes with the app's line as its text.
 	import type { Capability, ImageShare } from '@partydita/core';
-	import { Button, type I18n, type Portraits } from '@partydita/ui';
+	import { Button, Skeleton, type I18n, type Portraits } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import type { SharedGame } from '../gameHost/host';
 	import { drawImage, pageTools } from './draw';
+	import ImagePlace from './ImagePlace.svelte';
 	import { createOffer } from './offer';
 	import { planOf } from './plan';
 
@@ -76,11 +77,13 @@
 </script>
 
 <div class="share">
-	<div class="image" style:--ratio={plan.size.width / plan.size.height}>
+	<ImagePlace size={plan.size}>
 		{#if now.kind === 'shown'}
 			<img src={now.url} alt={i18n.t('shareImage.alt', { game })} />
+		{:else if now.kind === 'drawing'}
+			<Skeleton surface height="100%" radius="card" />
 		{/if}
-	</div>
+	</ImagePlace>
 	{#if imageShare.available && now.kind === 'shown' && !failed}
 		<Button wide onclick={offer.press}>{i18n.t(imageShare.label)}</Button>
 	{/if}
@@ -89,33 +92,11 @@
 
 <style>
 	/* The image's place, then the platform's button under it, then the line that says what changed.
-	   While it's drawn, that line sits in the image's place, over it. */
+	   While it's drawn, that line is for screen readers alone, and its shape stands in its place. */
 	.share {
 		display: grid;
 		justify-items: center;
 		gap: var(--ui-space-4);
-	}
-
-	/* The image's place, in its shape, its width over its height (--ratio): a phone's story or the
-	   night's postcard, as large as the sheet leaves it under its handle, its title and its paddings,
-	   and over the button and the line under it (--chrome), so that the button shows with it; on a
-	   computer, the panel also keeps clear of the rows of the gear and Play. Never larger than it
-	   reads well, nor so small, on a screen as short as a phone's turned sideways, that it doesn't:
-	   the sheet scrolls there. There while it's drawn, on a card, so that nothing moves as it comes. */
-	.image {
-		--chrome: calc(280px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
-		grid-area: 1 / 1;
-		/* Safari before 15.4 has no dvh, and keeps the first. */
-		width: min(100%, 360px, max(160px, (100vh / var(--ui-scale) - var(--chrome)) * var(--ratio)));
-		width: min(100%, 360px, max(160px, (100dvh / var(--ui-scale) - var(--chrome)) * var(--ratio)));
-		aspect-ratio: var(--ratio);
-		overflow: hidden;
-		border-radius: var(--ui-radius-card);
-		background: var(--ui-surface);
-	}
-
-	:global(html[data-layout='computer']) .image {
-		--chrome: calc(390px + env(safe-area-inset-top) + env(safe-area-inset-bottom));
 	}
 
 	img {
@@ -132,9 +113,13 @@
 		text-align: center;
 	}
 
+	/* Out of the way, and out of sight, but read. */
 	.drawing {
-		grid-area: 1 / 1;
-		align-self: center;
-		padding: 0 var(--ui-space-4);
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
 	}
 </style>

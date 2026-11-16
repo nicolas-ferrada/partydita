@@ -112,6 +112,7 @@
 		Notice,
 		provideSheetRoom,
 		Sheet,
+		Skeleton,
 		swipeDown,
 		Wait,
 		type I18n,
@@ -208,8 +209,10 @@
 	import type { SessionConsent } from './sessionConsent';
 	import SettingsMenu from './SettingsMenu.svelte';
 	// Its type alone: what the share dialog holds is a chunk of its own, fetched as it first opens.
+	import ImagePlace from './share/ImagePlace.svelte';
 	import type ShareImageType from './share/ShareImage.svelte';
 	import type { Sharing } from './share/sharing';
+	import { imageSizeOf } from './share/sizes';
 	import SignInStatus from './SignInStatus.svelte';
 	import type { OpenPage } from './siteLinks';
 	import SoftwareNotice from './SoftwareNotice.svelte';
@@ -1787,25 +1790,34 @@
 			busy={ShareImage === undefined && !shareCodeFailed}
 			onClose={() => sharing.close()}
 		>
-			{#if ShareImage}
-				{#key shared}
-					<ShareImage
-						{i18n}
-						{shared}
-						game={sayGame(i18n, gameNameOf(games, shared.game))}
-						imageShare={platform.imageShare}
-						{portraits}
-						onShared={() => sharing.close()}
-					/>
-				{/key}
-			{:else if shareCodeFailed}
+			<!-- While its code comes, the image's shape, in its place. -->
+			<Wait value={ShareImage} waiting={!shareCodeFailed} label={i18n.t('shareImage.drawing')}>
+				{#snippet shape()}
+					<div class="image-shape">
+						<ImagePlace size={imageSizeOf(shared.result)}>
+							<Skeleton surface height="100%" radius="card" />
+						</ImagePlace>
+					</div>
+				{/snippet}
+				{#snippet children(Image)}
+					{#key shared}
+						<Image
+							{i18n}
+							{shared}
+							game={sayGame(i18n, gameNameOf(games, shared.game))}
+							imageShare={platform.imageShare}
+							{portraits}
+							onShared={() => sharing.close()}
+						/>
+					{/key}
+				{/snippet}
+			</Wait>
+			{#if shareCodeFailed}
 				<FailureNote
 					{i18n}
 					note={{ kind: 'note', text: 'failure.offline', retry: true }}
 					onRetry={fetchShare}
 				/>
-			{:else}
-				<p class="waiting" role="status">{i18n.t('shareImage.drawing')}</p>
 			{/if}
 		</Sheet>
 	</div>
@@ -2121,9 +2133,10 @@
 	}
 
 	/* The shared result while its code comes, where its image will say it's drawn. */
-	.waiting {
-		font-size: 0.875rem;
-		text-align: center;
+	/* As the shared image lays itself out, centered in the sheet (ShareImage.svelte). */
+	.image-shape {
+		display: grid;
+		justify-items: center;
 	}
 
 	/* Over the plaza: a row along the top, the room's chip and streamer mode's at its start, and the
