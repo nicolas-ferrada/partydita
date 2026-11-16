@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALL_SPOT } from '../layout';
+import { BALL_SPOT, FOUNTAIN } from '../layout';
 import type { Obstacle } from '../nav/grid';
 import { BOUNDS } from '../nav/walkable';
 import {
@@ -97,6 +97,27 @@ describe('rollFrom', () => {
 			expect(where(roll, t).x).toBeLessThanOrEqual(3 - 0.3 - BALL.radius + 1e-9);
 		}
 		expect(roll.rest.x).toBeLessThan(2);
+	});
+
+	it('bounces off the fountain’s rim, as walking keeps off its basin', () => {
+		const out = { distance: 0, nx: 0, nz: 0 };
+		const basin = PLAZA.obstacles.find(
+			(o) => o.kind === 'circle' && o.x === FOUNTAIN.x && o.z === FOUNTAIN.z,
+		);
+		if (basin?.kind !== 'circle') throw new Error('No fountain among what the ball bounces off');
+		// Straight at it, from the open paving between it and the table.
+		const roll = rollFrom({ at: { x: 3, z: FOUNTAIN.z }, heading: 0, power: 0.8 });
+		const rim = FOUNTAIN.x - basin.r - BALL.radius;
+		let furthest = Number.NEGATIVE_INFINITY;
+		for (let t = 0; t <= roll.rolls; t += STEP) {
+			const { x, z } = where(roll, t);
+			awayFrom(basin, x, z, out);
+			expect(out.distance).toBeGreaterThan(BALL.radius - 1e-9);
+			furthest = Math.max(furthest, x);
+		}
+		expect(furthest).toBeCloseTo(rim, 9);
+		// Back toward the table, slower than it came.
+		expect(roll.rest.x).toBeLessThan(rim);
 	});
 
 	it('starts out of whatever it was kicked from within', () => {
