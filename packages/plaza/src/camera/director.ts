@@ -27,8 +27,14 @@ export interface Director {
 	go(view: View, aspect?: number): void;
 	/** Moves the camera on by `dt` seconds. */
 	step(dt: number): void;
-	/** The camera's shot now, on a canvas of `aspect`. */
-	shot(aspect: number): Shot;
+	/**
+	 * The camera's shot now, on a canvas of `aspect`. While the canvas moves to another shape,
+	 * `toward`'s, the camera's move goes from where it was as the canvas set off, held, to its view
+	 * as framed for that shape, rather than both ends refit to each shape on the way: as a computer's
+	 * column narrows, the table's view steps back and the plaza's opens up, which drew the camera in,
+	 * then turned it round and back, a jolt halfway through the move.
+	 */
+	shot(aspect: number, toward?: number): Shot;
 }
 
 /**
@@ -42,8 +48,25 @@ export function createDirector(start: View, lessMotion: () => boolean = () => fa
 	// How far the move from `from` to `to` has gone: 1 once it's over.
 	let progress = blendAt(1);
 	const settled = (): boolean => progress.value === 1;
-	const shot = (aspect: number): Shot =>
-		settled() ? to(aspect) : mixShots(from(aspect), to(aspect), progress.value);
+	// Whether the move sets off from a shot held as it is, rather than a view that refits.
+	let held = false;
+	// The shot it framed last, where the camera is, which a move given the canvas's shape sets off
+	// from; and the shape it framed it for, which the canvas sets off from as it moves.
+	let framed: Shot | undefined;
+	let framedFor: number | undefined;
+	const shot = (aspect: number, toward = aspect): Shot => {
+		if (settled()) framed = to(aspect);
+		else {
+			if (toward !== aspect && !held) {
+				const start = from(framedFor ?? aspect);
+				from = () => start;
+				held = true;
+			}
+			framed = mixShots(from(aspect), to(toward), progress.value);
+		}
+		framedFor = aspect;
+		return framed;
+	};
 	return {
 		get view() {
 			return to;
@@ -66,9 +89,11 @@ export function createDirector(start: View, lessMotion: () => boolean = () => fa
 				const b = to;
 				const k = progress.value;
 				from = settled() ? b : (shape) => mixShots(a(shape), b(shape), k);
+				held = false;
 			} else {
-				const held = shot(aspect);
-				from = () => held;
+				const start = framed ?? shot(aspect);
+				from = () => start;
+				held = true;
 			}
 			to = view;
 			progress = blendAt(0);
