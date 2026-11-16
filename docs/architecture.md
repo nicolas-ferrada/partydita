@@ -1635,7 +1635,7 @@ A ball everyone in the room kicks, a cheap test of whether players stay in the p
 11. **The season's pieces:** once the 3D plaza has drawn and its late textures are in, and only on a day a season has pieces, as a chunk of their own outside the plaza's, built piece by piece in slices (§ 3.4).
 12. **The ball:** once the 3D plaza has drawn, as a chunk of its own outside the plaza's, its program compiled before it shows (§ 3.4).
 
-**How each wait shows** (§ 3.25, `Wait`): its loading words stay for screen readers, and where it lasts, the shape of what's coming, which what came fades in over.
+**How each wait shows** (§ 3.25, `Wait`): its loading words stay for screen readers, and where it lasts, the shape of what's coming shows, where what comes then fades in.
 - **The splash's hand-over to the first screen, and the plaza's first frame:** the splash is their shape, and the two cross-fade (§ 4, 1).
 - **"Your profile":** while its code comes, the whole profile's shape (`ProfileShape`); then its head and rows as they are, with the shape of its level, its XP, the achievements' row and its games while its numbers come. Nothing of the profile shows around them until they go together.
 - **A member's card:** its level, its numbers, its games and its achievements' row, under who they are, while it and its code come.
