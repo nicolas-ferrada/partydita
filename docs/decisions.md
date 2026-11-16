@@ -2237,6 +2237,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The list of who's in the room as a dialog or a sheet:** opened from the foot of a lobby taller than the screen, either one could open out of sight.
   - **Each game painting its own world:** every game would carry the same layout, and the panel's edges are the app's.
 
+## 2026-11-16 · Every game starts at the quick pace
+
+- **Decision:** the host's press on a game's tile picks it at its quick pace, its preset in the API's contract, rather than at the room's defaults, which are the normal pace (`architecture.md` § 3.2). The founder asked for the quick pace by default. How is the main agent's call:
+  - **The app sends the preset with the pick,** from each game's registry line: the contract documents the presets for the app to offer, and the room still decides what it takes.
+  - **The host still picks the pace** in the game's lobby: the quick pace is only where it starts.
+- **Why:** a table that just sat down plays a short game first, and the host lengthens the next one if it went well.
+- **Rejected alternatives:**
+  - **The room's defaults changed to the quick pace:** they're the server's, and every client that picks a game at its defaults would change with them.
+  - **The lobby sending the quick pace as it opens:** a second ask after every pick, and everyone else would see the normal pace first.
+
 ## Open
 
 - **The final license,** when the repo opens.
