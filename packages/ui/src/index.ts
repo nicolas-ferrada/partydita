@@ -5,7 +5,8 @@
 // of their reach, how a layer over it takes the focus and gives it back, a part that scrolls within
 // their reach, how tall a part is, a finger's swipe down that closes a sheet, and the zoom an element
 // is drawn at and whether the browser draws zoom as the standard says (`./zoom` alone, for a module
-// that needs only them), and a place that waits for what's coming, in its shape.
+// that needs only them), a place that waits for what's coming, in its shape, and how what it waited
+// for fades in.
 // And what an avatar draws, for a picture drawn on a canvas to draw it the same.
 export { applyScale, applyTheme } from './applyTheme';
 export { default as Avatar } from './avatar/Avatar.svelte';
@@ -20,6 +21,7 @@ export { default as Card } from './Card.svelte';
 export { default as Chip } from './Chip.svelte';
 export { default as ChoiceRows } from './ChoiceRows.svelte';
 export { default as Dialog } from './Dialog.svelte';
+export { fadeIn } from './fadeIn';
 export { default as FailureNote } from './FailureNote.svelte';
 export { default as Field } from './Field.svelte';
 export {

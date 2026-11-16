@@ -55,7 +55,7 @@
 	{#key connection}
 		{#key place}
 			{#if only}
-				<LobbyStage {i18n} game={only} {connection} {launch} />
+				<LobbyStage {i18n} game={only} {connection} {launch} members={room.view.players.length} />
 			{:else}
 				<GameChoice {i18n} {games} {room} {live} {open} {connection} {launch} />
 			{/if}
