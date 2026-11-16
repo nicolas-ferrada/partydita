@@ -73,7 +73,12 @@ const OPEN_PROFILE = press('bar.profile');
 const OPEN_MOMENTS = press('moments.short');
 const EDIT_ACCOUNT = press('profile.edit');
 /** The profile's row for the character, by the end of its id: its name says what it is too. */
-const OPEN_CHARACTER: Step = { press: '[role="dialog"] [id$="-character"]' };
+const CHARACTER_ROW = '[role="dialog"] [id$="-character"]';
+const OPEN_CHARACTER: Step = { press: CHARACTER_ROW };
+/** "Your character"'s accessory at `place` from 1, as the lists order them: 9 the flower, 11 the crown. */
+const pickAccessory = (place: number): Step => ({
+	press: `[role="dialog"] .pills > label:nth-child(${place}) input`,
+});
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
  * says how many are unlocked too.
@@ -302,6 +307,16 @@ const SHELL: readonly State[] = [
 	// The character's step, from its row, in the profile's place, once its avatar's choices came.
 	stateOf('profile/character', named('account.characterHint', 'text'), {
 		steps: [OPEN_PROFILE, OPEN_CHARACTER],
+	}),
+	// Trying on what the player can't wear yet: one their coins buy, "Buy" in "Save"'s place, and
+	// one a rank earns, which says so instead.
+	stateOf('profile/character/buy', named('account.buyFor', 'button', { count: 100 }), {
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory(9)],
+		opener: CHARACTER_ROW,
+	}),
+	stateOf('profile/character/rank', '[role="dialog"] .act .way', {
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory(11)],
+		opener: CHARACTER_ROW,
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
 	// numbers, under the head and beside the character's row; the account. Not the character's

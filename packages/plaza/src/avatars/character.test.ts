@@ -2,6 +2,7 @@ import {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FREE_ACCESSORIES,
 	characterKey,
 	type Character,
 } from '@partydita/protocol';
@@ -82,6 +83,14 @@ describe('characterFor', () => {
 		}
 	});
 
+	it('wears only an accessory every player may wear, never one bought or a rank’s', () => {
+		const worn = new Set(
+			Array.from({ length: 200 }, (_, i) => characterFor(`member-${i}`).accessory),
+		);
+		const free = CHARACTER_FREE_ACCESSORIES.filter((accessory) => accessory !== 'none');
+		expect([...worn].sort()).toEqual([...free].sort());
+	});
+
 	it('is the character the plaza draws an id in until they choose', () => {
 		for (const id of IDS) expect(designFor(id, characterFor(id))).toEqual(designFor(id));
 	});
@@ -100,7 +109,7 @@ describe('designFor', () => {
 	it('spreads the looks over the colors and the accessories', () => {
 		const many = Array.from({ length: 200 }, (_, i) => designFor(`member-${i}`));
 		expect(new Set(many.map((d) => d.color)).size).toBe(CHARACTER_BODIES.length);
-		expect(new Set(many.map((d) => d.accessory)).size).toBe(ACCESSORIES.length);
+		expect(new Set(many.map((d) => d.accessory)).size).toBe(CHARACTER_FREE_ACCESSORIES.length - 1);
 	});
 
 	it('always wears one accessory, and never looks just like the default player', () => {

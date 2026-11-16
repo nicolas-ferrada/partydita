@@ -4,9 +4,10 @@
 	// and shows their shape where that lasts, where they then fade in; and a failure says why, with
 	// "Try again", or shows as the maintenance screen; once it's gone, nothing it asked for shows.
 	// Its choices take the focus as they show, on the first one picked, unless the player took it
-	// elsewhere meanwhile.
+	// elsewhere meanwhile. The account brings the shop of what the character may wear, which a
+	// purchase replaces, and which loads again where it was out of date.
 	import type { Session } from '@partydita/core';
-	import type { Character, Me, PublicUser } from '@partydita/protocol';
+	import type { Character, Me, PublicUser, Shop } from '@partydita/protocol';
 	import { FailureNote, Skeleton, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
 	import { loadMe, type Loaded } from '../account';
@@ -21,6 +22,7 @@
 		player,
 		threeD,
 		onSaved,
+		onSpent,
 		onTry,
 		onMaintenance,
 	}: {
@@ -33,6 +35,8 @@
 		threeD: boolean;
 		/** The character is saved, or the profile had it already: the profile shows again. */
 		onSaved: () => void;
+		/** Coins were spent: the profile behind it, which says them, is out of date. */
+		onSpent: () => void;
 		/** The character it shows, picked or as saved, on each change, and null as it goes. */
 		onTry: (character: Character | null) => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
@@ -77,6 +81,12 @@
 		shown.querySelector<HTMLElement>('input:checked')?.focus({ preventScroll: true });
 	};
 
+	/** An item bought: the shop as the server answered it, with fewer coins. */
+	const shopBought = (cosmetics: Shop) => {
+		if (me) me = { ...me, cosmetics };
+		onSpent();
+	};
+
 	/** An avatar the server saved: the player as it answered them, and the choice now marked. */
 	const avatarSaved = (user: PublicUser, choice: string) => {
 		if (me) me = { ...me, user, avatar: { ...me.avatar, choice } };
@@ -113,7 +123,18 @@
 	{/snippet}
 	{#snippet children(account)}
 		<div class="choices" {@attach choicesShow}>
-			<CharacterPicker {i18n} {session} user={player} {threeD} {onSaved} {onTry} {onMaintenance}>
+			<CharacterPicker
+				{i18n}
+				{session}
+				user={player}
+				{threeD}
+				shop={account.cosmetics}
+				{onSaved}
+				onBought={shopBought}
+				onStale={() => void load()}
+				{onTry}
+				{onMaintenance}
+			>
 				<AvatarPicker
 					{i18n}
 					{session}

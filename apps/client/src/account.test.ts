@@ -1,5 +1,6 @@
 import { createApiClient, createSession, type Fetch, type SessionStore } from '@partydita/core';
 import {
+	BUY_ERROR_CODES,
 	CONSENT_VERSION,
 	LOGOUT_EVERYWHERE_ERROR_CODES,
 	ME_ERROR_CODES,
@@ -9,7 +10,7 @@ import {
 	type PublicUser,
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { eraseAccount, loadMe, logOutAll, saveProfile, unlink } from './account';
+import { buy, eraseAccount, loadMe, logOutAll, saveProfile, unlink } from './account';
 
 const USER: PublicUser = {
 	id: '5b0f3c2e-8f4e-4a59-9d7a-2a8f2b1d6c11',
@@ -176,6 +177,7 @@ describe('saveProfile', () => {
 			blocked_word: { kind: 'refused', text: 'account.blockedWord' },
 			bad_avatar: { kind: 'refused', text: 'account.badAvatar' },
 			bad_character: { kind: 'refused', text: 'account.badCharacter' },
+			locked_cosmetic: { kind: 'refused', text: 'account.lockedCosmetic' },
 			// Never sent by the app, which always sends a change: its mistake if it does.
 			nothing_to_change: { kind: 'note', text: 'failure.unexpected', retry: true },
 			session_revoked: { kind: 'signedOut' },
@@ -315,5 +317,38 @@ describe.each([
 			expect(kept()).toBe(token);
 			expect(session.state).not.toBeNull();
 		}
+	});
+});
+
+describe('buy', () => {
+	const SHOP = {
+		coins: 60,
+		items: [{ item: 'accessory:straw', price: 100, wearable: true }],
+	};
+
+	it('buys an item on the profile, and answers the shop as it is now', async () => {
+		const { session, calls } = setup({ status: 200, body: SHOP });
+		expect(await buy(session, 'accessory:straw')).toEqual({ kind: 'bought', shop: SHOP });
+		expect(calls.map(({ method, path, body }) => ({ method, path, body }))).toEqual([
+			{ method: 'POST', path: '/api/profile', body: { buy: 'accessory:straw' } },
+		]);
+	});
+
+	it('says a shop out of date, has a text for a busy profile, or forgets the session', async () => {
+		const shown: Record<string, object> = {};
+		for (const code of BUY_ERROR_CODES) {
+			const status = code === 'bad_item' ? 400 : code === 'too_many_changes' ? 429 : 409;
+			const { session } = setup(failed(code === 'session_revoked' ? 401 : status, code));
+			shown[code] = await buy(session, 'accessory:straw');
+		}
+		expect(shown).toEqual({
+			// Only what the shop sells is bought: the app's mistake if it isn't.
+			bad_item: { kind: 'note', text: 'failure.unexpected', retry: true },
+			owned: { kind: 'stale' },
+			not_enough_coins: { kind: 'stale' },
+			try_again: { kind: 'refused', text: 'account.buyTryAgain' },
+			session_revoked: { kind: 'signedOut' },
+			too_many_changes: { kind: 'note', text: 'failure.wait', retry: false },
+		});
 	});
 });

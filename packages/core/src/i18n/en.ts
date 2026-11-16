@@ -134,6 +134,7 @@ export const en = {
 	'account.blockedWord': 'That nickname isn’t allowed. Try another one.',
 	'account.badAvatar': 'That avatar can’t be picked. Try another one.',
 	'account.badCharacter': 'That character can’t be picked. Try another one.',
+	'account.lockedCosmetic': 'You don’t have that yet. Get it first.',
 	// The avatars a player picks from, besides the presets: the one that follows the accounts they
 	// link, their initial, their 3D character's portrait, and each linked account's photo.
 	'account.avatar': 'Avatar',
@@ -152,6 +153,18 @@ export const en = {
 	// step shows.
 	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
 	'account.characterLoading': 'Loading your character…',
+	// What the character may wear that the player can't yet: bought with coins, or a rank's. By a
+	// choice, its rank; under the choices, in "Save"'s place while the character wears one, how
+	// to get it.
+	'account.itemRank': 'earned at the {rank} rank',
+	'account.buyFor': 'Buy for {count} coins',
+	'account.buying': 'Buying…',
+	'account.coinsShort': '{count} more coins to buy it',
+	'account.coinsShortOne': '1 more coin to buy it',
+	'account.rankEarns': 'You get it when you reach the {rank} rank.',
+	'account.notSold': 'You can’t get this one yet.',
+	'account.bought': 'It’s yours. Save to wear it.',
+	'account.buyTryAgain': 'It couldn’t be bought just now. Try again.',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
 	'account.linked': 'Linked',

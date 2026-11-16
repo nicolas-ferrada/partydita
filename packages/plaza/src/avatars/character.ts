@@ -2,8 +2,8 @@
 // design a player wears, and the character their id gives them until they choose one. It brings no
 // Three.js, so a screen without the plaza can draw the same choices with the same colors.
 import {
-	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FREE_ACCESSORIES,
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
@@ -63,8 +63,11 @@ export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>
 	crown: 'crown',
 };
 
-/** An id always gives one accessory. */
-const WORN = CHARACTER_ACCESSORIES.filter((accessory) => accessory !== 'none');
+/**
+ * An id always gives one accessory, of those every player may wear: never one bought with coins
+ * or a rank's, which a player who chose none would seem to have got.
+ */
+const WORN = CHARACTER_FREE_ACCESSORIES.filter((accessory) => accessory !== 'none');
 /** An id gives one of the bright accents, never white or dark. */
 const BRIGHT_ACCENTS: readonly CharacterAccent[] = [
 	'pink',
