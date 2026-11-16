@@ -235,6 +235,20 @@ describe('the table’s panel', () => {
 		expect(html).not.toContain(t('game.locked'));
 	});
 
+	it('draws the game choice’s shape while the room comes, its words for screen readers alone', () => {
+		const words = new RegExp(`<p class="words[^"]*" role="status">${t('table.roomComing')}</p>`);
+		// Out of a room, the room every way to the table creates: the host's head over the tiles.
+		const creating = draw(WORDS, undefined).html.replace(/<!--.*?-->/g, '');
+		expect(creating).toMatch(words);
+		expect(creating).toMatch(
+			/<div class="shape[^"]*" aria-hidden="true"><div class="choice[^"]*"><div class="head/,
+		);
+		// Its room as it first opens, someone else's: the card that says the host picks.
+		const joining = draw(WORDS, stay({ phase: 'connecting' })).html.replace(/<!--.*?-->/g, '');
+		expect(joining).toMatch(words);
+		expect(joining).toMatch(/<div class="choice[^"]*"><div class="waiting/);
+	});
+
 	it('says the room is on its way until it has the player, and leaves a game that runs to its screen', () => {
 		const running = { id: 'quiz', phase: 'question', deadline: null, view: {} };
 		const cases: [RoomConnection | undefined, string][] = [

@@ -333,13 +333,14 @@ const SHELL: readonly State[] = [
 	// Trivia's chip at the top.
 	stateOf('plaza', named('bar.playTip', 'text')),
 	stateOf('plaza/friends', named('room.title'), { steps: [OPEN_FRIENDS] }),
-	// Play out of a room: the table at once, saying the room is on its way while the server creates it.
-	stateOf('plaza/play-coming', named('table.roomComing', 'text'), {
+	// Play out of a room: the table at once, the game choice's shape while the server creates the room,
+	// once a wait that long shows it.
+	stateOf('plaza/play-coming', '.shape:not(.unseen) > .choice', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [SIT],
 	}),
 	// The 2D plaza's button out of a room, which takes Play's way: the same table, the room on its way.
-	stateOf('plaza/sit-coming', named('table.roomComing', 'text'), {
+	stateOf('plaza/sit-coming', '.shape:not(.unseen) > .choice', {
 		answers: [ROOM_CREATED_LATER],
 		steps: [press('table.sit')],
 	}),

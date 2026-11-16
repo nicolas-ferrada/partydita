@@ -2276,6 +2276,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The room's defaults changed to the quick pace:** they're the server's, and every client that picks a game at its defaults would change with them.
   - **The lobby sending the quick pace as it opens:** a second ask after every pick, and everyone else would see the normal pace first.
 
+## 2026-11-16 · Every wait shows its shape, never words alone
+
+- **Decision:** a place that waits for what it shows draws the shape of what's coming, never its loading words alone, and the shape lays out as what comes, so that nothing jumps (`architecture.md` § 3.25). The founder asked for it as a rule, after the table said "Getting the room ready…" with nothing under it. The three places that still showed words alone draw their shape now: the table before its room is there (the game choice's), the room's panel getting in with nothing of the room yet (the panel's own), and the shared image while it's drawn and while its code comes (the image's place). How is the main agent's call:
+  - **The shape shares its layout's piece** where it can, the choice's grid and the image's place, rather than copying its rules, so that the two can't drift apart.
+  - **The table's shape is the host's** where the player creates the room, as every way to the table out of one does, and the card that says the host picks otherwise: the choice is what a new room shows, and a lobby there is the room's to pick.
+  - **A note over what shows already,** as reconnecting or the platform getting ready over the plaza, stays words: nothing there waits to take its place.
+  - **The rule is a reviewer's flag** in `AGENTS.md`, so that a new wait gets its shape from the start.
+- **Why:** words alone leave a place empty, and what comes then pushes everything around it; a shape holds the place and says what's coming at a glance.
+- **Rejected alternatives:**
+  - **A spinner in the place:** it holds no place, and what comes still pushes the rest.
+  - **A test that finds loading words in the markup:** the words are the same keys in a wait's label, where they belong; a reviewer tells the two apart.
+
 ## Open
 
 - **The final license,** when the repo opens.

@@ -12,7 +12,8 @@ import { cardOf, type ShareCard } from './card';
 import type { Face } from './faces';
 import type { Op, Picture } from './paint';
 import { fitSize, wrapLines, type Look, type Measure } from './pieces';
-import { STORY, storyOf } from './story';
+import { STORY } from './sizes';
+import { storyOf } from './story';
 
 const t = translator('en');
 
