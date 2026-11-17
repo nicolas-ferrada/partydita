@@ -14,11 +14,16 @@
 	// pick changes it, saved or not, so that the plaza dresses the player in it meanwhile, and that
 	// it shows none as it goes.
 	//
-	// What the player can't wear yet, in any group, as the server's shop says, carries its price by a
-	// coin, or a padlock and the rank, the achievement or the event that earns it, and can still be
-	// picked, to try it on. While the character wears one, "Save" gives way to how to get it: "Buy for
-	// N coins", the same button, where the player's coins pay for it, else how many more it takes, or
-	// what earns it; once bought, it's theirs, and "Save" is back, the focus still on it.
+	// The player's coins show under their name, as the server's shop says them. What they can't wear
+	// yet, in any group, carries its price by a coin where it's sold, or a padlock alone where a rank,
+	// an achievement or an event earns it, which screen readers hear after its name, and can still be
+	// picked, to try it on. The foot then follows every piece of the look the player doesn't own
+	// (`characterFoot.ts`): "Save" where it's all theirs; where their coins pay for it, each piece by
+	// its name and price and "Buy and wear for N coins", the same button, whose one press buys each in
+	// turn, then saves the character and takes the player back, as "Save" does; else no button, and
+	// each piece in the way with how many more coins it takes or how it's earned. A purchase refused
+	// partway says why, keeps what was bought, and the button counts what's left; should the button go
+	// meanwhile, the focus it had stays on the foot.
 	import type { Session } from '@partydita/core';
 	import { ACCENT_COLORS, BODY_COLORS } from '@partydita/plaza/characters';
 	import {
@@ -31,6 +36,7 @@
 	import { Button, FailureNote, Icon, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { buy, saveProfile, type Bought, type ProfileRefusal, type ProfileSave } from './account';
+	import { buyInTurn, footOf, type FootPiece } from './characterFoot';
 	import {
 		characterChange,
 		characterLine,
@@ -43,14 +49,7 @@
 		startingCharacter,
 		type Piece,
 	} from './characterChoices';
-	import {
-		earnedLine,
-		lockLabel,
-		lockOf,
-		lockWords as wordsOf,
-		wayTo,
-		type Lock,
-	} from './characterLocks';
+	import { earnedLine, lockOf, lockWords as wordsOf, type Lock } from './characterLocks';
 	import CharacterPreview from './CharacterPreview.svelte';
 	import type { Step } from './maintenance';
 	import Coins from './profile/Coins.svelte';
@@ -83,7 +82,7 @@
 		 * holder takes the player back.
 		 */
 		onSaved: () => void;
-		/** An item is bought: the shop as the server answered it. */
+		/** An item is bought: the shop as the server answered it, told even once this is gone. */
 		onBought: (shop: Shop) => void;
 		/** The shop was out of date, as bought elsewhere: its holder loads it again. */
 		onStale: () => void;
@@ -104,10 +103,10 @@
 	let failure = $state.raw<Extract<ProfileSave | Bought, { kind: 'note' }>>();
 	// What the failure's "Try again" runs: the press it came from.
 	let again = $state<() => void>(() => void save());
-	// Whether the last press bought what the character wears: it says so until the next pick.
-	let bought = $state(false);
-	// How to get the first part the character wears that the player can't, while it wears one.
-	const way = $derived(wayTo(shop, character));
+	// What the foot offers, from every piece of the look the player doesn't own.
+	const foot = $derived(footOf(shop, character));
+	// Whether the foot's button had the focus as it was pressed, until the next pick.
+	let holding = false;
 
 	// A new pick clears what the last press came to, its failure's "Try again" too, which would
 	// otherwise buy what was picked then.
@@ -115,7 +114,7 @@
 		picked = { ...character, ...change };
 		refused = undefined;
 		failure = undefined;
-		bought = false;
+		holding = false;
 	};
 
 	/** The lock on a choice of `part`, as the shop says: none where the player may wear it. */
@@ -165,29 +164,51 @@
 		// Signed out: the screen closes.
 	};
 
-	const buyItem = async (item: string): Promise<void> => {
+	/** Buys each piece in turn, then saves the character, unless the player picked another meanwhile. */
+	const buyAndWear = async (pieces: readonly FootPiece[]): Promise<void> => {
 		if (busy) return;
 		busy = true;
 		refused = undefined;
 		failure = undefined;
-		again = () => void buyItem(item);
-		const answer = await buy(session, item);
+		again = press;
+		const sent = picked;
+		const answer = await buyInTurn(pieces, {
+			buy: (item) => buy(session, item),
+			onBought,
+			stop: () => gone || picked !== sent,
+		});
 		busy = false;
 		if (gone) return;
+		// Bought, it saves what was bought, unless the player picked another look meanwhile, which its
+		// foot then offers.
 		if (answer.kind === 'bought') {
-			onBought(answer.shop);
-			bought = true;
+			if (picked === sent) void save();
 		} else if (answer.kind === 'stale') onStale();
-		else if (answer.kind === 'maintenance') onMaintenance(() => buyItem(item));
+		else if (answer.kind === 'maintenance') onMaintenance(press);
 		else if (answer.kind === 'refused') refused = answer.text;
 		else if (answer.kind === 'note') failure = answer;
-		// Signed out: the screen closes.
+		// Stopped, as the player picked another look meanwhile: its foot says what it takes. Signed
+		// out: the screen closes.
 	};
 
-	/** The one button's press: buying what the character wears, else saving it. */
+	/** The one button's press: buying the pieces and wearing them, else saving the character. */
 	const press = (): void => {
-		if (way?.kind === 'buy') void buyItem(way.item);
-		else void save();
+		holding = document.activeElement?.closest('.foot') != null;
+		if (foot.kind === 'buy') void buyAndWear(foot.pieces);
+		else if (foot.kind === 'save') void save();
+	};
+
+	// A focus left on nothing as the foot changes, as when its button went with a shop that came
+	// again, goes to the foot, so that Tab and the d-pad go on from there: only where the button had
+	// it, since a tap on a choice leaves the focus on nothing where the browser doesn't focus one.
+	const keepFocus = (part: HTMLElement) => {
+		void foot;
+		const frame = requestAnimationFrame(() => {
+			const page = part.ownerDocument;
+			if (!holding || (page.activeElement !== null && page.activeElement !== page.body)) return;
+			part.focus({ preventScroll: true });
+		});
+		return () => cancelAnimationFrame(frame);
 	};
 </script>
 
@@ -208,7 +229,13 @@
 			onchange={onpick}
 		/>
 		<span class="dot" style:background={color}></span>
-		{#if lock}<span class="padlock"><Icon name="lock" small /></span>{/if}
+		{#if lock?.kind === 'price'}
+			<span class="badge price" aria-hidden="true">
+				<Coins text={String(lock.price)} label="" size={12} />
+			</span>
+		{:else if lock}
+			<span class="badge"><Icon name="lock" small /></span>
+		{/if}
 	</label>
 {/snippet}
 
@@ -222,6 +249,11 @@
 		/>
 		<div class="about">
 			<p class="name">{user.name}</p>
+			{#if shop}
+				<p class="coins">
+					<Coins text={coinsOf(i18n, shop.coins)} label={coinsOf(i18n, shop.coins)} />
+				</p>
+			{/if}
 			<p class="small">{characterLine(i18n, character)}</p>
 			<p class="small">{i18n.t('account.characterHint')}</p>
 		</div>
@@ -271,9 +303,6 @@
 							{:else if lock}
 								<span class="tag">
 									<Icon name="lock" small />
-									{#if lock.kind !== 'closed'}
-										<span aria-hidden="true">{lockLabel(i18n, lock)}</span>
-									{/if}
 									<span class="words">{lockWords(lock)}</span>
 								</span>
 							{/if}
@@ -301,33 +330,39 @@
 			{/each}
 		</div>
 	</fieldset>
-	<div class="act">
-		{#if way?.kind === 'buy' || way?.kind === 'short'}
-			<p class="wallet">
-				<Coins text={coinsOf(i18n, shop?.coins ?? 0)} label={coinsOf(i18n, shop?.coins ?? 0)} />
-			</p>
+	<div class="foot" tabindex="-1" {@attach keepFocus}>
+		{#if foot.kind !== 'save'}
+			<ul class="pieces">
+				{#each foot.pieces as piece (piece.item)}
+					<li>
+						<span class="piece">{i18n.t(piece.name)}</span>
+						{#if piece.lock.kind === 'price'}
+							<Coins text={String(piece.lock.price)} label={lockWords(piece.lock)} size={14} />
+						{:else}
+							<span class="how">{earnedLine(i18n, piece.lock)}</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 		{/if}
-		{#if way === undefined || way.kind === 'buy'}
-			<!-- One button, saving or buying, so that the focus stays on it as buying brings "Save". -->
+		{#if foot.kind === 'blocked'}
+			{#if foot.missing > 0}
+				<p class="short">
+					{foot.missing === 1
+						? i18n.t('account.coinsShortOne')
+						: i18n.t('account.coinsShort', { count: foot.missing })}
+				</p>
+			{/if}
+		{:else}
+			<!-- One button, saving or buying, so that the focus stays on it as a purchase changes it. -->
 			<Button wide {busy} onclick={press}>
-				{#if way}
-					{i18n.t(busy ? 'account.buying' : 'account.buyFor', { count: way.price })}
+				{#if foot.kind === 'buy'}
+					{i18n.t(busy ? 'account.buying' : 'account.buyAndWear', { count: foot.total })}
 				{:else}
 					{i18n.t(busy ? 'account.saving' : 'account.save')}
 				{/if}
 			</Button>
-		{:else if way.kind === 'short'}
-			<p class="way">
-				{way.missing === 1
-					? i18n.t('account.coinsShortOne')
-					: i18n.t('account.coinsShort', { count: way.missing })}
-			</p>
-		{:else}
-			<p class="way">{earnedLine(i18n, way)}</p>
 		{/if}
-		<p class="bought" role="status">
-			{bought && way === undefined ? i18n.t('account.bought') : ''}
-		</p>
 	</div>
 	{#if refused}
 		<p class="refused" role="alert">{i18n.t(refused)}</p>
@@ -373,6 +408,11 @@
 	.small {
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	.coins {
+		display: flex;
+		font: var(--ui-text-label);
 	}
 
 	fieldset {
@@ -513,8 +553,7 @@
 		font: var(--ui-text-label);
 	}
 
-	/* A choice's lock after its name, in quieter words: its price by a coin, or a padlock and the
-	   rank that earns it. */
+	/* A choice's lock after its name, in quieter words: its price by a coin, or a padlock alone. */
 	.tag {
 		display: inline-flex;
 		align-items: center;
@@ -523,45 +562,70 @@
 		font: var(--ui-text-small);
 	}
 
-	/* A locked swatch's padlock at its corner, on the sheet's color so that any color shows it. */
-	.padlock {
+	/* A locked swatch's price by a coin, or its padlock, at its corner, on the sheet's color so that
+	   any color shows it. */
+	.badge {
 		position: absolute;
 		right: calc(var(--ui-space-1) * -1);
 		bottom: calc(var(--ui-space-1) * -1);
 		display: grid;
 		place-items: center;
-		border-radius: 50%;
+		border-radius: var(--ui-radius-chip);
 		background: var(--ui-sheet);
 		color: var(--ui-text);
+		font: var(--ui-text-small);
 		pointer-events: none;
 	}
 
-	/* "Save" or "Buy", with the player's coins over it, and how to get what it waits for. */
-	.act {
+	.price {
+		padding: 0 var(--ui-space-1);
+	}
+
+	/* The pieces the look waits for, each by its name, then "Save" or "Buy and wear", or how many
+	   more coins they take. */
+	.foot {
 		display: flex;
 		flex-direction: column;
 		gap: var(--ui-space-2);
+		border-radius: var(--ui-radius-button-small);
 	}
 
-	.wallet {
+	.foot:focus {
+		outline: var(--ui-size-ring) solid var(--ui-ring);
+		outline-offset: var(--ui-size-ring-offset);
+	}
+
+	:global(html:not([data-gamepad])) .foot:focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	.pieces {
 		display: flex;
-		justify-content: center;
-		font: var(--ui-text-label);
+		flex-direction: column;
+		gap: var(--ui-space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
 	}
 
-	.way {
+	/* Its name, then its price or how it's earned, under it where the line is short. */
+	.pieces li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--ui-space-2);
 		color: var(--ui-muted);
 		font: var(--ui-text-body);
-		text-align: center;
 	}
 
-	.bought {
+	.piece {
+		color: var(--ui-text);
 		font: var(--ui-text-label);
-		text-align: center;
 	}
 
-	.bought:empty {
-		margin-top: calc(var(--ui-space-2) * -1);
+	.short {
+		color: var(--ui-muted);
+		font: var(--ui-text-body);
 	}
 
 	/* For screen readers only. */
