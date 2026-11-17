@@ -1,15 +1,24 @@
 <script lang="ts">
-	// A character drawn flat, from the front, where the 3D one can't be: the same body, accessory and
-	// colors as the plaza draws, in its ink, from the plaza's own colors for each name. It's only a
-	// picture: whoever shows it names it.
+	// A character drawn flat, from the front, where the 3D one can't be: the same body, pattern and
+	// pieces on its head, face and neck, and their colors, as the plaza draws, in its ink, from the
+	// plaza's own colors for each name. It's only a picture: whoever shows it names it.
 	import { ACCENT_COLORS, BODY_COLORS, INK } from '@partydita/plaza/characters';
 	import { PIECE_COLORS } from '@partydita/plaza/pieces';
 	import type { Character } from '@partydita/protocol';
 
 	let { character }: { character: Character } = $props();
 
+	// The body's own clip, apart from any other drawing's on the page, for a pattern on it.
+	const uid = $props.id();
+	const clip = `${uid}-body`;
+
 	const body = $derived(BODY_COLORS[character.body]);
 	const accent = $derived(ACCENT_COLORS[character.accent]);
+	// The body's outline, which its pattern keeps within.
+	const BODY =
+		'M60 124.4C80 124.4 97.4 112 97.4 90.8C97.4 66 82 42.6 60 42.6C38 42.6 22.6 66 22.6 90.8C22.6 112 40 124.4 60 124.4Z';
+	// The eyes' middles across, and the cheeks'.
+	const EYES = [46.2, 73.8] as const;
 	// The plaza's own white, as on the eyes and their light.
 	const WHITE = ACCENT_COLORS.white;
 	// The plaza's own bright colors, as on the cheeks, a hat's band, a flower's heart, a crown's gems
@@ -43,6 +52,27 @@
 		{ dx: 19, y: 49, turn: 38 },
 		{ dx: 11.5, y: 45, turn: 20 },
 	] as const;
+	// The polka dots, some of them cut by the body's outline as it turns away.
+	const DOTS = [
+		{ x: 32, y: 104 },
+		{ x: 45, y: 112 },
+		{ x: 58, y: 104 },
+		{ x: 71, y: 113 },
+		{ x: 85, y: 104 },
+		{ x: 38, y: 121 },
+		{ x: 62, y: 121 },
+		{ x: 84, y: 117 },
+	] as const;
+	// The bandana's white dots.
+	const SPECKS = [
+		{ x: 52, y: 106 },
+		{ x: 68, y: 106 },
+		{ x: 60, y: 113 },
+		{ x: 60, y: 104 },
+	] as const;
+	// A heart round each eye, from its point at the bottom.
+	const heart = (x: number): string =>
+		`M${x} 87C${x - 13.2} 78 ${x - 12.2} 64 ${x - 5.2} 64C${x - 1.7} 64 ${x} 67 ${x} 69C${x} 67 ${x + 1.8} 64 ${x + 5.2} 64C${x + 12.2} 64 ${x + 13.2} 78 ${x} 87Z`;
 </script>
 
 <!-- In the avatar's own proportions, standing on the bottom edge, 120 units to each of its own. -->
@@ -63,11 +93,27 @@
 			transform="rotate({side * -24} {60 + side * 37} 94)"
 		/>
 	{/each}
-	<path
-		d="M60 124.4C80 124.4 97.4 112 97.4 90.8C97.4 66 82 42.6 60 42.6C38 42.6 22.6 66 22.6 90.8C22.6 112 40 124.4 60 124.4Z"
-		fill={body}
-		stroke-width="3"
-	/>
+	<path d={BODY} fill={body} stroke-width="3" />
+	<!-- The pattern, the body's own: a lighter belly, or stripes or dots within its outline. -->
+	{#if character.pattern === 'belly'}
+		<ellipse cx="60" cy="108" rx="24" ry="13" fill={WHITE} fill-opacity="0.45" stroke="none" />
+	{:else if character.pattern === 'stripes' || character.pattern === 'dots'}
+		<defs>
+			<clipPath id={clip}><path d={BODY} /></clipPath>
+		</defs>
+		<g clip-path="url(#{clip})" fill={accent} stroke="none">
+			{#if character.pattern === 'stripes'}
+				{#each [99, 109, 119] as y (y)}
+					<rect x="0" {y} width="120" height="5" />
+				{/each}
+			{:else}
+				{#each DOTS as { x, y } (`${x} ${y}`)}
+					<circle cx={x} cy={y} r="3.4" />
+				{/each}
+			{/if}
+		</g>
+		<path d={BODY} fill="none" stroke-width="3" />
+	{/if}
 	{#if character.neck === 'scarf'}
 		<rect
 			x="69.6"
@@ -82,7 +128,7 @@
 		<rect x="23" y="97" width="74" height="14" rx="7" fill={accent} stroke-width="2.5" />
 	{/if}
 	<!-- The face: the eyes' whites and pupils, with a glint, the cheeks and a smile. -->
-	{#each [46.2, 73.8] as x (x)}
+	{#each EYES as x (x)}
 		<ellipse cx={x} cy="76.4" rx="11" ry="13" fill={WHITE} stroke-width="2.5" />
 		<circle cx={x} cy="77.6" r="7" fill={INK} stroke="none" />
 		<circle cx={x - 2.4} cy="73" r="2.4" fill={WHITE} stroke="none" />
@@ -97,6 +143,37 @@
 		/>
 	{/each}
 	<path d="M53.8 89Q60 96 66.2 89" fill="none" stroke-width="2.6" stroke-linecap="round" />
+
+	{#if character.neck === 'bandana'}
+		<path d="M38 100Q60 107 82 100L60 122Z" fill={accent} stroke-width="2.5" />
+		{#each SPECKS as { x, y } (`${x} ${y}`)}
+			<circle cx={x} cy={y} r="1.8" fill={WHITE} stroke="none" />
+		{/each}
+	{:else if character.neck === 'poncho'}
+		{@const [upper, lower] = PIECE_COLORS.ponchoStripes}
+		<path d="M24 100Q60 93 96 100L101 117Q60 129 19 117Z" fill={accent} stroke-width="2.5" />
+		<path d="M22.2 106Q60 99 97.8 106" fill="none" stroke={upper} stroke-width="3.5" />
+		<path d="M20.8 111.5Q60 104.5 99.2 111.5" fill="none" stroke={lower} stroke-width="3.5" />
+		<path
+			d="M24 120V125M32 122V127M40 123.5V128.5M48 124.5V129.5M56 125V130M64 125V130M72 124.5V129.5M80 123.5V128.5M88 122V127M96 120V125"
+			fill="none"
+			stroke={accent}
+			stroke-width="2.5"
+			stroke-linecap="round"
+		/>
+	{:else if character.neck === 'medal'}
+		<path
+			d="M46 98L56 112L60 108L64 112L74 98L68 98L60 106L52 98Z"
+			fill={PIECE_COLORS.ribbon}
+			stroke-width="2"
+		/>
+		<circle cx="60" cy="116" r="8.5" fill={PIECE_COLORS.medal} stroke-width="2.2" />
+		<path
+			d="M60 111L61.6 114.4L65.3 114.8L62.5 117.3L63.3 121L60 119.1L56.7 121L57.5 117.3L54.7 114.8L58.4 114.4Z"
+			fill={PIECE_COLORS.medalStar}
+			stroke="none"
+		/>
+	{/if}
 
 	{#if character.accessory === 'beanie'}
 		<path d="M27.4 62A32.6 34.3 0 0 1 92.6 62Z" fill={accent} stroke-width="2.5" />
@@ -342,12 +419,43 @@
 		<circle cx="97" cy="47" r="6" fill={WHITE} stroke-width="2.2" />
 	{/if}
 	{#if character.face === 'glasses'}
-		{#each [46.2, 73.8] as x (x)}
+		{#each EYES as x (x)}
 			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke-width="6" />
 			<circle cx={x} cy="76.4" r="13.5" fill="none" stroke={accent} stroke-width="3" />
 		{/each}
 		<path d="M59.4 75.4H60.6" fill="none" stroke-width="6" />
 		<path d="M58.5 75.4H61.5" fill="none" stroke={accent} stroke-width="3" />
+	{:else if character.face === 'nose'}
+		<circle cx="60" cy="84" r="6.2" fill={PIECE_COLORS.nose} stroke-width="2.2" />
+		<circle cx="58" cy="82" r="1.8" fill={WHITE} stroke="none" />
+	{:else if character.face === 'hearts'}
+		{#each EYES as x (x)}
+			<path d={heart(x)} fill="none" stroke-width="6" />
+			<path d={heart(x)} fill={accent} fill-opacity="0.35" stroke={accent} stroke-width="3" />
+		{/each}
+		<path d="M58.5 70H61.5" fill="none" stroke-width="6" />
+		<path d="M58 70H62" fill="none" stroke={accent} stroke-width="3" />
+	{:else if character.face === 'mustache'}
+		<path
+			d="M60 87.5C56 83 49 82 45 85C42 87 39 87 37 85C39 91 46 93 52 91C56 90 58 89 60 88.5C62 89 64 90 68 91C74 93 81 91 83 85C81 87 78 87 75 85C71 82 64 83 60 87.5Z"
+			fill={PIECE_COLORS.mustache}
+			stroke-width="2"
+		/>
+	{:else if character.face === 'mask'}
+		<!-- Over the eyes, which show through its holes smaller, and the accent's dots at its temples. -->
+		<path
+			d="M23 72C26 62 38 61 47 63C54 64.5 58 67 60 70C62 67 66 64.5 73 63C82 61 94 62 97 72C98 82 90 88 80 87C72 86.5 66 82 60 78C54 82 48 86.5 40 87C30 88 22 82 23 72Z"
+			fill={PIECE_COLORS.mask}
+			stroke-width="2.5"
+		/>
+		{#each EYES as x (x)}
+			<ellipse cx={x} cy="75.5" rx="8.5" ry="8.8" fill={WHITE} stroke-width="2" />
+			<circle cx={x} cy="76.5" r="5.6" fill={INK} stroke="none" />
+			<circle cx={x - 1.9} cy="73.4" r="1.9" fill={WHITE} stroke="none" />
+		{/each}
+		{#each [29, 91] as x (x)}
+			<circle cx={x} cy="70" r="1.8" fill={accent} stroke="none" />
+		{/each}
 	{/if}
 </svg>
 
