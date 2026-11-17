@@ -10,6 +10,9 @@ import {
 	type CharacterAccent,
 	type CharacterAccessory,
 	type CharacterBody,
+	type CharacterFace,
+	type CharacterNeck,
+	type CharacterPattern,
 	type ProfileChange,
 	type PublicUser,
 } from '@partydita/protocol';
@@ -29,6 +32,7 @@ export const COLOR_NAMES = {
 	teal: 'character.color.teal',
 	white: 'character.color.white',
 	dark: 'character.color.dark',
+	gold: 'character.color.gold',
 } as const satisfies Record<CharacterBody | CharacterAccent, MessageKey>;
 
 /** Each accessory, by its name. */
@@ -39,12 +43,48 @@ export const ACCESSORY_NAMES = {
 	tophat: 'character.accessory.tophat',
 	straw: 'character.accessory.straw',
 	headphones: 'character.accessory.headphones',
-	scarf: 'character.accessory.scarf',
 	bow: 'character.accessory.bow',
 	flower: 'character.accessory.flower',
-	glasses: 'character.accessory.glasses',
 	crown: 'character.accessory.crown',
+	party: 'character.accessory.party',
+	cat: 'character.accessory.cat',
+	chullo: 'character.accessory.chullo',
+	flowers: 'character.accessory.flowers',
+	vueltiao: 'character.accessory.vueltiao',
+	pinata: 'character.accessory.pinata',
+	detective: 'character.accessory.detective',
+	wizard: 'character.accessory.wizard',
+	grad: 'character.accessory.grad',
+	laurel: 'character.accessory.laurel',
+	santa: 'character.accessory.santa',
 } as const satisfies Record<CharacterAccessory, MessageKey>;
+
+/** What the face wears, by its name. */
+export const FACE_NAMES = {
+	none: 'character.face.none',
+	glasses: 'character.face.glasses',
+	nose: 'character.face.nose',
+	hearts: 'character.face.hearts',
+	mustache: 'character.face.mustache',
+	mask: 'character.face.mask',
+} as const satisfies Record<CharacterFace, MessageKey>;
+
+/** What the neck wears, by its name. */
+export const NECK_NAMES = {
+	none: 'character.neck.none',
+	scarf: 'character.neck.scarf',
+	bandana: 'character.neck.bandana',
+	poncho: 'character.neck.poncho',
+	medal: 'character.neck.medal',
+} as const satisfies Record<CharacterNeck, MessageKey>;
+
+/** The body's pattern, by its name. */
+export const PATTERN_NAMES = {
+	none: 'character.pattern.none',
+	belly: 'character.pattern.belly',
+	stripes: 'character.pattern.stripes',
+	dots: 'character.pattern.dots',
+} as const satisfies Record<CharacterPattern, MessageKey>;
 
 /**
  * The character the picker starts from: the one the player chose, or until they choose, the one

@@ -4,6 +4,7 @@
 import {
 	CHARACTER_BODIES,
 	CHARACTER_FREE_ACCESSORIES,
+	characterKey,
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
@@ -40,6 +41,7 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
 	lilac: P.lilac,
 	white: '#FFFFFF',
 	dark: P.dark,
+	gold: '#E8B84A',
 };
 
 /**
@@ -48,7 +50,10 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
  */
 export const PORTRAIT_DUSK = ['#7A4290', '#FFB27A'] as const;
 
-/** The accessory each name draws, or none. */
+/**
+ * The accessory each name draws on the head, or none: a name whose piece the plaza doesn't draw yet
+ * shows the head bare.
+ */
 export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>> = {
 	none: null,
 	beanie: 'beanie',
@@ -56,11 +61,20 @@ export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>
 	tophat: 'tophat',
 	straw: 'straw',
 	headphones: 'headphones',
-	scarf: 'scarf',
 	bow: 'bow',
 	flower: 'flower',
-	glasses: 'glasses',
 	crown: 'crown',
+	party: null,
+	cat: null,
+	chullo: null,
+	flowers: null,
+	vueltiao: null,
+	pinata: null,
+	detective: null,
+	wizard: null,
+	grad: null,
+	laurel: null,
+	santa: null,
 };
 
 /**
@@ -122,20 +136,21 @@ export const portraitDesign = (character: Character): Design => ({
 	look: 0,
 });
 
-/** What `character` wears, in the plaza's colors and models. */
+/**
+ * What `character` wears, in the plaza's colors and models. Glasses and the scarf, which are the
+ * face's and the neck's now, are still drawn as the one accessory where the head wears none.
+ */
 function wearing(character: Character): Pick<Design, 'color' | 'accessory' | 'accent'> {
+	const head = ACCESSORY_OF[character.accessory];
+	const slot =
+		character.face === 'glasses' ? 'glasses' : character.neck === 'scarf' ? 'scarf' : null;
 	return {
 		color: BODY_COLORS[character.body],
-		accessory: ACCESSORY_OF[character.accessory],
+		accessory: head ?? slot,
 		accent: ACCENT_COLORS[character.accent],
 	};
 }
 
-/** Whether two characters are the same, none included. */
+/** Whether two characters are the same, none included: a slot left out is its none. */
 export const sameCharacter = (a: Character | null, b: Character | null): boolean =>
-	a === b ||
-	(a !== null &&
-		b !== null &&
-		a.body === b.body &&
-		a.accessory === b.accessory &&
-		a.accent === b.accent);
+	a === b || (a !== null && b !== null && characterKey(a) === characterKey(b));

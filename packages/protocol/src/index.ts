@@ -93,14 +93,20 @@ export {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
 	CHARACTER_BODIES,
+	CHARACTER_FACES,
 	CHARACTER_FREE_ACCESSORIES,
+	CHARACTER_NECKS,
+	CHARACTER_PATTERNS,
 	characterKey,
 	readCharacterKey,
 	type Character,
 	type CharacterAccent,
 	type CharacterAccessory,
 	type CharacterBody,
+	type CharacterFace,
 	type CharacterKey,
+	type CharacterNeck,
+	type CharacterPattern,
 } from './characters';
 export { readSessionClaims, type SessionClaims } from './claims';
 export {

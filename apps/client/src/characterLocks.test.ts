@@ -1,6 +1,6 @@
 import type { Character, Shop } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
-import { lockOf, wayTo } from './characterLocks';
+import { earnedLine, lockLabel, lockOf, lockWords, wayTo } from './characterLocks';
 
 const SHOP: Shop = {
 	coins: 150,
@@ -59,5 +59,44 @@ describe('wayTo', () => {
 		expect(wayTo(SHOP, wearing('crown'))).toEqual({ kind: 'rank', rank: 'gold' });
 		const gold: Shop = { ...SHOP, items: [{ item: 'accent:white', wearable: false }] };
 		expect(wayTo(gold, wearing('none'))).toEqual({ kind: 'closed' });
+	});
+});
+
+describe('an achievement’s and an event’s locks', () => {
+	const MERIT: Shop = {
+		coins: 0,
+		items: [
+			{ item: 'accessory:detective', achievement: 'detective', wearable: false },
+			{ item: 'accessory:santa', event: 'holiday_night', wearable: false },
+			{ item: 'face:mask', achievement: 'no_such_one', wearable: false },
+		],
+	};
+	const i18n = {
+		t: (key: string, values?: Record<string, unknown>) =>
+			`${key}${values ? JSON.stringify(values) : ''}`,
+	};
+
+	it('says which achievement or event, and keeps one it doesn’t know locked', () => {
+		expect(lockOf(MERIT, 'accessory:detective')).toEqual({
+			kind: 'achievement',
+			achievement: 'detective',
+		});
+		expect(lockOf(MERIT, 'accessory:santa')).toEqual({ kind: 'event', event: 'holiday_night' });
+		expect(lockOf(MERIT, 'face:mask')).toEqual({ kind: 'closed' });
+		expect(wayTo(MERIT, wearing('detective'))).toEqual({
+			kind: 'achievement',
+			achievement: 'detective',
+		});
+	});
+
+	it('words them for the eyes, for screen readers and in "Save"’s place', () => {
+		const event = { kind: 'event', event: 'holiday_night' } as const;
+		expect(lockLabel(i18n as never, event)).toBe('account.eventShort.holiday_night');
+		expect(lockWords(i18n as never, event)).toBe('account.itemEvent.holiday_night');
+		expect(earnedLine(i18n as never, event)).toBe('account.eventGives.holiday_night');
+		const achievement = { kind: 'achievement', achievement: 'detective' } as const;
+		expect(lockWords(i18n as never, achievement)).toContain('account.itemAchievement');
+		expect(earnedLine(i18n as never, achievement)).toContain('account.achievementEarns');
+		expect(earnedLine(i18n as never, { kind: 'closed' })).toBe('account.notSold');
 	});
 });

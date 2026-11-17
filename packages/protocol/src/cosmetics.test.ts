@@ -100,3 +100,31 @@ describe('buying', () => {
 		]);
 	});
 });
+
+describe('the slots and the merit ways', () => {
+	it('name a character’s slots as items, only those it wears', () => {
+		expect(
+			characterItems({
+				body: 'pink',
+				accessory: 'cap',
+				accent: 'gold',
+				face: 'nose',
+				neck: 'none',
+			}),
+		).toEqual(['body:pink', 'accessory:cap', 'accent:gold', 'face:nose']);
+	});
+
+	it('read an achievement’s and an event’s items', () => {
+		const shop = {
+			coins: 0,
+			items: [
+				{ item: 'face:mask', achievement: 'chameleon', wearable: false },
+				{ item: 'neck:medal', event: 'night_winner', wearable: false },
+			],
+		};
+		expect(parseShop(shop)).toEqual(shop);
+		expect(() => parseShop({ ...shop, items: [{ ...shop.items[0], achievement: 3 }] })).toThrow(
+			ProtocolError,
+		);
+	});
+});

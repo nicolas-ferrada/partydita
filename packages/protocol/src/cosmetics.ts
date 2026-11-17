@@ -15,6 +15,10 @@ export interface ShopItem {
 	readonly price?: number;
 	/** The rank from which it's worn, where a rank earns it, never sold. */
 	readonly rank?: string;
+	/** The achievement whose holders wear it, where one earns it, never sold. */
+	readonly achievement?: string;
+	/** What gives it, where an event does, never sold: `night_winner` or `holiday_night`. */
+	readonly event?: string;
 }
 
 /** The player's coins, and every item that isn't free, in the order to list them. */
@@ -33,6 +37,8 @@ export const shop: Reader<Shop> = object((s) => ({
 				wearable: item.required('wearable', oneOf([true, false])),
 				...item.optional('price', number),
 				...item.optional('rank', string),
+				...item.optional('achievement', string),
+				...item.optional('event', string),
 			})),
 		),
 	),
@@ -40,12 +46,17 @@ export const shop: Reader<Shop> = object((s) => ({
 
 export const parseShop: Parse<Shop> = parser(shop);
 
-/** A character's parts as the shop names them: its body, its accessory and its accent. */
+/** A character's parts as the shop names them: its body, accessory and accent, and the slots it wears. */
 export function characterItems(character: Character): readonly string[] {
+	const slots = (['face', 'neck', 'pattern'] as const).flatMap((slot) => {
+		const name = character[slot] ?? 'none';
+		return name === 'none' ? [] : [`${slot}:${name}`];
+	});
 	return [
 		`body:${character.body}`,
 		`accessory:${character.accessory}`,
 		`accent:${character.accent}`,
+		...slots,
 	];
 }
 

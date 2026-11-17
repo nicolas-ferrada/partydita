@@ -38,11 +38,17 @@
 		COLOR_NAMES,
 		startingCharacter,
 	} from './characterChoices';
-	import { lockOf, wayTo, type Lock } from './characterLocks';
+	import {
+		earnedLine,
+		lockLabel,
+		lockOf,
+		lockWords as wordsOf,
+		wayTo,
+		type Lock,
+	} from './characterLocks';
 	import CharacterPreview from './CharacterPreview.svelte';
 	import type { Step } from './maintenance';
 	import Coins from './profile/Coins.svelte';
-	import { rankName } from './profile/level';
 	import { coinsOf } from './profile/numbers';
 
 	let {
@@ -112,12 +118,7 @@
 		lockOf(shop, `${part}:${name}`);
 
 	/** What a lock is in words, for screen readers, after the choice's name. */
-	const lockWords = (lock: Lock): string =>
-		lock.kind === 'price'
-			? coinsOf(i18n, lock.price)
-			: lock.kind === 'rank'
-				? i18n.t('account.itemRank', { rank: rankName(i18n, lock.rank) })
-				: i18n.t('account.notSold');
+	const lockWords = (lock: Lock): string => wordsOf(i18n, lock);
 
 	// Two effects, so that a pick tells the new character alone, and only going tells none.
 	$effect(() => {
@@ -263,8 +264,8 @@
 						{:else if lock}
 							<span class="tag">
 								<Icon name="lock" small />
-								{#if lock.kind === 'rank'}
-									<span aria-hidden="true">{rankName(i18n, lock.rank)}</span>
+								{#if lock.kind !== 'closed'}
+									<span aria-hidden="true">{lockLabel(i18n, lock)}</span>
 								{/if}
 								<span class="words">{lockWords(lock)}</span>
 							</span>
@@ -313,10 +314,8 @@
 					? i18n.t('account.coinsShortOne')
 					: i18n.t('account.coinsShort', { count: way.missing })}
 			</p>
-		{:else if way.kind === 'rank'}
-			<p class="way">{i18n.t('account.rankEarns', { rank: rankName(i18n, way.rank) })}</p>
 		{:else}
-			<p class="way">{i18n.t('account.notSold')}</p>
+			<p class="way">{earnedLine(i18n, way)}</p>
 		{/if}
 		<p class="bought" role="status">
 			{bought && way === undefined ? i18n.t('account.bought') : ''}

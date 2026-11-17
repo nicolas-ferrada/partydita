@@ -56,7 +56,7 @@ describe('avatarLook', () => {
 	});
 
 	it('draws the initial for a preset it doesn’t know, or a key off the shape', () => {
-		for (const key of ['p:dragon', 'x:paw', 'u:', 'P:paw', 'u:ABC', '', 'c:pink.mask.white']) {
+		for (const key of ['p:dragon', 'x:paw', 'u:', 'P:paw', 'u:ABC', '', 'c:purple.bow.white']) {
 			expect(avatarLook(ID, 'luna', key)).toEqual({
 				kind: 'initial',
 				initial: 'L',

@@ -5,6 +5,7 @@ import {
 	CHARACTER_FREE_ACCESSORIES,
 	characterKey,
 	type Character,
+	type CharacterAccessory,
 } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -48,10 +49,35 @@ describe('the names', () => {
 
 	it('give each accessory one the plaza draws, and none nothing', () => {
 		expect(ACCESSORY_OF.none).toBeNull();
-		const drawn = CHARACTER_ACCESSORIES.filter((name) => name !== 'none').map(
-			(name) => ACCESSORY_OF[name],
+		// The board's new head pieces, which the plaza doesn't draw yet: the head shows bare.
+		const coming = [
+			'party',
+			'cat',
+			'chullo',
+			'flowers',
+			'vueltiao',
+			'pinata',
+			'detective',
+			'wizard',
+			'grad',
+			'laurel',
+			'santa',
+		];
+		for (const name of coming) expect(ACCESSORY_OF[name as CharacterAccessory]).toBeNull();
+		const drawn = CHARACTER_ACCESSORIES.filter(
+			(name) => name !== 'none' && !coming.includes(name),
+		).map((name) => ACCESSORY_OF[name]);
+		// Glasses and the scarf are the face's and the neck's now: the plaza draws them from there.
+		expect([...drawn, 'glasses', 'scarf'].sort()).toEqual([...ACCESSORIES].sort());
+	});
+
+	it('draw glasses and the scarf from their slots, while the head wears nothing', () => {
+		const ana = { body: 'pink', accent: 'white' } as const;
+		expect(designFor('ana', { ...ana, accessory: 'none', face: 'glasses' }).accessory).toBe(
+			'glasses',
 		);
-		expect([...drawn].sort()).toEqual([...ACCESSORIES].sort());
+		expect(designFor('ana', { ...ana, accessory: 'none', neck: 'scarf' }).accessory).toBe('scarf');
+		expect(designFor('ana', { ...ana, accessory: 'cap', face: 'glasses' }).accessory).toBe('cap');
 	});
 
 	it('dress a character in exactly those', () => {
