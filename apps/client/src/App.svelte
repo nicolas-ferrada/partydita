@@ -627,6 +627,8 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
+	// A gesture from the sheet, or once bought there: the sheet closes first, so that the player sees
+	// it on their avatar.
 	const makeGesture = (gesture: PlazaGesture) => {
 		moments.menu.setOpen(false);
 		moments.room.gesture(gesture);
