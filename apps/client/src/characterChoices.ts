@@ -3,6 +3,7 @@
 // the profile change that saves one, which never carries a key off the lists.
 import type { MessageKey } from '@partydita/core';
 import { characterFor } from '@partydita/plaza/characters';
+import { OWN_COLORED } from '@partydita/plaza/pieces';
 import {
 	CHARACTER_ACCESSORIES,
 	CHARACTER_FACES,
@@ -134,23 +135,17 @@ export const PIECE_CHOICES: Readonly<Record<Piece, readonly PieceChoice[]>> = {
 export const pieceOf = (character: Character, piece: Piece): string => character[piece] ?? 'none';
 
 /**
- * The patterns drawn in the accent's color. The belly isn't: it's the body's own, a pattern every
- * character may wear for free.
- */
-const ACCENT_PATTERNS: readonly string[] = ['stripes', 'dots'] satisfies CharacterPattern[];
-
-/**
  * Whether anything `character` wears shows its accent: a piece on its head, face or neck, or a
- * pattern in that color. Without one, its accent is kept, and shows nowhere.
+ * pattern, but those the plaza draws only in colors of their own (`OWN_COLORED`), such as the
+ * holiday hat, the mustache, the gold medal and the belly. Without one, its accent is kept, and
+ * shows nowhere.
  */
 export function showsAccent(character: Character): boolean {
-	const worn = (piece: Piece) => pieceOf(character, piece) !== 'none';
-	return (
-		worn('accessory') ||
-		worn('face') ||
-		worn('neck') ||
-		ACCENT_PATTERNS.includes(pieceOf(character, 'pattern'))
-	);
+	return PIECES.some((piece) => {
+		const name = pieceOf(character, piece);
+		const own: readonly string[] = OWN_COLORED[piece];
+		return name !== 'none' && !own.includes(name);
+	});
 }
 
 /**

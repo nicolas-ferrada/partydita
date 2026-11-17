@@ -2375,6 +2375,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An accent band on every piece:** a vueltiao or a holiday hat banded in pink stops looking like one.
   - **The pieces in a chunk of their own:** the parts are all made when the plaza starts, so a later chunk would have meant parts added after it, for a few KB.
 
+## 2026-11-17 · The face's, the neck's and the pattern's pieces: the body draws its pattern
+
+- **Decision:** the face's, the neck's and the pattern's pieces draw as the cosmetics board draws them, in 3D and flat, each with any head piece (`architecture.md` § 3.4). Where the board left it open, these are the main agent's calls, which the founder may still change:
+  - **The accent colors** the glasses, the heart glasses, the mask's dots, the scarf, the bandana, the poncho's cloth and fringe, the stripes and the dots. The clown's nose, the mustache, the gold medal and the belly keep colors of their own whole, and so does the mask's dark, and the poncho's two stripes, yellow and red, as the board draws them. Which pieces keep only their own is one list of the plaza's (`OWN_COLORED`), which "Your character" reads to know whether the accent shows.
+  - **A pattern is drawn by the body's own shader,** not as a part: the body's instances carry which pattern and its color, and the shader colors each point of the body by where it is on it, in the body's own units, as the flat drawing clips the pattern to the body's outline. It costs no geometry and no draw; the body draws with a program of its own, one more to compile as the plaza starts.
+  - **The mask and the bandana are cloths laid on the body,** thin enough that the eyes stand out of the mask, showing through it smaller as the board draws them, and thick enough that their edges draw the ink line. The bandana is tied behind, and the medal's ribbon goes round the neck, so that both read from the back.
+  - **The poncho's fringe is the near set's only:** the far set's avatar is some 40 px across, where a fringe is noise.
+- **Why:** the board's pieces, the player's one color where they take one, and patterns that cost the plaza nothing, as the board promised.
+- **Rejected alternatives:**
+  - **A pattern as a part of its own,** stripes laid on the body or dots as discs: one more draw and its ink line per pattern, and geometry that fights the body's surface at a distance.
+  - **The pattern in every avatar's toon:** no program more, but every part would then carry a pattern it never shows, and every pixel of theirs would look for one.
+  - **A poncho of its own colors:** the chullo, its Andean sibling, takes the accent, and the board's orange is one of the accents.
+
 ## Open
 
 - **The final license,** when the repo opens.

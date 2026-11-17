@@ -1,6 +1,7 @@
 // The avatar's parts as geometry, in both detail sets: the body, arms, feet, eyes, pupils, cheeks,
-// mouths and each accessory, each with its colors per avatar. Every part is drawn as one instanced
-// mesh for all the avatars that wear it.
+// mouths, and each piece the head, the face and the neck wear, each with its colors per avatar.
+// Every part is drawn as one instanced mesh for all the avatars that wear it. The body's pattern
+// is no part: the body draws it (patterns.ts).
 //
 // The near set is for close framings, such as a table's strip; the far set, about a third lighter,
 // for the plaza's overview, where an avatar is some 40 px across and the ink line hides the rest.
@@ -9,15 +10,30 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade, tint } from '../kit/color';
 import { BRIGHT, INK, P } from '../kit/palette';
 import { BODY_PROFILE } from './body';
-import { ACCESSORIES, hasLids, MOUTHS, mouthOf, type Accessory, type Design } from './design';
+import {
+	ACCESSORIES,
+	FACES,
+	hasLids,
+	MOUTHS,
+	mouthOf,
+	NECKS,
+	type Accessory,
+	type Design,
+	type Face,
+	type Neck,
+} from './design';
 import type { Detail } from './detail';
+import { patternColor, patternOf } from './patterns';
 import { PIECE_COLORS } from './pieces';
 
 /** Which of its avatar's frames a part moves with. */
 export type Frame = 'body' | 'eyes' | 'pupils' | 'arm' | 'foot';
 
-/** How a part is shaded: lit with its avatar's colors, or flat and unlit. */
-export type Look = 'toon' | 'toonDoubleSided' | 'unlit' | 'blush';
+/**
+ * How a part is shaded: lit with its avatar's colors, the body's with its pattern too
+ * (patterns.ts), or flat and unlit.
+ */
+export type Look = 'toon' | 'toonDoubleSided' | 'toonPatterned' | 'unlit' | 'blush';
 
 export interface PartSpec {
 	readonly key: string;
@@ -33,6 +49,8 @@ export interface PartSpec {
 	readonly colors?: (design: Design) => readonly [string, string, string];
 	/** The variant each avatar shows, for a part that holds several (see kit/variants.ts). */
 	readonly variant?: (design: Design) => number;
+	/** The pattern each avatar shows on it, for the part that draws them (patterns.ts). */
+	readonly pattern?: (design: Design) => number;
 	readonly geometry: (detail: Detail) => THREE.BufferGeometry;
 }
 
@@ -283,6 +301,96 @@ function spike(
 	);
 }
 
+/** A point `out` off the body's surface, `across` round it from the front, as its length, at `y`. */
+function onBodyAt(across: number, y: number, out: number): THREE.Vector3 {
+	const r = bodyRadius(y);
+	const angle = across / r;
+	return new THREE.Vector3(Math.sin(angle) * r, y, Math.cos(angle) * r).addScaledVector(
+		outOfHead(angle, y),
+		out,
+	);
+}
+
+/**
+ * `g`, built flat, laid on the body: its x how far round the body's front a point lies, as the
+ * surface's length, its y how high, and its z how far off the surface, past LIFT. Its normals are
+ * worked out again from its new shape.
+ */
+function onBody(g: THREE.BufferGeometry): THREE.BufferGeometry {
+	const position = g.getAttribute('position');
+	for (let i = 0; i < position.count; i++) {
+		const at = onBodyAt(position.getX(i), position.getY(i), LIFT + position.getZ(i));
+		position.setXYZ(i, at.x, at.y, at.z);
+	}
+	g.computeVertexNormals();
+	return g;
+}
+
+/**
+ * A cloth `thick` thick laid on the body, `half` round it each way from the front, in `grid`
+ * columns and rows: at each point across it, u from -1 to 1, from the low height `edges(u)` gives to
+ * its high one. Off the surface, its edges draw their ink line, as a solid's do.
+ */
+function cloth(
+	half: number,
+	edges: (u: number) => readonly [number, number],
+	thick: number,
+	grid: readonly [number, number],
+	placing: Placing = {},
+): THREE.BufferGeometry {
+	const g = new THREE.BoxGeometry(2, 1, 1, grid[0], grid[1], 1);
+	const position = g.getAttribute('position');
+	for (let i = 0; i < position.count; i++) {
+		const u = position.getX(i);
+		const [low, high] = edges(u);
+		// Never quite closed where its edges meet, so that every face of it keeps a way out.
+		const tall = Math.max(high - low, 0.004);
+		position.setXYZ(
+			i,
+			u * half,
+			(low + high) / 2 + position.getY(i) * tall,
+			(position.getZ(i) + 0.5) * thick,
+		);
+	}
+	return piece(onBody(g), 0, 0, 0, placing);
+}
+
+/** A strip `wide` across and `thick` laid on the body, from (across, y) `from` to `to`. */
+function strip(
+	from: readonly [number, number],
+	to: readonly [number, number],
+	wide: number,
+	thick: number,
+	placing: Placing = {},
+): THREE.BufferGeometry {
+	const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+	const g = new THREE.BoxGeometry(wide, Math.hypot(dx, dy), thick, 1, 4, 1);
+	g.applyMatrix4(
+		new THREE.Matrix4()
+			.makeRotationZ(-Math.atan2(dx, dy))
+			.setPosition((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, thick / 2),
+	);
+	return piece(onBody(g), 0, 0, 0, placing);
+}
+
+/**
+ * A dot `r` round lying flat on the body, `across` round it at `y`, `out` off it, which draws no
+ * ink line: a color on what it lies on.
+ */
+const dot = (
+	across: number,
+	y: number,
+	out: number,
+	r: number,
+	placing: Placing = {},
+): THREE.BufferGeometry =>
+	placed(
+		[piece(new THREE.CircleGeometry(r, 10), 0, 0, 0, placing)],
+		onBodyAt(across, y, out),
+		across / bodyRadius(y),
+		-tiltOf(bodyRadius, y),
+	);
+
 /** The body's colors: its color, a shade of it for the feet, and its color again. */
 const bodyColors = (d: Design): readonly [string, string, string] => [
 	d.color,
@@ -290,19 +398,20 @@ const bodyColors = (d: Design): readonly [string, string, string] => [
 	d.color,
 ];
 
-interface AccessorySpec {
+/** A piece the head, the face or the neck wears. */
+interface PieceSpec {
 	readonly geometry: (detail: Detail) => THREE.BufferGeometry;
 	readonly colors: (accent: string) => readonly [string, string, string];
 	readonly doubleSided?: boolean;
 	/**
-	 * A brim that shades the face casts a shadow. Smaller accessories don't: the shadow map can't
-	 * show theirs, and each caster is one more draw.
+	 * A brim that shades the face casts a shadow. Smaller pieces don't: the shadow map can't show
+	 * theirs, and each caster is one more draw.
 	 */
 	readonly brim?: boolean;
 }
 
 /** Each accessory, in its avatar's body frame, and how its colors follow from its accent. */
-const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
+const ACCESSORY: Readonly<Record<Accessory, PieceSpec>> = {
 	beanie: {
 		geometry: (detail) =>
 			merge([
@@ -375,20 +484,6 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 			]),
 		colors: (c) => [c, c, c],
 	},
-	scarf: {
-		geometry: (detail) =>
-			merge([
-				piece(
-					new THREE.TorusGeometry(0.3, 0.058, segments(detail, 6, 5), segments(detail, 24, 19)),
-					0,
-					0.2,
-					0,
-					{ rx: Math.PI / 2 },
-				),
-				piece(new THREE.BoxGeometry(0.1, 0.24, 0.05), 0.13, 0.09, 0.3, { rz: 0.2, slot: 1 }),
-			]),
-		colors: (c) => [c, shade(c, 0.08), c],
-	},
 	bow: {
 		geometry: (detail) =>
 			merge([
@@ -411,21 +506,6 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 					);
 				}),
 				piece(sphere(0.035, 10, 8), -0.19, 0.6, 0.2, { color: P.yellow }),
-			]),
-		colors: (c) => [c, c, c],
-	},
-	glasses: {
-		geometry: (detail) =>
-			merge([
-				...[-1, 1].map((sx) =>
-					piece(
-						new THREE.TorusGeometry(0.105, 0.016, segments(detail, 5, 4), segments(detail, 18, 12)),
-						sx * 0.115,
-						0.43,
-						0.31,
-					),
-				),
-				piece(new THREE.BoxGeometry(0.04, 0.016, 0.016), 0, 0.44, 0.32),
 			]),
 		colors: (c) => [c, c, c],
 	},
@@ -839,6 +919,267 @@ const ACCESSORY: Readonly<Record<Accessory, AccessorySpec>> = {
 	},
 };
 
+/** Each piece the face wears, in its avatar's body frame, and how its colors follow from its accent. */
+const FACE: Readonly<Record<Face, PieceSpec>> = {
+	glasses: {
+		geometry: (detail) =>
+			merge([
+				...[-1, 1].map((sx) =>
+					piece(
+						new THREE.TorusGeometry(0.105, 0.016, segments(detail, 5, 4), segments(detail, 18, 12)),
+						sx * 0.115,
+						0.43,
+						0.31,
+					),
+				),
+				piece(new THREE.BoxGeometry(0.04, 0.016, 0.016), 0, 0.44, 0.32),
+			]),
+		colors: (c) => [c, c, c],
+	},
+	nose: {
+		geometry: (detail) => {
+			// Between the eyes' feet, sunk a little into the face, with a glint up on its left.
+			const r = 0.05;
+			const middle = onBodyAt(0, 0.37, r * 0.4);
+			const glint = middle
+				.clone()
+				.addScaledVector(new THREE.Vector3(-0.35, 0.4, 0.85).normalize(), r);
+			return merge([
+				piece(roundSphere(detail), middle.x, middle.y, middle.z, {
+					s: r,
+					color: PIECE_COLORS.nose,
+				}),
+				piece(sphere(0.012, 8, 6), glint.x, glint.y, glint.z, { color: '#ffffff' }),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+	hearts: {
+		geometry: (detail) => {
+			// The heart's own curve, 32 units across, from its dip at 5 down to its point at -17,
+			// scaled round each eye.
+			const heart = (t: number): THREE.Vector2 =>
+				new THREE.Vector2(
+					16 * Math.sin(t) ** 3,
+					13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t),
+				);
+			const [unit, y, z] = [0.0066, 0.455, 0.31];
+			const frame = (sx: number): THREE.BufferGeometry => {
+				const points = Array.from({ length: 40 }, (_, i) => {
+					const at = heart((i / 40) * Math.PI * 2);
+					return new THREE.Vector3(sx * 0.115 + at.x * unit, y + at.y * unit, z);
+				});
+				return piece(
+					new THREE.TubeGeometry(
+						new THREE.CatmullRomCurve3(points, true, 'centripetal'),
+						segments(detail, 48, 32),
+						0.016,
+						segments(detail, 5, 4),
+						true,
+					),
+					0,
+					0,
+					0,
+				);
+			};
+			return merge([
+				frame(-1),
+				frame(1),
+				piece(new THREE.BoxGeometry(0.04, 0.016, 0.016), 0, y + 4 * unit, z),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+	mustache: {
+		geometry: (detail) => {
+			// Each half from the middle out, across the face and up it, and how wide and tall: thick
+			// under the nose, thinning to a tip that curls up.
+			const LOBES = [
+				[0.042, 0.334, 0.05, 0.03],
+				[0.095, 0.326, 0.042, 0.025],
+				[0.14, 0.335, 0.032, 0.019],
+				[0.172, 0.355, 0.02, 0.013],
+			] as const;
+			return merge(
+				[-1, 1].flatMap((side) =>
+					LOBES.map((lobe, i) => {
+						const [across, y, wide, tall] = lobe;
+						// Each lobe leans along the line from the one before it to the one after.
+						const [before, after] = [LOBES[i - 1] ?? lobe, LOBES[i + 1] ?? lobe];
+						const lean = Math.atan2(after[1] - before[1], after[0] - before[0]);
+						return placed(
+							[
+								piece(roundSphere(detail), 0, 0, 0, {
+									s: [wide, tall, 0.02],
+									color: PIECE_COLORS.mustache,
+								}),
+							],
+							onBodyAt(side * across, y, 0.008),
+							(side * across) / bodyRadius(y),
+							-tiltOf(bodyRadius, y),
+							side * lean,
+						);
+					}),
+				),
+			);
+		},
+		colors: (c) => [c, c, c],
+	},
+	mask: {
+		geometry: (detail) => {
+			// Two lenses round the eyes, meeting over the nose: the eyes stand out of it, so they show
+			// through it smaller, as the board draws them. A dot of the accent at each temple.
+			const [middle, wide, tall, y] = [0.155, 0.18, 0.1, 0.445];
+			const thick = 0.006;
+			const edges = (u: number): readonly [number, number] => {
+				const off = (Math.abs(u) * (middle + wide) - middle) / wide;
+				const half = tall * Math.sqrt(Math.max(0, 1 - off * off));
+				return [y - half, y + half];
+			};
+			return merge([
+				cloth(middle + wide, edges, thick, [segments(detail, 28, 20), segments(detail, 4, 3)], {
+					color: PIECE_COLORS.mask,
+				}),
+				...[-1, 1].map((side) => dot(side * 0.255, 0.48, LIFT + thick + 0.001, 0.016)),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+};
+
+/** Each piece the neck wears, in its avatar's body frame, and how its colors follow from its accent. */
+const NECK: Readonly<Record<Neck, PieceSpec>> = {
+	scarf: {
+		geometry: (detail) =>
+			merge([
+				piece(
+					new THREE.TorusGeometry(0.3, 0.058, segments(detail, 6, 5), segments(detail, 24, 19)),
+					0,
+					0.2,
+					0,
+					{ rx: Math.PI / 2 },
+				),
+				piece(new THREE.BoxGeometry(0.1, 0.24, 0.05), 0.13, 0.09, 0.3, { rz: 0.2, slot: 1 }),
+			]),
+		colors: (c) => [c, shade(c, 0.08), c],
+	},
+	bandana: {
+		geometry: (detail) => {
+			// A cloth folded in a triangle, its corners at the neck's sides and its point down the
+			// front, its top dipping in the middle, tied behind, with four white dots.
+			const [half, top, dip, point] = [0.2, 0.238, 0.03, 0.06];
+			const thick = 0.008;
+			const out = LIFT + thick + 0.001;
+			const knot = aroundHead(Math.PI, 0.226, 0, 0.012);
+			return merge([
+				cloth(half, (u) => [point + (top - point) * Math.abs(u), top - dip * (1 - u * u)], thick, [
+					segments(detail, 16, 12),
+					segments(detail, 6, 4),
+				]),
+				stripe(bodyRadius, 0.226, 0.016, segments(detail, 14, 10), 0),
+				piece(roundSphere(detail), knot.x, knot.y, knot.z, { s: [0.035, 0.03, 0.022] }),
+				...[
+					[-0.067, 0.172],
+					[0.067, 0.172],
+					[0, 0.125],
+					[0, 0.183],
+				].map(([across = 0, y = 0]) => dot(across, y, out, 0.014, { color: '#ffffff' })),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+	poncho: {
+		geometry: (detail) => {
+			// A cloak flaring from under the cheeks down past the arms, with two stripes of its own
+			// colors and a fringe at its hem, which the far set leaves out.
+			const [top, hem] = [0.25, 0.065];
+			const [wideTop, wideHem] = [bodyRadius(top) + 0.006, 0.35];
+			const round = segments(detail, 28, 20);
+			const cloak: Round = (y) => wideHem + ((wideTop - wideHem) * (y - hem)) / (top - hem);
+			const [upper, lower] = PIECE_COLORS.ponchoStripes;
+			const fringe = segments(detail, 28, 0);
+			return merge([
+				piece(
+					new THREE.CylinderGeometry(wideTop, wideHem, top - hem, round, 1, true),
+					0,
+					(top + hem) / 2,
+					0,
+				),
+				// Its collar, closing it round the body, and its hem's edge, under it, which draws the
+				// hem's ink line.
+				piece(new THREE.RingGeometry(bodyRadius(top) - 0.01, wideTop, round), 0, top, 0, {
+					rx: -Math.PI / 2,
+				}),
+				piece(new THREE.RingGeometry(wideHem - 0.014, wideHem, round), 0, hem, 0, {
+					rx: Math.PI / 2,
+				}),
+				stripe(cloak, 0.183, 0.028, round / 2, 0, { color: upper }),
+				stripe(cloak, 0.138, 0.028, round / 2, 0, { color: lower }),
+				...Array.from({ length: fringe }, (_, i) => {
+					const angle = (i / fringe) * Math.PI * 2;
+					const r = wideHem - 0.004;
+					return piece(
+						new THREE.ConeGeometry(0.01, 0.04, 4),
+						Math.sin(angle) * r,
+						hem - 0.018,
+						Math.cos(angle) * r,
+					);
+				}),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+	medal: {
+		geometry: (detail) => {
+			// A ribbon round the neck, down to a gold medal hanging over the belly, its star a deeper
+			// gold: all of its own colors.
+			const { medal, medalStar, ribbon } = PIECE_COLORS;
+			const [y, r] = [0.112, 0.064];
+			// Off the body by its own thickness at its top, where it rests on it.
+			const z = bodyRadius(y + r) + 0.008;
+			const star = new THREE.Shape(
+				Array.from({ length: 10 }, (_, i) => {
+					const angle = (i / 10) * Math.PI * 2;
+					const far = i % 2 === 0 ? 0.038 : 0.016;
+					return new THREE.Vector2(Math.sin(angle) * far, Math.cos(angle) * far);
+				}),
+			);
+			return merge([
+				stripe(bodyRadius, 0.245, 0.018, segments(detail, 14, 10), 0, { color: ribbon }),
+				...[-1, 1].map((side) =>
+					strip([side * 0.092, 0.248], [side * 0.022, y + r - 0.01], 0.045, 0.006, {
+						color: ribbon,
+					}),
+				),
+				piece(cylinder(r, r, 0.016, segments(detail, 20, 14)), 0, y, z, {
+					rx: Math.PI / 2,
+					color: medal,
+				}),
+				piece(new THREE.ShapeGeometry(star), 0, y, z + 0.009, { color: medalStar }),
+			]);
+		},
+		colors: (c) => [c, c, c],
+	},
+};
+
+/** The parts of one slot's pieces, each drawn on the avatars whose design wears it there. */
+const slotParts = <K extends string>(
+	names: readonly K[],
+	specs: Readonly<Record<K, PieceSpec>>,
+	worn: (design: Design) => K | null | undefined,
+): PartSpec[] =>
+	names.map((name) => ({
+		key: name,
+		frame: 'body',
+		perAvatar: 1,
+		look: specs[name].doubleSided ? 'toonDoubleSided' : 'toon',
+		outline: true,
+		castShadow: specs[name].brim === true,
+		wornBy: (d) => worn(d) === name,
+		colors: (d) => specs[name].colors(d.accent),
+		geometry: (detail) => specs[name].geometry(detail),
+	}));
+
 /** Where each arm hangs from, and each foot stands, in the body's frame: the right one's x. */
 export const JOINTS = { arm: [0.27, 0.36, 0], foot: [0.13, 0.05, 0.07], eyes: 0.43 } as const;
 
@@ -850,11 +1191,13 @@ export const PARTS: readonly PartSpec[] = [
 		key: 'body',
 		frame: 'body',
 		perAvatar: 1,
-		look: 'toon',
+		look: 'toonPatterned',
 		outline: true,
 		castShadow: true,
 		wornBy: all,
-		colors: bodyColors,
+		// Its own second color is its pattern's, which its shader draws over it.
+		colors: (d) => [d.color, patternColor(d), d.color],
+		pattern: patternOf,
 		geometry: (detail) =>
 			merge([
 				piece(
@@ -1016,15 +1359,7 @@ export const PARTS: readonly PartSpec[] = [
 			]);
 		},
 	},
-	...ACCESSORIES.map((accessory): PartSpec => ({
-		key: accessory,
-		frame: 'body',
-		perAvatar: 1,
-		look: ACCESSORY[accessory].doubleSided ? 'toonDoubleSided' : 'toon',
-		outline: true,
-		castShadow: ACCESSORY[accessory].brim === true,
-		wornBy: (d) => d.accessory === accessory,
-		colors: (d) => ACCESSORY[accessory].colors(d.accent),
-		geometry: (detail) => ACCESSORY[accessory].geometry(detail),
-	})),
+	...slotParts(ACCESSORIES, ACCESSORY, (d) => d.accessory),
+	...slotParts(FACES, FACE, (d) => d.face),
+	...slotParts(NECKS, NECK, (d) => d.neck),
 ];

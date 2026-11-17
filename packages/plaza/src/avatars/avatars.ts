@@ -127,6 +127,9 @@ interface Entry {
 const sameLook = (a: Design, b: Design): boolean =>
 	a.color === b.color &&
 	a.accessory === b.accessory &&
+	a.face === b.face &&
+	a.neck === b.neck &&
+	a.pattern === b.pattern &&
 	a.accent === b.accent &&
 	a.mood === b.mood &&
 	a.look === b.look;
