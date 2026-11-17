@@ -31,6 +31,10 @@
 		"./Theme": "./src/Theme.svelte",
 		"./Timer": "./src/Timer.svelte"
 	},
+	"sideEffects": [
+		"**/*.css",
+		"**/*.svelte"
+	],
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},
