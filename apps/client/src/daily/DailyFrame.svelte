@@ -27,7 +27,7 @@
 	import type { DailyStatusStore } from './dailyStatus';
 	import DailyShape from './DailyShape.svelte';
 	import { dailyTitle } from './dailyTexts';
-	import { dailyWaits } from './dailyWait';
+	import { dailyWaits, shapeStreak } from './dailyWait';
 	// Their types alone: their code is a chunk of its own.
 	import type DailyLeaveType from './DailyLeave.svelte';
 	import type DailyScreenType from './DailyScreen.svelte';
@@ -61,6 +61,9 @@
 	const id = $props.id();
 	const cardState = $derived(fromStore(status));
 	const card = $derived(cardState.current);
+	// Whether its start's shape holds the streak's place, as today's status says as it opens: read
+	// once, so that the shape never moves while it shows.
+	const streak = untrack(() => shapeStreak(card));
 
 	let Screen = $state.raw<typeof DailyScreenType>();
 	let Leave = $state.raw<typeof DailyLeaveType>();
@@ -118,7 +121,7 @@
      chunk importing it too had the build split much of the entry into chunks of their own, 9 KB
      heavier together. -->
 {#snippet start()}
-	<DailyShape />
+	<DailyShape {streak} />
 {/snippet}
 
 <!-- Over the plaza, the screen's bar, its notices and the room's panel, as a sheet is, and under the
