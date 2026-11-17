@@ -20,6 +20,7 @@ import { createRawSnippet, type Snippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import { fakeCard } from './gameHost/fakeCard';
+import GameLobby from './gameHost/GameLobby.svelte';
 import type { LaunchedLobby, LobbyLauncher } from './gameHost/lobby';
 import {
 	GAMES,
@@ -127,12 +128,19 @@ interface Plaza {
 	readonly beside?: boolean;
 }
 
+/** The code of what shows the games, which the app fetches: there, unless said otherwise. */
+interface Code {
+	readonly lobby?: typeof GameLobby | undefined;
+	readonly failed?: boolean;
+}
+
 function draw(
 	registry: GameRegistry,
 	connection: RoomConnection | undefined,
 	locale: Locale = 'en',
 	notice?: Snippet,
 	{ canHide = false, plazaHidden = false, beside = false }: Plaza = {},
+	code: Code = {},
 ) {
 	const launches: string[] = [];
 	const launch: LobbyLauncher = (game: ListedGame): LaunchedLobby => {
@@ -153,6 +161,9 @@ function draw(
 			i18n: i18nIn(locale),
 			connection,
 			launch,
+			lobby: 'lobby' in code ? code.lobby : GameLobby,
+			lobbyFailed: code.failed ?? false,
+			onRetryLobby() {},
 			canHide,
 			plazaHidden,
 			beside,
@@ -240,6 +251,53 @@ describe('the table’s panel', () => {
 		expect(joining).toMatch(words);
 		expect(joining).toMatch(/<div class="lobby-stage[^"]*">\s*<div class="column/);
 		expect(joining).not.toMatch(/class="strip/);
+	});
+
+	it('draws the table’s shape while the code of what shows its games comes, as their own wait begins', () => {
+		// The wait's shape, from its opening tag to the one that closes it.
+		const shape = (html: string): string => {
+			const drawn = html.replace(/<!--.*?-->/g, '');
+			const start = drawn.indexOf('<div class="shape');
+			if (start < 0) return '';
+			let depth = 0;
+			for (const tag of drawn.slice(start).matchAll(/<\/?div\b[^>]*>/g)) {
+				depth += tag[0].startsWith('</') ? -1 : 1;
+				if (depth === 0) return drawn.slice(start, start + tag.index + tag[0].length);
+			}
+			return '';
+		};
+		// The host's app picks the recommended game, whose lobby loads, under the table's shape.
+		const mix = fake('Mixed bag', 'A bit of each');
+		const registry: GameRegistry = {
+			...WORDS,
+			rate: { ...mix.entry, mode: true, recommended: true },
+		};
+		for (const connection of [inRoom(), undefined]) {
+			const coming = draw(registry, connection, 'en', undefined, {}, { lobby: undefined });
+			const came = draw(registry, connection);
+			expect(shape(coming.html)).not.toBe('');
+			expect(shape(coming.html)).toBe(shape(came.html));
+			expect(coming.launches).toEqual([]);
+		}
+		const words = new RegExp(`<p class="words[^"]*" role="status">${t('game.loading')}</p>`);
+		expect(draw(WORDS, inRoom(), 'en', undefined, {}, { lobby: undefined }).html).toMatch(words);
+	});
+
+	it('says it couldn’t connect, with “Try again”, where that code failed to come, in each language', () => {
+		for (const locale of ['en', 'es'] as const) {
+			const said = translator(locale);
+			const { html } = draw(
+				WORDS,
+				inRoom(),
+				locale,
+				undefined,
+				{},
+				{ lobby: undefined, failed: true },
+			);
+			expect(heard(html)).toContain(said('failure.offline'));
+			expect(buttons(html).map(({ text }) => text)).toContain(said('failure.retry'));
+			expect(html).not.toContain('class="shape');
+		}
 	});
 
 	it('says the room is on its way until it has the player, and leaves a game that runs to its screen', () => {

@@ -7,8 +7,9 @@
 	// in once, where the shape stood. While one of its games runs, it says the game would appear
 	// there, and while another runs, nothing. Otherwise, a lone game's own lobby, which loads with the
 	// game, or for a lone game that's locked, that it is, and its lobby never loads; and among
-	// several, the host's pick and its lobby. The place knows nothing of the games, and the games
-	// nothing of the place.
+	// several, the host's pick and its lobby. Its code is a chunk of its own, which the place fetches,
+	// showing the table's shape meanwhile: where it did, the same shape carries on. The place knows
+	// nothing of the games, and the games nothing of the place.
 	import type { RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -26,6 +27,7 @@
 		connection,
 		launch,
 		creating,
+		shaped = false,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
@@ -39,6 +41,8 @@
 		 * room, where every way to the table creates one, unless said otherwise.
 		 */
 		creating?: boolean | undefined;
+		/** Whether the table's shape showed already while this code came: it shows at once. */
+		shaped?: boolean;
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
@@ -58,9 +62,10 @@
 	// comes. Once it shows, what's on its way under it, as another pick's lobby, has a shape of its own.
 	let held = $state(untrack(() => tableWaits(games, room, under)));
 	const waiting = $derived(tableWaits(games, room, held ? under : false));
-	// What came, which fades in as the shape goes.
+	// What came, which fades in as the shape goes, or as it first shows where the table's shape stood
+	// while this code came.
 	let came: HTMLElement | undefined;
-	let fading = false;
+	let fading = untrack(() => shaped && !held);
 	const keep = (element: HTMLElement) => {
 		came = element;
 		if (fading) {
@@ -90,6 +95,7 @@
 {:else}
 	<Wait
 		{waiting}
+		shown={shaped}
 		label={i18n.t(room === undefined ? 'table.roomComing' : 'game.loading')}
 		onLook={reveal}
 	>
