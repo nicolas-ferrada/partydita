@@ -12,7 +12,9 @@ import {
 } from '@partydita/protocol';
 import { P } from '../kit/palette';
 import { createRandom, pick, seedFrom, type Random } from '../random';
-import { MOODS_PICKED, type Accessory, type Design } from './design';
+// Only types from the rest of an avatar's design, which the entry, loading this module, never needs.
+import type { Accessory, Design } from './design';
+import { MOODS_PICKED } from './moods';
 
 /** The ink every avatar is outlined in, for a drawing of one without the plaza. */
 export { INK } from '../kit/palette';

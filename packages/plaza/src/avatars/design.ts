@@ -2,6 +2,9 @@
 // player's default design, and the walkers' designs, which a seeded chance picks.
 import { INK, P } from '../kit/palette';
 import { pick, type Random } from '../random';
+import { MOODS_PICKED, type Mood } from './moods';
+
+export { MOODS, MOODS_PICKED, type Mood } from './moods';
 
 export const ACCESSORIES = [
 	'beanie',
@@ -16,9 +19,6 @@ export const ACCESSORIES = [
 	'crown',
 ] as const;
 export type Accessory = (typeof ACCESSORIES)[number];
-
-export const MOODS = ['happy', 'wow', 'grin', 'sus', 'sing', 'neutral'] as const;
-export type Mood = (typeof MOODS)[number];
 
 export interface Design {
 	/** The body's color. */
@@ -110,8 +110,6 @@ const COLORS = [
 	'#F28DFF',
 ] as const;
 const ACCENTS = [P.pink, P.yellow, P.mint, P.sky, P.orange, P.lilac] as const;
-/** Happy more often than not. */
-export const MOODS_PICKED: readonly Mood[] = ['happy', 'happy', 'grin', 'wow', 'sus'];
 const WALKER_ACCESSORIES: readonly (Accessory | null)[] = [null, ...ACCESSORIES];
 
 /** A design that `random` picks, with one of `accessories`. */
