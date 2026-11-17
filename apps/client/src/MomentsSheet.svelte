@@ -30,7 +30,7 @@
 	let {
 		i18n,
 		shop,
-		refused = false,
+		refused,
 		onGesture,
 		onPhrase,
 		onClose,
@@ -40,12 +40,12 @@
 		/** The account's shop, as far as the app knows it: none, every gesture goes out. */
 		shop: Shop | undefined;
 		/** Whether the room refused a gesture the shop said was the player's: it says why. */
-		refused?: boolean;
+		refused: boolean;
 		onGesture: (gesture: PlazaGesture) => void;
 		onPhrase: (phrase: PlazaPhrase) => void;
 		onClose: () => void;
-		/** "Buy" for the gesture pressed, or how many more coins it takes, by its lock and its id. */
-		buy?: Snippet<[PlazaGesture, Extract<GestureLock, { kind: 'sold' }>, string]>;
+		/** "Buy" for the gesture pressed, or how many more coins it takes, by its lock. */
+		buy?: Snippet<[PlazaGesture, Extract<GestureLock, { kind: 'sold' }>]>;
 	} = $props();
 
 	const id = $props.id();
@@ -68,16 +68,17 @@
 				{@const lock = gestureLock(shop, gesture)}
 				<button
 					type="button"
-					id="{id}-{gesture}"
 					class={{ choice: true, locked: lock !== undefined }}
 					onclick={() => (lock ? (chosen = gesture) : onGesture(gesture))}
 				>
 					{i18n.t(GESTURE_WORDS[gesture])}
-					{#if lock?.kind === 'earned'}
-						<span class="tag"><Icon name="lock" small /></span>
-					{:else if lock}
+					{#if lock}
 						<span class="tag">
-							<Coins text={String(lock.price)} label={coinsOf(i18n, lock.price)} size={14} />
+							{#if lock.kind === 'earned'}
+								<Icon name="lock" small />
+							{:else}
+								<Coins text={String(lock.price)} label={coinsOf(i18n, lock.price)} size={14} />
+							{/if}
 						</span>
 					{/if}
 				</button>
@@ -87,9 +88,9 @@
 		<div class="offer" role="status">
 			{#if chosen && offer?.kind === 'sold'}
 				<Coins text={coins} label={coins} />
-				{@render buy?.(chosen, offer, `${id}-${chosen}`)}
+				{@render buy?.(chosen, offer)}
 			{:else if offer || refused}
-				<p>{i18n.t('account.lockedCosmetic')}</p>
+				{i18n.t('account.lockedCosmetic')}
 			{/if}
 		</div>
 		<h3 id="{id}-phrases">{i18n.t('moments.phrases')}</h3>
@@ -164,10 +165,6 @@
 
 	.offer:empty {
 		margin-top: calc(var(--ui-space-3) * -1);
-	}
-
-	p {
-		margin: 0;
 	}
 
 	/* A phrase as its bubble shows it: the bubble's white and ink. */

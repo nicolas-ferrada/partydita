@@ -1624,14 +1624,13 @@
 		}}
 		onClose={() => moments.menu.setOpen(false)}
 	>
-		{#snippet buy(gesture, offer, back)}
+		{#snippet buy(gesture, offer)}
 			<!-- Nothing until the room's parts come. -->
 			{@const Buy = roomParts?.GestureBuy}
 			<Buy
 				{i18n}
 				{gesture}
 				{offer}
-				{back}
 				onBuy={moments.shop.buy}
 				onGesture={makeGesture}
 				onMaintenance={(step) => maintenance.report(step)}

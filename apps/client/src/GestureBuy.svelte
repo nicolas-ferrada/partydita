@@ -3,8 +3,8 @@
 	// coins" where their coins pay for it, whose one press buys it, then makes it, and the sheet
 	// closes; else how many more coins it takes. A refused purchase says why, as any other failure
 	// does, or shows as the maintenance screen; should the button go while it has the focus, as with
-	// a shop that came again, the focus goes back to the gesture. In the room's parts, which every
-	// room fetches, rather than the entry.
+	// a shop that came again, the focus goes to the sheet, which Tab and the d-pad go on from. In the
+	// room's parts, which every room fetches, rather than the entry.
 	import type { PlazaGesture } from '@partydita/protocol';
 	import { Button, FailureNote, type I18n } from '@partydita/ui';
 	import type { Bought } from './account';
@@ -15,7 +15,6 @@
 		i18n,
 		gesture,
 		offer,
-		back,
 		onBuy,
 		onGesture,
 		onMaintenance,
@@ -25,8 +24,6 @@
 		gesture: PlazaGesture;
 		/** What buying it asks for, its price, and how many more coins it takes. */
 		offer: Extract<GestureLock, { kind: 'sold' }>;
-		/** The id of its button, which takes the focus back should "Buy" go while it has it. */
-		back: string;
 		/** Buys a gesture with the player's coins, the shop changing with what the server answers. */
 		onBuy: (item: string) => Promise<Bought>;
 		/** Bought: it makes the gesture, and the sheet closes. */
@@ -69,16 +66,16 @@
 		// Out of date: the shop comes again, and what it says then shows. Signed out: the sheet closes.
 	};
 
-	// A focus left on nothing as the offer changes, or as this goes, goes back to the gesture, a frame
-	// later: only where "Buy" had it, since a tap leaves the focus on nothing where the browser
-	// doesn't focus a button.
+	// A focus left on nothing as the offer changes, or as this goes, goes to the sheet, a frame later:
+	// only where "Buy" had it, since a tap leaves the focus on nothing where the browser doesn't focus
+	// a button. The sheet itself, as it closes after a purchase, is gone by then.
 	const keepFocus = (part: HTMLElement) => {
 		void offer;
-		const target = back;
+		const sheet = part.closest<HTMLElement>('[role="dialog"]');
 		const page = part.ownerDocument;
 		const refocus = () => {
 			if (!holding || (page.activeElement !== null && page.activeElement !== page.body)) return;
-			page.getElementById(target)?.focus({ preventScroll: true });
+			if (sheet?.isConnected) sheet.focus({ preventScroll: true });
 		};
 		const frame = requestAnimationFrame(refocus);
 		return () => {

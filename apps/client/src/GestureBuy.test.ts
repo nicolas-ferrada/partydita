@@ -27,7 +27,6 @@ function drawn(locale: Locale, missing: number) {
 			i18n: i18nIn(locale),
 			gesture: 'bow',
 			offer: { kind: 'sold', item: 'gesture:bow', price: 50, missing },
-			back: 'bow-button',
 			onBuy: unsent,
 			onGesture: unsent,
 			onMaintenance: unsent,
