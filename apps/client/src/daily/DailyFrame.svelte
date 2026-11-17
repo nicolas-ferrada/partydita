@@ -6,10 +6,10 @@
 	// first, with the focus on "Stay". It takes the focus as it opens, and gives it back to what had
 	// it as it closes, as a sheet does. The frame comes with the entry, so that it opens at once, its
 	// focus with it; what it shows is a chunk of its own, the ask included, fetched as it first
-	// opens, and meanwhile it says it's loading, with the shape of its start where that lasts, where
-	// the start then fades in, or that the device couldn't connect, with "Try again", which fetches
-	// it again.
-	import type { Session } from '@partydita/core';
+	// opens, and from the press until that code and today's status are there, one wait, which says
+	// it's loading, with its start's one shape where that lasts, where what it shows then fades in
+	// once; or that the device couldn't connect, with "Try again", which fetches it again.
+	import type { Session, WaitLook } from '@partydita/core';
 	import { COLUMN_WIDTH, WIDEST_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import {
 		FailureNote,
@@ -27,6 +27,7 @@
 	import type { DailyStatusStore } from './dailyStatus';
 	import DailyShape from './DailyShape.svelte';
 	import { dailyTitle } from './dailyTexts';
+	import { dailyWaits } from './dailyWait';
 	// Their types alone: their code is a chunk of its own.
 	import type DailyLeaveType from './DailyLeave.svelte';
 	import type DailyScreenType from './DailyScreen.svelte';
@@ -82,6 +83,15 @@
 		);
 	};
 	$effect(() => untrack(fetchScreen));
+	// Whether the screen says what it shows is still on its way, today's status: undefined until it
+	// says, as it mounts under the shape.
+	let coming = $state<boolean>();
+	// Whether the shape still stands for what the screen shows, which stays a least time once it
+	// showed: until the code and what the screen shows are both there.
+	let covered = $state(true);
+	const reveal = (look: WaitLook): void => {
+		covered = look !== 'over';
+	};
 	// Whether what it shows is on its way, which the frame tells screen readers.
 	let waiting = $state(false);
 	// Whether leaving now would cost a question, and whether the frame asks first: once leaving
@@ -103,9 +113,10 @@
 	const open = (screen: HTMLElement) => holdFocus(screen, before);
 </script>
 
-<!-- The shape of the start, while what it shows comes: its code, then today's status. Drawn here,
-     with the entry, and handed to the screen: the screen's chunk importing it too had the build
-     split much of the entry into chunks of their own, 9 KB heavier together. -->
+<!-- The shape of the start, while what it shows comes: its code, then today's status, and later what
+     the screen waits for again. Drawn here, with the entry, and handed to the screen: the screen's
+     chunk importing it too had the build split much of the entry into chunks of their own, 9 KB
+     heavier together. -->
 {#snippet start()}
 	<DailyShape />
 {/snippet}
@@ -142,21 +153,30 @@
 					onRetry={fetchScreen}
 				/>
 			{:else}
-				<Wait value={Screen} label={i18n.t('daily.loading')} shape={start}>
-					{#snippet children(Shown)}
-						<Shown
-							{i18n}
-							{session}
-							{status}
-							{share}
-							{onMaintenance}
-							{onTerms}
-							onWaiting={(now) => (waiting = now)}
-							onHeld={hold}
-							shape={start}
-						/>
-					{/snippet}
-				</Wait>
+				<!-- One shape, from the press until the screen's code and what it shows are both there:
+				     the screen mounts under it as its code comes, to ask for today's status, and draws
+				     nothing until the shape goes. -->
+				<Wait
+					waiting={dailyWaits(Screen !== undefined, covered, coming)}
+					label={i18n.t('daily.loading')}
+					onLook={reveal}
+					shape={start}
+				/>
+				{#if Screen}
+					<Screen
+						{i18n}
+						{session}
+						{status}
+						{share}
+						{onMaintenance}
+						{onTerms}
+						onWaiting={(now) => (waiting = now)}
+						onHeld={hold}
+						onComing={(now) => (coming = now)}
+						{covered}
+						shape={start}
+					/>
+				{/if}
 			{/if}
 		</div>
 	</div>
