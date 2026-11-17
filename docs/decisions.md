@@ -2519,6 +2519,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
   - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
 
+## 2026-11-17 · A layer gives the focus back to what shows
+
+- **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:
+  - **Nearest in the page, not on the screen:** the closest part of the page around it that holds a control that shows, and in it the control after it in the page's order, as Tab would go on from it, or else the last one before it.
+  - **Only while nothing else took the focus meanwhile,** as another layer opening, and never a control of the layer that closes.
+- **Why:** a control that doesn't show takes no focus, and the focus fell to the page itself, from which Tab starts at the page's top and the d-pad at the screen's edge. The founder's rule is one app that adapts, the same controls in either layout, so such a control is the exception, and the net under it is shared rather than wired per screen. The Daily Trivia's chip, where it was found, is already one control in both layouts.
+- **Rejected alternatives:**
+  - **A twin named for each control a layout leaves out:** wiring for each screen, for a case the one-app rule keeps rare.
+  - **The nearest control on the screen, by distance:** a control that doesn't show has no place on the screen to measure from.
+  - **The page's first control:** as far from where the player was as the page itself.
+
 ## 2026-11-17 · The host's strip names its games, on a tray, with arrows where it scrolls
 
 - **Decision:** the host's strip of games over the lobby reads as something to press: its squares on a tray in the world's light glass, as the lobby's other controls are, each drawn as a key, and each game's name under its square, at most two lines in the theme's smallest type. Where it scrolls sideways, as on a phone, an arrow at each end with more that way moves it by a page (`architecture.md` § 3.8). It replaces the call of each game's picture alone, with no words ("The host changes the game from a strip over its lobby", 2026-11-16). The founder asked for it, worried that a player wouldn't know the strip changes the game; which names, and how, is the main agent's call:
