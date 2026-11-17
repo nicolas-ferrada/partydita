@@ -5,8 +5,8 @@
 	// "Try again", or shows as the maintenance screen; once it's gone, nothing it asked for shows.
 	// Its choices take the focus as they show, on the first one picked, unless the player took it
 	// elsewhere meanwhile. The account brings the shop of what the character may wear, which a
-	// purchase replaces, and which loads again where it was out of date; under the choices, the
-	// gestures it sells, to buy there too. Its holder hears the shop as it comes and changes.
+	// purchase replaces, and which loads again where it was out of date. Its holder hears the shop as
+	// it comes and changes, for the plaza's gestures, which it sells too.
 	import type { Session } from '@partydita/core';
 	import type { Character, Me, PublicUser, Shop } from '@partydita/protocol';
 	import { FailureNote, Skeleton, Wait, type I18n } from '@partydita/ui';
@@ -16,7 +16,6 @@
 	import AvatarPicker from '../AvatarPicker.svelte';
 	import CharacterPicker from '../CharacterPicker.svelte';
 	import type { Step } from '../maintenance';
-	import GesturesForSale from './GesturesForSale.svelte';
 
 	let {
 		i18n,
@@ -158,14 +157,6 @@
 					{onMaintenance}
 				/>
 			</CharacterPicker>
-			<GesturesForSale
-				{i18n}
-				{session}
-				shop={account.cosmetics}
-				onBought={shopBought}
-				onStale={() => void load()}
-				{onMaintenance}
-			/>
 		</div>
 	{/snippet}
 </Wait>

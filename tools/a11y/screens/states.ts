@@ -43,7 +43,6 @@ import {
 	ROOM_ID,
 	sessionAnswers,
 	SHOP,
-	shopBuying,
 	stateOf,
 	ZOE,
 	type Person,
@@ -101,11 +100,17 @@ const pickPiece = <P extends keyof typeof PIECE_LISTS>(
 		press: `[role="dialog"] .pills > label:nth-child(${place}) input[name$="-${piece}"]`,
 	};
 };
-/** The face's piece the player buys while dressed in every slot, and what the shop asks for it. */
+/** Pieces the faked shop sells that the player doesn't own. */
+const FLOWER = 'accessory:flower';
 const GLASSES = 'face:glasses';
-/** The gesture the player buys in "Your character", which the faked shop sells and they don't own. */
+const DOTS = 'pattern:dots';
+/** The gesture the faked shop sells that the player doesn't own, bought in the gestures' sheet. */
 const BOW = 'gesture:bow';
 const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
+/** Fewer coins than the bow costs. */
+const FEW_COINS = 20;
+/** "Your character" read on to its foot, which says what the look takes. */
+const TO_FOOT: Step = { scrollEnd: '[role="dialog"] .foot' };
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
  * says how many are unlocked too.
@@ -340,20 +345,56 @@ const SHELL: readonly State[] = [
 	stateOf('profile/character', named('account.characterHint', 'text'), {
 		steps: [OPEN_PROFILE, OPEN_CHARACTER],
 	}),
-	// Trying on what the player can't wear yet: one their coins buy, "Buy" in "Save"'s place, and
-	// one a rank earns, which says so instead.
-	stateOf('profile/character/buy', named('account.buyFor', 'button', { count: 100 }), {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickPiece('accessory', 'flower')],
+	// Trying on two pieces the coins buy: each by its name and price at the foot, and "Buy and wear"
+	// for their total in "Save"'s place.
+	stateOf(
+		'profile/character/buy',
+		named('account.buyAndWear', 'button', { count: priceOf(FLOWER) + priceOf(DOTS) }),
+		{
+			steps: [
+				OPEN_PROFILE,
+				OPEN_CHARACTER,
+				pickPiece('accessory', 'flower'),
+				pickPiece('pattern', 'dots'),
+				TO_FOOT,
+			],
+			opener: CHARACTER_ROW,
+		},
+	),
+	// Two the coins don't pay for together: no button, each by its name and price, and how many more
+	// coins they take.
+	stateOf(
+		'profile/character/short',
+		named('account.coinsShort', 'text', {
+			count: priceOf(FLOWER) + priceOf(GLASSES) - SHOP.coins,
+		}),
+		{
+			steps: [
+				OPEN_PROFILE,
+				OPEN_CHARACTER,
+				pickPiece('accessory', 'flower'),
+				pickPiece('face', 'glasses'),
+				TO_FOOT,
+			],
+			opener: CHARACTER_ROW,
+		},
+	),
+	// A rank's, an achievement's and an event's pieces: no button, and how each is had.
+	stateOf('profile/character/earned', '[role="dialog"] .foot li:nth-child(3)', {
+		steps: [
+			OPEN_PROFILE,
+			OPEN_CHARACTER,
+			pickPiece('accessory', 'crown'),
+			pickPiece('face', 'mask'),
+			pickPiece('neck', 'medal'),
+			TO_FOOT,
+		],
 		opener: CHARACTER_ROW,
 	}),
-	stateOf('profile/character/rank', '[role="dialog"] .act .way', {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickPiece('accessory', 'crown')],
-		opener: CHARACTER_ROW,
-	}),
-	// Dressed in every slot, the straw hat and the stripes bought already, and the glasses bought
-	// then, which leaves "Save" to wear them.
-	stateOf('profile/character/slots', named('account.bought', 'text'), {
-		answers: [{ method: 'POST', path: '/api/profile', status: 200, body: shopBuying(GLASSES) }],
+	// Dressed in every slot, the straw hat and the stripes bought already, and the glasses to buy,
+	// whose purchase the server refuses: it says why, and "Buy and wear" stays.
+	stateOf('profile/character/refused', named('account.buyTryAgain', 'text'), {
+		answers: [{ method: 'POST', path: '/api/profile', status: 409, body: { error: 'try_again' } }],
 		steps: [
 			OPEN_PROFILE,
 			OPEN_CHARACTER,
@@ -361,15 +402,9 @@ const SHELL: readonly State[] = [
 			pickPiece('neck', 'poncho'),
 			pickPiece('pattern', 'stripes'),
 			pickPiece('face', 'glasses'),
-			press('account.buyFor', { count: priceOf(GLASSES) }),
+			press('account.buyAndWear', { count: priceOf(GLASSES) }),
+			TO_FOOT,
 		],
-		opener: CHARACTER_ROW,
-	}),
-	// Under the choices, the gestures the shop sells: the bow bought there, "Yours" in its button's
-	// place and the focus on its row, which says where to make it.
-	stateOf('profile/character/gesture-bought', named('moments.bought', 'text'), {
-		answers: [{ method: 'POST', path: '/api/profile', status: 200, body: shopBuying(BOW) }],
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, press('account.buyFor', { count: priceOf(BOW) })],
 		opener: CHARACTER_ROW,
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's
@@ -430,13 +465,24 @@ const ROOM: readonly State[] = [
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS],
 	}),
-	// A gesture the shop sells that the player doesn't own, its padlock and its price, pressed: the
-	// sheet stays, and says where to get it.
-	stateOf('room/moments/locked', named('moments.notYours', 'text'), {
+	// A gesture the shop sells that the player doesn't own, its price by a coin, pressed: the sheet
+	// stays, the focus on it, with the player's coins and "Buy" under the gestures.
+	stateOf('room/moments/buy', named('account.buyFor', 'button', { count: priceOf(BOW) }), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
 		opener: 'button.tab.moments',
 	}),
+	// With fewer coins than it costs: how many more it takes, in "Buy"'s place.
+	stateOf(
+		'room/moments/short',
+		named('account.coinsShort', 'text', { count: priceOf(BOW) - FEW_COINS }),
+		{
+			room: LOBBY_ROOM,
+			coins: FEW_COINS,
+			steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
+			opener: 'button.tab.moments',
+		},
+	),
 	// What Ana says, by her name in the 2D plaza, in the language on screen.
 	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {
 		room: LOBBY_ROOM,

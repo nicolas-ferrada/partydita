@@ -1,14 +1,12 @@
 // What "Your character" says of what the player can't wear yet, as the server's shop has it: each
-// choice's lock, and how to get the first locked part the character wears, which "Save" gives way
-// to, in words. The prices, ranks, achievements and events are the shop's: nothing here decides one.
+// choice's lock, and how one that no coins buy is gotten, in words. The prices, ranks, achievements
+// and events are the shop's: nothing here decides one.
 import type { MessageKey } from '@partydita/core';
 import {
-	characterItems,
 	RANKS,
 	readAchievementId,
 	shopItem,
 	type AchievementId,
-	type Character,
 	type Rank,
 	type Shop,
 } from '@partydita/protocol';
@@ -38,6 +36,9 @@ export type Lock =
 	/** Gotten some way this app doesn't know, as a newer server's. */
 	| { readonly kind: 'closed' };
 
+/** A lock that no coins open: a rank's, an achievement's, an event's, or one this app doesn't know. */
+export type EarnedLock = Exclude<Lock, { readonly kind: 'price' }>;
+
 const isRank = (value: string | undefined): value is Rank =>
 	RANKS.some(({ rank }) => rank === value);
 
@@ -53,40 +54,6 @@ export function lockOf(shop: Shop | undefined, item: string): Lock | undefined {
 	return { kind: 'closed' };
 }
 
-/** How the player gets the part "Save" waits for. */
-export type Way =
-	/** Buying `item` with the coins they have. */
-	| { readonly kind: 'buy'; readonly item: string; readonly price: number }
-	/** Playing for `missing` more coins first. */
-	| { readonly kind: 'short'; readonly missing: number }
-	/** Reaching the rank, doing the achievement, or the event: a lock other than a price. */
-	| Exclude<Lock, { readonly kind: 'price' }>;
-
-/**
- * How to get the first part `character` wears that the player can't, in its body, accessory and
- * accent order, then each slot's in the key's, or none where they may wear all of it and save it.
- */
-export function wayTo(shop: Shop | undefined, character: Character): Way | undefined {
-	for (const item of characterItems(character)) {
-		const lock = lockOf(shop, item);
-		if (lock === undefined) continue;
-		if (lock.kind !== 'price') return lock;
-		const coins = shop?.coins ?? 0;
-		return coins >= lock.price
-			? { kind: 'buy', item, price: lock.price }
-			: { kind: 'short', missing: lock.price - coins };
-	}
-	return undefined;
-}
-
-/** A lock's few words by its choice, for the eyes: the rank's, the achievement's or the event's name. */
-export function lockLabel(i18n: Pick<I18n, 't'>, lock: Exclude<Lock, { kind: 'price' }>): string {
-	if (lock.kind === 'rank') return rankName(i18n, lock.rank);
-	if (lock.kind === 'achievement') return achievementName(i18n, lock.achievement);
-	if (lock.kind === 'event') return i18n.t(EVENT_SHORT[lock.event]);
-	return '';
-}
-
 /** What a lock is in words, for screen readers, after its choice's name. */
 export function lockWords(i18n: Pick<I18n, 't'>, lock: Lock): string {
 	if (lock.kind === 'price') return coinsOf(i18n, lock.price);
@@ -100,25 +67,17 @@ export function lockWords(i18n: Pick<I18n, 't'>, lock: Lock): string {
 	return i18n.t('account.notSold');
 }
 
-/** How to get what "Save" waits for, where no coins buy it: the rank, the achievement or the event. */
-export function earnedLine(
-	i18n: Pick<I18n, 't'>,
-	way: Exclude<Way, { kind: 'buy' } | { kind: 'short' }>,
-): string {
-	if (way.kind === 'rank') return i18n.t('account.rankEarns', { rank: rankName(i18n, way.rank) });
-	if (way.kind === 'achievement') {
+/** How a piece that no coins buy is gotten, in a sentence: the rank, the achievement or the event. */
+export function earnedLine(i18n: Pick<I18n, 't'>, lock: EarnedLock): string {
+	if (lock.kind === 'rank') return i18n.t('account.rankEarns', { rank: rankName(i18n, lock.rank) });
+	if (lock.kind === 'achievement') {
 		return i18n.t('account.achievementEarns', {
-			achievement: achievementName(i18n, way.achievement),
+			achievement: achievementName(i18n, lock.achievement),
 		});
 	}
-	if (way.kind === 'event') return i18n.t(EVENT_LINES[way.event]);
+	if (lock.kind === 'event') return i18n.t(EVENT_LINES[lock.event]);
 	return i18n.t('account.notSold');
 }
-
-const EVENT_SHORT = {
-	night_winner: 'account.eventShort.night_winner',
-	holiday_night: 'account.eventShort.holiday_night',
-} as const satisfies Record<CosmeticEvent, MessageKey>;
 
 const EVENT_WORDS = {
 	night_winner: 'account.itemEvent.night_winner',
