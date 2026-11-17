@@ -347,6 +347,8 @@ function setUp(registryOf?: (game: ReturnType<typeof fakeGame>) => GameRegistry)
 		streamerMode,
 		secretGames,
 		locale: () => locale,
+		// The app's translation in the language on screen, which game-kit's texts follow.
+		kit: (key, ...args) => translator(locale)(key, ...args),
 		timers: clock.timers,
 		onEnd: () => (ends += 1),
 		report: (error) => void reported.push(error),

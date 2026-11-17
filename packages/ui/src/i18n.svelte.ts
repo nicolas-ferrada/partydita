@@ -1,45 +1,117 @@
-// The app's translations as Svelte state: switching the locale redraws every text at once.
+// The app's translations as Svelte state: switching the locale redraws every text at once, once its
+// texts have come. Only the texts of the language on screen are fetched, and another's as the
+// player picks it.
 import {
+	languageCame,
+	languageFailed,
+	pickLanguage,
 	pickLocale,
+	reloadIn,
 	saveLocale,
 	savedLocale,
-	translator,
+	translatorOf,
 	type Locale,
+	type LocaleState,
 	type MessageKey,
+	type Messages,
 	type Platform,
+	type Timers,
 	type TranslateArgs,
 } from '@partydita/core';
 
 export interface I18n {
 	readonly locale: Locale;
 	t<Key extends MessageKey>(key: Key, ...args: TranslateArgs<Key>): string;
-	/** Switches every text to a locale and remembers it on the device. */
+	/**
+	 * Switches every text to a locale once its texts are there, and remembers it on the device.
+	 * Until they come, the locale on screen stays; if they can't, it says which failed.
+	 */
 	setLocale(locale: Locale): void;
+	/** The locale picked while its texts are on their way. */
+	readonly coming?: Locale | undefined;
+	/** The locale picked whose texts couldn't come, until the next pick. */
+	readonly failed?: Locale | undefined;
+}
+
+/** The translations as the page starts them, with the wait for the first screen's texts. */
+export interface StartedI18n extends I18n {
+	/** Settles once the texts of the locale on screen are there, asking again until they are. */
+	readonly ready: Promise<void>;
+}
+
+export interface I18nOptions {
+	readonly platform: Pick<Platform, 'storage' | 'locale'>;
+	/** The browser's languages, in its order of preference. */
+	readonly languages: readonly string[];
+	/** Fetches a locale's texts. */
+	readonly load: (locale: Locale) => Promise<Messages>;
+	readonly timers: Pick<Timers, 'setTimeout'>;
 }
 
 /**
- * The translations, starting in the player's saved pick, then the platform's locale, then the
- * browser's languages, then English.
+ * The translations, in the player's saved pick, then the platform's locale, then the browser's
+ * languages, then English, whose texts it fetches at once. Until they come, a text is empty: the
+ * first screen waits for `ready`.
  */
-export function createI18n(platform: Platform, browserLanguages: readonly string[]): I18n {
-	let locale = $state(
-		pickLocale({
-			saved: savedLocale(platform.storage),
-			platform: platform.locale,
-			browser: browserLanguages,
-		}),
-	);
-	const translate = $derived(translator(locale));
+export function createI18n({ platform, languages, load, timers }: I18nOptions): StartedI18n {
+	const first = pickLocale({
+		saved: savedLocale(platform.storage),
+		platform: platform.locale,
+		browser: languages,
+	});
+	let state = $state.raw<LocaleState>({ current: first });
+	// Every locale's texts that came, replaced whole as one more does.
+	let loaded = $state.raw<Partial<Record<Locale, Messages>>>({});
+	const translate = $derived.by(() => {
+		const messages = loaded[state.current];
+		return messages && translatorOf(state.current, messages);
+	});
+
+	const ready = new Promise<void>((resolve) => {
+		const fetchFirst = (failures: number): void => {
+			load(first).then(
+				(messages) => {
+					loaded = { ...loaded, [first]: messages };
+					resolve();
+				},
+				() => void timers.setTimeout(() => fetchFirst(failures + 1), reloadIn(failures + 1)),
+			);
+		};
+		fetchFirst(0);
+	});
+
 	return {
 		get locale() {
-			return locale;
+			return state.current;
 		},
+		get coming() {
+			return state.coming;
+		},
+		get failed() {
+			return state.failed;
+		},
+		ready,
 		t(key, ...args) {
-			return translate(key, ...args);
+			return translate?.(key, ...args) ?? '';
 		},
 		setLocale(next) {
-			locale = next;
-			saveLocale(platform.storage, next);
+			if (next === state.coming) return;
+			state = pickLanguage(state, next, loaded[next] !== undefined);
+			if (state.coming === undefined) {
+				saveLocale(platform.storage, next);
+				return;
+			}
+			load(next).then(
+				(messages) => {
+					loaded = { ...loaded, [next]: messages };
+					const before = state;
+					state = languageCame(state, next);
+					if (state !== before) saveLocale(platform.storage, next);
+				},
+				() => {
+					state = languageFailed(state, next);
+				},
+			);
 		},
 	};
 }

@@ -25,6 +25,7 @@ import type {
 	GameSnapshot,
 	GameSound,
 	GameTexts,
+	KitTranslate,
 	MountedGame,
 	Readable,
 	SharedResult,
@@ -136,6 +137,8 @@ export interface GameHostOptions {
 	readonly registry: GameRegistry;
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
+	/** Game-kit's own pieces' texts, the app's, in the language on screen as it switches. */
+	readonly kit: KitTranslate;
 	readonly timers: Timers;
 	/** A game this app has ended, or the stay it ran in did. */
 	readonly onEnd?: () => void;
@@ -250,6 +253,7 @@ export function createGameHost({
 	rooms,
 	registry,
 	locale,
+	kit,
 	timers,
 	onEnd,
 	report,
@@ -355,6 +359,7 @@ export function createGameHost({
 			connection: hosted.connection,
 			strip: hosted.strip,
 			locale,
+			kit,
 			memory: memory(id),
 			kitMemory,
 			games,

@@ -168,6 +168,8 @@ function setUp({
 	const launch = lobbyLauncher({
 		registry,
 		locale: () => locale,
+		// The app's translation in the language on screen, which game-kit's texts follow.
+		kit: (key, ...args) => translator(locale)(key, ...args),
 		report: (error) => reported.push(error),
 		back,
 		start,
