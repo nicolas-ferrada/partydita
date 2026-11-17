@@ -13,7 +13,6 @@ import { BODY_PROFILE } from './body';
 import {
 	ACCESSORIES,
 	FACES,
-	hasLids,
 	MOUTHS,
 	mouthOf,
 	NECKS,
@@ -1244,7 +1243,7 @@ export const PARTS: readonly PartSpec[] = [
 			merge([piece(roundSphere(detail), 0, 0, 0, { s: [0.11, 0.065, 0.14], slot: 1 })]),
 	},
 	{
-		// The eye whites, and the heavy lids of a suspicious mood as the variant 1.
+		// The eye whites, wide open in every mood: lids half over them read as sad.
 		key: 'eyes',
 		frame: 'eyes',
 		perAvatar: 1,
@@ -1253,30 +1252,14 @@ export const PARTS: readonly PartSpec[] = [
 		castShadow: false,
 		wornBy: all,
 		colors: bodyColors,
-		variant: (d) => (hasLids(d.mood) ? 1 : 0),
 		geometry: (detail) =>
 			merge(
-				[-1, 1].flatMap((sx) => [
+				[-1, 1].map((sx) =>
 					piece(roundSphere(detail), sx * 0.115, 0, 0.245, {
 						s: [0.095, 0.115, 0.06],
 						color: '#ffffff',
 					}),
-					piece(
-						new THREE.SphereGeometry(
-							1,
-							segments(detail, 14, 12),
-							segments(detail, 6, 5),
-							0,
-							Math.PI * 2,
-							0,
-							Math.PI / 2,
-						),
-						sx * 0.115,
-						-0.005,
-						0.25,
-						{ s: [0.102, 0.122, 0.068], rx: 0.35, variant: 1 },
-					),
-				]),
+				),
 			),
 	},
 	{

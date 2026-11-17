@@ -7,8 +7,10 @@
 	//   description, in the game's own words, with "How to play", which opens its rules over it.
 	// - The game's options, as the game draws them, and why an ask didn't go through.
 	// - Its foot, always in sight (StartBar): who's in the room, by their faces and how many, which
-	//   opens the list of them over it, where the host takes a bot out; the host's "Add a bot"; and
-	//   the host's "Start", or for everyone else who starts it. Where bots wouldn't play the game, or
+	//   opens the list of them over it, where the host takes a bot out; its (+), which invites friends
+	//   where the app can, or adds a bot for the host, or with both, opens the choice over it, and
+	//   says under the options how an invite went; and the host's "Start", or for everyone else who
+	//   starts it. Where bots wouldn't play the game, or
 	//   would make it practice, it says so under how many are in the room.
 	// On a phone, the picture sits at the head's end, beside the name, and the rest under them; on a
 	// computer, the picture takes the world's right, and the words and the options its left. Its rules
@@ -49,7 +51,10 @@
 		 * What the lobby's context gives its layout: game-kit's texts, Back, Start's keys, the picture,
 		 * the name and the line.
 		 */
-		context: Pick<LobbyContext, 'kit' | 'claimBack' | 'claimStart' | 'picture' | 'heading'>;
+		context: Pick<
+			LobbyContext,
+			'kit' | 'claimBack' | 'claimStart' | 'picture' | 'heading' | 'invite'
+		>;
 		/** The room's lobby as it is now. */
 		lobby: LobbySnapshot;
 		/** An ask to the room is on its way. */
@@ -89,6 +94,40 @@
 	const practice = $derived(wouldBePractice(lobby.members, lobby.bots));
 	// The list of who's in the room, opened in the foot over the rest.
 	let listed = $state(false);
+
+	// What the (+) adds: friends, by an invite, for whoever is in the room where the app can invite,
+	// and a bot, for the host while the room takes one more. With both, the choice opens in the foot
+	// over the rest, as the list does, its first choice taking the focus, and Back closing it; as it
+	// closes, the focus goes back to the (+).
+	const invites = $derived(context.invite !== undefined && lobby.members.some((each) => each.you));
+	const bots = $derived(hosting && lobby.bots?.more === true);
+	let adding = $state(false);
+	// How the last invite went, until the next press of the (+).
+	let invited = $state('');
+	let presses = 0;
+	returnFocus(() => adding);
+	$effect(() => {
+		if (!adding) return;
+		return context.claimBack(() => (adding = false));
+	});
+	const focusFirst = (node: HTMLElement): void => {
+		node.querySelector('button')?.focus();
+	};
+	const invite = (): void => {
+		adding = false;
+		invited = '';
+		const press = ++presses;
+		// Called straight from the press, which a browser needs to share or copy.
+		void context.invite?.().then((words) => {
+			if (press === presses) invited = words;
+		});
+	};
+	const addBot = (): void => {
+		adding = false;
+		invited = '';
+		presses++;
+		onAddBot();
+	};
 
 	// The rules over the lobby, by the line that opened them: where they sit from the lobby's top, in
 	// its own pixels, where the boxes read off the screen are in the screen's.
@@ -145,9 +184,14 @@
 				</button>
 			</div>
 			<div class="options">{@render settings()}</div>
-			{#if note}
+			{#if note || invited}
 				<div class="asked">
-					<RequestNote {kit} {note} {onRetry} />
+					{#if note}
+						<RequestNote {kit} {note} {onRetry} />
+					{/if}
+					{#if invited}
+						<p class="invited" role="status">{invited}</p>
+					{/if}
 				</div>
 			{/if}
 			<StartBar
@@ -159,7 +203,7 @@
 				{reason}
 				{claimStart}
 				{lead}
-				above={listed ? list : undefined}
+				above={listed ? list : adding ? adds : undefined}
 			/>
 		</div>
 		{#if shown !== null}
@@ -180,7 +224,10 @@
 		class="who"
 		aria-expanded={listed}
 		aria-controls="{id}-list"
-		onclick={() => (listed = !listed)}
+		onclick={() => {
+			listed = !listed;
+			adding = false;
+		}}
 	>
 		<span class="faces">
 			{#each faces as member (member.id)}
@@ -202,9 +249,35 @@
 		</span>
 		<span class={{ turn: true, open: listed }}><Icon icon={ICONS.expand} size={20} /></span>
 	</button>
-	{#if hosting && lobby.bots?.more}
-		<IconButton icon={ICONS.add} label={kit('lobby.addBot')} size={20} onclick={onAddBot} />
+	{#if invites && bots}
+		<IconButton
+			icon={ICONS.add}
+			label={kit('lobby.addPlayers')}
+			size={20}
+			expanded={adding}
+			onclick={() => {
+				adding = !adding;
+				listed = false;
+			}}
+		/>
+	{:else if invites}
+		<IconButton icon={ICONS.add} label={kit('lobby.invite')} size={20} onclick={invite} />
+	{:else if bots}
+		<IconButton icon={ICONS.add} label={kit('lobby.addBot')} size={20} onclick={addBot} />
 	{/if}
+{/snippet}
+
+{#snippet adds()}
+	<div class="adds" {@attach focusFirst}>
+		<button type="button" class="add" onclick={invite}>
+			<Icon icon={ICONS.share} size={20} />
+			<span>{kit('lobby.invite')}</span>
+		</button>
+		<button type="button" class="add" onclick={addBot}>
+			<Icon icon={ICONS.smartToy} size={20} />
+			<span>{kit('lobby.addBot')}</span>
+		</button>
+	</div>
 {/snippet}
 
 {#snippet list()}
@@ -317,18 +390,26 @@
 	}
 
 	.asked {
+		display: flex;
+		flex-direction: column;
+		gap: var(--ui-space-2);
 		grid-area: asked;
 		margin-top: var(--ui-space-4);
+	}
+
+	.invited {
+		font: var(--ui-text-label);
 	}
 
 	.lobby > :global(.bar) {
 		grid-area: foot;
 	}
 
-	/* "How to play", and the faces that open who's in the room: in the world's light glass, ringed
-	   when the keyboard or a gamepad reaches them. */
+	/* "How to play", the faces that open who's in the room, and what the (+) adds: in the world's
+	   light glass, ringed when the keyboard or a gamepad reaches them. */
 	.how,
-	.who {
+	.who,
+	.add {
 		box-sizing: border-box;
 		display: inline-flex;
 		align-items: center;
@@ -360,21 +441,40 @@
 		text-align: start;
 	}
 
+	/* The (+)'s choices, side by side, each half the foot's width, a finger's height. */
+	.adds {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--ui-space-2);
+	}
+
+	.add {
+		justify-content: center;
+		min-height: var(--ui-size-touch);
+		padding: 0 var(--ui-space-3);
+		border-radius: var(--ui-radius-button-small);
+		background: var(--ui-glass);
+		box-shadow: inset 0 0 0 var(--ui-size-divider) var(--ui-glass-edge);
+	}
+
 	@media (hover: hover) {
 		.how:hover,
-		.who:hover {
+		.who:hover,
+		.add:hover {
 			background: rgb(var(--ui-text-rgb) / 20%);
 		}
 	}
 
 	.how:focus,
-	.who:focus {
+	.who:focus,
+	.add:focus {
 		outline: var(--ui-size-ring) solid var(--ui-ring);
 		outline-offset: var(--ui-size-ring-offset);
 	}
 
 	:global(html:not([data-gamepad])) .how:focus:not(:focus-visible),
-	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible) {
+	:global(html:not([data-gamepad])) .who:focus:not(:focus-visible),
+	:global(html:not([data-gamepad])) .add:focus:not(:focus-visible) {
 		outline: none;
 	}
 
