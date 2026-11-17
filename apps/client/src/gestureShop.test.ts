@@ -1,4 +1,4 @@
-import type { SessionState } from '@partydita/core';
+import { ApiError, type SessionState } from '@partydita/core';
 import type { ApiRequest, Me, Shop } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import { createGestureShop } from './gestureShop';
@@ -27,7 +27,13 @@ const meWith = (cosmetics: Shop | undefined): Me =>
 function fakeSession() {
 	let state: SessionState = null;
 	const runs = new Set<(state: SessionState) => void>();
-	const asks: { readonly path: string; answer: (me: Me) => void; fail: () => void }[] = [];
+	const asks: {
+		readonly path: string;
+		readonly body: unknown;
+		answer: (body: unknown) => void;
+		fail: () => void;
+		refuse: (code: string) => void;
+	}[] = [];
 	const session = {
 		subscribe(run: (state: SessionState) => void) {
 			runs.add(run);
@@ -38,8 +44,10 @@ function fakeSession() {
 			return new Promise<Response>((resolve, reject) => {
 				asks.push({
 					path: request.path,
-					answer: (me) => resolve(request.parse(me)),
+					body: request.body,
+					answer: (body) => resolve(request.parse(body)),
 					fail: () => reject(new TypeError('Failed to fetch')),
+					refuse: (code) => reject(new ApiError(409, { error: code })),
 				});
 			});
 		},
@@ -135,6 +143,45 @@ describe('createGestureShop', () => {
 		expect(shop.state.shop).toBeUndefined();
 		shop.want();
 		expect(asks).toHaveLength(1);
+	});
+
+	it('buys a gesture, and keeps the shop the server answers, over an ask on its way', async () => {
+		const { shop, asks } = setUp();
+		shop.want();
+		const bought = shop.buy('gesture:bow');
+		expect(asks[1]).toMatchObject({ path: '/api/profile', body: { buy: 'gesture:bow' } });
+		asks[1]?.answer(shopOf(true, 10));
+		expect(await bought).toEqual({ kind: 'bought', shop: shopOf(true, 10) });
+		expect(shop.state.shop).toEqual(shopOf(true, 10));
+		asks[0]?.answer(meWith(shopOf(false)));
+		await settle();
+		expect(shop.state.shop).toEqual(shopOf(true, 10));
+	});
+
+	it('asks for the shop again where a purchase found it out of date, and says what it came to', async () => {
+		const { shop, asks } = setUp();
+		shop.replace(shopOf(false));
+		const stale = shop.buy('gesture:bow');
+		asks[0]?.refuse('owned');
+		expect(await stale).toEqual({ kind: 'stale' });
+		expect(asks.map(({ path }) => path)).toEqual(['/api/profile', '/api/me']);
+		asks[1]?.answer(meWith(shopOf(true)));
+		await settle();
+		expect(shop.state.shop).toEqual(shopOf(true));
+		const refused = shop.buy('gesture:cumbia');
+		asks[2]?.refuse('try_again');
+		expect(await refused).toEqual({ kind: 'refused', text: 'account.buyTryAgain' });
+		expect(shop.state.shop).toEqual(shopOf(true));
+		expect(asks).toHaveLength(3);
+	});
+
+	it('keeps nothing a purchase answers once another player signed in', async () => {
+		const { shop, asks, signIn } = setUp();
+		const bought = shop.buy('gesture:bow');
+		signIn({ ...SOL });
+		asks[0]?.answer(shopOf(true, 10));
+		expect(await bought).toMatchObject({ kind: 'bought' });
+		expect(shop.state.shop).toBeUndefined();
 	});
 
 	it('keeps it as the same player’s session is renewed', () => {

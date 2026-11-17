@@ -156,16 +156,15 @@ export const en = {
 	// step shows.
 	'account.characterHint': 'This is how you look in the plaza, and in your avatar if you pick it.',
 	'account.characterLoading': 'Loading your character…',
-	// What the character may wear that the player can't yet: bought with coins, or a rank's. By a
-	// choice, its rank; under the choices, in "Save"'s place while the character wears one, how
-	// to get it.
+	// What the character may wear that the player can't yet: bought with coins, or a rank's, an
+	// achievement's or an event's. By a choice, for screen readers, how it's had; at the foot, the
+	// look's pieces bought and worn in one press, how many more coins they take, or how one is had.
 	'account.itemRank': 'earned at the {rank} rank',
 	'account.itemAchievement': 'earned with the {achievement} achievement',
-	'account.eventShort.night_winner': 'Partydita Night',
-	'account.eventShort.holiday_night': 'Holidays',
 	'account.itemEvent.night_winner': 'for whoever wins a Partydita Night',
 	'account.itemEvent.holiday_night': 'for whoever plays on the holidays’ night',
 	'account.buyFor': 'Buy for {count} coins',
+	'account.buyAndWear': 'Buy and wear for {count} coins',
 	'account.buying': 'Buying…',
 	'account.coinsShort': '{count} more coins to buy it',
 	'account.coinsShortOne': '1 more coin to buy it',
@@ -174,7 +173,6 @@ export const en = {
 	'account.eventGives.night_winner': 'It goes to whoever wins a Partydita Night.',
 	'account.eventGives.holiday_night': 'It goes to whoever plays on the holidays’ night.',
 	'account.notSold': 'You can’t get this one yet.',
-	'account.bought': 'It’s yours. Save to wear it.',
 	'account.buyTryAgain': 'It couldn’t be bought just now. Try again.',
 	// The accounts a player signs in with: linking one, and unlinking one, which asks first.
 	'account.accounts': 'Linked accounts',
@@ -1020,8 +1018,7 @@ export const en = {
 	// The plaza's gestures and quick phrases: the button that opens them, in the bar or the dock, its
 	// short word in the dock, and at a table among the strip's buttons; and their sheet, with each
 	// gesture's word, and each phrase as the bubble over whoever says it shows it. A gesture the shop
-	// sells that the player doesn't own says where to get it, there and as the room refuses it; and
-	// "Your character" lists the ones sold, each the player's or to buy.
+	// sells that the player doesn't own is bought there, in the account's words.
 	'moments.title': 'Gestures and phrases',
 	'moments.short': 'Emotes',
 	'moments.gestures': 'Gestures',
@@ -1034,10 +1031,6 @@ export const en = {
 	'moments.gesture.cheer': 'Cheer',
 	'moments.gesture.bow': 'Bow',
 	'moments.gesture.cumbia': 'Cumbia',
-	'moments.notYours':
-		'That gesture isn’t yours yet: get it in Your profile, under “Your character”.',
-	'moments.yours': 'Yours',
-	'moments.bought': 'It’s yours. Make it from Emotes in the plaza.',
 	'moments.phrase.hello': 'Hello!',
 	'moments.phrase.good_game': 'Good game!',
 	'moments.phrase.one_more': 'One more?',
