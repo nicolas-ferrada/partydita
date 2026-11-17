@@ -7,6 +7,10 @@
 		"./theme": "./src/theme.ts",
 		"./zoom": "./src/zoom.ts"
 	},
+	"sideEffects": [
+		"**/*.css",
+		"**/*.svelte"
+	],
 	"scripts": {
 		"check:svelte": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human"
 	},
