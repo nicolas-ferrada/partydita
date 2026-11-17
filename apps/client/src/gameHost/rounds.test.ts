@@ -1,5 +1,6 @@
 import { UNAVAILABLE, type Timers } from '@partydita/core';
 import type { GameContext, GameSnapshot, Readable, RoundsModule } from '@partydita/game-kit';
+import { MOTION } from '@partydita/ui/theme';
 import { describe, expect, it } from 'vitest';
 import { createSecretGames } from '../secretGames';
 import { NO_CUES } from './cues';
@@ -10,11 +11,21 @@ import { createRounds, type RoundNote } from './rounds';
 import type { Scope } from './scope';
 import { createStore } from './store';
 
-/** An element as the round player uses one: made by the place's document, put in it and taken out. */
+/**
+ * An element as the round player uses one: made by the place's document, put in it and taken out,
+ * hidden and shown, and faded in, on a page whose player asks for less motion or not.
+ */
 interface FakeElement {
 	className: string;
+	hidden: boolean;
 	removed: boolean;
 	parent?: FakePlace;
+	/** The animations played on it, as what they were played with. */
+	readonly played: unknown[][];
+	readonly ownerDocument: {
+		readonly defaultView: { matchMedia(query: string): { matches: boolean } };
+	};
+	animate(...args: unknown[]): object;
 	remove(): void;
 }
 
@@ -24,13 +35,25 @@ interface FakePlace {
 	append(element: FakeElement): void;
 }
 
-function fakePlace(): FakePlace {
+function fakePlace(lessMotion = false): FakePlace {
+	const defaultView = {
+		matchMedia: (query: string) => ({
+			matches: lessMotion && query === '(prefers-reduced-motion: reduce)',
+		}),
+	};
 	const place: FakePlace = {
 		children: [],
 		ownerDocument: {
 			createElement: () => ({
 				className: '',
+				hidden: false,
 				removed: false,
+				played: [],
+				ownerDocument: { defaultView },
+				animate(...args) {
+					this.played.push(args);
+					return {};
+				},
 				remove() {
 					this.removed = true;
 					if (this.parent) this.parent.children.splice(this.parent.children.indexOf(this), 1);
@@ -142,10 +165,16 @@ function setUp() {
 		shuffle: { ...entry, playsRounds: true, load: () => Promise.resolve(match) },
 	};
 	const clock = fakeTimers();
-	// What each round's place says, by the place, as it changes, and whether it's still drawn.
+	// What each round's place says, by the place, as it changes, and whether it's still drawn; and
+	// what it calls as the wait it shows is over, once its game came.
 	const notes = new Map<
 		FakePlace,
-		{ readonly said: RoundNote[]; readonly retry: () => void; drawn: boolean }
+		{
+			readonly said: RoundNote[];
+			readonly retry: () => void;
+			readonly show: () => void;
+			drawn: boolean;
+		}
 	>();
 	// Each scope made for a round, with what it was made from.
 	const scopes: {
@@ -178,8 +207,8 @@ function setUp() {
 			scopes.push({ id, module, room, scope });
 			return scope;
 		},
-		notes(place, note, retry) {
-			const shown = { said: [] as RoundNote[], retry, drawn: true };
+		notes(place, note, retry, show) {
+			const shown = { said: [] as RoundNote[], retry, show, drawn: true };
 			notes.set(place as unknown as FakePlace, shown);
 			const stop = note.subscribe((now) => shown.said.push(now));
 			return () => {
@@ -237,8 +266,55 @@ describe('createRounds: playing a round', () => {
 		expect(scopes[0]?.room.state).toBe(ROOM.state);
 		expect(mounted?.context).toBe(scopes[0]?.scope.context);
 		expect(rounds.scopes()).toEqual([scopes[0]?.scope]);
-		// The note goes as the game shows.
+		// Out of sight, the note still in its place, until the wait it shows is over.
+		expect(noteOf(place).said).toEqual(['loading', 'came']);
+		expect(mounted?.target.hidden).toBe(true);
+		expect(noteOf(place).drawn).toBe(true);
+	});
+
+	it('shows the round’s game once the wait its place shows is over, fading it in where the wait’s shape stood, and takes the note away', async () => {
+		const { rounds, quiz, load, noteOf } = setUp();
+		const place = fakePlace();
+		rounds.player.play('quiz', asElement(place), ROOM);
+		// Nothing to show before its game came.
+		noteOf(place).show();
+		expect(noteOf(place).drawn).toBe(true);
+		await load('quiz');
+		const target = quiz.mounts[0]?.target;
+		expect(target?.hidden).toBe(true);
+		expect(target?.played).toEqual([]);
+		noteOf(place).show();
+		expect(target?.hidden).toBe(false);
+		expect(target?.played).toEqual([
+			[[{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.fade, easing: 'ease-out' }],
+		]);
 		expect(noteOf(place).drawn).toBe(false);
+		// Once is all.
+		noteOf(place).show();
+		expect(target?.played).toHaveLength(1);
+	});
+
+	it('shows the round’s game at once where the player asks for less motion', async () => {
+		const { rounds, quiz, load, noteOf } = setUp();
+		const place = fakePlace(true);
+		rounds.player.play('quiz', asElement(place), ROOM);
+		await load('quiz');
+		noteOf(place).show();
+		expect(quiz.mounts[0]?.target.hidden).toBe(false);
+		expect(quiz.mounts[0]?.target.played).toEqual([]);
+		expect(noteOf(place).drawn).toBe(false);
+	});
+
+	it('shows nothing of a round that went while the wait its place showed stayed', async () => {
+		const { rounds, quiz, load, noteOf } = setUp();
+		const place = fakePlace();
+		const round = rounds.player.play('quiz', asElement(place), ROOM);
+		await load('quiz');
+		void round.unmount();
+		expect(noteOf(place).drawn).toBe(false);
+		noteOf(place).show();
+		expect(quiz.mounts[0]?.target.hidden).toBe(true);
+		expect(quiz.mounts[0]?.target.played).toEqual([]);
 	});
 
 	it('keeps the round’s secrets in the card only where the player keeps its game’s there, as they switch it', async () => {
@@ -324,6 +400,9 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		expect(loads.map(({ id }) => id)).toEqual(['quiz']);
 		await load('quiz');
 		expect(quiz.mounts).toHaveLength(1);
+		expect(noteOf(place).said).toEqual(['loading', 'failed', 'loading', 'came']);
+		noteOf(place).show();
+		expect(quiz.mounts[0]?.target.hidden).toBe(false);
 		expect(noteOf(place).drawn).toBe(false);
 	});
 
@@ -352,6 +431,9 @@ describe('createRounds: a round whose game doesn’t come', () => {
 		noteOf(place).retry();
 		expect(quiz.mounts).toHaveLength(1);
 		expect(rounds.scopes()).toEqual([scopes[1]?.scope]);
+		expect(noteOf(place).said).toEqual(['loading', 'failed', 'came']);
+		expect(place.children).toEqual([quiz.mounts[0]?.target]);
+		expect(quiz.mounts[0]?.target.hidden).toBe(true);
 	});
 
 	it.each(['a_newer_game', 'dilemma', 'shuffle'])(
