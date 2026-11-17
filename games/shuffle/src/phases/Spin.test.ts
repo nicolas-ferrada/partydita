@@ -8,7 +8,7 @@ import { ARCS } from '../wheelArt';
 import { gamesOf, translatorOf, VIEWS } from '../fixtures';
 import { en } from '../texts/en';
 import { es } from '../texts/es';
-import { FLIPS, flipsAt, shownAt, SPIN_MS, turnAt, wheelOf } from '../wheel';
+import { FLIPS, flipsAt, LANDING_POP, shownAt, SPIN_MS, turnAt, wheelOf } from '../wheel';
 import Spin from './Spin.svelte';
 
 const LANGUAGES = { en, es } as const;
@@ -124,6 +124,19 @@ describe('the spin', () => {
 				double,
 			);
 			expect(draw({ language }), language).not.toContain(double);
+		}
+	});
+
+	it('leaves the card room on each side for its beat, so that the beat’s peak fits its place', () => {
+		for (const elapsed of [TURNING, LANDED]) {
+			const room = /<div class="landing[^"]*"[^>]*style="padding-inline: ([\d.]+)%;"/.exec(
+				draw({ elapsed }),
+			)?.[1];
+			expect(room, String(elapsed)).toBeDefined();
+			// The card's width at the beat's peak, as a share of its place's.
+			const peak = (1 - (2 * Number(room)) / 100) * LANDING_POP;
+			expect(peak, String(elapsed)).toBeLessThanOrEqual(1);
+			expect(peak, String(elapsed)).toBeGreaterThan(0.999);
 		}
 	});
 
