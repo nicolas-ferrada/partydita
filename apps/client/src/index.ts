@@ -46,7 +46,6 @@ import { createDailyStatus } from './daily/dailyStatus';
 import { createDeletedNotice } from './deletedNotice';
 import { openFriendsWhenNeeded } from './friendsOpens';
 import { showsEntry } from './entry';
-import { flatPortrait } from './flatPortrait';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
@@ -585,10 +584,10 @@ markKeyboard(window);
 
 // Every avatar that shows a 3D character shows its portrait, rendered once for the page, in 3D by
 // the plaza's own renderer, a chunk the entry never carries, once the plaza has drawn, and flat
-// where it can't: the first screen tells it which.
+// where it can't, by the flat drawing, a chunk of its own too: the first screen tells it which.
 const portraits = createPortraits({
 	paint3D: async (onLost) => (await import('@partydita/plaza')).createPortraitRenderer({ onLost }),
-	drawFlat: (character) => flatPortrait(document, character),
+	drawFlat: async (character) => (await import('./flatPortrait')).flatPortrait(document, character),
 	address: (picture) => URL.createObjectURL(picture),
 	idle: afterPaintIdle,
 });
