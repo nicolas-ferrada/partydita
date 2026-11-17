@@ -109,13 +109,15 @@
 	     as the turn goes on: the audience's vote while its seat plays the word, the words already
 	     risked, and to one who plays, what their turn says. -->
 	{#if seated}
-		<AudienceLine
-			kit={play.kit}
-			game={HIDDEN_WORD}
-			{voteKey}
-			option={(index) => ([...view.alphabet][index] ?? '').toUpperCase()}
-			keep
-		/>
+		<div class="crowd">
+			<AudienceLine
+				kit={play.kit}
+				game={HIDDEN_WORD}
+				{voteKey}
+				option={(index) => ([...view.alphabet][index] ?? '').toUpperCase()}
+				keep
+			/>
+		</div>
 	{/if}
 	<p class={{ tried: true, unseen: tried === '' }}>{t('tried', { words: tried })}</p>
 	<div class="then">
@@ -229,6 +231,14 @@
 	/* Unseen, which no screen reader reads either. */
 	.unseen {
 		visibility: hidden;
+	}
+
+	/* On a phone, the turn sits at the top, where a line coming under the balloon moves only what's
+	   under it, and the turn is short of room under the strip: the places of the audience's line and
+	   the words already risked are a computer's, where the turn sits in the middle of the height. */
+	:global(html:not([data-layout='computer'])) .tried.unseen,
+	:global(html:not([data-layout='computer'])) .crowd :global(.kept) {
+		display: none;
 	}
 
 	.then {
