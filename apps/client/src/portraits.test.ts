@@ -33,7 +33,7 @@ function setup(overrides: Partial<PortraitsOptions> = {}) {
 			lose = onLost;
 			return painter;
 		},
-		drawFlat: (character) => {
+		drawFlat: async (character) => {
 			drawnFlat.push(keyOf(character));
 			return new Blob([`flat:${keyOf(character)}`]);
 		},
@@ -190,11 +190,37 @@ describe('createPortraits', () => {
 		expect(rendered).toEqual([keyOf(BETO)]);
 	});
 
+	it('keeps the initial while the flat drawing’s code comes, and draws one at a time once it’s there', async () => {
+		let arrive: () => void = () => {};
+		const code = new Promise<void>((resolve) => (arrive = resolve));
+		const drawing: string[] = [];
+		const { portraits, avatar, shown } = setup({
+			drawFlat: async (character) => {
+				drawing.push(keyOf(character));
+				await code;
+				return new Blob([`flat:${keyOf(character)}`]);
+			},
+		});
+		const luna = avatar(LUNA);
+		const beto = avatar(BETO);
+		portraits.setMode('flat');
+		await settle();
+		expect(luna.given).toEqual([null]);
+		expect(beto.given).toEqual([null]);
+		expect(drawing).toEqual([keyOf(LUNA)]);
+		arrive();
+		await settle();
+		expect(luna.given).toEqual([null, 'blob:0']);
+		expect(beto.given).toEqual([null, 'blob:1']);
+		expect(drawing).toEqual([keyOf(LUNA), keyOf(BETO)]);
+		expect(await shown('blob:1')).toBe(`flat:${keyOf(BETO)}`);
+	});
+
 	it('keeps the initial for a portrait that can’t be drawn at all, and draws the next', async () => {
 		vi.spyOn(console, 'warn').mockImplementation(() => {});
 		const { portraits, avatar } = setup({
-			drawFlat: (character) => {
-				if (character === LUNA) throw new Error('No document');
+			drawFlat: async (character) => {
+				if (character === LUNA) throw new Error('The flat drawing’s code didn’t come');
 				return new Blob(['flat']);
 			},
 		});
