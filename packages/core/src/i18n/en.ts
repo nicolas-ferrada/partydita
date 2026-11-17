@@ -142,11 +142,14 @@ export const en = {
 	'account.avatarInitial': 'Initial',
 	'account.avatarCharacter': 'My character',
 	'account.avatarPhoto': '{provider} photo',
-	// The 3D character the plaza draws the player as: its body's color, its accessory, or none, and
-	// the accessory's color, with a preview of it.
+	// The 3D character the plaza draws the player as: its body's color, what it wears on its head,
+	// face and neck, or none, its body's pattern, and the color of all it wears, with a preview of it.
 	'account.character': 'Your character',
 	'account.characterBody': 'Body color',
-	'account.characterAccessory': 'Accessory',
+	'account.characterHead': 'Head',
+	'account.characterFace': 'Face',
+	'account.characterNeck': 'Neck',
+	'account.characterPattern': 'Pattern',
 	'account.characterAccent': 'Accessory color',
 	'account.characterPreview': 'Your character, as the plaza shows it',
 	// Under the preview, what the character is for; and while the avatar's choices load, as the

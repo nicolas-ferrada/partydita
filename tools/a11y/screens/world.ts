@@ -73,12 +73,12 @@ const consentOf = (account: Account): string | undefined =>
 			? EARLIER_CONSENT
 			: CONSENT_VERSION;
 
-const userOf = (id: string, kind: Account): PublicUser => ({
+const userOf = (id: string, kind: Account, character: string | null = null): PublicUser => ({
 	id,
 	name: NAMES[id] ?? id,
 	kind: kind === 'guest' ? 'guest' : 'user',
 	avatar: null,
-	character: null,
+	character,
 	level: 7,
 });
 
@@ -98,6 +98,7 @@ export function tokenOf(user: PublicUser, consent: string | undefined): string {
 		name: user.name,
 		kind: user.kind,
 		lvl: user.level,
+		...(user.character === null ? {} : { ch: user.character }),
 		...(consent === undefined ? {} : { consent }),
 		exp: now + DAY_S,
 		rexp: now + 30 * DAY_S,
@@ -107,8 +108,9 @@ export function tokenOf(user: PublicUser, consent: string | undefined): string {
 }
 
 /**
- * The account's shop: the coins the profile says, the straw hat and the cumbia bought, and the rest
- * locked: by price, the bow among them, and by a rank.
+ * The account's shop: the coins the profile says, the straw hat, the stripes and the cumbia bought,
+ * the rest locked, by price, by a rank, by an achievement and by an event, in every slot, and the
+ * bow by its price.
  */
 export const SHOP: Shop = {
 	coins: 245,
@@ -120,10 +122,23 @@ export const SHOP: Shop = {
 		{ item: 'face:glasses', price: 200, wearable: false },
 		{ item: 'accessory:tophat', price: 400, wearable: false },
 		{ item: 'accessory:crown', rank: 'gold', wearable: false },
+		{ item: 'face:mask', achievement: 'chameleon', wearable: false },
+		{ item: 'neck:medal', event: 'night_winner', wearable: false },
+		{ item: 'pattern:stripes', price: 100, wearable: true },
+		{ item: 'pattern:dots', price: 100, wearable: false },
 		{ item: 'gesture:bow', price: 50, wearable: false },
 		{ item: 'gesture:cumbia', price: 100, wearable: true },
 	],
 };
+
+/** The shop as buying `item` leaves it, as the server answers the purchase: it's the player's. */
+export function shopBuying(item: string): Shop {
+	const price = SHOP.items.find((line) => line.item === item)?.price ?? 0;
+	return {
+		coins: SHOP.coins - price,
+		items: SHOP.items.map((line) => (line.item === item ? { ...line, wearable: true } : line)),
+	};
+}
 
 const meOf = (user: PublicUser): Me => ({
 	user,
@@ -293,10 +308,14 @@ export const DAILY_QUESTION: DailyQuestion = {
 
 /**
  * The API's answers to the device's session: its renewal, the account screen, the profiles and
- * today's Daily Trivia.
+ * today's Daily Trivia. Its player wears `character`, by its key, or none they chose.
  */
-export function sessionAnswers(viewer: string, account: Account): Answer[] {
-	const user = userOf(viewer, account);
+export function sessionAnswers(
+	viewer: string,
+	account: Account,
+	character: string | null = null,
+): Answer[] {
+	const user = userOf(viewer, account, character);
 	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
 	const accepted: AuthResult = { session: tokenOf(user, CONSENT_VERSION), user };
 	return [
@@ -459,19 +478,23 @@ export interface Setup {
 	readonly steps?: readonly Step[];
 	/** What opened the layer the state shows, where it isn't its last press. */
 	readonly opener?: State['opener'];
+	/** The character the player chose, by its key, where they chose one. */
+	readonly character?: string;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
 export function stateOf(name: string, shows: State['shows'], setup: Setup = {}): State {
 	const account = setup.account === undefined ? 'account' : setup.account;
 	const viewer = setup.room?.viewer === 'audience' ? ZOE : BETO;
+	const character = setup.character ?? null;
 	return {
 		name,
-		session: account === null ? null : tokenOf(userOf(viewer, account), consentOf(account)),
+		session:
+			account === null ? null : tokenOf(userOf(viewer, account, character), consentOf(account)),
 		storage: { ...PLAZA_OFF, ...setup.storage },
 		answers: [
 			...(setup.answers ?? []),
-			...(account === null ? [] : sessionAnswers(viewer, account)),
+			...(account === null ? [] : sessionAnswers(viewer, account, character)),
 			...(setup.room ? ROOM_ANSWERS : []),
 		],
 		room: setup.room && roomOf(setup.room),

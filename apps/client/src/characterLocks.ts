@@ -64,7 +64,7 @@ export type Way =
 
 /**
  * How to get the first part `character` wears that the player can't, in its body, accessory and
- * accent order, or none where they may wear all of it and save it.
+ * accent order, then each slot's in the key's, or none where they may wear all of it and save it.
  */
 export function wayTo(shop: Shop | undefined, character: Character): Way | undefined {
 	for (const item of characterItems(character)) {

@@ -20,7 +20,13 @@ import {
 import { provideLevels, type I18n } from '@partydita/ui';
 import { render } from 'svelte/server';
 import { afterEach, describe, expect, it } from 'vitest';
-import { characterLine, startingCharacter } from '../characterChoices';
+import {
+	characterLine,
+	FACE_NAMES,
+	NECK_NAMES,
+	PATTERN_NAMES,
+	startingCharacter,
+} from '../characterChoices';
 import { COMMUNITY_INVITE } from '../communityLinks';
 import { gameNameOf, GAMES } from '../gameHost/registry';
 import { DISCORD_SYMBOL } from '../marks/marks';
@@ -265,6 +271,20 @@ describe.each(LOCALES)('“Your profile”, in %s', (locale) => {
 		expect(characterRowOf(crowned)?.detail).toBe(
 			characterLine({ t }, { body: 'lilac', accessory: 'crown', accent: 'yellow' }, false),
 		);
+		// One that wears every slot says each.
+		const key = 'lilac.crown.yellow.face=nose.neck=poncho.pattern=stripes';
+		const dressed = draw({ locale, player: { ...LUNA, character: key } });
+		const slots = { face: 'nose', neck: 'poncho', pattern: 'stripes' } as const;
+		expect(characterRowOf(dressed)?.detail).toBe(
+			characterLine(
+				{ t },
+				{ body: 'lilac', accessory: 'crown', accent: 'yellow', ...slots },
+				false,
+			),
+		);
+		for (const name of [FACE_NAMES.nose, NECK_NAMES.poncho, PATTERN_NAMES.stripes]) {
+			expect(characterRowOf(dressed)?.detail).toContain(t(name));
+		}
 	});
 
 	it('shows how far from a founder a player who isn’t one is, while the server makes founders', () => {
