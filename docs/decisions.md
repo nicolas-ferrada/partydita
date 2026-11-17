@@ -1958,7 +1958,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The game over and a game's lobby are as tall as what they hold,** up to the height, in its middle: the ranking and a lobby's options scroll within their column and card only past it, and the actions and Start stay right under them, in view.
   - **The Daily Trivia's result sits in the middle too,** as its start, a play left halfway and each question already did; a long one starts at the top.
   - **The table's choice of games stays at the top:** nothing closes it from under it.
-  - **A phase that grows moves up by half of what it grows,** as when a line comes under it: centered, it can't hold its top still, and no script holds it.
+  - **A phase that grows moves up by half of what it grows,** as when a line comes under it: centered, it can't hold its top still, and no script holds it. (Superseded on 2026-11-17 where it let what shows move: a line that comes into a phase has its place kept from the start, so that the phase doesn't grow, "A line that comes into a phase keeps its place from the start".)
   - **While streamer mode's secret card shows, the phase fills the height,** as on a phone, rather than sitting in the middle: there, a short phase's last controls could sit under the card with nothing to scroll them out from under it, and the room the card asks would grow the phase and move it under the card again. Codex found it on the review; reading the room against the place the phase would fill, first built, left those controls covered.
 - **Why:** on a computer, the pointer and the eyes go from what a phase shows to what closes it; at the screen's foot, that's a trip across an empty band on every screen. The browser's auto margins put a phase in the middle and come to nothing where it's taller, so its top never goes out of reach and nothing measures it.
 - **Rejected alternatives:**
@@ -2417,8 +2417,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **One who watches has their line's place kept too,** unseen with the options, and it shows as they open, as before.
 - **Why:** the question is what the player reads while it's alone; it shouldn't run away from them as the options come.
 - **Rejected alternatives:**
-  - **The options' shape, as the Daily Trivia keeps its room, an option's least height each:** a long option's second line would still push the question up. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
+  - **The options' shape, an option's least height each, as the Daily Trivia first kept its room:** a long option's second line would still push the question up, as it pushed the Daily Trivia's, which now keeps its options' place this same way: one way for both. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
   - **The question at the top on a computer too:** the phase in the middle of the height is the computer's look (2026-11-15, "On a computer, a game's phase sits in the middle of the height"), and what doesn't grow doesn't move in it.
+
+## 2026-11-17 · A line that comes into a phase keeps its place from the start
+
+- **Decision:** a line a phase says once the player acts, as Trivia's "Answer sent" and the audience's "You can change until the time runs out" under its options, and Tutti Frutti's line that says the player's category under its field, has its place kept from the phase's first showing, empty to the eye until it's said, so that nothing that shows moves as it comes (`architecture.md` § 3.13, § 3.15). It supersedes "On a computer, a game's phase sits in the middle of the height" (2026-11-15) where that let a phase that grows move up by half of what it grows: the phase still sits in the middle, and a line coming into it no longer grows it. The rule is the founder's: what shows doesn't move when something comes in, after "Answer sent" moved Trivia's question up on a computer. How is the main agent's call:
+  - **The line itself holds its place,** drawn with its words but unseen (`visibility: hidden`), as the options hold theirs while the question is read (2026-11-17, "Trivia's question keeps its options' place while it's read"): the place is the line's own to the pixel, in either language and any font, and where its words wrap, as at 200%.
+  - **"Answer sent" is a status that's there before it says anything,** its words coming into view in it, so that screen readers hear it as it shows, as the Daily Trivia's line is there before it says it.
+  - **Only where it can come:** for one who answers, and the audience's line in the audience; one who watches never answers, and keeps no place for it, nor for a category they don't write. Tutti Frutti's line keeps the words it says before there's a category, a line of them: a category's longest name still fits that line beside them on a computer.
+  - **What changes a phase's height in another way as the player acts,** as a field that gives way to a line, a button row that goes, a card that takes a longer word, or a line that quotes what the player wrote at more length than a line holds, isn't a line said in a place kept for it: each game's is its own fix, under the same rule.
+- **Why:** the player's eyes are on what they act on; the screen answering them shouldn't move what they're reading. On a phone, nothing moved, since the phase sits at the top; there, the line's place keeps what's under it, the table's row, still too.
+- **Rejected alternatives:**
+  - **The phase held to the top on a computer:** the computer's look sits it in the middle of the height (2026-11-15), and what doesn't grow doesn't move in it.
+  - **An empty line a line tall, its words written in as it's said,** as the Daily Trivia keeps its own: a line of the label's type has no line height of its own to keep without measuring the font, and the audience's line wraps at 200%, where a line's height would no longer be its place.
+  - **The line drawn over the foot of the phase, out of its flow:** it would cover what's under it, the table's row on a phone, or need room kept for it all the same.
 
 ## Open
 

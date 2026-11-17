@@ -35,6 +35,15 @@ const draw = (room: GameSnapshot, language: Language = 'en'): string =>
 const writing = (extra: Parameters<typeof snapshotOf>[1] = {}): GameSnapshot =>
 	snapshotOf('category_write', extra);
 
+/**
+ * The line under the field that says the player's category, as drawn: its words, and whether it
+ * shows or its place is kept unseen; null where it has none.
+ */
+function yoursOf(html: string): { words: string; shown: boolean } | null {
+	const [, classes = '', words = ''] = /<p class="yours\b([^"]*)">([^<]*)<\/p>/.exec(html) ?? [];
+	return words === '' ? null : { words: words.trim(), shown: !/\bunseen\b/.test(classes) };
+}
+
 /** The field's input element, as drawn. */
 const inputOf = (html: string): string => /<input[^>]*>/.exec(html)?.[0] ?? '';
 
@@ -89,7 +98,10 @@ describe('CategoryWrite', () => {
 			const t = LANGUAGES[language];
 			const html = draw(writing({ view, own: PRIVATE.category('Things in a fridge') }), language);
 			expect(buttonOf(html), language).toBe(t('category.change'));
-			expect(html, language).toContain(t('category.yours', { name: 'Things in a fridge' }));
+			expect(yoursOf(html), language).toEqual({
+				words: t('category.yours', { name: 'Things in a fridge' }),
+				shown: true,
+			});
 			expect(html, language).toContain(t('category.progress', { done: 1, total: 4 }));
 		}
 	});
@@ -97,7 +109,25 @@ describe('CategoryWrite', () => {
 	it('keeps "Done" until the room counts the player done', () => {
 		const html = draw(writing({ own: PRIVATE.category('Things in a fridge') }));
 		expect(buttonOf(html)).toBe(LANGUAGES.en('category.send'));
-		expect(html).not.toContain(LANGUAGES.en('category.yours', { name: 'Things in a fridge' }));
+		expect(yoursOf(html)?.shown).toBe(false);
+	});
+
+	it('keeps the place of the line that says the category from the start, unseen until it’s in, so that nothing moves as it comes', () => {
+		const view = { ...VIEWS.category_write, ready: [BETO] };
+		for (const language of LANGUAGE_KEYS) {
+			const t = LANGUAGES[language];
+			const before = yoursOf(draw(writing({ own: PRIVATE.category(null) }), language));
+			const after = yoursOf(
+				draw(writing({ view, own: PRIVATE.category('Things in a fridge') }), language),
+			);
+			expect(before, language).toEqual({
+				words: t('category.yours', { name: '' }).trim(),
+				shown: false,
+			});
+			expect(after?.shown, language).toBe(true);
+		}
+		// One who watches writes none, and keeps no place for it.
+		expect(yoursOf(draw(writing({ you: ZOE })))).toBeNull();
 	});
 
 	it('holds "Done" back while the room opens again', () => {
