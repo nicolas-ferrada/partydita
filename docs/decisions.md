@@ -2433,6 +2433,21 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **An empty line a line tall, its words written in as it's said,** as the Daily Trivia keeps its own: a line of the label's type has no line height of its own to keep without measuring the font, and the audience's line wraps at 200%, where a line's height would no longer be its place.
   - **The line drawn over the foot of the phase, out of its flow:** it would cover what's under it, the table's row on a phone, or need room kept for it all the same.
 
+## 2026-11-17 · What a phase swaps as the player acts keeps the larger's place
+
+- **Decision:** Rate's writing, 21's hand, the Impostor's clues and Hidden Word's turn hold still as the player acts, under the founder's rule that nothing jumps (2026-11-17, "A line that comes into a phase keeps its place from the start"): what comes in has its place kept from the start, what goes leaves its place behind, and what swaps keeps the larger of the two, each kept unseen (`visibility: hidden`) and, where it holds a control, out of reach (`inert`), so that the place is its own to the pixel in either language (`architecture.md` § 3.9, § 3.12, § 3.14, § 3.17). How is the main agent's call:
+  - **Rate, writing:** "Your but: “…”" keeps two lines' place from the start, unseen until the but is in: the most a but's longest length (`RATE_BUT`) takes in a phone's column, where a computer's takes one, but for a run of letters with no space. Its words are what the room keeps, so its place can't follow the field as the player types without moving what's under it while they type.
+  - **21, a hand:** Hit and Stand keep their place while the hand is played, kept unseen once it's done, with how it stands over them, and with no place for the focus to come back to. A 21's cheer, on the deal or by a hit, shows over how the hand stands, in that place, rather than over the cards: on a hit to 21 it moved the cards down by its height.
+  - **The Impostor, the clues:** for one who gives clues this round, the field and whose turn it is share one place, the field itself kept, with its words, with no draft and no focus, and whose turn it is kept on the player's own, the host's skip with it. The first-time tip over the field keeps its room from the player's first turn to the round's end, rather than to their turn's. On a computer, a card's line under the name is as tall as a clue's, and "Writing…" shows only where a card has no clue yet, as "The Impostor on a computer" (2026-11-15) decided, "where a card would otherwise be empty": the cards had drawn it under the clues from the second lap, a line that came and went with every turn. A card with clues says whose turn it is by its ring, and by its words to screen readers.
+  - **Hidden Word, a turn:** what the player's turn says, or in the audience what their vote says, the words already risked, and, while the audience's seat plays the word, the audience's line, each keep their place from the word's start. "Risk the word" keeps its place on a computer alone, for one who plays the word: there, the turn sits in the middle of what the keys leave; a phone's turn sits at the top, and its keys at the foot keep the room.
+- **Why:** the founder's rule, after Rate's line, 21's Hit and Stand, the Impostor's field and Hidden Word's help moved their phases up to 56 px on a computer as the player acted. Keeping the place in the markup holds it in any font and language, with no script, as the lines of 2026-11-17 do.
+- **Rejected alternatives:**
+  - **A script that keeps the tallest the phase has been:** it holds what goes, never what comes, and measures on every change.
+  - **Rate's line cut to one line with an ellipsis:** it's the one place the whole but shows at once, since the field scrolls it.
+  - **21's cheer's place kept over the cards:** 40 px more over every hand, which would push Hit and Stand toward a phone's fold, for a cheer few hands have.
+  - **"Writing…" kept under the clues from the second lap, its line's place kept on every card:** an empty line under every card for what the ring says.
+  - **Hidden Word's "Risk the word" kept on a phone too:** nothing moves there as it goes, and the turn would lose a row's room on everyone else's turns.
+
 ## Open
 
 - **The final license,** when the repo opens.
