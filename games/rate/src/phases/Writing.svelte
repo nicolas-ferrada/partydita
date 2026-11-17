@@ -4,7 +4,8 @@
 	// box at the card's end; the first time on this device, a tip with an example and what the
 	// numbers mean, which stays while they write and fades once their but is in; what to write, over
 	// the field, which holds a but's longest length; Send, or Enter, which turns Change once their but
-	// is in, with it under them as the room keeps it; "Another idea", dimmed while it's asked for,
+	// is in, with it under them as the room keeps it, in a place kept for it from the start, so that
+	// nothing moves as it comes; "Another idea", dimmed while it's asked for,
 	// beside the line that offers the idea under it, which goes into the field as if typed; how many
 	// have written; and what the room said.
 	// While the phone's keyboard is open, the field and Send sit right above it with the player's
@@ -220,9 +221,14 @@
 					</GameButton>
 				</div>
 			</div>
-			{#if done && yours !== null}
-				<p class="yours">{play.t('writing.yours', { text: yours })}</p>
-			{/if}
+			<!-- The but as the room keeps it, in a place kept from the start for the two lines a but's
+			     longest takes, unseen until it's in, so that nothing moves as it comes or changes. -->
+			<p class="yours">
+				<span class="room" aria-hidden="true">&nbsp;<br />&nbsp;</span>
+				<span class={{ words: true, unseen: !done || yours === null }}>
+					{play.t('writing.yours', { text: yours ?? '' })}
+				</span>
+			</p>
 			{#if own?.idea}
 				{@const idea = own.idea}
 				<div class="ideas">
@@ -476,10 +482,23 @@
 		line-height: 1.1;
 	}
 
+	/* Its words over two lines' room, the most a but's longest length takes in the column. */
 	.yours {
+		display: grid;
 		margin-top: var(--ui-space-2);
 		text-align: center;
 		overflow-wrap: anywhere;
+	}
+
+	.yours > * {
+		grid-area: 1 / 1;
+		min-width: 0;
+	}
+
+	/* Unseen, which no screen reader reads either. */
+	.room,
+	.unseen {
+		visibility: hidden;
 	}
 
 	/* The offer at the start, and "Another idea" at the end, under it where both don't fit. */
