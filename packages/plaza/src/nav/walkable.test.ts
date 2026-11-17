@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { FOUNTAIN, LAWN_HEIGHT, onArm, onTable, PROPS, STAGE, TABLE } from '../layout';
+import { P } from '../kit/palette';
+import { FOUNTAIN, LAWN_HEIGHT, onArm, onTable, PROPS, STAGE, TABLE, type Prop } from '../layout';
 import { distanceTo } from '../reach';
 import { TABLES } from '../tables';
 import { pathLength } from './along';
-import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './walkable';
+import { createNavGrid, type Bounds, type NavGrid, type Obstacle, type Point } from './grid';
+import {
+	BASIN,
+	BOUNDS,
+	CLEARANCE,
+	createPlazaGrid,
+	footprint,
+	groundHeight,
+	OBSTACLES,
+} from './walkable';
 
 describe("the plaza's walkable ground", () => {
 	const grid = createPlazaGrid();
@@ -103,7 +113,131 @@ describe("the plaza's walkable ground", () => {
 		const to = grid.nearestFree(BOUNDS.x1 - 0.5, 0.3);
 		expect(pathLength(grid, from, to)).toBeLessThan(1.3 * (to.x - from.x));
 	});
+
+	it('lets a body through between the fountain and the bench beside it, and between the orange tree and the mast by the lawn', () => {
+		const bench = nearestProp('bench', FOUNTAIN);
+		const mast = nearestProp('mast', { x: BOUNDS.x0, z: BOUNDS.z1 });
+		const tree = nearestProp('tree', mast.at);
+		expect(tree.kind === 'tree' && tree.fruit).toBe(P.orange);
+		for (const [a, b] of [
+			[BASIN, footprint(bench)],
+			[footprint(tree), footprint(mast)],
+		] as const) {
+			const [p, q] = nearest(solid(a), solid(b));
+			expect(Math.hypot(q.x - p.x, q.z - p.z)).toBeGreaterThan(2 * CLEARANCE + SPARE);
+			expect(walksThrough(grid, p, q)).toBe(true);
+		}
+	});
+
+	it('lets a body through any gap it passes with room to spare, whichever way it runs and wherever it falls on the cells', () => {
+		const box: Bounds = { x0: -3, x1: 3, z0: -3, z1: 3 };
+		const gap = 2 * CLEARANCE + SPARE;
+		const shut: string[] = [];
+		for (let degrees = 0; degrees <= 90; degrees += 15) {
+			const ux = Math.cos((degrees * Math.PI) / 180);
+			const uz = Math.sin((degrees * Math.PI) / 180);
+			for (let i = 0; i < 4; i++)
+				for (let j = 0; j < 4; j++) {
+					// A gap from a corner of a bench, or from a basin, to a post `degrees` round from it.
+					const p = { x: (i * grid.cell) / 4, z: (j * grid.cell) / 4 };
+					const q = { x: p.x + ux * gap, z: p.z + uz * gap };
+					const post: Obstacle = { kind: 'circle', x: q.x + ux * 0.2, z: q.z + uz * 0.2, r: 0.2 };
+					const bench: Obstacle = { kind: 'rect', x: p.x - 0.6, z: p.z - 0.2, hx: 0.6, hz: 0.2 };
+					const basin: Obstacle = { kind: 'circle', x: p.x - ux * 1.7, z: p.z - uz * 1.7, r: 1.7 };
+					for (const near of [bench, basin]) {
+						const cells = createNavGrid(box, [near, post], CLEARANCE, grid.cell);
+						if (!walksThrough(cells, p, q)) shut.push(`${near.kind}, ${degrees}°, ${i}, ${j}`);
+					}
+				}
+		}
+		expect(shut).toEqual([]);
+	});
 });
+
+/**
+ * How much more than a body and its clearance on either side a gap has, in metres, that a body
+ * always passes: less than the gap between the fountain and the bench beside it has, as drawn.
+ */
+const SPARE = 0.3;
+
+/**
+ * Whether a walk on `grid` goes through the gap between `p` and `q`, the nearest points of two
+ * things: from a step to one side of the gap's middle, square to it, to a step to the other,
+ * crossing between them rather than going round either.
+ */
+function walksThrough(grid: NavGrid, p: Point, q: Point): boolean {
+	const { from, to } = across(p, q);
+	let at = from;
+	for (const next of grid.findPath(from, to)) {
+		if (crosses(at, next, p, q)) return true;
+		at = next;
+	}
+	return false;
+}
+
+/** How far to each side of a gap's middle a walk through it starts and ends, in metres. */
+const STEP = 0.5;
+
+type Solid = Extract<Obstacle, { kind: 'circle' | 'rect' }>;
+
+const isSolid = (o: Obstacle): o is Solid => o.kind === 'circle' || o.kind === 'rect';
+
+function solid(o: Obstacle): Solid {
+	if (!isSolid(o)) throw new Error(`Not round nor square: ${o.kind}`);
+	return o;
+}
+
+/** The prop of `kind` nearest to `spot`. */
+function nearestProp(kind: Prop['kind'], spot: Point): Prop {
+	const [first] = PROPS.filter((p) => p.kind === kind).sort(
+		(a, b) =>
+			Math.hypot(a.at.x - spot.x, a.at.z - spot.z) - Math.hypot(b.at.x - spot.x, b.at.z - spot.z),
+	);
+	if (!first) throw new Error(`No ${kind} in the plaza`);
+	return first;
+}
+
+/** The point of `o` nearest to `p`: `p` itself, within it. */
+function onto(o: Solid, p: Point): Point {
+	if (o.kind === 'rect') {
+		return {
+			x: Math.min(Math.max(p.x, o.x - o.hx), o.x + o.hx),
+			z: Math.min(Math.max(p.z, o.z - o.hz), o.z + o.hz),
+		};
+	}
+	const d = Math.hypot(p.x - o.x, p.z - o.z);
+	return d <= o.r ? p : { x: o.x + ((p.x - o.x) * o.r) / d, z: o.z + ((p.z - o.z) * o.r) / d };
+}
+
+/** The nearest points of two things apart, one on each: each the nearest of its own to the other. */
+function nearest(a: Solid, b: Solid): [Point, Point] {
+	let p = onto(a, { x: b.x, z: b.z });
+	let q = onto(b, p);
+	for (let k = 0; k < 200; k++) {
+		p = onto(a, q);
+		q = onto(b, p);
+	}
+	return [p, q];
+}
+
+/** Where a walk through the gap between `p` and `q` starts and ends. */
+function across(p: Point, q: Point): { from: Point; to: Point } {
+	const length = Math.hypot(q.x - p.x, q.z - p.z);
+	const middle = { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2 };
+	const nx = -(q.z - p.z) / length;
+	const nz = (q.x - p.x) / length;
+	return {
+		from: { x: middle.x - nx * STEP, z: middle.z - nz * STEP },
+		to: { x: middle.x + nx * STEP, z: middle.z + nz * STEP },
+	};
+}
+
+/** Whether the segment from `a` to `b` crosses the one from `c` to `d`. */
+function crosses(a: Point, b: Point, c: Point, d: Point): boolean {
+	const side = (p: Point, q: Point, r: Point): number =>
+		(q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x);
+	return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
 
 describe('groundHeight', () => {
 	it('is the paving in the plaza and a lawn on the lawns, rounded corners and all', () => {

@@ -90,7 +90,28 @@ function covers(o: Obstacle, x: number, z: number, clearance: number): boolean {
 	if (o.kind === 'circle') return Math.hypot(x - o.x, z - o.z) < o.r + clearance;
 	if (o.kind === 'arc') return fromArc(o, x, z) < clearance;
 	if (o.kind === 'union') return o.parts.some((part) => covers(part, x, z, clearance));
-	return Math.abs(x - o.x) < o.hx + clearance && Math.abs(z - o.z) < o.hz + clearance;
+	const dx = Math.abs(x - o.x) - o.hx;
+	const dz = Math.abs(z - o.z) - o.hz;
+	// How far from it, negative within it, and past a corner from the corner itself, so that the
+	// clearance rounds its corners as it does a circle's.
+	return (dx > 0 && dz > 0 ? Math.hypot(dx, dz) : Math.max(dx, dz)) < clearance;
+}
+
+/** A box round the ground `o` covers, grown by `grow` on every side. */
+function boxAround(o: Obstacle, grow: number): Bounds {
+	if (o.kind === 'union') {
+		const boxes = o.parts.map((part) => boxAround(part, grow));
+		return {
+			x0: Math.min(...boxes.map((b) => b.x0)),
+			x1: Math.max(...boxes.map((b) => b.x1)),
+			z0: Math.min(...boxes.map((b) => b.z0)),
+			z1: Math.max(...boxes.map((b) => b.z1)),
+		};
+	}
+	// An arc's, round its whole circle.
+	const hx = (o.kind === 'rect' ? o.hx : o.kind === 'arc' ? o.r + o.half : o.r) + grow;
+	const hz = (o.kind === 'rect' ? o.hz : o.kind === 'arc' ? o.r + o.half : o.r) + grow;
+	return { x0: o.x - hx, x1: o.x + hx, z0: o.z - hz, z1: o.z + hz };
 }
 
 /** A binary min-heap of cells, ordered by a score that the search keeps in `score`. */
@@ -159,10 +180,20 @@ export function createNavGrid(
 	const block = (some: readonly Obstacle[]): void => {
 		for (let j = 0; j < rows; j++) {
 			for (let i = 0; i < columns; i++) {
-				const x = centerX(i);
-				const z = centerZ(j);
-				const outside = x > bounds.x1 || z > bounds.z1;
-				if (outside || some.some((o) => covers(o, x, z, clearance))) blocked[j * columns + i] = 1;
+				if (centerX(i) > bounds.x1 || centerZ(j) > bounds.z1) blocked[j * columns + i] = 1;
+			}
+		}
+		// Each looks only at the cells in the box round it: the rest are too far for it to cover.
+		for (const o of some) {
+			const box = boxAround(o, clearance);
+			const i0 = Math.max(0, Math.floor((box.x0 - bounds.x0) / cell));
+			const i1 = Math.min(columns - 1, Math.floor((box.x1 - bounds.x0) / cell));
+			const j0 = Math.max(0, Math.floor((box.z0 - bounds.z0) / cell));
+			const j1 = Math.min(rows - 1, Math.floor((box.z1 - bounds.z0) / cell));
+			for (let j = j0; j <= j1; j++) {
+				for (let i = i0; i <= i1; i++) {
+					if (covers(o, centerX(i), centerZ(j), clearance)) blocked[j * columns + i] = 1;
+				}
 			}
 		}
 		for (const { x, z } of open) {
