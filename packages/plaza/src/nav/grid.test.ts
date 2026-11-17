@@ -81,6 +81,20 @@ describe('createNavGrid', () => {
 		expect(grid.isFree(3.025, 5.025)).toBe(true);
 	});
 
+	it("rounds a box's clearance at its corners, as a circle's", () => {
+		const box: Obstacle = { kind: 'rect', x: 5, z: 5, hx: 1, hz: 0.5 };
+		const grid = createNavGrid(BOX, [box], 0.5, 0.05);
+		// Along its sides, up to the clearance.
+		expect(grid.isFree(6.425, 5.025)).toBe(false);
+		expect(grid.isFree(6.575, 5.025)).toBe(true);
+		expect(grid.isFree(5.025, 5.925)).toBe(false);
+		expect(grid.isFree(5.025, 6.075)).toBe(true);
+		// Past a corner, within the clearance of the corner itself, and beyond it, where a square
+		// corner would still reach.
+		expect(grid.isFree(6.275, 5.775)).toBe(false);
+		expect(grid.isFree(6.425, 5.925)).toBe(true);
+	});
+
 	it('keeps the cell under each of its open spots free, however near an obstacle, and no other', () => {
 		const post: Obstacle = { kind: 'circle', x: 5, z: 5, r: 1 };
 		// Within the clearance, on a cell whose middle is nearer the post still.
