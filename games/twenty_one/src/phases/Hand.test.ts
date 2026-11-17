@@ -135,6 +135,30 @@ const actionsOf = (html: string): string[] =>
 const stateOf = (html: string): string | undefined =>
 	/<p class="state[^"]*">([^<]*)<\/p>/.exec(html)?.[1]?.trim();
 
+/** The `<div>` whose opening tag `opens` finds, whole, up to the tag that closes it, or nothing. */
+function divOf(html: string, opens: RegExp): string {
+	const start = html.search(opens);
+	if (start < 0) return '';
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+}
+
+/** Under the player's cards, what decides the hand, or how it stands, whole. */
+const thenOf = (html: string): string => divOf(html, /<div class="then[\s"]/);
+
+/** What keeps Hit and Stand's place unseen once the hand is done, whole, or nothing. */
+const keptOf = (html: string): string => divOf(html, /<div class="kept[\s"]/);
+
+/** Hit and Stand, as drawn, without where the focus comes back to: their place's shape. */
+const decisionsOf = (html: string): string =>
+	divOf(html, /<div class="decisions[\s"]/).replace(/ data-place="\w+"/g, '');
+
 /** The play phase's view with `changes`. */
 const playing = (changes: object = {}) => ({ ...VIEWS.play, ...changes });
 
@@ -246,6 +270,43 @@ describe('the hand in play', () => {
 				expect(actionsOf(html), state).toEqual([]);
 				expect(html, state).not.toMatch(/class="panel highlight/);
 			}
+		}
+	});
+
+	it('keeps Hit and Stand’s place, unseen, once the hand is done, how it stands in it, so that nothing moves as the player decides', () => {
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const open = drawHand(snapshotOf('play'), { texts });
+			const stood = drawHand(snapshotOf('play', { own: { ...OWN, done: true } }), { texts });
+			// Open, Hit and Stand themselves, with nothing kept.
+			expect(actionsOf(open), language).toHaveLength(2);
+			expect(keptOf(open), language).toBe('');
+			// Done, how it stands, over the same Hit and Stand, kept unseen with no place for the focus.
+			expect(actionsOf(stood), language).toEqual([]);
+			expect(stateOf(thenOf(stood)), language).toBe(
+				texts('hand.waiting', { state: texts('state.stood') }),
+			);
+			expect(keptOf(stood), language).toMatch(/^<div class="kept[^"]*" aria-hidden="true" inert/);
+			expect(decisionsOf(keptOf(stood)), language).toBe(decisionsOf(open));
+		}
+		// Settled, nobody decides any more: how it stands alone.
+		expect(keptOf(drawHand(snapshotOf('result')))).toBe('');
+	});
+
+	it('cheers a 21 over how the hand stands, in Hit and Stand’s place, as the hit that made it closes the hand', () => {
+		const own = { hand: 3, cards: ['9S', '2D', 'KH'], done: true };
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			const html = drawHand(snapshotOf('play', { own }), {
+				cheer: { hand: 3, kind: 'twentyOne' },
+				texts,
+			});
+			const then = thenOf(html);
+			expect(then, language).toMatch(
+				new RegExp(`class="twenty-one[^"]*">${texts('state.twentyOne')}<`),
+			);
+			expect(stateOf(then), language).toBe(
+				texts('hand.waiting', { state: texts('state.twentyOne') }),
+			);
+			expect(decisionsOf(keptOf(html)), language).not.toBe('');
 		}
 	});
 

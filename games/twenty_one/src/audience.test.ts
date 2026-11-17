@@ -77,9 +77,30 @@ const totalOf = (html: string): string | undefined =>
 const actionsOf = (html: string): string[] =>
 	[...html.matchAll(/data-place="(hit|stand)"/g)].map(([, place]) => place ?? '');
 
-/** The audience's vote line over Hit and Stand. */
+/** The audience's vote line over Hit and Stand, as it shows: not where it only keeps its place. */
 const voteOf = (html: string): string | undefined =>
-	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(html)?.[1]?.trim();
+	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(shownOf(html))?.[1]?.trim();
+
+/** The vote line kept unseen in Hit and Stand's place, once the hand is done. */
+const keptVoteOf = (html: string): string | undefined =>
+	/<p class="vote[^"]*">([^<]*)<\/p>/.exec(keptOf(html))?.[1]?.trim();
+
+/** What keeps Hit and Stand's place unseen once the hand is done, whole, or nothing. */
+function keptOf(html: string): string {
+	const start = html.search(/<div class="kept[\s"]/);
+	if (start < 0) return '';
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+}
+
+/** What shows: the screen without what keeps a place unseen. */
+const shownOf = (html: string): string => html.replace(keptOf(html), '');
 
 /** The line under the player's hand: "Audience: Stand (64%)", as game-kit words it. */
 const lineOf = (html: string): string | undefined =>
@@ -116,6 +137,8 @@ describe('the audience’s hand', () => {
 			expect(titleOf(html)).toBe(t('audience.hand'));
 			expect(actionsOf(html)).toEqual([]);
 			expect(voteOf(html)).toBeUndefined();
+			// Their place, the vote line's with Hit and Stand's, stays, unseen.
+			expect(keptVoteOf(html)).toBe(t('audience.decide'));
 		});
 
 		it('tells someone in the audience they watch before the seat is dealt in', () => {

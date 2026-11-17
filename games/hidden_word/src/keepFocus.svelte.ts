@@ -28,8 +28,12 @@ export function keepFocus(root: () => HTMLElement | undefined, shape: () => unkn
 		if (at === undefined || lost === null) return;
 		const { activeElement, body } = at.ownerDocument;
 		if (activeElement !== null && activeElement !== body) return;
+		// Never one that only holds its place, out of reach.
 		const controls = [...at.querySelectorAll<HTMLElement>('button')].filter(
-			(control) => !control.matches(':disabled') && control.getClientRects().length > 0,
+			(control) =>
+				!control.matches(':disabled') &&
+				control.closest('[inert]') === null &&
+				control.getClientRects().length > 0,
 		);
 		const nearest = nearestTo(
 			lost,

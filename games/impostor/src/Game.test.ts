@@ -15,6 +15,7 @@ import {
 	ANA,
 	BETO,
 	CARO,
+	CLUES,
 	contextOf,
 	DANI,
 	englishOf,
@@ -52,6 +53,33 @@ function rowsOf(html: string, list: string): string[] {
 			.replace(/\s+/g, ' ')
 			.trim();
 	});
+}
+
+/** The `<div>` whose opening tag `opens` finds, whole, up to the tag that closes it, or nothing. */
+function divOf(html: string, opens: RegExp): string {
+	const start = html.search(opens);
+	if (start < 0) return '';
+	const tags = /<div[\s>]|<\/div>/g;
+	tags.lastIndex = start + 1;
+	let depth = 1;
+	for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
+		depth += tag[0] === '</div>' ? -1 : 1;
+		if (depth === 0) return html.slice(start, tag.index + tag[0].length);
+	}
+	return html.slice(start);
+}
+
+/**
+ * A piece of the clues' foot, the field (`composer`) or whose turn it is (`theirs`), as drawn: shown,
+ * its place kept unseen and out of reach, or not there.
+ */
+function pieceOf(html: string, piece: 'composer' | 'theirs'): 'shown' | 'kept' | 'none' {
+	const drawn = divOf(html, new RegExp(`<div class="${piece}[\\s"]`));
+	if (drawn === '') return 'none';
+	const opening = /^<div[^>]*>/.exec(drawn)?.[0] ?? '';
+	return / kept[\s"]/.test(opening) && /aria-hidden="true"/.test(opening) && /\sinert/.test(opening)
+		? 'kept'
+		: 'shown';
 }
 
 /** A guess's option of `word`, a button that can or can't be pressed, whatever it holds besides. */
@@ -208,11 +236,63 @@ describe('Game', () => {
 	it('shows the clue’s field only on the player’s own turn, with the words a clue takes', () => {
 		const theirs = { ...VIEWS.clues, currentTurn: DANI, turn: 1 };
 		const other = draw(snapshotOf('clues', { view: theirs, own: PRIVATE.civilian() }));
-		expect(other).not.toContain(t('clues.send'));
+		expect(pieceOf(other, 'composer')).toBe('kept');
+		expect(pieceOf(other, 'theirs')).toBe('shown');
 		expect(other).toContain(t('clues.theirTurn', { name: 'Dani' }).replace('’', '’'));
 		const mine = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
+		expect(pieceOf(mine, 'composer')).toBe('shown');
 		expect(mine).toContain(t('clues.field', { words: IMPOSTOR_CLUE_WORDS }));
 		expect(mine).toContain(t('clues.autoSend').replace('’', '’'));
+	});
+
+	it('keeps the field’s place on anyone else’s turn, and whose turn it is on the player’s own, each unseen, so that nothing moves as the turn goes round', () => {
+		const pieces = (view: object, extra: Parameters<typeof snapshotOf>[1] = {}) => {
+			const html = draw(snapshotOf('clues', { view, own: PRIVATE.civilian(), ...extra }));
+			return { composer: pieceOf(html, 'composer'), theirs: pieceOf(html, 'theirs') };
+		};
+		const danis = { ...VIEWS.clues, currentTurn: DANI, turn: 1 };
+		expect(pieces(VIEWS.clues)).toEqual({ composer: 'shown', theirs: 'kept' });
+		expect(pieces(danis)).toEqual({ composer: 'kept', theirs: 'shown' });
+		// The field kept is the field, with every word it says, and nothing to type in or send.
+		const kept = divOf(
+			draw(snapshotOf('clues', { view: danis, own: PRIVATE.civilian() })),
+			/<div class="composer[\s"]/,
+		);
+		for (const words of ['clues.yourTurn', 'clues.send', 'clues.autoSend'] as const) {
+			expect(kept, words).toContain(t(words).replace('’', '’'));
+		}
+		expect(kept).toContain(t('clues.field', { words: IMPOSTOR_CLUE_WORDS }));
+		// The host's skip keeps its place with whose turn it is, on the host's own turn too.
+		const hosts = draw(snapshotOf('clues', { host: BETO, own: PRIVATE.civilian() }));
+		expect(divOf(hosts, /<div class="theirs[\s"]/)).toContain(t('clues.skip'));
+		// One who watches, and someone in the audience, never give one, and keep no place for it.
+		const watching = draw(
+			snapshotOf('clues', { view: danis, you: ZOE, watching: true, own: null }),
+		);
+		expect(pieceOf(watching, 'composer')).toBe('none');
+		const audience = draw(
+			snapshotOf('clues', { view: danis, you: AUDIENCE_SEAT, inAudience: true, own: null }),
+		);
+		expect(pieceOf(audience, 'composer')).toBe('none');
+		expect(audience).toContain(t('clues.theirTurn', { name: 'Dani' }).replace('’', '’'));
+	});
+
+	it('says on a player’s card, while it has no clue, that they write one or wait for their turn, and on one with clues only through the ring and its words', () => {
+		const html = draw(snapshotOf('clues', { own: PRIVATE.civilian() }));
+		const waitOf = (name: string) =>
+			new RegExp(
+				`aria-label="${name}[^"]*"[^>]*>(?:(?!</div>)[\\s\\S])*?<span class="wait[^"]*"><span class="words[^"]*" aria-hidden="true">([^<]*)</span>`,
+			).exec(html)?.[1];
+		expect(waitOf(kit('kit.you', { name: 'Beto' }))).toBe(t('clues.writing'));
+		// The second lap, Caro's turn with her first clue in: her card says it through its ring.
+		const lap = draw(
+			snapshotOf('clues', {
+				view: { ...VIEWS.clues, clues: CLUES.slice(0, 4), turn: 4, lap: 2, currentTurn: CARO },
+				own: PRIVATE.civilian(),
+			}),
+		);
+		expect(lap).toContain(`aria-label="Caro, ${pointsOf(kit, 0)}, red, ${t('clues.writing')}"`);
+		expect(lap).not.toContain(`>${t('clues.writing')}</span>`);
 	});
 
 	it('counts how many point at each player in the discussion, never who', () => {
