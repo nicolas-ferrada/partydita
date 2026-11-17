@@ -55,6 +55,41 @@ describe('wayTo', () => {
 		expect(wayTo({ ...SHOP, coins: 100 }, wearing('straw'))).toMatchObject({ kind: 'buy' });
 	});
 
+	it('buys a piece of the face, the neck or the pattern as one of the head', () => {
+		const slots: Shop = {
+			coins: 150,
+			items: [
+				{ item: 'face:glasses', price: 100, wearable: false },
+				{ item: 'neck:poncho', price: 100, wearable: true },
+				{ item: 'pattern:dots', price: 200, wearable: false },
+			],
+		};
+		const bare = wearing('none');
+		expect(wayTo(slots, { ...bare, face: 'glasses' })).toEqual({
+			kind: 'buy',
+			item: 'face:glasses',
+			price: 100,
+		});
+		expect(wayTo(slots, { ...bare, neck: 'poncho' })).toBeUndefined();
+		expect(wayTo(slots, { ...bare, neck: 'poncho', pattern: 'dots' })).toEqual({
+			kind: 'short',
+			missing: 50,
+		});
+		// The head's first, then the slots in the key's order.
+		expect(
+			wayTo(
+				{ ...slots, items: [...SHOP.items, ...slots.items] },
+				{
+					...wearing('straw'),
+					face: 'glasses',
+				},
+			),
+		).toMatchObject({ item: 'accessory:straw' });
+		expect(wayTo(slots, { ...bare, face: 'glasses', pattern: 'dots' })).toMatchObject({
+			item: 'face:glasses',
+		});
+	});
+
 	it('names the rank that earns it, or none it knows', () => {
 		expect(wayTo(SHOP, wearing('crown'))).toEqual({ kind: 'rank', rank: 'gold' });
 		const gold: Shop = { ...SHOP, items: [{ item: 'accent:white', wearable: false }] };
