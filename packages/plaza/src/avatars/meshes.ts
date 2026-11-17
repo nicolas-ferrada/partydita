@@ -7,7 +7,7 @@ import { dynamic } from '../kit/marks';
 import { addVariants } from '../kit/variants';
 import type { SceneKit } from '../sceneKit';
 import { SCALE } from './body';
-import { hasLids, type Design } from './design';
+import type { Design } from './design';
 import type { Detail } from './detail';
 import { JOINTS, PARTS, type Frame, type Look, type PartSpec } from './parts';
 import { patterned } from './patterns';
@@ -74,8 +74,7 @@ const FIRST_CAPACITY = 16;
 const DIMMED = [0.32, 0.32, 0.4] as const;
 const UNDIMMED = [1, 1, 1] as const;
 
-/** How far a suspicious avatar lowers its eyes under its lids, and how far a look turns them. */
-const LOWERED = -0.025;
+/** How far a look turns the eyes. */
 const GLANCE = 0.012;
 
 /**
@@ -312,7 +311,7 @@ export function createAvatarMeshes(
 				eyes.multiplyMatrices(body, local);
 				eyes.toArray(frames.eyes, i * 16);
 				const { design } = shown;
-				local.makeTranslation(design.look * GLANCE, hasLids(design.mood) ? LOWERED : 0, 0);
+				local.makeTranslation(design.look * GLANCE, 0, 0);
 				out.multiplyMatrices(eyes, local).toArray(frames.pupils, i * 16);
 				for (const [k, side] of [
 					[0, -1],
