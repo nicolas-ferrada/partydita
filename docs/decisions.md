@@ -2503,7 +2503,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 - **Why:** each card was as wide as its place, and its beat grew it past the place's sides, where the phase's own scroll cut it: Trivia's by up to 18 px a side, Rate's by up to 7 and Tutti Frutti's by up to 12, and each grew the phase something to scroll sideways while it beat.
 - **What it costs:** each card is narrower at rest by what its beat grows: Trivia's by 11%, Rate's by 9% and Tutti Frutti's by 13%. A long quote or answer may take one more line, and its card is that much taller.
 - **Rejected alternatives:**
-  - **Smaller beats:** a phone leaves each card 16 px on each side, room for a beat to 1.09 times its size at most, and less for a computer's wider cards; the beats are the production client's.
+  - **Smaller beats:** a phone leaves each card 16 px on each side, and a computer 32 px beside a card twice as wide, room for a beat to about 1.09 times its size at most; the beats are the production client's.
   - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
   - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
 
