@@ -9,7 +9,13 @@
 	// and "Your character" show in its place as steps of that frame, which says each one's title and
 	// goes back with Back.
 	import type { Session } from '@partydita/core';
-	import type { Character, OAuthStart, PublicUser, WebSignInProvider } from '@partydita/protocol';
+	import type {
+		Character,
+		OAuthStart,
+		PublicUser,
+		Shop,
+		WebSignInProvider,
+	} from '@partydita/protocol';
 	import type { I18n } from '@partydita/ui';
 	import { onDestroy, untrack } from 'svelte';
 	import { fromStore } from 'svelte/store';
@@ -38,6 +44,7 @@
 		claimBack,
 		onStep,
 		onTry,
+		onShop,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with, and the character saved. */
@@ -74,6 +81,8 @@
 		 * null as it goes.
 		 */
 		onTry: (character: Character | null) => void;
+		/** The shop as "Your character" last had it from the server: as it loaded, or a purchase left it. */
+		onShop: (shop: Shop | undefined) => void;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -118,4 +127,5 @@
 	{claimBack}
 	{onStep}
 	{onTry}
+	{onShop}
 />

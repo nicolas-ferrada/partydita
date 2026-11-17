@@ -150,6 +150,7 @@
 		secretCardGames,
 		type GameRegistry,
 	} from './gameHost/registry';
+	import type { GestureShop } from './gestureShop';
 	import { qualityOf } from './graphics';
 	import type { GraphicsSetting } from './graphicsSetting.svelte';
 	import HostNotice from './HostNotice.svelte';
@@ -362,9 +363,10 @@
 		/** The room the player is in, drawn in a 3D plaza that's there, and who's in it. */
 		plazaRoom: PlazaRoom;
 		/**
-		 * The gestures and quick phrases of the room the player is in, and whether their sheet is open.
+		 * The gestures and quick phrases of the room the player is in, whether their sheet is open, and
+		 * what it knows of the gestures the shop sells, which "Your character" keeps up to date.
 		 */
-		moments: { readonly room: PlazaMoments; readonly menu: Menu };
+		moments: { readonly room: PlazaMoments; readonly menu: Menu; readonly shop: GestureShop };
 		/** The plaza's ball, as the room the player is in shares it. */
 		ball: PlazaBall;
 		/** The piñata the room breaks together in the 3D plaza, and the player's swings at it. */
@@ -616,6 +618,7 @@
 	// the room's members, and their sheet, which it opens, once the player is in.
 	const momentsState = $derived(fromStore(moments.room));
 	const momentsMenuState = $derived(fromStore(moments.menu));
+	const gestureShopState = $derived(fromStore(moments.shop));
 	const momentsOpen = $derived(
 		momentsMenuState.current && momentsState.current.open && player !== undefined,
 	);
@@ -1607,6 +1610,8 @@
 {#if momentsOpen && !halted}
 	<MomentsSheet
 		{i18n}
+		shop={gestureShopState.current.shop}
+		refused={gestureShopState.current.refused}
 		onGesture={(gesture) => {
 			moments.menu.setOpen(false);
 			moments.room.gesture(gesture);
@@ -1737,6 +1742,7 @@
 					claimBack={myProfile.claimBack}
 					onStep={(step) => (profileStep = step)}
 					onTry={(character) => (wearing = character)}
+					onShop={(shop) => moments.shop.replace(shop)}
 					shaped={profileShaped}
 				/>
 			{:else if profileCodeFailed}

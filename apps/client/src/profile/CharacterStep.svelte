@@ -5,7 +5,8 @@
 	// "Try again", or shows as the maintenance screen; once it's gone, nothing it asked for shows.
 	// Its choices take the focus as they show, on the first one picked, unless the player took it
 	// elsewhere meanwhile. The account brings the shop of what the character may wear, which a
-	// purchase replaces, and which loads again where it was out of date.
+	// purchase replaces, and which loads again where it was out of date; under the choices, the
+	// gestures it sells, to buy there too. Its holder hears the shop as it comes and changes.
 	import type { Session } from '@partydita/core';
 	import type { Character, Me, PublicUser, Shop } from '@partydita/protocol';
 	import { FailureNote, Skeleton, Wait, type I18n } from '@partydita/ui';
@@ -15,6 +16,7 @@
 	import AvatarPicker from '../AvatarPicker.svelte';
 	import CharacterPicker from '../CharacterPicker.svelte';
 	import type { Step } from '../maintenance';
+	import GesturesForSale from './GesturesForSale.svelte';
 
 	let {
 		i18n,
@@ -24,6 +26,7 @@
 		onSaved,
 		onSpent,
 		onTry,
+		onShop,
 		onMaintenance,
 	}: {
 		i18n: I18n;
@@ -39,6 +42,8 @@
 		onSpent: () => void;
 		/** The character it shows, picked or as saved, on each change, and null as it goes. */
 		onTry: (character: Character | null) => void;
+		/** The shop as the server last said it: as the account came, and as each purchase left it. */
+		onShop: (shop: Shop | undefined) => void;
 		/** A step met the server's maintenance: its screen's "Try again" runs `step` again. */
 		onMaintenance: (step: Step) => void;
 	} = $props();
@@ -71,6 +76,11 @@
 		return () => {
 			gone = true;
 		};
+	});
+
+	// Once the account came, and as a purchase replaces its shop.
+	$effect(() => {
+		if (me) onShop(me.cosmetics);
 	});
 
 	// Without scrolling the preview out of a short screen. Until they show, the focus is on the
@@ -146,6 +156,14 @@
 					{onMaintenance}
 				/>
 			</CharacterPicker>
+			<GesturesForSale
+				{i18n}
+				{session}
+				shop={account.cosmetics}
+				onBought={shopBought}
+				onStale={() => void load()}
+				{onMaintenance}
+			/>
 		</div>
 	{/snippet}
 </Wait>
@@ -154,6 +172,7 @@
 	.choices {
 		display: flex;
 		flex-direction: column;
+		gap: var(--ui-space-6);
 	}
 
 	.shaped,

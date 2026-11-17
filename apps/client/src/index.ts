@@ -49,6 +49,7 @@ import { showsEntry } from './entry';
 import { checkStayOnForeground } from './foreground';
 import { seatAtGames } from './gameHost/followSeats';
 import { createGameHost } from './gameHost/host';
+import { createGestureShop } from './gestureShop';
 import { gameMemories, kitMemory } from './gameHost/memory';
 import GameArt from './gameHost/GameArt.svelte';
 import { lobbyBack, lobbyLauncher, lobbyStart } from './gameHost/lobby';
@@ -310,10 +311,24 @@ const plazaRoom = createPlazaRoom({
 });
 // The gestures and quick phrases of the room the player is in, and their sheet, from their button in
 // the bar, the dock or at a table, which closes once the player may make none, as out of the room.
-const plazaMoments = createPlazaMoments({ rooms, timers: window });
+// What the sheet knows of the gestures the shop sells comes as it first opens. A gesture the room
+// refuses as not the player's opens it again, to say why, with the shop asked for again.
 const moments = createMenu();
+const gestureShop = createGestureShop(session);
+const plazaMoments = createPlazaMoments({
+	rooms,
+	timers: window,
+	onLocked: () => {
+		gestureShop.refuse();
+		moments.setOpen(true);
+	},
+});
 plazaMoments.subscribe(({ open }) => {
 	if (!open) moments.setOpen(false);
+});
+moments.subscribe((open) => {
+	if (open) gestureShop.want();
+	else gestureShop.told();
 });
 // The plaza's ball, which the room the player is in shares, in the 3D plaza whenever one is drawn.
 const plazaBall = createPlazaBall({ rooms });
@@ -657,7 +672,7 @@ mount(App, {
 		toAccount,
 		rooms,
 		plazaRoom,
-		moments: { room: plazaMoments, menu: moments },
+		moments: { room: plazaMoments, menu: moments, shop: gestureShop },
 		ball: plazaBall,
 		pinata: plazaPinata,
 		reconnecting,

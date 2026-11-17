@@ -59,6 +59,8 @@ function fakeConnection() {
 	const runs = new Set<(state: RoomConnectionState) => void>();
 	const listeners = new Set<(message: ServerMessage) => void>();
 	const sent: Moment[] = [];
+	// What hears the room refuse each moment sent, if anything does.
+	const refusals: (((code: string) => void) | undefined)[] = [];
 	const control = { takes: true };
 	const connection = {
 		subscribe(run: (state: RoomConnectionState) => void) {
@@ -73,9 +75,10 @@ function fakeConnection() {
 			listeners.add(listener);
 			return () => void listeners.delete(listener);
 		},
-		moment(moment: Moment) {
+		moment(moment: Moment, refused?: (code: string) => void) {
 			if (!control.takes) return false;
 			sent.push(moment);
+			refusals.push(refused);
 			return true;
 		},
 	} as unknown as RoomConnection;
@@ -83,6 +86,10 @@ function fakeConnection() {
 		connection,
 		sent,
 		control,
+		/** The room refuses the last moment sent with `code`. */
+		refuse: (code: string) => refusals.at(-1)?.(code),
+		/** Whether anything hears the room refuse the last moment sent. */
+		heard: () => refusals.at(-1) !== undefined,
 		set(next: RoomConnectionState) {
 			state = next;
 			for (const run of [...runs]) run(state);
@@ -109,6 +116,7 @@ const WORDS = (phrase: PlazaPhrase): string => `«${phrase}»`;
 function setUp() {
 	const clock = fakeClock();
 	const stay = fakeConnection();
+	const locked: string[] = [];
 	const runs = new Set<(state: RoomsState) => void>();
 	let rooms: RoomsState = { kind: 'none' } as RoomsState;
 	const goTo = (next: RoomsState) => {
@@ -124,6 +132,7 @@ function setUp() {
 			},
 		},
 		timers: clock.timers,
+		onLocked: () => void locked.push('locked'),
 	});
 	const states: MomentsState[] = [];
 	moments.subscribe((state) => states.push(state));
@@ -132,7 +141,7 @@ function setUp() {
 		goTo({ kind: 'room', connection: stay.connection } as RoomsState);
 		stay.set({ phase: 'in', room: room(audience) });
 	};
-	return { clock, stay, moments, states, enter, goTo };
+	return { clock, stay, moments, states, enter, goTo, locked };
 }
 
 describe('createPlazaMoments', () => {
@@ -178,6 +187,19 @@ describe('createPlazaMoments', () => {
 		clock.advance(1);
 		expect(moments.state.said.size).toBe(0);
 		expect(drawn).toEqual([`${ME}: «good_game»`, `${ME}: -`]);
+	});
+
+	it('tells a gesture the room refuses as not the player’s, and drops any other refusal', () => {
+		const { stay, moments, enter, locked } = setUp();
+		enter();
+		moments.gesture('bow');
+		expect(stay.sent).toEqual([{ kind: 'gesture', gesture: 'bow' }]);
+		stay.refuse('rate_limited');
+		expect(locked).toEqual([]);
+		stay.refuse('locked_gesture');
+		expect(locked).toEqual(['locked']);
+		moments.phrase('hello');
+		expect(stay.heard()).toBe(false);
 	});
 
 	it('shows nothing of a moment that couldn’t go out', () => {

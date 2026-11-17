@@ -1,0 +1,155 @@
+import type { SessionState } from '@partydita/core';
+import type { ApiRequest, Me, Shop } from '@partydita/protocol';
+import { describe, expect, it } from 'vitest';
+import { createGestureShop } from './gestureShop';
+
+const LUNA = { id: 'p-luna', name: 'Luna', kind: 'user', avatar: null, character: null, level: 4 };
+const SOL = { ...LUNA, id: 'p-sol', name: 'Sol' };
+
+const shopOf = (bow: boolean, coins = 60): Shop => ({
+	coins,
+	items: [
+		{ item: 'accessory:tophat', price: 400, wearable: false },
+		{ item: 'gesture:bow', price: 50, wearable: bow },
+		{ item: 'gesture:cumbia', price: 100, wearable: false },
+	],
+});
+
+const meWith = (cosmetics: Shop | undefined): Me =>
+	({
+		user: LUNA,
+		avatar: { choice: 'initial', photos: [] },
+		accounts: [],
+		...(cosmetics ? { cosmetics } : {}),
+	}) as Me;
+
+/** A session the test signs in and out, whose calls wait until the test answers them, in order. */
+function fakeSession() {
+	let state: SessionState = null;
+	const runs = new Set<(state: SessionState) => void>();
+	const asks: { readonly path: string; answer: (me: Me) => void; fail: () => void }[] = [];
+	const session = {
+		subscribe(run: (state: SessionState) => void) {
+			runs.add(run);
+			run(state);
+			return () => void runs.delete(run);
+		},
+		send<Response, Code extends string>(request: ApiRequest<Response, Code>): Promise<Response> {
+			return new Promise<Response>((resolve, reject) => {
+				asks.push({
+					path: request.path,
+					answer: (me) => resolve(request.parse(me)),
+					fail: () => reject(new TypeError('Failed to fetch')),
+				});
+			});
+		},
+	};
+	return {
+		session,
+		asks,
+		signIn(user: typeof LUNA | null) {
+			state = user === null ? null : ({ user } as SessionState);
+			for (const run of [...runs]) run(state);
+		},
+	};
+}
+
+/** Lets the answers given so far reach the store. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+function setUp() {
+	const fake = fakeSession();
+	fake.signIn(LUNA);
+	const shop = createGestureShop(fake.session);
+	return { ...fake, shop };
+}
+
+describe('createGestureShop', () => {
+	it('asks for the account’s shop once, as the sheet first opens, and keeps it', async () => {
+		const { shop, asks } = setUp();
+		expect(asks).toHaveLength(0);
+		shop.want();
+		shop.want();
+		expect(asks.map(({ path }) => path)).toEqual(['/api/me']);
+		asks[0]?.answer(meWith(shopOf(false)));
+		await settle();
+		expect(shop.state.shop).toEqual(shopOf(false));
+		shop.want();
+		expect(asks).toHaveLength(1);
+	});
+
+	it('asks again at the next opening after it couldn’t, and nothing locks meanwhile', async () => {
+		const { shop, asks } = setUp();
+		shop.want();
+		asks[0]?.fail();
+		await settle();
+		expect(shop.state.shop).toBeUndefined();
+		shop.want();
+		expect(asks).toHaveLength(2);
+	});
+
+	it('keeps no shop from a server that sells nothing, and doesn’t ask again', async () => {
+		const { shop, asks } = setUp();
+		shop.want();
+		asks[0]?.answer(meWith(undefined));
+		await settle();
+		expect(shop.state.shop).toBeUndefined();
+		shop.want();
+		expect(asks).toHaveLength(1);
+	});
+
+	it('takes the shop a purchase leaves, over an answer still on its way', async () => {
+		const { shop, asks } = setUp();
+		shop.want();
+		shop.replace(shopOf(true, 10));
+		expect(shop.state.shop).toEqual(shopOf(true, 10));
+		asks[0]?.answer(meWith(shopOf(false)));
+		await settle();
+		expect(shop.state.shop).toEqual(shopOf(true, 10));
+		shop.want();
+		expect(asks).toHaveLength(1);
+	});
+
+	it('says why the room refused a gesture, and asks for the shop again, until the sheet closes', async () => {
+		const { shop, asks } = setUp();
+		shop.replace(shopOf(true));
+		shop.refuse();
+		expect(shop.state.refused).toBe(true);
+		expect(asks).toHaveLength(1);
+		asks[0]?.answer(meWith(shopOf(false)));
+		await settle();
+		expect(shop.state).toEqual({ shop: shopOf(false), refused: true });
+		shop.told();
+		expect(shop.state.refused).toBe(false);
+	});
+
+	it('forgets the shop as another player signs in, or none, and asks for nothing signed out', async () => {
+		const { shop, asks, signIn } = setUp();
+		shop.replace(shopOf(true));
+		signIn({ ...SOL });
+		expect(shop.state.shop).toBeUndefined();
+		shop.want();
+		signIn(null);
+		asks[0]?.answer(meWith(shopOf(true)));
+		await settle();
+		expect(shop.state.shop).toBeUndefined();
+		shop.want();
+		expect(asks).toHaveLength(1);
+	});
+
+	it('keeps it as the same player’s session is renewed', () => {
+		const { shop, signIn } = setUp();
+		shop.replace(shopOf(true));
+		signIn({ ...LUNA });
+		expect(shop.state.shop).toEqual(shopOf(true));
+	});
+
+	it('tells each change to whoever follows it', () => {
+		const { shop } = setUp();
+		const seen: boolean[] = [];
+		shop.subscribe((state) => seen.push(state.refused));
+		shop.refuse();
+		shop.told();
+		expect(seen).toEqual([false, true, false]);
+	});
+});
