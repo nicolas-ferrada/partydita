@@ -2388,6 +2388,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The pattern in every avatar's toon:** no program more, but every part would then carry a pattern it never shows, and every pixel of theirs would look for one.
   - **A poncho of its own colors:** the chullo, its Andean sibling, takes the accent, and the board's orange is one of the accents.
 
+## 2026-11-17 · Trivia's question keeps its options' place while it's read
+
+- **Decision:** while a question is read alone, its options' place is kept, with "Get ready…" in its middle, so that the question stays where it first shows as its options open under it, as the founder asked after it jumped up on a computer, where the phase sits in the middle of the height (`architecture.md` § 3.15). How is the main agent's call:
+  - **The options themselves hold the place,** laid out as they'll open, in the player's own order, but unseen (`visibility: hidden`) and inert: the place is theirs to the pixel, a long option's second line, Spanish and a computer's two by two included, and nothing of them is seen, tapped, focused or read, on a browser without inert too. Their texts are in the question's view from its reading on, so the page holds nothing the device didn't have already. A key still answers nothing until they open, as before.
+  - **They come in again as they open,** from the side, one after another, as before: the place holds still, only the tiles move in it.
+  - **One who watches has their line's place kept too,** unseen with the options, and it shows as they open, as before.
+- **Why:** the question is what the player reads while it's alone; it shouldn't run away from them as the options come.
+- **Rejected alternatives:**
+  - **The options' shape, as the Daily Trivia keeps its room, an option's least height each:** a long option's second line would still push the question up. And the reading isn't a load: the options are there, held back by the server's clock, and breathing blocks would make it look like one.
+  - **The question at the top on a computer too:** the phase in the middle of the height is the computer's look (2026-11-15, "On a computer, a game's phase sits in the middle of the height"), and what doesn't grow doesn't move in it.
+
 ## Open
 
 - **The final license,** when the repo opens.
