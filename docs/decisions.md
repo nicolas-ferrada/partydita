@@ -2487,6 +2487,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · The Zapping's card beats within its place
+
+- **Decision:** the spin's card, which beats to 1.25 times its size as the wheel lands, leaves a tenth of its place's width free on each side, what the beat grows, so that at the beat's peak it fills its place and never goes past it (`architecture.md` § 3.19). It leaves that room whether it beats or not, so that the card is one width in every case. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call.
+- **Why:** the card was as wide as its place, a phone's column or, on a computer, the column's part beside the wheel, and its beat grew it an eighth of its width past each side, where the phase's own scroll cut it, and on a phone the screen's edges.
+- **What it costs:** the card is a fifth narrower at rest. On a phone, the longest names, as Rate's in Spanish, take two lines, and the card is that much taller through the whole spin, since it's as tall as its longest name.
+- **Rejected alternatives:**
+  - **A smaller beat:** a phone leaves the card 16 px on each side, room for a beat to 1.09 times its size, which hardly reads; the production client's is 1.25.
+  - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
+  - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
+
 ## 2026-11-17 · The plaza's table is lower, so it hides less of who sits behind it
 
 - **Decision:** the table's top stands 0.44 m high rather than 0.56, as the founder asked after it covered those seated behind it almost whole, so that they looked small (`architecture.md` § 3.4). Everything on it and round it reads its height from its one value (`TABLE.top`), so its props, its cloths, every dressing, the lamp's pool and the boxes a tap and the close-up go by came down with it. How low is the main agent's call:
