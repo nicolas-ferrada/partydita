@@ -2487,6 +2487,19 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · The plaza opens the gaps a body fits through
+
+- **Decision:** where the plaza's drawing leaves room for a character, a character passes, as the founder found between the fountain and the bench beside it, and between the orange tree and the mast by the left lawn, which the walkable grid had closed (`architecture.md` § 3.4). How is the main agent's call:
+  - **Each prop's footprint is what it draws at a character's height, and no more:** the least, to the centimetre, that keeps out of its meshes both a body keeping the clearance from it, as its outline is from its feet to the top of its head, and the ball rolling against it. A test builds each prop and checks its footprint against what it draws. The fountain's comes in to its rim's lip, the bench's to its seat, legs and back, and a post's to its foot; a pot's grows to the bush that spills over its rim.
+  - **A tree keeps more than its trunk:** its lowest leaves hang down to a character's head, so a footprint of its trunk alone would walk heads into them. It keeps 0.6 m round it, what the plaza's smallest tree needs; a bigger tree's leaves hang higher, and need less.
+  - **Finer cells, 0.2 m rather than 0.35:** a grid of cells loses up to a cell's diagonal across a gap, depending on which way it runs and where it falls on the cells, and the gap by the fountain has 0.3 m to spare beyond the body. The longest search across the plaza takes 2.9 ms on a phone six times slower, from 1.3, within the two a frame the crowd allows; the grid is built quicker than before, each obstacle looking only at the cells in the box round it.
+  - **A box's clearance is rounded at its corners,** as a circle's is: it kept a square corner, reaching about 1.4 times the clearance out diagonally, which by itself closed the gap at the bench's corner.
+- **Why:** the founder saw room for a character and the plaza refused it. Footprints matched to the drawing keep anyone from walking into a prop, and cells fine enough keep every gap with room to spare open, wherever it is.
+- **Rejected alternatives:**
+  - **Footprints alone, on the 0.35 m cells:** the two gaps open, by where they happen to fall on the cells; a gap like them a few centimetres over would not.
+  - **A tree's trunk as its footprint:** a character standing by it would have its head in its lowest leaves.
+  - **Hats counted in a character's height:** a top hat or a straw hat's brim brushes a tree's lowest leaves near its trunk; counting them would close the gap by the orange tree again.
+
 ## 2026-11-17 · The soak counts what the plaza holds, not what it has shown
 
 - **Decision:** `npm run check:perf` counts the 3D plaza's WebGL textures and geometries once it has drawn its whole scene, nothing culled for being out of the camera's sight (`tools/perf/probe.ts`, `readWebGL`). three.js puts a geometry or a texture on the graphics card only when it first draws it, and the fountain comes into sight only from some framings, which a busy machine may pass through without drawing a frame: when the soak first saw it after its first count, it read the fountain's water, its ripple and its jet as a leak (`architecture.md` § 7.36). The ticket left the way open; it's the main agent's call.
@@ -2521,6 +2534,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **The names over the squares:** on a 52 px square, they'd be smaller than the theme's smallest type, and they'd cover the scene.
   - **"Change game" over the strip, with no names:** it says what the strip does, but not which games it has, for a line as tall.
   - **The arrows in the Tab order:** they'd do what Tab and the d-pad already do along the squares, two more stops on every pass.
+
+## 2026-11-17 · The plaza's table is lower, so it hides less of who sits behind it
+
+- **Decision:** the table's top stands 0.44 m high rather than 0.56, as the founder asked after it covered those seated behind it almost whole, so that they looked small (`architecture.md` § 3.4). Everything on it and round it reads its height from its one value (`TABLE.top`), so its props, its cloths, every dressing, the lamp's pool and the boxes a tap and the close-up go by came down with it. How low is the main agent's call:
+  - **0.44 m, of the three tried, 0.48, 0.44 and 0.40:** from the strip's camera, the lowest that looks at the whole row, as the band does, those seated show whole from below their mouths up, the line to the foot of their mouth 9 cm over the top, where 0.56 covered their mouths and 0.48 cleared them by 5. From the plaza's camera, higher, they show from about their middle up. The close-up still frames them over the top's edge, their feet just under it on a phone.
+  - **A test holds it:** the line from the strip's camera to every point of a seated face, the foot of the mouth included, keeps 5 cm over the top and what stands on it, as the close-up keeps it for their breath and lean.
+  - **Trivia's buzzer on the plain table is boxed as its dome draws it,** 0.36 m across and 0.23 m high rather than 0.44 and 0.25: on the lower top, its box was what hid the ground just behind the table's middle from a phone's camera by its right arm, and a tap there opened the table rather than walking. Its base, 4 cm wider, stands 6 cm high, within a tap's margin.
+- **Why:** the table is where the players are; the plaza is about seeing them.
+- **Rejected alternatives:**
+  - **0.48 m:** the smallest step, but the mouths of those in the middle of the row clear the top by just the 5 cm a breath and a lean take.
+  - **0.40 m:** more of them shows, but the top comes down to a quarter of their height, and on a phone's close-up their poufs show over it: it reads as a low counter they stand behind more than a table they sit at.
+  - **The seats raised instead:** they'd sit over their poufs, and the strip's and the close-up's framings, set for where they sit, would all move.
 
 ## Open
 

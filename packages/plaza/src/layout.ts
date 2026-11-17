@@ -15,7 +15,8 @@ export interface Spot {
  * side of it, `sweep` degrees round to either side of its middle, which is `middle` degrees round
  * as a shot's azimuth counts them (0 toward +x, 90 toward +z): straight away from the camera. From
  * the curve's ends its arms run on straight toward the front for `arm`, square at their ends. Its
- * top is `top` high.
+ * top is `top` high: low enough that those seated behind it show over it from below their mouths
+ * up, even from the strip's low camera, and high enough to stay a table they sit at on their poufs.
  */
 export const TABLE = {
 	centre: { x: -1.4, z: 1.25 },
@@ -25,7 +26,7 @@ export const TABLE = {
 	// A half circle, so that its arms run straight on from its ends, side by side.
 	sweep: 90,
 	arm: 0.5,
-	top: 0.56,
+	top: 0.44,
 } as const;
 
 /**
