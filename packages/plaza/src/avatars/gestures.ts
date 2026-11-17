@@ -127,7 +127,7 @@ const SHAPES: {
 		mood: 'sing',
 		pace: 1.25,
 		shape: (beat, lift) => ({
-			arms: [ARM.up - 0.35 + 0.12 * beat, ARM.up - 0.35 - 0.12 * beat],
+			arms: [ARM.up - 0.12 + 0.12 * beat, ARM.up - 0.12 - 0.12 * beat],
 			reach: [0.25, 0.25],
 			lean: 0.04,
 			sway: 0.14 * beat,
