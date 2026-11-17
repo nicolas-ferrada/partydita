@@ -49,6 +49,8 @@
 		onTerms,
 		onWaiting,
 		onHeld,
+		onComing,
+		covered = false,
 		shape,
 	}: {
 		i18n: I18n;
@@ -66,9 +68,16 @@
 		onWaiting: (waiting: boolean) => void;
 		/** Whether leaving now would cost a question, each time that changes. */
 		onHeld: (held: boolean) => void;
+		/** Whether what it shows is still on its way, today's status, each time that may change. */
+		onComing?: ((coming: boolean) => void) | undefined;
 		/**
-		 * The shape of its start, which its frame draws while its code comes, and gives it for while
-		 * today's status comes.
+		 * Whether its frame's shape stands for what it shows, from the press that opened it: it draws
+		 * nothing meanwhile, and what it shows fades in as that shape goes.
+		 */
+		covered?: boolean;
+		/**
+		 * The shape of its start, which its frame draws while its code and today's status come, and
+		 * gives it for a wait of its own once it showed, as after "Try again".
 		 */
 		shape: Snippet;
 	} = $props();
@@ -104,6 +113,7 @@
 
 	$effect(() => onWaiting(waitsOnServer(shown.current)));
 	$effect(() => onHeld(costsAQuestion(shown.current)));
+	$effect(() => onComing?.(shown.current.kind === 'loading'));
 
 	// The options, and "Play" or "Continue", each marked by its place.
 	const focus = placeFocus('data-place');
@@ -112,112 +122,116 @@
 	const deviceTime = () => Date.now();
 </script>
 
-<Theme>
-	<div class="daily" onfocusin={(event) => focus.moved(event.target)}>
-		<!-- Mounted through the whole wait, so that its shape stays its least time and what comes fades
-		     in where it stood. -->
-		<Wait
-			value={shown.current.kind === 'loading' ? undefined : shown.current}
-			label={i18n.t('daily.loading')}
-			{shape}
-		>
-			{#if shown.current.kind === 'start'}
-				{@const { status: day, starting } = shown.current}
-				{#if day.played === null}
-					{@const streak = streakLine(i18n, day.streak)}
-					<div class="view">
-						<div class="push"></div>
-						<div class="lead split">
-							<div class="headline">
-								<span class="today"><Icon name="calendar" /></span>
-								<h3 class="big">{i18n.t('daily.howMany')}</h3>
-							</div>
-							<div class="side">
-								<div class="day">
-									<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
-									<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+<!-- Nothing, not even a box, while its frame's shape stands for what it shows: as that shape goes,
+     what it shows is put in the page, where it fades in once, as what comes after a wait does. -->
+{#if !covered}
+	<Theme>
+		<div class="daily" onfocusin={(event) => focus.moved(event.target)}>
+			<!-- Mounted through the whole wait, so that its shape stays its least time and what comes fades
+			     in where it stood. -->
+			<Wait
+				value={shown.current.kind === 'loading' ? undefined : shown.current}
+				label={i18n.t('daily.loading')}
+				{shape}
+			>
+				{#if shown.current.kind === 'start'}
+					{@const { status: day, starting } = shown.current}
+					{#if day.played === null}
+						{@const streak = streakLine(i18n, day.streak)}
+						<div class="view">
+							<div class="push"></div>
+							<div class="lead split">
+								<div class="headline">
+									<span class="today"><Icon name="calendar" /></span>
+									<h3 class="big">{i18n.t('daily.howMany')}</h3>
 								</div>
+								<div class="side">
+									<div class="day">
+										<p class="intro">{i18n.t('daily.intro', { count: DAILY_QUESTIONS })}</p>
+										<DailyGrid {i18n} mask={0} count={DAILY_QUESTIONS} step={0} />
+									</div>
+									{#if streak}
+										<Chip text={streak} />
+									{/if}
+								</div>
+							</div>
+							<div class="push"></div>
+							<div class="go">
+								<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
+									{i18n.t('daily.play')}
+								</GameButton>
+							</div>
+						</div>
+					{:else}
+						{@const streak = streakLine(i18n, day.played.streak)}
+						<div class="view">
+							<div class="lead">
+								<DailyGrid
+									{i18n}
+									mask={day.played.mask}
+									count={DAILY_QUESTIONS}
+									step={day.played.step}
+									size={52}
+								/>
+								<p class="big">{unfinishedLine(i18n, day.played.hits)}</p>
 								{#if streak}
 									<Chip text={streak} />
 								{/if}
 							</div>
+							<div class="side stats">
+								<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
+							</div>
+							<div class="push"></div>
+							<div class="go">
+								<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
+								<GameButton
+									icon={PLAY}
+									place="0"
+									waiting={starting}
+									describedby="{id}-hint"
+									onclick={() => play.play()}
+								>
+									{i18n.t('daily.resume')}
+								</GameButton>
+							</div>
 						</div>
-						<div class="push"></div>
-						<div class="go">
-							<GameButton icon={PLAY} place="0" waiting={starting} onclick={() => play.play()}>
-								{i18n.t('daily.play')}
-							</GameButton>
-						</div>
-					</div>
-				{:else}
-					{@const streak = streakLine(i18n, day.played.streak)}
-					<div class="view">
-						<div class="lead">
-							<DailyGrid
-								{i18n}
-								mask={day.played.mask}
-								count={DAILY_QUESTIONS}
-								step={day.played.step}
-								size={52}
-							/>
-							<p class="big">{unfinishedLine(i18n, day.played.hits)}</p>
-							{#if streak}
-								<Chip text={streak} />
-							{/if}
-						</div>
-						<div class="side stats">
-							<DailyStats {i18n} stats={day.stats} streak={day.played.streak} />
-						</div>
-						<div class="push"></div>
-						<div class="go">
-							<p class="hint" id="{id}-hint">{i18n.t('daily.resumeHint')}</p>
-							<GameButton
-								icon={PLAY}
-								place="0"
-								waiting={starting}
-								describedby="{id}-hint"
-								onclick={() => play.play()}
-							>
-								{i18n.t('daily.resume')}
-							</GameButton>
-						</div>
+					{/if}
+				{:else if shown.current.kind === 'question'}
+					<DailyQuestion
+						{i18n}
+						asking={shown.current}
+						{clock}
+						streak={playing}
+						restore={focus.restore}
+						onPick={(place) => play.pick(place)}
+					/>
+				{:else if shown.current.kind === 'result'}
+					<DailyResultView
+						{i18n}
+						finished={finishedOfResult(shown.current.result)}
+						now={deviceTime}
+						{share}
+					/>
+				{:else if shown.current.kind === 'played'}
+					<DailyResultView
+						{i18n}
+						finished={finishedOfStatus(shown.current.status)}
+						now={deviceTime}
+						{share}
+					/>
+				{:else if shown.current.kind === 'over'}
+					<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>
+				{:else if shown.current.kind === 'off'}
+					<p class="note" role="status">{i18n.t('daily.off')}</p>
+				{:else if shown.current.kind === 'failed'}
+					<div class="middle">
+						<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
 					</div>
 				{/if}
-			{:else if shown.current.kind === 'question'}
-				<DailyQuestion
-					{i18n}
-					asking={shown.current}
-					{clock}
-					streak={playing}
-					restore={focus.restore}
-					onPick={(place) => play.pick(place)}
-				/>
-			{:else if shown.current.kind === 'result'}
-				<DailyResultView
-					{i18n}
-					finished={finishedOfResult(shown.current.result)}
-					now={deviceTime}
-					{share}
-				/>
-			{:else if shown.current.kind === 'played'}
-				<DailyResultView
-					{i18n}
-					finished={finishedOfStatus(shown.current.status)}
-					now={deviceTime}
-					{share}
-				/>
-			{:else if shown.current.kind === 'over'}
-				<p class="note" role="status">{i18n.t('daily.alreadyPlayed')}</p>
-			{:else if shown.current.kind === 'off'}
-				<p class="note" role="status">{i18n.t('daily.off')}</p>
-			{:else if shown.current.kind === 'failed'}
-				<div class="middle">
-					<FailureNote {i18n} note={shown.current.note} onRetry={() => play.retry()} />
-				</div>
-			{/if}
-		</Wait>
-	</div>
-</Theme>
+			</Wait>
+		</div>
+	</Theme>
+{/if}
 
 <style>
 	p,
