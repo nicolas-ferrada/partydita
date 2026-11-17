@@ -1016,7 +1016,7 @@ export const en = {
 	// The plaza's gestures and quick phrases: the button that opens them, in the bar or the dock, its
 	// short word in the dock, and at a table among the strip's buttons; and their sheet, with each
 	// gesture's word, and each phrase as the bubble over whoever says it shows it. A gesture the shop
-	// sells that the player doesn't own says where to get it, there and as the room refuses it.
+	// sells that the player doesn't own is bought there, in the account's words.
 	'moments.title': 'Gestures and phrases',
 	'moments.short': 'Emotes',
 	'moments.gestures': 'Gestures',
@@ -1029,8 +1029,6 @@ export const en = {
 	'moments.gesture.cheer': 'Cheer',
 	'moments.gesture.bow': 'Bow',
 	'moments.gesture.cumbia': 'Cumbia',
-	'moments.notYours':
-		'That gesture isn’t yours yet: get it in Your profile, under “Your character”.',
 	'moments.phrase.hello': 'Hello!',
 	'moments.phrase.good_game': 'Good game!',
 	'moments.phrase.one_more': 'One more?',

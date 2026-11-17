@@ -795,7 +795,6 @@ export const es: Messages = {
 	'moments.gesture.cheer': 'Festejar',
 	'moments.gesture.bow': 'Reverencia',
 	'moments.gesture.cumbia': 'Cumbia',
-	'moments.notYours': 'Ese gesto todavía no es tuyo: consíguelo en Tu perfil, en «Tu personaje».',
 	'moments.phrase.hello': '¡Hola!',
 	'moments.phrase.good_game': '¡Buena partida!',
 	'moments.phrase.one_more': '¿Otra?',

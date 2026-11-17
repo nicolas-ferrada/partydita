@@ -7,9 +7,12 @@
 	// all reach them. Close, a tap outside, Escape and B close it. It opens with the focus on the
 	// first gesture, and gives it back to the button, as a sheet does.
 	//
-	// A gesture the shop sells that the player doesn't own carries a padlock and its price by a coin,
-	// and its press makes nothing: the sheet stays, and says where to get it, as it does when it opens
-	// again after the room refused one.
+	// A gesture the shop sells that the player doesn't own carries its price by a coin, and one gotten
+	// another way a padlock alone. Pressing one makes nothing, and the focus stays on it, so that a
+	// second press buys nothing: under the gestures, the player's coins and, as its holder draws them
+	// (`GestureBuy.svelte`), "Buy for N coins" or how many more coins it takes; or, for one that no
+	// coins buy, that it isn't theirs yet, as the sheet says too when it opens again after the room
+	// refused one. Screen readers hear it as it changes.
 	import {
 		PLAZA_GESTURES,
 		PLAZA_PHRASES,
@@ -18,7 +21,8 @@
 		type Shop,
 	} from '@partydita/protocol';
 	import { Icon, Sheet, type I18n } from '@partydita/ui';
-	import { gestureLock } from './gestureLock';
+	import type { Snippet } from 'svelte';
+	import { gestureLock, type GestureLock } from './gestureLock';
 	import { GESTURE_WORDS, PHRASE_WORDS } from './plazaMoments';
 	import Coins from './profile/Coins.svelte';
 	import { coinsOf } from './profile/coins';
@@ -30,6 +34,7 @@
 		onGesture,
 		onPhrase,
 		onClose,
+		buy,
 	}: {
 		i18n: I18n;
 		/** The account's shop, as far as the app knows it: none, every gesture goes out. */
@@ -39,12 +44,15 @@
 		onGesture: (gesture: PlazaGesture) => void;
 		onPhrase: (phrase: PlazaPhrase) => void;
 		onClose: () => void;
+		/** "Buy" for the gesture pressed, or how many more coins it takes, by its lock and its id. */
+		buy?: Snippet<[PlazaGesture, Extract<GestureLock, { kind: 'sold' }>, string]>;
 	} = $props();
 
 	const id = $props.id();
-	// Whether the player pressed a gesture that isn't theirs.
-	let pressedLocked = $state(false);
-	const sayWhy = $derived(pressedLocked || refused);
+	// The gesture the player last pressed that isn't theirs, and what its press offers.
+	let chosen = $state<PlazaGesture>();
+	const offer = $derived(chosen && gestureLock(shop, chosen));
+	const coins = $derived(coinsOf(i18n, shop?.coins ?? 0));
 
 	// Before the sheet takes the focus on itself, which it leaves where what it holds put it.
 	const focusFirst = (groups: HTMLElement): void => {
@@ -60,22 +68,30 @@
 				{@const lock = gestureLock(shop, gesture)}
 				<button
 					type="button"
+					id="{id}-{gesture}"
 					class={{ choice: true, locked: lock !== undefined }}
-					onclick={() => (lock ? (pressedLocked = true) : onGesture(gesture))}
+					onclick={() => (lock ? (chosen = gesture) : onGesture(gesture))}
 				>
 					{i18n.t(GESTURE_WORDS[gesture])}
-					{#if lock}
+					{#if lock?.kind === 'earned'}
+						<span class="tag"><Icon name="lock" small /></span>
+					{:else if lock}
 						<span class="tag">
-							<Icon name="lock" small />
-							{#if lock.price !== undefined}
-								<Coins text={String(lock.price)} label={coinsOf(i18n, lock.price)} size={14} />
-							{/if}
+							<Coins text={String(lock.price)} label={coinsOf(i18n, lock.price)} size={14} />
 						</span>
 					{/if}
 				</button>
 			{/each}
 		</div>
-		<p class="why" role="status">{sayWhy ? i18n.t('moments.notYours') : ''}</p>
+		<!-- Empty before, it takes no room, but stays, for screen readers to hear what it then says. -->
+		<div class="offer" role="status">
+			{#if chosen && offer?.kind === 'sold'}
+				<Coins text={coins} label={coins} />
+				{@render buy?.(chosen, offer, `${id}-${chosen}`)}
+			{:else if offer || refused}
+				<p>{i18n.t('account.lockedCosmetic')}</p>
+			{/if}
+		</div>
 		<h3 id="{id}-phrases">{i18n.t('moments.phrases')}</h3>
 		<div class="choices" role="group" aria-labelledby="{id}-phrases">
 			{#each PLAZA_PHRASES as phrase (phrase)}
@@ -122,7 +138,7 @@
 		-webkit-tap-highlight-color: transparent;
 	}
 
-	/* A gesture that isn't the player's: its word, then its padlock and its price, in quieter words. */
+	/* A gesture that isn't the player's: its word, then its price or its padlock, in quieter words. */
 	.locked {
 		display: inline-flex;
 		align-items: center;
@@ -132,21 +148,26 @@
 	.tag {
 		display: inline-flex;
 		align-items: center;
-		gap: var(--ui-space-1);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
 	}
 
-	/* Where to get one that isn't the player's, once they press it. Empty before, it takes no room,
-	   but stays, for screen readers to hear what it then says. */
-	.why {
-		margin: 0;
-		color: var(--ui-text);
+	/* The player's coins, then "Buy" or how many more coins it takes, or that the gesture isn't
+	   theirs. */
+	.offer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--ui-space-2) var(--ui-space-3);
 		font: var(--ui-text-small);
 	}
 
-	.why:empty {
+	.offer:empty {
 		margin-top: calc(var(--ui-space-3) * -1);
+	}
+
+	p {
+		margin: 0;
 	}
 
 	/* A phrase as its bubble shows it: the bubble's white and ink. */
