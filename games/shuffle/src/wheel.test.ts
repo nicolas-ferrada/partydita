@@ -6,8 +6,10 @@ import {
 	FLIPS,
 	flipsAt,
 	flipSound,
+	LANDING_POP,
 	landedAt,
 	nextFlipIn,
+	roomToPop,
 	shownAt,
 	SPIN_MS,
 	turnAt,
@@ -181,6 +183,19 @@ describe('a flip’s sound', () => {
 	it('is nothing without a flip', () => {
 		expect(flipSound(4, 4, false)).toBeNull();
 		expect(flipSound(10, 10, false)).toBeNull();
+	});
+});
+
+describe('the room a card leaves for its beat', () => {
+	it('is what its beat grows on each side, so that at the peak it fills its place', () => {
+		for (const to of [LANDING_POP, 1.1, 1.3, 2]) {
+			const room = roomToPop(to);
+			expect((1 - 2 * room) * to, String(to)).toBeCloseTo(1, 12);
+		}
+	});
+
+	it('is none for a card that doesn’t grow', () => {
+		expect(roomToPop(1)).toBe(0);
 	});
 });
 
