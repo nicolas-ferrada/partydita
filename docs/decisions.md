@@ -2475,6 +2475,18 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Each language's texts split by screen:** each screen would wait for its texts as well as its code, a bigger change than the margin needs now; it's what could go next (`architecture.md` § 6).
   - **The first screen's texts in the page's HTML:** the page is the same for every language, and Discord's CSP refuses an inline script to pick them.
 
+## 2026-11-17 · Rate's idea keeps a place that holds whatever idea comes
+
+- **Decision:** in Rate's writing, the idea under "Another idea" has a place of its own from the phase's first showing: a card's padding around three lines of its words on a phone, and two on a computer, whose wider column holds in two what a phone's holds in three. The card sits at the place's top, as tall as its words, and grows into it as a longer idea comes; an idea longer than the place shows its first lines with an ellipsis, its whole words read by a screen reader and put into the field as the player takes it (`architecture.md` § 3.14). "Another idea" brings an idea the app can't know the length of ahead, and the phase moved as it came, 9 px on a computer and 29 px on a phone, against the founder's rule that nothing jumps (2026-11-17, "What a phase swaps as the player acts keeps the larger's place"). How is the main agent's call:
+  - **No longest idea is counted on:** the API's contract documents none, so the place holds whatever comes rather than whatever length is guessed for it. Its lines hold an idea as long as a but's longest length (`RATE_BUT`), what the field sends as it is: three in a phone's column, a 360 px phone's too, and two in a computer's, a run of letters with no space included.
+  - **The room is lines of the card's own type,** unseen, under each other, so that the place is the card's to the pixel in either language and any font, as "Your but" keeps its two lines.
+- **Why:** the idea is what the player reads as it changes; the screen answering "Another idea" shouldn't move "Another idea", or what's around it.
+- **Rejected alternatives:**
+  - **A place as tall as the longest idea:** the contract documents no longest one, and a length guessed from what ideas look like is a number of the server's the app can't know.
+  - **The idea's words drawn smaller to fit the place:** a script that measures on every idea, and words under the type scale's smallest for a long one, or cut all the same past it.
+  - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
+  - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
+
 ## 2026-11-17 · The soak counts what the plaza holds, not what it has shown
 
 - **Decision:** `npm run check:perf` counts the 3D plaza's WebGL textures and geometries once it has drawn its whole scene, nothing culled for being out of the camera's sight (`tools/perf/probe.ts`, `readWebGL`). three.js puts a geometry or a texture on the graphics card only when it first draws it, and the fountain comes into sight only from some framings, which a busy machine may pass through without drawing a frame: when the soak first saw it after its first count, it read the fountain's water, its ripple and its jet as a leak (`architecture.md` § 7.36). The ticket left the way open; it's the main agent's call.
