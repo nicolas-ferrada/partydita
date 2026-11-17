@@ -408,7 +408,7 @@ const ROOM: readonly State[] = [
 	stateOf('room/moments/locked', named('moments.notYours', 'text'), {
 		room: LOBBY_ROOM,
 		steps: [OPEN_MOMENTS, { press: '[role="dialog"] .choice.locked' }],
-		opener: named('moments.short'),
+		opener: 'button.tab.moments',
 	}),
 	// What Ana says, by her name in the 2D plaza, in the language on screen.
 	stateOf('room/phrase', named('moments.phrase.good_game', 'text'), {
