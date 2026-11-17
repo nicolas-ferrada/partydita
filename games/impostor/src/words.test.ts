@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ANA, BETO, CARO, CLUES, DANI, ZOE } from './fixtures';
-import { clueWaitOf, cluesLine, cluesOf } from './words';
+import { clueWaitOf, cluesLine, cluesOf, turnCame } from './words';
 
 const view = { clues: [...CLUES, { by: CARO, lap: 2, turn: 4, text: 'sweet' }] };
 
@@ -17,6 +17,22 @@ describe('cluesLine', () => {
 		expect(cluesLine(view, CARO, 'no clue')).toBe('red · sweet');
 		expect(cluesLine(view, ANA, 'no clue')).toBe('no clue');
 		expect(cluesLine(view, BETO, 'no clue')).toBe('pie filling');
+	});
+});
+
+describe('turnCame', () => {
+	// The first lap, Caro and Dani done, Ana's turn missed, Beto's now.
+	const turns = { clues: CLUES.slice(0, 3), currentTurn: BETO };
+
+	it('says the turn came to the one whose turn it is, and to whoever gave or missed a clue', () => {
+		expect(turnCame(turns, BETO)).toBe(true);
+		expect(turnCame(turns, CARO)).toBe(true);
+		expect(turnCame(turns, ANA)).toBe(true);
+	});
+
+	it('says it hasn’t come to one still waiting for it, nor to one with no turn', () => {
+		expect(turnCame({ clues: [], currentTurn: CARO }, BETO)).toBe(false);
+		expect(turnCame(turns, ZOE)).toBe(false);
 	});
 });
 
