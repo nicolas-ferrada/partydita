@@ -1,4 +1,4 @@
-// The 3D characters players choose, as the plaza draws them: each name's color or accessory, the
+// The 3D characters players choose, as the plaza draws them: each name's color or piece, the
 // design a player wears, and the character their id gives them until they choose one. It brings no
 // Three.js, so a screen without the plaza can draw the same choices with the same colors.
 import {
@@ -33,7 +33,7 @@ export const BODY_COLORS: Readonly<Record<CharacterBody, string>> = {
 	teal: '#2EC4B6',
 };
 
-/** Each accessory's color, from which its other colors derive. */
+/** Each accent's color, from which the other colors of every piece that takes it derive. */
 export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
 	pink: P.pink,
 	yellow: P.yellow,
@@ -136,16 +136,19 @@ export const portraitDesign = (character: Character): Design => ({
 });
 
 /**
- * What `character` wears, in the plaza's colors and models. Glasses and the scarf, which are the
- * face's and the neck's now, are still drawn as the one accessory where the head wears none.
+ * What `character` wears, in the plaza's colors and models: the face's, the neck's and the
+ * pattern's under their own names, which the plaza draws as they are.
  */
-function wearing(character: Character): Pick<Design, 'color' | 'accessory' | 'accent'> {
-	const head = ACCESSORY_OF[character.accessory];
-	const slot =
-		character.face === 'glasses' ? 'glasses' : character.neck === 'scarf' ? 'scarf' : null;
+function wearing(
+	character: Character,
+): Pick<Design, 'color' | 'accessory' | 'face' | 'neck' | 'pattern' | 'accent'> {
+	const { face = 'none', neck = 'none', pattern = 'none' } = character;
 	return {
 		color: BODY_COLORS[character.body],
-		accessory: head ?? slot,
+		accessory: ACCESSORY_OF[character.accessory],
+		...(face === 'none' ? {} : { face }),
+		...(neck === 'none' ? {} : { neck }),
+		...(pattern === 'none' ? {} : { pattern }),
 		accent: ACCENT_COLORS[character.accent],
 	};
 }

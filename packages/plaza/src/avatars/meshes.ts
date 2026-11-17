@@ -10,6 +10,7 @@ import { SCALE } from './body';
 import { hasLids, type Design } from './design';
 import type { Detail } from './detail';
 import { JOINTS, PARTS, type Frame, type Look, type PartSpec } from './parts';
+import { patterned } from './patterns';
 import type { Pose } from './pose';
 
 /** One avatar as the meshes draw it: its design, and whether it's dimmed, as one who's away. */
@@ -51,7 +52,7 @@ interface Part {
 	readonly holder: THREE.Group;
 	readonly mesh: THREE.InstancedMesh;
 	readonly hull: THREE.InstancedMesh | null;
-	/** Its instances' colors and variant, which its geometry carries. */
+	/** Its instances' colors, variant and pattern, which its geometry carries. */
 	attributes: ReadonlyMap<string, THREE.InstancedBufferAttribute>;
 	/**
 	 * The set its geometry is built in, or none until someone wears it, so that the plaza's start
@@ -77,7 +78,10 @@ const UNDIMMED = [1, 1, 1] as const;
 const LOWERED = -0.025;
 const GLANCE = 0.012;
 
-/** A part's attributes per instance, for `capacity` avatars: its avatars' colors and variant. */
+/**
+ * A part's attributes per instance, for `capacity` avatars: its avatars' colors, variant and
+ * pattern.
+ */
 function attributesFor(
 	spec: PartSpec,
 	capacity: number,
@@ -90,6 +94,8 @@ function attributesFor(
 	}
 	if (spec.variant)
 		out.set('iVariant', new THREE.InstancedBufferAttribute(new Float32Array(count), 1));
+	if (spec.pattern)
+		out.set('iPattern', new THREE.InstancedBufferAttribute(new Float32Array(count), 1));
 	return out;
 }
 
@@ -134,6 +140,7 @@ export function createAvatarMeshes(
 		toon: instancedToon(materials.gradientMap),
 		toonVariants: instancedToon(materials.gradientMap, THREE.FrontSide, true),
 		toonDoubleSided: instancedToon(materials.gradientMap, THREE.DoubleSide),
+		toonPatterned: patterned(instancedToon(materials.gradientMap)),
 		unlit: unlit(),
 		unlitVariants: unlit(),
 		blush,
@@ -153,7 +160,7 @@ export function createAvatarMeshes(
 	const parts: Part[] = PARTS.map((spec) => {
 		const attributes = attributesFor(spec, capacity);
 		const variants = spec.variant !== undefined;
-		const lit = spec.look === 'toon' || spec.look === 'toonDoubleSided';
+		const lit = spec.look !== 'unlit' && spec.look !== 'blush';
 		const mesh = new THREE.InstancedMesh(
 			new THREE.BufferGeometry(),
 			materialFor(spec.look, variants),
@@ -214,23 +221,26 @@ export function createAvatarMeshes(
 		frames = framesFor(capacity);
 	};
 
-	/** Writes each wearer's colors, variant and tint into the part's instances. */
+	/** Writes each wearer's colors, variant, pattern and tint into the part's instances. */
 	const paint = (part: Part): void => {
 		const { spec, mesh, attributes, wearers } = part;
 		const c = new THREE.Color();
 		const per = spec.perAvatar;
 		const slots = [0, 1, 2].map((j) => attributes.get(`iCol${j}`)?.array);
 		const picks = attributes.get('iVariant')?.array;
+		const patterns = attributes.get('iPattern')?.array;
 		const tint = mesh.instanceColor?.array;
 		wearers.forEach((avatar, m) => {
 			const shown = avatars[avatar];
 			if (!shown) return;
 			const three = spec.colors?.(shown.design);
 			const variant = spec.variant?.(shown.design) ?? 0;
+			const pattern = spec.pattern?.(shown.design) ?? 0;
 			for (let k = 0; k < per; k++) {
 				const i = m * per + k;
 				three?.forEach((hex, j) => slots[j]?.set(c.set(hex).toArray(), i * 3));
 				if (picks) picks[i] = variant;
+				if (patterns) patterns[i] = pattern;
 				tint?.set(shown.dimmed ? DIMMED : UNDIMMED, i * 3);
 			}
 		});

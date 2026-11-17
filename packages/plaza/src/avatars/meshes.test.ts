@@ -1,11 +1,24 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { tint } from '../kit/color';
 import { createMaterials } from '../kit/materials';
 import { createOutline } from '../outline';
 import { createRandom } from '../random';
-import { ACCESSORIES, MOUTHS, mouthOf, PLAYER, walkerDesigns, type Design } from './design';
+import {
+	ACCESSORIES,
+	FACES,
+	MOUTHS,
+	mouthOf,
+	NECKS,
+	PATTERNS,
+	PLAYER,
+	walkerDesigns,
+	type Design,
+} from './design';
 import { createAvatarMeshes, type Appearance } from './meshes';
 import { PARTS } from './parts';
+import { patternColor, patternOf } from './patterns';
+import { OWN_COLORED } from './pieces';
 import { restPose } from './pose';
 
 const kit = () => ({ materials: createMaterials(), outline: createOutline() });
@@ -47,37 +60,74 @@ describe('createAvatarMeshes', () => {
 		expect(body?.count).toBe(61);
 	});
 
-	it('colors every accessory, somewhere on it, in its avatar’s accent, but those of their own colors', () => {
-		// Pieces whose colors are what they are: the vueltiao's cane, the detective's tweed, the
-		// holiday hat's red and white.
-		const own: readonly string[] = ['vueltiao', 'detective', 'santa'];
+	it('colors every piece, somewhere on it, in its avatar’s accent, but those of their own colors', () => {
+		const slots = [
+			['accessory', ACCESSORIES],
+			['face', FACES],
+			['neck', NECKS],
+		] as const;
 		for (const detail of ['near', 'far'] as const) {
-			for (const accessory of ACCESSORIES) {
-				const part = PARTS.find((p) => p.key === accessory);
-				const slots = part?.geometry(detail).getAttribute('aSlot').array ?? [];
-				// Slot 0 is the accent's: each of its other colors derives from it.
-				expect(Array.from(slots).some((slot) => slot === 0)).toBe(!own.includes(accessory));
-				expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+			for (const [slot, names] of slots) {
+				const own: readonly string[] = OWN_COLORED[slot];
+				for (const name of names) {
+					const part = PARTS.find((p) => p.key === name);
+					const marks = part?.geometry(detail).getAttribute('aSlot').array ?? [];
+					// Slot 0 is the accent's: each of its other colors derives from it.
+					expect(Array.from(marks).some((mark) => mark === 0)).toBe(!own.includes(name));
+					const worn = { ...PLAYER, accessory: null, [slot]: name, accent: '#123456' };
+					expect(part?.wornBy(worn)).toBe(true);
+					expect(part?.colors?.(worn)[0]).toBe('#123456');
+				}
 			}
 		}
 	});
 
-	it('builds every accessory in both sets, the near one the rounder, and no taller than a top hat', () => {
-		const height = (accessory: string, detail: 'near' | 'far'): number => {
-			const geometry = PARTS.find((p) => p.key === accessory)?.geometry(detail);
+	it('builds every piece in both sets, the near one the rounder, and no taller than a top hat', () => {
+		const height = (name: string, detail: 'near' | 'far'): number => {
+			const geometry = PARTS.find((p) => p.key === name)?.geometry(detail);
 			geometry?.computeBoundingBox();
 			return geometry?.boundingBox?.max.y ?? Number.POSITIVE_INFINITY;
 		};
-		const vertices = (accessory: string, detail: 'near' | 'far'): number =>
-			PARTS.find((p) => p.key === accessory)
+		const vertices = (name: string, detail: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === name)
 				?.geometry(detail)
 				.getAttribute('position').count ?? 0;
-		for (const accessory of ACCESSORIES) {
-			expect(vertices(accessory, 'far')).toBeGreaterThan(0);
-			expect(vertices(accessory, 'far')).toBeLessThanOrEqual(vertices(accessory, 'near'));
+		for (const name of [...ACCESSORIES, ...FACES, ...NECKS]) {
+			expect(vertices(name, 'far')).toBeGreaterThan(0);
+			expect(vertices(name, 'far')).toBeLessThanOrEqual(vertices(name, 'near'));
 			// Under the crown of a top hat, which the camera's framings and the portraits keep in.
-			expect(height(accessory, 'near')).toBeLessThanOrEqual(height('tophat', 'near') + 1e-6);
+			expect(height(name, 'near')).toBeLessThanOrEqual(height('tophat', 'near') + 1e-6);
 		}
+		// Each part its own, whatever slot wears it.
+		expect(new Set(PARTS.map((p) => p.key)).size).toBe(PARTS.length);
+	});
+
+	it('draws a pattern with the body, in the accent or a lighter body, and with no part of its own', () => {
+		const patterned = PATTERNS.map((pattern): Design => ({
+			...PLAYER,
+			pattern,
+			accent: '#123456',
+		}));
+		const designs = [PLAYER, ...patterned];
+		const meshes = meshesFor(designs);
+		// A pattern adds no draw: the same parts are drawn as for the plain one alone.
+		expect(drawn(meshes.group)).toHaveLength(drawn(meshesFor([PLAYER]).group).length);
+		const body = instanced(meshes.group)[0];
+		const picks = Array.from(body?.geometry.getAttribute('iPattern').array ?? []);
+		expect(picks.slice(0, designs.length)).toEqual(designs.map((d) => patternOf(d)));
+		expect(new Set(picks.slice(1, designs.length)).size).toBe(PATTERNS.length);
+		expect(picks[0]).toBe(0);
+		// Its color, the body's second, which only the pattern takes.
+		const color = new THREE.Color();
+		const second = (i: number): string =>
+			`#${color.fromArray(body?.geometry.getAttribute('iCol1').array ?? [], i * 3).getHexString()}`;
+		for (const [i, design] of designs.entries()) {
+			expect(second(i)).toBe(patternColor(design).toLowerCase());
+		}
+		const belly = { ...PLAYER, pattern: 'belly' } as const;
+		expect(patternColor(belly)).toBe(tint(PLAYER.color, 0.45));
+		expect(patternColor({ ...belly, pattern: 'stripes' })).toBe(PLAYER.accent);
+		expect(patternColor({ ...belly, pattern: 'dots' })).toBe(PLAYER.accent);
 	});
 
 	it('gives a part only to the avatars that wear it', () => {
