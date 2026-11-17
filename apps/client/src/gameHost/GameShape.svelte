@@ -5,21 +5,28 @@
 	// its header: the round's chip beside the game's words, a line under them and the chips of its
 	// numbers; then its phase, a card over its main action and a line. Or a game's lobby's, as
 	// game-kit's lobby lays it out as the game's world: the game's name and its line beside its
-	// picture, its description and "How to play", its options, and the foot's card at the place's
-	// foot, with the faces of who's in the room and Start; on a computer, the picture at the right of
-	// the rest, and Start at the card's end. Each game draws its own in its place, coming in as its
-	// phases do.
+	// picture, over them "Recommended" and who picked the game where the lobby says so, its
+	// description and "How to play", its options, and the foot's card at the place's foot, with the
+	// faces of who's in the room and Start; on a computer, the picture at the right of the rest,
+	// staying in sight as the lobby's does, and Start at the card's end. Each game draws its own in
+	// its place, coming in as its phases do.
 	import { COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import { Skeleton } from '@partydita/ui';
 
 	let {
 		lobby = false,
 		members = 4,
+		recommended = false,
+		pickedBy = false,
 	}: {
 		/** A game's lobby's shape, rather than a game's screen's. */
 		lobby?: boolean;
-		/** How many are in the room, whom a lobby lists. */
-		members?: number;
+		/** How many are in the room, whom a lobby lists, or a few where no room has said. */
+		members?: number | undefined;
+		/** The lobby's game is the one the table recommends, which it marks over the game's name. */
+		recommended?: boolean;
+		/** The lobby says who picked its game over its name, as it does for everyone but the host. */
+		pickedBy?: boolean;
 	} = $props();
 
 	// The faces the lobby's foot shows, as many as it does (game-kit's LobbyLayout).
@@ -31,6 +38,12 @@
 <div class={{ frame: true, lobby }} style:--column="var(--kit-column, {COLUMN_WIDTH}px)">
 	{#if lobby}
 		<div class="title">
+			{#if recommended}
+				<span class="mark"><Skeleton text="chip" width="7.5em" /></span>
+			{/if}
+			{#if pickedBy}
+				<Skeleton text="chip" width="40%" />
+			{/if}
 			<Skeleton text="display" width="80%" />
 			<Skeleton text="subheading" width="60%" />
 		</div>
@@ -152,6 +165,12 @@
 		grid-area: title;
 	}
 
+	/* "Recommended", as tall as the lobby's chip, its words' line and its padding. */
+	.mark {
+		display: flex;
+		padding: 2px 0;
+	}
+
 	.picture {
 		grid-area: picture;
 		width: clamp(96px, calc(34vw / var(--ui-scale)), 168px);
@@ -216,6 +235,8 @@
 	}
 
 	:global(html[data-layout='computer']) .picture {
+		position: sticky;
+		top: var(--ui-space-6);
 		width: 100%;
 	}
 

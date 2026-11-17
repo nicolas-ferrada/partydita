@@ -1,12 +1,14 @@
 <script lang="ts">
 	// What shows where games are launched from before one starts, a table in the plaza today, and
-	// any other place that launches games later. Until the room has the player, the table's shape, a
-	// lobby's, with the host's strip over it where the player creates the room, as every way there
-	// out of a room does, and what comes then fades in where the shape stood. While one of its games
-	// runs, it says the game would appear there, and while another runs, nothing. Otherwise, a lone
-	// game's own lobby, which loads with the game, or for a lone game that's locked, that it is, and
-	// its lobby never loads; and among several, the host's pick and its lobby. The place knows
-	// nothing of the games, and the games nothing of the place.
+	// any other place that launches games later. From its first frame, one shape, the table's (as
+	// tableWait.ts lays it out), for everything on its way: the room, the host's pick and the pick's
+	// lobby alike, the host's strip over a lobby's where the player creates the room, as every way
+	// there out of a room does, or hosts it; and what comes, there but hidden under it meanwhile, fades
+	// in once, where the shape stood. While one of its games runs, it says the game would appear
+	// there, and while another runs, nothing. Otherwise, a lone game's own lobby, which loads with the
+	// game, or for a lone game that's locked, that it is, and its lobby never loads; and among
+	// several, the host's pick and its lobby. The place knows nothing of the games, and the games
+	// nothing of the place.
 	import type { RoomConnection, RoomSnapshot, WaitLook } from '@partydita/core';
 	import { fadeIn, Wait, type I18n } from '@partydita/ui';
 	import { untrack } from 'svelte';
@@ -16,12 +18,14 @@
 	import LobbyStage from './LobbyStage.svelte';
 	import type { ListedGame } from './registry';
 	import TableShape from './TableShape.svelte';
+	import { tableShape, tableWaits } from './tableWait';
 
 	let {
 		i18n,
 		games,
 		connection,
 		launch,
+		creating,
 	}: {
 		i18n: I18n;
 		/** The games launched from here, one at least. */
@@ -30,6 +34,11 @@
 		connection: RoomConnection | undefined;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
+		/**
+		 * Whether the room on its way is one the player creates, which the player will host. Out of a
+		 * room, where every way to the table creates one, unless said otherwise.
+		 */
+		creating?: boolean | undefined;
 	} = $props();
 
 	const stay = $derived(connection && fromStore(connection));
@@ -39,34 +48,57 @@
 	const only = $derived(games.length === 1 ? games[0] : undefined);
 	// Which games launch from here, which another place's differ by.
 	const place = $derived(games.map((game) => game.id).join(' '));
+	const table = $derived(tableShape(games, room, creating ?? connection === undefined));
 
-	// Whether the room is on its way, and whether what comes waits for its shape to go, which stays
-	// a least time once it showed.
-	const coming = $derived(connection === undefined || room === undefined);
-	let held = $state(untrack(() => coming));
-	// What came after its shape fades in as it's put in the page.
+	// Whether what shows under the table's shape is still on its way, as it says: the host's pick or
+	// the pick's lobby; undefined until it says.
+	let under = $state<boolean>();
+	// Whether what came waits hidden under the table's shape, which stays a least time once it
+	// showed: from the table's first frame until all it shows is there, and again while another room
+	// comes. Once it shows, what's on its way under it, as another pick's lobby, has a shape of its own.
+	let held = $state(untrack(() => tableWaits(games, room, under)));
+	const waiting = $derived(tableWaits(games, room, held ? under : false));
+	// What came, which fades in as the shape goes.
+	let came: HTMLElement | undefined;
 	let fading = false;
-	const fade = (element: HTMLElement): void => {
-		if (!fading) return;
-		fading = false;
-		fadeIn(element);
+	const keep = (element: HTMLElement) => {
+		came = element;
+		if (fading) {
+			fading = false;
+			fadeIn(element);
+		}
+		return () => {
+			if (came === element) came = undefined;
+		};
 	};
 	const reveal = (look: WaitLook): void => {
-		if (held && look === 'over') fading = true;
+		if (look === 'over' && held) {
+			if (came) fadeIn(came);
+			else fading = true;
+		}
+		// The wait begins again, as another room comes: what shows under it hasn't said anything yet.
+		if (look !== 'over' && !held) under = undefined;
 		held = look !== 'over';
+	};
+	const report = (coming: boolean): void => {
+		under = coming;
 	};
 </script>
 
 {#if only && !only.entry.available}
 	<p>{i18n.t('game.locked')}</p>
 {:else}
-	<Wait waiting={coming} label={i18n.t('table.roomComing')} onLook={reveal}>
+	<Wait
+		{waiting}
+		label={i18n.t(room === undefined ? 'table.roomComing' : 'game.loading')}
+		onLook={reveal}
+	>
 		{#snippet shape()}
-			<TableShape {games} hosting={connection === undefined} />
+			<TableShape {games} shape={table} />
 		{/snippet}
 	</Wait>
-	{#if !held && connection !== undefined && room !== undefined}
-		<div class="came" {@attach fade}>
+	{#if connection !== undefined && room !== undefined}
+		<div class="came" hidden={held} {@attach keep}>
 			{@render shown(connection, room)}
 		</div>
 	{/if}
@@ -83,9 +115,27 @@
 		{#key connection}
 			{#key place}
 				{#if only}
-					<LobbyStage {i18n} game={only} {connection} {launch} members={room.view.players.length} />
+					<LobbyStage
+						{i18n}
+						game={only}
+						{connection}
+						{launch}
+						members={room.view.players.length}
+						pickedBy={room.view.hostId !== room.you}
+						covered={held}
+						onComing={report}
+					/>
 				{:else}
-					<GameChoice {i18n} {games} {room} {live} {connection} {launch} />
+					<GameChoice
+						{i18n}
+						{games}
+						{room}
+						{live}
+						{connection}
+						{launch}
+						covered={held}
+						onComing={report}
+					/>
 				{/if}
 			{/key}
 		{/key}
@@ -100,6 +150,11 @@
 		flex-direction: column;
 		align-items: center;
 		width: 100%;
+	}
+
+	/* Under the table's shape, while it stands for what came. */
+	.came[hidden] {
+		display: none;
 	}
 
 	p {

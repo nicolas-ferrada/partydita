@@ -551,9 +551,9 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_FRIENDS],
 	}),
-	// The host at a table whose room holds no game: the strip, and the recommended game's pick on its
-	// way, which the faked room takes without holding it.
-	stateOf('table/no-pick', 'section.panel ul.strip', { room: HOSTED_ROOM, steps: [SIT] }),
+	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
+	// gone, which the faked room takes without holding it, and the table's shape with it.
+	stateOf('table/no-pick', named('table.change', 'list'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
 		steps: [SIT],

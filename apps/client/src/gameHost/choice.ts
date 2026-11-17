@@ -76,6 +76,34 @@ export function choiceShows(
 	return picked === undefined ? { kind: 'choice' } : { kind: 'lobby', game: picked };
 }
 
+/** What of the choice may still be on its way, as its place knows it. */
+export interface ChoiceOnItsWay {
+	/** The host's app asked for the game it picks by itself already, for this stay. */
+	readonly asked: boolean;
+	/** An ask of the host's is on its way to the room. */
+	readonly sending: boolean;
+	/** The pick's lobby is on its way, its game's module loading. */
+	readonly lobby: boolean;
+}
+
+/**
+ * Whether the choice is still on its way, which the table's shape stands for meanwhile: where the
+ * room holds a pick, its lobby; otherwise, for the host, an ask on its way, or the recommended game
+ * the host's app picks by itself until it has asked, even while the room opens again, since it asks
+ * once the room is open. Everyone else reads at once that the host picks, and a pick the room
+ * refused, or took without holding it, leaves the strip to the host.
+ */
+export function choiceComing(
+	games: readonly ListedGame[],
+	view: { readonly selectedGame: SelectedGame | null; readonly game: unknown },
+	hosting: boolean,
+	{ asked, sending, lobby }: ChoiceOnItsWay,
+): boolean {
+	if (choiceShows(games, view.selectedGame).kind === 'lobby') return lobby;
+	if (!hosting) return false;
+	return sending || (!asked && pickByItself(games, view, { hosting, live: true }) !== undefined);
+}
+
 /**
  * What the host's press on `game`'s tile asks the room: the room's own action, which starts it at
  * once, for a game it never picks, or the pick of it its registry line says, at the quick pace, which
