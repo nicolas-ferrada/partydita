@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('readWebGL', () => {
-	it('counts every object in the plaza, in the camera’s sight or not', () => {
+	it('counts every object in the plaza, in sight or not', () => {
 		const objects = [
 			{ frustumCulled: true, inSight: true },
 			{ frustumCulled: true, inSight: false },
