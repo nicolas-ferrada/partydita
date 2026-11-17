@@ -2344,7 +2344,7 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
 
 ## 2026-11-16 · Characters wear a head, a face, a neck and a pattern [D]
 
-- **Decision:** the founder picked every piece of the cosmetics board ("Perfecto. Go"): a character wears one piece on the head, one on the face, one on the neck and a pattern on the body, with one color for all of them, as the API's contract documents the key and its lists. Glasses and the scarf move to the face and the neck. New pieces come in every slot, some for coins, some for a rank, an achievement or an event, and two gestures, bow and cumbia, are sold too.
+- **Decision:** the founder picked every piece of the cosmetics board: a character wears one piece on the head, one on the face, one on the neck and a pattern on the body, with one color for all of them, as the API's contract documents the key and its lists. Glasses and the scarf move to the face and the neck. New pieces come in every slot, some for coins, some for a rank, an achievement or an event, and two gestures, bow and cumbia, are sold too.
   - **No feet or legs:** the table's strip shows the characters from under their mouths up, and the portraits cut the feet off.
   - **One color for everything worn,** as the one accessory had, so a character still reads as a few colors at the strip's size.
   - **An achievement's piece names the achievement, and an event's the event,** in its lock, as a rank's names the rank.
