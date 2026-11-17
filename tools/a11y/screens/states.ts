@@ -4,6 +4,9 @@
 // audience. Adding a screen, or a game's phase, is a line here.
 import {
 	CHARACTER_ACCESSORIES,
+	CHARACTER_FACES,
+	CHARACTER_NECKS,
+	CHARACTER_PATTERNS,
 	DAILY_QUESTIONS,
 	DILEMMA_PRESETS,
 	HIDDEN_WORD_AUTO_MAX_SECONDS,
@@ -14,7 +17,6 @@ import {
 	RATE_REVEAL_SECONDS,
 	TUTTI_FRUTTI_CLASSIC,
 	TUTTI_FRUTTI_PRESETS,
-	type CharacterAccessory,
 	type DailyStatus,
 	type GameState,
 } from '@partydita/protocol';
@@ -40,6 +42,8 @@ import {
 	PEOPLE,
 	ROOM_ID,
 	sessionAnswers,
+	SHOP,
+	shopBuying,
 	stateOf,
 	ZOE,
 	type Person,
@@ -77,10 +81,29 @@ const EDIT_ACCOUNT = press('profile.edit');
 /** The profile's row for the character, by the end of its id: its name says what it is too. */
 const CHARACTER_ROW = '[role="dialog"] [id$="-character"]';
 const OPEN_CHARACTER: Step = { press: CHARACTER_ROW };
-/** "Your character"'s `accessory`, at its place in the accessories' list, which the picker follows. */
-const pickAccessory = (accessory: CharacterAccessory): Step => ({
-	press: `[role="dialog"] .pills > label:nth-child(${CHARACTER_ACCESSORIES.indexOf(accessory) + 1}) input`,
-});
+/** What "Your character" offers for each piece a character wears, in the picker's order. */
+const PIECE_LISTS = {
+	accessory: CHARACTER_ACCESSORIES,
+	face: CHARACTER_FACES,
+	neck: CHARACTER_NECKS,
+	pattern: CHARACTER_PATTERNS,
+} as const;
+/**
+ * "Your character"'s `name` of `piece`, at its place in the piece's list, which the picker follows,
+ * among its group's radios, which are named after the piece.
+ */
+const pickPiece = <P extends keyof typeof PIECE_LISTS>(
+	piece: P,
+	name: (typeof PIECE_LISTS)[P][number],
+): Step => {
+	const place = (PIECE_LISTS[piece] as readonly string[]).indexOf(name) + 1;
+	return {
+		press: `[role="dialog"] .pills > label:nth-child(${place}) input[name$="-${piece}"]`,
+	};
+};
+/** The face's piece the player buys while dressed in every slot, and what the shop asks for it. */
+const GLASSES = 'face:glasses';
+const priceOf = (item: string): number => SHOP.items.find((line) => line.item === item)?.price ?? 0;
 /**
  * The row for the achievements, on "Your profile" or a member's card, by the end of its id: its name
  * says how many are unlocked too.
@@ -302,6 +325,11 @@ const SHELL: readonly State[] = [
 		account: 'guest',
 		steps: [OPEN_PROFILE],
 	}),
+	// A character dressed in every slot, in the pieces with the longest names, whose row says each.
+	stateOf('profile/dressed', named('profile.byGame'), {
+		character: 'sky.detective.gold.face=hearts.neck=medal.pattern=dots',
+		steps: [OPEN_PROFILE],
+	}),
 	// The achievements' step, from their row, in the profile's place, its count heading it.
 	stateOf('profile/achievements', named('achievements.group.pack'), {
 		steps: [OPEN_PROFILE, OPEN_ACHIEVEMENTS],
@@ -313,11 +341,26 @@ const SHELL: readonly State[] = [
 	// Trying on what the player can't wear yet: one their coins buy, "Buy" in "Save"'s place, and
 	// one a rank earns, which says so instead.
 	stateOf('profile/character/buy', named('account.buyFor', 'button', { count: 100 }), {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory('flower')],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickPiece('accessory', 'flower')],
 		opener: CHARACTER_ROW,
 	}),
 	stateOf('profile/character/rank', '[role="dialog"] .act .way', {
-		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickAccessory('crown')],
+		steps: [OPEN_PROFILE, OPEN_CHARACTER, pickPiece('accessory', 'crown')],
+		opener: CHARACTER_ROW,
+	}),
+	// Dressed in every slot, the straw hat and the stripes bought already, and the glasses bought
+	// then, which leaves "Save" to wear them.
+	stateOf('profile/character/slots', named('account.bought', 'text'), {
+		answers: [{ method: 'POST', path: '/api/profile', status: 200, body: shopBuying(GLASSES) }],
+		steps: [
+			OPEN_PROFILE,
+			OPEN_CHARACTER,
+			pickPiece('accessory', 'straw'),
+			pickPiece('neck', 'poncho'),
+			pickPiece('pattern', 'stripes'),
+			pickPiece('face', 'glasses'),
+			press('account.buyFor', { count: priceOf(GLASSES) }),
+		],
 		opener: CHARACTER_ROW,
 	}),
 	// While each wait lasts, the shape of what's coming, its answer held on its way: the profile's

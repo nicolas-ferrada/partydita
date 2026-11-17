@@ -3,6 +3,7 @@
 import {
 	acceptConsent,
 	answerDaily,
+	buyItem,
 	createRoom,
 	findRoomByCode,
 	getDailyStatus,
@@ -27,6 +28,8 @@ const CALLS: readonly ApiRequest<unknown, string>[] = [
 	acceptConsent(),
 	getMe(),
 	getMyProfile(),
+	// Buying, the one change to the profile a state answers.
+	buyItem('face:glasses'),
 	getDailyStatus('en'),
 	startDaily('en'),
 	...[answerDaily(DAILY_QUESTION, 1)].filter((call) => call !== null),
