@@ -2487,6 +2487,25 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · The soak counts what the plaza holds, not what it has shown
+
+- **Decision:** `npm run check:perf` counts the 3D plaza's WebGL textures and geometries once it has drawn its whole scene, nothing culled for being out of the camera's sight (`tools/perf/probe.ts`, `readWebGL`). three.js puts a geometry or a texture on the graphics card only when it first draws it, and the fountain comes into sight only from some framings, which a busy machine may pass through without drawing a frame: when the soak first saw it after its first count, it read the fountain's water, its ripple and its jet as a leak (`architecture.md` § 7.36). The ticket left the way open; it's the main agent's call.
+- **Why:** the check fails on a leak, before every merge, and a count that hung on the frames a busy machine drew failed merges that had leaked nothing. Drawn whole, the count is of what the plaza's scene holds, and of anything put on the graphics card outside it, which is where a leak shows: the leak made on purpose still fails it.
+- **Rejected alternatives:**
+  - **One more round of the soak before the first count:** every view the soak passes through already comes before it; whether a frame is drawn while the fountain is in sight is still up to the machine.
+  - **Counting only what three.js holds that the scene no longer reaches,** with a hook on where three.js registers each one from the page's start: it finds what leaked out of the scene, but not a scene that grows, and reaches into three.js's own bookkeeping.
+  - **Hidden objects drawn too:** hiding is the plaza's own choice, and showing a hidden group can bring in a light, which changes every material's program; nothing hidden came or went between the counts in the runs.
+
+## 2026-11-17 · The Zapping's card beats within its place
+
+- **Decision:** the spin's card, which beats to 1.25 times its size as the wheel lands, leaves a tenth of its place's width free on each side, what the beat grows, so that at the beat's peak it fills its place and never goes past it (`architecture.md` § 3.19). It leaves that room whether it beats or not, so that the card is one width in every case. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call.
+- **Why:** the card was as wide as its place, a phone's column or, on a computer, the column's part beside the wheel, and its beat grew it an eighth of its width past each side, where the phase's own scroll cut it, and on a phone the screen's edges.
+- **What it costs:** the card is a fifth narrower at rest. On a phone, the longest names, as Rate's in Spanish, take two lines, and the card is that much taller through the whole spin, since it's as tall as its longest name.
+- **Rejected alternatives:**
+  - **A smaller beat:** a phone leaves the card 16 px on each side, room for a beat to 1.09 times its size, which hardly reads; the production client's is 1.25.
+  - **Nothing that clips it:** the spin scrolls on its own where it's taller than its place, and a scroll one way clips the other; on a phone, the screen's edges would still cut it.
+  - **The room only while it beats:** the card would narrow as it lands, which moves it and what it holds.
+
 ## 2026-11-17 · The host's strip names its games, on a tray, with arrows where it scrolls
 
 - **Decision:** the host's strip of games over the lobby reads as something to press: its squares on a tray in the world's light glass, as the lobby's other controls are, each drawn as a key, and each game's name under its square, at most two lines in the theme's smallest type. Where it scrolls sideways, as on a phone, an arrow at each end with more that way moves it by a page (`architecture.md` § 3.8). It replaces the call of each game's picture alone, with no words ("The host changes the game from a strip over its lobby", 2026-11-16). The founder asked for it, worried that a player wouldn't know the strip changes the game; which names, and how, is the main agent's call:
