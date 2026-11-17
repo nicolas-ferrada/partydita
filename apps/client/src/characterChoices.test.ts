@@ -1,5 +1,6 @@
 import { translator } from '@partydita/core';
 import { characterFor } from '@partydita/plaza/characters';
+import { OWN_COLORED } from '@partydita/plaza/pieces';
 import {
 	CHARACTER_ACCENTS,
 	CHARACTER_ACCESSORIES,
@@ -98,6 +99,37 @@ describe('showsAccent', () => {
 		expect(showsAccent({ ...bare, pattern: 'belly' })).toBe(false);
 	});
 
+	it('shows it on no piece of its own colors alone, wherever it’s worn', () => {
+		for (const accessory of ['vueltiao', 'detective', 'santa'] as const) {
+			expect(showsAccent({ ...bare, accessory })).toBe(false);
+		}
+		expect(showsAccent({ ...bare, face: 'nose' })).toBe(false);
+		expect(showsAccent({ ...bare, face: 'mustache' })).toBe(false);
+		expect(showsAccent({ ...bare, neck: 'medal' })).toBe(false);
+		const costume: Character = {
+			...bare,
+			accessory: 'santa',
+			face: 'nose',
+			neck: 'medal',
+			pattern: 'belly',
+		};
+		expect(showsAccent(costume)).toBe(false);
+		// Anything else worn with them shows it.
+		expect(showsAccent({ ...costume, face: 'mask' })).toBe(true);
+		expect(showsAccent({ ...costume, neck: 'poncho' })).toBe(true);
+		expect(showsAccent({ ...costume, accessory: 'wizard' })).toBe(true);
+	});
+
+	it('follows the plaza’s own list of the pieces that keep their colors, piece by piece', () => {
+		for (const piece of PIECES) {
+			for (const { name, change } of PIECE_CHOICES[piece]) {
+				if (name === 'none') continue;
+				const own: readonly string[] = OWN_COLORED[piece];
+				expect(showsAccent({ ...bare, ...change })).toBe(!own.includes(name));
+			}
+		}
+	});
+
 	it('shows it nowhere while the character wears nothing, its slots none or left out', () => {
 		expect(showsAccent(bare)).toBe(false);
 		expect(showsAccent({ ...bare, face: 'none', neck: 'none', pattern: 'none' })).toBe(false);
@@ -160,6 +192,14 @@ describe('characterLine', () => {
 		const belly: Character = { body: 'sky', accessory: 'none', accent: 'pink', pattern: 'belly' };
 		expect(characterLine({ t }, belly)).toBe(
 			[t(COLOR_NAMES.sky), t(PATTERN_NAMES.belly)].join(' · '),
+		);
+	});
+
+	it('drops the color where all it wears keeps colors of its own', () => {
+		const t = translator('en');
+		const santa: Character = { body: 'mint', accessory: 'santa', accent: 'pink', neck: 'medal' };
+		expect(characterLine({ t }, santa)).toBe(
+			[t(COLOR_NAMES.mint), t(ACCESSORY_NAMES.santa), t(NECK_NAMES.medal)].join(' · '),
 		);
 	});
 });
