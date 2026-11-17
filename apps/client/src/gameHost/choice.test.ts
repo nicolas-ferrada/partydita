@@ -16,6 +16,7 @@ import {
 } from '@partydita/protocol';
 import { describe, expect, it } from 'vitest';
 import {
+	choiceComing,
 	choiceShows,
 	locks,
 	pickAmong,
@@ -252,6 +253,61 @@ describe('what the table shows', () => {
 	it('shows everyone at the table, the host included, the lobby of the room’s pick', () => {
 		expect(choiceShows(FAMILY, picked('hidden_word'))).toEqual({ kind: 'lobby', game: SECRET });
 		expect(choiceShows(FAMILY, picked('tutti_frutti'))).toEqual({ kind: 'lobby', game: FRUIT });
+	});
+});
+
+describe('whether the choice is still on its way', () => {
+	const RECOMMENDED: ListedGame = {
+		id: 'shuffle',
+		entry: { ...entry('Mixed bag'), recommended: true },
+	};
+	const GAMES_WITH_PICK = [...FAMILY, RECOMMENDED];
+	const EMPTY = { selectedGame: null, game: null };
+	const NOTHING = { asked: false, sending: false, lobby: false };
+
+	it('waits, for the host of a room that holds no game, for the recommended game the host’s app picks, until it has asked', () => {
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, true, NOTHING)).toBe(true);
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, true, { ...NOTHING, sending: true })).toBe(true);
+		expect(
+			choiceComing(GAMES_WITH_PICK, EMPTY, true, { ...NOTHING, asked: true, sending: true }),
+		).toBe(true);
+	});
+
+	it('waits for the pick’s lobby once the room holds the pick, and no more once it’s there', () => {
+		const held = { selectedGame: picked('shuffle'), game: null };
+		const asked = { asked: true, sending: false };
+		expect(choiceComing(GAMES_WITH_PICK, held, true, { ...asked, lobby: true })).toBe(true);
+		expect(choiceComing(GAMES_WITH_PICK, held, true, { ...asked, lobby: false })).toBe(false);
+	});
+
+	it('waits for the room’s pick’s lobby alone, for everyone at the table, whatever the host asks', () => {
+		const held = { selectedGame: picked('hidden_word'), game: null };
+		for (const hosting of [true, false]) {
+			expect(choiceComing(FAMILY, held, hosting, { ...NOTHING, lobby: true })).toBe(true);
+			expect(choiceComing(FAMILY, held, hosting, NOTHING)).toBe(false);
+			// The host's next pick: the lobby there stays until the room holds it.
+			expect(choiceComing(FAMILY, held, hosting, { ...NOTHING, sending: true })).toBe(false);
+		}
+	});
+
+	it('is there once the host’s app asked and the room answered without holding a pick, or refused it', () => {
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, true, { ...NOTHING, asked: true })).toBe(false);
+	});
+
+	it('is there at once for everyone but the host, who read that the host picks', () => {
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, false, NOTHING)).toBe(false);
+	});
+
+	it('is there at once where the host’s app picks nothing: no recommended game, or a pick this app can’t show', () => {
+		expect(choiceComing(FAMILY, EMPTY, true, NOTHING)).toBe(false);
+		const newer = { selectedGame: picked('a_newer_game'), game: null };
+		expect(choiceComing(GAMES_WITH_PICK, newer, true, NOTHING)).toBe(false);
+	});
+
+	it('still waits for the host’s pick while the room opens again, which the host’s app asks once it’s open', () => {
+		// Whether the room is open isn't asked: the pick comes once it is.
+		expect(choiceComing(GAMES_WITH_PICK, EMPTY, true, NOTHING)).toBe(true);
+		expect(pickByItself(GAMES_WITH_PICK, EMPTY, { hosting: true, live: false })).toBeUndefined();
 	});
 });
 
