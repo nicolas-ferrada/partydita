@@ -464,6 +464,23 @@ describe('“Your profile”, while it loads', () => {
 	});
 });
 
+describe('“Your profile” as it shows where its frame’s shape stood', () => {
+	it('draws the profile there as one whole, none of its parts waiting or fading in on its own', () => {
+		const t = translator('en');
+		for (const player of [LUNA, GUEST]) {
+			const html = draw({ player });
+			// No part's own shape, nor a part of its own coming in where one stood.
+			expect(html, player.kind).not.toMatch(/class="shape[\s"]/);
+			expect(html, player.kind).not.toMatch(/class="came[\s"]/);
+			expect(textOf(html), player.kind).not.toContain(t('profile.loading'));
+			// Every part is there at once: the head's numbers, the achievements' row, the games.
+			expect(textOf(html), player.kind).toContain(t('profile.byGame'));
+			expect(achievementsRowOf(html)?.title, player.kind).toBe(t('achievements.label'));
+			expect(html, player.kind).toMatch(/class="xp[\s"]/);
+		}
+	});
+});
+
 describe('“Your profile”’s faces', () => {
 	it('frames the player by their rank, and the ones they played with not', () => {
 		provideLevels({

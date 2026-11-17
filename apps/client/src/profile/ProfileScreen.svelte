@@ -5,9 +5,11 @@
 	// says so, and a failure says why, with "Try again", or shows as the maintenance screen. A
 	// session_revoked forgets the session, and the screen closes. Each opening asks for its own, and
 	// once it closes, nothing it asked for shows (`profileLoad.ts`). It's the player's own: nothing of
-	// it is logged or reported. A chunk of its own, which the entry never carries. Its achievements
-	// and "Your character" show in its place as steps of that frame, which says each one's title and
-	// goes back with Back.
+	// it is logged or reported. A chunk of its own, which the entry never carries. As it opens, its
+	// frame's one shape stands for it until the profile, or why it didn't come, is there: it draws
+	// nothing meanwhile, and says whether that's still on its way. Its achievements and "Your
+	// character" show in its place as steps of that frame, which says each one's title and goes back
+	// with Back.
 	import type { Session } from '@partydita/core';
 	import type {
 		Character,
@@ -33,7 +35,6 @@
 		player,
 		games,
 		threeD,
-		shaped = false,
 		signInWith,
 		editing,
 		onEdit,
@@ -45,6 +46,8 @@
 		onStep,
 		onTry,
 		onShop,
+		onComing,
+		covered = false,
 	}: {
 		i18n: I18n;
 		/** The signed-in player's session, which the profile is asked for with, and the character saved. */
@@ -55,8 +58,6 @@
 		games: GameRegistry;
 		/** Whether the character's preview may draw in 3D: not with the plaza off or fallen back to 2D. */
 		threeD: boolean;
-		/** Whether its shape showed already, as while its code came: it goes on showing at once. */
-		shaped?: boolean;
 		/** Sends the page to a provider and back, where the platform can: none, no sign-in to offer. */
 		signInWith:
 			((provider: WebSignInProvider, start?: OAuthStart) => Promise<Departure>) | undefined;
@@ -83,6 +84,13 @@
 		onTry: (character: Character | null) => void;
 		/** The shop as "Your character" last had it from the server: as it loaded, or a purchase left it. */
 		onShop: (shop: Shop | undefined) => void;
+		/** Whether what it shows is still on its way, the profile or why it didn't come, as that changes. */
+		onComing?: ((coming: boolean) => void) | undefined;
+		/**
+		 * Whether its frame's shape stands for what it shows, from the press that opened it: it draws
+		 * nothing meanwhile, and what it shows fades in as that shape goes.
+		 */
+		covered?: boolean;
 	} = $props();
 
 	// This opening's own asks, and what they showed, replaced whole by each answer.
@@ -94,6 +102,9 @@
 	});
 	const shown = fromStore(opening);
 	onDestroy(() => opening.stop());
+	$effect(() =>
+		onComing?.(shown.current.profile === undefined && shown.current.failure === undefined),
+	);
 
 	// As it opens, and again as the account screen over it closes.
 	let opened = false;
@@ -108,24 +119,27 @@
 	});
 </script>
 
-<ProfileView
-	{i18n}
-	{session}
-	{games}
-	{player}
-	{threeD}
-	profile={shown.current.profile}
-	now={shown.current.at}
-	failure={shown.current.failure}
-	shown={shaped}
-	onRetry={() => void opening.load()}
-	{onEdit}
-	{signInWith}
-	{onMaintenance}
-	{live}
-	{links}
-	{claimBack}
-	{onStep}
-	{onTry}
-	{onShop}
-/>
+<!-- Nothing, not even a box, while its frame's shape stands for what it shows: as that shape goes,
+     what it shows is put in the page, where it fades in once. -->
+{#if !covered}
+	<ProfileView
+		{i18n}
+		{session}
+		{games}
+		{player}
+		{threeD}
+		profile={shown.current.profile}
+		now={shown.current.at}
+		failure={shown.current.failure}
+		onRetry={() => void opening.load()}
+		{onEdit}
+		{signInWith}
+		{onMaintenance}
+		{live}
+		{links}
+		{claimBack}
+		{onStep}
+		{onTry}
+		{onShop}
+	/>
+{/if}
