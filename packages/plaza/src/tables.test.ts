@@ -7,16 +7,17 @@ import { PLAYER } from './avatars/design';
 import { createAvatarMeshes } from './avatars/meshes';
 import { PARTS } from './avatars/parts';
 import { poseAt, restPose, SWAY } from './avatars/pose';
+import { FACE, OVER } from './camera/closeUp';
 import { seatsFromLeft } from './camera/strip';
 import { createMaterials } from './kit/materials';
 import { POUF } from './layout';
 import { createOutline } from './outline';
 import { createNavGrid } from './nav/grid';
-import { cameraPosition } from './shot';
+import { cameraPosition, type Point } from './shot';
 import { BOUNDS, CLEARANCE, createPlazaGrid, groundHeight, OBSTACLES } from './nav/walkable';
 import { createRandom } from './random';
 import { distanceTo, REACH } from './reach';
-import { SEATS, TABLES, tableOf } from './tables';
+import { SEATS, TABLES, tableOf, type Blocker } from './tables';
 
 const DT = 1 / 30;
 
@@ -121,6 +122,41 @@ function turnFromCamera(
 	return (Math.acos(Math.min(1, cos)) * 180) / Math.PI;
 }
 
+/**
+ * Whether the line from `from` to `to` passes through `box`, from the ground up to its height and
+ * `over` more, turned as it stands.
+ */
+function passesThrough(box: Blocker, over: number, from: Point, to: Point): boolean {
+	const turn = box.turn ?? 0;
+	// In the box's own frame, where it isn't turned.
+	const local = ({ x, z }: Point): { x: number; z: number } => ({
+		x: (x - box.x) * Math.cos(turn) - (z - box.z) * Math.sin(turn),
+		z: (x - box.x) * Math.sin(turn) + (z - box.z) * Math.cos(turn),
+	});
+	const a = local(from);
+	const b = local(to);
+	// The stretch of the line, from 0 at `from` to 1 at `to`, over the box's ground.
+	let low = 0;
+	let high = 1;
+	for (const [start, change, half] of [
+		[a.x, b.x - a.x, box.hx],
+		[a.z, b.z - a.z, box.hz],
+	] as const) {
+		if (change === 0) {
+			if (Math.abs(start) > half) return false;
+			continue;
+		}
+		const enter = (-half - start) / change;
+		const leave = (half - start) / change;
+		low = Math.max(low, Math.min(enter, leave));
+		high = Math.min(high, Math.max(enter, leave));
+	}
+	if (low >= high) return false;
+	// The line is straight, so its lowest over the box is at one end of that stretch.
+	const lowest = Math.min(from.y + (to.y - from.y) * low, from.y + (to.y - from.y) * high);
+	return lowest < box.high + over;
+}
+
 describe('TABLES', () => {
 	it('has one table, where every game is played', () => {
 		expect(TABLES.map((t) => t.id)).toEqual(['games']);
@@ -185,6 +221,24 @@ describe('TABLES', () => {
 					expect(apart, `seat ${i}`).toBeGreaterThan(1.5 * BODY_RADIUS);
 				}
 			}
+		});
+
+		it("shows each one seated whole from the foot of their mouth up, over its top and what stands on it, from the strip's camera, the lowest that looks at the whole row", () => {
+			const camera = cameraPosition(table.strip);
+			const covered: string[] = [];
+			for (const [i, seat] of table.seats.entries()) {
+				const ahead = { x: Math.sin(seat.facing), z: Math.cos(seat.facing) };
+				for (const [side, up, forward] of FACE) {
+					const point = {
+						x: seat.x + ahead.x * forward + ahead.z * side,
+						y: seat.height + up,
+						z: seat.z + ahead.z * forward - ahead.x * side,
+					};
+					if (table.blockers.some((box) => passesThrough(box, OVER, camera, point)))
+						covered.push(`seat ${i}, ${up} m up`);
+				}
+			}
+			expect(covered).toEqual([]);
 		});
 
 		it("seats them clear of everything but the table's own footprint", () => {
