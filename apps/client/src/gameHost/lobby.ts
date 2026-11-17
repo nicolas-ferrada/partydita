@@ -6,7 +6,13 @@
 // lobby is the room's view and who's online, as the stay keeps them. A module that failed to load,
 // or a lobby to mount, says so, and loads or mounts again on "Try again".
 import type { Locale, RoomConnection, RoomConnectionState, RoomSnapshot } from '@partydita/core';
-import type { GameModule, LobbyContext, LobbySnapshot, MountedLobby } from '@partydita/game-kit';
+import type {
+	GameModule,
+	KitTranslate,
+	LobbyContext,
+	LobbySnapshot,
+	MountedLobby,
+} from '@partydita/game-kit';
 // Its own module, so that the entry takes none of game-kit's components with it.
 import { FORGETFUL } from '@partydita/game-kit/memory';
 import { membersOf } from '../roomMembers';
@@ -14,7 +20,7 @@ import type { GameMemories } from './memory';
 import { otherGames } from './otherGames';
 import type { GameRegistry, ListedGame } from './registry';
 import { createStore, type Store } from './store';
-import { gameTranslator, kitTranslator } from './texts';
+import { gameTranslator } from './texts';
 
 /** The room's lobby, as the lobby of the game the room names by `game` draws it. */
 export function lobbySnapshot(room: RoomSnapshot, game: string): LobbySnapshot {
@@ -104,6 +110,8 @@ export interface LobbyLauncherOptions {
 	readonly registry: GameRegistry;
 	/** The language on screen, which a game's texts follow. */
 	readonly locale: () => Locale;
+	/** Game-kit's own pieces' texts, the app's, in the language on screen as it switches. */
+	readonly kit: KitTranslate;
 	/** Reports why a lobby failed to mount, a mistake in its game, for the error reports to send. */
 	readonly report: (error: unknown) => void;
 	/** What each game keeps on the device. Nothing is kept when left out. */
@@ -130,6 +138,7 @@ const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
 export function lobbyLauncher({
 	registry,
 	locale,
+	kit,
 	report,
 	memory = () => FORGETFUL,
 	back = lobbyBack(),
@@ -157,7 +166,7 @@ export function lobbyLauncher({
 				room: lobby,
 				act: (action) => connection.act(action),
 				t: gameTranslator(module.texts, locale),
-				kit: kitTranslator(locale),
+				kit,
 				memory: memory(game.id),
 				claimBack: (onBack) => back.claim(onBack),
 				claimStart: (onStart) => start.claim(onStart),

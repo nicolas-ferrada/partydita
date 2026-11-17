@@ -6,7 +6,9 @@
 	// terms of use and the privacy notice. Their character and avatar are "Your profile"'s, in "Your
 	// character". A change shows in the bar at once, through the session it stores. While it loads it
 	// says so, and shows its shape where that lasts, where the account then fades in; and a failure
-	// says why, with "Try again", or shows as the maintenance screen. It's a
+	// says why, with "Try again", or shows as the maintenance screen. What shows the account but who
+	// the player is comes as a chunk of its own, asked for as it opens, while the account loads: the
+	// same shape stands for both, and its failure says it couldn't connect, with "Try again". It's a
 	// sheet, which opens with the focus on itself and gives it back to what had it: "Close", or Back
 	// where it opened from "Your profile", a tap outside, Escape and B close it, but while unlinking
 	// an account or a way out asks to confirm, in a dialog over it, Escape and B cancel that instead,
@@ -24,12 +26,10 @@
 	} from '@partydita/ui';
 	import { untrack, type ComponentProps, type Snippet } from 'svelte';
 	import { loadMe, type Loaded } from './account';
-	import AccountConfirm from './AccountConfirm.svelte';
-	import LeaveAccount from './LeaveAccount.svelte';
+	import type AccountConfirm from './AccountConfirm.svelte';
+	import type * as AccountParts from './accountParts';
 	import LegalLinks from './LegalLinks.svelte';
-	import LinkedAccounts from './LinkedAccounts.svelte';
 	import type { Step } from './maintenance';
-	import NicknameForm from './NicknameForm.svelte';
 	import GuestBadge from './profile/GuestBadge.svelte';
 	import { levelLine } from './profile/level';
 	import type { OpenPage } from './siteLinks';
@@ -103,8 +103,45 @@
 		if (me) me = { ...me, user };
 	};
 
+	// What shows the account but who the player is, a chunk of its own: asked for as the screen
+	// opens, and again on "Try again" after it failed to come, which says the page couldn't connect.
+	const OFFLINE: Extract<Loaded, { kind: 'note' }> = {
+		kind: 'note',
+		text: 'failure.offline',
+		retry: true,
+	};
+	let parts = $state.raw<typeof AccountParts>();
+	let partsFailed = $state(false);
+	let fetchingParts = false;
+	const fetchParts = (): void => {
+		if (fetchingParts || parts !== undefined) return;
+		fetchingParts = true;
+		partsFailed = false;
+		import('./accountParts').then(
+			(module) => {
+				fetchingParts = false;
+				parts = module;
+			},
+			() => {
+				fetchingParts = false;
+				partsFailed = true;
+			},
+		);
+	};
+
+	/** "Try again": whatever failed to come, the account or what shows it, is asked for again. */
+	const retry = (): void => {
+		if (partsFailed) fetchParts();
+		if (failure) void load();
+	};
+
 	// As it opens. Untracked, so that what the load changes never loads it again.
-	$effect(() => untrack(() => void load()));
+	$effect(() =>
+		untrack(() => {
+			fetchParts();
+			void load();
+		}),
+	);
 </script>
 
 <Sheet
@@ -112,14 +149,18 @@
 	close={i18n.t('account.close')}
 	back={fromProfile ? i18n.t('account.backToProfile') : undefined}
 	onBack={onClose}
-	busy={loading}
+	busy={loading || (parts === undefined && !partsFailed)}
 	covered={asking !== undefined || question !== undefined}
 	{onClose}
 >
-	{#if failure}
-		<FailureNote {i18n} note={failure} onRetry={() => void load()} />
+	{#if failure || partsFailed}
+		<FailureNote {i18n} note={failure ?? OFFLINE} onRetry={retry} />
 	{/if}
-	<Wait value={me} waiting={failure === undefined} label={i18n.t('account.loading')}>
+	<Wait
+		value={parts && me && { me, parts }}
+		waiting={failure === undefined && !partsFailed}
+		label={i18n.t('account.loading')}
+	>
 		{#snippet shape()}
 			<!-- As the screen lays itself out: who they are, their nickname's field and its Save, their
 			     accounts, and the ways out. -->
@@ -144,7 +185,7 @@
 			</div>
 			<SkeletonRows count={4} face={28} lines={1} />
 		{/snippet}
-		{#snippet children(account)}
+		{#snippet children({ me: account, parts: shown })}
 			<div class="who">
 				<Avatar
 					id={account.user.id}
@@ -163,14 +204,14 @@
 					<p class="level">{levelLine(i18n, account.user.level)}</p>
 				</div>
 			</div>
-			<NicknameForm
+			<shown.NicknameForm
 				{i18n}
 				{session}
 				current={account.user.name}
 				onSaved={(user) => saved(user)}
 				{onMaintenance}
 			/>
-			<LinkedAccounts
+			<shown.LinkedAccounts
 				{i18n}
 				{session}
 				me={account}
@@ -182,7 +223,7 @@
 				onAccountsChanged={() => void load()}
 				{onMaintenance}
 			/>
-			<LeaveAccount
+			<shown.LeaveAccount
 				{i18n}
 				{session}
 				kind={account.user.kind}
@@ -195,8 +236,8 @@
 	<LegalLinks {i18n} {openPage} centered />
 </Sheet>
 
-{#if asking}
-	<AccountConfirm
+{#if asking && parts}
+	<parts.AccountConfirm
 		{i18n}
 		{session}
 		ask={asking}

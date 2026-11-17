@@ -20,13 +20,15 @@ export {
 	type Locale,
 	type LocaleSources,
 } from './i18n/locale';
+export { translator } from './i18n/dictionaries';
+export { loadMessages, reloadIn } from './i18n/load';
 export type { MessageKey, Messages } from './i18n/messages';
+export { localeName, localeShortName } from './i18n/names/names';
 export { saveLocale, savedLocale } from './i18n/preference';
+export { languageCame, languageFailed, pickLanguage, type LocaleState } from './i18n/switch';
 export {
 	fillText,
-	localeName,
-	localeShortName,
-	translator,
+	translatorOf,
 	type TextArgs,
 	type TextParams,
 	type Translate,

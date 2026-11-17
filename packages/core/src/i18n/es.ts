@@ -747,8 +747,7 @@ export const es: Messages = {
 	'daily.leave': 'Salir',
 
 	'language.label': 'Idioma',
-	'language.name': 'Español',
-	'language.short': 'ES',
+	'language.failed': 'No se pudo cambiar el idioma. Revisa tu conexión.',
 
 	'help.hardwareAcceleration.web':
 		'Activa la aceleración por hardware en la configuración de tu navegador (puede llamarse “Usar aceleración de gráficos cuando esté disponible”) y reinícialo.',

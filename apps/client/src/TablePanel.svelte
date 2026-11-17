@@ -3,7 +3,10 @@
 	// its card's color under a veil deep enough for the words (the theme's world shades): the way back
 	// to the plaza and, while the plaza draws, the eye that hides it, with a note when the plaza hid
 	// itself for being too slow, and before it, for one of the room's members, the gestures and quick
-	// phrases' button; what the room needs the player to know first; and its games before one starts.
+	// phrases' button; what the room needs the player to know first; and its games before one starts,
+	// whose code its holder fetches, a chunk of its own: until it's there, the table's shape, as their
+	// own wait begins with it, which carries on where it stood, or that it couldn't connect, with
+	// "Try again".
 	// Every game this app has is launched from here, the host's pick among them and its lobby
 	// included, each headed by its own step, and while one runs, the panel says the game will appear
 	// there. The table's
@@ -14,12 +17,14 @@
 	// wherever they go, so that the focus stays on one as the plaza hides or shows again.
 	import type { RoomConnection } from '@partydita/core';
 	import { PALETTE } from '@partydita/game-kit/palette';
-	import { Icon, IconButton, type I18n } from '@partydita/ui';
+	import { FailureNote, Icon, IconButton, Wait, type I18n } from '@partydita/ui';
 	import type { Snippet } from 'svelte';
 	import { fromStore } from 'svelte/store';
-	import GameLobby from './gameHost/GameLobby.svelte';
+	import type GameLobby from './gameHost/GameLobby.svelte';
 	import type { LobbyLauncher } from './gameHost/lobby';
 	import type { ListedGame } from './gameHost/registry';
+	import TableShape from './gameHost/TableShape.svelte';
+	import { tableShape } from './gameHost/tableWait';
 	import { worldGame } from './gameHost/world';
 
 	let {
@@ -28,6 +33,9 @@
 		connection,
 		creating,
 		launch,
+		lobby,
+		lobbyFailed = false,
+		onRetryLobby,
 		canHide,
 		plazaHidden,
 		beside = false,
@@ -49,6 +57,12 @@
 		creating?: boolean | undefined;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
+		/** What shows its games before one starts, once its code is there. */
+		lobby: typeof GameLobby | undefined;
+		/** Whether its code failed to come, until "Try again". */
+		lobbyFailed?: boolean;
+		/** Asks for its code once more. */
+		onRetryLobby: () => void;
 		/** Whether there is a plaza to hide or show. */
 		canHide: boolean;
 		plazaHidden: boolean;
@@ -75,6 +89,9 @@
 	// The room as it is, or as it last was while it opens again.
 	const room = $derived(stay && 'room' in stay.current ? stay.current.room : undefined);
 	const world = $derived(room && worldGame(games, room.view));
+	// Whether the table's shape showed while the code came, which the games' own wait then shows at
+	// once.
+	let shaped = $state(false);
 </script>
 
 <section
@@ -114,7 +131,27 @@
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
 	{@render notice?.()}
-	<GameLobby {i18n} {games} {connection} {creating} {launch} />
+	{#if lobby}
+		{@const Lobby = lobby}
+		<Lobby {i18n} {games} {connection} {creating} {launch} {shaped} />
+	{:else if lobbyFailed}
+		<FailureNote
+			{i18n}
+			note={{ kind: 'note', text: 'failure.offline', retry: true }}
+			onRetry={onRetryLobby}
+		/>
+	{:else}
+		<!-- The wait the games' own begins with: the same words, and the same shape, laid out alike. -->
+		<Wait
+			waiting
+			label={i18n.t(room === undefined ? 'table.roomComing' : 'game.loading')}
+			onLook={(look) => (shaped = look === 'shape')}
+		>
+			{#snippet shape()}
+				<TableShape {games} shape={tableShape(games, room, creating ?? connection === undefined)} />
+			{/snippet}
+		</Wait>
+	{/if}
 </section>
 
 <style>

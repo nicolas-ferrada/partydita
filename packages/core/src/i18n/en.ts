@@ -962,10 +962,9 @@ export const en = {
 	'daily.leave': 'Leave',
 
 	'language.label': 'Language',
-	// Each language names itself, so a player finds theirs whatever the current one is: in full, and
-	// shortly, as the entry's small switch shows it, where screen readers say it in full.
-	'language.name': 'English',
-	'language.short': 'EN',
+	// A switch whose texts couldn't come: the language on screen stays, and "Try again" asks for
+	// them once more. Each language's own name is apart from its texts (names/).
+	'language.failed': 'Couldn’t change the language. Check your connection.',
 
 	'help.hardwareAcceleration.web':
 		'Turn on hardware acceleration in your browser’s settings (it may be called “Use graphics acceleration when available”), then restart the browser.',

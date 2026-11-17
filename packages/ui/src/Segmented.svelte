@@ -3,8 +3,11 @@
 	// with ink words. Each is a radio button under the segment drawn for it, so a finger, a mouse, the
 	// keyboard (Tab to the picked one, the arrows to the next, which picks it) and a gamepad (the
 	// d-pad to each, A to pick it) pick from it as from any. Whoever draws it decides what a pick
-	// does, and says so back through `current`. Its name is for screen readers: a heading over it, if
-	// it has one, is the screen's.
+	// does, and says so back through `current`, the one that shows picked even while a pick takes a
+	// while, as a language whose texts are on their way. Its name is for screen readers: a heading
+	// over it, if it has one, is the screen's.
+	import { keepCurrent } from './radios';
+
 	let {
 		choices,
 		current,
@@ -42,9 +45,11 @@
 	} = $props();
 
 	const id = $props.id();
+	let group: HTMLElement;
 </script>
 
 <div
+	bind:this={group}
 	class={{ segmented: true, faded: disabled }}
 	role="radiogroup"
 	aria-label={label}
@@ -59,7 +64,10 @@
 				checked={choice === current}
 				aria-label={spoken?.(choice)}
 				{disabled}
-				onchange={() => onchange(choice)}
+				onchange={() => {
+					onchange(choice);
+					keepCurrent(group.querySelectorAll('input'), choices, current);
+				}}
 			/>
 			<span class="face">
 				{name(choice)}

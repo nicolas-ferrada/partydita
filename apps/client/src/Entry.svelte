@@ -15,7 +15,8 @@
 	// again" where picking up its session may still work. Where the page goes on to the account
 	// screen once the player is in, a line over the buttons says so, and their sign-in comes back to
 	// it. After the player deleted their account, a line under the heading says it's done. The
-	// language's small switch sits at its top's end. It opens with the focus on the field, the
+	// language's small switch sits at its top's end; a language whose texts couldn't come says so
+	// under the heading, with "Try again". It opens with the focus on the field, the
 	// nickname selected, and keeps "Play" in view under it while a phone's keyboard is open.
 	//
 	// On a computer, the same sheet is a title screen's card at the screen's left, the brand's logo
@@ -28,7 +29,15 @@
 		type OAuthStart,
 		type WebSignInProvider,
 	} from '@partydita/protocol';
-	import { Button, FailureNote, Field, LanguageSwitch, Sheet, type I18n } from '@partydita/ui';
+	import {
+		Button,
+		FailureNote,
+		Field,
+		LanguageFailure,
+		LanguageSwitch,
+		Sheet,
+		type I18n,
+	} from '@partydita/ui';
 	import { tick } from 'svelte';
 	import Consent from './Consent.svelte';
 	import { enterAsGuest, type GuestEntry, type Refusal } from './guest';
@@ -210,7 +219,7 @@
 			? i18n.t('entry.title')
 			: i18n.t('entry.invited', { code: invited })}
 		{top}
-		{busy}
+		busy={busy || i18n.coming !== undefined}
 		titleCard
 		lead={logo}
 		end={language}
@@ -218,6 +227,7 @@
 		{#if deleted}
 			<p class="deleted" role="status">{i18n.t('entry.deleted')}</p>
 		{/if}
+		<LanguageFailure {i18n} />
 		<Field
 			label={i18n.t('entry.nickname')}
 			value={nickname}

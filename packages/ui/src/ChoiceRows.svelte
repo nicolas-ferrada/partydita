@@ -5,8 +5,10 @@
 	// the arrows to the next, which picks it) and a gamepad (the d-pad to each, A to pick it) pick
 	// from it as from the segmented choice (Segmented.svelte), for choices too many or too long to
 	// sit side by side. Whoever draws it decides what a pick does, and says so back through
-	// `current`. Its name is for screen readers: a heading over it, if it has one, is the screen's.
+	// `current`, the one that shows picked even while a pick takes a while. Its name is for screen
+	// readers: a heading over it, if it has one, is the screen's.
 	import Icon from './Icon.svelte';
+	import { keepCurrent } from './radios';
 
 	let {
 		choices,
@@ -36,14 +38,29 @@
 	} = $props();
 
 	const id = $props.id();
+	let group: HTMLElement;
 </script>
 
-<div class="choices" role="radiogroup" aria-label={label} aria-labelledby={labelledby}>
+<div
+	bind:this={group}
+	class="choices"
+	role="radiogroup"
+	aria-label={label}
+	aria-labelledby={labelledby}
+>
 	{#each choices as choice, i (i)}
 		{@const more = detail?.(choice)}
 		{@const picked = choice === current}
 		<label class="choice">
-			<input type="radio" name={id} checked={picked} onchange={() => onchange(choice)} />
+			<input
+				type="radio"
+				name={id}
+				checked={picked}
+				onchange={() => {
+					onchange(choice);
+					keepCurrent(group.querySelectorAll('input'), choices, current);
+				}}
+			/>
 			<span class="face">
 				<span class="words">
 					<span class="name" lang={lang?.(choice)}>{name(choice)}</span>

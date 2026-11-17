@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { MESSAGES } from './dictionaries';
 import { LOCALES } from './locale';
-import { MESSAGES } from './translate';
 
 // Read as plain records, so that a key one locale lacks shows here and not only as a type error.
 const DICTIONARIES: Readonly<Record<string, Readonly<Record<string, string>>>> = MESSAGES;

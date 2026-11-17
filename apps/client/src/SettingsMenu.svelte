@@ -8,9 +8,11 @@
 	// back to the row it came from, which takes the focus again; its choices are a radio group, which
 	// a finger, a mouse, the keyboard (Tab, the arrows, Space) and a gamepad's d-pad and A pick from,
 	// the picked one taking the focus as the step shows, and streamer mode's step takes it on the
-	// mode's switch. A tap outside closes the whole sheet, and the focus goes back to what had it.
+	// mode's switch. A language picked stays unpicked until its texts come, and says so under the
+	// choices if they can't, with "Try again". A tap outside closes the whole sheet, and the focus
+	// goes back to what had it.
 	import { LOCALES, localeName } from '@partydita/core';
-	import { ChoiceRows, Row, Rows, Sheet, type I18n } from '@partydita/ui';
+	import { ChoiceRows, LanguageFailure, Row, Rows, Sheet, type I18n } from '@partydita/ui';
 	import { tick } from 'svelte';
 	import { fromStore } from 'svelte/store';
 	import { followLink, type CommunityLinks } from './communityLinks';
@@ -106,6 +108,7 @@
 	close={i18n.t('settings.close')}
 	back={step && i18n.t('settings.back')}
 	onBack={back}
+	busy={i18n.coming !== undefined}
 	{onClose}
 >
 	{#if step === 'language'}
@@ -118,6 +121,7 @@
 				label={i18n.t('language.label')}
 				onchange={(locale) => i18n.setLocale(locale)}
 			/>
+			<LanguageFailure {i18n} />
 			<p class="small">{i18n.t('settings.languageHint')}</p>
 		</div>
 	{:else if step === 'sound'}

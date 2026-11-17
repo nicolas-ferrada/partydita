@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { translator } from './dictionaries';
 import { es } from './es';
 import { LOCALES } from './locale';
-import { fillText, localeName, localeShortName, translator } from './translate';
+import { localeName, localeShortName } from './names/names';
+import { es as esNames } from './names/es';
+import { fillText, translatorOf } from './translate';
 
-// The Spanish expectations are read from the Spanish dictionary, so Spanish text stays in it alone.
+// The Spanish expectations are read from the Spanish locale files, so Spanish text stays in them.
 describe('translator', () => {
 	it('gives each locale’s text for a key', () => {
 		expect(translator('en')('language.label')).toBe('Language');
@@ -38,6 +41,16 @@ describe('translator', () => {
 	});
 });
 
+describe('translatorOf', () => {
+	it('translates from the texts it is given, a number the locale’s way', () => {
+		const t = translatorOf('es', es);
+		expect(t('language.label')).toBe(es['language.label']);
+		expect(t('status.loading', { platform: 12345.5 })).toBe(
+			es['status.loading'].replace('{platform}', '12.345,5'),
+		);
+	});
+});
+
 describe('fillText', () => {
 	const numbers = new Intl.NumberFormat('en');
 
@@ -55,14 +68,14 @@ describe('fillText', () => {
 
 describe('localeName', () => {
 	it('names each locale in its own language', () => {
-		expect(localeName('es')).toBe(es['language.name']);
+		expect(localeName('es')).toBe(esNames.name);
 		expect(localeName('en')).toBe('English');
 	});
 });
 
 describe('localeShortName', () => {
 	it('names each locale shortly in its own language, at the start of its own name', () => {
-		expect(localeShortName('es')).toBe(es['language.short']);
+		expect(localeShortName('es')).toBe(esNames.short);
 		expect(localeShortName('en')).toBe('EN');
 		// A voice saying what shows presses it, its full name said for it.
 		for (const locale of LOCALES) {

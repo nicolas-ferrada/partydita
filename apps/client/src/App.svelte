@@ -138,6 +138,7 @@
 	import Friends from './Friends.svelte';
 	// The app's own Roboto, the page's type below and every game's.
 	import './fonts/roboto.css';
+	import type GameLobbyType from './gameHost/GameLobby.svelte';
 	import GameScreen from './gameHost/GameScreen.svelte';
 	import type { GameHost } from './gameHost/host';
 	import type { LobbyLauncher } from './gameHost/lobby';
@@ -1094,15 +1095,47 @@
 		if (inStay && plaza.kind !== 'loading') preloadGames();
 	});
 
+	// The table's games before one starts, its choice and a game's lobby, a chunk of its own, which
+	// the entry never carries: fetched once the player is in a room or at the table, so that it's
+	// there as the panel first paints, and again as the table opens or on "Try again" after it failed
+	// to come. Meanwhile, the panel shows the table's shape, or that it couldn't connect.
+	let GameLobby = $state.raw<typeof GameLobbyType>();
+	let lobbyCodeFailed = $state(false);
+	let fetchingLobby = false;
+	const fetchLobby = (): void => {
+		if (fetchingLobby || GameLobby !== undefined) return;
+		fetchingLobby = true;
+		lobbyCodeFailed = false;
+		import('./gameHost/GameLobby.svelte').then(
+			(module) => {
+				fetchingLobby = false;
+				GameLobby = module.default;
+			},
+			() => {
+				fetchingLobby = false;
+				lobbyCodeFailed = true;
+			},
+		);
+	};
+	// Not again by itself after it failed, but as the table opens.
+	$effect(() => {
+		const opening = atTable;
+		const staying = inStay;
+		untrack(() => {
+			if (opening || (staying && !lobbyCodeFailed)) fetchLobby();
+		});
+	});
+
 	// The first paint of what the table's panel holds keeps the graphics card busy for about a tenth
 	// of a second, which in the move to the table makes the plaza's picture, its camera and the panel
-	// all jump ahead. So at the same moment, the panel opens once unseen: at its open place, nearly
-	// transparent, what it holds in it, for the browser to paint, and closes at once, with no move
-	// either way and nothing else changing. The browser keeps what it painted for the panel's first
-	// real open, as it does for every open after the first.
+	// all jump ahead. So at the same moment, or once what it holds came, the panel opens once unseen:
+	// at its open place, nearly transparent, what it holds in it, for the browser to paint, and closes
+	// at once, with no move either way and nothing else changing. The browser keeps what it painted
+	// for the panel's first real open, as it does for every open after the first.
 	let warm = $state<'cold' | 'painting' | 'closing' | 'done'>('cold');
 	$effect(() => {
 		if (warm !== 'cold' || !inStay || plaza.kind === 'loading' || atTable) return;
+		if (GameLobby === undefined) return;
 		warm = 'painting';
 		// Painted in the next frame: the one after begins only once the graphics card is done.
 		requestAnimationFrame(() =>
@@ -1453,6 +1486,9 @@
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
 				creating={roomsNow.kind !== 'room' || roomsNow.way === 'create'}
 				launch={launchLobby}
+				lobby={GameLobby}
+				lobbyFailed={lobbyCodeFailed}
+				onRetryLobby={fetchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}
 				{beside}

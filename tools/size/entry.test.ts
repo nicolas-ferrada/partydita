@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { piecesInPlaza, entryFiles, gamesInEntry, lazyFiles, type Manifest } from './entry.ts';
+import {
+	entryFiles,
+	gamesInEntry,
+	heaviest,
+	lazyFiles,
+	piecesInPlaza,
+	textsInEntry,
+	type Manifest,
+} from './entry.ts';
 
 // Shaped like the manifest Vite writes for a page whose entry imports a vendor chunk, and loads a
 // game and the plaza with import(). The entry's stylesheet refers to a font. The plaza shares a
@@ -196,5 +204,62 @@ describe('piecesInPlaza', () => {
 		expect(piecesInPlaza(manifest, 'index.html', PLAZA, [DUSK])).toEqual([
 			`${DUSK} isn't a chunk of its own: load it with import()`,
 		]);
+	});
+});
+
+describe('textsInEntry', () => {
+	const EN = 'packages/core/src/i18n/en.ts';
+	const ES = 'packages/core/src/i18n/es.ts';
+	/** The manifest with the entry loading each language's texts as a chunk of its own. */
+	const lazyTexts: Manifest = {
+		...manifest,
+		'index.html': {
+			...manifest['index.html'],
+			file: 'assets/index-a1.js',
+			dynamicImports: [EN, ES],
+		},
+		[EN]: { file: 'assets/en-n1.js', isDynamicEntry: true },
+		[ES]: { file: 'assets/es-o2.js', isDynamicEntry: true },
+	};
+
+	it('finds nothing wrong with each language’s texts in a lazy chunk of its own', () => {
+		expect(textsInEntry(lazyTexts, 'index.html', [EN, ES])).toEqual([]);
+	});
+
+	it('finds the texts the entry imports, as both languages’ bundled with it', () => {
+		const bundled: Manifest = {
+			...manifest,
+			'index.html': { ...manifest['index.html'], file: 'assets/index-a1.js' },
+		};
+		expect(textsInEntry(bundled, 'index.html', [EN, ES])).toEqual([
+			`${EN} isn't a chunk of its own: load a language's texts with import(), one at a time`,
+			`${ES} isn't a chunk of its own: load a language's texts with import(), one at a time`,
+		]);
+	});
+
+	it('finds a language’s texts the entry loads up front, even as a chunk of its own', () => {
+		const eager: Manifest = {
+			...lazyTexts,
+			'index.html': { ...lazyTexts['index.html'], file: 'assets/index-a1.js', imports: [ES] },
+		};
+		expect(textsInEntry(eager, 'index.html', [EN, ES])).toEqual([`${ES} loads with the entry`]);
+	});
+});
+
+describe('heaviest', () => {
+	const sizes: Record<string, number> = { 'en.js': 8_800, 'es.js': 9_700, 'shared.js': 500 };
+	const size = (path: string): number => sizes[path] ?? 0;
+
+	it('takes the set whose files weigh the most together', () => {
+		expect(heaviest([['en.js'], ['es.js']], size)).toEqual(['es.js']);
+		expect(heaviest([['en.js', 'shared.js', 'shared.js'], ['es.js']], size)).toEqual([
+			'en.js',
+			'shared.js',
+			'shared.js',
+		]);
+	});
+
+	it('takes none of none', () => {
+		expect(heaviest([], size)).toEqual([]);
 	});
 });

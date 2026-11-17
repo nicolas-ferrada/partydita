@@ -1,4 +1,5 @@
-// The client's entry: picks the platform, starts the translations, the watch for a newer version,
+// The client's entry: picks the platform, starts the translations, fetching the texts of the
+// player's language alone, the watch for a newer version,
 // the player's session and the platform's own sign-in or a provider's that came back, asking for
 // the terms a signed-in session lacks, the player's way into a room, the plaza following it, what
 // the room's panel needs and what follows the stay as it goes, Friends, which holds the ways in or
@@ -9,12 +10,18 @@
 // screen's store and the controls that drive them, whether the platform failed to get ready, the
 // characters' portraits every avatar shows and the levels whose ranks they wear, the card after a
 // game, sharing a game's result, today's Daily Trivia, the ways to the community, the test build's
-// readout, the theme on the page's root, and mounts the first screen over the splash, its look. Error
+// readout, the theme on the page's root, and mounts the first screen over the splash, its look, once
+// its texts have come. Error
 // reports start before it all, and the previous client's data is carried over before anything reads
 // the device's storage.
 // First, so that it runs before the other modules and catches their errors too.
 import { errorReports } from './errors/early';
-import { createApiClient, createRoomConnection, createSession } from '@partydita/core';
+import {
+	createApiClient,
+	createRoomConnection,
+	createSession,
+	loadMessages,
+} from '@partydita/core';
 import type { TableId } from '@partydita/plaza';
 import {
 	applyScale,
@@ -124,8 +131,14 @@ errorReports.setPlatform(platform.id);
 // The room the page was opened with, read before a provider's sign-in that came back with it takes
 // its parameters out of the address.
 const linked = roomInAddress(window.location.search);
-// Some web views list no languages and only name one.
-const i18n = createI18n(platform, [...navigator.languages, navigator.language]);
+// The texts of the player's language are asked for now, so that they come while the rest starts,
+// and the first screen waits for them. Some web views list no languages and only name one.
+const i18n = createI18n({
+	platform,
+	languages: [...navigator.languages, navigator.language],
+	load: loadMessages,
+	timers: window,
+});
 // For as long as the page lives. The room's reconnecting and a game's end call its check().
 const version = createVersionWatch({
 	build: __BUILD_NUMBER__,
@@ -357,6 +370,7 @@ const host = createGameHost({
 	rooms,
 	registry: GAMES,
 	locale: () => i18n.locale,
+	kit: i18n.t,
 	timers: window,
 	onEnd: () => {
 		sharing.close();
@@ -395,6 +409,7 @@ const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
 	registry: GAMES,
 	locale: () => i18n.locale,
+	kit: i18n.t,
 	report: reportGame,
 	memory,
 	back: lobbyLayers,
@@ -625,81 +640,84 @@ provideLevels(followLevels({ session, rooms }));
 const device =
 	platform.device ?? (window.matchMedia('(pointer: coarse)').matches ? 'mobile' : 'desktop');
 
-// The splash stays under the first screen as its look, which the first screen shows and hides. Screen
-// readers hear the first screen's heading from now on, rather than the splash's logo too.
+// The splash stays under the first screen as its look, which the first screen shows and hides, and
+// is the look until the first screen's texts come: it never shows a text of another language, or
+// a key. Screen readers hear the first screen's heading from then on, rather than the splash's
+// logo too.
 const splash = document.getElementById('splash');
-splash?.setAttribute('aria-hidden', 'true');
-
-mount(App, {
-	target: document.body,
-	props: {
-		platform,
-		i18n,
-		// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
-		// (tools/csp/build.ts).
-		build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
-		plazaLoader: browserLoader({
-			window,
-			// The views' move, which the plaza moves its picture on, as the page moves what goes along.
-			move: { ms: MOVE_MS, easing: MOVE_EASE },
-			walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
-			testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
-			device,
-			// The day and hour the plaza dresses for the season by. Known as the client builds, so a
-			// build that doesn't let the address set them, as production's, carries none of it.
-			now:
-				import.meta.env.VITE_PLAZA_TEST_DATES === '1'
-					? plazaClock(window.location.search, () => Date.now())
-					: () => Date.now(),
-		}),
-		// Known as the client builds, so a build without the readout leaves all of it out.
-		readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
-		views,
-		pageLayout,
-		graphics,
-		menu,
-		volume,
-		soundMenu,
-		streamerSheet,
-		streamerMode,
-		secretGames,
-		myProfile,
-		account,
-		deletedNotice,
-		daily: { status: dailyStatus, screen: daily, share: dailyShare },
-		maintenance,
-		platformFailure,
-		onLeaveFailed: leaveFailed,
-		showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
-		version,
-		session,
-		consent,
-		signIn,
-		webSignIn,
-		signInWith,
-		toAccount,
-		rooms,
-		plazaRoom,
-		moments: { room: plazaMoments, menu: moments, shop: gestureShop },
-		ball: plazaBall,
-		pinata: plazaPinata,
-		reconnecting,
-		liveNote,
-		hostNote,
-		leaving,
-		blockedLink,
-		friends,
-		play,
-		playTip,
-		inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
-		afterGame,
-		games: GAMES,
-		launchLobby,
-		preloadGames,
-		host,
-		sharing,
-		portraits,
-		openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
-		community,
-	},
+void i18n.ready.then(() => {
+	splash?.setAttribute('aria-hidden', 'true');
+	mount(App, {
+		target: document.body,
+		props: {
+			platform,
+			i18n,
+			// One object, its version then its commit: `npm run check:csp` finds them so in the built entry
+			// (tools/csp/build.ts).
+			build: { version: __BUILD_VERSION__, commit: __BUILD_COMMIT__ },
+			plazaLoader: browserLoader({
+				window,
+				// The views' move, which the plaza moves its picture on, as the page moves what goes along.
+				move: { ms: MOVE_MS, easing: MOVE_EASE },
+				walkers: walkerCount(import.meta.env.VITE_PLAZA_TEST_WALKERS),
+				testMembers: testMemberNames(import.meta.env.VITE_PLAZA_TEST_MEMBERS, (key) => i18n.t(key)),
+				device,
+				// The day and hour the plaza dresses for the season by. Known as the client builds, so a
+				// build that doesn't let the address set them, as production's, carries none of it.
+				now:
+					import.meta.env.VITE_PLAZA_TEST_DATES === '1'
+						? plazaClock(window.location.search, () => Date.now())
+						: () => Date.now(),
+			}),
+			// Known as the client builds, so a build without the readout leaves all of it out.
+			readout: import.meta.env.VITE_PLAZA_READOUT === '1' ? startReadout(window, i18n) : undefined,
+			views,
+			pageLayout,
+			graphics,
+			menu,
+			volume,
+			soundMenu,
+			streamerSheet,
+			streamerMode,
+			secretGames,
+			myProfile,
+			account,
+			deletedNotice,
+			daily: { status: dailyStatus, screen: daily, share: dailyShare },
+			maintenance,
+			platformFailure,
+			onLeaveFailed: leaveFailed,
+			showSplash: splash ? splashShow(splash, window, MOTION.fade) : () => {},
+			version,
+			session,
+			consent,
+			signIn,
+			webSignIn,
+			signInWith,
+			toAccount,
+			rooms,
+			plazaRoom,
+			moments: { room: plazaMoments, menu: moments, shop: gestureShop },
+			ball: plazaBall,
+			pinata: plazaPinata,
+			reconnecting,
+			liveNote,
+			hostNote,
+			leaving,
+			blockedLink,
+			friends,
+			play,
+			playTip,
+			inRoom: { members, audience, qr, invite, copyLink, invited, linkTo, profile, lastRoom },
+			afterGame,
+			games: GAMES,
+			launchLobby,
+			preloadGames,
+			host,
+			sharing,
+			portraits,
+			openPage: pageOpener(platform.externalLinks, import.meta.env.VITE_SITE_ORIGIN),
+			community,
+		},
+	});
 });

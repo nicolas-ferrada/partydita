@@ -31,7 +31,7 @@ export {
 	type GamepadNavigationOptions,
 	type PadButton,
 } from './gamepad/navigation';
-export { createI18n, type I18n } from './i18n.svelte';
+export { createI18n, type I18n, type I18nOptions, type StartedI18n } from './i18n.svelte';
 export { default as Icon } from './Icon.svelte';
 export { default as IconButton } from './IconButton.svelte';
 export { ICONS, type IconName } from './icons';
@@ -39,6 +39,7 @@ export { inertWhile } from './inert';
 export { markKeyboard } from './keyboardMark';
 export { createKeyActions, type KeyActions, type KeyActionsOptions } from './keys';
 export { focusedNow, holdFocus } from './layer';
+export { default as LanguageFailure } from './LanguageFailure.svelte';
 export { default as LanguageSwitch } from './LanguageSwitch.svelte';
 export { default as LevelChip } from './LevelChip.svelte';
 export { default as LiveChip } from './LiveChip.svelte';
