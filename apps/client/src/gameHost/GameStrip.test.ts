@@ -1,6 +1,5 @@
-// The host's strip of games drawn to HTML: its squares on a tray, the pick's larger, and an arrow
-// at each end, which shows once the strip finds more that way, out of the Tab order and hidden from
-// screen readers, since the squares take the focus and scroll into sight themselves.
+// The host's strip of games drawn to HTML: its squares on a tray, the pick's larger, under its name
+// for screen readers, and nothing at its ends until it's laid out, where what goes there comes.
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
@@ -12,9 +11,11 @@ const tile = createRawSnippet((item: () => string, picked: () => boolean) => ({
 	render: () => `<button type="button" data-picked="${picked()}">${item()}</button>`,
 }));
 
+const ends = createRawSnippet(() => ({ render: () => '<span class="ends-here"></span>' }));
+
 function draw(): string {
 	return render(GameStrip<string>, {
-		props: { items: ITEMS, picked: (item) => item === 'second', label: 'Change game', tile },
+		props: { items: ITEMS, picked: (item) => item === 'second', label: 'Change game', tile, ends },
 	}).body.replace(/<!--.*?-->/gs, '');
 }
 
@@ -29,15 +30,7 @@ describe('the host’s strip', () => {
 		expect(html.match(/data-picked="false"/g)).toHaveLength(2);
 	});
 
-	it('has an arrow at each end, a pointer’s, which shows only once the strip finds more that way', () => {
-		const arrows = draw().match(/<button[^>]*class="arrow[^"]*"[^>]*>/g) ?? [];
-		expect(arrows).toHaveLength(2);
-		expect(arrows[0]).toMatch(/class="arrow before\b/);
-		expect(arrows[1]).toMatch(/class="arrow after\b/);
-		for (const arrow of arrows) {
-			expect(arrow).toContain('tabindex="-1"');
-			expect(arrow).toContain('aria-hidden="true"');
-			expect(arrow).not.toMatch(/\bshown\b/);
-		}
+	it('draws nothing at its ends before it’s laid out, as the table’s shape never has', () => {
+		expect(draw()).not.toContain('ends-here');
 	});
 });

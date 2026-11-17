@@ -1,14 +1,11 @@
 <script lang="ts" generics="Item">
 	// The host's strip of games over a lobby at the table, laid out for the strip and for its shape
 	// while the table's room comes, so that the two take the same places: a row of small squares on a
-	// tray, the room's pick larger, which scrolls sideways where they don't all fit, as on a phone,
-	// the pick in the middle of what shows; on a computer, in as many rows as it takes. Where it
-	// scrolls, an arrow at each end with more that way moves it by a page (stripPages.ts). The arrows
-	// are a pointer's: Tab and the d-pad go along the squares themselves, each scrolled into sight,
-	// clear of the arrows, as it takes the focus.
-	import { Icon } from '@partydita/ui';
+	// tray, each with its name's room under it, the room's pick larger, which scrolls sideways where
+	// they don't all fit, as on a phone, the pick in the middle of what shows; on a computer, in as
+	// many rows as it takes. What goes at its ends, as the host's arrows where it scrolls, is given
+	// the strip once it's laid out, and comes with the strip's own chunk, never the shape's.
 	import type { Snippet } from 'svelte';
-	import { moreOf, pageTo, type Way } from './stripPages';
 
 	let {
 		items,
@@ -16,6 +13,7 @@
 		label,
 		busy = false,
 		tile,
+		ends,
 	}: {
 		/** What the squares draw, in their order. */
 		items: readonly Item[];
@@ -26,14 +24,11 @@
 		/** An ask to the room from it is on its way. */
 		busy?: boolean;
 		tile: Snippet<[item: Item, picked: boolean]>;
+		/** What goes at the strip's ends, over it, given the strip as it's laid out. */
+		ends?: Snippet<[strip: HTMLElement]> | undefined;
 	} = $props();
 
 	const index = $derived(items.findIndex((item) => picked(item)));
-
-	/** Whether the player asks for less motion, where the browser says. */
-	const still = (strip: HTMLElement): boolean =>
-		strip.ownerDocument.defaultView?.matchMedia('(prefers-reduced-motion: reduce)').matches ===
-		true;
 
 	// The strips the pick was brought into sight in already, which it then slides to.
 	const seen = new WeakSet<HTMLElement>();
@@ -48,7 +43,9 @@
 			const square = strip.children[at];
 			if (!(square instanceof HTMLElement)) return;
 			const center = (): void => {
-				const glide = seen.has(strip) && !still(strip);
+				const window = strip.ownerDocument.defaultView;
+				const glide =
+					seen.has(strip) && !window?.matchMedia('(prefers-reduced-motion: reduce)').matches;
 				seen.add(strip);
 				strip.scrollTo({
 					left: square.offsetLeft - (strip.clientWidth - square.offsetWidth) / 2,
@@ -68,86 +65,33 @@
 			return () => sized.disconnect();
 		};
 
-	// Which ends have more to show, as the strip scrolls and as it's laid out again, and the strip,
-	// which the arrows page. Only written as it's watched, never read there, so that its changes
-	// don't set the watch up again.
-	let before = $state(false);
-	let after = $state(false);
-	let strip: HTMLElement | undefined;
-	const watchEnds = (node: HTMLElement): (() => void) => {
+	// The strip as it's laid out, for what goes at its ends.
+	let strip = $state<HTMLElement>();
+	const laidOut = (node: HTMLElement): (() => void) => {
 		strip = node;
-		const read = (): void => {
-			const now = moreOf({
-				left: node.scrollLeft,
-				width: node.scrollWidth,
-				client: node.clientWidth,
-			});
-			before = now.before;
-			after = now.after;
-		};
-		read();
-		node.addEventListener('scroll', read, { passive: true });
-		const sized = new ResizeObserver(read);
-		sized.observe(node);
-		return () => {
-			node.removeEventListener('scroll', read);
-			sized.disconnect();
-			strip = undefined;
-		};
-	};
-
-	// A page toward `way`, the squares as the strip lays them out, clear of the arrows: as far in from
-	// each end as a square that takes the focus stops (its scroll padding, the arrows' room).
-	const page = (way: Way): void => {
-		if (strip === undefined) return;
-		const squares = [...strip.children]
-			.filter((square) => square instanceof HTMLElement)
-			.map((square) => ({ start: square.offsetLeft, end: square.offsetLeft + square.offsetWidth }));
-		const inset = Number.parseFloat(getComputedStyle(strip).scrollPaddingInlineStart) || 0;
-		const left = pageTo(
-			way,
-			{ left: strip.scrollLeft, width: strip.scrollWidth, client: strip.clientWidth },
-			squares,
-			inset,
-		);
-		strip.scrollTo({ left, behavior: still(strip) ? 'auto' : 'smooth' });
+		return () => (strip = undefined);
 	};
 </script>
 
 <div class="tray">
-	<ul
-		class="strip"
-		aria-label={label}
-		aria-busy={busy}
-		{@attach showPick(index)}
-		{@attach watchEnds}
-	>
+	<ul class="strip" aria-label={label} aria-busy={busy} {@attach showPick(index)} {@attach laidOut}>
 		{#each items as item, i (i)}
 			{@const pick = picked(item)}
 			<li class={{ picked: pick }}>{@render tile(item, pick)}</li>
 		{/each}
 	</ul>
-	{#each ['before', 'after'] as const as way (way)}
-		<!-- A pointer's, out of the Tab order and hidden from screen readers: the squares take the
-		     focus and scroll into sight themselves. -->
-		<button
-			type="button"
-			class={{ arrow: true, [way]: true, shown: way === 'before' ? before : after }}
-			tabindex="-1"
-			aria-hidden="true"
-			onclick={() => page(way)}
-		>
-			<span class="disc"><Icon name={way === 'before' ? 'back' : 'chevron'} small /></span>
-		</button>
-	{/each}
+	{#if ends && strip}
+		{@render ends(strip)}
+	{/if}
 </div>
 
 <style>
 	/* A tray in the world's light glass, as the lobby's other controls, as wide as its squares or the
 	   column, out past the column's sides by its padding, so that the squares line up with the lobby
-	   under it, and less over and under them, where the rings' room is. The squares' sizes and the gap between them; the room round them for the pick's ring
-	   and the focus ring, which what scrolls would cut; and the arrows' room at each end, which a
-	   square that takes the focus scrolls clear of. */
+	   under it, and less over and under them, where the rings' room is. The squares' sizes and the
+	   gap between them; the room round them for the pick's ring and the focus ring, which what
+	   scrolls would cut; and the room an arrow at either end takes (--arrow), which a square that
+	   takes the focus scrolls clear of. */
 	.tray {
 		--tile: 52px;
 		--pick: 62px;
@@ -209,69 +153,6 @@
 
 		.strip::-webkit-scrollbar {
 			display: none;
-		}
-	}
-
-	/* A small round button at each end, in the middle of the squares' height, a chip's height, in a
-	   finger's target, over the squares that go on past it, which only shows where there's more that
-	   way. */
-	.arrow {
-		position: absolute;
-		top: calc(var(--pad-block) + var(--out) + (var(--pick) - var(--arrow)) / 2);
-		z-index: 2;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		box-sizing: border-box;
-		width: var(--arrow);
-		height: var(--arrow);
-		margin: 0;
-		padding: 0;
-		border: 0;
-		background: none;
-		color: var(--ui-text);
-		cursor: pointer;
-		opacity: 0;
-		visibility: hidden;
-		transition:
-			opacity 0.15s,
-			visibility 0.15s;
-		touch-action: manipulation;
-		-webkit-tap-highlight-color: transparent;
-	}
-
-	.arrow.shown {
-		opacity: 1;
-		visibility: visible;
-	}
-
-	.disc {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: var(--ui-size-chip);
-		height: var(--ui-size-chip);
-		border-radius: 50%;
-		background: var(--ui-raised);
-		box-shadow: var(--ui-lift-1);
-	}
-
-	.arrow:active .disc {
-		background: var(--ui-surface);
-	}
-
-	/* At the strip's ends, which go past the tray's padding by the rings' room. */
-	.before {
-		left: calc(var(--pad) - var(--out));
-	}
-
-	.after {
-		right: calc(var(--pad) - var(--out));
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.arrow {
-			transition: none;
 		}
 	}
 
