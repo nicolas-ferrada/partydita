@@ -2364,6 +2364,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Music notes over the cumbia:** the plaza has no cheap way to draw something over an avatar but its bubbles, which hold its phrases; a new effect isn't worth two gestures.
   - **Trying a gesture on before buying it:** the preview draws one still frame per pick, and the plaza behind the profile's sheet is covered on a phone.
 
+## 2026-11-16 · The head's pieces: the accent where the board colors with it
+
+- **Decision:** the eleven new head pieces draw as the cosmetics board draws them, in 3D and flat (`architecture.md` § 3.4). Where the board left it open, these are the main agent's calls, which the founder may still change:
+  - **The accent colors what the board colors with one of the accents,** and the rest keeps its own colors: the party hat's cone, the cat's ears, the chullo, a third of the crown's flowers, the piñata's ball, the wizard's band, the graduation cap and the laurels. The vueltiao, the detective's cap and the holiday hat keep theirs whole, cane, tweed and red, since those colors are what makes them what they are; on them, the accent shows only on what else the character wears.
+  - **The tallest are a little shorter than the board's,** the party hat, the piñata and the wizard's hat, so that none stands over a top hat's crown, which the portraits and the camera's framings keep in.
+  - **In the plaza's own chunk, built only when worn,** rather than a chunk of their own: their code is a few KB, and what the plaza's start would have carried is building them, which now waits for someone to wear one.
+- **Why:** the player's one color reads on most pieces, and the few that are a costume look like it.
+- **Rejected alternatives:**
+  - **An accent band on every piece:** a vueltiao or a holiday hat banded in pink stops looking like one.
+  - **The pieces in a chunk of their own:** the parts are all made when the plaza starts, so a later chunk would have meant parts added after it, for a few KB.
+
 ## Open
 
 - **The final license,** when the repo opens.

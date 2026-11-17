@@ -5,7 +5,6 @@ import {
 	CHARACTER_FREE_ACCESSORIES,
 	characterKey,
 	type Character,
-	type CharacterAccessory,
 } from '@partydita/protocol';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -49,24 +48,10 @@ describe('the names', () => {
 
 	it('give each accessory one the plaza draws, and none nothing', () => {
 		expect(ACCESSORY_OF.none).toBeNull();
-		// The board's new head pieces, which the plaza doesn't draw yet: the head shows bare.
-		const coming = [
-			'party',
-			'cat',
-			'chullo',
-			'flowers',
-			'vueltiao',
-			'pinata',
-			'detective',
-			'wizard',
-			'grad',
-			'laurel',
-			'santa',
-		];
-		for (const name of coming) expect(ACCESSORY_OF[name as CharacterAccessory]).toBeNull();
-		const drawn = CHARACTER_ACCESSORIES.filter(
-			(name) => name !== 'none' && !coming.includes(name),
-		).map((name) => ACCESSORY_OF[name]);
+		const named = CHARACTER_ACCESSORIES.filter((name) => name !== 'none');
+		const drawn = named.map((name) => ACCESSORY_OF[name]);
+		// Each its own, under the same name: none shows the head bare.
+		expect(drawn).toEqual(named);
 		// Glasses and the scarf are the face's and the neck's now: the plaza draws them from there.
 		expect([...drawn, 'glasses', 'scarf'].sort()).toEqual([...ACCESSORIES].sort());
 	});

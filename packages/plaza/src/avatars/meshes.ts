@@ -54,10 +54,11 @@ interface Part {
 	/** Its instances' colors and variant, which its geometry carries. */
 	attributes: ReadonlyMap<string, THREE.InstancedBufferAttribute>;
 	/**
-	 * The set its geometry is built in. A part nobody wears keeps the one it has until someone does,
-	 * so that a change of framing builds only the parts on screen.
+	 * The set its geometry is built in, or none until someone wears it, so that the plaza's start
+	 * builds only the parts worn. A part nobody wears keeps the one it has until someone does, so that
+	 * a change of framing builds only the parts on screen.
 	 */
-	built: Detail;
+	built: Detail | null;
 	/** The avatars that wear it, by their place in the order assigned. */
 	wearers: readonly number[];
 }
@@ -147,13 +148,14 @@ export function createAvatarMeshes(
 
 	let capacity = FIRST_CAPACITY;
 	let detail = initial;
-	// Every part is there from the start, even one nobody wears yet: anyone may come wearing it.
+	// Every part is there from the start, even one nobody wears yet: anyone may come wearing it. Its
+	// geometry is empty until then, which its programs don't depend on.
 	const parts: Part[] = PARTS.map((spec) => {
 		const attributes = attributesFor(spec, capacity);
 		const variants = spec.variant !== undefined;
 		const lit = spec.look === 'toon' || spec.look === 'toonDoubleSided';
 		const mesh = new THREE.InstancedMesh(
-			geometryFor(spec, detail, attributes),
+			new THREE.BufferGeometry(),
 			materialFor(spec.look, variants),
 			capacity * spec.perAvatar,
 		);
@@ -167,7 +169,7 @@ export function createAvatarMeshes(
 		const hull = spec.outline ? outline.hullForInstanced(mesh, undefined, variants) : null;
 		if (hull) holder.add(hull);
 		group.add(holder);
-		return { spec, holder, mesh, hull, attributes, built: detail, wearers: [] };
+		return { spec, holder, mesh, hull, attributes, built: null, wearers: [] };
 	});
 
 	/** Builds the part's geometry in `set`, with its attributes, for its mesh and its hull. */
@@ -207,7 +209,7 @@ export function createAvatarMeshes(
 			mesh.instanceColor = tints(count);
 			if (hull) hull.instanceMatrix = mesh.instanceMatrix;
 			part.attributes = attributesFor(spec, capacity);
-			rebuild(part, part.built);
+			if (part.built) rebuild(part, part.built);
 		}
 		frames = framesFor(capacity);
 	};

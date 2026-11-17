@@ -6,6 +6,7 @@
 		".": "./src/index.ts",
 		"./characters": "./src/avatars/character.ts",
 		"./palette": "./src/kit/palette.ts",
+		"./pieces": "./src/avatars/pieces.ts",
 		"./seats": "./src/seatPlaces.ts",
 		"./stroll": "./src/stroll.ts"
 	},
