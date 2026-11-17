@@ -564,6 +564,15 @@ const ROOM: readonly State[] = [
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
 	}),
+	// The lobby's (+) open, as its host reads it with room for a bot: inviting friends or adding a bot.
+	stateOf('table/lobby-add', '.lobby .adds', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('lobby.addPlayers')],
+	}),
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
 		room: { ...LOBBY_ROOM, selected: { id: 'impostor', options: {} } },

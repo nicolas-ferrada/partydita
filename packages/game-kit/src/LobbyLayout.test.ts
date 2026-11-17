@@ -150,6 +150,39 @@ describe('LobbyLayout', () => {
 		expect(html).toContain(kit('kit.waitHost', { name: 'Sol' }));
 	});
 
+	it('gives the host with room for a bot and an invite one (+) that opens the choice of both', () => {
+		const html = draw({ context: context({ invite: () => Promise.resolve('') }) });
+		expect(count(html, `aria-label="${kit('lobby.addPlayers')}"`)).toBe(1);
+		expect(html).toMatch(
+			new RegExp(`aria-label="${kit('lobby.addPlayers')}"[^>]*aria-expanded="false"`),
+		);
+		expect(html).not.toContain(`aria-label="${kit('lobby.addBot')}"`);
+		expect(html).not.toContain(`aria-label="${kit('lobby.invite')}"`);
+	});
+
+	it('gives the (+) its one action where only one is there: an invite, or a bot', () => {
+		const invite = () => Promise.resolve('');
+		const guest = draw({ context: context({ invite }), lobby: lobbyOf('p-luna') });
+		expect(count(guest, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(guest).not.toContain(kit('lobby.addPlayers'));
+		const full = draw({
+			context: context({ invite }),
+			lobby: lobbyOf('p-sol', { more: false, watch: false }),
+		});
+		expect(count(full, `aria-label="${kit('lobby.invite')}"`)).toBe(1);
+		expect(count(draw({}), `aria-label="${kit('lobby.addBot')}"`)).toBe(1);
+	});
+
+	it('gives no (+) to someone who isn’t in the room, as in its audience', () => {
+		const html = draw({
+			context: context({ invite: () => Promise.resolve('') }),
+			lobby: lobbyOf('p-sky'),
+		});
+		expect(html).not.toContain(kit('lobby.invite'));
+		expect(html).not.toContain(kit('lobby.addPlayers'));
+		expect(html).not.toContain(kit('lobby.addBot'));
+	});
+
 	it('says under the count that bots would watch a game they don’t play', () => {
 		expect(draw({ lobby: lobbyOf('p-sol', { more: false, watch: true }) })).toMatch(
 			new RegExp(`<span class="aside[^"]*">${kit('lobby.botsWatch')}</span>`),

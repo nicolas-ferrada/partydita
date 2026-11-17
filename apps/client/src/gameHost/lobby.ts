@@ -117,6 +117,11 @@ export interface LobbyLauncherOptions {
 	 * lobby has none when left out.
 	 */
 	readonly picture?: (game: ListedGame, target: HTMLElement) => () => void;
+	/**
+	 * Invites friends to the room the player is in, and settles with what to say of how it went
+	 * (the lobby's `invite`). A lobby offers no invite when left out.
+	 */
+	readonly invite?: () => Promise<string>;
 }
 
 const roomOf = (now: RoomConnectionState): RoomSnapshot | undefined =>
@@ -130,6 +135,7 @@ export function lobbyLauncher({
 	back = lobbyBack(),
 	start = lobbyStart(),
 	picture,
+	invite,
 }: LobbyLauncherOptions): LobbyLauncher {
 	const games = otherGames(registry, locale);
 	const launch = (
@@ -156,6 +162,7 @@ export function lobbyLauncher({
 				claimBack: (onBack) => back.claim(onBack),
 				claimStart: (onStart) => start.claim(onStart),
 				...(picture && { picture: (element: HTMLElement) => picture(game, element) }),
+				...(invite && { invite }),
 				// Read as the lobby draws it, so that it follows the language on screen.
 				get heading() {
 					return {
