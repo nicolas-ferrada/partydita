@@ -247,6 +247,7 @@
 			{risking}
 			mine={yours}
 			audience={screen.inAudience}
+			plays={!screen.watching && !screen.inAudience}
 			live={screen.live}
 			sending={waiting('letter') || waiting('guess')}
 			short={layout.short}

@@ -9,9 +9,15 @@
 	// Under them, to the player whose turn it is, how each move scores, in one line on a short place,
 	// or while they risk the word, how many letters it still needs; on the seat's turn, to someone in
 	// the audience, that their letter is a vote, or which one they voted for; to one who watches, that
-	// they play from the next word. The keys are the frame's foot (`Keys.svelte`).
+	// they play from the next word. Each of these lines has its place kept from the word's start,
+	// unseen until it's said, so that nothing moves as the turn goes on. The keys are the frame's
+	// foot (`Keys.svelte`).
 	import { AudienceLine, Enter, Panel } from '@partydita/game-kit';
-	import { HIDDEN_WORD_POINTS, type HiddenWordPhaseViews } from '@partydita/protocol';
+	import {
+		AUDIENCE_SEAT,
+		HIDDEN_WORD_POINTS,
+		type HiddenWordPhaseViews,
+	} from '@partydita/protocol';
 	import { lastLineOf } from '../lastMove';
 	import { HIDDEN_WORD } from '../lobby/options';
 	import Balloon from '../parts/Balloon.svelte';
@@ -70,6 +76,9 @@
 
 	const tried = $derived(view.wrongWords.map(({ text }) => t('triedWord', { text })).join(', '));
 
+	// The audience's seat plays this word, so that the line of its vote comes after each of its turns.
+	const seated = $derived(view.players.includes(AUDIENCE_SEAT));
+
 	const left = $derived(risking.left);
 </script>
 
@@ -96,39 +105,42 @@
 			{/each}
 		</span>
 	</div>
-	{#if voteKey !== null}
+	<!-- Every line a turn can bring has its place kept, unseen until it's said, so that nothing moves
+	     as the turn goes on: the audience's vote while its seat plays the word, the words already
+	     risked, and to one who plays, what their turn says. -->
+	{#if seated}
 		<AudienceLine
 			kit={play.kit}
 			game={HIDDEN_WORD}
 			{voteKey}
 			option={(index) => ([...view.alphabet][index] ?? '').toUpperCase()}
+			keep
 		/>
 	{/if}
-	{#if tried !== ''}
-		<p class="tried">{t('tried', { words: tried })}</p>
-	{/if}
+	<p class={{ tried: true, unseen: tried === '' }}>{t('tried', { words: tried })}</p>
 	<div class="then">
 		{#if watching}
 			<Panel><p class="watching">{t('watching')}</p></Panel>
-		{:else if mine && audience}
-			<p class="vote">
+		{:else if audience}
+			<p class={{ vote: true, unseen: !mine }}>
 				{voted === null ? t('audience.turn') : t('audience.voted', { letter: voted.toUpperCase() })}
 			</p>
-		{:else if left !== null}
-			<p class="help">
-				{#if left === 0}
+		{:else}
+			<p class={{ help: true, unseen: !mine }}>
+				{#if left === null}
+					{short
+						? t('turn.helpShort')
+						: t('turn.help', {
+								letter: HIDDEN_WORD_POINTS.letter,
+								guess: HIDDEN_WORD_POINTS.guess,
+							})}
+				{:else if left === 0}
 					{t('guess.ready')}
 				{:else if left === 1}
 					{t('guess.leftOne')}
 				{:else}
 					{t('guess.left', { count: left })}
 				{/if}
-			</p>
-		{:else if mine}
-			<p class="help">
-				{short
-					? t('turn.helpShort')
-					: t('turn.help', { letter: HIDDEN_WORD_POINTS.letter, guess: HIDDEN_WORD_POINTS.guess })}
 			</p>
 		{/if}
 	</div>
@@ -212,6 +224,11 @@
 		margin-top: var(--ui-space-2);
 		color: var(--ui-muted);
 		font: var(--ui-text-small);
+	}
+
+	/* Unseen, which no screen reader reads either. */
+	.unseen {
+		visibility: hidden;
 	}
 
 	.then {
