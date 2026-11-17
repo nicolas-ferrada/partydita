@@ -223,7 +223,7 @@ describe('TABLES', () => {
 			}
 		});
 
-		it("shows each one seated whole from the foot of their mouth up, over its top and what stands on it, from the strip's camera, the lowest that looks at them", () => {
+		it("shows each one seated whole from the foot of their mouth up, over its top and what stands on it, from the strip's camera, the lowest that looks at the whole row", () => {
 			const camera = cameraPosition(table.strip);
 			const covered: string[] = [];
 			for (const [i, seat] of table.seats.entries()) {
