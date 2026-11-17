@@ -2354,6 +2354,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **Fall Guys' upper and lower halves:** our framings never show the lower half.
   - **A color per slot:** more choices than a phone's sheet holds well, and a busier character at the strip's size.
 
+## 2026-11-16 · Gestures for coins: the sheet says where to get one
+
+- **Decision:** the main agent's call, within the founder's decision above. The gestures' sheet shows the two sold ones after the five free ones, and one the player doesn't own carries a padlock and its price; its press sends nothing, and the sheet stays and says where to get it, in "Your character". They're bought there, under the character's choices, one press each, as a piece is. A refusal from the room for a gesture the player doesn't own, from a shop the app had out of date, opens the sheet again with that same line, and the shop is asked for again. Both gestures are poses of the avatar the plaza already draws, with no new mesh or effect, so the cumbia has no music notes.
+- **Why:** the sheet is for making a gesture, so a locked one says where to get it rather than take the player away from the room; "Your character" opens only from the profile's own row, so naming the way is all the sheet can do without a new way in. A refusal comes just after the press, and the sheet is where the player was looking.
+- **Rejected alternatives:**
+  - **Hiding the sold gestures until bought:** nobody would know they're there, as the decision on pieces says.
+  - **A notice among the plaza's for the refusal:** at a table the notices hide, and the sheet already says it.
+  - **Music notes over the cumbia:** the plaza has no cheap way to draw something over an avatar but its bubbles, which hold its phrases; a new effect isn't worth two gestures.
+  - **Trying a gesture on before buying it:** the preview draws one still frame per pick, and the plaza behind the profile's sheet is covered on a phone.
+
 ## Open
 
 - **The final license,** when the repo opens.
