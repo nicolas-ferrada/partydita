@@ -597,9 +597,9 @@ const ROOM: readonly State[] = [
 		room: { ...LOBBY_ROOM, lastResult: { gameId: 'awards', scores: {}, winners: [], at: 0 } },
 		steps: [OPEN_FRIENDS],
 	}),
-	// The host at a table whose room holds no game: the strip, and the recommended game's pick on its
-	// way, which the faked room takes without holding it.
-	stateOf('table/no-pick', 'section.panel ul.strip', { room: HOSTED_ROOM, steps: [SIT] }),
+	// The host at a table whose room holds no game: the strip, once the recommended game's pick has
+	// gone, which the faked room takes without holding it, and the table's shape with it.
+	stateOf('table/no-pick', named('table.change', 'list'), { room: HOSTED_ROOM, steps: [SIT] }),
 	stateOf('table/choice-waiting', named('table.waitPick', 'text', { name: 'Ana' }), {
 		room: LOBBY_ROOM,
 		steps: [SIT],
@@ -609,6 +609,15 @@ const ROOM: readonly State[] = [
 	stateOf('table/lobby-host', LOBBY, {
 		room: { ...HOSTED_ROOM, selected: { id: 'impostor', options: {} } },
 		steps: [SIT],
+	}),
+	// The lobby's (+) open, as its host reads it with room for a bot: inviting friends or adding a bot.
+	stateOf('table/lobby-add', '.lobby .adds', {
+		room: {
+			...HOSTED_ROOM,
+			selected: { id: 'impostor', options: {} },
+			bots: { max: 4, seats: 0, humansOnly: [] },
+		},
+		steps: [SIT, press('lobby.addPlayers')],
 	}),
 	// The pick's lobby as everyone but the host reads it, under its name.
 	stateOf('table/lobby-waiting', LOBBY, {
@@ -1303,6 +1312,19 @@ const GAMES: readonly State[] = [
 		},
 		variant: 'double',
 	}),
+	// The question read alone for longer than the check takes, nobody's answer in yet: "Get ready…"
+	// in its options' place, which holds them unseen and out of reach.
+	phase(
+		'quiz',
+		'question',
+		{
+			...QUIZ_QUESTION,
+			view: { ...QUIZ_QUESTION.view, answered: [] },
+			clock: quiz.OPENS_AT - 600_000,
+			variant: 'reading',
+		},
+		{ shows: '.question .ready' },
+	),
 	...TWENTY_ONE,
 	...TWENTY_ONE_MORE,
 	advancedLobby('twenty_one', { hands: 10, decideSec: 20, doubleLast: true }),

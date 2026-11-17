@@ -26,6 +26,7 @@
 		games,
 		i18n,
 		connection,
+		creating,
 		launch,
 		canHide,
 		plazaHidden,
@@ -41,6 +42,11 @@
 		i18n: I18n;
 		/** The stay in the room the player is in, or none out of a room. */
 		connection: RoomConnection | undefined;
+		/**
+		 * Whether the room on its way is one the player creates, which the player will host. Out of a
+		 * room, where every way to the table creates one, unless said otherwise.
+		 */
+		creating?: boolean | undefined;
 		/** Launches a game's lobby for a stay. */
 		launch: LobbyLauncher;
 		/** Whether there is a plaza to hide or show. */
@@ -108,7 +114,7 @@
 		<p role="status">{i18n.t('plaza.tooSlow')}</p>
 	{/if}
 	{@render notice?.()}
-	<GameLobby {i18n} {games} {connection} {launch} />
+	<GameLobby {i18n} {games} {connection} {creating} {launch} />
 </section>
 
 <style>

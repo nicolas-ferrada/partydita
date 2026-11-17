@@ -1451,6 +1451,7 @@
 				games={listedGames(games)}
 				{i18n}
 				connection={roomsNow.kind === 'room' ? roomsNow.connection : undefined}
+				creating={roomsNow.kind !== 'room' || roomsNow.way === 'create'}
 				launch={launchLobby}
 				canHide={shown && !watching}
 				{plazaHidden}

@@ -59,7 +59,7 @@ import RoundNote from './gameHost/RoundNote.svelte';
 import { gameSeat, gameTable } from './gameHost/seating';
 import { createGraphicsSetting } from './graphicsSetting.svelte';
 import { followHostChanges } from './hostNote';
-import { createInviteNotes } from './invites';
+import { createInviteNotes, inviteWords } from './invites';
 import { keepLastRoom } from './lastRoom';
 import { followLevels } from './levels';
 import { createLiveNote } from './liveNote';
@@ -379,8 +379,17 @@ const host = createGameHost({
 	onMissingRound: () => version.checkNow(),
 	share: sharing.open,
 });
+// Friends are invited the platform's own way, where it has one, with the site's link to the room
+// and the line that says what it is, in the language on screen as the player invites. The room's QR
+// code carries the same link, which a platform that invites by it copies alone too.
+const { invite, copyLink, linkTo } = roomInvites(
+	platform.invite,
+	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
+	i18n,
+);
 // A game's lobby, where it's launched from, in the language on screen, its layers taking Back, its
-// Start Enter and A, and its picture, its card's scene whole.
+// Start Enter and A, its picture, its card's scene whole, and its invite, to the room the player is
+// in, saying how it went where the platform doesn't.
 const lobbyLayers = lobbyBack();
 const lobbyStarts = lobbyStart();
 const launchLobby = lobbyLauncher({
@@ -394,6 +403,13 @@ const launchLobby = lobbyLauncher({
 		const art = mount(GameArt, { target, props: { game } });
 		return () => void unmount(art);
 	},
+	...(invite && {
+		invite: () => {
+			const code = rooms.state.kind === 'room' ? rooms.state.room.code : undefined;
+			if (code === undefined) return Promise.resolve('');
+			return invite(code).then((outcome) => inviteWords(i18n, outcome, code));
+		},
+	}),
 });
 seatAtGames(rooms, GAMES, views);
 // Every game's module, loaded ahead once the plaza has come in a room, where the browser hasn't been
@@ -467,14 +483,6 @@ const profile = followProfile({ session, rooms });
 // What a game gave the player and who else went up a level, on a card for a few seconds, and the
 // session renewed after a level up, which it carries.
 const afterGame = followAfterGame({ rooms, session, timers: window });
-// Friends are invited the platform's own way, where it has one, with the site's link to the room
-// and the line that says what it is, in the language on screen as the player invites. The room's QR
-// code carries the same link, which a platform that invites by it copies alone too.
-const { invite, copyLink, linkTo } = roomInvites(
-	platform.invite,
-	roomLinker(import.meta.env.VITE_SITE_ORIGIN, window.location.origin),
-	i18n,
-);
 // How an invite from the room's chip went, for a few seconds among the notices.
 const invited = createInviteNotes(window);
 // The ways to the community: its invite, and the link that adds the app to the player's own Discord

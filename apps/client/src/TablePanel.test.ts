@@ -405,6 +405,31 @@ describe('the table with several games', () => {
 		).toEqual(['Mixed bag', `Fruit salad ${t('table.picked')}`, 'Secret word', LOCKED.text]);
 	});
 
+	it('shows one shape, the table’s, while the host’s pick and its lobby are on their way, what came hidden under it', () => {
+		const mix = fake('Mixed bag', 'A bit of each');
+		const registry: GameRegistry = {
+			...WORDS,
+			rate: { ...mix.entry, mode: true, recommended: true },
+		};
+		// The room holds no game, which the host's app picks; then the pick, whose lobby loads.
+		for (const selectedGame of [null, { id: 'rate', options: {} }]) {
+			const { html } = draw(registry, inRoom({ selectedGame }));
+			const plain = html.replace(/<!--.*?-->/g, '');
+			expect(plain.match(/<div class="shape/g), `${selectedGame?.id}`).toHaveLength(1);
+			// The strip's squares over the lobby's, the recommended game's, which the room will hold, larger.
+			expect(plain).toMatch(
+				/<div class="shape[^"]*" aria-hidden="true"><div class="lobby-stage[^"]*"><ul class="strip[^"]*"[^>]*><li class="picked/,
+			);
+			expect(plain).toMatch(/<div class="column[^"]*">\s*<div class="frame[^"]*lobby/);
+			expect(plain).toMatch(/<div class="came[^"]*" hidden/);
+			expect(plain).toContain(t('game.loading'));
+		}
+		// Everyone else at a room with no game reads at once that the host picks.
+		const guest = draw(registry, inRoom({}, SOL)).html;
+		expect(guest).not.toMatch(/<div class="shape/);
+		expect(guest).not.toMatch(/<div class="came[^"]*" hidden/);
+	});
+
 	it('keeps the host’s strip waiting while the room opens again, with a pick or none', () => {
 		const none = draw(WORDS, stay({ phase: 'reconnecting', room: room() } as RoomConnectionState));
 		expect(strip(none.html)?.tiles).toEqual([

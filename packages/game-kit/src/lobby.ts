@@ -91,6 +91,13 @@ export interface LobbyContext<English extends GameTexts = GameTexts> {
 	 */
 	readonly claimStart?: (onStart: () => void) => () => void;
 	/**
+	 * Invites friends to the room, the platform's own way, and settles with what to say of how it
+	 * went, in the language on screen, or nothing where the platform's dialog or sheet says it
+	 * itself. The lobby calls it straight from a press, which a browser needs to share or copy. None
+	 * where the app can't invite.
+	 */
+	readonly invite?: () => Promise<string>;
+	/**
 	 * Draws the game's picture in `target`, its card's scene whole, on its color, until the function
 	 * returned: an attachment, for the lobby to show beside its name. The app always gives it.
 	 */
