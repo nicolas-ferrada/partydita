@@ -2487,6 +2487,16 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · A card that beats as wide as its place beats within it
+
+- **Decision:** a card as wide as its place that beats as it shows, Trivia's "Double points!", Rate's highlights at a round's result and Tutti Frutti's, leaves free on each side what its beat grows, so that at the beat's peak it fills its place and never goes past it (game-kit's `Pop`, `within`; `architecture.md` § 3.2). It leaves that room whether it beats or not, so that the card is one width with less motion too. The rule is the founder's: the beat shows whole, and nothing around it moves. How is the main agent's call, the Zapping's card's way, in game-kit, so that a card that beats so takes it with one word.
+- **Why:** each card was as wide as its place, and its beat grew it past the place's sides, where the phase's own scroll cut it: Trivia's by up to 18 px a side, Rate's by up to 7 and Tutti Frutti's by up to 12, and each grew the phase something to scroll sideways while it beat.
+- **What it costs:** each card is narrower at rest by what its beat grows: Trivia's by 11%, Rate's by 9% and Tutti Frutti's by 13%. A long quote or answer may take one more line, and its card is that much taller.
+- **Rejected alternatives:**
+  - **Smaller beats:** a phone leaves each card 16 px on each side, room for a beat to 1.09 times its size at most, and less for a computer's wider cards; the beats are the production client's.
+  - **Room for only what the place's sides leave short,** the phase's padding counted: the card would depend on the padding of whatever holds it, a phone's, a computer's or a round's of the Zapping, and break as one changes.
+  - **Every beat leaving that room:** the others are narrower than their place, or sit in a line of text, and show whole as they are; the room would only narrow them.
+
 ## Open
 
 - **The final license,** when the repo opens.
