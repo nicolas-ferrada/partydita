@@ -1,7 +1,8 @@
 <script lang="ts">
 	// A question, as the production client's: "Double points!" over one that counts double, beating
-	// as it shows, ringed in yellow; its text, big, on the sky; while it's read alone, "Get ready…"
-	// under it, and its options aren't drawn; once they open, the options in the player's own order,
+	// as it shows, ringed in yellow; its text, big, on the sky; while it's read alone, its options'
+	// place, kept as they'll lie but unseen and out of reach, "Get ready…" in its middle, so that the
+	// question never moves as they open; once they open, the options in the player's own order,
 	// each coming in from the side after the one before, with the letter and the gradient of its place
 	// on screen. The player answers once, with a tap, a click, the d-pad and A, or 1 to 4 and A to D on
 	// a keyboard: the pick shows at once, ringed and the rest faded, then as the room holds it, and
@@ -107,6 +108,16 @@
 	};
 </script>
 
+{#snippet tile(place: number, option: number)}
+	<AnswerTile
+		kit={play.kit}
+		{place}
+		text={options[option] ?? ''}
+		look={looks[place] ?? 'dimmed'}
+		{...playing ? { onpick: () => void answer(place) } : {}}
+	/>
+{/snippet}
+
 <div class="question" {@attach answerKeys(() => order.length, answer)}>
 	{#if view.question.double}
 		<div class="double">
@@ -118,29 +129,35 @@
 		</div>
 	{/if}
 	<p class="text">{view.question.text}</p>
-	{#if reading}
-		<p class="ready">{play.t('question.ready')}</p>
-	{:else}
-		{#if !playing}
-			<div class="watching">
-				<Panel><p>{play.t('watching')}</p></Panel>
-			</div>
+	<!-- Read alone, the options lie where they'll open, unseen and out of reach, so that their place
+	     is theirs to the pixel, long words and Spanish included; as they open, they come in again,
+	     from the side. -->
+	<div class="place">
+		<div class={{ kept: true, unseen: reading }} inert={reading}>
+			{#if !playing}
+				<div class="watching">
+					<Panel><p>{play.t('watching')}</p></Panel>
+				</div>
+			{/if}
+			<ul class="options">
+				{#each order as option, place (place)}
+					<li>
+						{#if reading}
+							{@render tile(place, option)}
+						{:else}
+							<Enter sideways offset={0.08} delay={70 * place}>
+								{@render tile(place, option)}
+							</Enter>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		</div>
+		{#if reading}
+			<p class="ready">{play.t('question.ready')}</p>
 		{/if}
-		<ul class="options">
-			{#each order as option, place (place)}
-				<li>
-					<Enter sideways offset={0.08} delay={70 * place}>
-						<AnswerTile
-							kit={play.kit}
-							{place}
-							text={options[option] ?? ''}
-							look={looks[place] ?? 'dimmed'}
-							{...playing ? { onpick: () => void answer(place) } : {}}
-						/>
-					</Enter>
-				</li>
-			{/each}
-		</ul>
+	</div>
+	{#if !reading}
 		{#if sent}
 			<p class="sent" role="status">
 				<span class="check"><Icon icon={ICONS.checkCircle} size={18} /></span>
@@ -191,8 +208,22 @@
 		overflow-wrap: anywhere;
 	}
 
+	/* What's there once the options open, and "Get ready…" in its middle while it's kept. */
+	.place {
+		position: relative;
+	}
+
+	/* Unseen, which no tap, key, focus or screen reader reaches either, where the browser has no
+	   inert too. */
+	.unseen {
+		visibility: hidden;
+	}
+
 	.ready {
-		margin-top: var(--ui-space-4);
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
 		color: var(--ui-muted);
 		font: var(--ui-text-body);
 		text-align: center;

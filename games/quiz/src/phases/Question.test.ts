@@ -88,6 +88,16 @@ function tilesOf(html: string): Tile[] {
 /** The options' words, in their places on screen. */
 const wordsOf = (html: string): string[] => tilesOf(html).map(({ text }) => text);
 
+// The options' place while the question's read alone: kept unseen and out of reach, "Get ready…"
+// right after it.
+const KEPT = /<div class="kept unseen\b[^"]*" inert="">([\s\S]*?)<\/div>\s*(?=<p class="ready\b)/;
+
+/** What the options' place holds while it's kept, unseen and out of reach, or null where it isn't. */
+const keptOf = (html: string): string | null => KEPT.exec(html)?.[1] ?? null;
+
+/** What shows: the screen without what its options' place keeps unseen. */
+const shownOf = (html: string): string => html.replace(KEPT, '');
+
 /** The question's options, as the view has them. */
 const OPTIONS = VIEWS.question.question.options;
 
@@ -95,23 +105,53 @@ const OPTIONS = VIEWS.question.question.options;
 const answered = (choice: number | null, index = 3) => ({ index, role: 'player', choice });
 
 describe('a question', () => {
-	it('shows its text alone while it’s read, and “Get ready…” under it, in each language', () => {
+	it('shows its text alone while it’s read, and “Get ready…” in its options’ place, in each language', () => {
 		for (const [language, texts] of Object.entries(LANGUAGES)) {
 			const html = draw(snapshotOf('question'), { texts, now: OPENS_AT - 2_000 });
 			expect(html, language).toContain(VIEWS.question.question.text);
 			expect(html, language).toContain(texts('question.ready'));
-			expect(tilesOf(html), language).toEqual([]);
+			expect(tilesOf(shownOf(html)), language).toEqual([]);
 			expect(html, language).not.toContain(texts('question.answered', { ready: 2, total: 4 }));
 		}
 	});
 
+	it('keeps its options’ place while it’s read, with the very tiles that open, unseen and out of reach, so that nothing moves as they open', () => {
+		const double = { ...VIEWS.question, question: { ...VIEWS.question.question, double: true } };
+		const long = {
+			...VIEWS.question,
+			question: {
+				...VIEWS.question.question,
+				options: VIEWS.question.question.options.map((city) => `${city}, `.repeat(12)),
+			},
+		};
+		for (const [language, texts] of Object.entries(LANGUAGES)) {
+			for (const [name, room] of Object.entries({
+				plays: snapshotOf('question', { own: answered(null) }),
+				double: snapshotOf('question', { view: double }),
+				long: snapshotOf('question', { view: long }),
+				watches: snapshotOf('question', { you: ZOE }),
+				audience: audienceSnapshotOf('question'),
+			})) {
+				const reading = draw(room, { texts, now: OPENS_AT - 2_000 });
+				const open = draw(room, { texts, now: OPENS_AT + 1_000 });
+				const kept = keptOf(reading) ?? '';
+				expect(tilesOf(kept), `${language} ${name}`).toHaveLength(4);
+				expect(tilesOf(kept), `${language} ${name}`).toEqual(tilesOf(open));
+				expect(kept.includes(texts('watching')), `${language} ${name}`).toBe(
+					open.includes(texts('watching')),
+				);
+				expect(keptOf(open), `${language} ${name}`).toBeNull();
+			}
+		}
+	});
+
 	it('shows its options only once they open, by the server’s clock, moved forward or back', () => {
-		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT - 1 }))).toEqual([]);
+		expect(tilesOf(shownOf(draw(snapshotOf('question'), { now: OPENS_AT - 1 })))).toEqual([]);
 		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT }))).toHaveLength(4);
 		// A clock moved forward past the opening shows them; one moved back before it hides them.
 		expect(tilesOf(draw(snapshotOf('question'), { now: OPENS_AT + 9_000 }))).toHaveLength(4);
 		const back = draw(snapshotOf('question'), { now: OPENS_AT - 500 });
-		expect(tilesOf(back)).toEqual([]);
+		expect(tilesOf(shownOf(back))).toEqual([]);
 		expect(back).toContain(t('question.ready'));
 	});
 
@@ -203,7 +243,7 @@ describe('a question', () => {
 				expect(html, language).toContain(texts('question.answered', { ready: 2, total: 4 }));
 			}
 			expect(
-				draw(snapshotOf('question', { you: ZOE }), { texts, now: OPENS_AT - 1 }),
+				shownOf(draw(snapshotOf('question', { you: ZOE }), { texts, now: OPENS_AT - 1 })),
 			).not.toContain(texts('watching'));
 		}
 		expect(draw(snapshotOf('question'))).not.toContain(t('watching'));
