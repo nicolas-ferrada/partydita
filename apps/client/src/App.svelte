@@ -102,7 +102,7 @@
 	import type { Readable } from '@partydita/game-kit';
 	import { WIDE_COLUMN_WIDTH } from '@partydita/game-kit/column';
 	import type { Plaza, TableId } from '@partydita/plaza';
-	import type { Character } from '@partydita/protocol';
+	import type { Character, PlazaGesture } from '@partydita/protocol';
 	import {
 		borderHeight,
 		createSheetRoom,
@@ -627,14 +627,20 @@
 			? { open: momentsOpen, onOpen: () => moments.menu.setOpen(true) }
 			: undefined,
 	);
+	// A gesture from the sheet, or once bought there: the sheet closes first, so that the player sees
+	// it on their avatar.
+	const makeGesture = (gesture: PlazaGesture) => {
+		moments.menu.setOpen(false);
+		moments.room.gesture(gesture);
+	};
 	// The piñata's swing, in the bar or the dock, while the player stands within its reach.
 	const pinataState = $derived(fromStore(pinata));
 	const swing = $derived(pinataState.current.near ? pinata.swing : undefined);
-	// The code of the room's panel, which Friends holds in a room, and of a member's menu, from its
-	// rows: a chunk of its own, which the entry never carries, fetched once the player is in a room or
-	// opens Friends, so that it's there as the panel shows, and again as Friends opens or on "Try
-	// again" after it failed to come. Meanwhile, Friends says the room is on its way, or that it
-	// couldn't connect.
+	// The code of the room's panel, which Friends holds in a room, of a member's menu, from its rows,
+	// and of "Buy" in the gestures' sheet for one the player doesn't own: a chunk of its own, which
+	// the entry never carries, fetched once the player is in a room or opens Friends, so that it's
+	// there as the panel shows, and again as Friends or the gestures open or on "Try again" after it
+	// failed to come. Meanwhile, Friends says the room is on its way, or that it couldn't connect.
 	let roomParts = $state.raw<typeof RoomParts>();
 	let roomCodeFailed = $state(false);
 	let fetchingRoom = false;
@@ -656,9 +662,9 @@
 	// Whether the player is in a room, which changes only as a stay starts or ends, unlike the room's
 	// state, so that what follows it isn't run again on every change the room tells.
 	const inARoom = $derived(roomsNow.kind === 'room');
-	// Not again by itself after it failed, but as Friends opens.
+	// Not again by itself after it failed, but as Friends or the gestures open.
 	$effect(() => {
-		const opening = friendsOpen;
+		const opening = friendsOpen || momentsOpen;
 		const staying = inARoom;
 		untrack(() => {
 			if (opening || (staying && !roomCodeFailed)) fetchRoomParts();
@@ -1607,22 +1613,33 @@
 	<SoundMenu {i18n} {volume} onClose={() => soundMenu.setOpen(false)} />
 {/if}
 
-<!-- Closed by a pick, before it's made, so that the player sees it on their avatar. -->
+<!-- Closed by a pick, before it's made, so that the player sees it on their avatar; "Buy" for one
+     the player doesn't own from the room's parts. -->
 {#if momentsOpen && !halted}
 	<MomentsSheet
 		{i18n}
 		shop={gestureShopState.current.shop}
 		refused={gestureShopState.current.refused}
-		onGesture={(gesture) => {
-			moments.menu.setOpen(false);
-			moments.room.gesture(gesture);
-		}}
+		onGesture={makeGesture}
 		onPhrase={(phrase) => {
 			moments.menu.setOpen(false);
 			moments.room.phrase(phrase);
 		}}
 		onClose={() => moments.menu.setOpen(false)}
-	/>
+	>
+		{#snippet buy(gesture, offer)}
+			<!-- Nothing until the room's parts come. -->
+			{@const Buy = roomParts?.GestureBuy}
+			<Buy
+				{i18n}
+				{gesture}
+				{offer}
+				onBuy={moments.shop.buy}
+				onGesture={makeGesture}
+				onMaintenance={(step) => maintenance.report(step)}
+			/>
+		{/snippet}
+	</MomentsSheet>
 {/if}
 
 {#if streamerOpen && !halted}
