@@ -5,9 +5,9 @@
 	// numbers mean, which stays while they write and fades once their but is in; what to write, over
 	// the field, which holds a but's longest length; Send, or Enter, which turns Change once their but
 	// is in, with it under them as the room keeps it, in a place kept for it from the start, so that
-	// nothing moves as it comes; "Another idea", dimmed while it's asked for,
-	// beside the line that offers the idea under it, which goes into the field as if typed; how many
-	// have written; and what the room said.
+	// nothing moves as it comes; "Another idea", dimmed while it's asked for, beside the line that
+	// offers the idea under it, which goes into the field as if typed, in a place of its own that
+	// holds whatever idea comes; how many have written; and what the room said.
 	// While the phone's keyboard is open, the field and Send sit right above it with the player's
 	// number beside them, which they need while they type, and what the room said under them; where
 	// the screen is cramped, the round's line too, over them, as what they answer. What the field
@@ -249,10 +249,19 @@
 						{/if}
 					</GameButton>
 				</div>
-				<button type="button" class="idea" onclick={() => but.type(idea)}>
-					<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
-					<span>{idea}</span>
-				</button>
+				<!-- The idea's place, three lines of its words on a phone and two on a computer, kept
+				     from the start whatever idea comes, since the contract documents no longest one: the
+				     card sits at its top and grows into it, and an idea longer still shows its first
+				     lines, whole to a screen reader and in the field once taken. -->
+				<div class="place">
+					<span class="room" aria-hidden="true">
+						&nbsp;<br />&nbsp;<span class="third"><br />&nbsp;</span>
+					</span>
+					<button type="button" class="idea" onclick={() => but.type(idea)}>
+						<span class="bulb"><Icon icon={ICONS.lightbulb} size={20} /></span>
+						<span class="text">{idea}</span>
+					</button>
+				</div>
 			{/if}
 			<p class="progress">{play.t('writing.progress', progress)}</p>
 			{@render note()}
@@ -417,11 +426,11 @@
 	   stays, so that it fits what's left and scrolls into it whole. */
 	.entry:global([data-keyboard]) .yours,
 	.entry:global([data-keyboard]) .ideas,
-	.entry:global([data-keyboard]) .idea,
+	.entry:global([data-keyboard]) .place,
 	.entry:global([data-keyboard]) .progress,
 	.entry:global([data-cramped]) .yours,
 	.entry:global([data-cramped]) .ideas,
-	.entry:global([data-cramped]) .idea,
+	.entry:global([data-cramped]) .place,
 	.entry:global([data-cramped]) .progress {
 		display: none;
 	}
@@ -490,7 +499,8 @@
 		overflow-wrap: anywhere;
 	}
 
-	.yours > * {
+	.yours > *,
+	.place > * {
 		grid-area: 1 / 1;
 		min-width: 0;
 	}
@@ -511,15 +521,30 @@
 		margin-top: var(--ui-space-4);
 	}
 
-	/* The whole card takes the idea: a tap, a click, Enter or a controller's A. */
+	/* The idea's place: a card's padding around three lines of its words, a phone's, or two, a
+	   computer's, which hold in its wider column what three do in a phone's. */
+	.place {
+		display: grid;
+		margin-top: var(--ui-space-2);
+	}
+
+	.place > .room {
+		box-sizing: border-box;
+		padding-block: var(--ui-space-3);
+		font: var(--ui-text-option);
+	}
+
+	/* The whole card takes the idea: a tap, a click, Enter or a controller's A. At the place's top,
+	   as tall as its words, which grow into the place. */
 	.idea {
 		box-sizing: border-box;
 		display: flex;
+		align-self: start;
 		align-items: center;
 		gap: var(--ui-space-3);
 		width: 100%;
 		min-height: var(--ui-size-control);
-		margin: var(--ui-space-2) 0 0;
+		margin: 0;
 		padding: var(--ui-space-3) var(--ui-space-4);
 		border: 0;
 		border-radius: var(--ui-radius-option);
@@ -537,6 +562,15 @@
 		display: inline-flex;
 		flex: none;
 		color: var(--ui-primary);
+	}
+
+	/* Its words, as many lines as the place has, an ellipsis ending the last where they go on. */
+	.text {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
 	}
 
 	/* Under a mouse, and pressed, the raised tone, where the theme's words still read. */
@@ -583,5 +617,14 @@
 
 	:global(html[data-layout='computer']) .progress {
 		display: none;
+	}
+
+	:global(html[data-layout='computer']) .third {
+		display: none;
+	}
+
+	:global(html[data-layout='computer']) .text {
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
 	}
 </style>
