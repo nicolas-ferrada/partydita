@@ -338,6 +338,8 @@ export const en = {
 	'room.tooManyRooms': 'You’ve created too many rooms lately. Wait a while, then try again.',
 	'room.serversFull': 'The servers are full right now. Try again in a little while.',
 	'room.activityUnreachable': 'Couldn’t get into this activity’s room.',
+	'room.activityTooOften':
+		'You’ve tried to get into this activity’s room too many times lately. Wait a while, then try again.',
 	// In a room: its code, the player getting in, and leaving, which asks first.
 	'room.label': 'Room',
 	'room.connecting': 'Getting in…',

@@ -478,6 +478,14 @@ describe('a way into a room that fails', () => {
 		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityUnreachable' });
 	});
 
+	it('to the Activity’s, asked for too often lately, says so in its own words, not creating’s', async () => {
+		const server = fakeServer();
+		server.answer(ACTIVITY, failed(429, 'too_many_rooms'));
+		const { rooms } = setUp({ server, activity: INSTANCE });
+		await settle();
+		expect(rooms.state).toEqual({ kind: 'none', failure: 'room.activityTooOften' });
+	});
+
 	it('to the Activity’s, says so too when the platform never says which Activity this is', async () => {
 		const { rooms, server } = setUp({ activity: 'unreachable' });
 		await settle();
@@ -800,6 +808,9 @@ const ENDS: Readonly<Record<string, StayOutcome>> = {
 	room_full: { kind: 'home', ended: 'room.fullNow' },
 	audience_full: { kind: 'home', ended: 'room.audienceFull' },
 	too_many_connections: { kind: 'stopped', text: 'room.noPlace', again: 'failure.retry' },
+	servers_full: { kind: 'stopped', text: 'room.serversFull', again: 'failure.retry' },
+	// A ticket opens one socket, and "Try again" asks for a new one.
+	ticket_used: LOST,
 	kicked: { kind: 'home', ended: 'room.blocked' },
 	removed: { kind: 'home', ended: 'room.removed' },
 	not_member: LOST,
@@ -875,6 +886,31 @@ describe('a stay that won’t open its room again by itself', () => {
 			expect(addressedRoom(rooms.state)).toBeUndefined();
 		},
 	);
+
+	it('keeps a room whose first entry found the servers full, and its "Try again" gets in', async () => {
+		const { rooms, sockets, server } = setUp();
+		await rooms.create();
+		await settle();
+		const connection = rooms.state.kind === 'room' ? rooms.state.connection : undefined;
+		if (!connection) throw new Error('Not in the room');
+		sockets.last().open();
+		sockets.last().receive({ t: 'err', code: 'servers_full' });
+		sockets.last().close(4003, 'servers_full');
+		expect(connection.state.phase === 'out' && stayEnd(connection.state.exit)).toEqual({
+			kind: 'stopped',
+			text: 'room.serversFull',
+			again: 'failure.retry',
+		});
+		expect(rooms.state).toMatchObject({ kind: 'room', room: ROOM, connection });
+		const tickets = server.calls.filter((call) => call.path === TICKET).length;
+		connection.retry();
+		await settle();
+		expect(server.calls.filter((call) => call.path === TICKET)).toHaveLength(tickets + 1);
+		expect(server.waysIn()).toEqual([ROOMS]);
+		sockets.last().open();
+		sockets.last().receive(WELCOME);
+		expect(connection.state.phase).toBe('in');
+	});
 
 	it('says the door’s time ran out, and its "Try again" meets the door again', async () => {
 		const { rooms, sockets } = setUp();
