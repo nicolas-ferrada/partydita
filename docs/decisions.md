@@ -2487,6 +2487,17 @@ _Replaced on 2026-11-09 by "One table in the middle of the plaza hosts every gam
   - **What's under the idea held at the phase's foot:** on a computer the phase sits in the middle of the height, so anything that grows in it moves it, whatever stays under it.
   - **The place growing past its lines with a longer idea:** the phase would move again with an idea the place doesn't hold, and the contract doesn't say there's none.
 
+## 2026-11-17 · A layer gives the focus back to what shows
+
+- **Decision:** a layer that closes onto a control that no longer shows, as one a page turning from a computer's layout to a phone's leaves out, gives the focus to the control that shows nearest it, so that the keyboard and a controller go on from there rather than from nowhere (`architecture.md` § 3.25). Every sheet and dialog of `ui`'s does, and the Daily Trivia's screen, from the one place that gives the focus back (`holdFocus`). How is the main agent's call:
+  - **Nearest in the page, not on the screen:** the closest part of the page around it that holds a control that shows, and in it the control after it in the page's order, as Tab would go on from it, or else the last one before it.
+  - **Only while nothing else took the focus meanwhile,** as another layer opening, and never a control of the layer that closes.
+- **Why:** a control that doesn't show takes no focus, and the focus fell to the page itself, from which Tab starts at the page's top and the d-pad at the screen's edge. The founder's rule is one app that adapts, the same controls in either layout, so such a control is the exception, and the net under it is shared rather than wired per screen. The Daily Trivia's chip, where it was found, is already one control in both layouts.
+- **Rejected alternatives:**
+  - **A twin named for each control a layout leaves out:** wiring for each screen, for a case the one-app rule keeps rare.
+  - **The nearest control on the screen, by distance:** a control that doesn't show has no place on the screen to measure from.
+  - **The page's first control:** as far from where the player was as the page itself.
+
 ## Open
 
 - **The final license,** when the repo opens.
