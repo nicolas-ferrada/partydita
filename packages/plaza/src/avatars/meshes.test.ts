@@ -47,13 +47,36 @@ describe('createAvatarMeshes', () => {
 		expect(body?.count).toBe(61);
 	});
 
-	it('colors every accessory, somewhere on it, in its avatar’s accent', () => {
+	it('colors every accessory, somewhere on it, in its avatar’s accent, but those of their own colors', () => {
+		// Pieces whose colors are what they are: the vueltiao's cane, the detective's tweed, the
+		// holiday hat's red and white.
+		const own: readonly string[] = ['vueltiao', 'detective', 'santa'];
+		for (const detail of ['near', 'far'] as const) {
+			for (const accessory of ACCESSORIES) {
+				const part = PARTS.find((p) => p.key === accessory);
+				const slots = part?.geometry(detail).getAttribute('aSlot').array ?? [];
+				// Slot 0 is the accent's: each of its other colors derives from it.
+				expect(Array.from(slots).some((slot) => slot === 0)).toBe(!own.includes(accessory));
+				expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+			}
+		}
+	});
+
+	it('builds every accessory in both sets, the near one the rounder, and no taller than a top hat', () => {
+		const height = (accessory: string, detail: 'near' | 'far'): number => {
+			const geometry = PARTS.find((p) => p.key === accessory)?.geometry(detail);
+			geometry?.computeBoundingBox();
+			return geometry?.boundingBox?.max.y ?? Number.POSITIVE_INFINITY;
+		};
+		const vertices = (accessory: string, detail: 'near' | 'far'): number =>
+			PARTS.find((p) => p.key === accessory)
+				?.geometry(detail)
+				.getAttribute('position').count ?? 0;
 		for (const accessory of ACCESSORIES) {
-			const part = PARTS.find((p) => p.key === accessory);
-			const slots = part?.geometry('far').getAttribute('aSlot').array ?? [];
-			// Slot 0 is the accent's: each of its other colors derives from it.
-			expect(Array.from(slots).some((slot) => slot === 0)).toBe(true);
-			expect(part?.colors?.({ ...PLAYER, accessory, accent: '#123456' })[0]).toBe('#123456');
+			expect(vertices(accessory, 'far')).toBeGreaterThan(0);
+			expect(vertices(accessory, 'far')).toBeLessThanOrEqual(vertices(accessory, 'near'));
+			// Under the crown of a top hat, which the camera's framings and the portraits keep in.
+			expect(height(accessory, 'near')).toBeLessThanOrEqual(height('tophat', 'near') + 1e-6);
 		}
 	});
 

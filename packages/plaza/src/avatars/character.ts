@@ -52,10 +52,7 @@ export const ACCENT_COLORS: Readonly<Record<CharacterAccent, string>> = {
  */
 export const PORTRAIT_DUSK = ['#7A4290', '#FFB27A'] as const;
 
-/**
- * The accessory each name draws on the head, or none: a name whose piece the plaza doesn't draw yet
- * shows the head bare.
- */
+/** The accessory each name draws on the head, or none. */
 export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>> = {
 	none: null,
 	beanie: 'beanie',
@@ -66,17 +63,17 @@ export const ACCESSORY_OF: Readonly<Record<CharacterAccessory, Accessory | null>
 	bow: 'bow',
 	flower: 'flower',
 	crown: 'crown',
-	party: null,
-	cat: null,
-	chullo: null,
-	flowers: null,
-	vueltiao: null,
-	pinata: null,
-	detective: null,
-	wizard: null,
-	grad: null,
-	laurel: null,
-	santa: null,
+	party: 'party',
+	cat: 'cat',
+	chullo: 'chullo',
+	flowers: 'flowers',
+	vueltiao: 'vueltiao',
+	pinata: 'pinata',
+	detective: 'detective',
+	wizard: 'wizard',
+	grad: 'grad',
+	laurel: 'laurel',
+	santa: 'santa',
 };
 
 /**
