@@ -109,8 +109,8 @@ export function tokenOf(user: PublicUser, consent: string | undefined): string {
 
 /**
  * The account's shop: the coins the profile says, the straw hat, the stripes and the cumbia bought,
- * the rest locked, by price, by a rank, by an achievement and by an event, in every slot, and the
- * bow by its price.
+ * the rest locked, by price, by a rank, by an achievement and by an event, in every slot, the gold
+ * accent by its price, and the bow by its price.
  */
 export const SHOP: Shop = {
 	coins: 245,
@@ -126,25 +126,18 @@ export const SHOP: Shop = {
 		{ item: 'neck:medal', event: 'night_winner', wearable: false },
 		{ item: 'pattern:stripes', price: 100, wearable: true },
 		{ item: 'pattern:dots', price: 100, wearable: false },
+		{ item: 'accent:gold', price: 150, wearable: false },
 		{ item: 'gesture:bow', price: 50, wearable: false },
 		{ item: 'gesture:cumbia', price: 100, wearable: true },
 	],
 };
 
-/** The shop as buying `item` leaves it, as the server answers the purchase: it's the player's. */
-export function shopBuying(item: string): Shop {
-	const price = SHOP.items.find((line) => line.item === item)?.price ?? 0;
-	return {
-		coins: SHOP.coins - price,
-		items: SHOP.items.map((line) => (line.item === item ? { ...line, wearable: true } : line)),
-	};
-}
-
-const meOf = (user: PublicUser): Me => ({
+/** The account as the server says it, its shop with `coins`. */
+const meOf = (user: PublicUser, coins: number): Me => ({
 	user,
 	avatar: { choice: 'initial', photos: [] },
 	accounts: user.kind === 'guest' ? [] : [{ provider: 'discord' }, { provider: 'google' }],
-	cosmetics: SHOP,
+	cosmetics: { ...SHOP, coins },
 });
 
 const GAME_TOTALS = [
@@ -308,12 +301,14 @@ export const DAILY_QUESTION: DailyQuestion = {
 
 /**
  * The API's answers to the device's session: its renewal, the account screen, the profiles and
- * today's Daily Trivia. Its player wears `character`, by its key, or none they chose.
+ * today's Daily Trivia. Its player wears `character`, by its key, or none they chose, and the
+ * account's shop has `coins`.
  */
 export function sessionAnswers(
 	viewer: string,
 	account: Account,
 	character: string | null = null,
+	coins = SHOP.coins,
 ): Answer[] {
 	const user = userOf(viewer, account, character);
 	const renewed: AuthResult = { session: tokenOf(user, consentOf(account)), user };
@@ -321,7 +316,7 @@ export function sessionAnswers(
 	return [
 		{ method: 'POST', path: '/api/auth/refresh', status: 200, body: renewed },
 		{ method: 'POST', path: '/api/account/consent', status: 200, body: accepted },
-		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user) },
+		{ method: 'GET', path: '/api/me', status: 200, body: meOf(user, coins) },
 		{ method: 'GET', path: '/api/profile', status: 200, body: profileOf(user) },
 		{ method: 'GET', path: '/api/daily', status: 200, body: dailyOf() },
 		...Object.keys(NAMES).map((id): Answer => ({
@@ -480,6 +475,8 @@ export interface Setup {
 	readonly opener?: State['opener'];
 	/** The character the player chose, by its key, where they chose one. */
 	readonly character?: string;
+	/** The coins the account's shop says, where they're fewer than the profile's. */
+	readonly coins?: number;
 }
 
 /** A screen state: the device, the API and the room, from what it sets up. */
@@ -494,7 +491,7 @@ export function stateOf(name: string, shows: State['shows'], setup: Setup = {}):
 		storage: { ...PLAZA_OFF, ...setup.storage },
 		answers: [
 			...(setup.answers ?? []),
-			...(account === null ? [] : sessionAnswers(viewer, account, character)),
+			...(account === null ? [] : sessionAnswers(viewer, account, character, setup.coins)),
 			...(setup.room ? ROOM_ANSWERS : []),
 		],
 		room: setup.room && roomOf(setup.room),

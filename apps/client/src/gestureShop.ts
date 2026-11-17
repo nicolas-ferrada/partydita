@@ -1,13 +1,14 @@
 // What the gestures' sheet knows of the gestures the shop sells: the account's shop, asked for once,
-// as the sheet first opens, and kept; replaced as "Your character" loads it or a purchase leaves it;
-// and asked for again once the room refuses a gesture the shop said was the player's, which the
-// sheet then says as it opens again. Another player, or none, forgets it. Without it, as while it
-// comes, where it couldn't, or from a server that sells nothing, every gesture goes out, and the room
-// refuses what isn't the player's. Which gesture is locked is `gestureLock.ts`'s to say.
+// as the sheet first opens, and kept; replaced as "Your character" loads it or a purchase leaves it,
+// the sheet's own included; and asked for again where a purchase found it out of date, and once the
+// room refuses a gesture the shop said was the player's, which the sheet then says as it opens
+// again. Another player, or none, forgets it. Without it, as while it comes, where it couldn't, or
+// from a server that sells nothing, every gesture goes out, and the room refuses what isn't the
+// player's. Which gesture is locked is `gestureLock.ts`'s to say.
 import type { Session } from '@partydita/core';
 import type { Readable } from '@partydita/game-kit';
 import type { Shop } from '@partydita/protocol';
-import { loadMe } from './account';
+import { buy, loadMe, type Bought } from './account';
 import { createStore } from './gameHost/store';
 
 export interface GestureShopState {
@@ -22,6 +23,11 @@ export interface GestureShop extends Readable<GestureShopState> {
 	want(): void;
 	/** The shop as the server last said it, as "Your character" loads it or a purchase leaves it. */
 	replace(shop: Shop | undefined): void;
+	/**
+	 * Buys a gesture with the player's coins: the shop the server answers replaces the one kept, and
+	 * one out of date is asked for again.
+	 */
+	buy(item: string): Promise<Bought>;
 	/** The room refused a gesture as not the player's: asks for the shop again, and says why. */
 	refuse(): void;
 	/** The sheet closed, having said why. */
@@ -54,6 +60,23 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		set({ shop: loaded.me.cosmetics });
 	};
 
+	const replace = (shop: Shop | undefined): void => {
+		turn++;
+		asking = false;
+		came = true;
+		set({ shop });
+	};
+
+	const purchase = async (item: string): Promise<Bought> => {
+		const mine = whose;
+		const answer = await buy(session, item);
+		// Another player's by now, or none: their shop is theirs to ask for.
+		if (whose !== mine) return answer;
+		if (answer.kind === 'bought') replace(answer.shop);
+		else if (answer.kind === 'stale') void ask();
+		return answer;
+	};
+
 	session.subscribe((now) => {
 		const id = now?.user.id;
 		if (id === whose) return;
@@ -71,12 +94,8 @@ export function createGestureShop(session: Pick<Session, 'subscribe' | 'send'>):
 		want() {
 			if (whose !== undefined && !came && !asking) void ask();
 		},
-		replace(shop) {
-			turn++;
-			asking = false;
-			came = true;
-			set({ shop });
-		},
+		replace,
+		buy: purchase,
 		refuse() {
 			set({ refused: true });
 			if (whose !== undefined) void ask();
