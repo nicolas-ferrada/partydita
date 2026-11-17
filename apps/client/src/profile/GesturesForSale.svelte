@@ -32,7 +32,10 @@
 		session: Pick<Session, 'send'>;
 		/** The player's coins and what's sold, as the server says: none, nothing to offer. */
 		shop: Shop | undefined;
-		/** A gesture is bought: the shop as the server answered it. */
+		/**
+		 * A gesture is bought: the shop as the server answered it. Told even once this is gone, so that
+		 * the gestures' menu, which reads the same shop, lets the player make it.
+		 */
 		onBought: (shop: Shop) => void;
 		/** The shop was out of date, as bought elsewhere: its holder loads it again. */
 		onStale: () => void;
@@ -65,10 +68,11 @@
 		again = () => void buyGesture(gesture, item);
 		const answer = await buy(session, item);
 		buying = undefined;
+		// Bought is bought, here or not: its holder hands the shop on; only what this shows waits.
+		if (answer.kind === 'bought') onBought(answer.shop);
 		if (gone) return;
 		if (answer.kind === 'bought') {
 			bought = gesture;
-			onBought(answer.shop);
 			// Its button gives way to "Yours": the focus stays on its row, rather than fall off the page.
 			await tick();
 			document.getElementById(`${id}-${gesture}-row`)?.focus();

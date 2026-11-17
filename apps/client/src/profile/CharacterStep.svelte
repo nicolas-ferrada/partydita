@@ -94,6 +94,8 @@
 	/** An item bought: the shop as the server answered it, with fewer coins. */
 	const shopBought = (cosmetics: Shop) => {
 		if (me) me = { ...me, cosmetics };
+		// At once, and not only through the effect above, which no longer runs once the step is gone.
+		onShop(cosmetics);
 		onSpent();
 	};
 
