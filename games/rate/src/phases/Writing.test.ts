@@ -9,6 +9,7 @@ import { render } from 'svelte/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
 	ANA,
+	audienceOf,
 	BETO,
 	CARO,
 	contextOf,
@@ -106,6 +107,34 @@ function yoursOf(html: string): { words: string; shown: boolean; lines: number }
 		words,
 		shown: !/\bunseen\b/.test(classes),
 		lines: room.split(/<br\s*\/?>/).length,
+	};
+}
+
+/** How many `<br>` a piece of HTML breaks its lines with. */
+const breaksIn = (html: string): number => html.match(/<br\s*\/?>/g)?.length ?? 0;
+
+/**
+ * The idea's place, as drawn: how many lines of words its room keeps on a phone, and on a computer,
+ * which leaves its third out, and the idea's words in it; null where there's none.
+ */
+function placeOf(html: string): { phone: number; computer: number; idea: string } | null {
+	const at = html.search(/<div class="place[\s"]/);
+	if (at < 0) return null;
+	const place = divAt(html, at);
+	const room =
+		/^<div[^>]*>\s*<span class="room[^"]*" aria-hidden="true">([\s\S]*?)<\/span>\s*<\/span>\s*<button/.exec(
+			place,
+		)?.[1];
+	const third = /<span class="third[^"]*">([\s\S]*?)$/.exec(room ?? '')?.[1] ?? '';
+	const idea =
+		/<button type="button" class="idea[^"]*">[\s\S]*?<span class="text[^"]*">([^<]*)<\/span>/.exec(
+			place,
+		)?.[1];
+	if (room === undefined || idea === undefined) return null;
+	return {
+		phone: breaksIn(room) + 1,
+		computer: breaksIn(room) - breaksIn(third) + 1,
+		idea: idea.trim(),
 	};
 }
 
@@ -209,6 +238,38 @@ describe('Writing', () => {
 			expect(anotherOf(none), language).toEqual({ words: t('writing.noMoreIdeas'), dimmed: true });
 		}
 		expect(anotherOf(draw(writing({ live: false }))).dimmed).toBe(true);
+	});
+
+	it('keeps the idea’s place from the start, three lines of it on a phone and two on a computer, whatever idea comes, so that nothing moves as another comes', () => {
+		const ideas = [
+			PRIVATE.writing().idea,
+			'never admits they were wrong, even when the whole table saw it happen twice',
+			'x'.repeat(RATE_BUT.max * 2),
+		];
+		for (const language of LANGUAGE_KEYS) {
+			for (const idea of ideas) {
+				const places = [
+					placeOf(draw(writing({ own: { ...OWN, idea } }), language)),
+					placeOf(draw(writing({ own: { ...OWN, idea, ideasLeft: 0 } }), language)),
+					placeOf(
+						draw(
+							writing({
+								view: { ...VIEWS.writing, ready: [BETO, CARO] },
+								own: { ...OWN, idea, but: 'snores' },
+							}),
+							language,
+						),
+					),
+				];
+				for (const place of places) {
+					expect(place, `${language}: ${idea}`).toEqual({ phone: 3, computer: 2, idea });
+				}
+			}
+		}
+		// One who watches, someone in the audience, and a player dealt no idea keep no place for one.
+		expect(placeOf(draw(writing({ you: ZOE, own: null })))).toBeNull();
+		expect(placeOf(draw(audienceOf('writing')))).toBeNull();
+		expect(placeOf(draw(writing({ own: { ...OWN, idea: null } })))).toBeNull();
 	});
 
 	it('shows no idea where the player has none', () => {
